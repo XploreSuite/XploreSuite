@@ -4,10 +4,10 @@
 //! A note (the old kind of comment) stays on its cell when rows or columns are inserted or deleted and the book is saved (A5 of the
 //! 0.8.5 review): `comments*.xml` and the VML drawing move with the cells.
 
-use ibis_doc_model::sheet_command::Axis;
-use ibis_doc_model::{Command, Document, SheetCommand};
-use ibis_ooxml::{Package, SaveOptions as PackageOptions};
-use ibis_formats::SaveOptions;
+use xs_doc_model::sheet_command::Axis;
+use xs_doc_model::{Command, Document, SheetCommand};
+use xs_ooxml::{Package, SaveOptions as PackageOptions};
+use xs_formats::SaveOptions;
 
 const SHEET: &str = "xl/worksheets/sheet1.xml";
 
@@ -37,7 +37,7 @@ fn text(bytes: &[u8], part: &str) -> String {
 #[test]
 fn a_note_follows_its_cell_when_a_row_is_inserted_or_deleted() {
     let data = with_note();
-    let opened = ibis_formats::open(data.clone()).unwrap();
+    let opened = xs_formats::open(data.clone()).unwrap();
     let slide = opened.presentation.slides.iter().find(|s| s.name.as_deref() == Some("月次売上")).unwrap().id;
     let mut d = Document::new(opened.presentation.clone());
     d.execute(vec![Command::Sheet(SheetCommand::Insert { sheet: slide, axis: Axis::Rows, at: 1, count: 1 })]).unwrap();

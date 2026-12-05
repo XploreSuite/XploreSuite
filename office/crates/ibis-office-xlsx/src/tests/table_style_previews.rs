@@ -4,7 +4,7 @@
 //! The テーブルのデザイン panel's styles as 4:3 previews in two columns.
 
 use crate::shell::scenario::{Scenario, button_probe as buttons};
-use ibis_doc_model::sheet_calc::sheet_of_slide;
+use xs_doc_model::sheet_calc::sheet_of_slide;
 
 use super::SheetSteps;
 
@@ -32,7 +32,7 @@ pub(crate) fn previews_two_columns_click_and_frame() {
     s.menu("xlsx.insert-sheet");
     for (row, values) in [["item", "qty", "amount"], ["a", "1", "100"], ["b", "5", "250"], ["c", "3", "60"]].into_iter().enumerate() {
         for (col, value) in values.into_iter().enumerate() {
-            s.click_cell(&ibis_doc_model::cell_name(col as u32, row as u32));
+            s.click_cell(&xs_doc_model::cell_name(col as u32, row as u32));
             s.enter(value, "enter");
         }
     }

@@ -2,8 +2,8 @@
 // Copyright (c) ibis inc.
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! `c:explosion` of a pie series and of single slices is read, and a save that edits nothing in the chart keeps it.
-use ibis_doc_model::{Chart, Presentation, ShapeKind};
-use ibis_ooxml::{Package, SaveOptions};
+use xs_doc_model::{Chart, Presentation, ShapeKind};
+use xs_ooxml::{Package, SaveOptions};
 
 fn chart(p: &Presentation) -> &Chart {
     p.slides.iter().flat_map(|s| &s.shapes).find_map(|s| match &s.kind { ShapeKind::Chart(c) => Some(c), _ => None }).unwrap()
@@ -27,11 +27,11 @@ fn pptx_with(xml: &str) -> Vec<u8> {
 fn pie_explosion_of_series_and_points_is_read_and_kept() {
     let xml = r#"<c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><c:chart><c:plotArea><c:pieChart><c:ser><c:idx val="0"/><c:tx><c:v>S1</c:v></c:tx><c:explosion val="10"/><c:dPt><c:idx val="1"/><c:explosion val="30"/></c:dPt><c:cat><c:strLit><c:ptCount val="2"/><c:pt idx="0"><c:v>A</c:v></c:pt><c:pt idx="1"><c:v>B</c:v></c:pt></c:strLit></c:cat><c:val><c:numLit><c:ptCount val="2"/><c:pt idx="0"><c:v>1</c:v></c:pt><c:pt idx="1"><c:v>2</c:v></c:pt></c:numLit></c:val></c:ser></c:pieChart></c:plotArea></c:chart></c:chartSpace>"#;
     let data = pptx_with(xml);
-    let opened = ibis_formats::open(data.clone()).unwrap();
+    let opened = xs_formats::open(data.clone()).unwrap();
     let series = &chart(&opened.presentation).groups[0].series[0];
     assert_eq!(series.explosion, 10);
     assert_eq!(series.point_explosions, vec![(1, 30)]);
     assert_eq!(opened.source.save(&opened.presentation, SaveOptions::default()).unwrap(), data);
     let regenerated = opened.source.save(&opened.presentation, SaveOptions { regenerate_xml: true }).unwrap();
-    assert_eq!(chart(&ibis_formats::read(&regenerated).unwrap()).groups[0].series[0].point_explosions, vec![(1, 30)]);
+    assert_eq!(chart(&xs_formats::read(&regenerated).unwrap()).groups[0].series[0].point_explosions, vec![(1, 30)]);
 }

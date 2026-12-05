@@ -30,7 +30,7 @@ use std::sync::Arc;
 
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
-use ibis_doc_model::{EmuRect, Presentation, SheetPrint, Slide};
+use xs_doc_model::{EmuRect, Presentation, SheetPrint, Slide};
 
 use crate::render::shape_view::{Resources, shape_element, slide_backdrop};
 
@@ -109,8 +109,8 @@ fn rich_notes(source: Option<&[u8]>, index: usize, notes: &str) -> crate::export
         return plain();
     }
     let Some(data) = source else { return plain() };
-    let Ok(temp) = ibis_formats::notes_page::build(data, index) else { return plain() };
-    let Ok(opened) = ibis_formats::open(temp) else { return plain() };
+    let Ok(temp) = xs_formats::notes_page::build(data, index) else { return plain() };
+    let Ok(opened) = xs_formats::open(temp) else { return plain() };
     let Some(slide) = opened.presentation.slides.first() else { return plain() };
     let normal = |t: &str| t.replace('\u{b}', "\n").trim().to_string();
     let body = slide.shapes.iter().filter_map(|s| s.text_body()).find(|b| normal(&b.text()) == notes.trim()).or_else(|| slide.shapes.iter().filter_map(|s| s.text_body()).find(|b| !b.text().trim().is_empty()));
@@ -179,7 +179,7 @@ struct SlidePicture {
     /// page and its size, in pixels.
     extra: Vec<((f32, f32), (f32, f32), Size<Pixels>)>,
     /// Text positions collected during rendering for layout inspection.
-    shape_positions: Rc<RefCell<Vec<(ibis_doc_model::ShapeId, crate::render::rich_text::TextPositions)>>>,
+    shape_positions: Rc<RefCell<Vec<(xs_doc_model::ShapeId, crate::render::rich_text::TextPositions)>>>,
 }
 
 impl Render for SlidePicture {
@@ -250,7 +250,7 @@ fn paint_marks(marks: &[crate::xlsx::header_footer::PageMark], origin: Point<Pix
         if m.run.text.is_empty() {
             continue;
         }
-        let rgb_of = |c: ibis_doc_model::Rgb| gpui_kit::rgb(c.0 & 0xFF_FFFF);
+        let rgb_of = |c: xs_doc_model::Rgb| gpui_kit::rgb(c.0 & 0xFF_FFFF);
         let color: Hsla = m.run.color.map_or(gpui_kit::black(), |c| rgb_of(c).into());
         let size = m.run.size;
         let run = TextRun {
@@ -292,7 +292,7 @@ pub(crate) fn print_titles(presentation: &Presentation, slide: &Slide) -> Titles
     let Some(index) = workbook.sheets.iter().position(|s| s.slide == Some(slide.id)) else { return (None, None) };
     let Some(name) = workbook.names.iter().find(|n| n.sheet == Some(index) && n.name.eq_ignore_ascii_case("_xlnm.Print_Titles")) else { return (None, None) };
     let Some((frame, sheet)) = slide.shapes.iter().find_map(|s| match &s.kind {
-        ibis_doc_model::ShapeKind::Sheet(sheet) => Some((s.frame, sheet)),
+        xs_doc_model::ShapeKind::Sheet(sheet) => Some((s.frame, sheet)),
         _ => None,
     }) else {
         return (None, None);
@@ -316,20 +316,20 @@ const LETTER_ON_A4: f64 = 0.95;
 
 fn sheet_pages_with_text(slide: &Slide, area: EmuRect, titles: Titles, headings: (f64, f64), text: &[EmuRect]) -> Option<(SheetPrint, f64, Vec<EmuRect>)> {
     let (frame, sheet) = slide.shapes.iter().find_map(|s| match &s.kind {
-        ibis_doc_model::ShapeKind::Sheet(sheet) => Some((s.frame, sheet)),
+        xs_doc_model::ShapeKind::Sheet(sheet) => Some((s.frame, sheet)),
         _ => None,
     })?;
     let print = sheet.print.clone();
     let (paper_w, paper_h) = print.page_size();
     // The pages of a sheet that names Letter on an A4 printer break where Letter's would (on A4 paper).
     let (paper_w, paper_h) = if print.letter_on_a4 {
-        let (w, h) = (ibis_doc_model::EMU_PER_INCH * 17 / 2, ibis_doc_model::EMU_PER_INCH * 11);
+        let (w, h) = (xs_doc_model::EMU_PER_INCH * 17 / 2, xs_doc_model::EMU_PER_INCH * 11);
         if print.landscape { (h, w) } else { (w, h) }
     } else {
         (paper_w, paper_h)
     };
     let [left, right, top, bottom] = print.margins;
-    let least = ibis_doc_model::EMU_PER_INCH / 2;
+    let least = xs_doc_model::EMU_PER_INCH / 2;
     // A page holds the columns and a vertical line more: the last column's right border (or grid line) is a box of 7
     // printer pixels with a pixel of room beside it (0.96 pt at 600 dpi, whatever the scale). Excel for Windows' PDFs of two
     // centred sheets (008, 072) have the room that much shorter than the paper less the margins, and 008's last column
@@ -470,12 +470,12 @@ fn fit_columns(xs: &[i64], area: EmuRect, room: f64) -> f64 {
 /// Regions that establish the sheet's print extent, before conditional
 /// formatting and page decorations. These are source cell contents/formats,
 /// merged cells and objects marked for printing, not a pixel-ink heuristic.
-fn sheet_print_regions(slide: &Slide, frame: EmuRect, sheet: &ibis_doc_model::Sheet) -> Vec<EmuRect> {
+fn sheet_print_regions(slide: &Slide, frame: EmuRect, sheet: &xs_doc_model::Sheet) -> Vec<EmuRect> {
     let (xs, ys) = (sheet.column_offsets(), sheet.row_offsets());
     let edge = |list: &[i64], i: u32, default: i64| {
         list.get(i as usize).copied().unwrap_or_else(|| list.last().copied().unwrap_or(0) + i.saturating_sub(list.len().saturating_sub(1) as u32) as i64 * default)
     };
-    let rectangle = |range: ibis_doc_model::CellRange| {
+    let rectangle = |range: xs_doc_model::CellRange| {
         let x0 = edge(&xs, range.first_column, sheet.default_column);
         let x1 = edge(&xs, range.last_column.saturating_add(1), sheet.default_column);
         let y0 = edge(&ys, range.first_row, sheet.default_row);
@@ -488,25 +488,25 @@ fn sheet_print_regions(slide: &Slide, frame: EmuRect, sheet: &ibis_doc_model::Sh
             s.fill.is_some() || s.fill_theme.is_some() || s.gradient.is_some() || s.pattern.is_some()
                 || [s.left, s.right, s.top, s.bottom, s.diagonal_up, s.diagonal_down].iter().any(Option::is_some)
         });
-        if cell.formula.is_none() && cell.text.is_empty() && matches!(cell.value, ibis_doc_model::CellValue::Empty) && !decorated { continue }
+        if cell.formula.is_none() && cell.text.is_empty() && matches!(cell.value, xs_doc_model::CellValue::Empty) && !decorated { continue }
         let range = sheet.merges.iter().find(|m| m.first_row <= cell.row && cell.row <= m.last_row && m.first_column <= cell.column && cell.column <= m.last_column)
-            .copied().unwrap_or(ibis_doc_model::CellRange { first_row: cell.row, last_row: cell.row, first_column: cell.column, last_column: cell.column });
+            .copied().unwrap_or(xs_doc_model::CellRange { first_row: cell.row, last_row: cell.row, first_column: cell.column, last_column: cell.column });
         regions.push(rectangle(range));
     }
     // Cell pictures are also ordinary printed shapes, but retaining their cell
     // locations handles images whose decode or network request is still pending.
     for image in &sheet.cell_images {
-        regions.push(rectangle(ibis_doc_model::CellRange { first_row: image.row, last_row: image.row, first_column: image.column, last_column: image.column }));
+        regions.push(rectangle(xs_doc_model::CellRange { first_row: image.row, last_row: image.row, first_column: image.column, last_column: image.column }));
     }
     for &(row, column) in sheet.web_images.keys() {
         if sheet.cell(row, column).is_some_and(|cell| cell.formula.is_some()) {
-            regions.push(rectangle(ibis_doc_model::CellRange { first_row: row, last_row: row, first_column: column, last_column: column }));
+            regions.push(rectangle(xs_doc_model::CellRange { first_row: row, last_row: row, first_column: column, last_column: column }));
         }
     }
     for spark in sheet.sparklines.iter().flat_map(|group| &group.sparklines) {
-        regions.push(rectangle(ibis_doc_model::CellRange { first_row: spark.row, last_row: spark.row, first_column: spark.column, last_column: spark.column }));
+        regions.push(rectangle(xs_doc_model::CellRange { first_row: spark.row, last_row: spark.row, first_column: spark.column, last_column: spark.column }));
     }
-    for shape in slide.shown_shapes().filter(|s| !matches!(s.kind, ibis_doc_model::ShapeKind::Sheet(_)) && slide.shape_prints.get(&s.id).copied().unwrap_or(true)) {
+    for shape in slide.shown_shapes().filter(|s| !matches!(s.kind, xs_doc_model::ShapeKind::Sheet(_)) && slide.shape_prints.get(&s.id).copied().unwrap_or(true)) {
         regions.push(shape.frame);
     }
     regions
@@ -515,14 +515,14 @@ fn sheet_print_regions(slide: &Slide, frame: EmuRect, sheet: &ibis_doc_model::Sh
 /// Shape print text once per sheet, and extend its stored grid only as far as
 /// the measured overflow needs. The painter and pagination then use the same
 /// cell edges. Fonts and glyph advances supply the extent, with no fit factor.
-fn prepare_sheet_print_text(presentation: &mut Presentation, resources: &Resources) -> HashMap<ibis_doc_model::SlideId, Vec<EmuRect>> {
+fn prepare_sheet_print_text(presentation: &mut Presentation, resources: &Resources) -> HashMap<xs_doc_model::SlideId, Vec<EmuRect>> {
     let default_size = presentation.slide_size;
     let mut result = HashMap::new();
     for slide in &mut presentation.slides {
         let mut regions = Vec::new();
         let mut width = slide.size.unwrap_or(default_size).width;
         for shape in &mut slide.shapes {
-            let ibis_doc_model::ShapeKind::Sheet(sheet) = &mut shape.kind else { continue };
+            let xs_doc_model::ShapeKind::Sheet(sheet) = &mut shape.kind else { continue };
             let local = crate::xlsx::sheet_view::printed_text_regions(sheet, resources);
             let end = local.iter().map(EmuRect::right).max().unwrap_or(0);
             if end > shape.frame.width && sheet.print_area.is_none() {
@@ -585,10 +585,10 @@ fn page_spans(edges: &[i64], breaks: &[i64], start: i64, end: i64, room: f64, ti
 pub(crate) fn preview_pages(presentation: &Presentation, slide: &Slide, resources: &Resources) -> (f64, Vec<EmuRect>) {
     let mut area = export_area(presentation, slide);
     let text: Vec<_> = slide.shapes.iter().filter_map(|shape| match &shape.kind {
-        ibis_doc_model::ShapeKind::Sheet(sheet) => Some((shape.frame, sheet)),
+        xs_doc_model::ShapeKind::Sheet(sheet) => Some((shape.frame, sheet)),
         _ => None,
     }).flat_map(|(frame, sheet)| crate::xlsx::sheet_view::printed_text_regions(sheet, resources).into_iter().map(move |r| r.translated(frame.x, frame.y))).collect();
-    if slide.shapes.iter().any(|shape| matches!(&shape.kind, ibis_doc_model::ShapeKind::Sheet(sheet) if sheet.print_area.is_none())) {
+    if slide.shapes.iter().any(|shape| matches!(&shape.kind, xs_doc_model::ShapeKind::Sheet(sheet) if sheet.print_area.is_none())) {
         area.width = area.width.max(text.iter().map(EmuRect::right).max().unwrap_or(area.right()) - area.x);
     }
     let titles = print_titles(presentation, slide);
@@ -597,7 +597,7 @@ pub(crate) fn preview_pages(presentation: &Presentation, slide: &Slide, resource
         .shapes
         .iter()
         .find_map(|s| match &s.kind {
-            ibis_doc_model::ShapeKind::Sheet(sheet) => Some(crate::xlsx::header_footer::heading_size(sheet, &default_style, resources)),
+            xs_doc_model::ShapeKind::Sheet(sheet) => Some(crate::xlsx::header_footer::heading_size(sheet, &default_style, resources)),
             _ => None,
         })
         .unwrap_or((0.0, 0.0));
@@ -612,13 +612,13 @@ pub(crate) fn preview_pages(presentation: &Presentation, slide: &Slide, resource
 /// 9.44-character columns (57 pt on the screen, 52.46 pt printed) and 18 pt rows (16.32 pt);
 /// `IBIS_PRINT_COLUMNS` and `IBIS_PRINT_ROWS` override them for measuring.
 pub(crate) fn windows_print_geometry(presentation: &mut Presentation) {
-    if presentation.workbook.is_none() || ibis_formats::EXCEL_METRICS != ibis_formats::ExcelMetrics::Windows {
+    if presentation.workbook.is_none() || xs_formats::EXCEL_METRICS != xs_formats::ExcelMetrics::Windows {
         return;
     }
     let factor = |name: &str, default: f64| std::env::var(name).ok().and_then(|v| v.parse::<f64>().ok()).unwrap_or(default);
     let style = presentation.workbook.as_ref().and_then(|w| w.default_style.clone()).unwrap_or_default();
     let font_pt = if style.font_size > 0 { style.font_size as f64 / 100.0 } else { 11.0 };
-    let by_font = ibis_formats::EXCEL_METRICS.print_column_factor(style.font.as_deref(), font_pt);
+    let by_font = xs_formats::EXCEL_METRICS.print_column_factor(style.font.as_deref(), font_pt);
     // The row factor is the printer's standard row over the screen's, from the Normal font's text metrics; the
     // mechanism is not worked out yet (0.9067 is the one measured for ＭＳ Ｐゴシック 11, todo-adhoc A1: an exception the
     // user decided to keep, 2026-10-21). Without it the corpus' xlsx page counts fall from 117 to 77 of 172 matching
@@ -630,7 +630,7 @@ pub(crate) fn windows_print_geometry(presentation: &mut Presentation) {
     let printer_size = |hundredths: u32| (hundredths as f64 / 100.0 * 600.0 / 72.0).round() as u32 * 12;
     let by = |v: i64, f: f64| (v as f64 * f).round() as i64;
     for slide in &mut presentation.slides {
-        if !slide.shapes.iter().any(|s| matches!(s.kind, ibis_doc_model::ShapeKind::Sheet(_))) {
+        if !slide.shapes.iter().any(|s| matches!(s.kind, xs_doc_model::ShapeKind::Sheet(_))) {
             continue;
         }
         // The rows print at whole pixels of the printer (`printed_row`); what is below a row moves with it (`RowMap`).
@@ -641,18 +641,18 @@ pub(crate) fn windows_print_geometry(presentation: &mut Presentation) {
         let columns = RowMap::of_columns(slide, |w| if whole { printed_column(w, cf) } else { by(w, cf) }, cf);
         let mx = |x: i64| columns.as_ref().map_or(by(x, cf), |m| m.y(x));
         if let Some(size) = &mut slide.size {
-            *size = ibis_doc_model::EmuSize::new(mx(size.width), my(size.height));
+            *size = xs_doc_model::EmuSize::new(mx(size.width), my(size.height));
         }
         // What is drawn over a chart (its user shapes, `cdr:relSizeAnchor`) stays where it is on the chart, which keeps its size and
         // is put where its cell now is: it moves with the chart instead of its position being scaled on its own (a source line
         // under the plot would else land on the axis labels).
-        let charts: Vec<(ibis_doc_model::EmuRect, (i64, i64))> = slide.shapes.iter().filter(|s| matches!(s.kind, ibis_doc_model::ShapeKind::Chart(_))).map(|s| (s.frame, (mx(s.frame.x) - s.frame.x, my(s.frame.y) - s.frame.y))).collect();
+        let charts: Vec<(xs_doc_model::EmuRect, (i64, i64))> = slide.shapes.iter().filter(|s| matches!(s.kind, xs_doc_model::ShapeKind::Chart(_))).map(|s| (s.frame, (mx(s.frame.x) - s.frame.x, my(s.frame.y) - s.frame.y))).collect();
         for shape in &mut slide.shapes {
             let f = shape.frame;
-            if !matches!(shape.kind, ibis_doc_model::ShapeKind::Sheet(_) | ibis_doc_model::ShapeKind::Chart(_)) {
-                let inside = |c: &ibis_doc_model::EmuRect| f.x >= c.x && f.y >= c.y && f.right() <= c.right() && f.bottom() <= c.bottom();
+            if !matches!(shape.kind, xs_doc_model::ShapeKind::Sheet(_) | xs_doc_model::ShapeKind::Chart(_)) {
+                let inside = |c: &xs_doc_model::EmuRect| f.x >= c.x && f.y >= c.y && f.right() <= c.right() && f.bottom() <= c.bottom();
                 if let Some((_, (dx, dy))) = charts.iter().find(|(c, _)| inside(c)) {
-                    shape.frame = ibis_doc_model::EmuRect::new(f.x + dx, f.y + dy, f.width, f.height);
+                    shape.frame = xs_doc_model::EmuRect::new(f.x + dx, f.y + dy, f.width, f.height);
                     continue;
                 }
             }
@@ -663,16 +663,16 @@ pub(crate) fn windows_print_geometry(presentation: &mut Presentation) {
             // top-left to that of its bottom-right (Excel 365's PDFs of a box of 6 rows of 15 pt: 82.8 pt tall where the rows
             // print 13.8 pt, and 289.44 pt wide where its 6 columns print 48.24 pt; a `oneCellAnchor` or `absoluteAnchor` one
             // keeps its 288 x 90 pt; pictures the same, #189). A chart keeps its size (not measured).
-            let is_sheet = matches!(shape.kind, ibis_doc_model::ShapeKind::Sheet(_));
-            let by_cells = is_sheet || (slide.shape_two_cell.contains(&shape.id) && !matches!(shape.kind, ibis_doc_model::ShapeKind::Chart(_)));
-            shape.frame = ibis_doc_model::EmuRect::new(mx(f.x), my(f.y), if by_cells { mx(f.right()) - mx(f.x) } else { f.width }, if by_cells { my(f.bottom()) - my(f.y) } else { f.height });
-            if let ibis_doc_model::ShapeKind::Sheet(sheet) = &mut shape.kind {
+            let is_sheet = matches!(shape.kind, xs_doc_model::ShapeKind::Sheet(_));
+            let by_cells = is_sheet || (slide.shape_two_cell.contains(&shape.id) && !matches!(shape.kind, xs_doc_model::ShapeKind::Chart(_)));
+            shape.frame = xs_doc_model::EmuRect::new(mx(f.x), my(f.y), if by_cells { mx(f.right()) - mx(f.x) } else { f.width }, if by_cells { my(f.bottom()) - my(f.y) } else { f.height });
+            if let xs_doc_model::ShapeKind::Sheet(sheet) = &mut shape.kind {
                 let sheet = std::sync::Arc::make_mut(sheet);
                 sheet.columns.iter_mut().for_each(|c| *c = if whole { printed_column(*c, cf) } else { by(*c, cf) });
                 // The text of a printed column breaks in a wider column than the one drawn (`printed_text_column_pt`).
                 let extra: Vec<i64> = sheet.columns.iter().enumerate().map(|(i, &c)| {
-                    let text = sheet.column_chars.get(&(i as u32)).filter(|_| c > 0).and_then(|&w| ibis_formats::EXCEL_METRICS.printed_text_column_pt(style.font.as_deref(), font_pt, w));
-                    text.map_or(0, |pt| (pt * ibis_doc_model::EMU_PER_POINT as f64).round() as i64 - c)
+                    let text = sheet.column_chars.get(&(i as u32)).filter(|_| c > 0).and_then(|&w| xs_formats::EXCEL_METRICS.printed_text_column_pt(style.font.as_deref(), font_pt, w));
+                    text.map_or(0, |pt| (pt * xs_doc_model::EMU_PER_POINT as f64).round() as i64 - c)
                 }).collect();
                 *sheet.printed_text_extra = extra;
                 *sheet.printed = true;
@@ -695,7 +695,7 @@ pub(crate) fn windows_print_geometry(presentation: &mut Presentation) {
 }
 
 /// The EMU of a pixel of the printer Excel for Windows lays a printed page out on (600 dpi).
-const PRINTER_PIXEL: f64 = ibis_doc_model::EMU_PER_INCH as f64 / 600.0;
+const PRINTER_PIXEL: f64 = xs_doc_model::EMU_PER_INCH as f64 / 600.0;
 
 /// A row's printed height at 100 %: its screen height times the row factor, in whole pixels of the printer (600 dpi),
 /// `floor(x + 1/8)` of those pixels. The rule measured on Excel 365's PDFs of 667 rows (7 Normal fonts, at 100 %, 94 %,
@@ -714,7 +714,7 @@ fn printed_row(height: i64, factor: f64) -> i64 {
 /// PDFs of 45 sheets fitted 2 pages wide: 15 of them 1 to 3 % under the largest percent at which the whole columns fit the pages; the
 /// rows' rounding at a fit to pages tall is not known), so they stay as they were laid out before.
 fn whole_pixel_columns(slide: &Slide) -> bool {
-    !slide.shapes.iter().any(|s| matches!(&s.kind, ibis_doc_model::ShapeKind::Sheet(sheet) if matches!(sheet.print.fit_to, Some((across, down)) if across >= 2 || down > 0)))
+    !slide.shapes.iter().any(|s| matches!(&s.kind, xs_doc_model::ShapeKind::Sheet(sheet) if matches!(sheet.print.fit_to, Some((across, down)) if across >= 2 || down > 0)))
 }
 
 /// A column's printed width at 100 %: its screen pixels times the printed digit over the screen one (`print_column_factor`),
@@ -725,7 +725,7 @@ fn printed_column(width: i64, factor: f64) -> i64 {
     if width <= 0 {
         return width;
     }
-    let screen_pixel = ibis_doc_model::EMU_PER_INCH as f64 / 96.0;
+    let screen_pixel = xs_doc_model::EMU_PER_INCH as f64 / 96.0;
     ((width as f64 / screen_pixel * factor * (600.0 / 96.0)).round() * PRINTER_PIXEL).round() as i64
 }
 
@@ -765,7 +765,7 @@ impl RowMap {
 
     fn along(slide: &Slide, columns: bool, height: impl Fn(i64) -> i64, factor: f64) -> Option<RowMap> {
         let (frame, sheet) = slide.shapes.iter().find_map(|s| match &s.kind {
-            ibis_doc_model::ShapeKind::Sheet(sheet) => Some((s.frame, sheet)),
+            xs_doc_model::ShapeKind::Sheet(sheet) => Some((s.frame, sheet)),
             _ => None,
         })?;
         let (list, origin, default) = if columns { (&sheet.columns, frame.x, sheet.default_column) } else { (&sheet.rows, frame.y, sheet.default_row) };
@@ -811,9 +811,9 @@ fn zoom_printed_rows(slide: &mut Slide, scale: f64) {
     }
     for shape in &mut slide.shapes {
         let f = shape.frame;
-        let is_sheet = matches!(shape.kind, ibis_doc_model::ShapeKind::Sheet(_));
-        shape.frame = ibis_doc_model::EmuRect::new(mx(f.x), map.y(f.y), if is_sheet { mx(f.right()) - mx(f.x) } else { f.width }, if is_sheet { map.y(f.bottom()) - map.y(f.y) } else { f.height });
-        if let ibis_doc_model::ShapeKind::Sheet(sheet) = &mut shape.kind {
+        let is_sheet = matches!(shape.kind, xs_doc_model::ShapeKind::Sheet(_));
+        shape.frame = xs_doc_model::EmuRect::new(mx(f.x), map.y(f.y), if is_sheet { mx(f.right()) - mx(f.x) } else { f.width }, if is_sheet { map.y(f.bottom()) - map.y(f.y) } else { f.height });
+        if let xs_doc_model::ShapeKind::Sheet(sheet) = &mut shape.kind {
             let sheet = std::sync::Arc::make_mut(sheet);
             sheet.rows.iter_mut().for_each(|r| *r = zoomed_row(*r, scale));
             sheet.default_row = zoomed_row(sheet.default_row, scale);
@@ -828,7 +828,7 @@ fn zoom_printed_rows(slide: &mut Slide, scale: f64) {
 /// `zoom_printed_rows` at the scale the slide's sheet prints at, when the sheet is laid out as Excel for Windows prints it.
 fn zoom_printed_rows_for(presentation: &Presentation, slide: &mut Slide, resources: &Resources, text: &[EmuRect]) {
     let Some(sheet) = slide.shapes.iter().find_map(|s| match &s.kind {
-        ibis_doc_model::ShapeKind::Sheet(sheet) if *sheet.printed => Some(sheet.clone()),
+        xs_doc_model::ShapeKind::Sheet(sheet) if *sheet.printed => Some(sheet.clone()),
         _ => None,
     }) else {
         return;
@@ -846,7 +846,7 @@ fn zoom_printed_rows_for(presentation: &Presentation, slide: &mut Slide, resourc
     // (not fitted again to its zoomed widths, which would come to another percent), its manual column breaks left out as fitting does.
     if let Some((across, _)) = fit {
         for shape in &mut slide.shapes {
-            if let ibis_doc_model::ShapeKind::Sheet(sheet) = &mut shape.kind {
+            if let xs_doc_model::ShapeKind::Sheet(sheet) = &mut shape.kind {
                 let sheet = std::sync::Arc::make_mut(sheet);
                 sheet.print.fit_to = None;
                 if across > 0 {
@@ -860,9 +860,9 @@ fn zoom_printed_rows_for(presentation: &Presentation, slide: &mut Slide, resourc
 
 pub(crate) fn export_area(presentation: &Presentation, slide: &Slide) -> EmuRect {
     let size = presentation.size_of(slide);
-    let whole = ibis_doc_model::EmuRect::new(0, 0, size.width, size.height);
+    let whole = xs_doc_model::EmuRect::new(0, 0, size.width, size.height);
     let Some(sheet) = slide.shapes.iter().find_map(|s| match &s.kind {
-        ibis_doc_model::ShapeKind::Sheet(sheet) => Some((s.frame, sheet)),
+        xs_doc_model::ShapeKind::Sheet(sheet) => Some((s.frame, sheet)),
         _ => None,
     }) else {
         return whole;
@@ -875,7 +875,7 @@ pub(crate) fn export_area(presentation: &Presentation, slide: &Slide) -> EmuRect
     // Whole rows or columns reach only as far as the sheet is used (the
     // grid goes on past it).
     let (x1, y1) = (at(&xs, area.last_column.saturating_add(1)).min(size.width - frame.x), at(&ys, area.last_row.saturating_add(1)).min(size.height - frame.y));
-    ibis_doc_model::EmuRect::new(frame.x + x0, frame.y + y0, (x1 - x0).max(1), (y1 - y0).max(1))
+    xs_doc_model::EmuRect::new(frame.x + x0, frame.y + y0, (x1 - x0).max(1), (y1 - y0).max(1))
 }
 
 /// The sheet as it prints: a row whose height the file fixes (`customHeight`) is laid out on whole
@@ -911,7 +911,7 @@ fn snap_custom_rows(presentation: &Presentation, slide: &mut Slide) {
     let mut moved: Option<(i64, Vec<i64>, Vec<i64>)> = None;
     let slide_height = presentation.size_of(slide).height;
     for shape in &mut slide.shapes {
-        let ibis_doc_model::ShapeKind::Sheet(sheet) = &mut shape.kind else { continue };
+        let xs_doc_model::ShapeKind::Sheet(sheet) = &mut shape.kind else { continue };
         // A sheet laid out as Excel for Windows prints it (`windows_print_geometry`) keeps its rows: they are on the 0.75 pt pixels from
         // the reader and printed at their screen pixels times the row factor, not cut to whole points after it (Excel 365's PDFs of
         // custom rows of 5.25 to 30.75 pt under ＭＳ Ｐゴシック, 游ゴシック and Calibri 11: a 24.75 pt row under ＭＳ Ｐゴシック 11 prints 187
@@ -939,17 +939,17 @@ fn snap_custom_rows(presentation: &Presentation, slide: &mut Slide) {
                     continue;
                 }
                 if beyond {
-                    let whole = ibis_doc_model::EMU_PER_POINT;
+                    let whole = xs_doc_model::EMU_PER_POINT;
                     if *h >= whole {
                         *h -= *h % whole;
                     }
                     continue;
                 }
-                let emu = ibis_doc_model::EMU_PER_POINT as f64;
+                let emu = xs_doc_model::EMU_PER_POINT as f64;
                 let _ = emu;
                 let snapped = {
                     // Whole points (the reader has already put a Windows row on its 0.75 pt pixels).
-                    let whole = ibis_doc_model::EMU_PER_POINT;
+                    let whole = xs_doc_model::EMU_PER_POINT;
                     if *h >= whole { *h - *h % whole } else { *h }
                 };
                 shape_cut += *h - snapped;
@@ -973,13 +973,13 @@ fn snap_custom_rows(presentation: &Presentation, slide: &mut Slide) {
             sheet_y + new_top + (offset - old_top).min(room)
         };
         for shape in &mut slide.shapes {
-            if matches!(shape.kind, ibis_doc_model::ShapeKind::Sheet(_)) {
+            if matches!(shape.kind, xs_doc_model::ShapeKind::Sheet(_)) {
                 continue;
             }
             let (top, bottom) = (shape.frame.y, shape.frame.bottom());
             let new_top = to_row(top);
             shape.frame.y = new_top;
-            if !matches!(shape.kind, ibis_doc_model::ShapeKind::Picture(_) | ibis_doc_model::ShapeKind::Chart(_)) {
+            if !matches!(shape.kind, xs_doc_model::ShapeKind::Picture(_) | xs_doc_model::ShapeKind::Chart(_)) {
                 shape.frame.height = (to_row(bottom) - new_top).max(1);
             }
         }
@@ -996,7 +996,7 @@ fn chart_frames(slide: &Slide, scale: f32, origin: (f32, f32)) -> Vec<(f32, f32,
     slide
         .shapes
         .iter()
-        .filter(|s| matches!(s.kind, ibis_doc_model::ShapeKind::Chart(_)))
+        .filter(|s| matches!(s.kind, xs_doc_model::ShapeKind::Chart(_)))
         .map(|s| (s.frame.x as f32 * scale - origin.0, s.frame.y as f32 * scale - origin.1, s.frame.width as f32 * scale, s.frame.height as f32 * scale))
         .collect()
 }
@@ -1013,8 +1013,8 @@ fn chart_frames(slide: &Slide, scale: f32, origin: (f32, f32)) -> Vec<(f32, f32,
 /// (`pdf_vector`: `PaintKind`).
 /// The automatic fill of the `n`th series (or slice), counting from 0, in the pure black and white print: PowerPoint's patterns repeat with period 19 (series 20 is black
 /// again): 1 black, 2 white, 3 to 19 the tiles of `pdf_vector::DOT_TILES` (the cells are a grid of the slide).
-pub(crate) fn print_automatic_fill(n: usize) -> ibis_doc_model::Fill {
-    use ibis_doc_model::{Color, Fill};
+pub(crate) fn print_automatic_fill(n: usize) -> xs_doc_model::Fill {
+    use xs_doc_model::{Color, Fill};
     match n % 19 {
         0 => Fill::Solid(Color::BLACK),
         1 => Fill::Solid(Color::WHITE),
@@ -1023,7 +1023,7 @@ pub(crate) fn print_automatic_fill(n: usize) -> ibis_doc_model::Fill {
 }
 
 pub(crate) fn print_chart_series(slide: &mut Slide, color: crate::export_print::PrintColor) {
-    use ibis_doc_model::{ChartType, Color, ShapeKind, Stroke};
+    use xs_doc_model::{ChartType, Color, ShapeKind, Stroke};
     if color != crate::export_print::PrintColor::BlackWhite {
         return;
     }
@@ -1079,7 +1079,7 @@ pub(crate) fn print_chart_series(slide: &mut Slide, color: crate::export_print::
 /// (`pdf_vector::HAIRLINE_PT`). A gradient, a picture, a pattern, a table's cell and a chart do not (Windows PowerPoint's `PrintOut` PDFs,
 /// `tasks/doc/requests/2026-11-20-225-bw-hairline-result.md`); a turned or flipped shape's frame is not its painted box, so it is left out.
 fn hairline_frames(slide: &Slide, scale: f32, origin: (f32, f32)) -> Vec<(f32, f32, f32, f32)> {
-    use ibis_doc_model::{Fill, ShapeKind};
+    use xs_doc_model::{Fill, ShapeKind};
     slide
         .shapes
         .iter()
@@ -1097,7 +1097,7 @@ fn hairline_frames(slide: &Slide, scale: f32, origin: (f32, f32)) -> Vec<(f32, f
 /// blue fill gone, the grey borders black).
 fn black_and_white(slide: &mut Slide) {
     for shape in &mut slide.shapes {
-        let ibis_doc_model::ShapeKind::Sheet(sheet) = &mut shape.kind else { continue };
+        let xs_doc_model::ShapeKind::Sheet(sheet) = &mut shape.kind else { continue };
         if !sheet.print.black_and_white {
             continue;
         }
@@ -1107,10 +1107,10 @@ fn black_and_white(slide: &mut Slide) {
             style.fill_theme = None;
             style.gradient = None;
             style.pattern = None;
-            style.color = ibis_doc_model::Rgb::BLACK;
+            style.color = xs_doc_model::Rgb::BLACK;
             style.color_theme = None;
             for border in [&mut style.left, &mut style.right, &mut style.top, &mut style.bottom, &mut style.diagonal_up, &mut style.diagonal_down].into_iter().flatten() {
-                border.color = ibis_doc_model::Rgb::BLACK;
+                border.color = xs_doc_model::Rgb::BLACK;
             }
         }
     }
@@ -1134,13 +1134,13 @@ impl crate::export_text::TextLayer for SlideTextLayer<'_> {
         self.last_baseline
     }
 
-    fn typeset(&mut self, body: &ibis_doc_model::TextBody, width: u32, height: u32) -> Option<(crate::export_text::Picture, Vec<(f32, f32)>)> {
+    fn typeset(&mut self, body: &xs_doc_model::TextBody, width: u32, height: u32) -> Option<(crate::export_text::Picture, Vec<(f32, f32)>)> {
         let density = self.density;
         // A pixel of the picture is `1 / per_emu` EMU; a logical pixel of the window `density` of them.
         let per_emu = crate::export_print::PX_PER_PT / 12_700.0;
         let frame = EmuRect::new(0, 0, (width as f32 / per_emu).round() as i64, (height as f32 / per_emu).round() as i64);
-        let mut slide = Slide::new(ibis_doc_model::SlideId(0));
-        slide.shapes.push(ibis_doc_model::Shape::new(ibis_doc_model::ShapeId(1), frame, ibis_doc_model::ShapeKind::TextBox(body.clone())));
+        let mut slide = Slide::new(xs_doc_model::SlideId(0));
+        slide.shapes.push(xs_doc_model::Shape::new(xs_doc_model::ShapeId(1), frame, xs_doc_model::ShapeKind::TextBox(body.clone())));
         let window_size = gpui_kit::size(px(width as f32 / density), px(height as f32 / density));
         let scale = per_emu / density;
         let positions = Rc::new(RefCell::new(Vec::new()));
@@ -1254,7 +1254,7 @@ pub fn row_heights(mut presentation: Presentation, out: Option<&Path>) -> Result
     let mut number = 0;
     for slide in &presentation.slides {
         for shape in &slide.shapes {
-            let ibis_doc_model::ShapeKind::Sheet(sheet) = &shape.kind else { continue };
+            let xs_doc_model::ShapeKind::Sheet(sheet) = &shape.kind else { continue };
             number += 1;
             let name = presentation
                 .workbook
@@ -1264,10 +1264,10 @@ pub fn row_heights(mut presentation: Presentation, out: Option<&Path>) -> Result
                 .unwrap_or_default();
             let name_cell = name.replace(['\t', '\n'], " ");
             // The rows after the last one the sheet keeps are all this high (`kind` `default`, from its row number on).
-            let default_line = format!("{number}\t{name_cell}\t{}\t{}\tdefault\n", sheet.rows.len() + 1, ibis_calc::number_to_xml(sheet.default_row as f64 / ibis_doc_model::EMU_PER_POINT as f64));
+            let default_line = format!("{number}\t{name_cell}\t{}\t{}\tdefault\n", sheet.rows.len() + 1, xs_calc::number_to_xml(sheet.default_row as f64 / xs_doc_model::EMU_PER_POINT as f64));
             for (row, &height) in sheet.rows.iter().enumerate() {
                 let kind = if sheet.custom_rows.contains(&(row as u32)) { "custom" } else { "auto" };
-                tsv.push_str(&format!("{number}\t{name_cell}\t{}\t{}\t{kind}\n", row + 1, ibis_calc::number_to_xml(height as f64 / ibis_doc_model::EMU_PER_POINT as f64)));
+                tsv.push_str(&format!("{number}\t{name_cell}\t{}\t{}\t{kind}\n", row + 1, xs_calc::number_to_xml(height as f64 / xs_doc_model::EMU_PER_POINT as f64)));
             }
             tsv.push_str(&default_line);
         }
@@ -1327,9 +1327,9 @@ fn document_page_links(links: &[crate::docx::flow_layout::PageLinkRect]) -> Vec<
 
 /// Where a link of a slide goes, in the PDF: an address, or a slide (the top left of its page). PowerPoint's PDF has no link for the next, previous, first and last slide and
 /// for ending the show (`None`: no annotation), as for a slide that is not there.
-fn slide_link_to(presentation: &Presentation, link: &ibis_doc_model::SlideLink) -> Option<crate::pdf_vector::LinkTo> {
+fn slide_link_to(presentation: &Presentation, link: &xs_doc_model::SlideLink) -> Option<crate::pdf_vector::LinkTo> {
     use crate::pdf_vector::LinkTo;
-    use ibis_doc_model::SlideLink;
+    use xs_doc_model::SlideLink;
     Some(match link {
         SlideLink::Url(u) if !u.is_empty() => LinkTo::Url(u.clone()),
         SlideLink::Slide(id) => LinkTo::Page { number: presentation.slide_index(*id)? + 1, x: 0.0, y: 0.0 },
@@ -1342,8 +1342,8 @@ fn slide_link_to(presentation: &Presentation, link: &ibis_doc_model::SlideLink) 
 fn text_run_links(
     presentation: &Presentation,
     index: usize,
-    positions: &[(ibis_doc_model::ShapeId, crate::render::rich_text::TextPositions)],
-    cells: &[(ibis_doc_model::ShapeId, HashMap<(usize, usize), crate::render::rich_text::TextPositions>)],
+    positions: &[(xs_doc_model::ShapeId, crate::render::rich_text::TextPositions)],
+    cells: &[(xs_doc_model::ShapeId, HashMap<(usize, usize), crate::render::rich_text::TextPositions>)],
     k: f32,
 ) -> Vec<crate::pdf_vector::PageLink> {
     let Some(slide) = presentation.slides.get(index) else { return Vec::new() };
@@ -1354,7 +1354,7 @@ fn text_run_links(
         }
     }
     for (id, recorded) in cells {
-        let Some(ibis_doc_model::ShapeKind::Table(table)) = slide.shape(*id).map(|s| &s.kind) else { continue };
+        let Some(xs_doc_model::ShapeKind::Table(table)) = slide.shape(*id).map(|s| &s.kind) else { continue };
         for ((row, column), pos) in recorded {
             if let Some(cell) = table.rows.get(*row).and_then(|r| r.cells.get(*column)) {
                 body_links(presentation, &cell.text, pos, k, false, &mut out);
@@ -1368,7 +1368,7 @@ fn text_run_links(
 ///
 /// `in_document`: the text is a text box of a document's page: Word's PDF has the link over the line's box (its height, spaces in it) from 3 pixels (2.25 pt) before the first linked
 /// character to 3 pixels after the last, as it has for the lines of the page; PowerPoint's is over the glyphs' ink.
-fn body_links(presentation: &Presentation, body: &ibis_doc_model::TextBody, pos: &crate::render::rich_text::TextPositions, k: f32, in_document: bool, out: &mut Vec<crate::pdf_vector::PageLink>) {
+fn body_links(presentation: &Presentation, body: &xs_doc_model::TextBody, pos: &crate::render::rich_text::TextPositions, k: f32, in_document: bool, out: &mut Vec<crate::pdf_vector::PageLink>) {
     if !body.paragraphs.iter().any(|p| p.runs.iter().any(|r| r.style.link.is_some())) {
         return;
     }
@@ -1437,19 +1437,19 @@ fn slide_page_links(presentation: &Presentation, index: usize, area: EmuRect) ->
     }
     // A group's link is one annotation over the union of its shapes' boxes (each turned with the group, with its line), not over the turned group
     // (PowerPoint's PDF of a group turned 20 degrees: 309.6 x 261.9 pt, the union of the children's, and not 355.4 x 259.8, the group's).
-    fn leaves(group: &ibis_doc_model::ShapeGroup, out: &mut Vec<ibis_doc_model::ShapeId>) {
+    fn leaves(group: &xs_doc_model::ShapeGroup, out: &mut Vec<xs_doc_model::ShapeId>) {
         for member in &group.children {
             match member {
-                ibis_doc_model::GroupMember::Shape(id) => out.push(*id),
-                ibis_doc_model::GroupMember::Group(inner) => leaves(inner, out),
+                xs_doc_model::GroupMember::Shape(id) => out.push(*id),
+                xs_doc_model::GroupMember::Group(inner) => leaves(inner, out),
             }
         }
     }
-    fn each_group<'a>(groups: &'a [ibis_doc_model::ShapeGroup], out: &mut Vec<&'a ibis_doc_model::ShapeGroup>) {
+    fn each_group<'a>(groups: &'a [xs_doc_model::ShapeGroup], out: &mut Vec<&'a xs_doc_model::ShapeGroup>) {
         for g in groups {
             out.push(g);
             for member in &g.children {
-                if let ibis_doc_model::GroupMember::Group(inner) = member {
+                if let xs_doc_model::GroupMember::Group(inner) = member {
                     each_group(std::slice::from_ref(&**inner), out);
                 }
             }
@@ -1593,7 +1593,7 @@ pub(crate) fn render(mut presentation: Presentation, options: &Options) -> Resul
     // A flowing document becomes its pages; the art borders' pictures are
     // made for the export's pixels (the pages fill `options.width`).
     if let Some(doc) = &presentation.flow {
-        let page_pt = doc.page.size.width as f32 / ibis_doc_model::EMU_PER_POINT as f32;
+        let page_pt = doc.page.size.width as f32 / xs_doc_model::EMU_PER_POINT as f32;
         if page_pt > 0.0 {
             crate::docx::art_border::set_export_px_per_pt(options.width.max(16) as f32 / page_pt);
         }
@@ -1625,7 +1625,7 @@ pub(crate) fn render(mut presentation: Presentation, options: &Options) -> Resul
     for &number in &numbers {
         let slide = &presentation.slides[number - 1];
         let _ = slide_backdrop(slide, 1.0, &resources);
-        for shape in slide.shapes.iter().filter(|s| matches!(s.kind, ibis_doc_model::ShapeKind::Picture(_) | ibis_doc_model::ShapeKind::Auto(_))) {
+        for shape in slide.shapes.iter().filter(|s| matches!(s.kind, xs_doc_model::ShapeKind::Picture(_) | xs_doc_model::ShapeKind::Auto(_))) {
             let _ = shape_element(shape, shape.frame, 1.0, &resources, None);
         }
     }
@@ -1642,7 +1642,7 @@ pub(crate) fn render(mut presentation: Presentation, options: &Options) -> Resul
     crate::render::shape_view::record_table_cells(options.format == Format::Pdf);
     // A flowing document's links per page (they are found from its layout, not from the slides the pages are painted as).
     // Where the text of each shape of the page last drawn is (the PDF's links of the runs that are links).
-    let link_positions: Rc<RefCell<Vec<(ibis_doc_model::ShapeId, crate::render::rich_text::TextPositions)>>> = Rc::new(RefCell::new(Vec::new()));
+    let link_positions: Rc<RefCell<Vec<(xs_doc_model::ShapeId, crate::render::rich_text::TextPositions)>>> = Rc::new(RefCell::new(Vec::new()));
     let document_links = (options.format == Format::Pdf).then(|| presentation.flow.as_ref().map(|f| crate::docx::flow_layout::page_links(f, &resources))).flatten();
     let mut vector = (options.format == Format::Pdf).then(|| {
         let mut writer = crate::pdf_vector::PdfWriter::new(ts.clone());
@@ -1670,7 +1670,7 @@ pub(crate) fn render(mut presentation: Presentation, options: &Options) -> Resul
                 let titles = print_titles(&presentation, &slide);
                 let default_style = presentation.workbook.as_ref().and_then(|w| w.default_style.clone()).unwrap_or_default();
                 let headings = slide.shapes.iter().find_map(|s| match &s.kind {
-                    ibis_doc_model::ShapeKind::Sheet(sheet) => Some(crate::xlsx::header_footer::heading_size(sheet, &default_style, &resources)),
+                    xs_doc_model::ShapeKind::Sheet(sheet) => Some(crate::xlsx::header_footer::heading_size(sheet, &default_style, &resources)),
                     _ => None,
                 }).unwrap_or((0.0, 0.0));
                 sheet_pages_with_text(&slide, area, titles, headings, sheet_text.get(&slide.id).map(Vec::as_slice).unwrap_or(&[])).map_or(0, |(_, _, p)| p.len())
@@ -1697,13 +1697,13 @@ pub(crate) fn render(mut presentation: Presentation, options: &Options) -> Resul
         let titles = print_titles(&presentation, &slide);
         let default_style = presentation.workbook.as_ref().and_then(|w| w.default_style.clone()).unwrap_or_default();
         let headings = slide.shapes.iter().find_map(|s| match &s.kind {
-            ibis_doc_model::ShapeKind::Sheet(sheet) => Some(crate::xlsx::header_footer::heading_size(sheet, &default_style, &resources)),
+            xs_doc_model::ShapeKind::Sheet(sheet) => Some(crate::xlsx::header_footer::heading_size(sheet, &default_style, &resources)),
             _ => None,
         }).unwrap_or((0.0, 0.0));
         resources.print_scale.set(sheet_pages_with_text(&slide, area, titles, headings, sheet_text.get(&slide.id).map(Vec::as_slice).unwrap_or(&[])).map_or(1.0, |(_, scale, _)| scale));
         {
             // Where the pages of the sheet start, in the sheet's own EMU.
-            let frame = slide.shapes.iter().find_map(|s| matches!(s.kind, ibis_doc_model::ShapeKind::Sheet(_)).then_some(s.frame));
+            let frame = slide.shapes.iter().find_map(|s| matches!(s.kind, xs_doc_model::ShapeKind::Sheet(_)).then_some(s.frame));
             let breaks = match (frame, sheet_pages_with_text(&slide, area, titles, headings, sheet_text.get(&slide.id).map(Vec::as_slice).unwrap_or(&[]))) {
                 (Some(frame), Some((_, _, pages))) => (pages.iter().map(|p| p.y - frame.y).collect(), pages.iter().map(|p| p.x - frame.x).collect()),
                 _ => Default::default(),
@@ -1941,7 +1941,7 @@ fn print_sheet(
     headings: (f64, f64),
     density: f32,
     resources: &Rc<Resources>,
-    default_style: &ibis_doc_model::CellStyle,
+    default_style: &xs_doc_model::CellStyle,
     file_name: &str,
     // The pages before this sheet's and all the sheets' pages (for `&P` and `&N`).
     (pages_before, pages_in_all): (usize, usize),
@@ -1960,7 +1960,7 @@ fn print_sheet(
     let chart_frames: Vec<(EmuRect, [usize; 4])> = std::env::var_os("IBIS_CHART_RECTS")
         .map(|_| {
             let cells = slide.shapes.iter().find_map(|s| match &s.kind {
-                ibis_doc_model::ShapeKind::Sheet(sheet) => Some((s.frame, sheet.column_offsets(), sheet.row_offsets())),
+                xs_doc_model::ShapeKind::Sheet(sheet) => Some((s.frame, sheet.column_offsets(), sheet.row_offsets())),
                 _ => None,
             });
             // The first and last column and row (from 0) a frame covers.
@@ -1968,7 +1968,7 @@ fn print_sheet(
             slide
                 .shapes
                 .iter()
-                .filter(|s| matches!(s.kind, ibis_doc_model::ShapeKind::Chart(_)))
+                .filter(|s| matches!(s.kind, xs_doc_model::ShapeKind::Chart(_)))
                 .map(|s| {
                     let f = s.frame;
                     let c = cells.as_ref().map_or([0; 4], |(o, xs, ys)| {
@@ -2008,7 +2008,7 @@ fn print_sheet(
         // the box of Letter's printable height at 0.95 (684 pt of 720 pt in Excel's PDF of the letter-a4 probes, top at 77.9 pt of
         // A4's printable 36..805.9 pt; the page's own offset within 1 pt).
         let letter_top = if print.letter_on_a4 {
-            let letter_room = ibis_doc_model::EMU_PER_INCH * 11 - top - bottom;
+            let letter_room = xs_doc_model::EMU_PER_INCH * 11 - top - bottom;
             ((room.1 - letter_room as f64 * LETTER_ON_A4) / 2.0).max(0.0)
         } else {
             0.0
@@ -2045,7 +2045,7 @@ fn print_sheet(
                 picture.marks = crate::xlsx::header_footer::page_marks(print, default_style, scale as f32, (pages_before + i) as u32 + 1, pages_in_all.max(pages_before + pages.len()) as u32, &sheet_name, file_name, &picture.resources);
                 picture.rules.clear();
                 if print.headings && let Some(sheet) = picture.slide.shapes.iter().find_map(|s| match &s.kind {
-                    ibis_doc_model::ShapeKind::Sheet(sheet) => Some((s.frame, sheet.clone())),
+                    xs_doc_model::ShapeKind::Sheet(sheet) => Some((s.frame, sheet.clone())),
                     _ => None,
                 }) {
                     let (frame, sheet) = sheet;
@@ -2131,7 +2131,7 @@ fn print_sheet(
             let drawn = (at * density as f64).round() / density as f64;
             (want * pixel - drawn) as f32
         };
-        let shift = if ibis_formats::EXCEL_METRICS == ibis_formats::ExcelMetrics::Windows && !print.letter_on_a4 {
+        let shift = if xs_formats::EXCEL_METRICS == xs_formats::ExcelMetrics::Windows && !print.letter_on_a4 {
             (
                 windows_corner(left, print.centered.0, room.0, whole.0, (corner_at.0 - hw) * PX_PER_EMU),
                 windows_corner(top, print.centered.1, room.1, whole.1, (corner_at.1 - hh) * PX_PER_EMU),
@@ -2229,7 +2229,7 @@ pub(crate) fn compute_text_bounds_from_positions(
 
 /// Fallback text bounds estimation from model metadata when rendering positions are unavailable.
 pub(crate) fn estimate_text_bounds(
-    shape: &ibis_doc_model::Shape,
+    shape: &xs_doc_model::Shape,
     px_per_emu: f32,
     origin_emu: (i64, i64),
 ) -> Option<TextBounds> {
@@ -2274,8 +2274,8 @@ pub(crate) fn estimate_text_bounds(
             .map_or(default_fs, |sz| sz as f32 / 100.0)
             * font_scale;
         let line_height_px = match p.line_spacing {
-            Some(ibis_doc_model::LineSpacing::Percent(pct)) => font_size_pt * px_per_point * 1.2 * (pct as f32 / 100_000.0),
-            Some(ibis_doc_model::LineSpacing::Points(pts)) => pts as f32 / 100.0 * px_per_point,
+            Some(xs_doc_model::LineSpacing::Percent(pct)) => font_size_pt * px_per_point * 1.2 * (pct as f32 / 100_000.0),
+            Some(xs_doc_model::LineSpacing::Points(pts)) => pts as f32 / 100.0 * px_per_point,
             None => font_size_pt * px_per_point * 1.2,
         };
 
@@ -2331,9 +2331,9 @@ pub(crate) fn layout_tsv(
     slide: &Slide,
     px_per_emu: f32,
     origin: (i64, i64),
-    measured_bounds: Option<&HashMap<ibis_doc_model::ShapeId, TextBounds>>,
+    measured_bounds: Option<&HashMap<xs_doc_model::ShapeId, TextBounds>>,
 ) -> String {
-    use ibis_doc_model::{Geometry, Placeholder, ShapeKind};
+    use xs_doc_model::{Geometry, Placeholder, ShapeKind};
     let mut out = String::from("z\tlayer\tkind\tx\ty\twidth\theight\ttext_x\ttext_y\ttext_width\ttext_height\toverflow\tdetail\n");
     let shapes = slide.shown_backdrop().iter().map(|s| ("backdrop", s)).chain(slide.shown_shapes().filter(|s| slide.shape_prints.get(&s.id).copied().unwrap_or(true)).map(|s| ("slide", s)));
     for (z, (layer, shape)) in shapes.enumerate() {
@@ -2342,7 +2342,7 @@ pub(crate) fn layout_tsv(
             _ if has_text => ("text", shape.text_body().map(|b| b.text().chars().take(40).collect::<String>()).unwrap_or_default()),
             ShapeKind::TextBox(_) => ("text", String::new()),
             ShapeKind::Auto(a) => match &a.geometry {
-                _ if matches!(a.fill, ibis_doc_model::Fill::Image(_) | ibis_doc_model::Fill::TileImage { .. } | ibis_doc_model::Fill::Blip(_)) => ("picture", "図形の画像塗り".into()), // i18n-ok（layout TSV の書き出し。試験・確認用のファイルに入り、画面には出ない）
+                _ if matches!(a.fill, xs_doc_model::Fill::Image(_) | xs_doc_model::Fill::TileImage { .. } | xs_doc_model::Fill::Blip(_)) => ("picture", "図形の画像塗り".into()), // i18n-ok（layout TSV の書き出し。試験・確認用のファイルに入り、画面には出ない）
                 Geometry::Formula(g) => ("shape", g.preset.clone().unwrap_or_else(|| "custom".into())),
                 _ => ("shape", String::new()),
             },
@@ -2493,13 +2493,13 @@ mod tests {
     /// its own size.
     #[test]
     fn a_two_cell_shape_is_printed_over_its_printed_cells() {
-        if ibis_formats::EXCEL_METRICS != ibis_formats::ExcelMetrics::Windows {
+        if xs_formats::EXCEL_METRICS != xs_formats::ExcelMetrics::Windows {
             return;
         }
-        use ibis_doc_model::{EmuRect, Shape, ShapeId, ShapeKind};
+        use xs_doc_model::{EmuRect, Shape, ShapeId, ShapeKind};
         let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../test/editing/xlsx-sales.xlsx");
-        let mut presentation = ibis_formats::read_xlsx(&std::fs::read(path).unwrap()).unwrap();
-        let screen_rows = |p: &ibis_doc_model::Presentation| p.slides[0].shapes.iter().find_map(|s| match &s.kind {
+        let mut presentation = xs_formats::read_xlsx(&std::fs::read(path).unwrap()).unwrap();
+        let screen_rows = |p: &xs_doc_model::Presentation| p.slides[0].shapes.iter().find_map(|s| match &s.kind {
             ShapeKind::Sheet(sheet) => Some((s.frame.y, sheet.row_offsets())),
             _ => None,
         }).unwrap();
@@ -2507,7 +2507,7 @@ mod tests {
         let frame = EmuRect::new(0, top + offsets[2], 1_000_000, offsets[8] - offsets[2]);
         for (id, two_cell) in [(9001, true), (9002, false)] {
             let slide = &mut presentation.slides[0];
-            slide.shapes.push(Shape::new(ShapeId(id), frame, ShapeKind::Line(ibis_doc_model::Stroke::solid(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0)), 12_700))));
+            slide.shapes.push(Shape::new(ShapeId(id), frame, ShapeKind::Line(xs_doc_model::Stroke::solid(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0)), 12_700))));
             if two_cell {
                 slide.shape_two_cell.insert(ShapeId(id));
             }
@@ -2543,12 +2543,12 @@ mod tests {
     #[test]
     fn preview_pages_break_at_the_manual_breaks() {
         let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../test/editing/xlsx-sales.xlsx");
-        let mut presentation = ibis_formats::read_xlsx(&std::fs::read(path).unwrap()).unwrap();
+        let mut presentation = xs_formats::read_xlsx(&std::fs::read(path).unwrap()).unwrap();
         let slide = presentation.slides.first_mut().unwrap();
         let mut frame_y = 0;
         let mut break_y = 0;
         for shape in &mut slide.shapes {
-            if let ibis_doc_model::ShapeKind::Sheet(sheet) = &mut shape.kind {
+            if let xs_doc_model::ShapeKind::Sheet(sheet) = &mut shape.kind {
                 let sheet = std::sync::Arc::make_mut(sheet);
                 sheet.print.row_breaks = vec![3];
                 sheet.print.fit_to = None;
@@ -2567,9 +2567,9 @@ mod tests {
     /// widens, as Excel's does, when a value is entered past it (a dynamic array's spill likewise).
     #[test]
     fn page_range_grows_with_entries_past_the_used_cells() {
-        use ibis_doc_model::{CellEdit, CellInput, CellValue, Command, Document, SheetCommand};
+        use xs_doc_model::{CellEdit, CellInput, CellValue, Command, Document, SheetCommand};
         let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../test/editing/xlsx-sales.xlsx");
-        let presentation = ibis_formats::read_xlsx(&std::fs::read(path).unwrap()).unwrap();
+        let presentation = xs_formats::read_xlsx(&std::fs::read(path).unwrap()).unwrap();
         let slide_id = presentation.slides[0].id;
         let mut document = Document::new(presentation);
         let reach = |document: &Document| {
@@ -2585,9 +2585,9 @@ mod tests {
         // Far below and to the right of the used cells.
         put(&mut document, 400, 60, CellInput::Value(CellValue::Number(1.0)));
         let slide = &document.presentation().slides[0];
-        let sheet = ibis_doc_model::sheet_calc::sheet_of_slide(slide).unwrap();
+        let sheet = xs_doc_model::sheet_calc::sheet_of_slide(slide).unwrap();
         let (xs, ys) = (sheet.column_offsets(), sheet.row_offsets());
-        let (frame_x, frame_y) = slide.shapes.iter().find(|s| matches!(s.kind, ibis_doc_model::ShapeKind::Sheet(_))).map(|s| (s.frame.x, s.frame.y)).unwrap();
+        let (frame_x, frame_y) = slide.shapes.iter().find(|s| matches!(s.kind, xs_doc_model::ShapeKind::Sheet(_))).map(|s| (s.frame.x, s.frame.y)).unwrap();
         let (width2, height2, count2) = reach(&document);
         assert!(width2 >= frame_x + xs[61] && height2 >= frame_y + ys[401], "the pages reach the new cell: {width2}x{height2} vs {width}x{height}");
         assert!(count2 > count, "more pages: {count2} vs {count}");
@@ -2612,14 +2612,14 @@ mod tests {
 
     #[test]
     fn layout_tsv_header_and_columns() {
-        use ibis_doc_model::{EmuRect, Shape, ShapeId, Slide, SlideId};
+        use xs_doc_model::{EmuRect, Shape, ShapeId, Slide, SlideId};
 
         let mut slide = Slide::new(SlideId(1));
         // Shape 1: Line (no text)
         slide.shapes.push(Shape::new(
             ShapeId(1),
             EmuRect::new(0, 0, 127_000, 127_000),
-            ibis_doc_model::ShapeKind::Line(ibis_doc_model::Stroke::solid(ibis_doc_model::Color::BLACK, 10_000)),
+            xs_doc_model::ShapeKind::Line(xs_doc_model::Stroke::solid(xs_doc_model::Color::BLACK, 10_000)),
         ));
         // Shape 2: Text box fitting within frame
         slide.shapes.push(Shape::text_box(
@@ -2679,7 +2679,7 @@ mod tests {
 
     #[test]
     fn layout_tsv_measured_bounds_override() {
-        use ibis_doc_model::{EmuRect, Shape, ShapeId, Slide, SlideId};
+        use xs_doc_model::{EmuRect, Shape, ShapeId, Slide, SlideId};
         use std::collections::HashMap;
 
         let mut slide = Slide::new(SlideId(1));

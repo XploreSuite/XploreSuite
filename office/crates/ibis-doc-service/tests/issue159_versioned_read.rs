@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::Mutex;
 
-use ibis_doc_service::{Access, Limits, Service, ToolError, catalog};
+use xs_doc_service::{Access, Limits, Service, ToolError, catalog};
 use serde_json::{Value, json};
 
 /// Tests that start `git` or change the environment take this lock (the environment is process-wide).

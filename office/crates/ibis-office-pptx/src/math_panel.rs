@@ -6,8 +6,8 @@
 
 use gpui_kit::component::menu::PopupMenu;
 use gpui_kit::*;
-use ibis_doc_model::math::{Math, parse_latex, parse_linear};
-use ibis_doc_model::{EmuRect, Paragraph, Run, RunStyle, Shape, ShapeKind, TextAlign, TextBody, TextStyle};
+use xs_doc_model::math::{Math, parse_latex, parse_linear};
+use xs_doc_model::{EmuRect, Paragraph, Run, RunStyle, Shape, ShapeKind, TextAlign, TextBody, TextStyle};
 
 use crate::shell::shape_state::ContextPopup;
 use crate::shell::chrome::{MenuEntry, MenuItem, SidebarPanel};
@@ -18,7 +18,7 @@ pub use crate::shell::math_editor::{MathFormat, MathEditorState as MathPanel};
 use crate::shell::math_editor::{MathDialogSpec, math_dialog};
 use crate::ext::*;
 
-#[ibis_office_macros::editor_ext(MathPanelExt)]
+#[xs_office_macros::editor_ext(MathPanelExt)]
 impl SlideEditor {
     pub fn open_pptx_math_panel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.end_text_edit(window, cx);
@@ -156,7 +156,7 @@ impl SlideEditor {
     }
 
     /// The formula (typed in the panel) in a text box in the middle of the slide.
-    pub(crate) fn insert_pptx_math(&mut self, text: &str, cx: &mut Context<Self>) -> Option<ibis_doc_model::ShapeId> {
+    pub(crate) fn insert_pptx_math(&mut self, text: &str, cx: &mut Context<Self>) -> Option<xs_doc_model::ShapeId> {
         let text = text.trim();
         if text.is_empty() {
             return None;
@@ -171,7 +171,7 @@ impl SlideEditor {
     }
 
     /// The formula in the line of the selected shape's text, at its end (行内の数式): `None` when no text shape is selected.
-    pub(crate) fn insert_pptx_math_inline(&mut self, text: &str, cx: &mut Context<Self>) -> Option<ibis_doc_model::ShapeId> {
+    pub(crate) fn insert_pptx_math_inline(&mut self, text: &str, cx: &mut Context<Self>) -> Option<xs_doc_model::ShapeId> {
         let text = text.trim();
         if text.is_empty() {
             return None;
@@ -187,7 +187,7 @@ impl SlideEditor {
         let paragraph = body.paragraphs.last_mut()?;
         let size = paragraph.runs.last().map_or(body.style.font_size, |r| r.style.font_size.unwrap_or(body.style.font_size));
         paragraph.runs.push(Run { text: math.linear(), style: RunStyle { font_size: Some(size), font: Some("Cambria Math".to_string()), math: Some(Box::new(math)), math_inline: true, ..Default::default() } });
-        self.run(vec![ibis_doc_model::Command::SetTextBody { slide: self.current_slide, shape: id, body }], cx);
+        self.run(vec![xs_doc_model::Command::SetTextBody { slide: self.current_slide, shape: id, body }], cx);
         Some(id)
     }
 
@@ -216,7 +216,7 @@ impl SlideEditor {
         }
     }
 
-    pub(crate) fn insert_math(&mut self, math: Math, cx: &mut Context<Self>) -> ibis_doc_model::ShapeId {
+    pub(crate) fn insert_math(&mut self, math: Math, cx: &mut Context<Self>) -> xs_doc_model::ShapeId {
         let id = self.document.ids().new_shape_id();
         let size = self.presentation().size_of(self.slide());
         let width = (6_096_000i64).min(size.width * 8 / 10);

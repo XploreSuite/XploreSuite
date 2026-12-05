@@ -7,7 +7,7 @@
 //! `tasks/doc/requests/2026-11-25-295-word-count.md`). Until that file has a row for a case its test fails by saying so: a Windows
 //! measurement is part of the requirement, and nothing here is "done" before it.
 use super::Scenario;
-use ibis_office_docx::ext::*;
+use xs_office_docx::ext::*;
 
 /// C1 and C3 pass (C3 again since the -1 of c38 is read as Word's own value, 3c8f44977).
 pub(crate) fn all() -> Vec<(&'static str, fn())> {

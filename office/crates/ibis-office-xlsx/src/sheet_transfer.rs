@@ -18,7 +18,7 @@ use std::sync::Arc;
 
 use gpui_kit::component::v_flex;
 use gpui_kit::*;
-use ibis_doc_model::{Command, Sheet, SheetCommand, SlideId};
+use xs_doc_model::{Command, Sheet, SheetCommand, SlideId};
 
 use super::paste_names::{Answer, Brought, NameSource};
 use crate::shell::chrome::{ActionButtonKind, ActionDefinition, Dropdown, DropdownItem, SidebarPanel};
@@ -95,7 +95,7 @@ pub(crate) fn other_workbooks(me: gpui::EntityId, workbook_id: u64, cx: &mut App
     found
 }
 
-#[ibis_office_macros::editor_ext(SheetTransfer)]
+#[xs_office_macros::editor_ext(SheetTransfer)]
 impl SlideEditor {
     /// 移動またはコピー…: open the dialog for the current sheet.
     pub(crate) fn open_sheet_transfer(&mut self, cx: &mut Context<Self>) {
@@ -160,7 +160,7 @@ impl SlideEditor {
             let new_slide = self.document.ids().new_slide_id();
             if copy {
                 let Some(base) = self.slide().name.clone() else { return };
-                let name = ibis_doc_model::sheet_ops::copy_sheet_name(self.presentation(), &base);
+                let name = xs_doc_model::sheet_ops::copy_sheet_name(self.presentation(), &base);
                 let shape = self.document.ids().new_shape_id();
                 commands.push(Command::Sheet(SheetCommand::CopySheet { sheet: slide, name, new_slide, shape }));
                 // The copy is made right after the sheet; the place it goes to counts it.
@@ -196,7 +196,7 @@ impl SlideEditor {
             }
             return cx.notify();
         }
-        let Some(content) = self.presentation().slide(slide).and_then(ibis_doc_model::sheet_calc::sheet_of_slide).cloned() else { return };
+        let Some(content) = self.presentation().slide(slide).and_then(xs_doc_model::sheet_calc::sheet_of_slide).cloned() else { return };
         let Some(name) = wb.sheets.get(at).map(|s| s.name.clone()) else { return };
         let mut formulas: Vec<String> = content.cells.iter().filter_map(|c| c.formula.clone()).collect();
         // Excel (measured, Excel 16.0 COM, Sheet.Copy to another workbook): the sheet's own names all come, and so do the workbook's
@@ -204,7 +204,7 @@ impl SlideEditor {
         // comes only when the sheet's formulas use it (the formulas above bring those).
         let refers_to_another_sheet = |formula: &str| {
             let mut found = false;
-            ibis_calc::formula::rewrite_references(formula, |r| {
+            xs_calc::formula::rewrite_references(formula, |r| {
                 if r.sheet.as_ref().is_some_and(|x| x.book.is_some() || !x.first.eq_ignore_ascii_case(&name)) {
                     found = true;
                 }
@@ -259,7 +259,7 @@ impl SlideEditor {
         let mut sheet_names: Vec<String> = wb.sheets.iter().map(|s| s.name.clone()).collect();
         sheet_names.insert(index, name);
         // The names' sheets as they will be once the sheet is in.
-        let names: Vec<ibis_doc_model::DefinedName> = wb
+        let names: Vec<xs_doc_model::DefinedName> = wb
             .names
             .iter()
             .cloned()
@@ -277,7 +277,7 @@ impl SlideEditor {
 
     /// The name the sheet gets here: its own, or, when the workbook has a sheet of that name, as Excel names a copy.
     fn new_sheet_name_for(&self, name: &str) -> String {
-        if ibis_doc_model::sheet_ops::valid_sheet_name(self.presentation(), name, None) { name.to_string() } else { ibis_doc_model::sheet_ops::copy_sheet_name(self.presentation(), name) }
+        if xs_doc_model::sheet_ops::valid_sheet_name(self.presentation(), name, None) { name.to_string() } else { xs_doc_model::sheet_ops::copy_sheet_name(self.presentation(), name) }
     }
 
     /// Put the sheet that is on its way in into this workbook (the questions about names are answered), and take a
@@ -306,7 +306,7 @@ impl SlideEditor {
             if let Some(f) = cell.formula.as_mut() {
                 *f = super::paste_names::rename_in_formula(f, &brought.renames);
                 *f = super::paste_names::retarget(f, pending.source.sheet_names.get(pending.source.sheet.unwrap_or(usize::MAX)), &name, pending.source.book.as_ref());
-                if ibis_calc::formula::has_external_book(f) {
+                if xs_calc::formula::has_external_book(f) {
                     external.push(f.clone());
                 }
             }

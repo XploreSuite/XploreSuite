@@ -9,12 +9,12 @@
 //! One line per cell: `sheet  A1  text`, with backslash, tab, CR and LF
 //! written as \\, \t, \r, \n.
 
-use ibis_doc_model::{ShapeKind, cell_name};
+use xs_doc_model::{ShapeKind, cell_name};
 
 fn main() {
     let path = std::env::args().nth(1).expect("usage: cell_text <file.xlsx>");
     let data = std::fs::read(&path).expect("readable file");
-    let p = ibis_formats::read_xlsx(&data).expect("a workbook");
+    let p = xs_formats::read_xlsx(&data).expect("a workbook");
     for slide in &p.slides {
         let name = slide.name.clone().unwrap_or_default();
         for shape in &slide.shapes {

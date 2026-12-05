@@ -7,7 +7,7 @@
 use gpui_kit::component::input::InputState;
 use gpui_kit::component::{ActiveTheme as _, Disableable as _, Sizable as _, h_flex, v_flex};
 use gpui_kit::*;
-use ibis_doc_model::{Clip, Command, EmuRect, MediaFormat, Picture, Shape, ShapeId, ShapeKind};
+use xs_doc_model::{Clip, Command, EmuRect, MediaFormat, Picture, Shape, ShapeId, ShapeKind};
 
 use crate::shell::chrome::SidebarPanel;
 use crate::shell::editor::SlideEditor;
@@ -61,7 +61,7 @@ pub(crate) struct AudioRecordPanel {
     pub(crate) has_recorded: bool,
 }
 
-#[ibis_office_macros::editor_ext(AudioRecord)]
+#[xs_office_macros::editor_ext(AudioRecord)]
 impl SlideEditor {
     /// 挿入 > オーディオ > オーディオの録音…: opens the audio record sidebar panel.
     pub fn open_audio_record_panel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -117,7 +117,7 @@ impl SlideEditor {
             name.trim().to_string()
         };
         let wav_data = generate_recorded_wav(duration_secs);
-        let (poster, _, _) = ibis_formats::clip_poster(true, 1.0);
+        let (poster, _, _) = xs_formats::clip_poster(true, 1.0);
         let size = self.presentation().size_of(self.slide());
         let (w, h) = (914_400, 914_400);
         let frame = EmuRect::new(size.width / 20, size.height - h - size.height / 20, w, h);

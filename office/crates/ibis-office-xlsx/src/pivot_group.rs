@@ -8,7 +8,7 @@ use crate::shell::chrome::Checkbox;
 use gpui_kit::component::input::InputState;
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::*;
-use ibis_doc_model::{DateGroupBy, PivotFieldGrouping, SlideId};
+use xs_doc_model::{DateGroupBy, PivotFieldGrouping, SlideId};
 
 use crate::shell::chrome::SidebarPanel;
 use crate::shell::editor::SlideEditor;
@@ -38,11 +38,11 @@ pub(crate) struct PivotGroupPanel {
 }
 
 fn serial_to_date_string(serial: f64) -> String {
-    let (y, m, d) = ibis_calc::eval::convert::date_from_serial(serial.floor() as i64, false);
+    let (y, m, d) = xs_calc::eval::convert::date_from_serial(serial.floor() as i64, false);
     format!("{y:04}-{m:02}-{d:02}")
 }
 
-#[ibis_office_macros::editor_ext(PivotGroup)]
+#[xs_office_macros::editor_ext(PivotGroup)]
 impl SlideEditor {
     /// データ > グループ化…: open the pivot field grouping panel.
     pub fn open_pivot_group(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -86,7 +86,7 @@ impl SlideEditor {
                 for r in range.first_row..=range.last_row {
                     for c in range.first_column..=range.last_column {
                         if let Some(cell) = sheet.cell(r, c) {
-                            if let ibis_doc_model::CellValue::Text(t) = &cell.value {
+                            if let xs_doc_model::CellValue::Text(t) = &cell.value {
                                 if !t.is_empty() && !selected_text_items.contains(t) {
                                     selected_text_items.push(t.clone());
                                 }
@@ -98,7 +98,7 @@ impl SlideEditor {
         }
 
         let numbers: Vec<f64> = pf.map_or(Vec::new(), |f| {
-            f.shared.iter().filter_map(|v| if let ibis_doc_model::CellValue::Number(n) = v { Some(*n) } else { None }).collect()
+            f.shared.iter().filter_map(|v| if let xs_doc_model::CellValue::Number(n) = v { Some(*n) } else { None }).collect()
         });
         let is_number_or_date_field = !numbers.is_empty() && pf.is_some_and(|f| !matches!(f.grouping, Some(PivotFieldGrouping::Manual { .. })));
 
@@ -246,7 +246,7 @@ impl SlideEditor {
         // Check if a specific manual group or item is selected
         let selected_item = self.current_cell().and_then(|(c, r)| {
             self.current_sheet().and_then(|(_, sh)| sh.cell(r, c)).and_then(|cell| {
-                if let ibis_doc_model::CellValue::Text(t) = &cell.value {
+                if let xs_doc_model::CellValue::Text(t) = &cell.value {
                     Some(t.clone())
                 } else {
                     None
@@ -279,8 +279,8 @@ impl SlideEditor {
             let e_val = p.date_end.read(cx).value().to_string();
             let s_text = s_val.trim();
             let e_text = e_val.trim();
-            let start = ibis_calc::eval::convert::parse_date_time(s_text, date1904).or_else(|| s_text.parse::<f64>().ok());
-            let end = ibis_calc::eval::convert::parse_date_time(e_text, date1904).or_else(|| e_text.parse::<f64>().ok());
+            let start = xs_calc::eval::convert::parse_date_time(s_text, date1904).or_else(|| s_text.parse::<f64>().ok());
+            let end = xs_calc::eval::convert::parse_date_time(e_text, date1904).or_else(|| e_text.parse::<f64>().ok());
             PivotFieldGrouping::Date {
                 by: p.date_by,
                 start,

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) ibis inc.
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
-//! Reads PowerPoint (`.pptx`) files into an [`ibis_doc_model::Presentation`],
+//! Reads PowerPoint (`.pptx`) files into an [`xs_doc_model::Presentation`],
 //! Excel (`.xlsx`) workbooks as one slide per worksheet, and Word (`.docx`)
 //! documents as a flowing document to be laid out into pages.
 //!
@@ -115,7 +115,7 @@ pub mod repair;
 pub use repair::{RepairLogEntry, RepairLogLevel, RepairMode, RepairReport, RepairedWorkbook, RepairedDocument, repair_workbook, repair_document};
 pub mod chart_template;
 pub use chart_template::{apply_chart_template, chart_to_crtx, chart_to_xml, read_crtx};
-pub use ibis_ooxml;
+pub use xs_ooxml;
 
 /// What was left out of an old Excel file (`.xls`) a workbook was written as.
 pub use xls_write::Report as XlsReport;
@@ -131,11 +131,11 @@ pub fn write_xls_report(presentation: &Presentation) -> Result<(Vec<u8>, XlsRepo
 }
 
 /// Password-protected files: whether `data` is one, its package opened with a password, a package protected.
-pub use ibis_ooxml::encryption::{encrypt, DecryptError};
+pub use xs_ooxml::encryption::{encrypt, DecryptError};
 
 /// Whether `data` is protected with a password: a package kept encrypted, or an old workbook (`.xls`) or presentation (`.ppt`) with RC4.
 pub fn is_encrypted(data: &[u8]) -> bool {
-    ibis_ooxml::encryption::is_encrypted(data) || xls::is_encrypted(data) || ppt::is_encrypted(data)
+    xs_ooxml::encryption::is_encrypted(data) || xls::is_encrypted(data) || ppt::is_encrypted(data)
 }
 
 /// `data` opened with `password`: the package, or (for an old workbook) the `.xlsx` made from it.
@@ -145,11 +145,11 @@ pub fn decrypt(data: &[u8], password: &str) -> Result<Vec<u8>, DecryptError> {
     } else if ppt::is_encrypted(data) {
         ppt::decrypt(data, password)
     } else {
-        ibis_ooxml::encryption::decrypt(data, password)
+        xs_ooxml::encryption::decrypt(data, password)
     }
 }
 
-use ibis_doc_model::Presentation;
+use xs_doc_model::Presentation;
 
 pub use geometry::preset as preset_geometry;
 pub use geometry::text_warp as text_warp_geometry;
@@ -187,7 +187,7 @@ pub fn is_legacy_binary(data: &[u8]) -> bool {
 }
 
 /// Why an OpenDocument file (`.odt`, `.ods`, `.odp`) is not read here: `ibis-odf` reads it (it sits above this crate).
-pub(crate) const ODF_MESSAGE: &str = "OpenDocument ファイルは ibis_odf（read・open）で読みます";
+pub(crate) const ODF_MESSAGE: &str = "OpenDocument ファイルは xs_odf（read・open）で読みます";
 
 /// Whether `data` is an OpenDocument package (a zip whose `mimetype` is `application/vnd.oasis.opendocument.*`).
 pub(crate) fn is_opendocument(data: &[u8]) -> bool {
@@ -303,7 +303,7 @@ pub use cell_style::{
 /// An empty document of `kind`, as a new one looks: one blank slide, an
 /// empty worksheet with its grid, or one blank A4 page.
 pub fn blank(kind: Kind) -> Presentation {
-    use ibis_doc_model::{EmuRect, EmuSize, FlowDocument, PageSetup, Shape, ShapeKind, Sheet, Slide};
+    use xs_doc_model::{EmuRect, EmuSize, FlowDocument, PageSetup, Shape, ShapeKind, Sheet, Slide};
     let frame_shape = |presentation: &mut Presentation, frame: EmuRect, kind: ShapeKind| Shape {
         id: presentation.new_shape_id(),
         frame,
@@ -317,7 +317,7 @@ pub fn blank(kind: Kind) -> Presentation {
         Kind::Presentation => Presentation::new(),
         Kind::Workbook => {
             // Excel's defaults: 8.43 characters (64 px) wide, 15 pt high.
-            let (width, height) = (64 * ibis_doc_model::EMU_PER_POINT, 15 * ibis_doc_model::EMU_PER_POINT);
+            let (width, height) = (64 * xs_doc_model::EMU_PER_POINT, 15 * xs_doc_model::EMU_PER_POINT);
             let (columns, rows) = (reader::MIN_GRID_COLUMNS as usize, reader::MIN_GRID_ROWS as usize);
             let sheet = Sheet { columns: vec![width; columns], rows: vec![height; rows], grid_lines: true, headings: true, show_ruler: true, ..Sheet::default() };
             let mut presentation = Presentation::empty(EmuSize::new(1, 1));
@@ -328,10 +328,10 @@ pub fn blank(kind: Kind) -> Presentation {
             let slide_id = slide.id;
             slide.shapes.push(frame_shape(&mut presentation, frame, ShapeKind::Sheet(std::sync::Arc::new(sheet))));
             presentation.slides.push(slide);
-            let workbook = ibis_doc_model::Workbook {
-                sheets: vec![ibis_doc_model::WorkbookSheet {
+            let workbook = xs_doc_model::Workbook {
+                sheets: vec![xs_doc_model::WorkbookSheet {
                     name: "Sheet1".into(),
-                    state: ibis_doc_model::SheetState::Visible,
+                    state: xs_doc_model::SheetState::Visible,
                     slide: Some(slide_id),
                     hidden: None,
                     other: false,
@@ -353,7 +353,7 @@ pub fn blank(kind: Kind) -> Presentation {
             presentation
         }
         Kind::Pdf => {
-            let mut presentation = Presentation::empty(EmuSize::new(595 * ibis_doc_model::EMU_PER_POINT, 842 * ibis_doc_model::EMU_PER_POINT));
+            let mut presentation = Presentation::empty(EmuSize::new(595 * xs_doc_model::EMU_PER_POINT, 842 * xs_doc_model::EMU_PER_POINT));
             let slide = Slide::new(presentation.new_slide_id());
             presentation.slides.push(slide);
             presentation.pdf_bytes = Some(std::sync::Arc::from([]));

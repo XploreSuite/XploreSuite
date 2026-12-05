@@ -83,7 +83,7 @@ pub(crate) fn candidates(prefix: &str, names: &[String], tables: &[String]) -> V
     named.extend(tables.iter().filter(|t| starts(t)).map(|t| Candidate { text: t.clone(), kind: Kind::Table }));
     named.sort_by(|a, b| a.text.to_uppercase().cmp(&b.text.to_uppercase()));
     named.dedup_by(|a, b| a.text.eq_ignore_ascii_case(&b.text));
-    let mut functions: Vec<Candidate> = ibis_calc::functions::table::FUNCTIONS.iter().filter(|f| f.name.starts_with(&p)).map(|f| Candidate { text: f.name.to_string(), kind: Kind::Function }).collect();
+    let mut functions: Vec<Candidate> = xs_calc::functions::table::FUNCTIONS.iter().filter(|f| f.name.starts_with(&p)).map(|f| Candidate { text: f.name.to_string(), kind: Kind::Function }).collect();
     functions.sort_by(|a, b| a.text.cmp(&b.text));
     out.extend(named);
     out.extend(functions);
@@ -130,14 +130,14 @@ pub(crate) fn call_at(text: &str, caret: usize) -> Option<(String, usize)> {
     }
     let (name, arg) = stack.pop()?;
     let name = name.trim_start_matches("_XLFN.").to_string();
-    ibis_calc::functions::table::FUNCTIONS.iter().any(|f| f.name == name).then_some((name, arg))
+    xs_calc::functions::table::FUNCTIONS.iter().any(|f| f.name == name).then_some((name, arg))
 }
 
-#[ibis_office_macros::editor_ext(Autocomplete)]
+#[xs_office_macros::editor_ext(Autocomplete)]
 impl SlideEditor {
     fn completion_names(&self) -> (Vec<String>, Vec<String>) {
         let names = self.presentation().workbook.as_ref().map(|w| w.names.iter().map(|n| n.name.clone()).collect()).unwrap_or_default();
-        let tables = self.presentation().slides.iter().filter_map(ibis_doc_model::sheet_calc::sheet_of_slide).flat_map(|s| s.tables.iter().map(|t| t.name.clone())).collect();
+        let tables = self.presentation().slides.iter().filter_map(xs_doc_model::sheet_calc::sheet_of_slide).flat_map(|s| s.tables.iter().map(|t| t.name.clone())).collect();
         (names, tables)
     }
 
@@ -222,7 +222,7 @@ impl SlideEditor {
             column.into_any_element()
         } else {
             let (name, arg) = call_at(&edit.text, edit.caret_byte())?;
-            let f = ibis_calc::functions::table::FUNCTIONS.iter().find(|f| f.name == name)?;
+            let f = xs_calc::functions::table::FUNCTIONS.iter().find(|f| f.name == name)?;
             let count = match (f.min_args, f.max_args) {
                 (a, b) if a == b => crate::shell::i18n::format("_xlsx.n-arguments", &[("n", &a)]),
                 (a, 255) => crate::shell::i18n::format("_xlsx.min-or-more-arguments", &[("min", &a)]),

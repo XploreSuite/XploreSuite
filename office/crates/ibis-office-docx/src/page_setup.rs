@@ -11,7 +11,7 @@
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::*;
-use ibis_doc_model::{CellDirection, DocGridType, GenkoPaper, GenkoStyle, MultiplePages, PageVAlign, Rgb, EMU_PER_POINT};
+use xs_doc_model::{CellDirection, DocGridType, GenkoPaper, GenkoStyle, MultiplePages, PageVAlign, Rgb, EMU_PER_POINT};
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::rc::Rc;
@@ -143,7 +143,7 @@ fn parse_number(s: &str) -> Option<f64> {
     s.trim().parse::<f64>().ok().filter(|v| v.is_finite())
 }
 
-#[ibis_office_macros::editor_ext(PageSetupExt)]
+#[xs_office_macros::editor_ext(PageSetupExt)]
 impl SlideEditor {
     /// Open the dialog on 余白 (Word's ページ設定…).
     pub fn open_page_setup_panel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -160,7 +160,7 @@ impl SlideEditor {
             .flow()
             .map(|d| d.styles.paragraph_base(None, None).1.size.unwrap_or(1000) as i64 * (EMU_PER_POINT / 100))
             .unwrap_or(10 * EMU_PER_POINT);
-        let single_section = self.flow().map_or(true, |d| ibis_doc_model::flow_command::section_state(d, &ibis_doc_model::flow_command::section_paragraphs(d)).breaks.is_empty());
+        let single_section = self.flow().map_or(true, |d| xs_doc_model::flow_command::section_state(d, &xs_doc_model::flow_command::section_paragraphs(d)).breaks.is_empty());
         let lengths = [page.top, page.bottom, page.left, page.right, page.gutter, page.header, page.footer, page.size.width, page.size.height];
         let values = lengths.map(mm);
         let opened: [(i64, String); 9] = std::array::from_fn(|i| (lengths[i], values[i].clone()));
@@ -170,7 +170,7 @@ impl SlideEditor {
             state
         });
         let start = cx.new(|cx| InputState::new(window, cx));
-        let restart = self.flow().and_then(|d| ibis_doc_model::flow_command::section_setup(d, self.caret_section())).is_some_and(|s| s.restart_numbering);
+        let restart = self.flow().and_then(|d| xs_doc_model::flow_command::section_setup(d, self.caret_section())).is_some_and(|s| s.restart_numbering);
         if restart || self.caret_section() == 0 && page.first_page != 1 {
             start.update(cx, |i, cx| i.set_value(page.first_page.to_string(), window, cx));
         }
@@ -398,7 +398,7 @@ impl SlideEditor {
     }
 
     /// Change the page setup of the caret's section, or of every section of the document (one step of undo).
-    pub(crate) fn set_page_scoped(&mut self, all: bool, mut extra: Vec<ibis_doc_model::FlowCommand>, change: impl Fn(&mut ibis_doc_model::PageSetup), cx: &mut Context<Self>) {
+    pub(crate) fn set_page_scoped(&mut self, all: bool, mut extra: Vec<xs_doc_model::FlowCommand>, change: impl Fn(&mut xs_doc_model::PageSetup), cx: &mut Context<Self>) {
         if !all {
             // The caret's section only: the commands that go with it follow as their own step.
             self.set_page(|p| change(p), cx);
@@ -408,7 +408,7 @@ impl SlideEditor {
             return;
         }
         let Some(doc) = self.flow() else { return };
-        let mut state = ibis_doc_model::flow_command::section_state(doc, &ibis_doc_model::flow_command::section_paragraphs(doc));
+        let mut state = xs_doc_model::flow_command::section_state(doc, &xs_doc_model::flow_command::section_paragraphs(doc));
         let before = state.clone();
         change(&mut state.page);
         for (_, _, setup) in state.breaks.iter_mut() {
@@ -417,7 +417,7 @@ impl SlideEditor {
             }
         }
         if state != before {
-            extra.insert(0, ibis_doc_model::FlowCommand::SetSections { state: Box::new(state) });
+            extra.insert(0, xs_doc_model::FlowCommand::SetSections { state: Box::new(state) });
             self.run_flow(extra, cx);
         } else if !extra.is_empty() {
             self.run_flow(extra, cx);
@@ -477,7 +477,7 @@ impl SlideEditor {
             }
         };
         let columns = match p.columns.read(cx).value().trim().parse::<u8>() {
-            Ok(n) if n >= 1 && n as usize <= ibis_doc_model::PageColumns::MAX => n,
+            Ok(n) if n >= 1 && n as usize <= xs_doc_model::PageColumns::MAX => n,
             _ => return self.page_setup_message(text("docx.page-setup.bad-columns"), cx),
         };
 
@@ -539,7 +539,7 @@ impl SlideEditor {
             extra.extend(self.add_header_commands(false));
         }
         if new_genko.is_some() || had_genko {
-            extra.push(ibis_doc_model::FlowCommand::SetGenko { genko: new_genko });
+            extra.push(xs_doc_model::FlowCommand::SetGenko { genko: new_genko });
         }
         self.set_page_scoped(
             apply_all,
@@ -552,7 +552,7 @@ impl SlideEditor {
                 page.gutter = gutter;
                 page.header = header;
                 page.footer = footer;
-                page.size = ibis_doc_model::EmuSize::new(width, height);
+                page.size = xs_doc_model::EmuSize::new(width, height);
                 page.gutter_at_top = gutter_at_top;
                 page.multiple_pages = multiple_pages;
                 page.book_fold_sheets = book_fold_sheets;
@@ -578,7 +578,7 @@ impl SlideEditor {
             },
             cx,
         );
-        let current_restart = self.flow().and_then(|d| ibis_doc_model::flow_command::section_setup(d, self.caret_section())).is_some_and(|s| s.restart_numbering);
+        let current_restart = self.flow().and_then(|d| xs_doc_model::flow_command::section_setup(d, self.caret_section())).is_some_and(|s| s.restart_numbering);
         let current_start = self.caret_page().map(|p| p.first_page).unwrap_or(1);
         let need_section_change = match start {
             Some(n) => !current_restart || current_start != n,
@@ -672,7 +672,7 @@ impl SlideEditor {
                             .child(choice("direction-across", !p.vertical, "_shell.horizontal", |p| p.vertical = false))
                             .child(choice("direction-vertical", p.vertical, "_shell.vertical", |p| p.vertical = true)),
                     )
-                    .child(aligned_row("columns", text("docx.page-setup.columns"), &p.columns, text("docx.page-setup.columns-unit"), SpinnerSpec::new(1.0).range(1.0, ibis_doc_model::PageColumns::MAX as f32).integer_only(), false))
+                    .child(aligned_row("columns", text("docx.page-setup.columns"), &p.columns, text("docx.page-setup.columns-unit"), SpinnerSpec::new(1.0).range(1.0, xs_doc_model::PageColumns::MAX as f32).integer_only(), false))
                     .child(heading("docx.page-setup.grid-spec"))
                     .child(
                         radio_group().layout(RadioGroupLayout::Column)

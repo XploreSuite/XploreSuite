@@ -305,7 +305,7 @@ pub(crate) fn split_text_syllables(text: &str) -> String {
 // SlideEditor 実装
 // ---------------------------------------------------------------------------
 
-#[ibis_office_macros::editor_ext(ImmersiveReader)]
+#[xs_office_macros::editor_ext(ImmersiveReader)]
 impl SlideEditor {
     /// イマーシブ リーダーが現在有効かどうか
     pub(crate) fn is_immersive_reader_enabled(&self) -> bool {
@@ -586,7 +586,7 @@ impl SlideEditor {
         let syllables_status = if syllables {
             let sample_doc_text = self.flow().and_then(|d| {
                 d.body.iter().find_map(|b| {
-                    if let ibis_doc_model::Block::Paragraph(p) = b {
+                    if let xs_doc_model::Block::Paragraph(p) = b {
                         let t = p.text();
                         if !t.trim().is_empty() {
                             Some(t)

@@ -5,7 +5,7 @@
 use gpui_kit::*;
 
 use crate::{editor::SlideEditor, i18n::text};
-use ibis_formats::lawtext::{LawDoc, open_comparison_document, parse_law_input};
+use xs_formats::lawtext::{LawDoc, open_comparison_document, parse_law_input};
 
 fn law_file(path: &std::path::Path) -> bool {
     let name = path
@@ -22,9 +22,9 @@ fn law_from_file(path: &std::path::Path) -> Result<LawDoc, String> {
 }
 
 /// The statute held by the window's current content (via Markdown). Placed here, not in the fork's `ai_assistant.rs`, which is not part of this tree.
-fn presentation_law(presentation: &ibis_doc_model::Presentation) -> Result<LawDoc, String> {
-    let markdown = ibis_formats::markdown::export_presentation_to_markdown(presentation).map_err(|e| e.to_string())?;
-    let law = ibis_formats::lawtext::parse_markdown_law(&markdown).map_err(|e| e.to_string())?;
+fn presentation_law(presentation: &xs_doc_model::Presentation) -> Result<LawDoc, String> {
+    let markdown = xs_formats::markdown::export_presentation_to_markdown(presentation).map_err(|e| e.to_string())?;
+    let law = xs_formats::lawtext::parse_markdown_law(&markdown).map_err(|e| e.to_string())?;
     if law.main_provision.is_empty() && law.suppl_provisions.is_empty() && law.appdx_tables.is_empty() {
         return Err(text("compare.no-law-body").to_string());
     }
@@ -41,7 +41,7 @@ fn label(name: &str, law: &LawDoc) -> String {
 
 impl SlideEditor {
     pub(crate) fn has_law_source(&self) -> bool {
-        if self.kind() != ibis_formats::Kind::Document || self.loading {
+        if self.kind() != xs_formats::Kind::Document || self.loading {
             return false;
         }
         self.file_path().as_deref().is_some_and(|path| {
@@ -53,7 +53,7 @@ impl SlideEditor {
             name.ends_with(".lawtext") || name.ends_with(".law.txt")
         }) || self.presentation().flow.as_ref().is_some_and(|flow| {
             flow.body.iter().take(8).any(|block| match block {
-                ibis_doc_model::flow::Block::Paragraph(p) => {
+                xs_doc_model::flow::Block::Paragraph(p) => {
                     p.text().trim_start().starts_with("法令番号:") // i18n-ok: the marker of a statute in law Markdown, data not UI text
                 }
                 _ => false,
@@ -62,7 +62,7 @@ impl SlideEditor {
     }
 
     pub(crate) fn compare_documents(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if !self.has_document || self.loading || self.kind() != ibis_formats::Kind::Document {
+        if !self.has_document || self.loading || self.kind() != xs_formats::Kind::Document {
             return;
         }
         let picked = cx.prompt_for_paths(PathPromptOptions {
@@ -129,10 +129,10 @@ impl SlideEditor {
             data.truncate(error.valid_up_to());
         }
         if name.ends_with(".xml") {
-            return ibis_formats::lawtext::is_law_xml(&data);
+            return xs_formats::lawtext::is_law_xml(&data);
         }
         if name.ends_with(".txt") {
-            return ibis_formats::lawtext::is_lawtext(&data);
+            return xs_formats::lawtext::is_lawtext(&data);
         }
         std::str::from_utf8(&data).is_ok_and(|head| {
             let head = head.trim_start_matches('\u{feff}').trim_start();
@@ -147,7 +147,7 @@ impl SlideEditor {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if !self.has_document || self.loading || self.kind() != ibis_formats::Kind::Document {
+        if !self.has_document || self.loading || self.kind() != xs_formats::Kind::Document {
             return;
         }
         self.commit_edit(window, cx);

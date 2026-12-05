@@ -30,7 +30,7 @@ pub struct DocPropertiesPanel {
     pub category: Entity<InputState>,
     pub manager: Entity<InputState>,
     pub company: Entity<InputState>,
-    pub(crate) custom_properties: Vec<ibis_doc_model::CustomProperty>,
+    pub(crate) custom_properties: Vec<xs_doc_model::CustomProperty>,
     pub new_custom_name: Entity<InputState>,
     pub new_custom_val: Entity<InputState>,
     pub(crate) created: String,
@@ -44,7 +44,7 @@ pub struct DocPropertiesPanel {
     pub(crate) ui: Rc<RefCell<BTreeMap<String, Bounds<Pixels>>>>,
 }
 
-#[ibis_office_macros::editor_ext(PropertiesPanel)]
+#[xs_office_macros::editor_ext(PropertiesPanel)]
 impl SlideEditor {
     /// Open the Document Properties sidebar panel for the workbook.
     pub fn open_sheet_doc_properties_panel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -56,7 +56,7 @@ impl SlideEditor {
             let mut cell_count = 0;
             for s in &p.slides {
                 for shape in &s.shapes {
-                    if let ibis_doc_model::ShapeKind::Sheet(sheet) = &shape.kind {
+                    if let xs_doc_model::ShapeKind::Sheet(sheet) = &shape.kind {
                         cell_count += sheet.cells.len();
                     }
                 }
@@ -127,11 +127,11 @@ impl SlideEditor {
         }
         let Some(p) = self.sheet_state_mut().and_then(|s| s.panels.properties.as_mut()) else { return };
         if let Some(existing) = p.custom_properties.iter_mut().find(|cp| cp.name == name) {
-            existing.value = ibis_doc_model::CustomPropertyValue::Text(val);
+            existing.value = xs_doc_model::CustomPropertyValue::Text(val);
         } else {
-            p.custom_properties.push(ibis_doc_model::CustomProperty {
+            p.custom_properties.push(xs_doc_model::CustomProperty {
                 name,
-                value: ibis_doc_model::CustomPropertyValue::Text(val),
+                value: xs_doc_model::CustomPropertyValue::Text(val),
             });
         }
         p.new_custom_name.update(cx, |input, cx| {
@@ -186,7 +186,7 @@ impl SlideEditor {
         new_props.company = opt(company);
         new_props.custom = custom;
 
-        let command = ibis_doc_model::Command::Sheet(ibis_doc_model::SheetCommand::SetDocumentProperties(new_props));
+        let command = xs_doc_model::Command::Sheet(xs_doc_model::SheetCommand::SetDocumentProperties(new_props));
         self.execute(vec![command], cx);
         if let Some(p) = self.sheet_state_mut().and_then(|s| s.panels.properties.as_mut()) {
             p.message = text("docx.properties-panel.document-properties-updated").to_string();
@@ -285,10 +285,10 @@ impl SlideEditor {
         );
         for (ix, prop) in p.custom_properties.iter().enumerate() {
             let val_str = match &prop.value {
-                ibis_doc_model::CustomPropertyValue::Text(s) => s.clone(),
-                ibis_doc_model::CustomPropertyValue::Number(s) => s.clone(),
-                ibis_doc_model::CustomPropertyValue::Bool(b) => (if *b { "true" } else { "false" }).to_string(),
-                ibis_doc_model::CustomPropertyValue::DateTime(s) => crate::clock::format_local_datetime(s),
+                xs_doc_model::CustomPropertyValue::Text(s) => s.clone(),
+                xs_doc_model::CustomPropertyValue::Number(s) => s.clone(),
+                xs_doc_model::CustomPropertyValue::Bool(b) => (if *b { "true" } else { "false" }).to_string(),
+                xs_doc_model::CustomPropertyValue::DateTime(s) => crate::clock::format_local_datetime(s),
             };
             let prop_name = prop.name.clone();
             let row = h_flex()

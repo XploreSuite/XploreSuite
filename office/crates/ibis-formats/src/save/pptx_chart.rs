@@ -12,8 +12,8 @@
 //! order (`barChart`, `lineChart`, …, as `chart.rs` reads them) and their
 //! series the `c:ser` of each.
 
-use ibis_doc_model::{Axis, Chart, Number, Series};
-use ibis_ooxml::{NodeId, Package, XmlDocument};
+use xs_doc_model::{Axis, Chart, Number, Series};
+use xs_ooxml::{NodeId, Package, XmlDocument};
 
 use crate::Error;
 use crate::save::unsupported;
@@ -82,8 +82,8 @@ fn set_point(doc: &mut XmlDocument, cache: NodeId, idx: usize, value: Option<&st
 }
 
 /// `c:dLblPos/@val` of a label position.
-fn label_pos_str(pos: ibis_doc_model::LabelPosition) -> &'static str {
-    use ibis_doc_model::LabelPosition::*;
+fn label_pos_str(pos: xs_doc_model::LabelPosition) -> &'static str {
+    use xs_doc_model::LabelPosition::*;
     match pos {
         Center => "ctr",
         InsideEnd => "inEnd",
@@ -100,8 +100,8 @@ fn label_pos_str(pos: ibis_doc_model::LabelPosition) -> &'static str {
 /// Map label position to a valid OOXML `ST_DLblPos` value for the given chart type.
 /// In ECMA-376 Part 1 §21.2.2.48, line/area/scatter/radar/stock charts only allow:
 /// b, ctr, l, r, t, bestFit (outEnd, inEnd, inBase are invalid and cause Office repair).
-fn safe_label_pos_str(pos: ibis_doc_model::LabelPosition, chart_kind: &str) -> &'static str {
-    use ibis_doc_model::LabelPosition::*;
+fn safe_label_pos_str(pos: xs_doc_model::LabelPosition, chart_kind: &str) -> &'static str {
+    use xs_doc_model::LabelPosition::*;
     match chart_kind {
         "lineChart" | "line3DChart" | "areaChart" | "area3DChart" | "scatterChart" | "bubbleChart" | "radarChart" | "stockChart" | "surfaceChart" | "surface3DChart" => {
             match pos {
@@ -121,7 +121,7 @@ fn safe_label_pos_str(pos: ibis_doc_model::LabelPosition, chart_kind: &str) -> &
 
 /// A series' data labels (`c:dLbls`): taken out, position / values / categories / percent / series name updated,
 /// or written new.
-pub(crate) fn write_labels(doc: &mut XmlDocument, ser: NodeId, _old: Option<&ibis_doc_model::DataLabels>, new: Option<&ibis_doc_model::DataLabels>) -> Result<(), Error> {
+pub(crate) fn write_labels(doc: &mut XmlDocument, ser: NodeId, _old: Option<&xs_doc_model::DataLabels>, new: Option<&xs_doc_model::DataLabels>) -> Result<(), Error> {
     let existing = doc.child(ser, "dLbls");
     let prefix = doc.name(ser).split_once(':').map(|(p, _)| format!("{p}:")).unwrap_or_default();
     let chart_kind = doc.parent(ser).map(|p| doc.local_name(p).to_string()).unwrap_or_default();
@@ -211,7 +211,7 @@ pub(crate) fn write_labels(doc: &mut XmlDocument, ser: NodeId, _old: Option<&ibi
 pub(crate) fn write_trendline(
     doc: &mut XmlDocument,
     ser: NodeId,
-    trendline: Option<&ibis_doc_model::Trendline>,
+    trendline: Option<&xs_doc_model::Trendline>,
 ) -> Result<(), Error> {
     let existing = doc.child(ser, "trendline");
     let prefix = doc.name(ser).split_once(':').map(|(p, _)| format!("{p}:")).unwrap_or_default();
@@ -236,12 +236,12 @@ pub(crate) fn write_trendline(
     let type_node = doc.append_element(tl, &format!("{prefix}trendlineType"));
     doc.set_attr(type_node, "val", t.kind.as_ooxml_str());
 
-    if t.kind == ibis_doc_model::TrendlineType::Polynomial {
+    if t.kind == xs_doc_model::TrendlineType::Polynomial {
         let order_node = doc.append_element(tl, &format!("{prefix}order"));
         doc.set_attr(order_node, "val", &t.order.to_string());
     }
 
-    if t.kind == ibis_doc_model::TrendlineType::MovingAverage {
+    if t.kind == xs_doc_model::TrendlineType::MovingAverage {
         let period_node = doc.append_element(tl, &format!("{prefix}period"));
         doc.set_attr(period_node, "val", &t.period.to_string());
     }
@@ -259,7 +259,7 @@ pub(crate) fn write_trendline(
     Ok(())
 }
 
-pub(crate) fn write_error_bars(doc: &mut XmlDocument, ser: NodeId, err_bars: Option<&ibis_doc_model::ErrorBars>) -> Result<(), Error> {
+pub(crate) fn write_error_bars(doc: &mut XmlDocument, ser: NodeId, err_bars: Option<&xs_doc_model::ErrorBars>) -> Result<(), Error> {
     let existing = doc.child(ser, "errBars");
     let prefix = doc.name(ser).split_once(':').map(|(p, _)| format!("{p}:")).unwrap_or_default();
     let Some(eb) = err_bars else {
@@ -302,7 +302,7 @@ pub(crate) fn write_error_bars(doc: &mut XmlDocument, ser: NodeId, err_bars: Opt
     Ok(())
 }
 
-pub(crate) fn write_data_table(doc: &mut XmlDocument, plot: NodeId, table: Option<&ibis_doc_model::ChartDataTable>) -> Result<(), Error> {
+pub(crate) fn write_data_table(doc: &mut XmlDocument, plot: NodeId, table: Option<&xs_doc_model::ChartDataTable>) -> Result<(), Error> {
     let existing = doc.child(plot, "dTable");
     let prefix = doc.name(plot).split_once(':').map(|(p, _)| format!("{p}:")).unwrap_or_default();
     let Some(t) = table else {
@@ -337,8 +337,8 @@ pub(crate) fn write_data_table(doc: &mut XmlDocument, plot: NodeId, table: Optio
 }
 
 /// `c:legendPos/@val` of a side.
-fn legend_pos(p: ibis_doc_model::LegendPosition) -> &'static str {
-    use ibis_doc_model::LegendPosition::*;
+fn legend_pos(p: xs_doc_model::LegendPosition) -> &'static str {
+    use xs_doc_model::LegendPosition::*;
     match p {
         Bottom => "b",
         Left => "l",
@@ -360,7 +360,7 @@ fn detached(doc: &mut XmlDocument, name: &str) -> NodeId {
     e
 }
 
-pub(crate) fn write_solid_fill(doc: &mut XmlDocument, parent: NodeId, color: ibis_doc_model::Color, a: &str) {
+pub(crate) fn write_solid_fill(doc: &mut XmlDocument, parent: NodeId, color: xs_doc_model::Color, a: &str) {
     for child in doc.elements(parent).collect::<Vec<_>>() {
         let name = doc.local_name(child);
         if matches!(name, "noFill" | "solidFill" | "gradFill" | "blipFill" | "pattFill") {
@@ -416,8 +416,8 @@ fn series_sp_pr(doc: &mut XmlDocument, ser: NodeId, c: &str) -> NodeId {
     p
 }
 
-pub(crate) fn write_series_marker(doc: &mut XmlDocument, ser: NodeId, marker: Option<&ibis_doc_model::chart::Marker>, c: &str, a: &str) -> Result<(), Error> {
-    use ibis_doc_model::chart::MarkerSymbol;
+pub(crate) fn write_series_marker(doc: &mut XmlDocument, ser: NodeId, marker: Option<&xs_doc_model::chart::Marker>, c: &str, a: &str) -> Result<(), Error> {
+    use xs_doc_model::chart::MarkerSymbol;
     // ECMA-376 dml-chart.xsd: marker belongs to Line/Scatter/Radar series (Stock uses LineSer).
     if marker.is_some() && !doc.parent(ser).is_some_and(|p|matches!(doc.local_name(p),"lineChart"|"line3DChart"|"scatterChart"|"radarChart"|"stockChart")) {
         return Err(unsupported("この種類のグラフのマーカー"));
@@ -470,7 +470,7 @@ pub(crate) fn write_series_marker(doc: &mut XmlDocument, ser: NodeId, marker: Op
                         doc.insert(node, at, s);
                     }
                 }
-                if let ibis_doc_model::Fill::Solid(color) = &m.fill {
+                if let xs_doc_model::Fill::Solid(color) = &m.fill {
                     let sp_pr = match doc.child(node, "spPr") {
                         Some(p) => p,
                         None => {
@@ -488,7 +488,7 @@ pub(crate) fn write_series_marker(doc: &mut XmlDocument, ser: NodeId, marker: Op
     Ok(())
 }
 
-pub(crate) fn write_series_stroke(doc: &mut XmlDocument, ser: NodeId, stroke: Option<&ibis_doc_model::Stroke>, c: &str, a: &str) -> Result<(), Error> {
+pub(crate) fn write_series_stroke(doc: &mut XmlDocument, ser: NodeId, stroke: Option<&xs_doc_model::Stroke>, c: &str, a: &str) -> Result<(), Error> {
     let sp_pr = series_sp_pr(doc, ser, c);
     match stroke {
         None => {
@@ -516,13 +516,13 @@ pub(crate) fn write_series_stroke(doc: &mut XmlDocument, ser: NodeId, stroke: Op
     Ok(())
 }
 
-pub(crate) fn write_series_fill(doc: &mut XmlDocument, ser: NodeId, fill: &ibis_doc_model::Fill, c: &str, a: &str) -> Result<(), Error> {
+pub(crate) fn write_series_fill(doc: &mut XmlDocument, ser: NodeId, fill: &xs_doc_model::Fill, c: &str, a: &str) -> Result<(), Error> {
     let sp_pr = series_sp_pr(doc, ser, c);
     match fill {
-        ibis_doc_model::Fill::Solid(color) => {
+        xs_doc_model::Fill::Solid(color) => {
             write_solid_fill(doc, sp_pr, *color, a);
         }
-        ibis_doc_model::Fill::None => {
+        xs_doc_model::Fill::None => {
             for child in doc.elements(sp_pr).collect::<Vec<_>>() {
                 let name = doc.local_name(child);
                 if matches!(name, "noFill" | "solidFill" | "gradFill" | "blipFill" | "pattFill") {
@@ -537,10 +537,10 @@ pub(crate) fn write_series_fill(doc: &mut XmlDocument, ser: NodeId, fill: &ibis_
     Ok(())
 }
 
-pub(crate) fn write_plot_background(doc: &mut XmlDocument, plot: NodeId, fill: &ibis_doc_model::Fill, c: &str, a: &str) -> Result<(), Error> {
+pub(crate) fn write_plot_background(doc: &mut XmlDocument, plot: NodeId, fill: &xs_doc_model::Fill, c: &str, a: &str) -> Result<(), Error> {
     let existing = doc.child(plot, "spPr");
     match fill {
-        ibis_doc_model::Fill::None => {
+        xs_doc_model::Fill::None => {
             if let Some(sp_pr) = existing {
                 for child in doc.elements(sp_pr).collect::<Vec<_>>() {
                     let name = doc.local_name(child);
@@ -556,7 +556,7 @@ pub(crate) fn write_plot_background(doc: &mut XmlDocument, plot: NodeId, fill: &
                 }
             }
         }
-        ibis_doc_model::Fill::Solid(color) => {
+        xs_doc_model::Fill::Solid(color) => {
             let sp_pr = match existing {
                 Some(p) => p,
                 None => {
@@ -614,13 +614,13 @@ pub(crate) fn write_chart(package: &mut Package, part: &str, old: &Chart, new: &
         let a = if (a.kind != b.kind || a.grouping != b.grouping || a.three_d != b.three_d) && old.groups.len() == 1 {
             super::pptx_chart_type::convert_group(doc, plot, node, a, b)?;
             retyped = true;
-            converted = ibis_doc_model::ChartGroup { kind: b.kind, grouping: b.grouping, three_d: b.three_d, ..a.clone() };
+            converted = xs_doc_model::ChartGroup { kind: b.kind, grouping: b.grouping, three_d: b.three_d, ..a.clone() };
             &converted
         } else {
             a
         };
         // The group's own settings (its kind, grouping, axes, …) stay.
-        if a.series.len() != b.series.len() || (ibis_doc_model::ChartGroup { series: b.series.clone(), ..a.clone() }) != *b {
+        if a.series.len() != b.series.len() || (xs_doc_model::ChartGroup { series: b.series.clone(), ..a.clone() }) != *b {
             return Err(refuse("group_settings"));
         }
         let sers: Vec<NodeId> = doc.elements(node).filter(|&n| doc.local_name(n) == "ser").collect();
@@ -725,7 +725,7 @@ pub(crate) fn write_chart(package: &mut Package, part: &str, old: &Chart, new: &
                     }
                 }
             }
-            if !retyped && matches!(b.kind, ibis_doc_model::ChartType::Bubble { .. }) && s.bubble_sizes != t.bubble_sizes {
+            if !retyped && matches!(b.kind, xs_doc_model::ChartType::Bubble { .. }) && s.bubble_sizes != t.bubble_sizes {
                 let bval = doc.child(ser, "bubbleSize").ok_or_else(|| unsupported("サイズ値の無いバブル系列"))?;
                 let (c, f) = cache(doc, bval).ok_or_else(|| unsupported("この系列のサイズ値"))?;
                 if s.bubble_sizes.len() != t.bubble_sizes.len() || point_count(doc, c).is_some_and(|n| n != t.bubble_sizes.len()) {
@@ -800,7 +800,7 @@ pub(crate) fn write_chart(package: &mut Package, part: &str, old: &Chart, new: &
             doc.set_attr(overlay, "val", "0");
         }
         (Some(a), Some(b)) if a != b => {
-            let matches_except_layout = (ibis_doc_model::ChartTitle { text: b.text.clone(), at: b.at, ..a.clone() }) == *b && !b.text.contains('\n');
+            let matches_except_layout = (xs_doc_model::ChartTitle { text: b.text.clone(), at: b.at, ..a.clone() }) == *b && !b.text.contains('\n');
             if !matches_except_layout {
                 return Err(refuse("title_matches_except_layout"));
             }
@@ -835,7 +835,7 @@ pub(crate) fn write_chart(package: &mut Package, part: &str, old: &Chart, new: &
     // The legend: shown or not, and on which side. One that only moves
     // keeps its own formatting; one where there was none is written new
     // (the app takes the file's reading of it). Other changes are refused.
-    let only_moved = |a: &ibis_doc_model::Legend, b: &ibis_doc_model::Legend| b.layout.is_none() && (ibis_doc_model::Legend { source_position: b.source_position, side: b.side, layout: None, ..a.clone() }) == *b;
+    let only_moved = |a: &xs_doc_model::Legend, b: &xs_doc_model::Legend| b.layout.is_none() && (xs_doc_model::Legend { source_position: b.source_position, side: b.side, layout: None, ..a.clone() }) == *b;
     // A side the file would not read back from the position is refused.
     if let Some(b) = &new.legend
         && old.legend.as_ref() != Some(b)
@@ -912,7 +912,7 @@ pub(crate) fn write_chart(package: &mut Package, part: &str, old: &Chart, new: &
             return Err(refuse("axes_len_or_kind"));
         }
         for (a, b) in old.axes.iter().zip(&new.axes) {
-            let mut rest_ax = ibis_doc_model::Axis {
+            let mut rest_ax = xs_doc_model::Axis {
                 reversed: a.reversed,
                 log_base: a.log_base,
                 min: a.min,
@@ -927,8 +927,8 @@ pub(crate) fn write_chart(package: &mut Package, part: &str, old: &Chart, new: &
             if retyped {
                 rest_ax.side = a.side;
                 rest_ax.format = a.format.clone();
-                if (old.groups[0].grouping == ibis_doc_model::Grouping::PercentStacked)
-                    != (new.groups[0].grouping == ibis_doc_model::Grouping::PercentStacked)
+                if (old.groups[0].grouping == xs_doc_model::Grouping::PercentStacked)
+                    != (new.groups[0].grouping == xs_doc_model::Grouping::PercentStacked)
                 {
                     rest_ax.min = a.min;
                     rest_ax.max = a.max;
@@ -1198,25 +1198,25 @@ pub(crate) fn write_embedded_cells(package: &mut Package, chart_part: &str, cell
     };
     let bytes = package.read(&part)?;
     let opened = crate::open(bytes).map_err(|e| Error::new(format!("グラフのデータのブックを開けません: {e}")))?;
-    let mut doc = ibis_doc_model::Document::new(opened.presentation.clone());
-    let mut edits: Vec<(ibis_doc_model::SlideId, ibis_doc_model::CellEdit)> = Vec::new();
+    let mut doc = xs_doc_model::Document::new(opened.presentation.clone());
+    let mut edits: Vec<(xs_doc_model::SlideId, xs_doc_model::CellEdit)> = Vec::new();
     for change in cells {
         let (formula, index, value) = match change {
-            CellChange::Number(f, i, v) => (f, *i, v.map_or(ibis_doc_model::CellInput::Clear, |v| ibis_doc_model::CellInput::Value(ibis_doc_model::CellValue::Number(v)))),
-            CellChange::Text(f, i, t) => (f, *i, ibis_doc_model::CellInput::Value(ibis_doc_model::CellValue::Text(t.clone()))),
+            CellChange::Number(f, i, v) => (f, *i, v.map_or(xs_doc_model::CellInput::Clear, |v| xs_doc_model::CellInput::Value(xs_doc_model::CellValue::Number(v)))),
+            CellChange::Text(f, i, t) => (f, *i, xs_doc_model::CellInput::Value(xs_doc_model::CellValue::Text(t.clone()))),
         };
         let (sheet, column, row) = point_cell(formula, index).ok_or_else(|| unsupported("グラフのデータの範囲"))?;
         let slide = doc.presentation().slides.iter().find(|s| s.name.as_deref() == Some(sheet.as_str())).map(|s| s.id).ok_or_else(|| unsupported("グラフのデータのシート"))?;
-        edits.push((slide, ibis_doc_model::CellEdit { row, column, input: value }));
+        edits.push((slide, xs_doc_model::CellEdit { row, column, input: value }));
     }
-    let mut by_sheet: Vec<(ibis_doc_model::SlideId, Vec<ibis_doc_model::CellEdit>)> = Vec::new();
+    let mut by_sheet: Vec<(xs_doc_model::SlideId, Vec<xs_doc_model::CellEdit>)> = Vec::new();
     for (slide, edit) in edits {
         match by_sheet.iter_mut().find(|(s, _)| *s == slide) {
             Some((_, list)) => list.push(edit),
             None => by_sheet.push((slide, vec![edit])),
         }
     }
-    let commands = by_sheet.into_iter().map(|(slide, edits)| ibis_doc_model::Command::Sheet(ibis_doc_model::SheetCommand::SetCells { sheet: slide, edits })).collect();
+    let commands = by_sheet.into_iter().map(|(slide, edits)| xs_doc_model::Command::Sheet(xs_doc_model::SheetCommand::SetCells { sheet: slide, edits })).collect();
     doc.execute(commands).map_err(|e| Error::new(format!("グラフのデータのブックを変えられません: {e:?}")))?;
     let saved = opened.source.save(doc.presentation(), crate::SaveOptions::default())?;
     package.set_bytes(&part, saved);
@@ -1235,7 +1235,7 @@ mod tests {
         let xml = r#"<c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><c:chart><c:plotArea><c:barChart><c:ser><c:idx val="0"/><c:order val="0"/><c:tx><c:v>S</c:v></c:tx><c:invertIfNegative val="0"/><c:cat/><c:val/></c:ser></c:barChart></c:plotArea></c:chart></c:chartSpace>"#;
         let mut doc = XmlDocument::parse(xml.as_bytes()).unwrap();
         let ser = doc.descendants(doc.root_element().unwrap()).into_iter().find(|&n| doc.local_name(n) == "ser").unwrap();
-        write_series_fill(&mut doc, ser, &ibis_doc_model::Fill::Solid(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0x156082))), "c:", "a").unwrap();
+        write_series_fill(&mut doc, ser, &xs_doc_model::Fill::Solid(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0x156082))), "c:", "a").unwrap();
         write_series_stroke(&mut doc, ser, None, "c:", "a").unwrap();
         let out = String::from_utf8(doc.to_bytes()).unwrap();
         assert!(out.contains(r#"<c:tx><c:v>S</c:v></c:tx><c:spPr><a:solidFill><a:srgbClr val="156082"/></a:solidFill><a:ln><a:noFill/></a:ln></c:spPr><c:invertIfNegative val="0"/>"#), "{out}");
@@ -1243,7 +1243,7 @@ mod tests {
         let mut doc = XmlDocument::parse(xml.as_bytes()).unwrap();
         let ser = doc.descendants(doc.root_element().unwrap()).into_iter().find(|&n| doc.local_name(n) == "ser").unwrap();
         write_series_stroke(&mut doc, ser, None, "c:", "a").unwrap();
-        write_series_fill(&mut doc, ser, &ibis_doc_model::Fill::None, "c:", "a").unwrap();
+        write_series_fill(&mut doc, ser, &xs_doc_model::Fill::None, "c:", "a").unwrap();
         let out = String::from_utf8(doc.to_bytes()).unwrap();
         assert!(out.contains(r#"</c:tx><c:spPr><a:noFill/><a:ln><a:noFill/></a:ln></c:spPr><c:invertIfNegative val="0"/>"#), "{out}");
     }

@@ -5,11 +5,11 @@
 //! own data table (`local-table`), which the series read. Bars and columns (clustered, stacked), lines, areas, pies,
 //! rings, scatters and radars; the series' colours, titles, legend and the value axis' scale.
 
-use ibis_doc_model::{AxisKind, Chart, ChartType, Fill, Grouping, Series, Side};
+use xs_doc_model::{AxisKind, Chart, ChartType, Fill, Grouping, Series, Side};
 
 use super::esc;
 
-fn hex(rgb: ibis_doc_model::Rgb) -> String {
+fn hex(rgb: xs_doc_model::Rgb) -> String {
     format!("#{:06x}", rgb.0)
 }
 
@@ -35,7 +35,7 @@ fn class_of(kind: &ChartType) -> Option<&'static str> {
 
 /// A reference of a workbook (`Sheet1!$B$2:$B$5`, `'月次 売上'!$A$2`) as an ODF cell range address (`Sheet1.B2:.B5`, `'月次 売上'.A2`).
 fn ods_range(reference: &str) -> Option<String> {
-    let (sheet, range) = ibis_formats::parse_ref(reference)?;
+    let (sheet, range) = xs_formats::parse_ref(reference)?;
     let name = sheet.strip_prefix('\'').and_then(|s| s.strip_suffix('\'')).map_or_else(|| sheet.clone(), |s| s.replace("''", "'"));
     let plain = !name.is_empty() && name.chars().all(|c| c.is_alphanumeric() || c == '_');
     let sheet = if plain { name } else { format!("'{}'", name.replace('\'', "''")) };
@@ -50,14 +50,14 @@ fn column(n: usize) -> String {
 
 /// The `content.xml` of the chart object, `width` and `height` in EMU; `None` for a kind of chart not written.
 /// The chart object's XML and the cell ranges (ODF addresses) it reads, for the `draw:object` that holds it.
-pub(super) fn content(chart: &Chart, width: i64, height: i64, refs: Option<&[ibis_formats::SeriesRefs]>) -> Option<(String, Vec<String>)> {
+pub(super) fn content(chart: &Chart, width: i64, height: i64, refs: Option<&[xs_formats::SeriesRefs]>) -> Option<(String, Vec<String>)> {
     let first = chart.groups.first()?;
     let chart_class = class_of(&first.kind)?;
     let scatter = matches!(first.kind, ChartType::Scatter { .. });
     // The series of the groups that are written, with the group they are in.
-    let mut series: Vec<(&Series, &'static str, &ibis_doc_model::ChartGroup)> = Vec::new();
+    let mut series: Vec<(&Series, &'static str, &xs_doc_model::ChartGroup)> = Vec::new();
     // Each written series' references (the file's order of series, the groups' that are not written counted).
-    let mut series_refs: Vec<Option<&ibis_formats::SeriesRefs>> = Vec::new();
+    let mut series_refs: Vec<Option<&xs_formats::SeriesRefs>> = Vec::new();
     let mut linked: Vec<String> = Vec::new();
     let mut counted = 0;
     for g in &chart.groups {
@@ -93,10 +93,10 @@ pub(super) fn content(chart: &Chart, width: i64, height: i64, refs: Option<&[ibi
     let plot_style = style(format!("<style:chart-properties{plot_props}/>"), &mut styles);
     // The axes.
     // A scatter's two axes are both value axes: the first one runs along the bottom.
-    let value_axes: Vec<&ibis_doc_model::Axis> = chart.axes.iter().filter(|a| a.kind == AxisKind::Value && !a.deleted).collect();
+    let value_axes: Vec<&xs_doc_model::Axis> = chart.axes.iter().filter(|a| a.kind == AxisKind::Value && !a.deleted).collect();
     let x_axis = if scatter { value_axes.first().copied() } else { chart.axes.iter().find(|a| a.kind == AxisKind::Category && !a.deleted) };
     let y_axis = if scatter { value_axes.get(1).copied() } else { value_axes.first().copied() };
-    let title_xml = |t: &ibis_doc_model::ChartTitle| format!("<chart:title><text:p>{}</text:p></chart:title>", esc(&t.text));
+    let title_xml = |t: &xs_doc_model::ChartTitle| format!("<chart:title><text:p>{}</text:p></chart:title>", esc(&t.text));
     let mut axes = String::new();
     let mut x_props = String::new();
     let mut y_props = String::new();
@@ -105,13 +105,13 @@ pub(super) fn content(chart: &Chart, width: i64, height: i64, refs: Option<&[ibi
     }
     if let Some(a) = y_axis {
         if let Some(m) = a.min {
-            y_props.push_str(&format!(" chart:minimum=\"{}\"", ibis_calc::number_to_xml(m.0)));
+            y_props.push_str(&format!(" chart:minimum=\"{}\"", xs_calc::number_to_xml(m.0)));
         }
         if let Some(m) = a.max {
-            y_props.push_str(&format!(" chart:maximum=\"{}\"", ibis_calc::number_to_xml(m.0)));
+            y_props.push_str(&format!(" chart:maximum=\"{}\"", xs_calc::number_to_xml(m.0)));
         }
         if let Some(m) = a.major_unit {
-            y_props.push_str(&format!(" chart:interval-major=\"{}\"", ibis_calc::number_to_xml(m.0)));
+            y_props.push_str(&format!(" chart:interval-major=\"{}\"", xs_calc::number_to_xml(m.0)));
         }
         if a.log_base.is_some() {
             y_props.push_str(" chart:logarithmic=\"true\"");
@@ -193,7 +193,7 @@ pub(super) fn content(chart: &Chart, width: i64, height: i64, refs: Option<&[ibi
     // The chart's own data table: names across, categories (or x values) down.
     let cell_text = |t: &str| format!("<table:table-cell office:value-type=\"string\"><text:p>{}</text:p></table:table-cell>", esc(t));
     let cell_number = |v: Option<f64>| match v {
-        Some(n) => format!("<table:table-cell office:value-type=\"float\" office:value=\"{0}\"><text:p>{0}</text:p></table:table-cell>", ibis_calc::number_to_xml(n)),
+        Some(n) => format!("<table:table-cell office:value-type=\"float\" office:value=\"{0}\"><text:p>{0}</text:p></table:table-cell>", xs_calc::number_to_xml(n)),
         None => "<table:table-cell/>".to_string(),
     };
     let mut table = format!("<table:table table:name=\"local-table\"><table:table-header-columns><table:table-column/></table:table-header-columns><table:table-columns><table:table-column table:number-columns-repeated=\"{}\"/></table:table-columns>", series.len());

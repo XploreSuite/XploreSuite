@@ -15,7 +15,7 @@ use crate::i18n::text;
 use gpui_kit::component::{ActiveTheme as _, h_flex, input::InputState, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
-use ibis_doc_model::{LineDash, Rgb};
+use xs_doc_model::{LineDash, Rgb};
 
 /// The outline dash patterns the pane offers.
 pub const DASHES: [LineDash; 4] = [LineDash::Solid, LineDash::Dash, LineDash::Dot, LineDash::DashDot];

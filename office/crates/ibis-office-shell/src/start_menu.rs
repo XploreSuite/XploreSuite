@@ -8,7 +8,7 @@
 //! ⌘D, ⌘E and ⌘P (new document, spreadsheet, presentation) are the start window's own keys: they are bound in `START_CONTEXT`, which only
 //! the start window has, so ⌘P is still the print key of a document window.
 
-use ibis_formats::Kind;
+use xs_formats::Kind;
 
 use crate::chrome::{MenuEntry, MenuId};
 use crate::chrome_defaults::{item, recent_entries, SEP};

@@ -5,8 +5,8 @@
 use gpui_kit::component::input::{InputEvent,InputState};
 use gpui_kit::component::{h_flex,v_flex};
 use gpui_kit::*;
-use ibis_doc_model::{Block,FlowTable,FlowCommand,RowHeight};
-use ibis_doc_model::flow_command;
+use xs_doc_model::{Block,FlowTable,FlowCommand,RowHeight};
+use xs_doc_model::flow_command;
 use crate::shell::{chrome::SidebarPanel,editor::SlideEditor};
 use crate::ext::*;
 
@@ -22,7 +22,7 @@ pub(crate) struct TableSizeState {
     error:Option<String>,
     _subscriptions:Vec<Subscription>,
 }
-#[ibis_office_macros::editor_ext(TableSizePanel)]
+#[xs_office_macros::editor_ext(TableSizePanel)]
 impl SlideEditor {
     pub(crate) fn caret_table(&self)->Option<&FlowTable> {
         let (id,_,_)=self.table_at_caret()?;

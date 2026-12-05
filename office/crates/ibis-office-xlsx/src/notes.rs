@@ -20,7 +20,7 @@ use std::sync::Arc;
 use gpui_kit::component::ActiveTheme as _;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
-use ibis_doc_model::{CellRun, CellStyle, CellUnderline, Command, EmuRect, NoteRect, ResizeHandle, SheetCommand, SheetComment};
+use xs_doc_model::{CellRun, CellStyle, CellUnderline, Command, EmuRect, NoteRect, ResizeHandle, SheetCommand, SheetComment};
 
 use crate::shell::editor::SlideEditor;
 use crate::shell::palette::rgb;
@@ -41,7 +41,7 @@ const FILL: u32 = 0xFFFFE1;
 const BORDER: u32 = 0x000000;
 const CONNECTOR: u32 = 0x808080;
 /// The least a note's box is made by dragging a handle (EMU: 24 pt x 16 pt).
-const MIN_SIDE: i64 = 16 * ibis_doc_model::EMU_PER_POINT;
+const MIN_SIDE: i64 = 16 * xs_doc_model::EMU_PER_POINT;
 /// How far outside the box's border the strip that moves it reaches (pixels).
 const MOVE_STRIP: f32 = 3.0;
 
@@ -81,7 +81,7 @@ pub(crate) struct NoteCard {
     grace_timer: Option<Task<()>>,
 }
 
-#[ibis_office_macros::editor_ext(Notes)]
+#[xs_office_macros::editor_ext(Notes)]
 impl SlideEditor {
     /// The note of a cell (a threaded comment's placeholder note is not one).
     pub(crate) fn note_of(&self, column: u32, row: u32) -> Option<&SheetComment> {
@@ -96,7 +96,7 @@ impl SlideEditor {
 
     /// The pixels of a point on the screen.
     fn note_px_per_point(&self) -> Option<f32> {
-        Some(ibis_doc_model::EMU_PER_POINT as f32 * self.slide_layout()?.scale)
+        Some(xs_doc_model::EMU_PER_POINT as f32 * self.slide_layout()?.scale)
     }
 
     /// The typeface a note's text is laid out in.
@@ -110,9 +110,9 @@ impl SlideEditor {
         style.font_size = FONT_SIZE;
         // Excel's note font (a Gothic): a PC without it gets the Gothic the font substitution picks.
         style.font = Some(FONT.into());
-        style.vertical = ibis_doc_model::CellVerticalAlign::Top;
+        style.vertical = xs_doc_model::CellVerticalAlign::Top;
         style.vertical_set = true;
-        style.align = ibis_doc_model::CellAlign::Left;
+        style.align = xs_doc_model::CellAlign::Left;
         style.wrap = true;
         style.fill = None;
         style.indent = 0;
@@ -163,7 +163,7 @@ impl SlideEditor {
         }
         let original = self.note_of(column, row).cloned();
         let author = original.as_ref().map(|c| c.author.clone()).filter(|a| !a.is_empty()).unwrap_or_else(crate::shell::user_name::user_name);
-        let part = |text: &str, bold: bool| CellRun { text: text.to_string(), size: Some(FONT_SIZE), bold: Some(bold), italic: Some(false), underline: Some(CellUnderline::None), strike: Some(false), color: Some(ibis_doc_model::Rgb::BLACK), font: None };
+        let part = |text: &str, bold: bool| CellRun { text: text.to_string(), size: Some(FONT_SIZE), bold: Some(bold), italic: Some(false), underline: Some(CellUnderline::None), strike: Some(false), color: Some(xs_doc_model::Rgb::BLACK), font: None };
         let (text, runs) = match &original {
             Some(c) if !c.runs.is_empty() && c.runs.iter().map(|r| r.text.as_str()).collect::<String>() == c.text => (c.text.clone(), c.runs.clone()),
             Some(c) => (c.text.clone(), vec![part(&c.text, false)]),
@@ -511,7 +511,7 @@ impl SlideEditor {
                             && let Some(l) = painted.lines.get(line).filter(|_| focus.is_focused(window) && crate::shell::caret::visible(format!("note:{caret_utf16}:{}", painted.lines.len()), window, cx))
                         {
                             let b = caret.map_or(0, |c| c.0);
-                            window.paint_quad(fill(Bounds::new(point(o.x + px(l.x_at(b)), o.y + px(l.baseline - l.ascent)), gpui_kit::size(px(1.0), px(l.ascent + l.descent))), crate::shell::caret::color_over(Some(ibis_doc_model::Rgb(FILL)), ibis_doc_model::Rgb::WHITE)));
+                            window.paint_quad(fill(Bounds::new(point(o.x + px(l.x_at(b)), o.y + px(l.baseline - l.ascent)), gpui_kit::size(px(1.0), px(l.ascent + l.descent))), crate::shell::caret::color_over(Some(xs_doc_model::Rgb(FILL)), xs_doc_model::Rgb::WHITE)));
                         }
                     },
                 )

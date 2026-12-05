@@ -3,7 +3,7 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! Shared selection frame/handle appearance for all document formats.
 use gpui_kit::*;
-use ibis_doc_model::ResizeHandle;
+use xs_doc_model::ResizeHandle;
 pub const OUTLINE_WIDTH: f32 = 1.;
 pub(crate) const HANDLE_SIZE: f32 = 6.;
 pub(crate) const ROTATION_SIZE: f32 = (HANDLE_SIZE + 2.) * 1.3;

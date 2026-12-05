@@ -6,7 +6,7 @@
 //! the selected shapes that are still on it.
 
 use gpui_kit::*;
-use ibis_doc_model::ShapeId;
+use xs_doc_model::ShapeId;
 
 use crate::shell::editor::SlideEditor;
 
@@ -17,7 +17,7 @@ pub(crate) struct KeptView {
     pub selection: Vec<ShapeId>,
 }
 
-#[ibis_office_macros::editor_ext(ViewState)]
+#[xs_office_macros::editor_ext(ViewState)]
 impl SlideEditor {
     /// The shown slide and the selected shapes now.
     pub(crate) fn keep_slide_view(&self) -> KeptView {

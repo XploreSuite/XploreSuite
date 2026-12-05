@@ -4,7 +4,7 @@
 use super::{Scenario,button_probe as buttons};
 use gpui_kit::*;
 use crate::docx::scenarios::DocSteps;
-use ibis_doc_model::FlowPos;
+use xs_doc_model::FlowPos;
 use crate::docx::ext::*;
 pub(crate) fn all()->Vec<(&'static str,fn())>{vec![
     ("shell::issue61_recent_remove",recent_remove),
@@ -21,7 +21,7 @@ fn center(b:Bounds<Pixels>)->(f32,f32){(f32::from(b.center().x),f32::from(b.cent
 fn recent_remove(){
     let _probe=buttons::Probe::new();let mut s=Scenario::start_view();
     let keep=s.screenshot_path("history-keep").with_extension("docx");let remove=s.screenshot_path("history-remove").with_extension("docx");let missing=s.screenshot_path("history-missing").with_extension("docx");
-    let bytes=ibis_formats::blank_file(ibis_formats::Kind::Document).unwrap();std::fs::write(&keep,&bytes).unwrap();std::fs::write(&remove,&bytes).unwrap();
+    let bytes=xs_formats::blank_file(xs_formats::Kind::Document).unwrap();std::fs::write(&keep,&bytes).unwrap();std::fs::write(&remove,&bytes).unwrap();
     // recent_files::add stores the canonical path: compare with it (target/ may be a symlink, as in daily.sh's check-main tree).
     let keep=keep.canonicalize().unwrap();let remove=remove.canonicalize().unwrap();
     s.update(|e,_,cx|{e.recent_files=crate::shell::recent_files::add(&keep);e.recent_files=crate::shell::recent_files::add(&remove);cx.notify();});
@@ -37,7 +37,7 @@ fn recent_remove(){
 fn recent_missing_alert(){
     let _probe=buttons::Probe::new();let mut s=Scenario::start_view();
     let good=s.screenshot_path("recent-good").with_extension("docx");let gone=s.screenshot_path("recent-gone").with_extension("docx");let broken=s.screenshot_path("recent-broken").with_extension("docx");
-    std::fs::write(&good,ibis_formats::blank_file(ibis_formats::Kind::Document).unwrap()).unwrap();std::fs::write(&broken,b"locked").unwrap();#[cfg(unix)]{use std::os::unix::fs::PermissionsExt;std::fs::set_permissions(&broken,std::fs::Permissions::from_mode(0)).unwrap();}let _=std::fs::remove_file(&gone);
+    std::fs::write(&good,xs_formats::blank_file(xs_formats::Kind::Document).unwrap()).unwrap();std::fs::write(&broken,b"locked").unwrap();#[cfg(unix)]{use std::os::unix::fs::PermissionsExt;std::fs::set_permissions(&broken,std::fs::Permissions::from_mode(0)).unwrap();}let _=std::fs::remove_file(&gone);
     s.update(|e,_,cx|{e.recent_files=vec![good.clone(),gone.clone(),broken.clone()];e.recent_exists.clear();cx.notify();});
     s.wait(300);s.settle();
     assert_eq!(s.with(|e,_|e.recent_exists.get(&gone).copied()),Some(false),"the missing file is found once");
@@ -62,7 +62,7 @@ fn recent_missing_alert(){
 fn logos(){
     let _probe=buttons::Probe::new();let mut s=Scenario::start_view();s.size(1200.,800.);let b=buttons::bounds("start-app-logo").unwrap();assert!(f32::from(b.size.height)>80.);s.screenshot("start-logo");
     s.size(760.,800.);let b=buttons::bounds("start-app-logo").unwrap();assert!((f32::from(b.size.width)/f32::from(b.size.height)-crate::shell::chrome::LOGO_ASPECT).abs()<0.1);s.screenshot("start-logo-narrow");
-    for (kind,name)in [(ibis_formats::Kind::Document,"docx"),(ibis_formats::Kind::Workbook,"xlsx"),(ibis_formats::Kind::Presentation,"pptx")]{
+    for (kind,name)in [(xs_formats::Kind::Document,"docx"),(xs_formats::Kind::Workbook,"xlsx"),(xs_formats::Kind::Presentation,"pptx")]{
         s.update(|e,w,cx|e.new_file(kind,w,cx));s.size(1200.,800.);assert!(buttons::bounds("editor-app-logo").is_none(),"no menu bar logo {name}");s.screenshot(&format!("{name}-logo"));buttons::clear();s.size(400.,800.);assert!(buttons::bounds("editor-app-logo").is_none(),"narrow {name}");
     }
 }
@@ -70,14 +70,14 @@ struct Capture;
 impl Drop for Capture{fn drop(&mut self){crate::shell::links::CAPTURE_URLS.with(|s|*s.borrow_mut()=None);}}
 fn control_click(){
     crate::shell::links::CAPTURE_URLS.with(|s|*s.borrow_mut()=Some(Vec::new()));let _capture=Capture;
-    let mut s=Scenario::start_view();s.update(|e,w,cx|e.new_file(ibis_formats::Kind::Document,w,cx));s.type_text("Follow this link");let(p,_) = s.paragraph(0);
+    let mut s=Scenario::start_view();s.update(|e,w,cx|e.new_file(xs_formats::Kind::Document,w,cx));s.type_text("Follow this link");let(p,_) = s.paragraph(0);
     s.update(|e,_,cx|{e.set_caret(FlowPos::new(p,0),false,cx);e.set_caret(FlowPos::new(p,16),true,cx);e.set_link("https://example.com/issue59",cx);e.set_caret(FlowPos::new(p,0),false,cx);});
     let at=s.update(|e,_,_|{let lines=e.flow_lines();let(page,x,y,h)=e.caret_box(&lines,FlowPos::new(p,2)).unwrap();let(o,k)=e.page_origin(page).unwrap();(f32::from(o.x)+x*k+1.,f32::from(o.y)+(y+h/2.)*k)});
     for modifiers in [Modifiers{control:true,..Default::default()},Modifiers{platform:true,..Default::default()}]{s.dispatch_click_with(at,modifiers);assert_eq!(crate::shell::links::CAPTURE_URLS.with(|s|s.borrow().as_ref().unwrap().last().cloned()),Some("https://example.com/issue59".into()));}
     s.screenshot("control-click-hyperlink");
 }
 fn vertical(){
-    let mut s=Scenario::start_view();s.update(|e,w,cx|e.new_file(ibis_formats::Kind::Document,w,cx));
+    let mut s=Scenario::start_view();s.update(|e,w,cx|e.new_file(xs_formats::Kind::Document,w,cx));
     s.type_text("あ。あ、あ（）〔〕［］｛｝〈〉《》「」『』【】ー～“”‘’㌢㍍㌘㍑"); // i18n-ok: Japanese document fixture content, not UI labels.
     s.menu("docx.page.direction.vertical");let(p,_) = s.paragraph(0);
     let steps=s.with(|e,_|{let lines=e.flow_lines();(0..5).map(|i|e.caret_box(&lines,FlowPos::new(p,i)).unwrap().2).collect::<Vec<_>>()});let cell=steps[1]-steps[0];assert!(cell>0.);assert!(((steps[2]-steps[1])-cell).abs()<0.5);assert!(((steps[4]-steps[3])-cell).abs()<0.5);
@@ -89,17 +89,17 @@ fn vertical(){
 // ⌃D is the text editing key (delete forward) on a Mac, so duplicating is ⌘D there.
 const DUPLICATE_KEY:&str=if cfg!(target_os="macos"){"cmd-d"}else{"ctrl-d"};
 fn shortcuts(){
-    let mut s=Scenario::start_view();s.update(|e,w,cx|e.new_file(ibis_formats::Kind::Presentation,w,cx));let before=s.with(|e,_|e.presentation().slides.len());s.key("ctrl-m");assert_eq!(s.with(|e,_|e.presentation().slides.len()),before+1);s.key(DUPLICATE_KEY);assert_eq!(s.with(|e,_|e.presentation().slides.len()),before+2);
-    s.update(|e,_,cx|{let id=e.document.ids().new_shape_id();let shape=ibis_doc_model::Shape::text_box(id,ibis_doc_model::EmuRect::new(0,0,2000000,1000000),"Duplicate shape");let index=e.slide().shapes.len();e.run(vec![ibis_doc_model::Command::InsertShape { slide: e.current_slide, shapes: vec![(index, shape)] }],cx);e.set_selection(vec![id]);});
+    let mut s=Scenario::start_view();s.update(|e,w,cx|e.new_file(xs_formats::Kind::Presentation,w,cx));let before=s.with(|e,_|e.presentation().slides.len());s.key("ctrl-m");assert_eq!(s.with(|e,_|e.presentation().slides.len()),before+1);s.key(DUPLICATE_KEY);assert_eq!(s.with(|e,_|e.presentation().slides.len()),before+2);
+    s.update(|e,_,cx|{let id=e.document.ids().new_shape_id();let shape=xs_doc_model::Shape::text_box(id,xs_doc_model::EmuRect::new(0,0,2000000,1000000),"Duplicate shape");let index=e.slide().shapes.len();e.run(vec![xs_doc_model::Command::InsertShape { slide: e.current_slide, shapes: vec![(index, shape)] }],cx);e.set_selection(vec![id]);});
     let count=s.with(|e,_|e.slide().shapes.len());s.key(DUPLICATE_KEY);assert_eq!(s.with(|e,_|e.slide().shapes.len()),count+1);s.key("cmd-z");assert_eq!(s.with(|e,_|e.slide().shapes.len()),count);s.screenshot("slide-shortcuts");
 }
 
 fn glow_outline(){
-    use ibis_doc_model::{Color,EmuRect,Rgb,Shape};
-    let mut s=Scenario::start_view();s.update(|e,w,cx|e.new_file(ibis_formats::Kind::Presentation,w,cx));
+    use xs_doc_model::{Color,EmuRect,Rgb,Shape};
+    let mut s=Scenario::start_view();s.update(|e,w,cx|e.new_file(xs_formats::Kind::Presentation,w,cx));
     let p=s.with(|e,_|e.presentation().clone());let mut right_edges=Vec::new();let mut pixels_per_point=0.;
     for width in [0,8*12700] {
-        let mut shape=Shape::text_box(ibis_doc_model::ShapeId(9999),EmuRect::new(0,0,4000000,2000000),"O");let body=shape.text_body_mut().unwrap();body.style.font_size=7200;body.style.font=Some("Arial".into());for run in body.paragraphs.iter_mut().flat_map(|p|&mut p.runs){run.style.font_size=Some(7200);run.style.outline=(width>0).then_some((Color::opaque(Rgb(0)),width));run.style.glow=Some((Color::opaque(Rgb(0xff0000)),4*12700));}
+        let mut shape=Shape::text_box(xs_doc_model::ShapeId(9999),EmuRect::new(0,0,4000000,2000000),"O");let body=shape.text_body_mut().unwrap();body.style.font_size=7200;body.style.font=Some("Arial".into());for run in body.paragraphs.iter_mut().flat_map(|p|&mut p.runs){run.style.font_size=Some(7200);run.style.outline=(width>0).then_some((Color::opaque(Rgb(0)),width));run.style.glow=Some((Color::opaque(Rgb(0xff0000)),4*12700));}
         let rendered=crate::native_shape_clipboard::image_fallback(&p,&[shape]).unwrap();let pixels=image::load_from_memory(&rendered.bytes).unwrap().to_rgba8();pixels_per_point=pixels.width() as f32/(4000000. /12700.);let right=pixels.enumerate_pixels().filter(|(_,_,p)|p[0]>p[1].saturating_add(5)&&p[0]>p[2].saturating_add(5)).map(|(x,_,_)|x).max().expect("a red glow");right_edges.push(right);
     }
     let expansion=right_edges[1]as f32-right_edges[0]as f32;
@@ -112,12 +112,12 @@ fn glow_outline(){
 /// the same distance outside the outline's outer edge whatever the outline's width (measured: 3.37pt for a
 /// 44pt, 10pt glow with outlines of 0, 2 and 6pt), so the outline's width is not part of the radius.
 fn glow_91(){
-    use ibis_doc_model::{Color,EmuRect,Rgb,Shape};
+    use xs_doc_model::{Color,EmuRect,Rgb,Shape};
     for r in [10.0_f32,20.0,40.0,80.0]{let(spread,blur)=crate::render::shape_view::glow_spread_blur(r);assert!((spread-r/2.).abs()<1e-4&&(blur-r/6.).abs()<1e-4,"glow of {r}: {spread} {blur}");}
-    let mut s=Scenario::start_view();s.update(|e,w,cx|e.new_file(ibis_formats::Kind::Presentation,w,cx));
+    let mut s=Scenario::start_view();s.update(|e,w,cx|e.new_file(xs_formats::Kind::Presentation,w,cx));
     let p=s.with(|e,_|e.presentation().clone());let mut gaps=Vec::new();
     for width in [0,8*12700]{
-        let mut shape=Shape::text_box(ibis_doc_model::ShapeId(9999),EmuRect::new(0,0,4000000,2000000),"O");let body=shape.text_body_mut().unwrap();body.style.font_size=7200;body.style.font=Some("Arial".into());for run in body.paragraphs.iter_mut().flat_map(|p|&mut p.runs){run.style.font_size=Some(7200);run.style.outline=Some((Color::opaque(Rgb(0)),width.max(1)));run.style.glow=Some((Color::opaque(Rgb(0xff0000)),4*12700));if width==0{run.style.outline=None;}}
+        let mut shape=Shape::text_box(xs_doc_model::ShapeId(9999),EmuRect::new(0,0,4000000,2000000),"O");let body=shape.text_body_mut().unwrap();body.style.font_size=7200;body.style.font=Some("Arial".into());for run in body.paragraphs.iter_mut().flat_map(|p|&mut p.runs){run.style.font_size=Some(7200);run.style.outline=Some((Color::opaque(Rgb(0)),width.max(1)));run.style.glow=Some((Color::opaque(Rgb(0xff0000)),4*12700));if width==0{run.style.outline=None;}}
         let rendered=crate::native_shape_clipboard::image_fallback(&p,&[shape]).unwrap();let pixels=image::load_from_memory(&rendered.bytes).unwrap().to_rgba8();
         let ink=pixels.enumerate_pixels().filter(|(_,_,p)|p[3]>200&&p[0]<60&&p[1]<60&&p[2]<60).map(|(x,_,_)|x).max().expect("the text");
         let glow=pixels.enumerate_pixels().filter(|(_,_,p)|p[0]>p[1].saturating_add(5)&&p[0]>p[2].saturating_add(5)).map(|(x,_,_)|x).max().expect("a red glow");
@@ -131,13 +131,13 @@ fn glow_91(){
 /// alpha is 50 %, 10 % and 2 % are those measured there (`target/glow91/measure-table.tsv`, Arial H, 176 slides of
 /// `tasks/doc/glow-measurements-20261106.md`) within 5 % (and a pixel). The PNGs are written to `target/glow91/` to look at.
 fn glow_smooth(){
-    use ibis_doc_model::{Color,EmuRect,Rgb,Shape};
-    let mut s=Scenario::start_view();s.update(|e,w,cx|e.new_file(ibis_formats::Kind::Presentation,w,cx));
+    use xs_doc_model::{Color,EmuRect,Rgb,Shape};
+    let mut s=Scenario::start_view();s.update(|e,w,cx|e.new_file(xs_formats::Kind::Presentation,w,cx));
     let p=s.with(|e,_|e.presentation().clone());
     // (size pt, rad pt, d50, d10, d02 in pt): rows of the measurement table.
     let measured:[(u32,i64,f32,f32,f32);9]=[(12,10,1.250,1.864,2.225),(24,5,1.125,1.629,1.910),(24,30,6.250,9.156,10.925),(44,10,3.000,4.500,5.425),(72,5,2.250,3.289,3.931),(72,30,12.958,19.250,22.800),(130,5,3.169,4.725,5.675),(130,10,6.875,10.031,11.925),(130,30,20.094,29.500,34.925)];
     for (size,rad,d50,d10,d02) in measured{
-        let mut shape=Shape::text_box(ibis_doc_model::ShapeId(9999),EmuRect::new(0,0,6000000,3000000),"H");let body=shape.text_body_mut().unwrap();body.style.font_size=size*100;body.style.font=Some("Arial".into());body.style.align=ibis_doc_model::TextAlign::Center;for para in &mut body.paragraphs{para.align=Some(ibis_doc_model::TextAlign::Center);}
+        let mut shape=Shape::text_box(xs_doc_model::ShapeId(9999),EmuRect::new(0,0,6000000,3000000),"H");let body=shape.text_body_mut().unwrap();body.style.font_size=size*100;body.style.font=Some("Arial".into());body.style.align=xs_doc_model::TextAlign::Center;for para in &mut body.paragraphs{para.align=Some(xs_doc_model::TextAlign::Center);}
         for run in body.paragraphs.iter_mut().flat_map(|p|&mut p.runs){run.style.font_size=Some(size*100);run.style.glow=Some((Color::opaque(Rgb(0x00a000)),rad*12700));}
         let rendered=crate::native_shape_clipboard::image_fallback(&p,&[shape]).unwrap();
         std::fs::create_dir_all("target/glow91").unwrap();std::fs::write(format!("target/glow91/glow-{size}-{rad}.png"),&rendered.bytes).unwrap();

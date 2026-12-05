@@ -2,10 +2,10 @@
 // Copyright (c) ibis inc.
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! A workbook written as an old Excel file (.xls) and read again has its values, formulas, merges, sizes and formats.
-use ibis_doc_model::{Presentation, Sheet, sheet_calc::sheet_of_slide};
+use xs_doc_model::{Presentation, Sheet, sheet_calc::sheet_of_slide};
 
 fn read(path: &str) -> Presentation {
-    ibis_odf::read(&std::fs::read(format!("{}/../../{path}", env!("CARGO_MANIFEST_DIR"))).unwrap()).unwrap()
+    xs_odf::read(&std::fs::read(format!("{}/../../{path}", env!("CARGO_MANIFEST_DIR"))).unwrap()).unwrap()
 }
 
 fn sheets(p: &Presentation) -> Vec<std::sync::Arc<Sheet>> {
@@ -19,11 +19,11 @@ fn norm(f: &str) -> String {
 #[test]
 fn a_workbook_written_as_xls_reads_back() {
     let first = read("test/editing/xlsx-sales.xlsx");
-    let (bytes, report) = ibis_formats::write_xls_report(&first).unwrap();
+    let (bytes, report) = xs_formats::write_xls_report(&first).unwrap();
     if let Ok(dir) = std::env::var("XLS_OUT") {
         std::fs::write(std::path::Path::new(&dir).join("sales.xls"), &bytes).unwrap();
     }
-    let again = ibis_formats::read(&bytes).unwrap();
+    let again = xs_formats::read(&bytes).unwrap();
     let (a, b) = (sheets(&first), sheets(&again));
     assert_eq!(a.len(), b.len());
     let names = |p: &Presentation| p.workbook.as_ref().unwrap().sheets.iter().map(|s| s.name.clone()).collect::<Vec<_>>();
@@ -51,8 +51,8 @@ fn a_workbook_written_as_xls_reads_back() {
 fn formats_sizes_and_merges_survive_the_xls_round_trip() {
     for path in ["crates/ibis-formats/tests/fixtures/libreoffice_small.ods", "test/editing/xlsx-sales.xlsx"] {
         let first = read(path);
-        let bytes = ibis_formats::write_xls(&first).unwrap();
-        let again = ibis_formats::read(&bytes).unwrap();
+        let bytes = xs_formats::write_xls(&first).unwrap();
+        let again = xs_formats::read(&bytes).unwrap();
         for (i, (x, y)) in sheets(&first).iter().zip(sheets(&again)).enumerate() {
             for cell in &x.cells {
                 let (sx, sy) = (&x.styles[cell.style as usize], &y.styles[y.cell(cell.row, cell.column).unwrap().style as usize]);
@@ -97,11 +97,11 @@ fn conditional_summary(sheet: &Sheet) -> Vec<String> {
 #[test]
 fn validations_and_conditional_formats_survive_the_xls_round_trip() {
     let first = read("crates/ibis-formats/tests/fixtures/ods_features.xlsx");
-    let (bytes, report) = ibis_formats::write_xls_report(&first).unwrap();
+    let (bytes, report) = xs_formats::write_xls_report(&first).unwrap();
     if let Ok(dir) = std::env::var("XLS_OUT") {
         std::fs::write(std::path::Path::new(&dir).join("features.xls"), &bytes).unwrap();
     }
-    let again = ibis_formats::read(&bytes).unwrap();
+    let again = xs_formats::read(&bytes).unwrap();
     let (x, y) = (sheets(&first).remove(0), sheets(&again).remove(0));
     assert_eq!(x.validations.len(), 3);
     assert_eq!(x.validations, y.validations);
@@ -130,18 +130,18 @@ fn validations_and_conditional_formats_survive_the_xls_round_trip() {
 #[test]
 fn pictures_survive_the_xls_round_trip() {
     let first = read("test/editing/xlsx-sales.xlsx");
-    let (bytes, report) = ibis_formats::write_xls_report(&first).unwrap();
+    let (bytes, report) = xs_formats::write_xls_report(&first).unwrap();
     if let Ok(dir) = std::env::var("XLS_OUT") {
         std::fs::write(std::path::Path::new(&dir).join("sales-pictures.xls"), &bytes).unwrap();
     }
-    let again = ibis_formats::read(&bytes).unwrap();
-    let pictures = |p: &Presentation| -> Vec<(usize, ibis_doc_model::EmuRect, usize)> {
+    let again = xs_formats::read(&bytes).unwrap();
+    let pictures = |p: &Presentation| -> Vec<(usize, xs_doc_model::EmuRect, usize)> {
         p.slides
             .iter()
             .enumerate()
             .flat_map(|(i, s)| {
                 s.shapes.iter().filter_map(move |sh| match &sh.kind {
-                    ibis_doc_model::ShapeKind::Picture(pic) => Some((i, sh.frame, p.media.iter().find(|m| m.id == pic.media).map_or(0, |m| m.data.len()))),
+                    xs_doc_model::ShapeKind::Picture(pic) => Some((i, sh.frame, p.media.iter().find(|m| m.id == pic.media).map_or(0, |m| m.data.len()))),
                     _ => None,
                 })
             })

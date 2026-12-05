@@ -11,10 +11,10 @@
 use std::sync::Arc;
 
 use gpui_kit::{Div, Image};
-use ibis_doc_model::slicer::Slicer;
-use ibis_doc_model::timeline::Timeline;
-use ibis_doc_model::{EmuRect, FlowDocument, FormControl, Sheet, UnderlineStyle};
-use ibis_office_render::shape_view::Resources;
+use xs_doc_model::slicer::Slicer;
+use xs_doc_model::timeline::Timeline;
+use xs_doc_model::{EmuRect, FlowDocument, FormControl, Sheet, UnderlineStyle};
+use xs_office_render::shape_view::Resources;
 
 fn sheet_element(sheet: &Arc<Sheet>, frame: EmuRect, scale: f32, res: &Resources) -> Div {
     crate::xlsx::sheet_view::sheet_element(sheet, frame, scale, res)
@@ -59,7 +59,7 @@ fn underline_shapes(style: UnderlineStyle, size_pt: f32, x_pt: f32, width_pt: f3
 
 /// The page breaks of a worksheet, for the workbook's page break lines (`xlsx/export_hooks.rs`).
 #[cfg(all(any(target_os = "macos", target_os = "windows"), feature = "export"))]
-fn preview_pages(presentation: &ibis_doc_model::Presentation, slide: &ibis_doc_model::Slide, resources: &Resources) -> (f64, Vec<EmuRect>) {
+fn preview_pages(presentation: &xs_doc_model::Presentation, slide: &xs_doc_model::Slide, resources: &Resources) -> (f64, Vec<EmuRect>) {
     crate::export::preview_pages(presentation, slide, resources)
 }
 
@@ -67,7 +67,7 @@ fn preview_pages(presentation: &ibis_doc_model::Presentation, slide: &ibis_doc_m
 pub fn register_hooks() {
     static ONCE: std::sync::Once = std::sync::Once::new();
     ONCE.call_once(|| {
-        ibis_office_render::shape_view::format_hooks::register(ibis_office_render::shape_view::format_hooks::Hooks {
+        xs_office_render::shape_view::format_hooks::register(xs_office_render::shape_view::format_hooks::Hooks {
             sheet_element,
             page_element,
             slicer_element,
@@ -77,12 +77,12 @@ pub fn register_hooks() {
             extra_images,
             underline_shapes,
         });
-        ibis_office_shell::app_hooks::register(ibis_office_shell::app_hooks::AppHooks { app_init: crate::init, drivers: crate::format_drivers::DRIVERS,
+        xs_office_shell::app_hooks::register(xs_office_shell::app_hooks::AppHooks { app_init: crate::init, drivers: crate::format_drivers::DRIVERS,
             #[cfg(target_family = "wasm")]
             web_pdf: crate::web_pdf::make,
         });
         #[cfg(all(any(target_os = "macos", target_os = "windows"), feature = "export"))]
-        ibis_office_xlsx::export_hooks::register(preview_pages);
+        xs_office_xlsx::export_hooks::register(preview_pages);
     });
 }
 

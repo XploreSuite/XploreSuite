@@ -14,7 +14,7 @@ use crate::shell::chrome::{MenuEntry, MenuId, Menus};
 use crate::shell::i18n::{self, Language};
 use crate::shell::mobile_os::ForcedMobileOs;
 use crate::shell::scenario::Scenario;
-use ibis_formats::Kind;
+use xs_formats::Kind;
 
 const KINDS: [Kind; 3] = [Kind::Document, Kind::Workbook, Kind::Presentation];
 
@@ -53,9 +53,9 @@ fn document(kind: Kind) -> Scenario {
         s.key("cmd-8");
         s.size(1000., 700.);
         s.settle();
-        let first = s.with(|e, _| e.flow().and_then(|f| f.body.iter().find_map(|b| if let ibis_doc_model::Block::Paragraph(p) = b { Some(p.id) } else { None })));
+        let first = s.with(|e, _| e.flow().and_then(|f| f.body.iter().find_map(|b| if let xs_doc_model::Block::Paragraph(p) = b { Some(p.id) } else { None })));
         if let Some(first) = first {
-            s.update(|e, _, cx| e.set_caret(ibis_doc_model::FlowPos::new(first, 0), false, cx));
+            s.update(|e, _, cx| e.set_caret(xs_doc_model::FlowPos::new(first, 0), false, cx));
         }
         return s;
     }

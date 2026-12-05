@@ -10,8 +10,8 @@
 use gpui_kit::component::button::{ButtonVariants as _};
 use gpui_kit::component::{ActiveTheme as _, Sizable as _, h_flex, v_flex};
 use gpui_kit::*;
-use ibis_doc_model::flow::{FlowDocument, FlowRunKind, Ligatures, NumberForm, NumberSpacing};
-use ibis_doc_model::{FlowPos, Placeholder, ShapeKind};
+use xs_doc_model::flow::{FlowDocument, FlowRunKind, Ligatures, NumberForm, NumberSpacing};
+use xs_doc_model::{FlowPos, Placeholder, ShapeKind};
 
 use crate::shell::chrome::SidebarPanel;
 use crate::shell::editor::SlideEditor;
@@ -67,7 +67,7 @@ pub(crate) fn check_docx_compatibility(doc: &FlowDocument) -> CompatibilityRepor
     let mut significant = Vec::new();
     let mut minor = Vec::new();
 
-    let paras = ibis_doc_model::flow_command::all_paragraphs_everywhere(doc);
+    let paras = xs_doc_model::flow_command::all_paragraphs_everywhere(doc);
     for p in paras {
         let mut offset = 0;
         for r in &p.runs {
@@ -192,7 +192,7 @@ pub(crate) struct DocCompatibilityState {
     pub(crate) message: Option<String>,
 }
 
-#[ibis_office_macros::editor_ext(CompatibilityPanel)]
+#[xs_office_macros::editor_ext(CompatibilityPanel)]
 impl SlideEditor {
     /// 互換性チェックパネルを開く
     pub fn open_doc_compatibility_panel(&mut self, _window: &mut Window, cx: &mut Context<Self>) {

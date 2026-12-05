@@ -5,7 +5,7 @@
 
 use std::collections::HashMap;
 
-use ibis_doc_model::{
+use xs_doc_model::{
     AutoShape, Bullet, Color, Crop, EmuRect, EmuSize, Fill, GradientStop,
     Insets, LineSpacing, MediaFormat, MediaId, Paragraph, Picture,
     Placeholder, Presentation, Run, RunStyle, Shape, ShapeKind, Slide, Stroke, TextBody,
@@ -223,7 +223,7 @@ pub(crate) fn read_with_sources(data: &[u8]) -> Result<(Presentation, crate::sav
 
     let comment_authors = crate::comments::authors(&package, &main_rels);
     // The slides' ids first, for hyperlinks to slides read later.
-    let slide_ids: Vec<ibis_doc_model::SlideId> = chain.iter().map(|_| reader.presentation.new_slide_id()).collect();
+    let slide_ids: Vec<xs_doc_model::SlideId> = chain.iter().map(|_| reader.presentation.new_slide_id()).collect();
     reader.slide_parts = chain.iter().zip(&slide_ids).map(|((part, _, _, _), id)| (part.clone(), *id)).collect();
     for (number, (slide, layout, master, theme)) in chain.iter().enumerate() {
         let part = |name: &str| Part { name: name.to_string(), root: docs[name].root_element(), rels: rels[name].clone() };
@@ -273,7 +273,7 @@ pub(crate) fn read_with_sources(data: &[u8]) -> Result<(Presentation, crate::sav
     let members=slide_refs.iter().zip(&reader.presentation.slides).filter_map(|((rid,_),slide)|numeric.get(rid.as_str()).map(|&number|(number,slide.id))).collect::<HashMap<_,_>>();
     if let Some(ext)=namespace_child(root,P,"extLst") {
         if let Some(list)=elements(ext).filter(|n|n.has_tag_name((P,"ext"))&&unqualified_attribute(*n,"uri")==Some("{521415D9-36F7-43E2-AB2F-B90AF26B5E84}")).find_map(|n|namespace_child(n,P14,"sectionLst")) {
-            reader.presentation.sections=elements(list).filter(|n|n.has_tag_name((P14,"section"))).map(|n|ibis_doc_model::Section {
+            reader.presentation.sections=elements(list).filter(|n|n.has_tag_name((P14,"section"))).map(|n|xs_doc_model::Section {
                 id:unqualified_attribute(n,"id").unwrap_or("").to_owned(),name:unqualified_attribute(n,"name").unwrap_or("").to_owned(),
                 slides:namespace_child(n,P14,"sldIdLst").into_iter().flat_map(elements).filter(|n|n.has_tag_name((P14,"sldId"))).filter_map(|n|unqualified_attribute(n,"id").and_then(|id|members.get(id)).copied()).collect(),
             }).collect();
@@ -293,20 +293,20 @@ pub(crate) fn read_with_sources(data: &[u8]) -> Result<(Presentation, crate::sav
     reader.presentation.view_grid = view_props.as_deref().map(crate::save::pptx_guides::read_view_grid).unwrap_or_default();
     let view_guides = view_props.as_deref().map(crate::save::pptx_guides::read_view).unwrap_or_default();
     let ext_guides = read_guides(root);
-    let places = |g: &[ibis_doc_model::SlideGuide]| g.iter().map(|g| (g.horizontal, g.pos)).collect::<Vec<_>>();
+    let places = |g: &[xs_doc_model::SlideGuide]| g.iter().map(|g| (g.horizontal, g.pos)).collect::<Vec<_>>();
     reader.presentation.guides = if view_guides.is_empty() || places(&view_guides) == places(&ext_guides) { if ext_guides.is_empty() { view_guides } else { ext_guides } } else { view_guides };
     // Layouts are read after the slides, so the ids of what is on the
     // slides do not depend on them.
     let first = attr_i64(root, "firstSlideNum").unwrap_or(1).max(0) as usize;
-    let mut layout_ids: HashMap<String, ibis_doc_model::LayoutId> = HashMap::new();
-    let mut master_ids: HashMap<String, ibis_doc_model::MasterId> = HashMap::new();
+    let mut layout_ids: HashMap<String, xs_doc_model::LayoutId> = HashMap::new();
+    let mut master_ids: HashMap<String, xs_doc_model::MasterId> = HashMap::new();
     for (layout, master, theme) in &layouts {
         let master_id = match master_ids.get(master) {
             Some(id) => *id,
             None => {
                 let id = reader.presentation.new_master_id();
                 let name = theme.as_ref().and_then(|t| attr(docs[t.as_str()].root_element(), "name")).unwrap_or("").to_string();
-                reader.presentation.masters.push(ibis_doc_model::Master { id, name, copy_of: None });
+                reader.presentation.masters.push(xs_doc_model::Master { id, name, copy_of: None });
                 reader.sources.masters.insert(id, master.clone());
                 master_ids.insert(master.clone(), id);
                 id
@@ -328,7 +328,7 @@ pub(crate) fn read_with_sources(data: &[u8]) -> Result<(Presentation, crate::sav
         reader.tree(&ctx, ctx.layout.root, &ctx.layout.rels, Level::Layout, &mut backdrop);
         let placeholders = layout_placeholders(ctx.layout.root);
         let master_placeholders = layout_placeholders(ctx.master.root);
-        reader.presentation.layouts.push(ibis_doc_model::Layout { id, name, background, backdrop, placeholders, master_placeholders, copy_of: None, master: Some(master_id), guides: read_guides(ctx.layout.root), master_guides: read_guides(ctx.master.root) });
+        reader.presentation.layouts.push(xs_doc_model::Layout { id, name, background, backdrop, placeholders, master_placeholders, copy_of: None, master: Some(master_id), guides: read_guides(ctx.layout.root), master_guides: read_guides(ctx.master.root) });
         reader.sources.layouts.insert(id, layout.clone());
         layout_ids.insert(layout.clone(), id);
     }
@@ -341,7 +341,7 @@ pub(crate) fn read_with_sources(data: &[u8]) -> Result<(Presentation, crate::sav
     // master's `p:hf` (each kind shown unless stated).
     let hf = chain.first().and_then(|(_, _, master, _)| child(docs[master.as_str()].root_element(), "hf"));
     let shown = |name: &str| hf.and_then(|h| attr_bool(h, name)).unwrap_or(true);
-    reader.presentation.header_footer = ibis_doc_model::model::HeaderFooterMarks {
+    reader.presentation.header_footer = xs_doc_model::model::HeaderFooterMarks {
         on_title_slides: attr_bool(root, "showSpecialPlsOnTitleSld").unwrap_or(true),
         header: shown("hdr"),
         date: shown("dt"),
@@ -369,7 +369,7 @@ pub(crate) fn read_with_sources(data: &[u8]) -> Result<(Presentation, crate::sav
     reader.presentation.fonts = embedded_fonts(&package, root, &main_rels);
     reader.presentation.show_properties = read_show_properties(&package, &main, &main_rels);
     // Custom shows (目的別スライド ショー, p:custShowLst)
-    let slide_by_rel_id: HashMap<&str, ibis_doc_model::SlideId> = slide_refs
+    let slide_by_rel_id: HashMap<&str, xs_doc_model::SlideId> = slide_refs
         .iter()
         .zip(&reader.presentation.slides)
         .map(|((rid, _), slide)| (rid.as_str(), slide.id))
@@ -386,7 +386,7 @@ pub(crate) fn read_with_sources(data: &[u8]) -> Result<(Presentation, crate::sav
                     .filter(|s| s.has_tag_name((P, "sld")))
                     .filter_map(|s| attr_rid(s).and_then(|rid| slide_by_rel_id.get(rid)).copied())
                     .collect();
-                ibis_doc_model::CustomShow { id, name, slides }
+                xs_doc_model::CustomShow { id, name, slides }
             })
             .collect();
     }
@@ -394,15 +394,15 @@ pub(crate) fn read_with_sources(data: &[u8]) -> Result<(Presentation, crate::sav
     if let Some(album_node) = namespace_child(root, P, "photoAlbum").or_else(|| child(root, "photoAlbum")) {
         let bw = unqualified_attribute(album_node, "bw").is_some_and(|v| v == "1" || v.eq_ignore_ascii_case("true"));
         let show_captions = unqualified_attribute(album_node, "showCaptions").is_some_and(|v| v == "1" || v.eq_ignore_ascii_case("true"));
-        let layout = unqualified_attribute(album_node, "layout").and_then(ibis_doc_model::PhotoAlbumLayout::parse).unwrap_or_default();
-        let frame = unqualified_attribute(album_node, "frame").and_then(ibis_doc_model::PhotoAlbumFrame::parse).unwrap_or_default();
-        reader.presentation.photo_album = Some(ibis_doc_model::PhotoAlbum { bw, show_captions, layout, frame });
+        let layout = unqualified_attribute(album_node, "layout").and_then(xs_doc_model::PhotoAlbumLayout::parse).unwrap_or_default();
+        let frame = unqualified_attribute(album_node, "frame").and_then(xs_doc_model::PhotoAlbumFrame::parse).unwrap_or_default();
+        reader.presentation.photo_album = Some(xs_doc_model::PhotoAlbum { bw, show_captions, layout, frame });
     }
     // ドキュメント プロパティ（docProps/core.xml, docProps/app.xml, docProps/custom.xml）および最終版フラグ.
     let mut props = crate::package::read_doc_properties(&package);
     if let Some(pos) = props.custom.iter().position(|p| p.name == "_MarkAsFinal") {
         let final_prop = props.custom.remove(pos);
-        if let ibis_doc_model::CustomPropertyValue::Bool(b) = final_prop.value {
+        if let xs_doc_model::CustomPropertyValue::Bool(b) = final_prop.value {
             if b {
                 reader.presentation.mark_as_final = true;
             }
@@ -410,7 +410,7 @@ pub(crate) fn read_with_sources(data: &[u8]) -> Result<(Presentation, crate::sav
     }
     for prop in &props.custom {
         if let Some(target) = prop.name.strip_prefix("_FontSub_") {
-            if let ibis_doc_model::CustomPropertyValue::Text(ref sub) = prop.value {
+            if let xs_doc_model::CustomPropertyValue::Text(ref sub) = prop.value {
                 reader.presentation.font_substitutions.insert(target.to_string(), sub.clone());
             }
         }
@@ -450,11 +450,11 @@ pub(crate) fn read_with_sources(data: &[u8]) -> Result<(Presentation, crate::sav
 /// (`p:modifyVerifier`, `fileSharing`, `w:writeProtection`): the hash's number (`cryptAlgorithmSid`) or its name
 /// (`algorithmName`), the rounds, the salt and the hash (Base64), or the old 16-bit hash (`reservationPassword`, 4 hex
 /// digits). A hash by a method this program cannot check (MD5, RIPEMD, ...) is still kept: the file does have a password.
-pub(crate) fn modify_verifier(sid: Option<&str>, name: Option<&str>, spin: Option<&str>, salt: Option<&str>, hash: Option<&str>, legacy: Option<&str>) -> Option<ibis_doc_model::ModifyVerifier> {
-    use ibis_doc_model::ModifyVerifier;
+pub(crate) fn modify_verifier(sid: Option<&str>, name: Option<&str>, spin: Option<&str>, salt: Option<&str>, hash: Option<&str>, legacy: Option<&str>) -> Option<xs_doc_model::ModifyVerifier> {
+    use xs_doc_model::ModifyVerifier;
     if let (Some(salt), Some(hash)) = (salt, hash) {
         let algorithm_sid = sid.and_then(|s| s.parse::<u32>().ok())
-            .or_else(|| name.map(|n| ibis_ooxml::modify_password::Algorithm::from_name(n).map_or(u32::MAX, |a| a.sid())))
+            .or_else(|| name.map(|n| xs_ooxml::modify_password::Algorithm::from_name(n).map_or(u32::MAX, |a| a.sid())))
             .unwrap_or(u32::MAX);
         return Some(ModifyVerifier { algorithm_sid, spin_count: spin.and_then(|s| s.parse().ok()).unwrap_or(0), salt: salt.to_string(), hash: hash.to_string() });
     }
@@ -462,7 +462,7 @@ pub(crate) fn modify_verifier(sid: Option<&str>, name: Option<&str>, spin: Optio
 }
 
 /// The fonts of `p:embeddedFontLst`. A font part that cannot be read is left out.
-fn embedded_fonts(package: &Package, root: Node, rels: &Rels) -> Vec<ibis_doc_model::EmbeddedFont> {
+fn embedded_fonts(package: &Package, root: Node, rels: &Rels) -> Vec<xs_doc_model::EmbeddedFont> {
     let mut out = Vec::new();
     let Some(list) = child(root, "embeddedFontLst") else { return out };
     for entry in children(list, "embeddedFont") {
@@ -470,7 +470,7 @@ fn embedded_fonts(package: &Package, root: Node, rels: &Rels) -> Vec<ibis_doc_mo
         for (name, bold, italic) in [("regular", false, false), ("bold", true, false), ("italic", false, true), ("boldItalic", true, true)] {
             let Some(rel) = child(entry, name).and_then(attr_rid).and_then(|id| rels.get(id)) else { continue };
             if let Ok(data) = package.read(&rel.target) {
-                out.push(ibis_doc_model::EmbeddedFont { typeface: typeface.to_string(), bold, italic, data: data.into() });
+                out.push(xs_doc_model::EmbeddedFont { typeface: typeface.to_string(), bold, italic, data: data.into() });
             }
         }
     }
@@ -479,7 +479,7 @@ fn embedded_fonts(package: &Package, root: Node, rels: &Rels) -> Vec<ibis_doc_mo
 
 /// The look a default shape definition (`a:spDef` or `a:txDef` of `a:objectDefaults`) gives: `a:spPr`, the text of `a:lstStyle`'s `defPPr`, and
 /// the body's anchor, insets and wrapping.
-fn read_shape_default<'d, 'i>(sp_def: Node<'d, 'i>, colors: &Colors, text_box: bool) -> Option<ibis_doc_model::ShapeDefault> {
+fn read_shape_default<'d, 'i>(sp_def: Node<'d, 'i>, colors: &Colors, text_box: bool) -> Option<xs_doc_model::ShapeDefault> {
     if let Some(sp_pr) = drawing_child(sp_def, "spPr").or_else(|| child(sp_def, "spPr")) {
         let fill = fill_element(sp_pr).and_then(|node| match node.tag_name().name() {
             "noFill" => Some(Fill::None),
@@ -504,7 +504,7 @@ fn read_shape_default<'d, 'i>(sp_def: Node<'d, 'i>, colors: &Colors, text_box: b
                 }
             }
             _ => None,
-        }).unwrap_or(Fill::Solid(Color::opaque(ibis_doc_model::Rgb(0x4472c4))));
+        }).unwrap_or(Fill::Solid(Color::opaque(xs_doc_model::Rgb(0x4472c4))));
 
         let stroke = drawing_child(sp_pr, "ln").and_then(|ln| {
             let color_node = fill_element(ln)?;
@@ -515,27 +515,27 @@ fn read_shape_default<'d, 'i>(sp_def: Node<'d, 'i>, colors: &Colors, text_box: b
             let width = unqualified_attribute(ln, "w").and_then(|v| v.trim().parse::<i64>().ok()).unwrap_or(Stroke::DEFAULT_WIDTH);
             let dash_kind = drawing_child(ln, "prstDash")
                 .and_then(|d| unqualified_attribute(d, "val"))
-                .and_then(ibis_doc_model::LineDash::parse)
+                .and_then(xs_doc_model::LineDash::parse)
                 .unwrap_or_default();
             let end = |name| {
                 let e = drawing_child(ln, name);
-                ibis_doc_model::LineEnd::parse(e.and_then(|e| unqualified_attribute(e, "type")), e.and_then(|e| unqualified_attribute(e, "w")), e.and_then(|e| unqualified_attribute(e, "len")))
+                xs_doc_model::LineEnd::parse(e.and_then(|e| unqualified_attribute(e, "type")), e.and_then(|e| unqualified_attribute(e, "w")), e.and_then(|e| unqualified_attribute(e, "len")))
             };
             Some(Stroke {
                 color,
                 width,
-                dashed: dash_kind != ibis_doc_model::LineDash::Solid,
+                dashed: dash_kind != xs_doc_model::LineDash::Solid,
                 head: end("headEnd"),
                 tail: end("tailEnd"),
                 dash: dash_kind,
                 cap: match unqualified_attribute(ln, "cap") {
-                    Some("rnd") => ibis_doc_model::LineCap::Round,
-                    Some("sq") => ibis_doc_model::LineCap::Square,
-                    _ => ibis_doc_model::LineCap::Flat,
+                    Some("rnd") => xs_doc_model::LineCap::Round,
+                    Some("sq") => xs_doc_model::LineCap::Square,
+                    _ => xs_doc_model::LineCap::Flat,
                 },
-                join: ibis_doc_model::LineJoin::Miter,
-                compound: unqualified_attribute(ln, "cmpd").and_then(ibis_doc_model::LineCompound::parse).unwrap_or_default(),
-                alignment: unqualified_attribute(ln, "algn").and_then(ibis_doc_model::LineAlignment::parse).unwrap_or_default(),
+                join: xs_doc_model::LineJoin::Miter,
+                compound: unqualified_attribute(ln, "cmpd").and_then(xs_doc_model::LineCompound::parse).unwrap_or_default(),
+                alignment: unqualified_attribute(ln, "algn").and_then(xs_doc_model::LineAlignment::parse).unwrap_or_default(),
                 fill: None,
                 min_drawn_width: 0,
             })
@@ -549,12 +549,12 @@ fn read_shape_default<'d, 'i>(sp_def: Node<'d, 'i>, colors: &Colors, text_box: b
             let align = def_p_pr
                 .and_then(|p| unqualified_attribute(p, "algn"))
                 .map(|a| match a {
-                    "l" => ibis_doc_model::TextAlign::Left,
-                    "r" => ibis_doc_model::TextAlign::Right,
-                    "just" => ibis_doc_model::TextAlign::Justify,
-                    _ => ibis_doc_model::TextAlign::Center,
+                    "l" => xs_doc_model::TextAlign::Left,
+                    "r" => xs_doc_model::TextAlign::Right,
+                    "just" => xs_doc_model::TextAlign::Justify,
+                    _ => xs_doc_model::TextAlign::Center,
                 })
-                .unwrap_or(if text_box { ibis_doc_model::TextAlign::Left } else { ibis_doc_model::TextAlign::Center });
+                .unwrap_or(if text_box { xs_doc_model::TextAlign::Left } else { xs_doc_model::TextAlign::Center });
             let def_r_pr = def_p_pr.and_then(|p| drawing_child(p, "defRPr").or_else(|| child(p, "defRPr")));
             let bold = def_r_pr.and_then(|r| unqualified_attribute(r, "b")).map(|v| v == "1" || v == "true").unwrap_or(false);
             let italic = def_r_pr.and_then(|r| unqualified_attribute(r, "i")).map(|v| v == "1" || v == "true").unwrap_or(false);
@@ -564,9 +564,9 @@ fn read_shape_default<'d, 'i>(sp_def: Node<'d, 'i>, colors: &Colors, text_box: b
                 _ => None,
             });
             let color_theme = color.and_then(|c| c.theme_ref().copied());
-            let color = color.map(|c| c.rgb).unwrap_or(if text_box { ibis_doc_model::TextStyle::default().color } else { ibis_doc_model::Rgb::WHITE });
+            let color = color.map(|c| c.rgb).unwrap_or(if text_box { xs_doc_model::TextStyle::default().color } else { xs_doc_model::Rgb::WHITE });
             let font = def_r_pr.and_then(|r| drawing_child(r, "latin")).and_then(|l| unqualified_attribute(l, "typeface")).filter(|f| !f.is_empty() && !f.starts_with('+')).map(str::to_owned);
-            ibis_doc_model::TextStyle {
+            xs_doc_model::TextStyle {
                 color,
                 color_theme,
                 font_size,
@@ -577,29 +577,29 @@ fn read_shape_default<'d, 'i>(sp_def: Node<'d, 'i>, colors: &Colors, text_box: b
                 ..Default::default()
             }
         } else if text_box {
-            ibis_doc_model::TextStyle::default()
+            xs_doc_model::TextStyle::default()
         } else {
-            ibis_doc_model::TextStyle { color: ibis_doc_model::Rgb::WHITE, align: ibis_doc_model::TextAlign::Center, ..Default::default() }
+            xs_doc_model::TextStyle { color: xs_doc_model::Rgb::WHITE, align: xs_doc_model::TextAlign::Center, ..Default::default() }
         };
 
         // The body (`a:bodyPr`): where the text sits, its margins and whether it wraps. What the file does not say is what a new shape has.
         let body_pr = drawing_child(sp_def, "bodyPr").or_else(|| child(sp_def, "bodyPr"));
-        let mut insets = ibis_doc_model::Insets::default();
-        let mut anchor = if text_box { ibis_doc_model::VerticalAnchor::Top } else { ibis_doc_model::VerticalAnchor::Middle };
+        let mut insets = xs_doc_model::Insets::default();
+        let mut anchor = if text_box { xs_doc_model::VerticalAnchor::Top } else { xs_doc_model::VerticalAnchor::Middle };
         let mut wrap = true;
         if let Some(b) = body_pr {
             let inset = |name: &str, own: i64| unqualified_attribute(b, name).and_then(|v| v.trim().parse::<i64>().ok()).unwrap_or(own);
-            insets = ibis_doc_model::Insets { left: inset("lIns", insets.left), top: inset("tIns", insets.top), right: inset("rIns", insets.right), bottom: inset("bIns", insets.bottom) };
+            insets = xs_doc_model::Insets { left: inset("lIns", insets.left), top: inset("tIns", insets.top), right: inset("rIns", insets.right), bottom: inset("bIns", insets.bottom) };
             anchor = match unqualified_attribute(b, "anchor") {
-                Some("t") => ibis_doc_model::VerticalAnchor::Top,
-                Some("ctr") => ibis_doc_model::VerticalAnchor::Middle,
-                Some("b") => ibis_doc_model::VerticalAnchor::Bottom,
+                Some("t") => xs_doc_model::VerticalAnchor::Top,
+                Some("ctr") => xs_doc_model::VerticalAnchor::Middle,
+                Some("b") => xs_doc_model::VerticalAnchor::Bottom,
                 _ => anchor,
             };
             wrap = unqualified_attribute(b, "wrap") != Some("none");
         }
 
-        return Some(ibis_doc_model::ShapeDefault {
+        return Some(xs_doc_model::ShapeDefault {
             fill,
             stroke,
             text,
@@ -615,8 +615,8 @@ fn read_shape_default<'d, 'i>(sp_def: Node<'d, 'i>, colors: &Colors, text_box: b
     None
 }
 
-fn read_object_defaults<'d, 'i>(theme_node: Node<'d, 'i>, colors: &Colors) -> ibis_doc_model::ObjectDefaults {
-    let mut defaults = ibis_doc_model::ObjectDefaults::default();
+fn read_object_defaults<'d, 'i>(theme_node: Node<'d, 'i>, colors: &Colors) -> xs_doc_model::ObjectDefaults {
+    let mut defaults = xs_doc_model::ObjectDefaults::default();
     let Some(obj_def) = drawing_child(theme_node, "objectDefaults").or_else(|| child(theme_node, "objectDefaults")) else {
         return defaults;
     };
@@ -638,27 +638,27 @@ fn read_object_defaults<'d, 'i>(theme_node: Node<'d, 'i>, colors: &Colors) -> ib
                         let width = unqualified_attribute(ln, "w").and_then(|v| v.trim().parse::<i64>().ok()).unwrap_or(Stroke::DEFAULT_WIDTH);
                         let dash_kind = drawing_child(ln, "prstDash")
                             .and_then(|d| unqualified_attribute(d, "val"))
-                            .and_then(ibis_doc_model::LineDash::parse)
+                            .and_then(xs_doc_model::LineDash::parse)
                             .unwrap_or_default();
                         let end = |name| {
                             let e = drawing_child(ln, name);
-                            ibis_doc_model::LineEnd::parse(e.and_then(|e| unqualified_attribute(e, "type")), e.and_then(|e| unqualified_attribute(e, "w")), e.and_then(|e| unqualified_attribute(e, "len")))
+                            xs_doc_model::LineEnd::parse(e.and_then(|e| unqualified_attribute(e, "type")), e.and_then(|e| unqualified_attribute(e, "w")), e.and_then(|e| unqualified_attribute(e, "len")))
                         };
                         defaults.line = Some(Stroke {
                             color,
                             width,
-                            dashed: dash_kind != ibis_doc_model::LineDash::Solid,
+                            dashed: dash_kind != xs_doc_model::LineDash::Solid,
                             head: end("headEnd"),
                             tail: end("tailEnd"),
                             dash: dash_kind,
                             cap: match unqualified_attribute(ln, "cap") {
-                                Some("rnd") => ibis_doc_model::LineCap::Round,
-                                Some("sq") => ibis_doc_model::LineCap::Square,
-                                _ => ibis_doc_model::LineCap::Flat,
+                                Some("rnd") => xs_doc_model::LineCap::Round,
+                                Some("sq") => xs_doc_model::LineCap::Square,
+                                _ => xs_doc_model::LineCap::Flat,
                             },
-                            join: ibis_doc_model::LineJoin::Miter,
-                            compound: unqualified_attribute(ln, "cmpd").and_then(ibis_doc_model::LineCompound::parse).unwrap_or_default(),
-                            alignment: unqualified_attribute(ln, "algn").and_then(ibis_doc_model::LineAlignment::parse).unwrap_or_default(),
+                            join: xs_doc_model::LineJoin::Miter,
+                            compound: unqualified_attribute(ln, "cmpd").and_then(xs_doc_model::LineCompound::parse).unwrap_or_default(),
+                            alignment: unqualified_attribute(ln, "algn").and_then(xs_doc_model::LineAlignment::parse).unwrap_or_default(),
                             fill: None,
                             min_drawn_width: 0,
                         });
@@ -673,8 +673,8 @@ fn read_object_defaults<'d, 'i>(theme_node: Node<'d, 'i>, colors: &Colors) -> ib
 
 const REL_PRES_PROPS: &str = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/presProps";
 
-fn read_show_properties(package: &Package, _main: &str, rels: &HashMap<String, crate::package::Relationship>) -> ibis_doc_model::ShowProperties {
-    use ibis_doc_model::{ShowProperties, ShowSlideRange, ShowType};
+fn read_show_properties(package: &Package, _main: &str, rels: &HashMap<String, crate::package::Relationship>) -> xs_doc_model::ShowProperties {
+    use xs_doc_model::{ShowProperties, ShowSlideRange, ShowType};
     let target = rels
         .values()
         .find(|r| !r.external && r.kind == REL_PRES_PROPS)
@@ -725,7 +725,7 @@ fn read_show_properties(package: &Package, _main: &str, rels: &HashMap<String, c
                 if let Some(srgb) = child.descendants().find(|n| n.is_element() && n.tag_name().name() == "srgbClr") {
                     if let Some(val) = srgb.attribute("val") {
                         if let Ok(rgb) = u32::from_str_radix(val, 16) {
-                            pen_color = Some(ibis_doc_model::drawing::Rgb(rgb));
+                            pen_color = Some(xs_doc_model::drawing::Rgb(rgb));
                         }
                     }
                 }
@@ -756,13 +756,13 @@ fn attr_rid<'a>(node: Node<'a, '_>) -> Option<&'a str> {
 
 /// The formulas of `sheet` with the external workbooks they refer to by
 /// name (`[1]Data!A1` as `[売上.xlsx]Data!A1`), as Excel shows them.
-fn name_external_books(sheet: &mut ibis_doc_model::Sheet, books: &[String]) {
+fn name_external_books(sheet: &mut xs_doc_model::Sheet, books: &[String]) {
     if books.iter().all(String::is_empty) {
         return;
     }
     for cell in sheet.cells.iter_mut() {
-        if let Some(f) = cell.formula.as_deref().filter(|f| ibis_calc::formula::has_external_book(f)) {
-            cell.formula = Some(ibis_calc::formula::books_by_name(f, books));
+        if let Some(f) = cell.formula.as_deref().filter(|f| xs_calc::formula::has_external_book(f)) {
+            cell.formula = Some(xs_calc::formula::books_by_name(f, books));
         }
     }
 }
@@ -805,7 +805,7 @@ fn parse<'i>(name: &str, text: &'i str) -> Result<Document<'i>, Error> {
 struct Reader<'p, 'd, 'i> {
     package: &'p Package<'p>,
     /// The thinnest the lines read are drawn (`Stroke::min_drawn_width`): 0.14 pt for a presentation's and a workbook's drawings (measured in PowerPoint and Excel).
-    line_floor: ibis_doc_model::Emu,
+    line_floor: xs_doc_model::Emu,
     presentation: Presentation,
     /// Media already stored, by part name.
     media: HashMap<String, (MediaId, MediaFormat)>,
@@ -819,9 +819,9 @@ struct Reader<'p, 'd, 'i> {
     diagrams: HashMap<String, (Node<'d, 'i>, Rels)>,
     /// The slide's shapes by their drawing id (`cNvPr/@id`), which its
     /// animations name (`p:spTgt/@spid`).
-    native_ids: HashMap<String, ibis_doc_model::ShapeId>,
+    native_ids: HashMap<String, xs_doc_model::ShapeId>,
     /// The last slide's drawing ids (for its comments' shapes).
-    last_native_ids: HashMap<String, ibis_doc_model::ShapeId>,
+    last_native_ids: HashMap<String, xs_doc_model::ShapeId>,
     /// Shapes to add after the one just read (a chart's user shapes).
     pending: Vec<Shape>,
     /// Text size where nothing sets one: 18 pt on slides, 11 pt on sheets.
@@ -830,7 +830,7 @@ struct Reader<'p, 'd, 'i> {
     /// (whose own `xfrm` is empty).
     anchor: Option<EmuRect>,
     /// Charts read ahead, by part, taken as the drawing reaches them.
-    charts: std::cell::RefCell<HashMap<String, Option<ibis_doc_model::Chart>>>,
+    charts: std::cell::RefCell<HashMap<String, Option<xs_doc_model::Chart>>>,
     /// Where each slide shape came from, for saving.
     sources: crate::save::pptx::SourceMap,
     /// While a slide shape's text is read: where each run of each
@@ -840,25 +840,25 @@ struct Reader<'p, 'd, 'i> {
     /// element of each of its runs.
     para_sources: Vec<crate::save::pptx::ParagraphSource>,
     /// The placeholders of the slide being read.
-    slide_placeholders: HashMap<ibis_doc_model::ShapeId, ibis_doc_model::SlidePlaceholder>,
+    slide_placeholders: HashMap<xs_doc_model::ShapeId, xs_doc_model::SlidePlaceholder>,
     /// The slide's shapes' names and those hidden (`cNvPr/@name`, `@hidden`).
-    slide_names: HashMap<ibis_doc_model::ShapeId, String>,
-    slide_alt_texts: HashMap<ibis_doc_model::ShapeId, ibis_doc_model::AltText>,
-    slide_decorative: std::collections::HashSet<ibis_doc_model::ShapeId>,
+    slide_names: HashMap<xs_doc_model::ShapeId, String>,
+    slide_alt_texts: HashMap<xs_doc_model::ShapeId, xs_doc_model::AltText>,
+    slide_decorative: std::collections::HashSet<xs_doc_model::ShapeId>,
     /// The shapes' ibisOffice extensions (`pptx_ibis`).
-    slide_ibis: Vec<(ibis_doc_model::ShapeId, ibis_doc_model::IbisShapeExt)>,
-    slide_return_to_zoom: std::collections::HashSet<ibis_doc_model::ShapeId>,
-    slide_zoom_show_bg: HashMap<ibis_doc_model::ShapeId, bool>,
-    slide_zoom_durations: HashMap<ibis_doc_model::ShapeId, u32>,
-    slide_zoom_objects: HashMap<ibis_doc_model::ShapeId, ibis_doc_model::ZoomObject>,
-    slide_hidden: std::collections::HashSet<ibis_doc_model::ShapeId>,
-    slide_links: HashMap<ibis_doc_model::ShapeId, ibis_doc_model::SlideLink>,
-    slide_link_tooltips: HashMap<ibis_doc_model::ShapeId, String>,
-    slide_aspect: std::collections::HashSet<ibis_doc_model::ShapeId>,
-    slide_formulas: HashMap<ibis_doc_model::ShapeId, String>,
-    slide_glues: Vec<(ibis_doc_model::ShapeId, Option<(String, u32)>, Option<(String, u32)>)>,
+    slide_ibis: Vec<(xs_doc_model::ShapeId, xs_doc_model::IbisShapeExt)>,
+    slide_return_to_zoom: std::collections::HashSet<xs_doc_model::ShapeId>,
+    slide_zoom_show_bg: HashMap<xs_doc_model::ShapeId, bool>,
+    slide_zoom_durations: HashMap<xs_doc_model::ShapeId, u32>,
+    slide_zoom_objects: HashMap<xs_doc_model::ShapeId, xs_doc_model::ZoomObject>,
+    slide_hidden: std::collections::HashSet<xs_doc_model::ShapeId>,
+    slide_links: HashMap<xs_doc_model::ShapeId, xs_doc_model::SlideLink>,
+    slide_link_tooltips: HashMap<xs_doc_model::ShapeId, String>,
+    slide_aspect: std::collections::HashSet<xs_doc_model::ShapeId>,
+    slide_formulas: HashMap<xs_doc_model::ShapeId, String>,
+    slide_glues: Vec<(xs_doc_model::ShapeId, Option<(String, u32)>, Option<(String, u32)>)>,
     /// The slides by their parts (for hyperlinks to them).
-    slide_parts: HashMap<String, ibis_doc_model::SlideId>,
+    slide_parts: HashMap<String, xs_doc_model::SlideId>,
     /// A sheet's charts as read: the shape, its chart part and where the
     /// drawing has it (for saving changes to them).
     chart_sources: Vec<crate::save::xlsx::ChartSource>,
@@ -1180,7 +1180,7 @@ impl Transform {
 
 /// A slide's transition (`p:transition`, or the first choice of the
 /// `mc:AlternateContent` PowerPoint 2010 wraps it in).
-fn read_transition(root: Node) -> Option<ibis_doc_model::Transition> {
+fn read_transition(root: Node) -> Option<xs_doc_model::Transition> {
     const P:&str="http://schemas.openxmlformats.org/presentationml/2006/main";
     const MC:&str="http://schemas.openxmlformats.org/markup-compatibility/2006";
     const P14:&str="http://schemas.microsoft.com/office/powerpoint/2010/main";
@@ -1200,7 +1200,7 @@ fn read_transition(root: Node) -> Option<ibis_doc_model::Transition> {
     // The effect of the gallery it is (some are several of one element: 回転 and キューブ are `p14:prism`; each of
     // `p15:prstTrans`) and its option (効果のオプション: `dir`, `orient`, `spokes`, `isInverted`…).
     let known=effect.and_then(|e| {
-        use ibis_doc_model::transition_catalog::{identify,TransitionNs};
+        use xs_doc_model::transition_catalog::{identify,TransitionNs};
         let ns=match e.tag_name().namespace()? {P=>TransitionNs::P,P14=>TransitionNs::P14,P15=>TransitionNs::P15,P159=>TransitionNs::P159,_=>return None};
         let get=|n:&str|unqualified_attribute(e,n).map(str::to_string);
         identify(ns,e.tag_name().name(),&get).map(|(def,opt)|(def.id,opt.filter(|o|o.attrs.iter().any(|(n,_)|get(n).is_some())).map(|o|o.token).filter(|t|!t.is_empty())))
@@ -1213,7 +1213,7 @@ fn read_transition(root: Node) -> Option<ibis_doc_model::Transition> {
     };
     let sound = elements(element).find(|e| matches!(e.tag_name().name(), "sndAc")).and_then(|snd_ac| {
         if elements(snd_ac).any(|e| matches!(e.tag_name().name(), "endSnd")) {
-            return Some(ibis_doc_model::TransitionSound::Stop);
+            return Some(xs_doc_model::TransitionSound::Stop);
         }
         let st_snd = elements(snd_ac).find(|e| matches!(e.tag_name().name(), "stSnd"))?;
         let loop_sound = matches!(unqualified_attribute(st_snd, "loop"), Some("1" | "true"));
@@ -1222,10 +1222,10 @@ fn read_transition(root: Node) -> Option<ibis_doc_model::Transition> {
         if name.is_empty() {
             None
         } else {
-            Some(ibis_doc_model::TransitionSound::Play { name, loop_sound })
+            Some(xs_doc_model::TransitionSound::Play { name, loop_sound })
         }
     });
-    Some(ibis_doc_model::Transition {
+    Some(xs_doc_model::Transition {
         effect:known.map(|(id,_)|id.to_string()).or_else(||effect.map(|e|e.tag_name().name().to_string())).unwrap_or_default(),
         direction,
         duration,on_click,
@@ -1290,9 +1290,9 @@ fn point(node: Node, x: &str, y: &str) -> (i64, i64) {
 
 /// What a notes page carries in its header, date, footer and number
 /// placeholders (`None` when it has none of them).
-fn notes_marks_of(root: Node) -> Option<ibis_doc_model::NotesMarks> {
+fn notes_marks_of(root: Node) -> Option<xs_doc_model::NotesMarks> {
     let tree = path(root, &["cSld", "spTree"])?;
-    let mut marks = ibis_doc_model::NotesMarks::default();
+    let mut marks = xs_doc_model::NotesMarks::default();
     let mut found = false;
     for sp in elements(tree).filter(|n| n.has_tag_name("sp")) {
         let Some(ph) = path(sp, &["nvSpPr", "nvPr", "ph"]) else { continue };
@@ -1309,7 +1309,7 @@ fn notes_marks_of(root: Node) -> Option<ibis_doc_model::NotesMarks> {
             "sldNum" => marks.number = true,
             _ => {
                 let auto = body.is_some_and(|b| b.descendants().any(|n| n.has_tag_name("fld") && attr(n, "type").is_some_and(|t| t.starts_with("datetime"))));
-                marks.date = Some(if auto { ibis_doc_model::NotesDate::Auto(text) } else { ibis_doc_model::NotesDate::Fixed(text) });
+                marks.date = Some(if auto { xs_doc_model::NotesDate::Auto(text) } else { xs_doc_model::NotesDate::Fixed(text) });
             }
         }
     }
@@ -1357,12 +1357,12 @@ fn placeholder_of<'d, 'i>(shape: Node<'d, 'i>) -> Option<Node<'d, 'i>> {
 }
 
 /// A placeholder as the model names it.
-fn placeholder_ref(ph: Node) -> ibis_doc_model::PlaceholderRef {
-    ibis_doc_model::PlaceholderRef { kind: attr(ph, "type").map(str::to_string), index: attr(ph, "idx").map(str::to_string) }
+fn placeholder_ref(ph: Node) -> xs_doc_model::PlaceholderRef {
+    xs_doc_model::PlaceholderRef { kind: attr(ph, "type").map(str::to_string), index: attr(ph, "idx").map(str::to_string) }
 }
 
 /// The placeholders of a layout or master, with their own places.
-fn layout_placeholders(root: Node) -> Vec<ibis_doc_model::LayoutPlaceholder> {
+fn layout_placeholders(root: Node) -> Vec<xs_doc_model::LayoutPlaceholder> {
     placeholders(root)
         .into_iter()
         .filter_map(|node| {
@@ -1383,7 +1383,7 @@ fn layout_placeholders(root: Node) -> Vec<ibis_doc_model::LayoutPlaceholder> {
                 })
                 .flatten()
                 .filter(|t| !t.trim().is_empty());
-            Some(ibis_doc_model::LayoutPlaceholder { placeholder: placeholder_ref(ph), placement, prompt })
+            Some(xs_doc_model::LayoutPlaceholder { placeholder: placeholder_ref(ph), placement, prompt })
         })
         .collect()
 }
@@ -1431,7 +1431,7 @@ pub(crate) fn fill_element<'d, 'i>(parent: Node<'d, 'i>) -> Option<Node<'d, 'i>>
 }
 
 impl<'p, 'd, 'i> Reader<'p, 'd, 'i> {
-    fn slide(&mut self, ctx: &SlideCtx<'d, 'i, '_>, id: ibis_doc_model::SlideId) -> Slide {
+    fn slide(&mut self, ctx: &SlideCtx<'d, 'i, '_>, id: xs_doc_model::SlideId) -> Slide {
         let mut slide = Slide::new(id);
         slide.background = self.background(ctx);
 
@@ -1452,7 +1452,7 @@ impl<'p, 'd, 'i> Reader<'p, 'd, 'i> {
         // Group identities are native cNvPr IDs, independent of allocated shape IDs.
         // Keep the hierarchy alongside the already flattened rendering model.
         let paths=slide.shapes.iter().filter_map(|shape|self.sources.shapes.get(&shape.id).filter(|source|source.part==ctx.slide.name).map(|source|(source.path.clone(),shape.id))).collect::<HashMap<_,_>>();
-        fn groups(parent:Node,paths:&HashMap<Vec<u32>,ibis_doc_model::ShapeId>)->Vec<ibis_doc_model::GroupMember> {
+        fn groups(parent:Node,paths:&HashMap<Vec<u32>,xs_doc_model::ShapeId>)->Vec<xs_doc_model::GroupMember> {
             const P:&str="http://schemas.openxmlformats.org/presentationml/2006/main";
             const MC:&str="http://schemas.openxmlformats.org/markup-compatibility/2006";
             let mut out=Vec::new();
@@ -1464,14 +1464,14 @@ impl<'p, 'd, 'i> Reader<'p, 'd, 'i> {
                     // The group's own soft edge: its children are faded as one picture (#153).
                     const A:&str="http://schemas.openxmlformats.org/drawingml/2006/main";
                     let soft_edge=namespace_child(node,P,"grpSpPr").and_then(|p|namespace_child(p,A,"effectLst")).and_then(|l|namespace_child(l,A,"softEdge")).and_then(|e|unqualified_attribute(e,"rad")).and_then(|v|v.parse::<i64>().ok()).filter(|&r|r>0);
-                    out.push(ibis_doc_model::GroupMember::Group(Box::new(ibis_doc_model::ShapeGroup {native_id,name,has_unmodelled_children,soft_edge,children:groups(node,paths)})));
-                } else if let Some(&id)=paths.get(&crate::xml::element_path(node)) {out.push(ibis_doc_model::GroupMember::Shape(id));}
+                    out.push(xs_doc_model::GroupMember::Group(Box::new(xs_doc_model::ShapeGroup {native_id,name,has_unmodelled_children,soft_edge,children:groups(node,paths)})));
+                } else if let Some(&id)=paths.get(&crate::xml::element_path(node)) {out.push(xs_doc_model::GroupMember::Shape(id));}
                 else if node.has_tag_name((MC,"AlternateContent")) {if let Some(branch)=elements(node).find(|n|n.has_tag_name((MC,"Choice"))).or_else(||elements(node).find(|n|n.has_tag_name((MC,"Fallback")))) {out.extend(groups(branch,paths));}}
             }
             out
         }
         if let Some(tree)=namespace_child(ctx.slide.root,"http://schemas.openxmlformats.org/presentationml/2006/main","cSld").and_then(|n|namespace_child(n,"http://schemas.openxmlformats.org/presentationml/2006/main","spTree")) {
-            slide.groups=groups(tree,&paths).into_iter().filter_map(|member|match member {ibis_doc_model::GroupMember::Group(group)=>Some(*group),_=>None}).collect();
+            slide.groups=groups(tree,&paths).into_iter().filter_map(|member|match member {xs_doc_model::GroupMember::Group(group)=>Some(*group),_=>None}).collect();
         }
         // A link on a group (`a:hlinkClick` of the group's `cNvPr`), by the group's native id.
         for node in ctx.slide.root.descendants().filter(|n| n.is_element() && n.tag_name().name() == "grpSp") {
@@ -1511,7 +1511,7 @@ impl<'p, 'd, 'i> Reader<'p, 'd, 'i> {
                 let target_id = self.native_ids.get(&native_id)?;
                 Some((target_id.0, idx))
             };
-            let glue = ibis_doc_model::Glue {
+            let glue = xs_doc_model::Glue {
                 start: resolve(start),
                 end: resolve(end),
             };
@@ -1521,21 +1521,21 @@ impl<'p, 'd, 'i> Reader<'p, 'd, 'i> {
         }
         self.last_native_ids = std::mem::take(&mut self.native_ids);
         // An effect on a group is one on each of its shapes.
-        fn leaves(group: &ibis_doc_model::ShapeGroup, out: &mut Vec<ibis_doc_model::ShapeId>) {
+        fn leaves(group: &xs_doc_model::ShapeGroup, out: &mut Vec<xs_doc_model::ShapeId>) {
             for member in &group.children {
                 match member {
-                    ibis_doc_model::GroupMember::Shape(id) => out.push(*id),
-                    ibis_doc_model::GroupMember::Group(inner) => leaves(inner, out),
+                    xs_doc_model::GroupMember::Shape(id) => out.push(*id),
+                    xs_doc_model::GroupMember::Group(inner) => leaves(inner, out),
                 }
             }
         }
-        fn collect(groups: &[ibis_doc_model::ShapeGroup], out: &mut HashMap<String, Vec<ibis_doc_model::ShapeId>>) {
+        fn collect(groups: &[xs_doc_model::ShapeGroup], out: &mut HashMap<String, Vec<xs_doc_model::ShapeId>>) {
             for group in groups {
                 let mut members = Vec::new();
                 leaves(group, &mut members);
                 out.insert(group.native_id.clone(), members);
                 for member in &group.children {
-                    if let ibis_doc_model::GroupMember::Group(inner) = member {
+                    if let xs_doc_model::GroupMember::Group(inner) = member {
                         collect(std::slice::from_ref(inner), out);
                     }
                 }
@@ -1698,7 +1698,7 @@ impl<'p, 'd, 'i> Reader<'p, 'd, 'i> {
         let descr = c_nv_pr.and_then(|n| n.attribute("descr")).unwrap_or("");
         let title = c_nv_pr.and_then(|n| n.attribute("title")).unwrap_or("");
         if !descr.is_empty() || !title.is_empty() {
-            self.slide_alt_texts.insert(shape.id, ibis_doc_model::AltText {
+            self.slide_alt_texts.insert(shape.id, xs_doc_model::AltText {
                 title: title.to_string(),
                 description: descr.to_string(),
             });
@@ -1768,7 +1768,7 @@ impl<'p, 'd, 'i> Reader<'p, 'd, 'i> {
         }
         if let Some(ph) = placeholder_of(node) {
             let own_frame = elements(node).find(|n| n.tag_name().name() == "spPr").and_then(|p| child(p, "xfrm")).is_some_and(|x| child(x, "off").is_some());
-            self.slide_placeholders.insert(shape.id, ibis_doc_model::SlidePlaceholder { placeholder: placeholder_ref(ph), own_frame });
+            self.slide_placeholders.insert(shape.id, xs_doc_model::SlidePlaceholder { placeholder: placeholder_ref(ph), own_frame });
         }
         let text = runs.filter(|_| shape.text_body().is_some());
         let group = (transform.sx != 1.0 || transform.sy != 1.0 || transform.tx != 0.0 || transform.ty != 0.0).then_some([transform.sx, transform.sy, transform.tx, transform.ty]);
@@ -1907,7 +1907,7 @@ impl<'p, 'd, 'i> Reader<'p, 'd, 'i> {
         // shows its prompt (SlidePlaceholder::prompt_text).
         let text = text.filter(|t| inherited.is_some() || !t.is_empty());
         let geometry = if is_line && geometry_node.is_none() {
-            crate::geometry::preset("straightConnector1").unwrap_or(ibis_doc_model::Geometry::Rect)
+            crate::geometry::preset("straightConnector1").unwrap_or(xs_doc_model::Geometry::Rect)
         } else {
             crate::geometry::geometry(geometry_node)
         };
@@ -1917,8 +1917,8 @@ impl<'p, 'd, 'i> Reader<'p, 'd, 'i> {
         Some(shape(ShapeKind::Auto(AutoShape { geometry, fill, stroke, text, tilt, shadow, glow, inner_shadow, soft_edge, reflection, bevel })))
     }
 
-fn parse_artistic_effect(blip: Node) -> Option<ibis_doc_model::ArtisticEffect> {
-    use ibis_doc_model::ArtisticEffect;
+fn parse_artistic_effect(blip: Node) -> Option<xs_doc_model::ArtisticEffect> {
+    use xs_doc_model::ArtisticEffect;
     let img_effect = blip.descendants().find(|n| n.is_element() && n.tag_name().name() == "imgEffect")?;
     for child in img_effect.children().filter(|n| n.is_element()) {
         let tag = child.tag_name().name();
@@ -2062,11 +2062,11 @@ fn parse_artistic_effect(blip: Node) -> Option<ibis_doc_model::ArtisticEffect> {
             let stroke = sp_pr.and_then(|p| child(p, "ln")).and_then(|ln| self.stroke(ctx, Some(ln), None));
             let picture_geometry = crate::geometry::geometry(sp_pr.and_then(|p| child(p, "custGeom").or_else(||child(p, "prstGeom"))));
             let corner = match picture_geometry {
-                ibis_doc_model::Geometry::RoundRect { radius } => radius,
+                xs_doc_model::Geometry::RoundRect { radius } => radius,
                 _ => 0,
             };
             // Cut to a shape other than a rectangle (Office's "Crop to Shape").
-            let geometry = (!matches!(picture_geometry, ibis_doc_model::Geometry::Rect | ibis_doc_model::Geometry::RoundRect { .. })).then_some(picture_geometry);
+            let geometry = (!matches!(picture_geometry, xs_doc_model::Geometry::Rect | xs_doc_model::Geometry::RoundRect { .. })).then_some(picture_geometry);
             let effect_lst = sp_pr.and_then(|p| drawing_child(p, "effectLst"));
             let crate::drawing_props::Effects { shadow, reflection, soft_edge, .. } = crate::drawing_props::effects(&ctx.colors, effect_lst, None);
             let duotone = child(blip_fill, "blip").and_then(|b| drawing_child(b, "duotone")).and_then(|d| {
@@ -2080,17 +2080,17 @@ fn parse_artistic_effect(blip: Node) -> Option<ibis_doc_model::ArtisticEffect> {
                 let contrast = attr_i64(l, "contrast").unwrap_or(0).clamp(-100_000, 100_000) as i32;
                 (bright != 0 || contrast != 0).then_some((bright, contrast))
             });
-            let tile = child(blip_fill, "tile").map(|t| ibis_doc_model::PictureTile {
+            let tile = child(blip_fill, "tile").map(|t| xs_doc_model::PictureTile {
                 tx: attr_i64(t, "tx").unwrap_or(0),
                 ty: attr_i64(t, "ty").unwrap_or(0),
                 sx: attr_i64(t, "sx").unwrap_or(100_000) as i32,
                 sy: attr_i64(t, "sy").unwrap_or(100_000) as i32,
-                flip: ibis_doc_model::TileFlip::parse(attr(t, "flip").unwrap_or("none")),
-                align: ibis_doc_model::TileAlign::parse(attr(t, "algn").unwrap_or("tl")),
+                flip: xs_doc_model::TileFlip::parse(attr(t, "flip").unwrap_or("none")),
+                align: xs_doc_model::TileAlign::parse(attr(t, "algn").unwrap_or("tl")),
             });
             let fill_rect = child(blip_fill, "stretch").and_then(|s| child(s, "fillRect")).map(|r| ["l", "t", "r", "b"].map(|k| attr_i64(r, k).unwrap_or(0) as i32)).filter(|r| *r != [0, 0, 0, 0]);
             // The other colour effects: grey, black and white, one colour for all, a colour changed, the opacity.
-            let mut effects = child(blip_fill, "blip").map_or_else(ibis_doc_model::BlipEffects::default, |b| crate::drawing_props::blip_effects(&ctx.colors, b));
+            let mut effects = child(blip_fill, "blip").map_or_else(xs_doc_model::BlipEffects::default, |b| crate::drawing_props::blip_effects(&ctx.colors, b));
             effects.background = sp_pr
                 .and_then(fill_element)
                 .and_then(|f| self.fill(ctx, f, rels, None, None))
@@ -2123,18 +2123,18 @@ fn parse_artistic_effect(blip: Node) -> Option<ibis_doc_model::ArtisticEffect> {
                 if !format.is_video() && !format.is_audio() {
                     return None;
                 }
-                let mut options = ibis_doc_model::ClipOptions::default();
+                let mut options = xs_doc_model::ClipOptions::default();
                 if let Some(m) = media_elem {
                     if let Some(vol_str) = m.attribute("vol") {
                         if let Ok(vol) = vol_str.parse::<u32>() {
                             options.volume = if vol == 0 {
-                                ibis_doc_model::MediaVolume::Mute
+                                xs_doc_model::MediaVolume::Mute
                             } else if vol <= 45000 {
-                                ibis_doc_model::MediaVolume::Low
+                                xs_doc_model::MediaVolume::Low
                             } else if vol <= 80000 {
-                                ibis_doc_model::MediaVolume::Medium
+                                xs_doc_model::MediaVolume::Medium
                             } else {
-                                ibis_doc_model::MediaVolume::High
+                                xs_doc_model::MediaVolume::High
                             };
                         }
                     }
@@ -2145,7 +2145,7 @@ fn parse_artistic_effect(blip: Node) -> Option<ibis_doc_model::ArtisticEffect> {
                         options.rewind = true;
                     }
                     if m.attribute("autoPlay") == Some("1") || m.attribute("autoPlay") == Some("true") {
-                        options.start = ibis_doc_model::MediaStart::Automatically;
+                        options.start = xs_doc_model::MediaStart::Automatically;
                     }
                     if m.attribute("fullScreen") == Some("1") || m.attribute("fullScreen") == Some("true") {
                         options.full_screen = true;
@@ -2180,7 +2180,7 @@ fn parse_artistic_effect(blip: Node) -> Option<ibis_doc_model::ArtisticEffect> {
                             let name = bmk.attribute("name").unwrap_or("").to_string();
                             let time_ms = bmk.attribute("time").and_then(|v| v.parse().ok()).unwrap_or(0);
                             if !name.is_empty() || time_ms > 0 {
-                                options.bookmarks.push(ibis_doc_model::MediaBookmark { name, time_ms });
+                                options.bookmarks.push(xs_doc_model::MediaBookmark { name, time_ms });
                             }
                         }
                         options.bookmarks.sort_by_key(|b| b.time_ms);
@@ -2191,12 +2191,12 @@ fn parse_artistic_effect(blip: Node) -> Option<ibis_doc_model::ArtisticEffect> {
                             let lang = track.attribute("lang").unwrap_or("").to_string();
                             let vtt = track.attribute("vtt").or_else(|| track.text()).unwrap_or("").to_string();
                             if !label.is_empty() || !lang.is_empty() || !vtt.is_empty() {
-                                options.captions.push(ibis_doc_model::MediaCaptionTrack { label, lang, vtt });
+                                options.captions.push(xs_doc_model::MediaCaptionTrack { label, lang, vtt });
                             }
                         }
                     }
                 }
-                Some(ibis_doc_model::Clip { media: clip, audio: format.is_audio(), options, link })
+                Some(xs_doc_model::Clip { media: clip, audio: format.is_audio(), options, link })
             });
             let artistic_effect = child(blip_fill, "blip").and_then(Self::parse_artistic_effect);
             let name = child(node, "nvPicPr").and_then(|n| child(n, "cNvPr")).and_then(|c| attr(c, "name")).unwrap_or("").to_string();
@@ -2313,7 +2313,7 @@ fn parse_artistic_effect(blip: Node) -> Option<ibis_doc_model::ArtisticEffect> {
     }
 
     /// The chart a `c:chart` element in `data` refers to.
-    fn chart(&self, ctx: &SlideCtx<'d, 'i, '_>, data: Node, rels: &Rels) -> Option<ibis_doc_model::Chart> {
+    fn chart(&self, ctx: &SlideCtx<'d, 'i, '_>, data: Node, rels: &Rels) -> Option<xs_doc_model::Chart> {
         let reference = data.descendants().find(|n| n.is_element() && n.tag_name().name() == "chart")?;
         let rid = attr_rid(reference)?;
         let part = rels.get(rid).filter(|r| !r.external)?.target.clone();
@@ -2387,7 +2387,7 @@ fn parse_artistic_effect(blip: Node) -> Option<ibis_doc_model::ArtisticEffect> {
 
     fn stroke(&self, ctx: &SlideCtx<'d, 'i, '_>, ln: Option<Node>, style: Option<Node>) -> Option<Stroke> {
         // PowerPoint draws no line thinner than 0.14 pt (`w="0"` too): the floor is taken when the line is drawn (`Stroke::drawn_width`), the model keeps `w`.
-        crate::drawing_props::stroke(&ctx.colors, ctx.theme, ln, style, ibis_doc_model::LineJoin::Round).map(|s| Stroke { min_drawn_width: self.line_floor, ..s })
+        crate::drawing_props::stroke(&ctx.colors, ctx.theme, ln, style, xs_doc_model::LineJoin::Round).map(|s| Stroke { min_drawn_width: self.line_floor, ..s })
     }
 
     fn text_body(&mut self, ctx: &SlideCtx<'d, 'i, '_>, body: Node<'d, 'i>, defaults: TextDefaults, inherited: Option<&Inherited<'d, 'i>>, table_cell: bool) -> TextBody {
@@ -2487,7 +2487,7 @@ fn parse_artistic_effect(blip: Node) -> Option<ibis_doc_model::ArtisticEffect> {
                 out.clip = matches!(overflow, "clip" | "ellipsis");
             }
             if let Some(vert) = attr(*pr, "vert") {
-                let kind = ibis_doc_model::VerticalKind::parse(vert);
+                let kind = xs_doc_model::VerticalKind::parse(vert);
                 out.vertical = kind.is_some();
                 out.vertical_kind = kind.unwrap_or_default();
                 out.sideways = match vert {
@@ -2521,15 +2521,15 @@ fn parse_artistic_effect(blip: Node) -> Option<ibis_doc_model::ArtisticEffect> {
                 }
             }
             if let Some(fit) = drawing_child(*pr, "normAutofit") {
-                out.autofit = ibis_doc_model::TextAutofit::Shrink;
+                out.autofit = xs_doc_model::TextAutofit::Shrink;
                 out.font_scale = attr_i64(fit, "fontScale").unwrap_or(100_000).clamp(1, 100_000) as u32;
                 line_reduction = attr_i64(fit, "lnSpcReduction").unwrap_or(0).clamp(0, 100_000) as u32;
             } else if drawing_child(*pr, "spAutoFit").is_some() {
-                out.autofit = ibis_doc_model::TextAutofit::ResizeShape;
+                out.autofit = xs_doc_model::TextAutofit::ResizeShape;
                 out.font_scale = 100_000;
                 line_reduction = 0;
             } else if drawing_child(*pr, "noAutofit").is_some() {
-                out.autofit = ibis_doc_model::TextAutofit::None;
+                out.autofit = xs_doc_model::TextAutofit::None;
                 out.font_scale = 100_000;
                 line_reduction = 0;
             }
@@ -2591,11 +2591,11 @@ fn parse_artistic_effect(blip: Node) -> Option<ibis_doc_model::ArtisticEffect> {
                 invisible: false,
                 baseline: run.baseline.unwrap_or(0),
                 spacing: run.spacing.unwrap_or(0),
-                color: Some(run.color.map(|c| c.rgb).unwrap_or(ibis_doc_model::Rgb::BLACK)),
+                color: Some(run.color.map(|c| c.rgb).unwrap_or(xs_doc_model::Rgb::BLACK)),
                 color_theme: run.color.and_then(|c| c.theme_ref().copied()),
                 font: run.font_for(text),
                 fallback_font: run.fallback_for(text),
-                kern: ibis_doc_model::KernMin(run.kern),
+                kern: xs_doc_model::KernMin(run.kern),
                 field: None,
                 strike: run.strike.unwrap_or_default(),
                 caps: run.caps.unwrap_or_default(),
@@ -2633,7 +2633,7 @@ fn parse_artistic_effect(blip: Node) -> Option<ibis_doc_model::ArtisticEffect> {
                     if n.has_tag_name("fld") && attr(n, "type") == Some("slidenum") {
                         text = ctx.number.to_string();
                         from_file = false;
-                        field = Some(ibis_doc_model::TextField::SlideNumber);
+                        field = Some(xs_doc_model::TextField::SlideNumber);
                     }
                     // A date: the file's text (the app brings it up to date).
                     if n.has_tag_name("fld")
@@ -2646,7 +2646,7 @@ fn parse_artistic_effect(blip: Node) -> Option<ibis_doc_model::ArtisticEffect> {
                         let lang = child(n, "rPr").and_then(|r| attr(r, "lang")).unwrap_or("");
                         let east_asian = ["ja", "zh", "ko"].iter().any(|l| lang.starts_with(l));
                         from_file = false;
-                        field = Some(ibis_doc_model::TextField::DateTime { format, east_asian });
+                        field = Some(xs_doc_model::TextField::DateTime { format, east_asian });
                     }
                     let t_path = if recording && from_file { t.map(crate::xml::element_path) } else { None };
                     let r_path = if recording { crate::xml::element_path(n) } else { Vec::new() };
@@ -2769,11 +2769,11 @@ fn parse_artistic_effect(blip: Node) -> Option<ibis_doc_model::ArtisticEffect> {
         let bullet_size = bullet_pct as f32
             * if matches!(props.bullet, Some(BulletProps::Char(_))) { crate::style::bullet_scale(props.bullet_font.as_deref()) } else { 1.0 };
         let auto = match &props.bullet {
-            Some(BulletProps::AutoNumber { scheme, start_at }) => Some(ibis_doc_model::text::AutoNumber { scheme: scheme.clone(), start_at: *start_at }),
+            Some(BulletProps::AutoNumber { scheme, start_at }) => Some(xs_doc_model::text::AutoNumber { scheme: scheme.clone(), start_at: *start_at }),
             _ => None,
         };
         let symbol = match (&props.bullet, props.bullet_font.as_deref()) {
-            (Some(BulletProps::Char(code)), Some(font)) if crate::style::is_symbol_font(font) => Some(ibis_doc_model::SymbolBullet {
+            (Some(BulletProps::Char(code)), Some(font)) if crate::style::is_symbol_font(font) => Some(xs_doc_model::SymbolBullet {
                 font: font.to_string(),
                 code: code.clone(),
                 stand_in_percent: (crate::style::bullet_scale(Some(font)) * 100.0).round() as u32,
@@ -2842,8 +2842,8 @@ struct StylePart<'d, 'i> {
 
 impl<'p, 'd, 'i> Reader<'p, 'd, 'i> {
     /// An `a:tbl`: its grid, its table style and each cell's own format.
-    fn table(&mut self, ctx: &SlideCtx<'d, 'i, '_>, tbl: Node<'d, 'i>, rels: &Rels) -> Option<ibis_doc_model::Table> {
-        use ibis_doc_model::{CellBorders, Table, TableCell, TableRow};
+    fn table(&mut self, ctx: &SlideCtx<'d, 'i, '_>, tbl: Node<'d, 'i>, rels: &Rels) -> Option<xs_doc_model::Table> {
+        use xs_doc_model::{CellBorders, Table, TableCell, TableRow};
 
         let columns: Vec<i64> = child(tbl, "tblGrid").into_iter().flat_map(|g| children(g, "gridCol")).map(|c| attr_i64(c, "w").unwrap_or(0)).collect();
         let rows: Vec<Node> = children(tbl, "tr").collect();
@@ -2853,7 +2853,7 @@ impl<'p, 'd, 'i> Reader<'p, 'd, 'i> {
         let (last_row, last_col) = (rows.len() - 1, columns.len() - 1);
         let pr = child(tbl, "tblPr");
         let flag = |name| pr.and_then(|p| attr_bool(p, name)).unwrap_or(false);
-        let style_options = ibis_doc_model::TableStyleOptions {
+        let style_options = xs_doc_model::TableStyleOptions {
             first_row: flag("firstRow"),
             last_row: flag("lastRow"),
             first_col: flag("firstCol"),
@@ -2937,7 +2937,7 @@ impl<'p, 'd, 'i> Reader<'p, 'd, 'i> {
                             (Fill::Solid(top), Fill::Solid(under)) if top.alpha < 255 && under.alpha == 255 => {
                                 let a = top.alpha as f32 / 255.0;
                                 let mix = |t: u8, u: u8| (t as f32 * a + u as f32 * (1.0 - a)) as u8;
-                                Fill::Solid(ibis_doc_model::drawing::Color::opaque(ibis_doc_model::Rgb(
+                                Fill::Solid(xs_doc_model::drawing::Color::opaque(xs_doc_model::Rgb(
                                     (mix((top.rgb.0 >> 16) as u8, (under.rgb.0 >> 16) as u8) as u32) << 16
                                         | (mix((top.rgb.0 >> 8) as u8, (under.rgb.0 >> 8) as u8) as u32) << 8
                                         | mix(top.rgb.0 as u8, under.rgb.0 as u8) as u32,
@@ -3008,7 +3008,7 @@ impl<'p, 'd, 'i> Reader<'p, 'd, 'i> {
                 };
                 text.anchor_center = tc_pr.and_then(|p| attr_bool(p, "anchorCtr")).unwrap_or(false);
                 if let Some(vert) = tc_pr.and_then(|p| attr(p, "vert")) {
-                    let kind = ibis_doc_model::VerticalKind::parse(vert);
+                    let kind = xs_doc_model::VerticalKind::parse(vert);
                     text.vertical = kind.is_some();
                     text.vertical_kind = kind.unwrap_or_default();
                     text.sideways = match vert {
@@ -3040,8 +3040,8 @@ impl<'p, 'd, 'i> Reader<'p, 'd, 'i> {
 /// A hyperlink's target (`a:hlinkClick`): a move in the show
 /// (`ppaction://hlinkshowjump?jump=…`), else its relationship's (a web page
 /// or file, external; a slide of `slides`).
-fn link_of(h: Node, rels: &Rels, slides: &HashMap<String, ibis_doc_model::SlideId>) -> Option<ibis_doc_model::SlideLink> {
-    use ibis_doc_model::SlideLink;
+fn link_of(h: Node, rels: &Rels, slides: &HashMap<String, xs_doc_model::SlideId>) -> Option<xs_doc_model::SlideLink> {
+    use xs_doc_model::SlideLink;
     let action = attr(h, "action").unwrap_or("");
     if let Some(jump) = action.strip_prefix("ppaction://hlinkshowjump?jump=") {
         return match jump {
@@ -3089,8 +3089,8 @@ fn script_segments(text: &str) -> Vec<&str> {
 }
 
 /// The 3D rotation, depth and extrusion of a shape (`a:scene3d` and `a:sp3d`).
-fn tilt(sp_pr: Node, colors: &Colors) -> Option<ibis_doc_model::Tilt> {
-    use ibis_doc_model::CameraPreset;
+fn tilt(sp_pr: Node, colors: &Colors) -> Option<xs_doc_model::Tilt> {
+    use xs_doc_model::CameraPreset;
     let camera = path(sp_pr, &["scene3d", "camera"]);
     let sp3d = child(sp_pr, "sp3d");
 
@@ -3120,7 +3120,7 @@ fn tilt(sp_pr: Node, colors: &Colors) -> Option<ibis_doc_model::Tilt> {
     let extrusion_color = sp3d.and_then(|s| child(s, "extrusionClr")).and_then(|c| colors.in_parent(c, None));
 
     if lat != 0 || lon != 0 || rev != 0 || depth != 0 || extrusion_h != 0 || camera_preset.is_some() || extrusion_color.is_some() {
-        Some(ibis_doc_model::Tilt {
+        Some(xs_doc_model::Tilt {
             lat,
             lon,
             rev,
@@ -3154,7 +3154,7 @@ pub(crate) fn is_workbook(data: &[u8]) -> Result<bool, Error> {
 /// of its used range (and drawings), holding the cells as one [`Sheet`]
 /// shape with the sheet's charts, pictures and shapes in front.
 ///
-/// [`Sheet`]: ibis_doc_model::Sheet
+/// [`Sheet`]: xs_doc_model::Sheet
 pub(crate) fn read_xlsx(data: &[u8]) -> Result<Presentation, Error> {
     Ok(read_xlsx_with_sources(data)?.0)
 }
@@ -3230,7 +3230,7 @@ pub(crate) fn read_xlsx_with_records(data: &[u8], records: Option<&[Vec<String>]
     let digit = xlsx::EXCEL_METRICS.digit_pt(styles.default_font.0.as_deref(), styles.default_font.1 as f64 / 100.0);
 
     // Print areas by the sheet's position in the workbook.
-    let print_areas: HashMap<usize, ibis_doc_model::CellRange> = child(root, "definedNames")
+    let print_areas: HashMap<usize, xs_doc_model::CellRange> = child(root, "definedNames")
         .into_iter()
         .flat_map(|d| children(d, "definedName"))
         .filter(|d| attr(*d, "name") == Some("_xlnm.Print_Area"))
@@ -3244,21 +3244,21 @@ pub(crate) fn read_xlsx_with_records(data: &[u8], records: Option<&[Vec<String>]
         .enumerate()
         .map(|(i, s)| attr_i64(s, "sheetId").map_or(i as u32 + 1, |v| v.max(0) as u32))
         .collect();
-    let all_sheets: Vec<(String, ibis_doc_model::SheetState, Option<String>)> = child(root, "sheets")
+    let all_sheets: Vec<(String, xs_doc_model::SheetState, Option<String>)> = child(root, "sheets")
         .into_iter()
         .flat_map(|s| children(s, "sheet"))
         .map(|s| {
             let state = match attr(s, "state") {
-                Some("hidden") => ibis_doc_model::SheetState::Hidden,
-                Some("veryHidden") => ibis_doc_model::SheetState::VeryHidden,
-                _ => ibis_doc_model::SheetState::Visible,
+                Some("hidden") => xs_doc_model::SheetState::Hidden,
+                Some("veryHidden") => xs_doc_model::SheetState::VeryHidden,
+                _ => xs_doc_model::SheetState::Visible,
             };
             let part = attr_rid(s).and_then(|rid| main_rels.get(rid)).filter(|rel| rel.kind == REL_WORKSHEET && !rel.external).map(|rel| rel.target.clone());
             (attr(s, "name").unwrap_or("").to_string(), state, part)
         })
         .collect();
     // The external workbooks the formulas refer to (`[1]`…), with their cached cells.
-    let external_books: Vec<ibis_doc_model::ExternalBook> = child(root, "externalReferences")
+    let external_books: Vec<xs_doc_model::ExternalBook> = child(root, "externalReferences")
         .into_iter()
         .flat_map(|e| children(e, "externalReference"))
         .map(|r| {
@@ -3280,7 +3280,7 @@ pub(crate) fn read_xlsx_with_records(data: &[u8], records: Option<&[Vec<String>]
             let root = doc.root_element();
             // (The namespace of files saved before XploreSuite's rename is read too: `is_queries_ns`.)
             (root.tag_name().name() == "queries" && crate::save::pptx_ibis::is_queries_ns(root.tag_name().namespace()))
-                .then(|| ibis_doc_model::query::decode_queries(root.text().unwrap_or("")))
+                .then(|| xs_doc_model::query::decode_queries(root.text().unwrap_or("")))
         })
         .unwrap_or_default();
     let book_names: Vec<String> = external_books.iter().map(|b| b.name.clone()).collect();
@@ -3330,7 +3330,7 @@ pub(crate) fn read_xlsx_with_records(data: &[u8], records: Option<&[Vec<String>]
         .and_then(|xml| parse("richValueRel", &xml).ok().map(|d| elements(d.root_element()).filter(|n| n.tag_name().name() == "rel").filter_map(|n| attr_rid(n).map(str::to_string)).collect()))
         .unwrap_or_default();
     let rich_rel_rels = rich_rel_part.as_ref().and_then(|p| package.relationships(p).ok()).unwrap_or_default();
-    let sheets: Vec<(String, String, Option<ibis_doc_model::CellRange>)> = child(root, "sheets")
+    let sheets: Vec<(String, String, Option<xs_doc_model::CellRange>)> = child(root, "sheets")
         .into_iter()
         .flat_map(|s| children(s, "sheet"))
         .enumerate()
@@ -3374,7 +3374,7 @@ pub(crate) fn read_xlsx_with_records(data: &[u8], records: Option<&[Vec<String>]
     // The new chart kinds (chartEx) name their data (`_xlchart.v1.0`): the cells of every sheet to read it from, and the
     // defined names the references are.
     let has_chart_ex = package.read_xml("[Content_Types].xml").map(|t| t.contains("chartex")).unwrap_or(false);
-    let chart_ex_sheets: Vec<(String, ibis_doc_model::Sheet)> = if has_chart_ex { sheets.iter().zip(&read).map(|((name, ..), (_, sheet))| (name.to_lowercase(), sheet.clone())).collect() } else { Vec::new() };
+    let chart_ex_sheets: Vec<(String, xs_doc_model::Sheet)> = if has_chart_ex { sheets.iter().zip(&read).map(|((name, ..), (_, sheet))| (name.to_lowercase(), sheet.clone())).collect() } else { Vec::new() };
     let chart_ex_names: HashMap<String, String> = if has_chart_ex {
         child(root, "definedNames").into_iter().flat_map(|d| children(d, "definedName")).filter_map(|d| Some((attr(d, "name")?.to_string(), d.text()?.to_string()))).collect()
     } else {
@@ -3386,7 +3386,7 @@ pub(crate) fn read_xlsx_with_records(data: &[u8], records: Option<&[Vec<String>]
     let mut chart_sources: Vec<crate::save::xlsx::ChartSource> = Vec::new();
     let mut xlsx_shape_sources: Vec<crate::save::xlsx::XlsxShapeSource> = Vec::new();
     let mut media = HashMap::new();
-    let mut slide_of_part: HashMap<String, ibis_doc_model::SlideId> = HashMap::new();
+    let mut slide_of_part: HashMap<String, xs_doc_model::SlideId> = HashMap::new();
     for (number, (name, part, print_area)) in sheets.iter().enumerate() {
         let (doc, mut sheet) = read.next().expect("a sheet read for each");
         let sheet_root = doc.root_element();
@@ -3402,13 +3402,13 @@ pub(crate) fn read_xlsx_with_records(data: &[u8], records: Option<&[Vec<String>]
         // The slicers on the sheet (their drawing places them below).
         let mut slicer_parts: Vec<&String> = sheet_rels.values().filter(|r| !r.external && r.kind.ends_with("/slicer")).map(|r| &r.target).collect();
         slicer_parts.sort();
-        let sheet_slicers: Vec<ibis_doc_model::slicer::Slicer> = slicer_parts
+        let sheet_slicers: Vec<xs_doc_model::slicer::Slicer> = slicer_parts
             .into_iter()
             .filter_map(|p| package.read_xml(p).ok())
             .flat_map(|xml| parse("slicers", &xml).map(|d| crate::xlsx_slicer::read_slicers(d.root_element(), &slicer_caches, &slicer_tables)).unwrap_or_default())
             .collect();
 
-        let sheet_timelines: Vec<ibis_doc_model::timeline::Timeline> = sheet_rels
+        let sheet_timelines: Vec<xs_doc_model::timeline::Timeline> = sheet_rels
             .values()
             .filter(|r| !r.external && r.kind.ends_with("/timeline"))
             .filter_map(|r| package.read_xml(&r.target).ok().map(|x| (r.target.clone(), x)))
@@ -3420,7 +3420,7 @@ pub(crate) fn read_xlsx_with_records(data: &[u8], records: Option<&[Vec<String>]
             .into_iter()
             .flat_map(|h| children(h, "hyperlink"))
             .filter_map(|h| {
-                Some(ibis_doc_model::Hyperlink {
+                Some(xs_doc_model::Hyperlink {
                     range: attr(h, "ref").and_then(xlsx::parse_range)?,
                     target: attr_rid(h).and_then(|rid| sheet_rels.get(rid)).map(|r| r.target.clone()),
                     location: attr(h, "location").map(str::to_string),
@@ -3485,7 +3485,7 @@ pub(crate) fn read_xlsx_with_records(data: &[u8], records: Option<&[Vec<String>]
             let mut hidden: std::collections::BTreeSet<u32> = std::collections::BTreeSet::new();
             for t in &sheet.tables {
                 if let Some(f) = &t.filter {
-                    hidden.extend(ibis_doc_model::sheet_command::filtered_rows(&sheet, f, styles.date1904).into_iter().filter(|&row| sheet.rows.get(row as usize) == Some(&0)));
+                    hidden.extend(xs_doc_model::sheet_command::filtered_rows(&sheet, f, styles.date1904).into_iter().filter(|&row| sheet.rows.get(row as usize) == Some(&0)));
                 }
             }
             sheet.filtered_rows.extend(hidden);
@@ -3532,7 +3532,7 @@ pub(crate) fn read_xlsx_with_records(data: &[u8], records: Option<&[Vec<String>]
         // with thousands of points each), for the drawing to take in order.
         let chart_ex_names_shared = std::sync::Arc::new(chart_ex_names.clone());
         let theme_shared = std::sync::Arc::new(theme.clone());
-        let charts: HashMap<String, Option<ibis_doc_model::Chart>> = par_map(&chart_parts, |part| {
+        let charts: HashMap<String, Option<xs_doc_model::Chart>> = par_map(&chart_parts, |part| {
             let colors = Colors::new(&theme, None, &[]);
             let xml = package.read_xml(part).ok();
             let raw_xml = xml.clone().filter(|x| has_chart_ex && x.contains("chartex"));
@@ -3541,7 +3541,7 @@ pub(crate) fn read_xlsx_with_records(data: &[u8], records: Option<&[Vec<String>]
                 if !has_chart_ex || !x.contains("chartex") {
                     return x;
                 }
-                crate::chart_ex::fill_refs(&x, &chart_ex_names, &|sheet: &str, range: ibis_doc_model::CellRange| {
+                crate::chart_ex::fill_refs(&x, &chart_ex_names, &|sheet: &str, range: xs_doc_model::CellRange| {
                     let (_, sh) = chart_ex_sheets.iter().find(|(n, _)| *n == sheet.to_lowercase())?;
                     let last_row = range.last_row.min(sh.cells.iter().map(|c| c.row).max().unwrap_or(0));
                     let last_column = range.last_column.min(sh.cells.iter().map(|c| c.column).max().unwrap_or(0));
@@ -3550,7 +3550,7 @@ pub(crate) fn read_xlsx_with_records(data: &[u8], records: Option<&[Vec<String>]
                         let mut line = Vec::new();
                         for column in range.first_column..=last_column {
                             line.push(match sh.cell(row, column) {
-                                Some(c) => (c.text.clone(), if let ibis_doc_model::CellValue::Number(n) = c.value { Some(n) } else { None }, sh.styles.get(c.style as usize).map(|s| s.number_format.clone()).unwrap_or_else(|| "General".into())),
+                                Some(c) => (c.text.clone(), if let xs_doc_model::CellValue::Number(n) = c.value { Some(n) } else { None }, sh.styles.get(c.style as usize).map(|s| s.number_format.clone()).unwrap_or_else(|| "General".into())),
                                 None => (String::new(), None, "General".into()),
                             });
                         }
@@ -3567,12 +3567,12 @@ pub(crate) fn read_xlsx_with_records(data: &[u8], records: Option<&[Vec<String>]
                 // On a sheet, a chart area with no format of its own has
                 // Excel's thin grey border (in a slide it has none).
                 if child(doc.root_element(), "spPr").is_none() && chart.border.is_none() {
-                    chart.border = Some(ibis_doc_model::Stroke::solid(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0x868686)), 9_525));
+                    chart.border = Some(xs_doc_model::Stroke::solid(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0x868686)), 9_525));
                 }
                 // A chartEx chart goes on from its part's XML: made again as its cells change.
                 if chart.ex.is_some() || raw_xml.is_some() {
                     if let Some(raw) = raw_xml {
-                        chart.ex_source = Some(ibis_doc_model::ExSourceRef(std::sync::Arc::new(crate::chart_ex::ExSourceImpl::new(raw, chart_ex_names_shared.clone(), theme_shared.clone())), true));
+                        chart.ex_source = Some(xs_doc_model::ExSourceRef(std::sync::Arc::new(crate::chart_ex::ExSourceImpl::new(raw, chart_ex_names_shared.clone(), theme_shared.clone())), true));
                     }
                 }
                 Some(chart)
@@ -3718,7 +3718,7 @@ pub(crate) fn read_xlsx_with_records(data: &[u8], records: Option<&[Vec<String>]
                 if let Some(timeline) = crate::xlsx_timeline::drawing_timeline_name(*anchor).and_then(|name| sheet_timelines.iter().find(|t| t.name == name)) {
                     let id = reader.presentation.new_shape_id();
                     slide.shapes.push(Shape { id, frame: rect, rotation: 0, flip_h: false, flip_v: false, kind: ShapeKind::Timeline(std::sync::Arc::new(timeline.clone())), floating: None });
-                    slide.shape_placements.insert(id, ibis_doc_model::ObjectPlacement::MoveAndSize);
+                    slide.shape_placements.insert(id, xs_doc_model::ObjectPlacement::MoveAndSize);
                     continue;
                 }
                 // A slicer is drawn by the app from its definition (Excel puts the
@@ -3727,13 +3727,13 @@ pub(crate) fn read_xlsx_with_records(data: &[u8], records: Option<&[Vec<String>]
                     let id = reader.presentation.new_shape_id();
                     let placement = match anchor.tag_name().name() {
                         "twoCellAnchor" => match unqualified_attribute(*anchor, "editAs") {
-                            Some("oneCell") => ibis_doc_model::ObjectPlacement::MoveOnly,
-                            Some("absolute") => ibis_doc_model::ObjectPlacement::Free,
-                            _ => ibis_doc_model::ObjectPlacement::MoveAndSize,
+                            Some("oneCell") => xs_doc_model::ObjectPlacement::MoveOnly,
+                            Some("absolute") => xs_doc_model::ObjectPlacement::Free,
+                            _ => xs_doc_model::ObjectPlacement::MoveAndSize,
                         },
-                        "oneCellAnchor" => ibis_doc_model::ObjectPlacement::MoveOnly,
-                        "absoluteAnchor" => ibis_doc_model::ObjectPlacement::Free,
-                        _ => ibis_doc_model::ObjectPlacement::MoveAndSize,
+                        "oneCellAnchor" => xs_doc_model::ObjectPlacement::MoveOnly,
+                        "absoluteAnchor" => xs_doc_model::ObjectPlacement::Free,
+                        _ => xs_doc_model::ObjectPlacement::MoveAndSize,
                     };
                     let print = child(*anchor, "clientData").and_then(|cd| unqualified_attribute(cd, "fPrintsWithSheet")).map(|v| v != "0" && v != "false").unwrap_or(true);
                     slide.shapes.push(Shape { id, frame: rect, rotation: 0, flip_h: false, flip_v: false, kind: ShapeKind::Slicer(std::sync::Arc::new(slicer.clone())), floating: None });
@@ -3774,13 +3774,13 @@ pub(crate) fn read_xlsx_with_records(data: &[u8], records: Option<&[Vec<String>]
                 let transform = Transform { sx, sy, tx: rect.x as f64 - off.0 as f64 * sx, ty: rect.y as f64 - off.1 as f64 * sy, turns: [None; MAX_TURNS], groups: [None; MAX_TURNS] };
                 let placement = match anchor.tag_name().name() {
                     "twoCellAnchor" => match unqualified_attribute(*anchor, "editAs") {
-                        Some("oneCell") => ibis_doc_model::ObjectPlacement::MoveOnly,
-                        Some("absolute") => ibis_doc_model::ObjectPlacement::Free,
-                        _ => ibis_doc_model::ObjectPlacement::MoveAndSize,
+                        Some("oneCell") => xs_doc_model::ObjectPlacement::MoveOnly,
+                        Some("absolute") => xs_doc_model::ObjectPlacement::Free,
+                        _ => xs_doc_model::ObjectPlacement::MoveAndSize,
                     },
-                    "oneCellAnchor" => ibis_doc_model::ObjectPlacement::MoveOnly,
-                    "absoluteAnchor" => ibis_doc_model::ObjectPlacement::Free,
-                    _ => ibis_doc_model::ObjectPlacement::MoveAndSize,
+                    "oneCellAnchor" => xs_doc_model::ObjectPlacement::MoveOnly,
+                    "absoluteAnchor" => xs_doc_model::ObjectPlacement::Free,
+                    _ => xs_doc_model::ObjectPlacement::MoveAndSize,
                 };
                 let print = child(*anchor, "clientData")
                     .and_then(|cd| unqualified_attribute(cd, "fPrintsWithSheet"))
@@ -3824,8 +3824,8 @@ pub(crate) fn read_xlsx_with_records(data: &[u8], records: Option<&[Vec<String>]
                 _ => EmuRect::new(x0, y0, cw, ch),
             };
             let id = reader.presentation.new_shape_id();
-            slide.shapes.push(Shape { id, frame, rotation: 0, flip_h: false, flip_v: false, kind: ShapeKind::Picture(ibis_doc_model::Picture::new(media)), floating: None });
-            slide.shape_placements.insert(id, ibis_doc_model::ObjectPlacement::MoveAndSize);
+            slide.shapes.push(Shape { id, frame, rotation: 0, flip_h: false, flip_v: false, kind: ShapeKind::Picture(xs_doc_model::Picture::new(media)), floating: None });
+            slide.shape_placements.insert(id, xs_doc_model::ObjectPlacement::MoveAndSize);
         }
         // Embedded objects (`oleObject`): the picture that stands for each (`objectPr`'s image, a PNG
         // or an EMF), drawn where `objectPr/anchor` puts it.
@@ -3837,8 +3837,8 @@ pub(crate) fn read_xlsx_with_records(data: &[u8], records: Option<&[Vec<String>]
             let ((x0, y0), (x1, y1)) = (at(anchor_cell(from)), at(anchor_cell(to)));
             extent = (extent.0.max(x1), extent.1.max(y1));
             let id = reader.presentation.new_shape_id();
-            slide.shapes.push(Shape { id, frame: EmuRect::new(x0, y0, (x1 - x0).max(1), (y1 - y0).max(1)), rotation: 0, flip_h: false, flip_v: false, kind: ShapeKind::Picture(ibis_doc_model::Picture::new(media)), floating: None });
-            slide.shape_placements.insert(id, ibis_doc_model::ObjectPlacement::MoveAndSize);
+            slide.shapes.push(Shape { id, frame: EmuRect::new(x0, y0, (x1 - x0).max(1), (y1 - y0).max(1)), rotation: 0, flip_h: false, flip_v: false, kind: ShapeKind::Picture(xs_doc_model::Picture::new(media)), floating: None });
+            slide.shape_placements.insert(id, xs_doc_model::ObjectPlacement::MoveAndSize);
         }
         // Form controls (フォーム コントロール): each `control` of the sheet with its `formControlPr`, placed by its anchor,
         // with the text its drawing shape has.
@@ -3855,7 +3855,7 @@ pub(crate) fn read_xlsx_with_records(data: &[u8], records: Option<&[Vec<String>]
             let props = props_doc.root_element();
             let get = |name: &str| unqualified_attribute(props, name);
             let number = |name: &str, default: i64| get(name).and_then(|v| v.parse::<i64>().ok()).unwrap_or(default);
-            use ibis_doc_model::ControlKind as K;
+            use xs_doc_model::ControlKind as K;
             let kind = match get("objectType") {
                 Some("Button") => K::Button,
                 Some("CheckBox") => K::CheckBox,
@@ -3882,7 +3882,7 @@ pub(crate) fn read_xlsx_with_records(data: &[u8], records: Option<&[Vec<String>]
             let text = sp_node
                 .map(|sp| sp.descendants().filter(|n| n.is_element() && n.tag_name().name() == "t").filter_map(|t| t.text()).collect::<Vec<_>>().join(""))
                 .unwrap_or_default();
-            let mut c = ibis_doc_model::FormControl::new(kind, unqualified_attribute(control, "name").unwrap_or(""));
+            let mut c = xs_doc_model::FormControl::new(kind, unqualified_attribute(control, "name").unwrap_or(""));
             c.text = text;
             c.part = rel.target.clone();
             c.link = get("fmlaLink").map(str::to_string);
@@ -3916,7 +3916,7 @@ pub(crate) fn read_xlsx_with_records(data: &[u8], records: Option<&[Vec<String>]
                     .and_then(|sf| child(sf, "srgbClr"))
                     .and_then(|clr| unqualified_attribute(clr, "val"))
                     .and_then(|hex| u32::from_str_radix(hex.trim(), 16).ok())
-                    .map(ibis_doc_model::Rgb);
+                    .map(xs_doc_model::Rgb);
             }
             c.value = if matches!(kind, K::Drop | K::List) { number("sel", 0) } else { number("val", 0) };
             if kind == K::Radio {
@@ -3942,7 +3942,7 @@ pub(crate) fn read_xlsx_with_records(data: &[u8], records: Option<&[Vec<String>]
                 reader.slide_hidden.insert(id);
             }
             slide.shapes.push(Shape { id, frame: EmuRect::new(x0, y0, (x1 - x0).max(1), (y1 - y0).max(1)), rotation: 0, flip_h: false, flip_v: false, kind: ShapeKind::Control(std::sync::Arc::new(c)), floating: None });
-            slide.shape_placements.insert(id, ibis_doc_model::ObjectPlacement::MoveAndSize);
+            slide.shape_placements.insert(id, xs_doc_model::ObjectPlacement::MoveAndSize);
         }
         // Excel 2007 form controls: no `control` element, only the VML shapes (and the `ctrlProp` parts in their order).
         if let Some(vml) = vml_doc.as_ref() {
@@ -3980,7 +3980,7 @@ pub(crate) fn read_xlsx_with_records(data: &[u8], records: Option<&[Vec<String>]
                     reader.slide_hidden.insert(id);
                 }
                 slide.shapes.push(Shape { id, frame, rotation: 0, flip_h: false, flip_v: false, kind: ShapeKind::Control(std::sync::Arc::new(legacy.control)), floating: None });
-                slide.shape_placements.insert(id, ibis_doc_model::ObjectPlacement::MoveAndSize);
+                slide.shape_placements.insert(id, xs_doc_model::ObjectPlacement::MoveAndSize);
             }
         }
         slide.size = Some(EmuSize::new(extent.0.max(1), extent.1.max(1)));
@@ -3999,20 +3999,20 @@ pub(crate) fn read_xlsx_with_records(data: &[u8], records: Option<&[Vec<String>]
         slide.shape_formulas = std::mem::take(&mut reader.slide_formulas);
         chart_sources.append(&mut reader.chart_sources);
         xlsx_shape_sources.append(&mut reader.xlsx_shape_sources);
-        let new_cell_images: Vec<ibis_doc_model::CellImage> = if let Some(first) = slide.shapes.first() {
+        let new_cell_images: Vec<xs_doc_model::CellImage> = if let Some(first) = slide.shapes.first() {
             if let ShapeKind::Sheet(sheet) = &first.kind {
                 let xs = sheet.column_offsets();
                 let ys = sheet.row_offsets();
                 slide.shapes[1..]
                     .iter()
-                    .filter(|s| matches!(s.kind, ShapeKind::Picture(_)) && slide.shape_placements.get(&s.id) == Some(&ibis_doc_model::ObjectPlacement::MoveAndSize))
+                    .filter(|s| matches!(s.kind, ShapeKind::Picture(_)) && slide.shape_placements.get(&s.id) == Some(&xs_doc_model::ObjectPlacement::MoveAndSize))
                     .filter_map(|s| {
                         let x_pos = s.frame.x + (s.frame.width / 4).min(95_250).max(1);
                         let y_pos = s.frame.y + (s.frame.height / 4).min(95_250).max(1);
                         let col = xs.windows(2).position(|w| x_pos >= w[0] && x_pos < w[1]).map(|i| i as u32)?;
                         let row = ys.windows(2).position(|w| y_pos >= w[0] && y_pos < w[1]).map(|i| i as u32)?;
                         if !sheet.cell_images.iter().any(|i| i.column == col && i.row == row) {
-                            Some(ibis_doc_model::CellImage { row, column: col, index: 0 })
+                            Some(xs_doc_model::CellImage { row, column: col, index: 0 })
                         } else {
                             None
                         }
@@ -4072,14 +4072,14 @@ pub(crate) fn read_xlsx_with_records(data: &[u8], records: Option<&[Vec<String>]
     } else { None };
     let calc_pr = child(root, "calcPr");
     let calc_mode = calc_pr.and_then(|p| attr(p, "calcMode"))
-        .and_then(ibis_doc_model::CalcMode::from_str)
+        .and_then(xs_doc_model::CalcMode::from_str)
         .unwrap_or_default();
     let calc_on_save = calc_pr.and_then(|p| attr_bool(p, "calcOnSave")).unwrap_or(true);
     let full_precision = calc_pr.and_then(|p| attr_bool(p, "fullPrecision")).unwrap_or(true);
     let iterate = calc_pr.and_then(|p| attr_bool(p, "iterate")).unwrap_or(false);
     let max_iterations = calc_pr.and_then(|p| attr(p, "maxIterations")).and_then(|s| s.parse::<u32>().ok()).unwrap_or(100);
     let max_change = calc_pr.and_then(|p| attr(p, "maxChange")).and_then(|s| s.parse::<f64>().ok()).unwrap_or(0.001);
-    let mut workbook = ibis_doc_model::Workbook {
+    let mut workbook = xs_doc_model::Workbook {
         compatibility_version,
         date1904: child(root, "workbookPr").and_then(|p| attr_bool(p, "date1904")).unwrap_or(false),
         default_style: styles.formats.first().map(|f| f.style.clone()),
@@ -4126,7 +4126,7 @@ pub(crate) fn read_xlsx_with_records(data: &[u8], records: Option<&[Vec<String>]
                 })),
             _ => None,
         };
-        workbook.sheets.push(ibis_doc_model::WorkbookSheet { name: name.clone(), state: *state, slide, hidden, other: part.is_none() });
+        workbook.sheets.push(xs_doc_model::WorkbookSheet { name: name.clone(), state: *state, slide, hidden, other: part.is_none() });
     }
     // Sheets selected together (a group, 作業グループ): `tabSelected` on more than one sheet's view (GitHub issue #238). One selected sheet is the
     // ordinary case (the present sheet), and is not a group.
@@ -4149,10 +4149,10 @@ pub(crate) fn read_xlsx_with_records(data: &[u8], records: Option<&[Vec<String>]
         .into_iter()
         .flat_map(|d| children(d, "definedName"))
         .filter_map(|d| {
-            Some(ibis_doc_model::DefinedName {
+            Some(xs_doc_model::DefinedName {
                 name: attr(d, "name")?.to_string(),
                 sheet: attr_i64(d, "localSheetId").map(|i| i.max(0) as usize),
-                formula: ibis_calc::formula::books_by_name(&ibis_calc::formula::from_file(d.text().unwrap_or("")), &book_names),
+                formula: xs_calc::formula::books_by_name(&xs_calc::formula::from_file(d.text().unwrap_or("")), &book_names),
                 hidden: attr_bool(d, "hidden").unwrap_or(false),
             })
         })
@@ -4177,15 +4177,15 @@ pub(crate) fn read_xlsx_with_records(data: &[u8], records: Option<&[Vec<String>]
         presentation.modify_verifier = modify_verifier(None, attr(f, "algorithmName"), attr(f, "spinCount"), attr(f, "saltValue"), attr(f, "hashValue"), attr(f, "reservationPassword"));
     }
     presentation.workbook = Some(std::sync::Arc::new(workbook));
-    ibis_doc_model::slicer::refresh_slicers(&mut presentation);
-    ibis_doc_model::form_control::refresh_controls(&mut presentation);
+    xs_doc_model::slicer::refresh_slicers(&mut presentation);
+    xs_doc_model::form_control::refresh_controls(&mut presentation);
     // Formulas the file has no value for (written by a program that does not calculate).
-    let _ = ibis_doc_model::calculate_missing_values(&mut presentation);
+    let _ = xs_doc_model::calculate_missing_values(&mut presentation);
     // Excel calculates the volatile ones (TODAY, NOW, RAND, ...) again whenever it opens a book.
-    let _ = ibis_doc_model::calculate_volatile_on_open(&mut presentation);
+    let _ = xs_doc_model::calculate_volatile_on_open(&mut presentation);
     {
-        let evaluated: Vec<(ibis_doc_model::SlideId, ibis_doc_model::CellRange)> = {
-            let view = ibis_doc_model::BookView::new(&presentation);
+        let evaluated: Vec<(xs_doc_model::SlideId, xs_doc_model::CellRange)> = {
+            let view = xs_doc_model::BookView::new(&presentation);
             presentation
                 .workbook
                 .as_deref()
@@ -4200,11 +4200,11 @@ pub(crate) fn read_xlsx_with_records(data: &[u8], records: Option<&[Vec<String>]
                             if s.print_area.is_some() {
                                 return None;
                             }
-                            let expr = ibis_calc::formula::parse(dn.formula.trim().trim_start_matches('=')).ok()?;
-                            let mut ctx = ibis_calc::eval::Ctx::new(&view, &ibis_calc::eval::Stored, idx, 0, 0);
-                            let ibis_calc::eval::Value::Ref(areas) = ctx.eval(&expr) else { return None };
+                            let expr = xs_calc::formula::parse(dn.formula.trim().trim_start_matches('=')).ok()?;
+                            let mut ctx = xs_calc::eval::Ctx::new(&view, &xs_calc::eval::Stored, idx, 0, 0);
+                            let xs_calc::eval::Value::Ref(areas) = ctx.eval(&expr) else { return None };
                             let first = areas.first()?;
-                            let mut r = ibis_doc_model::CellRange {
+                            let mut r = xs_doc_model::CellRange {
                                 first_row: first.first_row,
                                 first_column: first.first_column,
                                 last_row: first.last_row,
@@ -4230,7 +4230,7 @@ pub(crate) fn read_xlsx_with_records(data: &[u8], records: Option<&[Vec<String>]
             }
         }
     }
-    ibis_doc_model::chart_refresh::fill_charts_without_data(&mut presentation);
+    xs_doc_model::chart_refresh::fill_charts_without_data(&mut presentation);
     build_pivots_on_load(&mut presentation, date1904, styles_doc.as_ref().map(|d| d.root_element()), &sheet_colors);
     presentation.typeface_traits = xlsx::read_typeface_traits(styles_doc.as_ref().map(|d| d.root_element()), &sheet_colors);
 
@@ -4257,7 +4257,7 @@ fn build_pivots_on_load(presentation: &mut Presentation, date1904: bool, styles:
     for si in 0..presentation.slides.len() {
         let Some(sheet) = presentation.slides[si].shapes.iter().find_map(|sh| if let ShapeKind::Sheet(s) = &sh.kind { Some(s.clone()) } else { None }) else { continue };
         for (pi, pivot) in sheet.pivots.iter().enumerate() {
-            let styled = |presentation: &mut Presentation, rows: &[ibis_doc_model::pivot::PivotLineKind], columns: &[ibis_doc_model::pivot::PivotLineKind]| {
+            let styled = |presentation: &mut Presentation, rows: &[xs_doc_model::pivot::PivotLineKind], columns: &[xs_doc_model::pivot::PivotLineKind]| {
                 if let Some(ShapeKind::Sheet(s)) = presentation.slides[si].shapes.iter_mut().map(|sh| &mut sh.kind).find(|k| matches!(k, ShapeKind::Sheet(_))) {
                     crate::table_style::apply_pivot_style(std::sync::Arc::make_mut(s), pi, rows, columns, styles, colors);
                 }
@@ -4646,25 +4646,25 @@ fn par_map_largest_first<T: Sync, R: Send>(items: &[T], weight: impl Fn(&T) -> u
     out.into_iter().map(|r| r.expect("each item mapped")).collect()
 }
 
-fn read_media_nodes(slide_root: Node, native_ids: &std::collections::HashMap<String, ibis_doc_model::ShapeId>, shapes: &mut [ibis_doc_model::Shape]) {
+fn read_media_nodes(slide_root: Node, native_ids: &std::collections::HashMap<String, xs_doc_model::ShapeId>, shapes: &mut [xs_doc_model::Shape]) {
     let Some(timing) = child(slide_root, "timing") else { return };
     for node in timing.descendants().filter(|n| n.is_element() && n.tag_name().name() == "cMediaNode") {
         let Some(target) = node.descendants().find(|n| n.is_element() && n.tag_name().name() == "spTgt").and_then(|n| n.attribute("spid")) else { continue };
         let Some(&shape_id) = native_ids.get(target) else { continue };
         let Some(shape) = shapes.iter_mut().find(|s| s.id == shape_id) else { continue };
-        let ibis_doc_model::ShapeKind::Picture(pic) = &mut shape.kind else { continue };
+        let xs_doc_model::ShapeKind::Picture(pic) = &mut shape.kind else { continue };
         let Some(clip) = pic.clip.as_mut() else { continue };
 
         if let Some(vol_str) = node.attribute("vol") {
             if let Ok(vol) = vol_str.parse::<u32>() {
                 clip.options.volume = if vol == 0 {
-                    ibis_doc_model::MediaVolume::Mute
+                    xs_doc_model::MediaVolume::Mute
                 } else if vol <= 45000 {
-                    ibis_doc_model::MediaVolume::Low
+                    xs_doc_model::MediaVolume::Low
                 } else if vol <= 80000 {
-                    ibis_doc_model::MediaVolume::Medium
+                    xs_doc_model::MediaVolume::Medium
                 } else {
-                    ibis_doc_model::MediaVolume::High
+                    xs_doc_model::MediaVolume::High
                 };
             }
         }
@@ -4690,7 +4690,7 @@ fn read_media_nodes(slide_root: Node, native_ids: &std::collections::HashMap<Str
                 && cmd.ancestors().find(|a| a.is_element() && a.tag_name().name() == "cTn" && a.attribute("presetClass") == Some("mediacall")).is_some_and(|c| matches!(c.attribute("nodeType"), Some("afterEffect" | "withEffect")))
         });
         if started_by_slide {
-            clip.options.start = ibis_doc_model::MediaStart::Automatically;
+            clip.options.start = xs_doc_model::MediaStart::Automatically;
         }
         if let Some(num_slds) = node.attribute("numSld").or_else(|| node.attribute("numSlds")) {
             if let Ok(n) = num_slds.parse::<u32>() {
@@ -4709,7 +4709,7 @@ fn read_media_nodes(slide_root: Node, native_ids: &std::collections::HashMap<Str
             if let Some(st_cond) = child(ctn, "stCondLst") {
                 for cond in st_cond.children().filter(|n| n.is_element() && n.tag_name().name() == "cond") {
                     if cond.attribute("delay") == Some("0") && cond.attribute("evt").is_none() {
-                        clip.options.start = ibis_doc_model::MediaStart::Automatically;
+                        clip.options.start = xs_doc_model::MediaStart::Automatically;
                     }
                 }
             }
@@ -4744,8 +4744,8 @@ mod group_turn_tests {
         t.turns[1] = Some(Turn { cx: 300.0, cy: 200.0, rotation: 5_400_000, flip_h: true, flip_v: false });
         let placed = (EmuRect::new(100, 50, 120, 80), 600_000, false, true);
         let (frame, rotation, flip_h, flip_v) = t.turn(placed);
-        let id = ibis_doc_model::ShapeId(1);
-        let shape = ibis_doc_model::Shape { id, frame, rotation, flip_h, flip_v, kind: ibis_doc_model::ShapeKind::Line(ibis_doc_model::Stroke::solid(ibis_doc_model::Color::BLACK, 9525)), floating: None };
+        let id = xs_doc_model::ShapeId(1);
+        let shape = xs_doc_model::Shape { id, frame, rotation, flip_h, flip_v, kind: xs_doc_model::ShapeKind::Line(xs_doc_model::Stroke::solid(xs_doc_model::Color::BLACK, 9525)), floating: None };
         let back = crate::save::pptx_shapes::untwisted(&shape, &t.group_turns());
         assert!((back.frame.x - 100).abs() <= 1 && (back.frame.y - 50).abs() <= 1, "{:?}", back.frame);
         assert_eq!((back.frame.width, back.frame.height, back.rotation, back.flip_h, back.flip_v), (120, 80, 600_000, false, true));
@@ -4761,7 +4761,7 @@ mod group_turn_tests {
 }
 
 /// The guides (`p15:guide`) of the `p:extLst` of `root`: a presentation's, a master's, a layout's or a slide's.
-pub(crate) fn read_guides(root: Node) -> Vec<ibis_doc_model::SlideGuide> {
+pub(crate) fn read_guides(root: Node) -> Vec<xs_doc_model::SlideGuide> {
     let Some(ext_list) = elements(root).find(|n| n.tag_name().name() == "extLst") else { return Vec::new() };
     let mut out = Vec::new();
     for ext in elements(ext_list) {
@@ -4771,7 +4771,7 @@ pub(crate) fn read_guides(root: Node) -> Vec<ibis_doc_model::SlideGuide> {
                     // PowerPoint's gray for the guides a user draws is no colour of the guide's own (the save writes it for one
                     // without a colour, as PowerPoint needs a p15:clr: #M132).
                     .filter(|&c| c != 0xA4A3A4);
-                out.push(ibis_doc_model::SlideGuide {
+                out.push(xs_doc_model::SlideGuide {
                     id: attr(g, "id").and_then(|v| v.parse().ok()).unwrap_or(0),
                     horizontal: attr(g, "orient") == Some("horz"),
                     pos: attr(g, "pos").and_then(|v| v.parse().ok()).unwrap_or(0),
@@ -4785,7 +4785,7 @@ pub(crate) fn read_guides(root: Node) -> Vec<ibis_doc_model::SlideGuide> {
 }
 
 /// The boxes of the notes (`x:ClientData ObjectType="Note"` of the legacy drawing `vml`) put on the sheet's notes.
-fn apply_note_rects(sheet: &mut ibis_doc_model::Sheet, vml: &str) {
+fn apply_note_rects(sheet: &mut xs_doc_model::Sheet, vml: &str) {
     let Ok(doc) = roxmltree::Document::parse(vml) else { return };
     let (xs, ys) = (sheet.column_offsets(), sheet.row_offsets());
     for ((column, row), rect) in crate::xlsx::read_note_rects(doc.root_element(), &xs, &ys, sheet.default_column, sheet.default_row) {
@@ -4849,15 +4849,15 @@ impl<'p, 'd, 'i> Reader<'p, 'd, 'i> {
     /// Attach the properties of a zoom frame to the pictures its fallback was read as (one for a slide or section zoom; the
     /// cards of a summary in order). The picture's link names the slide the zoom goes to.
     fn attach_zoom_objects(&mut self, zoom: &ZoomFrame, shapes: &[Shape]) {
-        let pictures: Vec<&Shape> = shapes.iter().filter(|s| matches!(s.kind, ibis_doc_model::ShapeKind::Picture(_))).collect();
+        let pictures: Vec<&Shape> = shapes.iter().filter(|s| matches!(s.kind, xs_doc_model::ShapeKind::Picture(_))).collect();
         for (index, (props, shape)) in zoom.objects.iter().zip(pictures).enumerate() {
             let target = match zoom.kind {
                 ZoomKind::Slide => match self.slide_links.get(&shape.id) {
-                    Some(ibis_doc_model::SlideLink::Slide(slide)) => ibis_doc_model::ZoomTarget::Slide { slide: *slide, creation_id: props.creation_id },
+                    Some(xs_doc_model::SlideLink::Slide(slide)) => xs_doc_model::ZoomTarget::Slide { slide: *slide, creation_id: props.creation_id },
                     _ => continue,
                 },
-                ZoomKind::Section => ibis_doc_model::ZoomTarget::Section { section_id: props.section_id.clone().unwrap_or_default() },
-                ZoomKind::Summary => ibis_doc_model::ZoomTarget::Summary { section_id: props.section_id.clone().unwrap_or_default(), index },
+                ZoomKind::Section => xs_doc_model::ZoomTarget::Section { section_id: props.section_id.clone().unwrap_or_default() },
+                ZoomKind::Summary => xs_doc_model::ZoomTarget::Summary { section_id: props.section_id.clone().unwrap_or_default(), index },
             };
             // Slide zooms are PowerPoint's own default off; sections and summaries return unless the file says not.
             let return_to_parent = props.return_to_parent.unwrap_or(true);
@@ -4871,7 +4871,7 @@ impl<'p, 'd, 'i> Reader<'p, 'd, 'i> {
             }
             self.slide_zoom_objects.insert(
                 shape.id,
-                ibis_doc_model::ZoomObject { target, id: props.id.clone(), return_to_parent, transition_dur: props.transition_dur, show_bg, cover_image: props.cover_image },
+                xs_doc_model::ZoomObject { target, id: props.id.clone(), return_to_parent, transition_dur: props.transition_dur, show_bg, cover_image: props.cover_image },
             );
         }
     }

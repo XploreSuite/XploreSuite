@@ -5,7 +5,7 @@
 use super::Scenario;
 use crate::xlsx::scenarios::SheetSteps;
 use gpui_kit::*;
-use ibis_doc_model::{MediaFormat, ShapeKind};
+use xs_doc_model::{MediaFormat, ShapeKind};
 use crate::xlsx::ext::*;
 
 pub(crate) fn all() -> Vec<(&'static str, fn())> {
@@ -91,7 +91,7 @@ fn copy_range_as_vector_picture() {
     s.with_app(|_| crate::native_shape_clipboard::simulate(None));
     let svg = s.with(|e, _| {
         let (_, sheet) = e.current_sheet().unwrap();
-        crate::xlsx::copy_picture::sheet_range_svg(sheet, ibis_doc_model::CellRange { first_row: 0, last_row: 3, first_column: 0, last_column: 3 }).unwrap()
+        crate::xlsx::copy_picture::sheet_range_svg(sheet, xs_doc_model::CellRange { first_row: 0, last_row: 3, first_column: 0, last_column: 3 }).unwrap()
     });
     assert!(svg.starts_with("<svg") && svg.contains("<text") && svg.contains("font-family"), "{svg}");
     assert!(svg.contains("<line"), "the grid lines are drawn");

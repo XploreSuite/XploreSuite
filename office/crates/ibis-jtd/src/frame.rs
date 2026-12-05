@@ -2,7 +2,7 @@
 // Copyright (c) ibis inc. and masanork (contributed under the ibisOffice CLA, https://github.com/ibisjp/ibis-office/issues/80#issuecomment-6868471583)
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! Read-only observations of one embedding/frame record shape, not placement.
-use ibis_formats::Error;
+use xs_formats::Error;
 use std::collections::BTreeMap;
 
 const MAX_ROWS: usize = 4096;
@@ -35,17 +35,17 @@ pub struct FrameLink {
 /// Inspect one observed record shape. No image, geometry or page is reconstructed.
 pub fn inspect_frame_links(data: &[u8]) -> Result<Vec<FrameLink>, Error> {
     let document = super::source_document(data)?;
-    let entries = ibis_ooxml::cfb::directory(&document).map_err(|e| Error::new(e.to_string()))?;
+    let entries = xs_ooxml::cfb::directory(&document).map_err(|e| Error::new(e.to_string()))?;
     let exists = |path: &str| entries.iter().any(|e| !e.is_storage && e.path == path);
     match (exists("EmbedItems/EmbeddingInfo"), exists("Frame")) {
         (false, false) => return Ok(Vec::new()),
         (true, true) => {}
         _ => return Err(bad()),
     }
-    let info = ibis_ooxml::cfb::stream_path(&document, "EmbedItems/EmbeddingInfo")
+    let info = xs_ooxml::cfb::stream_path(&document, "EmbedItems/EmbeddingInfo")
         .map_err(|e| Error::new(e.to_string()))?;
     let frame =
-        ibis_ooxml::cfb::stream_path(&document, "Frame").map_err(|e| Error::new(e.to_string()))?;
+        xs_ooxml::cfb::stream_path(&document, "Frame").map_err(|e| Error::new(e.to_string()))?;
     if info.len() > MAX_INFO || frame.len() > MAX_INFO {
         return Err(bad());
     }
@@ -153,7 +153,7 @@ fn parse(info: &[u8], frame: &[u8]) -> Result<Vec<FrameLink>, Error> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ibis_ooxml::cfb::{self, Item};
+    use xs_ooxml::cfb::{self, Item};
 
     fn info(entries: &[(u32, u32, u32, u32)]) -> Vec<u8> {
         let mut data = vec![0u8; 16];

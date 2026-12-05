@@ -19,7 +19,7 @@ use roxmltree::{Document, Node};
 use crate::odp_shape::{Geom, geom_of, objects};
 use crate::odp_style::{DRAW, FO, OFFICE, PRESENTATION, SMIL, STYLE, Styles, XLINK, attr, children, emu, is};
 use crate::odp_text::{esc, paragraphs, Body};
-use ibis_formats::Error;
+use xs_formats::Error;
 
 const MIMETYPE: &str = "application/vnd.oasis.opendocument.presentation";
 const P: &str = "http://schemas.openxmlformats.org/presentationml/2006/main";
@@ -41,7 +41,7 @@ pub fn is_odp(data: &[u8]) -> bool {
     if !data.starts_with(b"PK") {
         return false;
     }
-    let Ok(archive) = ibis_formats::zip::Archive::new(data) else { return false };
+    let Ok(archive) = xs_formats::zip::Archive::new(data) else { return false };
     archive.read("mimetype").ok().flatten().is_some_and(|m| m.starts_with(MIMETYPE.as_bytes()))
 }
 
@@ -62,7 +62,7 @@ type Rel = (String, String, String, bool);
 /// What building the shapes of one part (a slide, a master, a notes page) needs.
 pub(crate) struct Cx<'s, 'a, 'i> {
     pub(crate) st: &'s Styles<'a, 'i>,
-    archive: &'s ibis_formats::zip::Archive<'s>,
+    archive: &'s xs_formats::zip::Archive<'s>,
     media: &'s std::cell::RefCell<MediaStore>,
     rels: Vec<Rel>,
     next_rel: u32,
@@ -79,7 +79,7 @@ pub(crate) struct Cx<'s, 'a, 'i> {
 }
 
 impl<'s, 'a, 'i> Cx<'s, 'a, 'i> {
-    fn new(st: &'s Styles<'a, 'i>, archive: &'s ibis_formats::zip::Archive<'s>, media: &'s std::cell::RefCell<MediaStore>, first_rel: u32) -> Self {
+    fn new(st: &'s Styles<'a, 'i>, archive: &'s xs_formats::zip::Archive<'s>, media: &'s std::cell::RefCell<MediaStore>, first_rel: u32) -> Self {
         Cx { st, archive, media, rels: Vec::new(), next_rel: first_rel, next_id: 2, links: HashMap::new(), page_numbers: HashMap::new(), slide_links: Default::default(), shape_rotation: 0.0, shape_ids: HashMap::new() }
     }
 
@@ -112,9 +112,9 @@ impl<'s, 'a, 'i> Cx<'s, 'a, 'i> {
         // PowerPoint ignores the `chart:gap-width` and `chart:overlap` of a chart that has a bar group and a line group (measured with
         // topptx on a bar + line chart whose y axis says gap 200 / overlap 0 and gap 80 / overlap -27: both give `c:gapWidth` 150 and no
         // `c:overlap`; the same bars alone keep their values). A stacked group's overlap is 100 either way.
-        let has = |k: ibis_formats::xls_chart::Kind| chart.groups.iter().any(|g| g.kind == k);
-        if has(ibis_formats::xls_chart::Kind::Bar) && has(ibis_formats::xls_chart::Kind::Line) {
-            for g in chart.groups.iter_mut().filter(|g| g.kind == ibis_formats::xls_chart::Kind::Bar) {
+        let has = |k: xs_formats::xls_chart::Kind| chart.groups.iter().any(|g| g.kind == k);
+        if has(xs_formats::xls_chart::Kind::Bar) && has(xs_formats::xls_chart::Kind::Line) {
+            for g in chart.groups.iter_mut().filter(|g| g.kind == xs_formats::xls_chart::Kind::Bar) {
                 g.gap = 150;
                 g.overlap = 0;
             }
@@ -122,11 +122,11 @@ impl<'s, 'a, 'i> Cx<'s, 'a, 'i> {
         // PowerPoint lists the series of an area chart that is not stacked (standard and percent stacked) in the opposite order to the
         // `.odp` (measured with topptx on 007: ODF series D, C, B -> Series 1, 2, 3 for a standard area; B, C, D -> Series 3, 2, 1 for
         // a percent stacked one; a stacked area keeps B, C, D).
-        let reversed = chart.groups.len() == 1 && chart.groups[0].kind == ibis_formats::xls_chart::Kind::Area && !chart.groups[0].stacked;
+        let reversed = chart.groups.len() == 1 && chart.groups[0].kind == xs_formats::xls_chart::Kind::Area && !chart.groups[0].stacked;
         if reversed {
             chart.series.reverse();
         }
-        let xml = ibis_formats::xls_chart::chart_xml(&chart, &crate::ods::chart::OdsCells { tables: Vec::new() }, &|n| format!("Series{n}"));
+        let xml = xs_formats::xls_chart::chart_xml(&chart, &crate::ods::chart::OdsCells { tables: Vec::new() }, &|n| format!("Series{n}"));
         let xml = crate::odp_chart_style::style_chart(xml, &content, reversed);
         let name = {
             let mut media = self.media.borrow_mut();
@@ -309,7 +309,7 @@ fn duration_ms(text: &str) -> Option<u64> {
 
 /// The `.pptx` made from the presentation in `data`.
 pub fn to_pptx(data: &[u8]) -> Result<Vec<u8>, Error> {
-    let archive = ibis_formats::zip::Archive::new(data)?;
+    let archive = xs_formats::zip::Archive::new(data)?;
     let read_xml = |name: &str| -> Result<Option<String>, Error> {
         match archive.read(name)? {
             Some(b) => Ok(Some(String::from_utf8(b).map_err(|_| bad(&format!("{name} が UTF-8 ではありません")))?)),
@@ -398,7 +398,7 @@ pub fn to_pptx(data: &[u8]) -> Result<Vec<u8>, Error> {
         rels_of_master.extend(master_rels_extra);
         files.push((format!("ppt/slideMasters/slideMaster{n}.xml"), master_xml.into_bytes()));
         files.push((format!("ppt/slideMasters/_rels/slideMaster{n}.xml.rels"), rels_xml(&rels_of_master).into_bytes()));
-        files.push((format!("ppt/theme/theme{n}.xml"), ibis_formats::new_file::theme().into_bytes()));
+        files.push((format!("ppt/theme/theme{n}.xml"), xs_formats::new_file::theme().into_bytes()));
         let _ = write!(overrides, r#"<Override PartName="/ppt/slideMasters/slideMaster{n}.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideMaster+xml"/><Override PartName="/ppt/theme/theme{n}.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/>"#);
         for (k, (layout_name, kind)) in layout_names.iter().enumerate() {
             let ln = i * 3 + k + 1;
@@ -515,7 +515,7 @@ pub fn to_pptx(data: &[u8]) -> Result<Vec<u8>, Error> {
         let theme_n = masters.len() + 1;
         files.push(("ppt/notesMasters/notesMaster1.xml".to_string(), notes_master.into_bytes()));
         files.push(("ppt/notesMasters/_rels/notesMaster1.xml.rels".to_string(), rels_xml(&[rel("rId1", "theme", &format!("../theme/theme{theme_n}.xml"))]).into_bytes()));
-        files.push((format!("ppt/theme/theme{theme_n}.xml"), ibis_formats::new_file::theme().into_bytes()));
+        files.push((format!("ppt/theme/theme{theme_n}.xml"), xs_formats::new_file::theme().into_bytes()));
         let _ = write!(overrides, r#"<Override PartName="/ppt/notesMasters/notesMaster1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.notesMaster+xml"/><Override PartName="/ppt/theme/theme{theme_n}.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/>"#);
         pres_rels.push(rel(&format!("rId{}", extra + 4), "notesMaster", "notesMasters/notesMaster1.xml"));
         notes_master_list = format!(r#"<p:notesMasterIdLst><p:notesMasterId r:id="rId{}"/></p:notesMasterIdLst>"#, extra + 4);
@@ -547,8 +547,8 @@ pub fn to_pptx(data: &[u8]) -> Result<Vec<u8>, Error> {
         let charts: String = media.files.iter().filter(|(n, _)| n.starts_with("ppt/charts/")).map(|(n, _)| format!(r#"<Override PartName="/{n}" ContentType="application/vnd.openxmlformats-officedocument.drawingml.chart+xml"/>"#)).collect();
         content_types = content_types.replace("</Types>", &format!("{charts}</Types>"));
     }
-    let mut writer = ibis_ooxml::zip::Writer::new();
-    let mut add = |name: &str, data: &[u8]| writer.add(name, ibis_ooxml::zip::EntryMeta::default(), data).map_err(|e| Error::new(format!("{e}")));
+    let mut writer = xs_ooxml::zip::Writer::new();
+    let mut add = |name: &str, data: &[u8]| writer.add(name, xs_ooxml::zip::EntryMeta::default(), data).map_err(|e| Error::new(format!("{e}")));
     add("[Content_Types].xml", content_types.as_bytes())?;
     add("_rels/.rels", rels_xml(&[rel("rId1", "officeDocument", "ppt/presentation.xml")]).as_bytes())?;
     add("ppt/presentation.xml", presentation_xml.as_bytes())?;

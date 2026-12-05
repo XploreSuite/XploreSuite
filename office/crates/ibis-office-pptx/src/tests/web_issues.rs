@@ -3,7 +3,7 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! Web build issues (#73 half-width text in a typeface the browser has) and text-box columns (#77).
 use crate::shell::scenario::Scenario;
-use ibis_doc_model::TextStyle;
+use xs_doc_model::TextStyle;
 use crate::ext::*;
 
 pub(crate) fn all() -> Vec<(&'static str, fn())> {
@@ -102,7 +102,7 @@ fn vertical_text_columns() {
         e.format_text_body(
             |body| {
                 body.vertical = true;
-                body.vertical_kind = ibis_doc_model::VerticalKind::EastAsian;
+                body.vertical_kind = xs_doc_model::VerticalKind::EastAsian;
                 body.columns = 2;
                 body.column_spacing = 360_000;
             },
@@ -135,17 +135,17 @@ fn lines_per_band(text: &str, vertical: bool, margin: f64) -> [usize; 3] {
     s.update(|e, _, cx| {
         let slide = e.current_slide;
         let id = e.document.ids().new_shape_id();
-        let mut body = ibis_doc_model::TextBody::plain(text, TextStyle { font_size: 1600, ..TextStyle::default() });
+        let mut body = xs_doc_model::TextBody::plain(text, TextStyle { font_size: 1600, ..TextStyle::default() });
         body.vertical = vertical;
-        body.vertical_kind = ibis_doc_model::VerticalKind::EastAsian;
+        body.vertical_kind = xs_doc_model::VerticalKind::EastAsian;
         body.columns = 3;
         body.column_spacing = 16 * 12_700;
-        let pt = |v: f64| (v * 12_700.0) as ibis_doc_model::Emu;
-        body.insets = ibis_doc_model::Insets { left: pt(7.2), top: pt(margin), right: pt(7.2), bottom: pt(margin) };
+        let pt = |v: f64| (v * 12_700.0) as xs_doc_model::Emu;
+        body.insets = xs_doc_model::Insets { left: pt(7.2), top: pt(margin), right: pt(7.2), bottom: pt(margin) };
         let (w, h) = if vertical { (220, 160) } else { (160, 220) };
-        let frame = ibis_doc_model::EmuRect::new(1_000_000, 1_000_000, w * 12_700, h * 12_700);
-        let shape = ibis_doc_model::Shape::new(id, frame, ibis_doc_model::ShapeKind::TextBox(body));
-        e.run(vec![ibis_doc_model::Command::InsertShape { slide, shapes: vec![(e.slide().shapes.len(), shape)] }], cx);
+        let frame = xs_doc_model::EmuRect::new(1_000_000, 1_000_000, w * 12_700, h * 12_700);
+        let shape = xs_doc_model::Shape::new(id, frame, xs_doc_model::ShapeKind::TextBox(body));
+        e.run(vec![xs_doc_model::Command::InsertShape { slide, shapes: vec![(e.slide().shapes.len(), shape)] }], cx);
         e.set_selection(vec![id]);
         cx.notify();
     });

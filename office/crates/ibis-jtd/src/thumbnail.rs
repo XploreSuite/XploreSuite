@@ -3,7 +3,7 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! Bounded inspection and decoding of one observed thumbnail envelope.
 //! Freshness, page association and correspondence to document content are unknown.
-use ibis_formats::Error;
+use xs_formats::Error;
 
 const MAX_THUMBNAIL: usize = 16 * 1024 * 1024;
 
@@ -35,14 +35,14 @@ pub fn decode_thumbnail_bmp(data: &[u8]) -> Result<Option<Vec<u8>>, Error> {
 
 fn thumbnail_stream(data: &[u8]) -> Result<Option<Vec<u8>>, Error> {
     let document = super::source_document(data)?;
-    let entries = ibis_ooxml::cfb::directory(&document).map_err(|e| Error::new(e.to_string()))?;
+    let entries = xs_ooxml::cfb::directory(&document).map_err(|e| Error::new(e.to_string()))?;
     if !entries
         .iter()
         .any(|e| !e.is_storage && e.path == "Thumbnail")
     {
         return Ok(None);
     }
-    let bytes = ibis_ooxml::cfb::stream_path(&document, "Thumbnail")
+    let bytes = xs_ooxml::cfb::stream_path(&document, "Thumbnail")
         .map_err(|e| Error::new(e.to_string()))?;
     Ok(Some(bytes))
 }
@@ -153,7 +153,7 @@ fn decode(bytes: &[u8]) -> Result<Vec<u8>, Error> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ibis_ooxml::cfb::{self, Item};
+    use xs_ooxml::cfb::{self, Item};
     fn thumbnail() -> Vec<u8> {
         let mut b = vec![0; 57];
         b[0..4].copy_from_slice(&64u32.to_le_bytes()); // 3 pixels, padded to 12 bytes, 2 rows

@@ -21,7 +21,7 @@
 //! (rounding of cell edges, the marks' own edges): a pixel counts as
 //! differing only when no pixel within `--shift` pixels (default 1) of it in
 //! the other picture is close in colour, checked both ways, before
-//! ibis_imgdiff::compare groups the differences. `strict_ratio` is the
+//! xs_imgdiff::compare groups the differences. `strict_ratio` is the
 //! ratio without that allowance.
 //!
 //! `--mask <masks.tsv>` (an auxiliary comparison, not the pass criterion):
@@ -40,7 +40,7 @@
 use std::collections::HashMap;
 use std::io::Write;
 
-use ibis_imgdiff::{Options, compare, outline, resize_to};
+use xs_imgdiff::{Options, compare, outline, resize_to};
 use image::{Rgba, RgbaImage};
 
 struct Page {
@@ -180,7 +180,7 @@ fn paint_mask(img: &mut RgbaImage, rects: &[[u32; 4]], ox: u32, oy: u32) {
     }
 }
 
-/// sRGB over white to CIE L*a*b* (the same formula as ibis_imgdiff).
+/// sRGB over white to CIE L*a*b* (the same formula as xs_imgdiff).
 fn lab(p: &Rgba<u8>) -> [f32; 3] {
     let a = p[3] as f32 / 255.0;
     let lin = |c: u8| {
@@ -245,7 +245,7 @@ fn allow_edges(a: &RgbaImage, b: &RgbaImage, r: i64, limit: f32) -> RgbaImage {
 
 /// The tolerant comparison: differences left after the edge allowance,
 /// both ways; the report with more differing pixels.
-fn tolerant(a: &RgbaImage, b: &RgbaImage, r: i64, options: &Options) -> Option<ibis_imgdiff::Report> {
+fn tolerant(a: &RgbaImage, b: &RgbaImage, r: i64, options: &Options) -> Option<xs_imgdiff::Report> {
     let one = compare(a, &allow_edges(a, b, r, options.threshold), options).ok()?;
     let two = compare(b, &allow_edges(b, a, r, options.threshold), options).ok()?;
     Some(if one.differing_pixels >= two.differing_pixels { one } else { two })

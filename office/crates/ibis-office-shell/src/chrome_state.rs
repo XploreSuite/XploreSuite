@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //! XploreSuite: the title row's controls as data for a host that draws them in its own header (`ui.titleRow: false`; the
-//! `chrome` event and `IbisOfficeHandle.command` of build/office-perf/CONTRACT.md).
+//! `chrome` event and `XsOfficeHandle.command` of build/office-perf/CONTRACT.md).
 //!
 //! `SlideEditor::chrome_controls` collects undo, redo, the format's mode button (the slide show with its start menu, or the one
 //! that closes the master view / header and footer / design mode), Draw, the comments, the format's panes and the sidebar, with
@@ -118,10 +118,10 @@ impl SlideEditor {
         if !self.has_document {
             return None;
         }
-        let kind = match ibis_formats::Kind::of(self.presentation()) {
-            ibis_formats::Kind::Document | ibis_formats::Kind::Pdf => "docx",
-            ibis_formats::Kind::Workbook => "xlsx",
-            ibis_formats::Kind::Presentation => "pptx",
+        let kind = match xs_formats::Kind::of(self.presentation()) {
+            xs_formats::Kind::Document | xs_formats::Kind::Pdf => "docx",
+            xs_formats::Kind::Workbook => "xlsx",
+            xs_formats::Kind::Presentation => "pptx",
         };
         let mut handlers: Vec<(String, Option<Handler>)> = Vec::new();
         let mut push = |list: &mut Vec<ChromeControl>, (c, h): (ChromeControl, Option<Handler>)| {
@@ -197,7 +197,7 @@ impl SlideEditor {
         }
     }
 
-    /// The host runs a control of its header (`IbisOfficeHandle.command`): the same handler as the title row's button, or as a row of
+    /// The host runs a control of its header (`XsOfficeHandle.command`): the same handler as the title row's button, or as a row of
     /// its menu. An unknown id, or a control that is disabled now, does nothing. True when something ran.
     pub fn host_command(&mut self, id: &str, window: &mut Window, cx: &mut Context<Self>) -> bool {
         // The pane toggles are decided from what the sidebar drew last; a command between two frames uses that, as a click does.

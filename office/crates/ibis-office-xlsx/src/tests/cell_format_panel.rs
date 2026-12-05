@@ -18,7 +18,7 @@ fn open() -> Scenario {
     s.settle();
     s
 }
-fn style(s: &mut Scenario) -> ibis_doc_model::CellStyle {
+fn style(s: &mut Scenario) -> xs_doc_model::CellStyle {
     s.with(|e, _| e.current_style())
 }
 fn labels(s: &mut Scenario, id: &str) -> Vec<String> {
@@ -152,6 +152,6 @@ pub(crate) fn pattern_and_gradient_lists_are_pictures() {
     s.wait(1000);
     s.screenshot("gradient-list-tooltip");
     buttons::click(&mut s, &r);
-    assert!(matches!(style(&mut s).gradient, Some(ibis_doc_model::CellGradient::Linear { degree: 90, .. })));
+    assert!(matches!(style(&mut s).gradient, Some(xs_doc_model::CellGradient::Linear { degree: 90, .. })));
     s.screenshot("gradient-chosen");
 }

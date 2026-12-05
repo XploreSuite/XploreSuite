@@ -155,5 +155,5 @@ fn the_reading_of_a_line_finds_the_named_module() {
     assert!(names_module("use crate::pptx;", "pptx"));
     assert!(!names_module("use crate::pptx_theme::Theme;", "pptx"));
     assert!(!names_module("    // see crate::docx::flow_layout", "docx"));
-    assert!(!names_module("let kind = ibis_formats::preset_geometry(name);", "pptx"));
+    assert!(!names_module("let kind = xs_formats::preset_geometry(name);", "pptx"));
 }

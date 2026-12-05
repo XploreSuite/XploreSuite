@@ -24,7 +24,7 @@ fn fetched() -> &'static std::sync::Mutex<std::collections::HashMap<String, Vec<
     FETCHED.get_or_init(Default::default)
 }
 
-/// Keep the Ogg Vorbis file `bytes` of the sound `id` that was fetched (the browser version carries none; `ibis_office_shell::resource_list` says where they are).
+/// Keep the Ogg Vorbis file `bytes` of the sound `id` that was fetched (the browser version carries none; `xs_office_shell::resource_list` says where they are).
 pub fn provide(id: &str, bytes: Vec<u8>) {
     if let Ok(mut map) = fetched().lock() {
         map.insert(id.to_string(), bytes);

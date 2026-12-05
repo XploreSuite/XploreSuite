@@ -20,7 +20,7 @@ use std::sync::mpsc::{self, Sender};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use ibis_doc_service::Service;
+use xs_doc_service::Service;
 use serde_json::Value;
 use tiny_http::{Header, Method, Request, Response, Server as Listener, StatusCode};
 

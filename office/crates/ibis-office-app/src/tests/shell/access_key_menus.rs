@@ -12,7 +12,7 @@
 //!   not taken from it by an automatic one (marks win over automatic assignment);
 //! * the bar's letters are different on a screen, not Alt+D (the Draw button) or Alt+J (the coloured menus), and a label shows its
 //!   letter: in the English name, or `(X)` after a Japanese one.
-use ibis_doc_model::ShapeKind;
+use xs_doc_model::ShapeKind;
 
 use super::Scenario;
 use crate::docx::scenarios::DocSteps;
@@ -118,7 +118,7 @@ fn states(s: &mut Scenario, file: &str) -> Vec<&'static str> {
     match file {
         f if f.ends_with("docx") => {
             let (id, _) = s.paragraph(2);
-            s.click_text(ibis_doc_model::FlowPos::new(id, 0));
+            s.click_text(xs_doc_model::FlowPos::new(id, 0));
             s.update(|e, _, cx| e.insert_table(2, 2, cx));
             s.settle();
             vec!["caret in a table"]

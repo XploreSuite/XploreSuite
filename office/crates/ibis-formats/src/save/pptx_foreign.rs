@@ -11,7 +11,7 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use ibis_ooxml::{NodeId, Package, XmlDocument};
+use xs_ooxml::{NodeId, Package, XmlDocument};
 
 use super::pptx::{next_part_name, relative};
 use crate::Error;
@@ -75,7 +75,7 @@ fn copy_across(src: &Package, from: &str, dest: &mut Package, copies: &mut HashM
         renamed.insert(rel.id.clone(), new_id);
     }
     // An XML part names its relationships by id: the new ones.
-    if ibis_ooxml::package::is_xml_name(&to) {
+    if xs_ooxml::package::is_xml_name(&to) {
         let mut doc = dest.xml(&to)?;
         if !renamed.is_empty() {
             rename_ids(&mut doc, &renamed);

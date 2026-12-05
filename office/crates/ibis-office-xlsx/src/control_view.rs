@@ -6,8 +6,8 @@
 
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
-use ibis_doc_model::form_control::{LINE, thumb};
-use ibis_doc_model::{ControlKind, EMU_PER_POINT, EmuRect, FormControl};
+use xs_doc_model::form_control::{LINE, thumb};
+use xs_doc_model::{ControlKind, EMU_PER_POINT, EmuRect, FormControl};
 
 const GREY: u32 = 0x808080;
 const DARK_SHADOW: u32 = 0x696969;

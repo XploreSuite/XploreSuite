@@ -12,8 +12,8 @@
 //! M text follow Power Query's, so that the steps read as Excel's do.
 use std::collections::HashMap;
 
-use ibis_calc::input::{parse_date_in_order, DateOrder};
-use ibis_calc::{CellError, CellValue};
+use xs_calc::input::{parse_date_in_order, DateOrder};
+use xs_calc::{CellError, CellValue};
 
 #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
 mod arrow_ipc_source;
@@ -537,7 +537,7 @@ fn is_null(v: &CellValue) -> bool {
 pub fn value_text(v: &CellValue) -> String {
     match v {
         CellValue::Empty => String::new(),
-        CellValue::Number(n) => ibis_calc::number_to_xml(*n),
+        CellValue::Number(n) => xs_calc::number_to_xml(*n),
         CellValue::Text(t) => t.clone(),
         CellValue::Bool(b) => if *b { "TRUE" } else { "FALSE" }.to_string(),
         CellValue::Error(e) => e.as_str().to_string(),
@@ -578,7 +578,7 @@ fn same(a: &CellValue, b: &CellValue) -> bool {
 fn key_of(v: &CellValue) -> String {
     match v {
         CellValue::Empty => "\u{0}".into(),
-        CellValue::Number(n) => format!("n{}", ibis_calc::number_to_xml(*n)),
+        CellValue::Number(n) => format!("n{}", xs_calc::number_to_xml(*n)),
         CellValue::Text(t) => format!("t{t}"),
         CellValue::Bool(b) => format!("b{b}"),
         CellValue::Error(e) => format!("e{}", e.as_str()),
@@ -615,7 +615,7 @@ fn parse_date_time(text: &str, culture: Culture) -> Option<f64> {
     if t.contains('年') {
         let digits: Vec<i64> = t.split(|c: char| !c.is_ascii_digit()).filter(|p| !p.is_empty()).filter_map(|p| p.parse().ok()).collect();
         if digits.len() >= 3 {
-            let serial = ibis_calc::eval::convert::days_from_civil(digits[0], digits[1], digits[2]) + 25569;
+            let serial = xs_calc::eval::convert::days_from_civil(digits[0], digits[1], digits[2]) + 25569;
             return Some(serial as f64);
         }
     }
@@ -686,7 +686,7 @@ pub fn convert(v: &CellValue, ty: QType, culture: Culture) -> CellValue {
     match ty {
         QType::Any => v.clone(),
         QType::Text => CellValue::Text(match v {
-            CellValue::Number(n) => ibis_calc::number_to_xml(*n),
+            CellValue::Number(n) => xs_calc::number_to_xml(*n),
             CellValue::Bool(b) => if *b { "true" } else { "false" }.to_string(),
             other => value_text(other),
         }),
@@ -706,13 +706,13 @@ pub fn convert(v: &CellValue, ty: QType, culture: Culture) -> CellValue {
             };
             match ty {
                 // As the M interpreter converts (what Excel was measured to do): halves go to the even number (2.5 -> 2, 0.5 -> 0).
-                QType::Whole => CellValue::Number(ibis_m_lang::culture::round_scaled(n, 0, 4)),
+                QType::Whole => CellValue::Number(xs_m_lang::culture::round_scaled(n, 0, 4)),
                 QType::Int32 => {
-                    let r = ibis_m_lang::culture::round_scaled(n, 0, 4);
+                    let r = xs_m_lang::culture::round_scaled(n, 0, 4);
                     if r.abs() > f64::from(i32::MAX) { bad() } else { CellValue::Number(r) }
                 }
                 // A fixed decimal keeps four decimals.
-                QType::Currency => CellValue::Number(ibis_m_lang::culture::round_scaled(n, 4, 4)),
+                QType::Currency => CellValue::Number(xs_m_lang::culture::round_scaled(n, 4, 4)),
                 _ => CellValue::Number(n),
             }
         }
@@ -1088,8 +1088,8 @@ impl Step {
                             r[i] = CellValue::Text(match self {
                                 Step::Trim(_) => s.trim().to_string(),
                                 // One character to one character, as Excel's M does (`ß` stays, `İ` is `i`).
-                                Step::Upper(_) => s.chars().map(ibis_m_lang::culture::simple_upper).collect(),
-                                _ => s.chars().map(ibis_m_lang::culture::simple_lower).collect(),
+                                Step::Upper(_) => s.chars().map(xs_m_lang::culture::simple_upper).collect(),
+                                _ => s.chars().map(xs_m_lang::culture::simple_lower).collect(),
                             });
                         }
                     }
@@ -1104,7 +1104,7 @@ impl Step {
                     t.need(name)?;
                 }
                 let names = t.names();
-                let today = ibis_calc::eval::convert::today_serial(false).unwrap_or(0);
+                let today = xs_calc::eval::convert::today_serial(false).unwrap_or(0);
                 t.rows.retain(|r| cond.matches(&names, r, today, &p));
             }
             Step::WithMissing { inner, missing } => {

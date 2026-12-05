@@ -1,18 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) ibis inc.
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
-//! Linked text boxes (`ibis_doc_model::TextChain`, GitHub issue #131), the part every shape edit needs: the text of a chain
+//! Linked text boxes (`xs_doc_model::TextChain`, GitHub issue #131), the part every shape edit needs: the text of a chain
 //! read from its boxes, flowed through them, and flowed again after an edit (`SlideEditor::run`, the end of a text edit, a box
 //! deleted). Making and breaking the links, their marks and menus are the presentation's (`pptx/ibis_text.rs`).
 
-use ibis_doc_model::{Command, ShapeId, ShapeKind};
+use xs_doc_model::{Command, ShapeId, ShapeKind};
 
 use crate::editor::SlideEditor;
 
 /// What a chain's box offers the text: the width its lines are broken to (EMU, along the lines; a column's in a text in columns) and the
 /// room for the lines (points, across them: the height of the text area, or the width of a vertical box; all the columns' together in a
 /// text in columns, the lines going down one and on from the top of the next).
-pub fn chain_space(shape: &ibis_doc_model::Shape) -> Option<(f64, f32)> {
+pub fn chain_space(shape: &xs_doc_model::Shape) -> Option<(f64, f32)> {
     let body = shape.text_body()?;
     let (fw, fh) = (shape.frame.width as f64, shape.frame.height as f64);
     let (l, t, r, b) = match &shape.kind {
@@ -22,7 +22,7 @@ pub fn chain_space(shape: &ibis_doc_model::Shape) -> Option<(f64, f32)> {
     let (w, h) = (r - l, b - t);
     let i = body.insets;
     let (along, across, a_ins, c_ins) = if body.vertical { (h, w, i.top + i.bottom, i.left + i.right) } else { (w, h, i.left + i.right, i.top + i.bottom) };
-    let (along, across) = ((along - a_ins as f64).max(0.0), ((across - c_ins as f64).max(0.0) / ibis_doc_model::EMU_PER_POINT as f64) as f32);
+    let (along, across) = ((along - a_ins as f64).max(0.0), ((across - c_ins as f64).max(0.0) / xs_doc_model::EMU_PER_POINT as f64) as f32);
     match shape.text_body().filter(|b| b.columns > 1) {
         Some(body) => {
             let count = body.columns.clamp(1, 16) as f64;
@@ -34,7 +34,7 @@ pub fn chain_space(shape: &ibis_doc_model::Shape) -> Option<(f64, f32)> {
 
 /// The columns of a box's text (`numCol`), for measuring the lines the way they are put in them: the height of a column and the distance from one
 /// column's left edge to the next's (points), and the number of columns; `None` for a text in one.
-pub fn chain_columns(shape: &ibis_doc_model::Shape) -> Option<(f32, f32, usize)> {
+pub fn chain_columns(shape: &xs_doc_model::Shape) -> Option<(f32, f32, usize)> {
     let body = shape.text_body()?;
     if body.columns <= 1 {
         return None;
@@ -50,7 +50,7 @@ pub fn chain_columns(shape: &ibis_doc_model::Shape) -> Option<(f32, f32, usize)>
     let count = body.columns.clamp(1, 16) as usize;
     let total = (along - a_ins as f64).max(0.0);
     let column = ((total - (count as f64 - 1.0) * body.column_spacing as f64) / count as f64).max(1.0);
-    let point = ibis_doc_model::EMU_PER_POINT as f64;
+    let point = xs_doc_model::EMU_PER_POINT as f64;
     Some((((across - c_ins as f64).max(1.0) / point) as f32, ((column + body.column_spacing as f64) / point) as f32, count))
 }
 
@@ -68,19 +68,19 @@ impl SlideEditor {
 
     /// The chains of the slide with `boxes` as one (a chain with those boxes is replaced, else it is added; fewer than two
     /// boxes: no chain).
-    fn chains_with(&self, boxes: &[ShapeId], flowed: Option<&ibis_doc_model::ibis_text::Flowed>) -> Vec<ibis_doc_model::TextChain> {
+    fn chains_with(&self, boxes: &[ShapeId], flowed: Option<&xs_doc_model::ibis_text::Flowed>) -> Vec<xs_doc_model::TextChain> {
         let mut chains: Vec<_> = self.slide().text_chains.iter().filter(|c| !c.boxes.iter().any(|b| boxes.contains(b))).cloned().collect();
         if boxes.len() >= 2 {
             let (joined, padding) = flowed.map_or((vec![false; boxes.len()], vec![false; boxes.len()]), |f| (f.joined.clone(), f.padding.clone()));
-            chains.push(ibis_doc_model::TextChain { boxes: boxes.to_vec(), joined, padding });
+            chains.push(xs_doc_model::TextChain { boxes: boxes.to_vec(), joined, padding });
         }
         chains
     }
 
     /// `full` flowed through `boxes`: how the text divides among them.
-    pub fn flow_through(&self, boxes: &[ShapeId], full: Vec<ibis_doc_model::text::Paragraph>) -> Option<ibis_doc_model::ibis_text::Flowed> {
+    pub fn flow_through(&self, boxes: &[ShapeId], full: Vec<xs_doc_model::text::Paragraph>) -> Option<xs_doc_model::ibis_text::Flowed> {
         let slide = self.slide();
-        let shapes: Vec<&ibis_doc_model::Shape> = boxes.iter().map(|id| slide.shape(*id)).collect::<Option<_>>()?;
+        let shapes: Vec<&xs_doc_model::Shape> = boxes.iter().map(|id| slide.shape(*id)).collect::<Option<_>>()?;
         let spaces: Vec<(f64, f32)> = shapes.iter().map(|s| chain_space(s)).collect::<Option<_>>()?;
         let capacities: Vec<f32> = spaces.iter().map(|s| s.1).collect();
         let text = self.resources.window_text_system();
@@ -89,7 +89,7 @@ impl SlideEditor {
         res.set_wrap(slide);
         let obstacles: Vec<_> = shapes.iter().map(|s| res.chain_obstacles(s)).collect();
         let columns: Vec<_> = shapes.iter().map(|s| chain_columns(s)).collect();
-        Some(ibis_doc_model::ibis_text::flow_text(full, &capacities, &mut |p, b, top| {
+        Some(xs_doc_model::ibis_text::flow_text(full, &capacities, &mut |p, b, top| {
             let body = shapes[b].text_body().expect("a box has text");
             let among = obstacles[b].as_ref().map(|o| (o, top));
             match columns[b] {
@@ -101,7 +101,7 @@ impl SlideEditor {
 
     /// `full` flowed through `boxes`: the command that makes the slide's chains and the boxes' texts so (`None` when a box
     /// cannot hold text).
-    pub fn flow_command(&self, boxes: &[ShapeId], full: Vec<ibis_doc_model::text::Paragraph>) -> Option<Command> {
+    pub fn flow_command(&self, boxes: &[ShapeId], full: Vec<xs_doc_model::text::Paragraph>) -> Option<Command> {
         let flowed = self.flow_through(boxes, full)?;
         let chains = self.chains_with(boxes, Some(&flowed));
         let bodies = boxes.iter().copied().zip(flowed.portions.iter().cloned()).collect();
@@ -109,18 +109,18 @@ impl SlideEditor {
     }
 
     /// The whole text of a chain, from what its boxes hold.
-    pub fn chain_text(&self, boxes: &[ShapeId], chain: Option<&ibis_doc_model::TextChain>) -> Vec<ibis_doc_model::text::Paragraph> {
+    pub fn chain_text(&self, boxes: &[ShapeId], chain: Option<&xs_doc_model::TextChain>) -> Vec<xs_doc_model::text::Paragraph> {
         let slide = self.slide();
-        let bodies: Vec<Vec<ibis_doc_model::text::Paragraph>> = boxes.iter().map(|id| slide.shape(*id).and_then(|s| s.text_body()).map(|b| b.paragraphs.clone()).unwrap_or_default()).collect();
+        let bodies: Vec<Vec<xs_doc_model::text::Paragraph>> = boxes.iter().map(|id| slide.shape(*id).and_then(|s| s.text_body()).map(|b| b.paragraphs.clone()).unwrap_or_default()).collect();
         // (A box that was only padding and has text typed in it is a box of the text now.)
         let unpadded = |padding: Vec<bool>| -> Vec<bool> { padding.into_iter().zip(&bodies).map(|(p, b)| p && b.iter().all(|q| q.text().is_empty()) && b.len() <= 1).collect() };
         match chain {
             // (A chain with a box gone: the parts that were flags of the others are read as they were.)
-            Some(c) if c.boxes.len() == boxes.len() => ibis_doc_model::ibis_text::collect_flow(&ibis_doc_model::TextChain { boxes: c.boxes.clone(), joined: c.joined.clone(), padding: unpadded(c.padding.clone()) }, &bodies),
+            Some(c) if c.boxes.len() == boxes.len() => xs_doc_model::ibis_text::collect_flow(&xs_doc_model::TextChain { boxes: c.boxes.clone(), joined: c.joined.clone(), padding: unpadded(c.padding.clone()) }, &bodies),
             Some(c) => {
                 let kept: Vec<usize> = c.boxes.iter().enumerate().filter(|(_, b)| boxes.contains(b)).map(|(i, _)| i).collect();
-                let pruned = ibis_doc_model::TextChain { boxes: boxes.to_vec(), joined: kept.iter().map(|&i| c.joined[i]).collect(), padding: unpadded(kept.iter().map(|&i| c.padding[i]).collect()) };
-                ibis_doc_model::ibis_text::collect_flow(&pruned, &bodies)
+                let pruned = xs_doc_model::TextChain { boxes: boxes.to_vec(), joined: kept.iter().map(|&i| c.joined[i]).collect(), padding: unpadded(kept.iter().map(|&i| c.padding[i]).collect()) };
+                xs_doc_model::ibis_text::collect_flow(&pruned, &bodies)
             }
             None => bodies.into_iter().flatten().collect(),
         }
@@ -156,7 +156,7 @@ impl SlideEditor {
     /// first box's make, so that the text can flow on into them.
     fn give_empty_chain_boxes_a_text(&mut self, boxes: &[ShapeId]) {
         let Some(template) = boxes.iter().find_map(|b| self.slide().shape(*b).and_then(|s| s.text_body()).cloned()) else { return };
-        let empty = ibis_doc_model::TextBody { paragraphs: vec![ibis_doc_model::text::Paragraph::default()], ..template };
+        let empty = xs_doc_model::TextBody { paragraphs: vec![xs_doc_model::text::Paragraph::default()], ..template };
         let slide = self.current_slide;
         let Some(slide) = self.document.presentation_mut().slides.iter_mut().find(|s| s.id == slide) else { return };
         for b in boxes {
@@ -174,7 +174,7 @@ impl SlideEditor {
     /// presentation saved with all the text in the first box of a chain (by another program, or edited by hand) is laid out as PowerPoint's linked boxes are, the
     /// text running on into the next box where the first is full, not out of the first box's bottom.
     pub fn reflow_chains_on_load(&mut self) {
-        let slides: Vec<ibis_doc_model::SlideId> = self.document.presentation().slides.iter().filter(|s| !s.text_chains.is_empty()).map(|s| s.id).collect();
+        let slides: Vec<xs_doc_model::SlideId> = self.document.presentation().slides.iter().filter(|s| !s.text_chains.is_empty()).map(|s| s.id).collect();
         if slides.is_empty() {
             return;
         }
@@ -267,7 +267,7 @@ impl ChainSpan {
 /// and where the caret is (the end of the composing text, which may be in a box after the one being edited).
 #[derive(Clone, Debug)]
 pub struct ChainDisplay {
-    pub bodies: Vec<(ShapeId, ibis_doc_model::TextBody)>,
+    pub bodies: Vec<(ShapeId, xs_doc_model::TextBody)>,
     pub caret_box: ShapeId,
     /// The caret in the text of `caret_box`.
     pub caret: usize,

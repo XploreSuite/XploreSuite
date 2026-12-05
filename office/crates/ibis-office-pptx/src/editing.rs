@@ -3,11 +3,11 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! A presentation's editing operations, as the menus, the toolbar, the keys
 //! and the pointer ask for them: selection, tools, and edits turned into
-//! `ibis_doc_model::Command`s (one undo step per operation). The views call
+//! `xs_doc_model::Command`s (one undo step per operation). The views call
 //! these; the commands and saving know nothing of the UI.
 
 use gpui_kit::*;
-use ibis_doc_model::{
+use xs_doc_model::{
     Caps, Color, Command, EmuRect, Fill, LayoutId, ObjectDefaults, Rgb, Shape, ShapeDefault, ShapeId, ShapeKind, SlideId, Stroke, TextBody, TextStyle,
 };
 
@@ -108,8 +108,8 @@ pub(crate) const ACTION_BUTTONS: &[(&str, &str, &str)] = &[
 ];
 
 /// The link an action button goes to when drawn: the buttons that move.
-pub(crate) fn action_link(preset: &str) -> Option<ibis_doc_model::SlideLink> {
-    use ibis_doc_model::SlideLink as L;
+pub(crate) fn action_link(preset: &str) -> Option<xs_doc_model::SlideLink> {
+    use xs_doc_model::SlideLink as L;
     Some(match preset {
         "actionButtonBackPrevious" => L::PreviousSlide,
         "actionButtonForwardNext" => L::NextSlide,
@@ -192,7 +192,7 @@ pub(crate) enum BorderPlacement {
     DiagonalUp,
 }
 
-#[ibis_office_macros::editor_ext(Editing)]
+#[xs_office_macros::editor_ext(Editing)]
 impl SlideEditor {
     pub fn pptx(&self) -> Option<&State> {
         self.format_state::<State>()
@@ -348,7 +348,7 @@ impl SlideEditor {
 
     /// 均等に配置: equal gaps between three or more shapes.
     pub(crate) fn distribute_selected(&mut self, horizontal: bool, cx: &mut Context<Self>) {
-        use ibis_doc_model::shape_arrange::{self, Arranged};
+        use xs_doc_model::shape_arrange::{self, Arranged};
         let shapes: Vec<Arranged> = self.selected_shapes().into_iter().map(Arranged::of).collect();
         let size = self.presentation().size_of(self.slide());
         let commands = shape_arrange::distribute(self.current_slide, &shapes, horizontal, if horizontal { size.width } else { size.height }, self.shape_edit.align_to_slide);
@@ -681,20 +681,20 @@ impl SlideEditor {
     /// that of the selected text (the caret's), for the selected text, or all the text of the shapes selected.
     pub fn step_font_size_of_text(&mut self, larger: bool, window: &mut Window, cx: &mut Context<Self>) {
         let Some(style) = self.selected_text_style() else { return };
-        let size = ibis_doc_model::step_font_size(style.font_size, larger);
-        self.format_characters(window, cx, ibis_doc_model::CharacterFormat { font_size: Some(size), ..Default::default() });
+        let size = xs_doc_model::step_font_size(style.font_size, larger);
+        self.format_characters(window, cx, xs_doc_model::CharacterFormat { font_size: Some(size), ..Default::default() });
     }
 
     /// 取り消し線: a single line through the selected characters, or none
     /// when the first of them has one (single or double).
     pub(crate) fn strike_characters(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        use ibis_doc_model::{CharacterFormat, Strike};
+        use xs_doc_model::{CharacterFormat, Strike};
         self.toggle_characters(window, cx, |_, r| r.strike != Strike::None, |on| CharacterFormat { strike: Some(if on { Strike::Single } else { Strike::None }), ..Default::default() });
     }
 
-    pub(crate) fn default_text_shadow() -> ibis_doc_model::Shadow {
-        ibis_doc_model::Shadow {
-            color: ibis_doc_model::Color { rgb: ibis_doc_model::Rgb(0), alpha: 102, theme: None },
+    pub(crate) fn default_text_shadow() -> xs_doc_model::Shadow {
+        xs_doc_model::Shadow {
+            color: xs_doc_model::Color { rgb: xs_doc_model::Rgb(0), alpha: 102, theme: None },
             blur: 25_400,
             distance: 19_050,
             direction: 5_400_000,
@@ -702,13 +702,13 @@ impl SlideEditor {
             sy: 100_000,
             kx: 0,
             ky: 0,
-            align: ibis_doc_model::TileAlign::TopLeft,
+            align: xs_doc_model::TileAlign::TopLeft,
             rot_with_shape: true,
         }
     }
 
     pub(crate) fn toggle_text_shadow(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        use ibis_doc_model::CharacterFormat;
+        use xs_doc_model::CharacterFormat;
         self.toggle_characters(
             window,
             cx,
@@ -720,20 +720,20 @@ impl SlideEditor {
         );
     }
 
-    pub(crate) fn set_text_shadow(&mut self, shadow: Option<ibis_doc_model::Shadow>, window: &mut Window, cx: &mut Context<Self>) {
+    pub(crate) fn set_text_shadow(&mut self, shadow: Option<xs_doc_model::Shadow>, window: &mut Window, cx: &mut Context<Self>) {
         self.format_characters(
             window,
             cx,
-            ibis_doc_model::CharacterFormat {
+            xs_doc_model::CharacterFormat {
                 shadow: Some(shadow),
                 ..Default::default()
             },
         );
     }
 
-    pub(crate) fn set_text_outline_color(&mut self, window: &mut Window, cx: &mut Context<Self>, color: Option<ibis_doc_model::Rgb>) {
+    pub(crate) fn set_text_outline_color(&mut self, window: &mut Window, cx: &mut Context<Self>, color: Option<xs_doc_model::Rgb>) {
         let Some(color) = color else {
-            self.format_characters(window, cx, ibis_doc_model::CharacterFormat { outline: Some(None), ..Default::default() });
+            self.format_characters(window, cx, xs_doc_model::CharacterFormat { outline: Some(None), ..Default::default() });
             return;
         };
         let targets = self.text_targets(window, cx);
@@ -754,8 +754,8 @@ impl SlideEditor {
             }
             None
         }).unwrap_or(12_700);
-        self.format_characters(window, cx, ibis_doc_model::CharacterFormat {
-            outline: Some(Some((ibis_doc_model::Color::opaque(color), width))),
+        self.format_characters(window, cx, xs_doc_model::CharacterFormat {
+            outline: Some(Some((xs_doc_model::Color::opaque(color), width))),
             ..Default::default()
         });
     }
@@ -772,15 +772,15 @@ impl SlideEditor {
                         if let Some((c, _)) = r.style.outline {
                             return Some(c);
                         }
-                        return Some(ibis_doc_model::Color::opaque(r.style.color.unwrap_or(body.style.color)));
+                        return Some(xs_doc_model::Color::opaque(r.style.color.unwrap_or(body.style.color)));
                     }
                     at += n;
                 }
                 at += 1;
             }
             None
-        }).unwrap_or(ibis_doc_model::Color::BLACK);
-        self.format_characters(window, cx, ibis_doc_model::CharacterFormat {
+        }).unwrap_or(xs_doc_model::Color::BLACK);
+        self.format_characters(window, cx, xs_doc_model::CharacterFormat {
             outline: Some(Some((color, width))),
             ..Default::default()
         });
@@ -797,10 +797,10 @@ impl SlideEditor {
         let commands=self.in_edited_cell(commands);self.apply_pptx_commands_checked(commands,cx);
     }
 
-    pub(crate) fn set_text_autofit(&mut self, autofit: ibis_doc_model::TextAutofit, cx: &mut Context<Self>) {
+    pub(crate) fn set_text_autofit(&mut self, autofit: xs_doc_model::TextAutofit, cx: &mut Context<Self>) {
         self.format_text_body(|body| {
             body.autofit = autofit;
-            if autofit != ibis_doc_model::TextAutofit::Shrink {
+            if autofit != xs_doc_model::TextAutofit::Shrink {
                 body.font_scale = 100_000;
             }
         }, cx);
@@ -830,7 +830,7 @@ impl SlideEditor {
         style.color = preset.color;
         style.bold = preset.bold;
 
-        let shadow = preset.shadow.map(|(dir, dist, blur)| ibis_doc_model::Shadow {
+        let shadow = preset.shadow.map(|(dir, dist, blur)| xs_doc_model::Shadow {
             color: Color { rgb: Rgb(0), alpha: 102, theme: None },
             blur,
             distance: dist,
@@ -839,11 +839,11 @@ impl SlideEditor {
             sy: 100_000,
             kx: 0,
             ky: 0,
-            align: ibis_doc_model::TileAlign::TopLeft,
+            align: xs_doc_model::TileAlign::TopLeft,
             rot_with_shape: true,
         });
 
-        let run_style = ibis_doc_model::RunStyle {
+        let run_style = xs_doc_model::RunStyle {
             font_size: Some(3600),
             bold: Some(preset.bold),
             color: Some(preset.color),
@@ -854,8 +854,8 @@ impl SlideEditor {
 
         let mut body = TextBody::default();
         body.style = style;
-        body.paragraphs = vec![ibis_doc_model::Paragraph {
-            runs: vec![ibis_doc_model::Run {
+        body.paragraphs = vec![xs_doc_model::Paragraph {
+            runs: vec![xs_doc_model::Run {
                 text: initial_text.to_string(),
                 style: run_style,
             }],
@@ -879,7 +879,7 @@ impl SlideEditor {
         for paragraph in &body.paragraphs {
             for run in &paragraph.runs {
                 let end = at + run.text.chars().count();
-                if start < end { selected = Some(run.style.clone()); east_asian = run.text.chars().any(ibis_doc_model::is_east_asian); break; }
+                if start < end { selected = Some(run.style.clone()); east_asian = run.text.chars().any(xs_doc_model::is_east_asian); break; }
                 at = end;
             }
             if selected.is_some() { break; }
@@ -888,7 +888,7 @@ impl SlideEditor {
         }
         let run = selected.unwrap_or_default();
         let look = body.style.with_run(&run);
-        let format = ibis_doc_model::CharacterFormat {
+        let format = xs_doc_model::CharacterFormat {
             font_size: Some(look.font_size), bold: Some(look.bold), italic: Some(look.italic),
             underline: Some(run.underline), underline_kind: Some(run.underline_kind), color: Some(look.color), font: None,
             script_fonts: Some(if east_asian { (look.fallback_font, look.font) } else { (look.font, look.fallback_font) }),
@@ -936,7 +936,7 @@ impl SlideEditor {
             while last + 1 < changed.paragraphs.len() && changed.paragraphs[last + 1].line_break { last += 1; }
             for paragraph in &mut changed.paragraphs[first..=last] {
                 let (runs, end_style, line_break) = (std::mem::take(&mut paragraph.runs), paragraph.end_style.clone(), paragraph.line_break);
-                *paragraph = ibis_doc_model::Paragraph { runs, end_style, line_break, ..format.clone() };
+                *paragraph = xs_doc_model::Paragraph { runs, end_style, line_break, ..format.clone() };
             }
             changed.unify_lines();
             (changed != *body).then_some(Command::SetTextBody { slide: self.current_slide, shape, body: changed })
@@ -960,7 +960,7 @@ impl SlideEditor {
                     body.warp_adjust.clear();
                 } else {
                     let base = body.style.clone();
-                    let materialize = |r: &mut ibis_doc_model::RunStyle| {
+                    let materialize = |r: &mut xs_doc_model::RunStyle| {
                         r.font_size.get_or_insert(base.font_size);
                         r.bold.get_or_insert(base.bold);
                         r.italic.get_or_insert(base.italic);
@@ -991,7 +991,7 @@ impl SlideEditor {
     /// 上付き・下付き as toggles: `raised` is the baseline (30% up, 25% down).
     pub(crate) fn toggle_baseline(&mut self, raised: i32, window: &mut Window, cx: &mut Context<Self>) {
         let on = self.selected_baseline() == raised;
-        let format = ibis_doc_model::CharacterFormat { baseline: Some(if on { 0 } else { raised }), ..Default::default() };
+        let format = xs_doc_model::CharacterFormat { baseline: Some(if on { 0 } else { raised }), ..Default::default() };
         self.format_characters(window, cx, format);
     }
 
@@ -1016,7 +1016,7 @@ impl SlideEditor {
 
     /// Set character spacing for targeted text (hundredths of a point; negative tightens, positive loosens).
     pub(crate) fn set_slide_character_spacing(&mut self, spacing: i32, window: &mut Window, cx: &mut Context<Self>) {
-        let format = ibis_doc_model::CharacterFormat { spacing: Some(spacing), ..Default::default() };
+        let format = xs_doc_model::CharacterFormat { spacing: Some(spacing), ..Default::default() };
         self.format_characters(window, cx, format);
     }
 
@@ -1042,7 +1042,7 @@ impl SlideEditor {
     /// Toggle all-caps or small-caps for the targeted text.
     pub(crate) fn toggle_text_caps(&mut self, target: Caps, window: &mut Window, cx: &mut Context<Self>) {
         let on = self.selected_caps() == target;
-        let format = ibis_doc_model::CharacterFormat { caps: Some(if on { Caps::None } else { target }), ..Default::default() };
+        let format = xs_doc_model::CharacterFormat { caps: Some(if on { Caps::None } else { target }), ..Default::default() };
         self.format_characters(window, cx, format);
     }
 
@@ -1066,7 +1066,7 @@ impl SlideEditor {
     }
 
     /// The shadow of the targeted text's first run.
-    pub(crate) fn selected_shadow(&self) -> Option<ibis_doc_model::Shadow> {
+    pub(crate) fn selected_shadow(&self) -> Option<xs_doc_model::Shadow> {
         let body = self.edited_body().or_else(|| self.selected_shapes().into_iter().find_map(|s| s.text_body()))?;
         let start = self.text_editing().map_or(0, |e| e.range().start);
         let mut at = 0;
@@ -1101,7 +1101,7 @@ impl SlideEditor {
     }
 
     /// 配置・行間・箇条書き・インデント, for the paragraphs of the selection.
-    pub(crate) fn format_paragraphs(&mut self, window: &mut Window, cx: &mut Context<Self>, format: ibis_doc_model::ParagraphFormat) {
+    pub(crate) fn format_paragraphs(&mut self, window: &mut Window, cx: &mut Context<Self>, format: xs_doc_model::ParagraphFormat) {
         let slide = self.current_slide;
         let targets = if let Some(edit) = self.text_editing() {
             let range = edit.range();
@@ -1117,7 +1117,7 @@ impl SlideEditor {
 
     /// 段落のインデント（左余白 margin_left、最初の行のインデント indent）を設定
     pub(crate) fn set_paragraph_indent(&mut self, margin_left: Option<i64>, indent: Option<i64>, window: &mut Window, cx: &mut Context<Self>) {
-        self.format_paragraphs(window, cx, ibis_doc_model::ParagraphFormat {
+        self.format_paragraphs(window, cx, xs_doc_model::ParagraphFormat {
             margin_left,
             indent,
             ..Default::default()
@@ -1125,8 +1125,8 @@ impl SlideEditor {
     }
 
     /// 段落のタブ位置を設定
-    pub(crate) fn set_paragraph_tabs(&mut self, tabs: Vec<ibis_doc_model::TextTabStop>, window: &mut Window, cx: &mut Context<Self>) {
-        self.format_paragraphs(window, cx, ibis_doc_model::ParagraphFormat {
+    pub(crate) fn set_paragraph_tabs(&mut self, tabs: Vec<xs_doc_model::TextTabStop>, window: &mut Window, cx: &mut Context<Self>) {
+        self.format_paragraphs(window, cx, xs_doc_model::ParagraphFormat {
             tabs: Some(tabs),
             ..Default::default()
         });
@@ -1144,7 +1144,7 @@ impl SlideEditor {
             ShapeKind::Auto(a) => {
                 let body = a.text.as_ref();
                 let text = body.map(default_text_style).unwrap_or_default();
-                let (anchor, insets, wrap) = body.map(|b| (b.anchor, b.insets, b.wrap)).unwrap_or((ibis_doc_model::VerticalAnchor::Middle, ibis_doc_model::Insets::default(), true));
+                let (anchor, insets, wrap) = body.map(|b| (b.anchor, b.insets, b.wrap)).unwrap_or((xs_doc_model::VerticalAnchor::Middle, xs_doc_model::Insets::default(), true));
                 Some(ObjectDefaults { shape: Some(ShapeDefault { fill: a.fill.clone(), stroke: a.stroke.clone(), text, shadow: a.shadow, glow: a.glow, reflection: a.reflection, soft_edge: a.soft_edge, anchor, insets, wrap }), line: None, text_box: None })
             }
             ShapeKind::TextBox(body) => {
@@ -1223,7 +1223,7 @@ impl SlideEditor {
     }
 
     /// The active character's run style (`underline`, `strike`, etc.).
-    pub(crate) fn selected_text_run(&self) -> Option<ibis_doc_model::RunStyle> {
+    pub(crate) fn selected_text_run(&self) -> Option<xs_doc_model::RunStyle> {
         let (body, index, offset) = self.selected_text_position()?;
         let p = &body.paragraphs[index];
         let mut at = 0;
@@ -1249,7 +1249,7 @@ impl SlideEditor {
 
     /// Set or clear the proofing language for the selected text runs.
     pub(crate) fn set_selection_language(&mut self, lang: Option<&str>, window: &mut Window, cx: &mut Context<Self>) {
-        self.format_characters(window, cx, ibis_doc_model::CharacterFormat {
+        self.format_characters(window, cx, xs_doc_model::CharacterFormat {
             lang: Some(lang.map(str::to_string)),
             ..Default::default()
         });
@@ -1292,7 +1292,7 @@ impl SlideEditor {
 
     pub(crate) fn receive_picture_file(&mut self, target: Option<(SlideId, Vec<ShapeId>)>, name: &str, data: Vec<u8>, cx: &mut Context<Self>) {
         let Some((slide, targets)) = target else { self.insert_picture(name, data, cx); return };
-        let format = ibis_doc_model::MediaFormat::from_path(name);
+        let format = xs_doc_model::MediaFormat::from_path(name);
         if validated_picture_size(format, &data).is_none() {
             log::warn!("Cannot replace the picture: {name}");
             return;
@@ -1314,7 +1314,7 @@ impl SlideEditor {
     /// Insert a bundled Material icon as an SVG picture onto the slide.
     pub fn insert_icon(&mut self, icon_name: &str, cx: &mut Context<Self>) -> Option<ShapeId> {
         let raw = crate::shell::icons::icon_svg_bytes(icon_name)?;
-        let format = ibis_doc_model::MediaFormat::Svg;
+        let format = xs_doc_model::MediaFormat::Svg;
         let placeholder = self.empty_content_placeholder_for("pic");
         let (replaced, frame) = match placeholder {
             Some((old_id, ph_frame)) => {
@@ -1337,7 +1337,7 @@ impl SlideEditor {
         self.resources.add_picture(media, format, &data);
         let id = self.document.ids().new_shape_id();
         let name = format!("Icon: {icon_name}");
-        let picture = ibis_doc_model::Picture { media, crop: Default::default(), stroke: None, corner: 0, duotone: None, clear: None, luminance: None, clip: None, alt_text: Default::default(), decorative: false, name, shadow: None, reflection: None, soft_edge: None, geometry: None, effects: Default::default(), tile: None, fill_rect: None, artistic_effect: None };
+        let picture = xs_doc_model::Picture { media, crop: Default::default(), stroke: None, corner: 0, duotone: None, clear: None, luminance: None, clip: None, alt_text: Default::default(), decorative: false, name, shadow: None, reflection: None, soft_edge: None, geometry: None, effects: Default::default(), tile: None, fill_rect: None, artistic_effect: None };
         let shape = Shape::new(id, frame, ShapeKind::Picture(picture));
         let slide = self.current_slide;
         let mut commands = Vec::new();
@@ -1391,7 +1391,7 @@ impl SlideEditor {
 
     /// Insert a screenshot of an available window (window snapshot).
     pub(crate) fn insert_screenshot_window(&mut self, cx: &mut Context<Self>) -> Option<ShapeId> {
-        let (data, _, _) = ibis_formats::screenshot_snapshot(640, 360);
+        let (data, _, _) = xs_formats::screenshot_snapshot(640, 360);
         self.insert_picture("Screenshot_Window.png", data, cx)
     }
 
@@ -1400,7 +1400,7 @@ impl SlideEditor {
         if let Some(id) = self.insert_screenshot_from_clipboard(cx) {
             return Some(id);
         }
-        let (data, _, _) = ibis_formats::screenshot_snapshot(480, 270);
+        let (data, _, _) = xs_formats::screenshot_snapshot(480, 270);
         self.insert_picture("Screen_Clipping.png", data, cx)
     }
 
@@ -1436,7 +1436,7 @@ impl SlideEditor {
         self.fill_target_with_picture(target, cells, name, data, cx);
     }
 
-    pub(crate) fn fill_selected_with_picture(&mut self, name: &str, data: Vec<u8>, cx: &mut Context<Self>) -> Option<ibis_doc_model::MediaId> {
+    pub(crate) fn fill_selected_with_picture(&mut self, name: &str, data: Vec<u8>, cx: &mut Context<Self>) -> Option<xs_doc_model::MediaId> {
         let target = (self.current_slide, self.selected_ids().to_vec());
         let cells = self.text_editing().and_then(|e| e.cell.map(|at| {
             let other = e.cell_anchor.unwrap_or(at);
@@ -1452,8 +1452,8 @@ impl SlideEditor {
         name: &str,
         data: Vec<u8>,
         cx: &mut Context<Self>,
-    ) -> Option<ibis_doc_model::MediaId> {
-        let format = ibis_doc_model::MediaFormat::from_path(name);
+    ) -> Option<xs_doc_model::MediaId> {
+        let format = xs_doc_model::MediaFormat::from_path(name);
         if validated_picture_size(format, &data).is_none() {
             log::warn!("Invalid image file: {name}");
             return None;
@@ -1513,7 +1513,7 @@ impl SlideEditor {
     }
 
     pub(crate) fn receive_background_picture_file(&mut self, slide: SlideId, name: &str, data: Vec<u8>, cx: &mut Context<Self>) {
-        let format = ibis_doc_model::MediaFormat::from_path(name);
+        let format = xs_doc_model::MediaFormat::from_path(name);
         if validated_picture_size(format, &data).is_none() {
             log::warn!("Invalid image file: {name}");
             return;
@@ -1527,8 +1527,8 @@ impl SlideEditor {
         }
     }
 
-    pub(crate) fn set_background_with_picture(&mut self, name: &str, data: Vec<u8>, cx: &mut Context<Self>) -> Option<ibis_doc_model::MediaId> {
-        let format = ibis_doc_model::MediaFormat::from_path(name);
+    pub(crate) fn set_background_with_picture(&mut self, name: &str, data: Vec<u8>, cx: &mut Context<Self>) -> Option<xs_doc_model::MediaId> {
+        let format = xs_doc_model::MediaFormat::from_path(name);
         if validated_picture_size(format, &data).is_none() {
             log::warn!("Invalid image file: {name}");
             return None;
@@ -1563,7 +1563,7 @@ impl SlideEditor {
     /// 図形の変更: the selected auto shapes made preset `preset` (their text,
     /// fill and outline kept).
     pub(crate) fn change_selected_shapes(&mut self, preset: &str, cx: &mut Context<Self>) {
-        let Some(geometry) = ibis_formats::preset_geometry(preset) else { return };
+        let Some(geometry) = xs_formats::preset_geometry(preset) else { return };
         let slide = self.current_slide;
         let commands: Vec<Command> = self
             .selected_shapes()
@@ -1589,8 +1589,8 @@ impl SlideEditor {
         let chosen = self.selected_slide_ids();
         // The file as it is now, and the slides' parts in it.
         let saved = self.source.as_ref().and_then(|source| {
-            let data: std::sync::Arc<[u8]> = source.save(self.presentation(), ibis_formats::SaveOptions::default()).ok()?.into();
-            let opened = ibis_formats::open(data.clone()).ok()?;
+            let data: std::sync::Arc<[u8]> = source.save(self.presentation(), xs_formats::SaveOptions::default()).ok()?.into();
+            let opened = xs_formats::open(data.clone()).ok()?;
             let parts = opened.source.slide_parts(&opened.presentation);
             Some((data, parts))
         });
@@ -1600,7 +1600,7 @@ impl SlideEditor {
                 let slide = self.presentation().slide(*id)?.clone();
                 let layout = slide.layout.and_then(|l| self.presentation().layout(l)).map(|l| l.name.clone());
                 let index = self.presentation().slide_index(*id)?;
-                let file = saved.as_ref().and_then(|(data, parts)| Some(ibis_formats::ForeignSlide { data: data.clone(), part: parts.get(index).cloned().flatten()?, keep_source: false }));
+                let file = saved.as_ref().and_then(|(data, parts)| Some(xs_formats::ForeignSlide { data: data.clone(), part: parts.get(index).cloned().flatten()?, keep_source: false }));
                 Some((slide, layout, file))
             })
             .collect();
@@ -1648,7 +1648,7 @@ impl SlideEditor {
         for (slide, layout_name, file) in copied.slides {
             let id = self.document.ids().new_slide_id();
             let pasted = if here {
-                ibis_doc_model::Slide { id, ..slide }
+                xs_doc_model::Slide { id, ..slide }
             } else {
                 let (Some(source), Some(mut file)) = (self.source.clone(), file) else {
                     log::warn!("This slide cannot be pasted (no file)");
@@ -1912,9 +1912,9 @@ impl SlideEditor {
         let slide = self.current_slide;
         let old = self.slide().transition.clone();
         let transition = effect.map(|e| match &old {
-            Some(t) => ibis_doc_model::Transition { effect: e.to_string(), direction: None, ..t.clone() },
-            None => ibis_doc_model::Transition::new(e),
-        }).or_else(|| old.filter(|t| t.after.is_some() || !t.on_click).map(|t| ibis_doc_model::Transition { effect: String::new(), direction: None, ..t }));
+            Some(t) => xs_doc_model::Transition { effect: e.to_string(), direction: None, ..t.clone() },
+            None => xs_doc_model::Transition::new(e),
+        }).or_else(|| old.filter(|t| t.after.is_some() || !t.on_click).map(|t| xs_doc_model::Transition { effect: String::new(), direction: None, ..t }));
         self.run(vec![Command::SetTransition { slide, transition }], cx);
     }
 
@@ -1922,7 +1922,7 @@ impl SlideEditor {
     pub(crate) fn set_transition_duration(&mut self, duration: u32, cx: &mut Context<Self>) {
         let slide = self.current_slide;
         let Some(t) = self.slide().transition.clone() else { return };
-        self.run(vec![Command::SetTransition { slide, transition: Some(ibis_doc_model::Transition { duration, ..t }) }], cx);
+        self.run(vec![Command::SetTransition { slide, transition: Some(xs_doc_model::Transition { duration, ..t }) }], cx);
     }
 
     /// 画面切り替えの効果オプション（方向）: the current slide's transition's
@@ -1935,13 +1935,13 @@ impl SlideEditor {
     }
 
     pub(crate) fn set_transition_after(&mut self, after: Option<u32>, cx: &mut Context<Self>) {
-        let mut transition = self.slide().transition.clone().unwrap_or_else(|| ibis_doc_model::Transition::new(""));
+        let mut transition = self.slide().transition.clone().unwrap_or_else(|| xs_doc_model::Transition::new(""));
         transition.after = after;
         self.run(vec![Command::SetTransition { slide: self.current_slide, transition: Some(transition) }], cx);
     }
 
     pub(crate) fn toggle_transition_click(&mut self, cx: &mut Context<Self>) {
-        let mut transition = self.slide().transition.clone().unwrap_or_else(|| ibis_doc_model::Transition::new(""));
+        let mut transition = self.slide().transition.clone().unwrap_or_else(|| xs_doc_model::Transition::new(""));
         transition.on_click = !transition.on_click;
         self.run(vec![Command::SetTransition { slide: self.current_slide, transition: Some(transition) }], cx);
     }
@@ -1960,13 +1960,13 @@ impl SlideEditor {
     }
 
     /// 画面切り替えのサウンド: the current slide's transition sound becomes `sound`.
-    pub(crate) fn set_transition_sound(&mut self, sound: Option<ibis_doc_model::TransitionSound>, cx: &mut Context<Self>) {
+    pub(crate) fn set_transition_sound(&mut self, sound: Option<xs_doc_model::TransitionSound>, cx: &mut Context<Self>) {
         let slide = self.current_slide;
-        let mut transition = self.slide().transition.clone().unwrap_or_else(|| ibis_doc_model::Transition::new(""));
+        let mut transition = self.slide().transition.clone().unwrap_or_else(|| xs_doc_model::Transition::new(""));
         // The browser version carries no sound: it fetches the one chosen (kept in IndexedDB), for the save and the show.
         #[cfg(target_family = "wasm")]
-        if let Some(ibis_doc_model::TransitionSound::Play { name, .. }) = &sound {
-            let id = ibis_formats::transition_sounds::id_of(name);
+        if let Some(xs_doc_model::TransitionSound::Play { name, .. }) = &sound {
+            let id = xs_formats::transition_sounds::id_of(name);
             cx.spawn(async move |_, _| {
                 crate::shell::web::fetch_transition_sound(&id).await;
             })
@@ -1980,7 +1980,7 @@ impl SlideEditor {
     pub(crate) fn toggle_transition_sound_loop(&mut self, cx: &mut Context<Self>) {
         let slide = self.current_slide;
         let Some(mut transition) = self.slide().transition.clone() else { return };
-        if let Some(ibis_doc_model::TransitionSound::Play { loop_sound, .. }) = &mut transition.sound {
+        if let Some(xs_doc_model::TransitionSound::Play { loop_sound, .. }) = &mut transition.sound {
             *loop_sound = !*loop_sound;
             self.run(vec![Command::SetTransition { slide, transition: Some(transition) }], cx);
         }
@@ -2003,7 +2003,7 @@ impl SlideEditor {
     }
 
     /// Set or clear artistic effect for selected pictures.
-    pub(crate) fn set_selected_pictures_artistic_effect(&mut self, effect: Option<ibis_doc_model::ArtisticEffect>, cx: &mut Context<Self>) {
+    pub(crate) fn set_selected_pictures_artistic_effect(&mut self, effect: Option<xs_doc_model::ArtisticEffect>, cx: &mut Context<Self>) {
         let commands = self.selected_shapes().into_iter().filter_map(|shape| {
             let ShapeKind::Picture(picture) = &shape.kind else { return None };
             if picture.artistic_effect == effect { return None; }
@@ -2019,7 +2019,7 @@ impl SlideEditor {
         let selected_svgs: Vec<(ShapeId, EmuRect, std::sync::Arc<[u8]>)> = self.selected_shapes().into_iter().filter_map(|shape| {
             let ShapeKind::Picture(picture) = &shape.kind else { return None };
             let media = self.presentation().media(picture.media)?;
-            if media.format == ibis_doc_model::MediaFormat::Svg {
+            if media.format == xs_doc_model::MediaFormat::Svg {
                 Some((shape.id, shape.frame, media.data.clone()))
             } else {
                 None
@@ -2036,7 +2036,7 @@ impl SlideEditor {
 
         for (shape_id, frame, svg_data) in selected_svgs {
             let shape_index = self.slide().shapes.iter().position(|s| s.id == shape_id).unwrap_or(0);
-            match ibis_formats::convert_svg_to_shapes(|| self.document.ids().new_shape_id(), &svg_data, frame) {
+            match xs_formats::convert_svg_to_shapes(|| self.document.ids().new_shape_id(), &svg_data, frame) {
                 Ok(new_shapes) if !new_shapes.is_empty() => {
                     commands.push(Command::DeleteShape { slide: slide_id, shapes: vec![shape_id], with_attached: true });
                     for (i, new_shape) in new_shapes.into_iter().enumerate() {
@@ -2063,7 +2063,7 @@ impl SlideEditor {
     /// 選択図形の中に SVG 画像が含まれているか
     pub(crate) fn has_selected_svg_picture(&self) -> bool {
         self.selected_shapes().iter().any(|s| {
-            matches!(&s.kind, ShapeKind::Picture(pic) if self.presentation().media(pic.media).is_some_and(|m| m.format == ibis_doc_model::MediaFormat::Svg))
+            matches!(&s.kind, ShapeKind::Picture(pic) if self.presentation().media(pic.media).is_some_and(|m| m.format == xs_doc_model::MediaFormat::Svg))
         })
     }
 
@@ -2074,7 +2074,7 @@ impl SlideEditor {
         }).collect();
         self.apply_pptx_commands_checked(commands,cx);
     }
-    pub(crate) fn set_shape_shadow(&mut self, shadow: Option<ibis_doc_model::Shadow>, cx: &mut Context<Self>) {
+    pub(crate) fn set_shape_shadow(&mut self, shadow: Option<xs_doc_model::Shadow>, cx: &mut Context<Self>) {
         let commands = self.selected_shapes().into_iter().filter_map(|shape| {
             match &shape.kind {
                 ShapeKind::Auto(auto) => {
@@ -2094,7 +2094,7 @@ impl SlideEditor {
         }).collect();
         self.apply_pptx_commands_checked(commands, cx);
     }
-    pub(crate) fn set_shape_reflection(&mut self, reflection: Option<ibis_doc_model::Reflection>, cx: &mut Context<Self>) {
+    pub(crate) fn set_shape_reflection(&mut self, reflection: Option<xs_doc_model::Reflection>, cx: &mut Context<Self>) {
         let commands = self.selected_shapes().into_iter().filter_map(|shape| {
             match &shape.kind {
                 ShapeKind::Auto(auto) => {
@@ -2134,7 +2134,7 @@ impl SlideEditor {
         }).collect();
         self.apply_pptx_commands_checked(commands, cx);
     }
-    pub(crate) fn set_shape_bevel(&mut self, bevel: Option<ibis_doc_model::Bevel>, cx: &mut Context<Self>) {
+    pub(crate) fn set_shape_bevel(&mut self, bevel: Option<xs_doc_model::Bevel>, cx: &mut Context<Self>) {
         let commands = self.selected_shapes().into_iter().filter_map(|shape| {
             let ShapeKind::Auto(auto) = &shape.kind else { return None };
             if auto.bevel == bevel { return None; }
@@ -2145,7 +2145,7 @@ impl SlideEditor {
         self.apply_pptx_commands_checked(commands, cx);
     }
     #[allow(dead_code)]
-    pub(crate) fn set_shape_tilt(&mut self, tilt: Option<ibis_doc_model::Tilt>, cx: &mut Context<Self>) {
+    pub(crate) fn set_shape_tilt(&mut self, tilt: Option<xs_doc_model::Tilt>, cx: &mut Context<Self>) {
         let commands = self.selected_shapes().into_iter().filter_map(|shape| {
             let ShapeKind::Auto(auto) = &shape.kind else { return None };
             if auto.tilt == tilt { return None; }
@@ -2155,12 +2155,12 @@ impl SlideEditor {
         }).collect();
         self.apply_pptx_commands_checked(commands, cx);
     }
-    pub(crate) fn set_shape_3d_rotation_preset(&mut self, preset: Option<ibis_doc_model::CameraPreset>, cx: &mut Context<Self>) {
+    pub(crate) fn set_shape_3d_rotation_preset(&mut self, preset: Option<xs_doc_model::CameraPreset>, cx: &mut Context<Self>) {
         let commands = self.selected_shapes().into_iter().filter_map(|shape| {
             let ShapeKind::Auto(auto) = &shape.kind else { return None };
             let new_tilt = match preset {
                 Some(p) => {
-                    let mut t = auto.tilt.unwrap_or_else(|| ibis_doc_model::Tilt::from_preset(p));
+                    let mut t = auto.tilt.unwrap_or_else(|| xs_doc_model::Tilt::from_preset(p));
                     let (lat, lon, rev) = p.default_angles();
                     t.camera_preset = Some(p);
                     t.lat = lat;
@@ -2191,10 +2191,10 @@ impl SlideEditor {
         }).collect();
         self.apply_pptx_commands_checked(commands, cx);
     }
-    pub(crate) fn set_shape_3d_depth(&mut self, depth_emu: i64, color: Option<ibis_doc_model::Color>, cx: &mut Context<Self>) {
+    pub(crate) fn set_shape_3d_depth(&mut self, depth_emu: i64, color: Option<xs_doc_model::Color>, cx: &mut Context<Self>) {
         let commands = self.selected_shapes().into_iter().filter_map(|shape| {
             let ShapeKind::Auto(auto) = &shape.kind else { return None };
-            let mut t = auto.tilt.unwrap_or_else(|| ibis_doc_model::Tilt::from_preset(ibis_doc_model::CameraPreset::OrthographicFront));
+            let mut t = auto.tilt.unwrap_or_else(|| xs_doc_model::Tilt::from_preset(xs_doc_model::CameraPreset::OrthographicFront));
             t.extrusion_h = depth_emu;
             if color.is_some() {
                 t.extrusion_color = color;
@@ -2226,7 +2226,7 @@ impl SlideEditor {
 
     /// Apply a predefined video style preset to selected pictures.
     pub(crate) fn set_selected_pictures_video_style(&mut self, style: VideoStylePreset, cx: &mut Context<Self>) {
-        use ibis_doc_model::{Color, Rgb, Stroke, Shadow, Reflection};
+        use xs_doc_model::{Color, Rgb, Stroke, Shadow, Reflection};
         let commands = self.selected_shapes().into_iter().filter_map(|shape| {
             let ShapeKind::Picture(picture) = &shape.kind else { return None };
             let mut pic = picture.clone();
@@ -2431,22 +2431,22 @@ impl SlideEditor {
 
 
 /// Calculate centered Crop for given original dimensions and target aspect ratio (`num:den`).
-pub(crate) fn crop_for_aspect(orig_w: u64, orig_h: u64, num: u64, den: u64) -> ibis_doc_model::Crop {
+pub(crate) fn crop_for_aspect(orig_w: u64, orig_h: u64, num: u64, den: u64) -> xs_doc_model::Crop {
     if orig_w == 0 || orig_h == 0 || num == 0 || den == 0 {
-        return ibis_doc_model::Crop::default();
+        return xs_doc_model::Crop::default();
     }
     let w_scaled = orig_w * den;
     let h_scaled = orig_h * num;
     if w_scaled > h_scaled {
         let fraction = 1.0 - (h_scaled as f64) / (w_scaled as f64);
         let lr = ((fraction / 2.0) * 100_000.0).round() as i32;
-        ibis_doc_model::Crop { left: lr, right: lr, top: 0, bottom: 0 }
+        xs_doc_model::Crop { left: lr, right: lr, top: 0, bottom: 0 }
     } else if w_scaled < h_scaled {
         let fraction = 1.0 - (w_scaled as f64) / (h_scaled as f64);
         let tb = ((fraction / 2.0) * 100_000.0).round() as i32;
-        ibis_doc_model::Crop { left: 0, right: 0, top: tb, bottom: tb }
+        xs_doc_model::Crop { left: 0, right: 0, top: tb, bottom: tb }
     } else {
-        ibis_doc_model::Crop::default()
+        xs_doc_model::Crop::default()
     }
 }
 
@@ -2457,7 +2457,7 @@ pub(crate) fn crop_for_aspect(orig_w: u64, orig_h: u64, num: u64, den: u64) -> i
 #[derive(Clone)]
 pub(crate) struct CopiedSlides {
     pub(crate) origin: SlideOrigin,
-    pub(crate) slides: Vec<(ibis_doc_model::Slide, Option<String>, Option<ibis_formats::ForeignSlide>)>,
+    pub(crate) slides: Vec<(xs_doc_model::Slide, Option<String>, Option<xs_formats::ForeignSlide>)>,
 }
 
 /// The slide clipboard, shared by the app's windows.
@@ -2469,14 +2469,14 @@ pub(crate) fn slide_clipboard() -> std::sync::MutexGuard<'static, Option<CopiedS
 /// The layout of `presentation` a slide pasted from another file follows:
 /// the one of the same name, else the one whose placeholders are most like
 /// the slide's (by kind: title, body…), else the first.
-fn matching_layout(presentation: &ibis_doc_model::Presentation, name: Option<&str>, slide: &ibis_doc_model::Slide) -> Option<ibis_doc_model::LayoutId> {
+fn matching_layout(presentation: &xs_doc_model::Presentation, name: Option<&str>, slide: &xs_doc_model::Slide) -> Option<xs_doc_model::LayoutId> {
     let layouts = &presentation.layouts;
     if let Some(found) = layouts.iter().find(|l| Some(l.name.as_str()) == name) {
         return Some(found.id);
     }
     let mut kinds: Vec<&str> = slide.placeholders.values().map(|p| p.placeholder.normalized()).filter(|k| !matches!(*k, "dt" | "ftr" | "sldNum" | "hdr")).collect();
     kinds.sort_unstable();
-    let score = |l: &ibis_doc_model::Layout| {
+    let score = |l: &xs_doc_model::Layout| {
         let mut theirs: Vec<&str> = l.placeholders.iter().map(|p| p.placeholder.normalized()).filter(|k| !matches!(*k, "dt" | "ftr" | "sldNum" | "hdr")).collect();
         theirs.sort_unstable();
         let mut matched = 0usize;
@@ -2497,7 +2497,7 @@ fn matching_layout(presentation: &ibis_doc_model::Presentation, name: Option<&st
 #[derive(Clone)]
 pub(crate) struct SlideOrigin {
     window: gpui_kit::EntityId,
-    file: Option<std::sync::Weak<ibis_formats::Source>>,
+    file: Option<std::sync::Weak<xs_formats::Source>>,
 }
 
 impl SlideOrigin {
@@ -2649,18 +2649,18 @@ pub(crate) fn apply_text_case(body: &mut TextBody, start: usize, end: usize, cas
     }
 }
 
-#[ibis_office_macros::editor_ext(Editing2)]
+#[xs_office_macros::editor_ext(Editing2)]
 impl SlideEditor {
     /// Add or update a custom show (目的別スライド ショー).
-    pub(crate) fn add_custom_show(&mut self, name: &str, slides: Vec<ibis_doc_model::SlideId>, cx: &mut Context<Self>) -> u32 {
+    pub(crate) fn add_custom_show(&mut self, name: &str, slides: Vec<xs_doc_model::SlideId>, cx: &mut Context<Self>) -> u32 {
         let mut shows = self.presentation().custom_shows.clone();
         let id = self.presentation().new_custom_show_id();
-        shows.push(ibis_doc_model::CustomShow {
+        shows.push(xs_doc_model::CustomShow {
             id,
             name: name.to_string(),
             slides,
         });
-        self.run(vec![ibis_doc_model::Command::SetCustomShows { custom_shows: shows }], cx);
+        self.run(vec![xs_doc_model::Command::SetCustomShows { custom_shows: shows }], cx);
         id
     }
 
@@ -2668,11 +2668,11 @@ impl SlideEditor {
     pub(crate) fn remove_custom_show(&mut self, id: u32, cx: &mut Context<Self>) {
         let mut shows = self.presentation().custom_shows.clone();
         shows.retain(|s| s.id != id);
-        let mut cmds = vec![ibis_doc_model::Command::SetCustomShows { custom_shows: shows }];
-        if matches!(self.presentation().show_properties.slide_range, ibis_doc_model::ShowSlideRange::Custom(cid) if cid == id) {
+        let mut cmds = vec![xs_doc_model::Command::SetCustomShows { custom_shows: shows }];
+        if matches!(self.presentation().show_properties.slide_range, xs_doc_model::ShowSlideRange::Custom(cid) if cid == id) {
             let mut props = self.presentation().show_properties.clone();
-            props.slide_range = ibis_doc_model::ShowSlideRange::All;
-            cmds.push(ibis_doc_model::Command::SetShowProperties { properties: props });
+            props.slide_range = xs_doc_model::ShowSlideRange::All;
+            cmds.push(xs_doc_model::Command::SetShowProperties { properties: props });
         }
         self.run(cmds, cx);
     }
@@ -2687,7 +2687,7 @@ impl SlideEditor {
 
     /// 最終版としてマークを設定・解除する。
     pub(crate) fn set_pptx_mark_as_final(&mut self, mark: bool, cx: &mut Context<Self>) {
-        self.run(vec![ibis_doc_model::Command::SetMarkAsFinal { mark_as_final: mark }], cx);
+        self.run(vec![xs_doc_model::Command::SetMarkAsFinal { mark_as_final: mark }], cx);
     }
 
     /// 最終版としてマークをトグル切替する。
@@ -2703,7 +2703,7 @@ impl SlideEditor {
 
     /// 読み取り専用を推奨を設定・解除する。
     pub(crate) fn set_pptx_read_only_recommended(&mut self, ro: bool, cx: &mut Context<Self>) {
-        self.run(vec![ibis_doc_model::Command::SetReadOnlyRecommended { read_only_recommended: ro }], cx);
+        self.run(vec![xs_doc_model::Command::SetReadOnlyRecommended { read_only_recommended: ro }], cx);
     }
 
     /// 読み取り専用を推奨をトグル切替する。
@@ -2736,8 +2736,8 @@ impl SlideEditor {
         let frame = EmuRect::new(0, -1_500_000, size.width, 800_000);
         let shape_id = self.document.ids().new_shape_id();
         let shape = Shape::text_box(shape_id, frame, &title);
-        let ph = ibis_doc_model::SlidePlaceholder {
-            placeholder: ibis_doc_model::PlaceholderRef { kind: Some("title".to_string()), index: None },
+        let ph = xs_doc_model::SlidePlaceholder {
+            placeholder: xs_doc_model::PlaceholderRef { kind: Some("title".to_string()), index: None },
             own_frame: true,
         };
         let commands = vec![

@@ -7,7 +7,7 @@
 use super::SheetSteps;
 use crate::shell::scenario::Scenario;
 use crate::names_list::{NameFilter, NameKind, NameRow, ScopeFilter, SortColumn};
-use ibis_doc_model::{CellValue, Command, SheetCommand};
+use xs_doc_model::{CellValue, Command, SheetCommand};
 use crate::ext::*;
 
 const BOOK: &str = "test/editing/xlsx-sales.xlsx";
@@ -23,7 +23,7 @@ fn define(s: &mut Scenario, name: &str, sheet: Option<usize>, formula: &str) {
 fn with_names() -> Scenario {
     let mut s = Scenario::open(BOOK);
     let sheet = s.with(|e, _| e.slide().name.clone().unwrap());
-    let q = ibis_calc::formula::quote_sheet(&sheet);
+    let q = xs_calc::formula::quote_sheet(&sheet);
     define(&mut s, "売上金額", None, &format!("{q}!$B$4:$B$8"));
     define(&mut s, "税率", None, "0.1");
     define(&mut s, "合計", None, &format!("SUM({q}!$B$4:$B$8)"));
@@ -178,7 +178,7 @@ pub(super) fn add_edit_delete() {
     s.settle();
     s.screenshot("issue102-dialog-edit");
     let sheet = s.with(|e, _| e.slide().name.clone().unwrap());
-    let q = ibis_calc::formula::quote_sheet(&sheet);
+    let q = xs_calc::formula::quote_sheet(&sheet);
     dialog_set(&mut s, Some("対象期"), &format!("={q}!$B$1"));
     s.update(|e, w, cx| e.names_confirm_dialog(w, cx));
     let got = all_names(&mut s);

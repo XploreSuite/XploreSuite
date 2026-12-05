@@ -30,8 +30,8 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::Duration;
 
-use ibis_office_updater::log::Log;
-use ibis_office_updater::process::{self, Exit};
+use xs_office_updater::log::Log;
+use xs_office_updater::process::{self, Exit};
 
 struct Args {
     pid: u32,
@@ -184,7 +184,7 @@ fn run_command(command: &mut Command) -> Result<(), String> {
 #[cfg(target_os = "macos")]
 mod platform {
     use super::*;
-    use ibis_office_updater::swap;
+    use xs_office_updater::swap;
 
     pub struct Started;
 
@@ -228,7 +228,7 @@ mod platform {
 #[cfg(windows)]
 mod platform {
     use super::*;
-    use ibis_office_updater::swap;
+    use xs_office_updater::swap;
     use std::os::windows::process::CommandExt as _;
 
     pub type Started = std::process::Child;

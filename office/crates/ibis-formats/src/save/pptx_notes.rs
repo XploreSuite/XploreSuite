@@ -5,7 +5,7 @@
 //! body placeholder's paragraphs), or a new notes page made for it from
 //! the presentation's notes master.
 
-use ibis_ooxml::{Package, XmlDocument};
+use xs_ooxml::{Package, XmlDocument};
 
 use super::pptx::{next_part_name, relative};
 use super::pptx_new::{Prefixes, escape};
@@ -38,7 +38,7 @@ fn paragraphs_xml(a: &str, notes: &str) -> String {
 
 /// Write `notes` as the speaker notes of slide `slide` (a part of the
 /// presentation `presentation`).
-pub(crate) fn write_notes(package: &mut Package, presentation: &str, slide: &str, notes: &str, marks: &ibis_doc_model::NotesMarks, number: usize) -> Result<(), Error> {
+pub(crate) fn write_notes(package: &mut Package, presentation: &str, slide: &str, notes: &str, marks: &xs_doc_model::NotesMarks, number: usize) -> Result<(), Error> {
     match related(package, slide, REL_NOTES_SLIDE)? {
         Some(part) => rewrite_notes(package, &part, notes),
         None if notes.is_empty() => Ok(()),
@@ -54,7 +54,7 @@ pub(crate) fn write_notes(package: &mut Package, presentation: &str, slide: &str
 }
 
 /// The header, date, footer and number of slide `slide`'s notes page (made if there is none and some are wanted).
-pub(crate) fn write_marks(package: &mut Package, presentation: &str, slide: &str, marks: &ibis_doc_model::NotesMarks, number: usize) -> Result<(), Error> {
+pub(crate) fn write_marks(package: &mut Package, presentation: &str, slide: &str, marks: &xs_doc_model::NotesMarks, number: usize) -> Result<(), Error> {
     let part = match related(package, slide, REL_NOTES_SLIDE)? {
         Some(part) => part,
         None if marks.is_empty() => return Ok(()),
@@ -79,8 +79,8 @@ pub(crate) fn mark_paragraph(a: &str, text: &str, field: Option<&str>) -> String
 
 /// Notes page `part`'s header, date, footer and number placeholders made as `marks` say:
 /// text put in those there, the others made (as the notes master has them) or taken away.
-fn sync_marks(package: &mut Package, part: &str, marks: &ibis_doc_model::NotesMarks, number: usize) -> Result<(), Error> {
-    use ibis_doc_model::NotesDate;
+fn sync_marks(package: &mut Package, part: &str, marks: &xs_doc_model::NotesMarks, number: usize) -> Result<(), Error> {
+    use xs_doc_model::NotesDate;
     // The notes master's placeholders: their `idx` and `sz`.
     let mut master_ph: std::collections::HashMap<String, (Option<String>, Option<String>)> = std::collections::HashMap::new();
     if let Some(master) = related(package, part, REL_NOTES_MASTER)?
@@ -152,7 +152,7 @@ fn sync_marks(package: &mut Package, part: &str, marks: &ibis_doc_model::NotesMa
 }
 
 /// The text of paragraph `p` (a line break is `\n`).
-fn paragraph_text(doc: &XmlDocument, p: ibis_ooxml::NodeId) -> String {
+fn paragraph_text(doc: &XmlDocument, p: xs_ooxml::NodeId) -> String {
     doc.children(p)
         .iter()
         .filter(|&&n| doc.is_element(n))

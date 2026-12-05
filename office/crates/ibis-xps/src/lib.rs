@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) ibis inc. and masanork (contributed under the ibisOffice CLA, https://github.com/ibisjp/ibis-office/issues/235)
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
-//! Native XPS / OpenXPS (ECMA-388) container parser and [`ibis_pdf::scene::PageScene`] builder.
+//! Native XPS / OpenXPS (ECMA-388) container parser and [`xs_pdf::scene::PageScene`] builder.
 
 use std::sync::Arc;
 
-use ibis_ooxml::zip::Archive;
-use ibis_pdf::cos::ObjectId;
-use ibis_pdf::scene::{
+use xs_ooxml::zip::Archive;
+use xs_pdf::cos::ObjectId;
+use xs_pdf::scene::{
     CharBox, DisplayCmd, FillRule, PageInfo, PageScene, PageTextIndex, PathCmd, PdfRect,
 };
 use roxmltree::{Document as XmlDoc, Node};
@@ -761,7 +761,7 @@ fn render_glyphs(
     // Each character has its own box along the run (a run is one drawing command, so its characters' places are estimated: `estimated_advance_em`).
     let mut x = ox;
     for ch in text.chars() {
-        let advance = font_size * ibis_pdf::scene::estimated_advance_em(ch);
+        let advance = font_size * xs_pdf::scene::estimated_advance_em(ch);
         chars.push(CharBox {
             ch,
             rect_pt: PdfRect {
@@ -783,8 +783,8 @@ mod tests {
 
     #[test]
     fn parses_synthetic_xps_package_and_renders_scene() {
-        let mut w = ibis_ooxml::zip::Writer::new();
-        let meta = ibis_ooxml::zip::EntryMeta::default();
+        let mut w = xs_ooxml::zip::Writer::new();
+        let meta = xs_ooxml::zip::EntryMeta::default();
         w.add(
             "FixedDocSeq.fdseq",
             meta,

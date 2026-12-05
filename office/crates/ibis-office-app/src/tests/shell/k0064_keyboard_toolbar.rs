@@ -23,7 +23,7 @@ pub(crate) fn all() -> Vec<(&'static str, fn())> {
 
 const PHONE_KEYBOARD: SoftKeyboard = SoftKeyboard { height: 300., kind: KeyboardKind::Docked, duration: 0.25 };
 
-fn document(kind: ibis_formats::Kind, width: f32, keyboard: SoftKeyboard) -> Scenario {
+fn document(kind: xs_formats::Kind, width: f32, keyboard: SoftKeyboard) -> Scenario {
     let mut s = Scenario::new_document(kind);
     s.size(width, 700.);
     s.update(|e, _, cx| {
@@ -43,7 +43,7 @@ fn ids(s: &mut Scenario) -> Vec<String> {
 }
 
 fn toolbar_follows_the_keyboard() {
-    let mut s = document(ibis_formats::Kind::Document, 390., PHONE_KEYBOARD);
+    let mut s = document(xs_formats::Kind::Document, 390., PHONE_KEYBOARD);
     let shown = ids(&mut s);
     assert!(shown.iter().any(|id| id == "kbd-undo") && shown.iter().any(|id| id == "kbd-hide"), "the toolbar with its hide button: {shown:?}");
     // Gone with the keyboard.
@@ -70,7 +70,7 @@ fn toolbar_follows_the_keyboard() {
 }
 
 fn window_is_shortened() {
-    let mut s = document(ibis_formats::Kind::Document, 390., SoftKeyboard::HIDDEN);
+    let mut s = document(xs_formats::Kind::Document, 390., SoftKeyboard::HIDDEN);
     s.update(|_, _, cx| cx.notify());
     s.settle();
     let before = s.with(|e, _| e.workspace_bounds.unwrap());
@@ -87,7 +87,7 @@ fn window_is_shortened() {
 }
 
 fn hide_button_keeps_the_edit() {
-    let mut s = document(ibis_formats::Kind::Workbook, 390., PHONE_KEYBOARD);
+    let mut s = document(xs_formats::Kind::Workbook, 390., PHONE_KEYBOARD);
     s.type_text("12");
     let editing = s.with(|e, _| e.keyboard_target());
     assert_eq!(editing, Target::SheetValue);
@@ -105,7 +105,7 @@ fn hide_button_keeps_the_edit() {
 }
 
 fn ipad_attached() {
-    let mut s = document(ibis_formats::Kind::Document, 820., SoftKeyboard { height: 300., kind: KeyboardKind::DockedWithHideKey, duration: 0.25 });
+    let mut s = document(xs_formats::Kind::Document, 820., SoftKeyboard { height: 300., kind: KeyboardKind::DockedWithHideKey, duration: 0.25 });
     let shown = ids(&mut s);
     assert!(shown.iter().any(|id| id == "kbd-undo"), "the buttons are shown: {shown:?}");
     assert!(!shown.iter().any(|id| id == "kbd-hide"), "the keyboard has a key of its own for that: {shown:?}");
@@ -130,7 +130,7 @@ fn buttons_by_place() {
 }
 
 fn composing_disables() {
-    let mut s = document(ibis_formats::Kind::Workbook, 390., PHONE_KEYBOARD);
+    let mut s = document(xs_formats::Kind::Workbook, 390., PHONE_KEYBOARD);
     s.type_text("a");
     s.ime_compose("にほん");
     let (idle, composing) = s.with(|e, _| (e.key_button_enabled_for_scenario(false), e.key_button_enabled_for_scenario(true)));
@@ -141,7 +141,7 @@ fn composing_disables() {
 }
 
 fn narrow_scrolls() {
-    let mut s = document(ibis_formats::Kind::Workbook, 250., PHONE_KEYBOARD);
+    let mut s = document(xs_formats::Kind::Workbook, 250., PHONE_KEYBOARD);
     s.type_text("=");
     assert_eq!(s.with(|e, _| e.keyboard_target()), Target::SheetFormula);
     s.update(|_, _, cx| cx.notify());
@@ -151,7 +151,7 @@ fn narrow_scrolls() {
 }
 
 fn screenshots() {
-    for (kind, name) in [(ibis_formats::Kind::Document, "docx"), (ibis_formats::Kind::Workbook, "xlsx"), (ibis_formats::Kind::Presentation, "pptx")] {
+    for (kind, name) in [(xs_formats::Kind::Document, "docx"), (xs_formats::Kind::Workbook, "xlsx"), (xs_formats::Kind::Presentation, "pptx")] {
         for dark in [false, true] {
             let mut s = document(kind, 390., PHONE_KEYBOARD);
             s.update(move |_, _, cx| crate::shell::palette::force(dark, cx));

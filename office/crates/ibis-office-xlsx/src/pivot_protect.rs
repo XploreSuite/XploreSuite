@@ -8,7 +8,7 @@
 //! - deleting, pasting, filling, merging, cutting, or inserting / deleting rows and columns through the table is
 //!   refused (「ピボットテーブルに影響するため…」); the formats (number format, fill, border, font) are free.
 
-use ibis_doc_model::{CellRange, CellValue, PivotTable, SlideId};
+use xs_doc_model::{CellRange, CellValue, PivotTable, SlideId};
 
 use crate::shell::editor::SlideEditor;
 use crate::shell::i18n::{format, text};
@@ -68,7 +68,7 @@ fn area(p: &PivotTable) -> CellRange {
 fn cell_text(v: &CellValue) -> String {
     match v {
         CellValue::Text(t) => t.clone(),
-        other => ibis_doc_model::pivot_item_key(other),
+        other => xs_doc_model::pivot_item_key(other),
     }
 }
 
@@ -86,7 +86,7 @@ fn marked(p: &PivotTable) -> PivotTable {
     for (f, field) in p.fields.iter().enumerate() {
         m.aliases.fields.push((f as u32, format!("{SENTINEL}f{f}")));
         for v in &field.shared {
-            let key = ibis_doc_model::pivot_item_key(v);
+            let key = xs_doc_model::pivot_item_key(v);
             m.aliases.items.push((f as u32, key.clone(), format!("{SENTINEL}i{f}{SEPARATOR}{key}")));
         }
     }
@@ -94,14 +94,14 @@ fn marked(p: &PivotTable) -> PivotTable {
 }
 
 fn display_of_item(p: &PivotTable, f: usize, v: &CellValue) -> String {
-    let key = ibis_doc_model::pivot_item_key(v);
+    let key = xs_doc_model::pivot_item_key(v);
     p.aliases.item(f, &key).map_or(key, str::to_string)
 }
 
-#[ibis_office_macros::editor_ext(PivotProtect)]
+#[xs_office_macros::editor_ext(PivotProtect)]
 impl SlideEditor {
     fn pivots_of(&self, slide: SlideId) -> Vec<PivotTable> {
-        self.presentation().slide(slide).and_then(ibis_doc_model::sheet_calc::sheet_of_slide).map(|s| s.pivots.clone()).unwrap_or_default()
+        self.presentation().slide(slide).and_then(xs_doc_model::sheet_calc::sheet_of_slide).map(|s| s.pivots.clone()).unwrap_or_default()
     }
 
     /// What the cell at (`row`, `column`) is, and the table (its index) when it is in one.
@@ -109,13 +109,13 @@ impl SlideEditor {
         let pivots = self.pivots_of(slide);
         let index = pivots.iter().position(|p| contains(&p.location, row, column) || page_block(p).is_some_and(|b| contains(&b, row, column)))?;
         let mut pivot = pivots[index].clone();
-        if let Some(data) = ibis_formats::pivot_data(self.presentation(), slide, index) {
+        if let Some(data) = xs_formats::pivot_data(self.presentation(), slide, index) {
             pivot.fill_shared(&data);
             let built = marked(&pivot).build(&data);
             let Some(cell) = built.cells.iter().find(|c| c.row == row && c.column == column) else {
                 return Some((index, PivotPart::Locked));
             };
-            use ibis_doc_model::pivot::PivotRole;
+            use xs_doc_model::pivot::PivotRole;
             let text = cell_text(&cell.value);
             let part = match cell.role {
                 PivotRole::Value => PivotPart::Locked,
@@ -239,7 +239,7 @@ impl SlideEditor {
                 if current == name {
                     return Ok(());
                 }
-                let sibling = fld.shared.iter().any(|v| ibis_doc_model::pivot_item_key(v) != key && display_of_item(&pivot, field, v) == name);
+                let sibling = fld.shared.iter().any(|v| xs_doc_model::pivot_item_key(v) != key && display_of_item(&pivot, field, v) == name);
                 if sibling {
                     return Err(text("xlsx.pivot.name-exists"));
                 }

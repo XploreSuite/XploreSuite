@@ -6,7 +6,7 @@ use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::v_flex;
 use gpui_kit::*;
 use crate::palette::rgb;
-use ibis_doc_model::{Crop, ShapeId, ShapeKind, SlideId};
+use xs_doc_model::{Crop, ShapeId, ShapeKind, SlideId};
 use crate::chrome::SidebarPanel;
 use crate::editor::SlideEditor;
 use crate::crop_units::{CropUnit, cropped_size};
@@ -31,7 +31,7 @@ fn crop_value(unit: CropUnit, value: &str, source_px: f64) -> Option<i32> {
 }
 
 /// The picture's size in pixels: its file's (the media), else its frame's at 96 dpi.
-fn source_pixels(editor: &SlideEditor, shape: &ibis_doc_model::Shape, media: ibis_doc_model::MediaId) -> (f64, f64) {
+fn source_pixels(editor: &SlideEditor, shape: &xs_doc_model::Shape, media: xs_doc_model::MediaId) -> (f64, f64) {
     editor.presentation().media.iter().find(|m| m.id == media).and_then(|m| crate::shape_items::picture_size(&m.data))
         .map(|(w, h)| (f64::from(w), f64::from(h)))
         .unwrap_or((shape.frame.width as f64 / 9525., shape.frame.height as f64 / 9525.))

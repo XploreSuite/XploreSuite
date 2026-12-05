@@ -14,8 +14,8 @@ use super::Scenario;
 use crate::shell::scenario::button_probe as buttons;
 use gpui_kit::*;
 use crate::docx::scenarios::DocSteps;
-use ibis_office_docx::ext::*;
-use ibis_office_xlsx::ext::*;
+use xs_office_docx::ext::*;
+use xs_office_xlsx::ext::*;
 
 pub(crate) fn ignored() -> Vec<(&'static str, fn())> {
     vec![
@@ -75,7 +75,7 @@ fn close_menu(s: &mut Scenario) {
     });
 }
 
-fn text_screen_pos(s: &mut Scenario, pos: ibis_doc_model::FlowPos) -> (f32, f32) {
+fn text_screen_pos(s: &mut Scenario, pos: xs_doc_model::FlowPos) -> (f32, f32) {
     let (page, x, y, h) = s.update(|e, _, cx| {
         let lines = e.flow_lines();
         let (page, x, y, h) = e.caret_box(&lines, pos).expect("the position is laid out");
@@ -93,7 +93,7 @@ fn screen(kind: &str) -> (Scenario, (f32, f32)) {
             let mut d = Scenario::open("test/editing/docx-report.docx");
             d.size(1200., 900.);
             let (para, _) = d.paragraph(2);
-            let at = text_screen_pos(&mut d, ibis_doc_model::FlowPos::new(para, 2));
+            let at = text_screen_pos(&mut d, xs_doc_model::FlowPos::new(para, 2));
             (d, at)
         }
         "xlsx" => {
@@ -164,8 +164,8 @@ fn p4_selection_and_drag() {
     let mut s = Scenario::open("test/editing/docx-report.docx");
     s.size(1200., 900.);
     let (para, _) = s.paragraph(2);
-    let a = text_screen_pos(&mut s, ibis_doc_model::FlowPos::new(para, 1));
-    let b = text_screen_pos(&mut s, ibis_doc_model::FlowPos::new(para, 6));
+    let a = text_screen_pos(&mut s, xs_doc_model::FlowPos::new(para, 1));
+    let b = text_screen_pos(&mut s, xs_doc_model::FlowPos::new(para, 6));
     s.dispatch(vec![touch(1, TouchPhase::Started, pt(a.0, a.1))]);
     for i in 1..=10 {
         let x = a.0 + (b.0 - a.0) * i as f32 / 10.;
@@ -187,12 +187,12 @@ fn p4_selection_and_drag() {
 fn p5_release() {
     let mut s = Scenario::open("test/editing/docx-report.docx");
     s.size(1200., 900.);
-    let (para, text) = s.with(|e, _| e.flow().unwrap().body.iter().find_map(|b| if let ibis_doc_model::Block::Paragraph(p) = b { Some((p.id, p.text())).filter(|(_, t)| t.chars().count() > 6) } else { None }).unwrap());
-    let at = text_screen_pos(&mut s, ibis_doc_model::FlowPos::new(para, 2));
+    let (para, text) = s.with(|e, _| e.flow().unwrap().body.iter().find_map(|b| if let xs_doc_model::Block::Paragraph(p) = b { Some((p.id, p.text())).filter(|(_, t)| t.chars().count() > 6) } else { None }).unwrap());
+    let at = text_screen_pos(&mut s, xs_doc_model::FlowPos::new(para, 2));
     press(&mut s, at, 600);
     lift(&mut s, at);
     assert!(menu_open(&mut s), "the menu stays open after the lift");
-    assert_eq!(s.with(|e, _| e.flow().unwrap().body.iter().find_map(|b| if let ibis_doc_model::Block::Paragraph(p) = b { (p.id == para).then(|| p.text()) } else { None })), Some(text), "no line ran (the text is the same)");
+    assert_eq!(s.with(|e, _| e.flow().unwrap().body.iter().find_map(|b| if let xs_doc_model::Block::Paragraph(p) = b { (p.id == para).then(|| p.text()) } else { None })), Some(text), "no line ran (the text is the same)");
 }
 
 /// P6: a mouse button held down for 700 ms opens no menu (the mouse has the right button).
@@ -226,8 +226,8 @@ fn p8_caret() {
     let mut s = Scenario::open("test/editing/docx-report.docx");
     s.size(1200., 900.);
     let (para, _) = s.paragraph(2);
-    s.update(|e, _, cx| e.set_caret(ibis_doc_model::FlowPos::new(para, 0), false, cx));
-    let at = text_screen_pos(&mut s, ibis_doc_model::FlowPos::new(para, 3));
+    s.update(|e, _, cx| e.set_caret(xs_doc_model::FlowPos::new(para, 0), false, cx));
+    let at = text_screen_pos(&mut s, xs_doc_model::FlowPos::new(para, 3));
     press(&mut s, at, 600);
     lift(&mut s, at);
     assert!(menu_open(&mut s));
@@ -236,13 +236,13 @@ fn p8_caret() {
     assert_eq!(sel.0.offset, 3, "the caret is where the finger was");
     close_menu(&mut s);
     s.update(|e, _, cx| {
-        e.set_caret(ibis_doc_model::FlowPos::new(para, 0), false, cx);
-        e.set_caret(ibis_doc_model::FlowPos::new(para, 6), true, cx);
+        e.set_caret(xs_doc_model::FlowPos::new(para, 0), false, cx);
+        e.set_caret(xs_doc_model::FlowPos::new(para, 6), true, cx);
     });
-    let inside = text_screen_pos(&mut s, ibis_doc_model::FlowPos::new(para, 3));
+    let inside = text_screen_pos(&mut s, xs_doc_model::FlowPos::new(para, 3));
     press(&mut s, inside, 600);
     lift(&mut s, inside);
-    assert_eq!(s.with(|e, _| e.ordered_selection()), Some((ibis_doc_model::FlowPos::new(para, 0), ibis_doc_model::FlowPos::new(para, 6))), "a long press inside a selection keeps it");
+    assert_eq!(s.with(|e, _| e.ordered_selection()), Some((xs_doc_model::FlowPos::new(para, 0), xs_doc_model::FlowPos::new(para, 6))), "a long press inside a selection keeps it");
 }
 
 /// P9: a device with both: right click, long press, right click, long press, each opens it (the last input kind changes between them).
@@ -287,7 +287,7 @@ fn p11_start_view() {
     let _probe = buttons::Probe::new();
     let mut s = Scenario::start_view();
     let file = s.screenshot_path("k0073-recent").with_extension("docx");
-    std::fs::write(&file, ibis_formats::blank_file(ibis_formats::Kind::Document).unwrap()).unwrap();
+    std::fs::write(&file, xs_formats::blank_file(xs_formats::Kind::Document).unwrap()).unwrap();
     let file = file.canonicalize().unwrap();
     s.update(|e, _, cx| {
         e.recent_files = crate::shell::recent_files::add(&file);

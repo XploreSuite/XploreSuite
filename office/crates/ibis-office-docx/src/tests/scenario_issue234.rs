@@ -5,7 +5,7 @@
 //! after the break's mark, so Backspace and Delete act on what is next to it. (3) A break on an empty paragraph (or at the start of one) takes
 //! that paragraph: no empty paragraph is left before it.
 use crate::shell::scenario::Scenario;
-use ibis_doc_model::{Block, FlowPos};
+use xs_doc_model::{Block, FlowPos};
 use crate::ext::*;
 
 pub(crate) fn all() -> Vec<(&'static str, fn())> {
@@ -220,7 +220,7 @@ fn word_cases() {
     caret_at(&mut s, FlowPos::new(first, 3));
     s.key("delete");
     assert_eq!(texts(&mut s), t(&["Mac\u{c}", ""]));
-    assert!(s.with(|e, _| e.flow().unwrap().body.iter().find_map(|b| if let Block::Paragraph(p) = b { Some(p.runs.iter().any(|r| matches!(r.kind, ibis_doc_model::FlowRunKind::PageBreak))) } else { None }).unwrap()), "the break is a run of the paragraph of Mac");
+    assert!(s.with(|e, _| e.flow().unwrap().body.iter().find_map(|b| if let Block::Paragraph(p) = b { Some(p.runs.iter().any(|r| matches!(r.kind, xs_doc_model::FlowRunKind::PageBreak))) } else { None }).unwrap()), "the break is a run of the paragraph of Mac");
     // The Insert menu's page break is Ctrl+Enter.
     drop(s);
     let mut s = new_document();

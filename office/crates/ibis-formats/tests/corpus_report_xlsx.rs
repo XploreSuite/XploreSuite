@@ -14,14 +14,14 @@
 //! `text_bullets_and_runs.rs`）。
 //! 崩れが残っている試験（赤）はここに置いたままにする。
 
-use ibis_doc_model::{CfKind, EMU_PER_POINT, EmuRect, Presentation, Sheet, ShapeKind, Slide, sheet_calc::sheet_of_slide};
+use xs_doc_model::{CfKind, EMU_PER_POINT, EmuRect, Presentation, Sheet, ShapeKind, Slide, sheet_calc::sheet_of_slide};
 
 fn path(name: &str) -> std::path::PathBuf {
     std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test/corpus-report/xlsx").join(name)
 }
 
 fn open(name: &str) -> Presentation {
-    ibis_formats::read(&std::fs::read(path(name)).unwrap_or_else(|e| panic!("{name}: {e}"))).unwrap_or_else(|e| panic!("{name}: {e}"))
+    xs_formats::read(&std::fs::read(path(name)).unwrap_or_else(|e| panic!("{name}: {e}"))).unwrap_or_else(|e| panic!("{name}: {e}"))
 }
 
 fn first_sheet(p: &Presentation) -> (&Slide, &Sheet) {
@@ -49,15 +49,15 @@ fn overlaps(a: EmuRect, b: EmuRect) -> bool {
 }
 
 /// Each conditional format's formulas as `xlsx::conditional::apply` takes
-/// them: moved to a cell of the range (`ibis_calc::formula::shift`), then
+/// them: moved to a cell of the range (`xs_calc::formula::shift`), then
 /// worked out (`recalc::evaluate` parses it).
 fn work_out_conditional_formulas(sheet: &Sheet) -> usize {
     let mut count = 0;
     for cf in &sheet.conditional {
         for rule in &cf.rules {
             if let CfKind::Expression(f) = &rule.kind {
-                let moved = ibis_calc::formula::shift(f, 0, 0);
-                let _ = ibis_calc::formula::parse(&moved);
+                let moved = xs_calc::formula::shift(f, 0, 0);
+                let _ = xs_calc::formula::parse(&moved);
                 count += 1;
             }
         }
@@ -102,17 +102,17 @@ fn corpus_report_xlsx_x3e_chart_axis_format_escaped_space() {
     // X3e グラフの軸の書式 `###\ ###` の空白から後ろを文字として扱い、目盛りの数値が「10000 ###」になる。
     // 再現ファイルは無いので、値軸の書式だけ `###\ ###` にしたグラフを作る（171 の chart4.xml と同じ書き方）。
     // Excel の目盛りは「10 000」「9 500」（171 p.5 の正解の文字）。
-    let mut package = ibis_ooxml::Package::open(std::fs::read(path("x5b-all-zero-axis.xlsx")).unwrap()).unwrap();
+    let mut package = xs_ooxml::Package::open(std::fs::read(path("x5b-all-zero-axis.xlsx")).unwrap()).unwrap();
     let xml = String::from_utf8(package.read("xl/charts/chart1.xml").unwrap()).unwrap();
     let from = "<c:numFmt formatCode=\"#,##0\" sourceLinked=\"0\"/>";
     assert!(xml.contains(from));
     package.set_bytes("xl/charts/chart1.xml", xml.replace(from, "<c:numFmt formatCode=\"###\\ ###\" sourceLinked=\"0\"/>").into_bytes());
-    let p = ibis_formats::read(&package.save(ibis_ooxml::SaveOptions::default()).unwrap()).unwrap();
+    let p = xs_formats::read(&package.save(xs_ooxml::SaveOptions::default()).unwrap()).unwrap();
     let chart = p.slides[0].shapes.iter().find_map(|s| if let ShapeKind::Chart(c) = &s.kind { Some(c) } else { None }).expect("a chart");
-    let axis = chart.axes.iter().find(|a| a.kind == ibis_doc_model::AxisKind::Value).expect("a value axis");
+    let axis = chart.axes.iter().find(|a| a.kind == xs_doc_model::AxisKind::Value).expect("a value axis");
     assert_eq!(axis.format, r"###\ ###");
-    assert_eq!(ibis_doc_model::format_number(10_000.0, &axis.format), "10 000");
-    assert_eq!(ibis_doc_model::format_number(9_500.0, &axis.format), "9 500");
+    assert_eq!(xs_doc_model::format_number(10_000.0, &axis.format), "10 000");
+    assert_eq!(xs_doc_model::format_number(9_500.0, &axis.format), "9 500");
 }
 
 #[test]
@@ -186,7 +186,7 @@ fn corpus_report_xlsx_x7c_unknown_paper_size_is_the_machines_paper() {
     // 日本の PC）。既定の用紙は地域の設定（locale_paper）から取る。
     let p = open("paper-size-257.xlsx");
     let paper = first_sheet(&p).1.print.paper;
-    let want = if ibis_formats::locale_paper::default_paper_size() == 9 { (595.3, 841.9) } else { (612.0, 792.0) };
+    let want = if xs_formats::locale_paper::default_paper_size() == 9 { (595.3, 841.9) } else { (612.0, 792.0) };
     assert!((points(paper.0) - want.0).abs() < 1.0 && (points(paper.1) - want.1).abs() < 1.0, "用紙 {} x {} pt", points(paper.0), points(paper.1));
 }
 
@@ -264,19 +264,19 @@ fn corpus_report_xlsx_page_setup_without_paper_size_prints_on_the_regions_paper(
     let p = open("page-setup-without-paper-size.xlsx");
     let (_, sheet) = first_sheet(&p);
     let (w, h) = sheet.print.page_size();
-    let (want_w, want_h) = if ibis_formats::locale_paper::default_paper_size() == 9 { (595.3, 841.9) } else { (612.0, 792.0) };
-    assert!((points(w) - want_w).abs() < 1.0 && (points(h) - want_h).abs() < 1.0, "用紙 {} x {} pt（地域の既定の用紙 {}）", points(w), points(h), ibis_formats::locale_paper::default_paper_size());
+    let (want_w, want_h) = if xs_formats::locale_paper::default_paper_size() == 9 { (595.3, 841.9) } else { (612.0, 792.0) };
+    assert!((points(w) - want_w).abs() < 1.0 && (points(h) - want_h).abs() < 1.0, "用紙 {} x {} pt（地域の既定の用紙 {}）", points(w), points(h), xs_formats::locale_paper::default_paper_size());
 }
 
 #[test]
 fn corpus_report_xlsx_letter_named_sheet_prints_on_the_a4_of_an_a4_printer() {
     // `paperSize="1"` (Letter) or none prints on A4 in Excel for Windows' PDFs of the pagesetup probes (MediaBox 595.32 x 841.92;
     // Legal, A3 and A5 print on their own). (The region's paper is asked of Windows (`locale_paper`).)
-    let a4 = ibis_formats::locale_paper::default_paper_size() == 9;
+    let a4 = xs_formats::locale_paper::default_paper_size() == 9;
     for (name, want_a4) in [("pagesetup-probe-orientation.xlsx", a4), ("pagesetup-probe-paper1.xlsx", a4), ("pagesetup-probe-paper9.xlsx", true), ("pagesetup-probe-paper5.xlsx", false)] {
-        let p = ibis_formats::read(&std::fs::read(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test/corpus-report/xlsx/pagesetup-probe").join(name)).unwrap()).unwrap();
+        let p = xs_formats::read(&std::fs::read(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test/corpus-report/xlsx/pagesetup-probe").join(name)).unwrap()).unwrap();
         let (_, sheet) = first_sheet(&p);
-        assert_eq!(sheet.print.paper == ibis_doc_model::SheetPrint::A4, want_a4, "{name}: 用紙");
+        assert_eq!(sheet.print.paper == xs_doc_model::SheetPrint::A4, want_a4, "{name}: 用紙");
     }
 }
 
@@ -286,9 +286,9 @@ fn corpus_report_xlsx_a_sheet_naming_letter_is_laid_out_on_letter_and_drawn_on_a
     // the A4 paper smaller (letter-a4 probes: 49 rows a page of 200 rows against A4's 52; columns, rows and text at 0.95 of the
     // scale, rounded down to a whole percent); not when the sheet is fitted to pages (paper1fit prints as paper9). The region's
     // paper is asked of Windows (`locale_paper`), so on a Letter PC nothing changes.
-    let a4 = ibis_formats::locale_paper::default_paper_size() == 9;
+    let a4 = xs_formats::locale_paper::default_paper_size() == 9;
     for (name, letter) in [("pagesetup-probe-orientation.xlsx", true), ("pagesetup-probe-paper1.xlsx", true), ("pagesetup-probe-scale82.xlsx", true), ("pagesetup-probe-paper9.xlsx", false), ("pagesetup-probe-paper1fit.xlsx", false), ("pagesetup-probe-paper5.xlsx", false)] {
-        let p = ibis_formats::read(&std::fs::read(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test/corpus-report/xlsx/pagesetup-probe").join(name)).unwrap()).unwrap();
+        let p = xs_formats::read(&std::fs::read(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test/corpus-report/xlsx/pagesetup-probe").join(name)).unwrap()).unwrap();
         let (_, sheet) = first_sheet(&p);
         assert_eq!(sheet.print.letter_on_a4, letter && a4, "{name}");
     }

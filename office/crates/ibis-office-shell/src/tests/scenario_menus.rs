@@ -7,7 +7,7 @@
 //! (`menus_unpruned`); a submenu that is empty there must be one of the
 //! ids in `the hidden lists` (not yet made; the menu leaves it out), and the
 //! menus as drawn have none.
-use ibis_doc_model::ShapeKind;
+use xs_doc_model::ShapeKind;
 
 use crate::chrome::{MenuEntry, ToolItem};
 use crate::scenario::Scenario;
@@ -240,7 +240,7 @@ fn menus_pptx_no_dead_items() {
     // A SmartArt graphic of a file selected (the first scenario goes first: one scenario at a time).
     drop(s);
     let mut smart = Scenario::open("test/editing/pptx-smartart.pptx");
-    let graphic = smart.with(|e, _| e.slide().shapes.iter().position(|sh| matches!(sh.kind, ShapeKind::Placeholder(ibis_doc_model::Placeholder::Diagram))));
+    let graphic = smart.with(|e, _| e.slide().shapes.iter().position(|sh| matches!(sh.kind, ShapeKind::Placeholder(xs_doc_model::Placeholder::Diagram))));
     if let Some(graphic) = graphic {
         smart.click_shape(graphic);
         states.push(("a SmartArt graphic selected".into(), dead_now(&mut smart)));

@@ -14,7 +14,7 @@ use gpui_kit::component::{ActiveTheme as _, Icon, h_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use crate::shell::palette::rgb;
-use ibis_doc_model::{Command, EmuPoint, EmuRect, ResizeHandle, Shape, ShapeId, TextBody};
+use xs_doc_model::{Command, EmuPoint, EmuRect, ResizeHandle, Shape, ShapeId, TextBody};
 
 use super::editing::{self, Tool};
 pub use crate::shell::shape_state::Drag;
@@ -82,10 +82,10 @@ fn moved(a: Point<Pixels>, b: Point<Pixels>) -> bool {
 }
 
 
-#[ibis_office_macros::editor_ext(SlideView)]
+#[xs_office_macros::editor_ext(SlideView)]
 impl SlideEditor {
     /// The selected shape whose frame band (`on_border`, where the cursor is a hand) holds `p` (slide units), on the one test the cursor, the press and the right-click share (K0015).
-    pub(crate) fn frame_band_shape_at(&self, selected: &[ibis_doc_model::ShapeId], p: (f32, f32), scale: f32) -> Option<ibis_doc_model::ShapeId> {
+    pub(crate) fn frame_band_shape_at(&self, selected: &[xs_doc_model::ShapeId], p: (f32, f32), scale: f32) -> Option<xs_doc_model::ShapeId> {
         self.slide().shapes.iter().rev().find(|s| selected.contains(&s.id)
             && crate::shell::selection_handles::on_border((s.frame.x as f32, s.frame.y as f32, s.frame.width as f32, s.frame.height as f32), s.rotation, p, crate::shell::selection_handles::BORDER_SLOP_PX / scale)).map(|s| s.id)
     }
@@ -212,19 +212,19 @@ impl SlideEditor {
             }))
             .on_action(cx.listener(|this, _: &AlignTextLeft, window, cx| {
                 cx.stop_propagation();
-                this.format_paragraphs(window, cx, ibis_doc_model::ParagraphFormat { align: Some(ibis_doc_model::TextAlign::Left), ..Default::default() });
+                this.format_paragraphs(window, cx, xs_doc_model::ParagraphFormat { align: Some(xs_doc_model::TextAlign::Left), ..Default::default() });
             }))
             .on_action(cx.listener(|this, _: &AlignTextCenter, window, cx| {
                 cx.stop_propagation();
-                this.format_paragraphs(window, cx, ibis_doc_model::ParagraphFormat { align: Some(ibis_doc_model::TextAlign::Center), ..Default::default() });
+                this.format_paragraphs(window, cx, xs_doc_model::ParagraphFormat { align: Some(xs_doc_model::TextAlign::Center), ..Default::default() });
             }))
             .on_action(cx.listener(|this, _: &AlignTextRight, window, cx| {
                 cx.stop_propagation();
-                this.format_paragraphs(window, cx, ibis_doc_model::ParagraphFormat { align: Some(ibis_doc_model::TextAlign::Right), ..Default::default() });
+                this.format_paragraphs(window, cx, xs_doc_model::ParagraphFormat { align: Some(xs_doc_model::TextAlign::Right), ..Default::default() });
             }))
             .on_action(cx.listener(|this, _: &AlignTextJustify, window, cx| {
                 cx.stop_propagation();
-                this.format_paragraphs(window, cx, ibis_doc_model::ParagraphFormat { align: Some(ibis_doc_model::TextAlign::Justify), ..Default::default() });
+                this.format_paragraphs(window, cx, xs_doc_model::ParagraphFormat { align: Some(xs_doc_model::TextAlign::Justify), ..Default::default() });
             }))
             .on_action(cx.listener(|this, _: &CopyTextFormat, window, cx| {
                 cx.stop_propagation();
@@ -472,7 +472,7 @@ impl SlideEditor {
             .map(|shape| {
                 let (frame, rotation) = self.preview(shape);
                 let editing = self.editing_display_shape() == Some(shape.id);
-                let empty_text_box = matches!(shape.kind, ibis_doc_model::ShapeKind::TextBox(_)) && shape.text_body().is_some_and(TextBody::is_empty) && !editing;
+                let empty_text_box = matches!(shape.kind, xs_doc_model::ShapeKind::TextBox(_)) && shape.text_body().is_some_and(TextBody::is_empty) && !editing;
                 let mut drawn = if rotation != shape.rotation { Shape { rotation, ..shape.clone() } } else { shape.clone() };
                 // What is being composed shows in the shape.
                 if let Some(body) = self.composing_body(shape.id)
@@ -488,14 +488,14 @@ impl SlideEditor {
                     let on_white = |c: f32| (255.0 * (1.0 - 0.25) + 255.0 * c * 0.25) as u8;
                     let rgba = gpui_kit::Rgba::from(cx.theme().primary);
                     let len = b.text().chars().count();
-                    b.format_runs(0, len, &ibis_doc_model::CharacterFormat { highlight: Some(Some(ibis_doc_model::Rgb::from_rgb(on_white(rgba.r), on_white(rgba.g), on_white(rgba.b)))), ..Default::default() });
+                    b.format_runs(0, len, &xs_doc_model::CharacterFormat { highlight: Some(Some(xs_doc_model::Rgb::from_rgb(on_white(rgba.r), on_white(rgba.g), on_white(rgba.b)))), ..Default::default() });
                 }
                 // An empty placeholder (プレースホルダー) shows its prompt
                 // (案内文字) in its own text style, here only: not in the
                 // slide show, the thumbnails, printing or exports, and not
                 // while it is typed into.
                 let placeholder = slide.placeholders.get(&shape.id).filter(|_| {
-                    !editing && drawn.text_body().is_none_or(TextBody::is_empty) && !matches!(shape.kind, ibis_doc_model::ShapeKind::Picture(_) | ibis_doc_model::ShapeKind::Table(_) | ibis_doc_model::ShapeKind::Chart(_))
+                    !editing && drawn.text_body().is_none_or(TextBody::is_empty) && !matches!(shape.kind, xs_doc_model::ShapeKind::Picture(_) | xs_doc_model::ShapeKind::Table(_) | xs_doc_model::ShapeKind::Chart(_))
                 });
                 if let Some(prompt) = placeholder.and_then(|p| layout?.prompt_for(&p.placeholder))
                     && let Some(b) = drawn.text_body_mut()
@@ -504,7 +504,7 @@ impl SlideEditor {
                 }
                 // A table cell being edited: its text with the caret's positions.
                 let cell = self.text_editing().filter(|e| e.shape == shape.id).and_then(|e| e.cell);
-                if let ibis_doc_model::ShapeKind::Table(table) = &drawn.kind {
+                if let xs_doc_model::ShapeKind::Table(table) = &drawn.kind {
                     let mut table = (**table).clone();
                     if let Some(body) = self.composing_body(shape.id)
                         && let Some(c) = cell.and_then(|cell|table.rows.get_mut(cell.0).and_then(|r| r.cells.get_mut(cell.1)))
@@ -567,7 +567,7 @@ impl SlideEditor {
             .children(self.render_clip_bars(cx))
     }
 
-    fn render_gridlines(&self, size: ibis_doc_model::EmuSize, scale: f32) -> impl IntoElement {
+    fn render_gridlines(&self, size: xs_doc_model::EmuSize, scale: f32) -> impl IntoElement {
         let w = size.width as f32 * scale;
         let h = size.height as f32 * scale;
         let spacing = self.grid_spacing();
@@ -602,7 +602,7 @@ impl SlideEditor {
         .size_full()
     }
 
-    fn render_guides(&self, size: ibis_doc_model::EmuSize, scale: f32) -> impl IntoElement {
+    fn render_guides(&self, size: xs_doc_model::EmuSize, scale: f32) -> impl IntoElement {
         let _ = size;
         // Each guide: its line, where it is drawn (a guide dragged off the slide is not). The guides the page
         // shows from its layout and master come with them (not draggable, so not asked where they are drawn).
@@ -682,7 +682,7 @@ impl SlideEditor {
         Some(label.into_any_element())
     }
 
-    fn placeholder_quick_actions(ph: &ibis_doc_model::PlaceholderRef) -> Option<&'static [&'static str]> {
+    fn placeholder_quick_actions(ph: &xs_doc_model::PlaceholderRef) -> Option<&'static [&'static str]> {
         let kind = ph.kind.as_deref().unwrap_or("");
         let norm = ph.normalized();
         if matches!(kind, "title" | "ctrTitle" | "subTitle" | "dt" | "ftr" | "sldNum") {
@@ -830,7 +830,7 @@ impl SlideEditor {
                 _ => None,
             };
             let nodes = self.edit_point_nodes_dragged(dragged);
-            for polygon in ibis_doc_model::shape_merge::nodes_polylines(&nodes) {
+            for polygon in xs_doc_model::shape_merge::nodes_polylines(&nodes) {
                 let pts: Vec<Point<Pixels>> = polygon.iter().map(|v| point(px(v.0 as f32 * scale), px(v.1 as f32 * scale))).collect();
                 outlines.push((pts, false));
             }
@@ -1027,8 +1027,8 @@ impl SlideEditor {
             let (frame, rotation) = self.preview(shape);
             handles.push(crate::shell::selection_handles::border_region(format!("pptx-frame-{}",shape.id.0),Bounds::new(point(px(frame.x as f32*scale),px(frame.y as f32*scale)),size(px(frame.width as f32*scale),px(frame.height as f32*scale))),rotation,cx.listener(|e,event:&MouseDownEvent,w,cx|{if let Some(edit)=e.text_editing_mut(){edit.is_new=false;}e.end_text_edit(w,cx);let mut event=event.clone();event.click_count=1;e.on_slide_down(&event,w,cx);})).into_any_element());
             if !slide.is_attached(shape.id) {
-                let is_line = matches!(shape.kind, ibis_doc_model::ShapeKind::Line(_))
-                    || matches!(shape.kind, ibis_doc_model::ShapeKind::Auto(ref a) if editing::is_connector_geometry(&a.geometry));
+                let is_line = matches!(shape.kind, xs_doc_model::ShapeKind::Line(_))
+                    || matches!(shape.kind, xs_doc_model::ShapeKind::Auto(ref a) if editing::is_connector_geometry(&a.geometry));
                 let points=ResizeHandle::ALL.into_iter().filter(|h|!is_line||line_end_handle(shape,*h)).map(|handle|{let p=interaction::handle_point(frame,rotation,handle);(handle,point(px(p.x as f32*scale),px(p.y as f32*scale)))});
                 let rotate=(!is_line).then(||{let p=interaction::rotation_handle_point(frame,rotation,interaction::ROTATE_HANDLE_PX as f64/scale as f64);point(px(p.x as f32*scale),px(p.y as f32*scale))});
                 handles.extend(crate::shell::selection_handles::group(format!("pptx-selection-handles-{}",shape.id.0).into(),points,rotate,crate::shell::selection_handles::Options{rotation:true,angle:rotation},primary,if editing==Some(shape.id){rgb(0x80d4ff).into()}else{background}).into_iter().map(|(_,element)|element.into_any_element()));
@@ -1118,7 +1118,7 @@ impl SlideEditor {
         // Cells selected for merging: shaded.
         let cell_range = self.text_editing().and_then(|e| Some((e.shape, e.cell?, e.cell_anchor?))).and_then(|(id, a, b)| {
             let sh = slide.shape(id)?;
-            let ibis_doc_model::ShapeKind::Table(t) = &sh.kind else { return None };
+            let xs_doc_model::ShapeKind::Table(t) = &sh.kind else { return None };
             let heights = t.row_heights(sh.frame.height);
             let (r0, r1, c0, c1) = (a.0.min(b.0), a.0.max(b.0), a.1.min(b.1), a.1.max(b.1));
             let x0 = sh.frame.x + t.columns[..c0].iter().sum::<i64>();
@@ -1138,7 +1138,7 @@ impl SlideEditor {
     fn table_border_under(&self, p: Point<Pixels>) -> Option<(ShapeId, Option<usize>, Option<usize>)> {
         let layout = self.slide_layout()?;
         let [shape] = self.selected_shapes()[..] else { return None };
-        let ibis_doc_model::ShapeKind::Table(table) = &shape.kind else { return None };
+        let xs_doc_model::ShapeKind::Table(table) = &shape.kind else { return None };
         if shape.rotation.rem_euclid(21_600_000) != 0 {
             return None;
         }
@@ -1175,8 +1175,8 @@ impl SlideEditor {
         }
         let q = P::new((f32::from(p.x - layout.origin.x) / layout.scale) as f64, (f32::from(p.y - layout.origin.y) / layout.scale) as f64);
         let near = |h: P| ((h.x - q.x).powi(2) + (h.y - q.y).powi(2)).sqrt() * layout.scale as f64 <= interaction::HANDLE_HIT_PX as f64;
-        let is_line = matches!(shape.kind, ibis_doc_model::ShapeKind::Line(_))
-            || matches!(shape.kind, ibis_doc_model::ShapeKind::Auto(ref a) if editing::is_connector_geometry(&a.geometry));
+        let is_line = matches!(shape.kind, xs_doc_model::ShapeKind::Line(_))
+            || matches!(shape.kind, xs_doc_model::ShapeKind::Auto(ref a) if editing::is_connector_geometry(&a.geometry));
         if !is_line {
             let above = interaction::ROTATE_HANDLE_PX as f64 / layout.scale as f64;
             if near(interaction::rotation_handle_point(shape.frame, shape.rotation, above)) {
@@ -1288,7 +1288,7 @@ impl SlideEditor {
                 self.focus_handle.focus(window, cx);
             }
             let Some(s) = self.slide().shape(shape) else { return };
-            let keep_aspect_on_corners = matches!(s.kind, ibis_doc_model::ShapeKind::Picture(_)) || self.slide().aspect_locked.contains(&shape);
+            let keep_aspect_on_corners = matches!(s.kind, xs_doc_model::ShapeKind::Picture(_)) || self.slide().aspect_locked.contains(&shape);
             let drag = match handle {
                 Some(handle) => Drag::Resize { shape, handle, start: position, current: position, origin: s.frame, rotation: s.rotation, keep_aspect_on_corners },
                 None => {
@@ -1529,7 +1529,7 @@ impl SlideEditor {
                             s.clone()
                         }
                     }).collect();
-                    let rerouted = ibis_doc_model::connector::rerouted_on_slide(&updated_shapes, &current_slide.shape_glues);
+                    let rerouted = xs_doc_model::connector::rerouted_on_slide(&updated_shapes, &current_slide.shape_glues);
                     for (cid, frame, flip_h, flip_v) in rerouted {
                         commands.push(Command::SetConnectorFrame { slide, shape: cid, frame, flip_h, flip_v });
                     }
@@ -1557,7 +1557,7 @@ impl SlideEditor {
                         self.set_selection(members);
                         let point=layout.to_emu(start);
                         let border=self.slide().shape(id).is_some_and(|s|crate::shell::selection_handles::on_border((s.frame.x as f32,s.frame.y as f32,s.frame.width as f32,s.frame.height as f32),s.rotation,(point.x as f32,point.y as f32),crate::shell::selection_handles::BORDER_SLOP_PX/layout.scale));
-                        if !border && !in_group && self.slide().shape(id).is_some_and(|s|matches!(s.kind,ibis_doc_model::ShapeKind::TextBox(_)|ibis_doc_model::ShapeKind::Auto(_))){
+                        if !border && !in_group && self.slide().shape(id).is_some_and(|s|matches!(s.kind,xs_doc_model::ShapeKind::TextBox(_)|xs_doc_model::ShapeKind::Auto(_))){
                             self.begin_text_edit(id,false,false,window,cx);
                             if self.pptx().is_some(){self.shape_edit.pending_click=Some(current);}
                         }
@@ -1581,7 +1581,7 @@ impl SlideEditor {
                             s.clone()
                         }
                     }).collect();
-                    let rerouted = ibis_doc_model::connector::rerouted_on_slide(&updated_shapes, &current_slide.shape_glues);
+                    let rerouted = xs_doc_model::connector::rerouted_on_slide(&updated_shapes, &current_slide.shape_glues);
                     for (cid, frame, flip_h, flip_v) in rerouted {
                         commands.push(Command::SetConnectorFrame { slide, shape: cid, frame, flip_h, flip_v });
                     }
@@ -1663,12 +1663,12 @@ impl SlideEditor {
                         let end = if dragged { b } else { EmuPoint::new(a.x + CLICK_LINE, a.y + if kind == editing::LineKind::Straight { 0 } else { CLICK_LINE }) };
                         let snap_radius = 127_000;
                         let slide_ref = self.slide();
-                        let (start_pt, start_cxn) = if let Some((target_id, site_idx, pt)) = ibis_doc_model::connector::nearest_site_on_slide(&slide_ref.shapes, a.x, a.y, snap_radius) {
+                        let (start_pt, start_cxn) = if let Some((target_id, site_idx, pt)) = xs_doc_model::connector::nearest_site_on_slide(&slide_ref.shapes, a.x, a.y, snap_radius) {
                             (EmuPoint::new(pt.0, pt.1), Some((target_id, site_idx)))
                         } else {
                             (a, None)
                         };
-                        let (end_pt, end_cxn) = if let Some((target_id, site_idx, pt)) = ibis_doc_model::connector::nearest_site_on_slide(&slide_ref.shapes, end.x, end.y, snap_radius) {
+                        let (end_pt, end_cxn) = if let Some((target_id, site_idx, pt)) = xs_doc_model::connector::nearest_site_on_slide(&slide_ref.shapes, end.x, end.y, snap_radius) {
                             (EmuPoint::new(pt.0, pt.1), Some((target_id, site_idx)))
                         } else {
                             (end, None)
@@ -1676,14 +1676,14 @@ impl SlideEditor {
                         let (frame, flip_h, flip_v) = interaction::line_frame(start_pt, end_pt, shift && kind == editing::LineKind::Straight);
                         let shape = self.with_defaults(editing::new_connector(id, frame, flip_h, flip_v, kind, arrow));
                         if start_cxn.is_some() || end_cxn.is_some() {
-                            let glue = ibis_doc_model::Glue { start: start_cxn, end: end_cxn };
+                            let glue = xs_doc_model::Glue { start: start_cxn, end: end_cxn };
                             let slide = self.current_slide;
                             self.set_drag(None);
                             if self.pptx().is_some() {
                                 self.shape_edit.tool = Tool::Select;
                             }
                             self.insert_shape(shape, cx);
-                            self.run(vec![ibis_doc_model::Command::SetShapeGlue { slide, shape: id, glue: Some(glue) }], cx);
+                            self.run(vec![xs_doc_model::Command::SetShapeGlue { slide, shape: id, glue: Some(glue) }], cx);
                             cx.notify();
                             return;
                         }
@@ -1701,7 +1701,7 @@ impl SlideEditor {
                     && let Some(link) = editing::action_link(preset)
                 {
                     let slide = self.current_slide;
-                    self.run(vec![ibis_doc_model::Command::SetShapeLink { slide, shape: id, link: Some(link) }], cx);
+                    self.run(vec![xs_doc_model::Command::SetShapeLink { slide, shape: id, link: Some(link) }], cx);
                 }
                 if *tool == Tool::TextBox {
                     self.begin_text_edit(id, true, false, window, cx);

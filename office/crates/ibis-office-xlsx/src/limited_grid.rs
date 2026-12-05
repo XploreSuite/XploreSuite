@@ -5,7 +5,7 @@
 //! columns, not Excel's whole grid, and the grid grows when the selection comes near its edge (arrow keys, Go To, a click, typing
 //! into the last cell). Off (the default), nothing here is used.
 
-use ibis_doc_model::{CellRange, Emu, Sheet};
+use xs_doc_model::{CellRange, Emu, Sheet};
 
 /// The rows kept free below the used range, and below the selection's last row.
 pub(crate) const ROW_MARGIN: u32 = 20;

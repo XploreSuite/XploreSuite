@@ -6,7 +6,7 @@
 //! paste), or for the empty slide (paste).
 use gpui_kit::component::menu::PopupMenu;
 use gpui_kit::*;
-use ibis_doc_model::{CharacterFormat, ListKind, ParagraphFormat, ShapeKind, TextAlign, TextAutofit, VerticalAnchor, VerticalKind};
+use xs_doc_model::{CharacterFormat, ListKind, ParagraphFormat, ShapeKind, TextAlign, TextAutofit, VerticalAnchor, VerticalKind};
 
 use crate::shell::shape_state::ContextPopup;
 use crate::editing::{Align, Order};
@@ -15,7 +15,7 @@ use crate::shell::editor::SlideEditor;
 use crate::shell::ink::stroke_points;
 use crate::ext::*;
 
-fn target_text_body(editor: &SlideEditor) -> Option<&ibis_doc_model::TextBody> {
+fn target_text_body(editor: &SlideEditor) -> Option<&xs_doc_model::TextBody> {
     editor.edited_body().or_else(|| {
         editor.selected_shapes().into_iter().find_map(|s| match &s.kind {
             ShapeKind::Table(t) => t.rows.first().and_then(|r| r.cells.first()).map(|c| &c.text),
@@ -158,8 +158,8 @@ fn text_tabs_submenu(editor: &SlideEditor) -> MenuEntry {
     let has_tabs = body.and_then(|b| b.paragraphs.first()).is_some_and(|p| !p.tabs.is_empty());
     Submenu::tr("pptx.text.tabs", "keyboard_tab", vec![
         MenuItem::tr("pptx.text.tabs.default").disabled(!on).checked(has_tabs).on(|e, w, cx| e.set_paragraph_tabs(vec![
-            ibis_doc_model::TextTabStop { position: 720_000, align: ibis_doc_model::TextTabAlign::Left },
-            ibis_doc_model::TextTabStop { position: 1_440_000, align: ibis_doc_model::TextTabAlign::Left },
+            xs_doc_model::TextTabStop { position: 720_000, align: xs_doc_model::TextTabAlign::Left },
+            xs_doc_model::TextTabStop { position: 1_440_000, align: xs_doc_model::TextTabAlign::Left },
         ], w, cx)).into(),
         MenuItem::tr("pptx.text.tabs.clear").disabled(!on).checked(!has_tabs).on(|e, w, cx| e.set_paragraph_tabs(Vec::new(), w, cx)).into(),
     ]).into()
@@ -176,12 +176,12 @@ fn text_warp_submenu(editor: &SlideEditor) -> MenuEntry {
 fn text_outline_submenu(_editor: &SlideEditor) -> MenuEntry {
     Submenu::tr("pptx.text-outline", "format_color_text", vec![
         MenuItem::tr("pptx.text-outline.none").on(|e, w, cx| e.set_text_outline_color(w, cx, None)).into(),
-        MenuItem::tr("pptx.text-outline.black").on(|e, w, cx| e.set_text_outline_color(w, cx, Some(ibis_doc_model::Rgb(0x000000)))).into(),
-        MenuItem::tr("pptx.text-outline.white").on(|e, w, cx| e.set_text_outline_color(w, cx, Some(ibis_doc_model::Rgb(0xffffff)))).into(),
-        MenuItem::tr("pptx.text-outline.red").on(|e, w, cx| e.set_text_outline_color(w, cx, Some(ibis_doc_model::Rgb(0xc00000)))).into(),
-        MenuItem::tr("pptx.text-outline.blue").on(|e, w, cx| e.set_text_outline_color(w, cx, Some(ibis_doc_model::Rgb(0x4472c4)))).into(),
-        MenuItem::tr("pptx.text-outline.yellow").on(|e, w, cx| e.set_text_outline_color(w, cx, Some(ibis_doc_model::Rgb(0xffc000)))).into(),
-        MenuItem::tr("pptx.text-outline.green").on(|e, w, cx| e.set_text_outline_color(w, cx, Some(ibis_doc_model::Rgb(0x70ad47)))).into(),
+        MenuItem::tr("pptx.text-outline.black").on(|e, w, cx| e.set_text_outline_color(w, cx, Some(xs_doc_model::Rgb(0x000000)))).into(),
+        MenuItem::tr("pptx.text-outline.white").on(|e, w, cx| e.set_text_outline_color(w, cx, Some(xs_doc_model::Rgb(0xffffff)))).into(),
+        MenuItem::tr("pptx.text-outline.red").on(|e, w, cx| e.set_text_outline_color(w, cx, Some(xs_doc_model::Rgb(0xc00000)))).into(),
+        MenuItem::tr("pptx.text-outline.blue").on(|e, w, cx| e.set_text_outline_color(w, cx, Some(xs_doc_model::Rgb(0x4472c4)))).into(),
+        MenuItem::tr("pptx.text-outline.yellow").on(|e, w, cx| e.set_text_outline_color(w, cx, Some(xs_doc_model::Rgb(0xffc000)))).into(),
+        MenuItem::tr("pptx.text-outline.green").on(|e, w, cx| e.set_text_outline_color(w, cx, Some(xs_doc_model::Rgb(0x70ad47)))).into(),
         Submenu::tr("pptx.text-outline.weight", "line_style", vec![
             MenuItem::tr("pptx.text-outline.0-5pt").on(|e, w, cx| e.set_text_outline_weight(w, cx, 6_350)).into(),
             MenuItem::tr("pptx.text-outline.1pt").on(|e, w, cx| e.set_text_outline_weight(w, cx, 12_700)).into(),
@@ -214,7 +214,7 @@ fn text_font_submenu(editor: &SlideEditor) -> MenuEntry {
         .and_then(|b| b.paragraphs.iter().flat_map(|p| p.runs.first()).next().map(|r| r.style.clone()));
     let underline = first_run.as_ref().is_some_and(|r| r.underline);
     let underline_kind = first_run.as_ref().filter(|r| r.underline).map(|r| r.underline_kind);
-    let strike = first_run.as_ref().is_some_and(|r| r.strike != ibis_doc_model::Strike::None);
+    let strike = first_run.as_ref().is_some_and(|r| r.strike != xs_doc_model::Strike::None);
     let caps = editor.selected_caps();
     let spacing = editor.selected_spacing();
     Submenu::tr("_shell.font", "font_download", vec![
@@ -236,8 +236,8 @@ fn text_font_submenu(editor: &SlideEditor) -> MenuEntry {
         MenuItem::tr("pptx.text.shadow").icon("ev_shadow").checked(editor.selected_shadow().is_some()).on(|this, window, cx| {
             this.toggle_text_shadow(window, cx)
         }).into(),
-        MenuItem::tr("text.caps").checked(caps == ibis_doc_model::Caps::All).on(|e, w, cx| e.toggle_text_caps(ibis_doc_model::Caps::All, w, cx)).into(),
-        MenuItem::tr("text.small-caps").checked(caps == ibis_doc_model::Caps::Small).on(|e, w, cx| e.toggle_text_caps(ibis_doc_model::Caps::Small, w, cx)).into(),
+        MenuItem::tr("text.caps").checked(caps == xs_doc_model::Caps::All).on(|e, w, cx| e.toggle_text_caps(xs_doc_model::Caps::All, w, cx)).into(),
+        MenuItem::tr("text.small-caps").checked(caps == xs_doc_model::Caps::Small).on(|e, w, cx| e.toggle_text_caps(xs_doc_model::Caps::Small, w, cx)).into(),
         Submenu::tr("pptx.text.character-spacing", "space_bar", vec![
             MenuItem::tr("pptx.spacing.very-tight").checked(spacing == -300).on(|this, window, cx| this.set_slide_character_spacing(-300, window, cx)).into(),
             MenuItem::tr("pptx.spacing.tight").checked(spacing == -150).on(|this, window, cx| this.set_slide_character_spacing(-150, window, cx)).into(),
@@ -282,20 +282,20 @@ fn text_line_spacing_submenu(editor: &SlideEditor) -> MenuEntry {
         .and_then(|p| p.line_spacing);
     Submenu::tr("_shell.line-paragraph-spacing", "format_line_spacing", vec![
         MenuItem::new("line-spacing.1", "1.0")
-            .checked(current_ls == Some(ibis_doc_model::LineSpacing::Percent(100_000)))
-            .on(|this, window, cx| this.format_paragraphs(window, cx, ParagraphFormat { line_spacing: Some(Some(ibis_doc_model::LineSpacing::Percent(100_000))), ..Default::default() }))
+            .checked(current_ls == Some(xs_doc_model::LineSpacing::Percent(100_000)))
+            .on(|this, window, cx| this.format_paragraphs(window, cx, ParagraphFormat { line_spacing: Some(Some(xs_doc_model::LineSpacing::Percent(100_000))), ..Default::default() }))
             .into(),
         MenuItem::new("line-spacing.1-15", "1.15")
-            .checked(current_ls == Some(ibis_doc_model::LineSpacing::Percent(115_000)))
-            .on(|this, window, cx| this.format_paragraphs(window, cx, ParagraphFormat { line_spacing: Some(Some(ibis_doc_model::LineSpacing::Percent(115_000))), ..Default::default() }))
+            .checked(current_ls == Some(xs_doc_model::LineSpacing::Percent(115_000)))
+            .on(|this, window, cx| this.format_paragraphs(window, cx, ParagraphFormat { line_spacing: Some(Some(xs_doc_model::LineSpacing::Percent(115_000))), ..Default::default() }))
             .into(),
         MenuItem::new("line-spacing.1-5", "1.5")
-            .checked(current_ls == Some(ibis_doc_model::LineSpacing::Percent(150_000)))
-            .on(|this, window, cx| this.format_paragraphs(window, cx, ParagraphFormat { line_spacing: Some(Some(ibis_doc_model::LineSpacing::Percent(150_000))), ..Default::default() }))
+            .checked(current_ls == Some(xs_doc_model::LineSpacing::Percent(150_000)))
+            .on(|this, window, cx| this.format_paragraphs(window, cx, ParagraphFormat { line_spacing: Some(Some(xs_doc_model::LineSpacing::Percent(150_000))), ..Default::default() }))
             .into(),
         MenuItem::new("line-spacing.2", "2.0")
-            .checked(current_ls == Some(ibis_doc_model::LineSpacing::Percent(200_000)))
-            .on(|this, window, cx| this.format_paragraphs(window, cx, ParagraphFormat { line_spacing: Some(Some(ibis_doc_model::LineSpacing::Percent(200_000))), ..Default::default() }))
+            .checked(current_ls == Some(xs_doc_model::LineSpacing::Percent(200_000)))
+            .on(|this, window, cx| this.format_paragraphs(window, cx, ParagraphFormat { line_spacing: Some(Some(xs_doc_model::LineSpacing::Percent(200_000))), ..Default::default() }))
             .into(),
         MenuEntry::Separator,
         MenuItem::tr("pptx.paragraph.settings").icon("tune").on(|e, w, cx| e.open_paragraph_panel(w, cx)).into(),
@@ -325,7 +325,7 @@ fn text_bullets_submenu(editor: &SlideEditor) -> MenuEntry {
     Submenu::tr("_shell.bullets", "format_list_bulleted", items).into()
 }
 
-#[ibis_office_macros::editor_ext(ShapeMenu)]
+#[xs_office_macros::editor_ext(ShapeMenu)]
 impl SlideEditor {
     /// The SmartArt commands of a selected diagram's menu on a slide: the text pane, then what every format has (the shapes,
     /// the layout and the colours, `shell/smartart.rs`).
@@ -345,7 +345,7 @@ impl SlideEditor {
         let has_table_selected = self.selected_shapes().iter().any(|s| matches!(s.kind, ShapeKind::Table(_)));
         let is_table = is_table_cell_editing || has_table_selected;
         let range = edit.as_ref().is_some_and(|e| !e.range().is_empty());
-        let can_copy = if editing { range } else { has_selection && self.selected_shapes().iter().all(|s| ibis_formats::save::check_shape_insertion(s).is_ok()) };
+        let can_copy = if editing { range } else { has_selection && self.selected_shapes().iter().all(|s| xs_formats::save::check_shape_insertion(s).is_ok()) };
         let mut entries: Vec<MenuEntry> = vec![
             MenuItem::tr("edit.cut").icon("content_cut").shortcut("⌘X").disabled(!can_copy).on(|e, _, cx| {
                 if e.text_editing().is_some() {
@@ -496,13 +496,13 @@ impl SlideEditor {
             ]);
             if self.is_master_view() {
                 let placeholder_items: Vec<MenuEntry> = [
-                    (ibis_formats::master_page::PlaceholderKind::Title, "pptx.master-view.placeholder.title", "title"),
-                    (ibis_formats::master_page::PlaceholderKind::Text, "pptx.master-view.placeholder.text", "notes"),
-                    (ibis_formats::master_page::PlaceholderKind::Content, "pptx.master-view.placeholder.content", "dashboard"),
-                    (ibis_formats::master_page::PlaceholderKind::Picture, "pptx.master-view.placeholder.picture", "image"),
-                    (ibis_formats::master_page::PlaceholderKind::Chart, "pptx.master-view.placeholder.chart", "insert_chart"),
-                    (ibis_formats::master_page::PlaceholderKind::Table, "pptx.master-view.placeholder.table", "table"),
-                    (ibis_formats::master_page::PlaceholderKind::Media, "pptx.master-view.placeholder.media", "movie"),
+                    (xs_formats::master_page::PlaceholderKind::Title, "pptx.master-view.placeholder.title", "title"),
+                    (xs_formats::master_page::PlaceholderKind::Text, "pptx.master-view.placeholder.text", "notes"),
+                    (xs_formats::master_page::PlaceholderKind::Content, "pptx.master-view.placeholder.content", "dashboard"),
+                    (xs_formats::master_page::PlaceholderKind::Picture, "pptx.master-view.placeholder.picture", "image"),
+                    (xs_formats::master_page::PlaceholderKind::Chart, "pptx.master-view.placeholder.chart", "insert_chart"),
+                    (xs_formats::master_page::PlaceholderKind::Table, "pptx.master-view.placeholder.table", "table"),
+                    (xs_formats::master_page::PlaceholderKind::Media, "pptx.master-view.placeholder.media", "movie"),
                 ]
                 .into_iter()
                 .map(|(kind, label, icon)| {
@@ -565,7 +565,7 @@ impl SlideEditor {
                     .into(),
             );
             if let Some(kind) = self.edit_point_selected_kind() {
-                use ibis_doc_model::shape_merge::NodeKind;
+                use xs_doc_model::shape_merge::NodeKind;
                 for (id, icon, k) in [
                     ("pptx.edit-points.smooth", "line_curve", NodeKind::Smooth),
                     ("pptx.edit-points.straight", "polyline", NodeKind::Straight),
@@ -633,7 +633,7 @@ impl SlideEditor {
             entries.push(MenuItem::tr("pptx.ungroup").icon("workspaces").shortcut("⌥⇧⌘G").on(|e, _, cx| e.ungroup_selected(cx)).into());
         }
         if self.can_merge_shapes() {
-            use ibis_doc_model::shape_merge::MergeOp;
+            use xs_doc_model::shape_merge::MergeOp;
             let item = |id: &'static str, icon: &'static str, op: MergeOp| -> MenuEntry {
                 MenuItem::tr(id).icon(icon).on(move |this, window, cx| this.merge_selected_shapes(op, window, cx)).into()
             };
@@ -658,16 +658,16 @@ impl SlideEditor {
             entries.push(MenuItem::tr("pptx.smartart.convert-text").icon("account_tree").on(|e, _, cx| e.convert_selected_text_to_smartart(crate::SmartArtKind::BasicProcess, cx)).into());
         }
         let has_line_or_connector = self.selected_shapes().iter().any(|s| match &s.kind {
-            ibis_doc_model::ShapeKind::Line(_) => true,
-            ibis_doc_model::ShapeKind::Auto(auto) => crate::editing::is_connector_geometry(&auto.geometry),
+            xs_doc_model::ShapeKind::Line(_) => true,
+            xs_doc_model::ShapeKind::Auto(auto) => crate::editing::is_connector_geometry(&auto.geometry),
             _ => false,
         });
         if has_line_or_connector {
             entries.push(Submenu::tr("pptx.chrome.begin-arrow", "line_start", crate::chrome::line_end_menu(self, true)).into());
             entries.push(Submenu::tr("pptx.chrome.end-arrow", "line_end_arrow_notch", crate::chrome::line_end_menu(self, false)).into());
         }
-        let has_auto = self.selected_shapes().iter().any(|s| matches!(s.kind, ibis_doc_model::ShapeKind::Auto(_)));
-        let has_pic = self.selected_shapes().iter().any(|s| matches!(s.kind, ibis_doc_model::ShapeKind::Picture(_)));
+        let has_auto = self.selected_shapes().iter().any(|s| matches!(s.kind, xs_doc_model::ShapeKind::Auto(_)));
+        let has_pic = self.selected_shapes().iter().any(|s| matches!(s.kind, xs_doc_model::ShapeKind::Picture(_)));
         if has_auto && !is_table {
             entries.push(Submenu::tr("pptx.common.fill", "format_color_fill", crate::chrome::shape_fill_menu_items(self)).into());
         }
@@ -684,7 +684,7 @@ impl SlideEditor {
                 ("pptx.shadow.diagonal", Some((2_700_000, 0))),
                 ("pptx.shadow.soft", Some((2_700_000, 50_800))),
             ].into_iter().map(|(id, value)| {
-                let shadow = value.map(|(direction, blur)| ibis_doc_model::Shadow::simple(ibis_doc_model::Color { rgb: ibis_doc_model::Rgb(0), alpha: 128, theme: None }, blur, 50_800, direction));
+                let shadow = value.map(|(direction, blur)| xs_doc_model::Shadow::simple(xs_doc_model::Color { rgb: xs_doc_model::Rgb(0), alpha: 128, theme: None }, blur, 50_800, direction));
                 MenuItem::tr(id).on(move |e, _, cx| e.set_shape_shadow(shadow, cx)).into()
             }).collect();
             if has_auto {
@@ -711,41 +711,41 @@ impl SlideEditor {
         if has_auto {
             let mut glow_items: Vec<MenuEntry> = [
                 ("pptx.glow.none", None),
-                ("pptx.glow.blue5", Some((ibis_doc_model::Color { rgb: ibis_doc_model::Rgb(0x4472C4), alpha: 128, theme: None }, 63_500))),
-                ("pptx.glow.blue10", Some((ibis_doc_model::Color { rgb: ibis_doc_model::Rgb(0x4472C4), alpha: 128, theme: None }, 127_000))),
-                ("pptx.glow.yellow10", Some((ibis_doc_model::Color { rgb: ibis_doc_model::Rgb(0xFFC000), alpha: 160, theme: None }, 127_000))),
+                ("pptx.glow.blue5", Some((xs_doc_model::Color { rgb: xs_doc_model::Rgb(0x4472C4), alpha: 128, theme: None }, 63_500))),
+                ("pptx.glow.blue10", Some((xs_doc_model::Color { rgb: xs_doc_model::Rgb(0x4472C4), alpha: 128, theme: None }, 127_000))),
+                ("pptx.glow.yellow10", Some((xs_doc_model::Color { rgb: xs_doc_model::Rgb(0xFFC000), alpha: 160, theme: None }, 127_000))),
             ].into_iter().map(|(id, value)| MenuItem::tr(id).on(move |e, _, cx| e.set_shape_glow(value, cx)).into()).collect();
             glow_items.push(MenuEntry::Separator);
             glow_items.push(MenuItem::tr("pptx.glow.custom").on(|e, w, cx| e.open_glow_panel(w, cx)).into());
             entries.push(Submenu::tr("pptx.glow", "format_color_fill", glow_items).into());
             entries.push(Submenu::tr("pptx.bevel", "layers", [
                 ("pptx.bevel.none", None),
-                ("pptx.bevel.circle", Some(ibis_doc_model::Bevel::standard(ibis_doc_model::BevelPreset::Circle))),
-                ("pptx.bevel.relaxed-inset", Some(ibis_doc_model::Bevel::standard(ibis_doc_model::BevelPreset::RelaxedInset))),
-                ("pptx.bevel.slope", Some(ibis_doc_model::Bevel::standard(ibis_doc_model::BevelPreset::Slope))),
-                ("pptx.bevel.cross", Some(ibis_doc_model::Bevel::standard(ibis_doc_model::BevelPreset::Cross))),
-                ("pptx.bevel.angle", Some(ibis_doc_model::Bevel::standard(ibis_doc_model::BevelPreset::Angle))),
-                ("pptx.bevel.soft-round", Some(ibis_doc_model::Bevel::standard(ibis_doc_model::BevelPreset::SoftRound))),
-                ("pptx.bevel.convex", Some(ibis_doc_model::Bevel::standard(ibis_doc_model::BevelPreset::Convex))),
-                ("pptx.bevel.cool-slant", Some(ibis_doc_model::Bevel::standard(ibis_doc_model::BevelPreset::CoolSlant))),
-                ("pptx.bevel.hard-edge", Some(ibis_doc_model::Bevel::standard(ibis_doc_model::BevelPreset::HardEdge))),
-                ("pptx.bevel.art-deco", Some(ibis_doc_model::Bevel::standard(ibis_doc_model::BevelPreset::ArtDeco))),
+                ("pptx.bevel.circle", Some(xs_doc_model::Bevel::standard(xs_doc_model::BevelPreset::Circle))),
+                ("pptx.bevel.relaxed-inset", Some(xs_doc_model::Bevel::standard(xs_doc_model::BevelPreset::RelaxedInset))),
+                ("pptx.bevel.slope", Some(xs_doc_model::Bevel::standard(xs_doc_model::BevelPreset::Slope))),
+                ("pptx.bevel.cross", Some(xs_doc_model::Bevel::standard(xs_doc_model::BevelPreset::Cross))),
+                ("pptx.bevel.angle", Some(xs_doc_model::Bevel::standard(xs_doc_model::BevelPreset::Angle))),
+                ("pptx.bevel.soft-round", Some(xs_doc_model::Bevel::standard(xs_doc_model::BevelPreset::SoftRound))),
+                ("pptx.bevel.convex", Some(xs_doc_model::Bevel::standard(xs_doc_model::BevelPreset::Convex))),
+                ("pptx.bevel.cool-slant", Some(xs_doc_model::Bevel::standard(xs_doc_model::BevelPreset::CoolSlant))),
+                ("pptx.bevel.hard-edge", Some(xs_doc_model::Bevel::standard(xs_doc_model::BevelPreset::HardEdge))),
+                ("pptx.bevel.art-deco", Some(xs_doc_model::Bevel::standard(xs_doc_model::BevelPreset::ArtDeco))),
             ].into_iter().map(|(id, value)| MenuItem::tr(id).on(move |e, _, cx| e.set_shape_bevel(value, cx)).into()).collect()).into());
             entries.push(Submenu::tr("pptx.3d-rotation", "3d_rotation", [
                 ("pptx.3d-rotation.none", None),
-                ("pptx.3d-rotation.isometric-right-up", Some(ibis_doc_model::CameraPreset::IsometricRightUp)),
-                ("pptx.3d-rotation.isometric-left-up", Some(ibis_doc_model::CameraPreset::IsometricLeftUp)),
-                ("pptx.3d-rotation.isometric-top-up", Some(ibis_doc_model::CameraPreset::IsometricTopUp)),
-                ("pptx.3d-rotation.off-axis-1-top", Some(ibis_doc_model::CameraPreset::IsometricOffAxis1Top)),
-                ("pptx.3d-rotation.off-axis-1-left", Some(ibis_doc_model::CameraPreset::IsometricOffAxis1Left)),
-                ("pptx.3d-rotation.off-axis-1-right", Some(ibis_doc_model::CameraPreset::IsometricOffAxis1Right)),
-                ("pptx.3d-rotation.perspective-front", Some(ibis_doc_model::CameraPreset::PerspectiveFront)),
-                ("pptx.3d-rotation.perspective-above", Some(ibis_doc_model::CameraPreset::PerspectiveAbove)),
-                ("pptx.3d-rotation.perspective-below", Some(ibis_doc_model::CameraPreset::PerspectiveBelow)),
-                ("pptx.3d-rotation.perspective-left", Some(ibis_doc_model::CameraPreset::PerspectiveLeft)),
-                ("pptx.3d-rotation.perspective-right", Some(ibis_doc_model::CameraPreset::PerspectiveRight)),
-                ("pptx.3d-rotation.oblique-top-left", Some(ibis_doc_model::CameraPreset::ObliqueTopLeft)),
-                ("pptx.3d-rotation.oblique-top-right", Some(ibis_doc_model::CameraPreset::ObliqueTopRight)),
+                ("pptx.3d-rotation.isometric-right-up", Some(xs_doc_model::CameraPreset::IsometricRightUp)),
+                ("pptx.3d-rotation.isometric-left-up", Some(xs_doc_model::CameraPreset::IsometricLeftUp)),
+                ("pptx.3d-rotation.isometric-top-up", Some(xs_doc_model::CameraPreset::IsometricTopUp)),
+                ("pptx.3d-rotation.off-axis-1-top", Some(xs_doc_model::CameraPreset::IsometricOffAxis1Top)),
+                ("pptx.3d-rotation.off-axis-1-left", Some(xs_doc_model::CameraPreset::IsometricOffAxis1Left)),
+                ("pptx.3d-rotation.off-axis-1-right", Some(xs_doc_model::CameraPreset::IsometricOffAxis1Right)),
+                ("pptx.3d-rotation.perspective-front", Some(xs_doc_model::CameraPreset::PerspectiveFront)),
+                ("pptx.3d-rotation.perspective-above", Some(xs_doc_model::CameraPreset::PerspectiveAbove)),
+                ("pptx.3d-rotation.perspective-below", Some(xs_doc_model::CameraPreset::PerspectiveBelow)),
+                ("pptx.3d-rotation.perspective-left", Some(xs_doc_model::CameraPreset::PerspectiveLeft)),
+                ("pptx.3d-rotation.perspective-right", Some(xs_doc_model::CameraPreset::PerspectiveRight)),
+                ("pptx.3d-rotation.oblique-top-left", Some(xs_doc_model::CameraPreset::ObliqueTopLeft)),
+                ("pptx.3d-rotation.oblique-top-right", Some(xs_doc_model::CameraPreset::ObliqueTopRight)),
             ].into_iter().map(|(id, value)| MenuItem::tr(id).on(move |e, _, cx| e.set_shape_3d_rotation_preset(value, cx)).into()).collect()).into());
             entries.push(Submenu::tr("pptx.3d-depth", "view_in_ar", [
                 ("pptx.3d-depth.none", 0),
@@ -758,11 +758,11 @@ impl SlideEditor {
         if has_pic {
             entries.push(MenuItem::tr("pptx.crop-actions").icon("crop").on(|e, w, cx| e.open_crop_panel(w, cx)).into());
             entries.push(Submenu::tr("pptx.chrome.crop-picture", "crop", crate::chrome::crop_items()).into());
-            entries.push(MenuItem::tr("pptx.chrome.reset-crop").icon("reset_image").on(|e, _, cx| e.crop_selected_pictures(ibis_doc_model::Crop::default(), cx)).into());
+            entries.push(MenuItem::tr("pptx.chrome.reset-crop").icon("reset_image").on(|e, _, cx| e.crop_selected_pictures(xs_doc_model::Crop::default(), cx)).into());
             entries.push(Submenu::tr("pptx.video.shape", "image", crate::chrome::video_shape_items(self, true)).into());
             entries.push(crate::ibis_text::wrap_menu(self, true));
             entries.push(MenuItem::tr("pptx.chrome.replace-picture").icon("swap_horiz").on(|e, w, cx| e.pick_replacement_picture(w, cx)).into());
-            entries.push(MenuItem::tr("pptx.picture.remove-background").icon("auto_fix_high").on(|e, _, cx| e.set_selected_pictures_clear(Some(ibis_doc_model::Rgb(0xffffff)), cx)).into());
+            entries.push(MenuItem::tr("pptx.picture.remove-background").icon("auto_fix_high").on(|e, _, cx| e.set_selected_pictures_clear(Some(xs_doc_model::Rgb(0xffffff)), cx)).into());
             entries.push(Submenu::tr("pptx.picture.color", "palette", crate::chrome::picture_color_items(true)).into());
             entries.push(Submenu::tr("pptx.picture.correction", "tune", crate::chrome::picture_correction_items(self, true)).into());
             entries.push(Submenu::tr("pptx.picture.artistic-effect", "auto_fix_high", crate::chrome::picture_artistic_effect_items(true)).into());
@@ -770,11 +770,11 @@ impl SlideEditor {
             entries.push(MenuItem::tr("pptx.picture.compress").icon("image").on(|e, w, cx| e.open_compress_panel(w, cx)).into());
             entries.push(MenuItem::tr("pptx.picture.reset-colors")
                 .icon("restart_alt")
-                .disabled(!self.selected_shapes().iter().any(|s| matches!(&s.kind, ibis_doc_model::ShapeKind::Picture(p) if p.duotone.is_some() || p.clear.is_some() || p.luminance.is_some() || p.artistic_effect.is_some())))
+                .disabled(!self.selected_shapes().iter().any(|s| matches!(&s.kind, xs_doc_model::ShapeKind::Picture(p) if p.duotone.is_some() || p.clear.is_some() || p.luminance.is_some() || p.artistic_effect.is_some())))
                 .on(|e, _, cx| e.reset_picture_color_effects(cx)).into());
             entries.push(MenuItem::tr("pptx.video.reset-effects")
                 .icon("restart_alt")
-                .disabled(!self.selected_shapes().iter().any(|s| matches!(&s.kind, ibis_doc_model::ShapeKind::Picture(p) if p.stroke.is_some() || p.corner > 0 || p.shadow.is_some() || p.reflection.is_some() || p.soft_edge.is_some() || p.artistic_effect.is_some())))
+                .disabled(!self.selected_shapes().iter().any(|s| matches!(&s.kind, xs_doc_model::ShapeKind::Picture(p) if p.stroke.is_some() || p.corner > 0 || p.shadow.is_some() || p.reflection.is_some() || p.soft_edge.is_some() || p.artistic_effect.is_some())))
                 .on(|e, _, cx| e.reset_picture_effects(cx)).into());
             if self.has_selected_svg_picture() {
                 entries.push(MenuItem::tr("pptx.picture.convert-to-shape").icon("category").on(|e, _, cx| { e.convert_selected_svg_to_shape(cx); }).into());
@@ -791,7 +791,7 @@ impl SlideEditor {
             ]).into());
         }
         entries.extend(crate::chrome::zoom_context_menu_items(self));
-        if self.selected_shapes().iter().any(|s| matches!(s.kind, ibis_doc_model::ShapeKind::Chart(_))) {
+        if self.selected_shapes().iter().any(|s| matches!(s.kind, xs_doc_model::ShapeKind::Chart(_))) {
             entries.extend(crate::chrome::chart_context_menu_items(self));
         }
         if self.selected_shapes().iter().any(|s| stroke_points(s).is_some()) {
@@ -837,10 +837,10 @@ impl SlideEditor {
             MenuItem::tr("pptx.frame.settings").icon("straighten").on(|e, w, cx| e.open_frame_panel(w, cx)).into(),
             MenuItem::tr("pptx.alt-text").icon("accessibility").on(|e, w, cx| e.open_alt_text_panel(w, cx)).into(),
         ]);
-        if self.selected_shapes().iter().any(|s| matches!(s.kind, ibis_doc_model::ShapeKind::Auto(_) | ibis_doc_model::ShapeKind::Line(_) | ibis_doc_model::ShapeKind::TextBox(_))) {
-            entries.push(MenuItem::tr("pptx.default-shape").icon("bookmark").disabled(!matches!(self.selected_shapes().as_slice(), [s] if matches!(s.kind, ibis_doc_model::ShapeKind::Auto(_) | ibis_doc_model::ShapeKind::Line(_) | ibis_doc_model::ShapeKind::TextBox(_)))).on(|e, _, cx| e.set_object_default(cx)).into());
+        if self.selected_shapes().iter().any(|s| matches!(s.kind, xs_doc_model::ShapeKind::Auto(_) | xs_doc_model::ShapeKind::Line(_) | xs_doc_model::ShapeKind::TextBox(_))) {
+            entries.push(MenuItem::tr("pptx.default-shape").icon("bookmark").disabled(!matches!(self.selected_shapes().as_slice(), [s] if matches!(s.kind, xs_doc_model::ShapeKind::Auto(_) | xs_doc_model::ShapeKind::Line(_) | xs_doc_model::ShapeKind::TextBox(_)))).on(|e, _, cx| e.set_object_default(cx)).into());
         }
-        if self.selected_shapes().iter().any(|s| matches!(s.kind, ibis_doc_model::ShapeKind::Picture(_))) {
+        if self.selected_shapes().iter().any(|s| matches!(s.kind, xs_doc_model::ShapeKind::Picture(_))) {
             entries.push(MenuItem::tr("pptx.format-picture").icon("image").on(|e, w, cx| e.open_crop_panel(w, cx)).into());
         }
         // K0027: 図形の書式設定… is the first item for a shape, a picture or a text box (selected, or its text being edited): it opens the

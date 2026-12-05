@@ -6,13 +6,13 @@
 //! the autofilter (and of the pivot table) does.
 
 use gpui_kit::*;
-use ibis_doc_model::slicer::{Slicer, SlicerSource, button_at, locate_pivot, locate_table, select_after_click, table_column};
-use ibis_doc_model::{AutoFilter, ColumnFilter, Command, CellRange, ShapeId, ShapeKind, SheetCommand};
+use xs_doc_model::slicer::{Slicer, SlicerSource, button_at, locate_pivot, locate_table, select_after_click, table_column};
+use xs_doc_model::{AutoFilter, ColumnFilter, Command, CellRange, ShapeId, ShapeKind, SheetCommand};
 
 use crate::shell::editor::SlideEditor;
 use crate::ext::*;
 
-#[ibis_office_macros::editor_ext(SlicerExt)]
+#[xs_office_macros::editor_ext(SlicerExt)]
 impl SlideEditor {
     /// A press on a slicer shape: a button of it selected (⌘/Ctrl: one more
     /// or less; Shift: a run of them), the header's clear icon, or neither
@@ -26,7 +26,7 @@ impl SlideEditor {
         let (x, y) = (p.x - sh.frame.x, p.y - sh.frame.y);
         let selected: Vec<bool> = slicer.items.iter().map(|i| i.selected).collect();
         let m = &event.modifiers;
-        let next = if ibis_doc_model::slicer::clear_icon_at(&slicer, sh.frame.width, x, y) {
+        let next = if xs_doc_model::slicer::clear_icon_at(&slicer, sh.frame.width, x, y) {
             vec![true; selected.len()]
         } else if let Some(i) = button_at(&slicer, sh.frame.width, sh.frame.height, x, y) {
             select_after_click(&selected, i, m.platform || m.control, m.shift)
@@ -45,7 +45,7 @@ impl SlideEditor {
         match &slicer.source {
             SlicerSource::Table { table, field } => {
                 let Some((slide, index)) = locate_table(self.presentation(), table) else { return };
-                let Some(sheet) = self.presentation().slide(slide).and_then(ibis_doc_model::sheet_calc::sheet_of_slide) else { return };
+                let Some(sheet) = self.presentation().slide(slide).and_then(xs_doc_model::sheet_calc::sheet_of_slide) else { return };
                 let Some(t) = sheet.tables.get(index) else { return };
                 let Some(column) = table_column(t, field) else { return };
                 let mut filter = t.filter.clone().unwrap_or(AutoFilter { range: CellRange { last_row: t.range.last_row.saturating_sub(t.totals_rows), ..t.range }, columns: Vec::new() });

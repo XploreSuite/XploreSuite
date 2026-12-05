@@ -10,7 +10,7 @@
 //! The scenarios' clock is simulated (`Scenario::wait`); the animations' own clock reads real time, so a test that depends on it lets both pass (`elapse`).
 use crate::shell::scenario::Scenario;
 use crate::ext::*;
-use ibis_doc_model::{Animation, AnimationStart, Color, Command, Fill, Rgb, Transition};
+use xs_doc_model::{Animation, AnimationStart, Color, Command, Fill, Rgb, Transition};
 
 pub(crate) fn ignored() -> Vec<(&'static str, fn())> {
     vec![
@@ -25,8 +25,8 @@ pub(crate) fn ignored() -> Vec<(&'static str, fn())> {
 }
 
 /// An entrance effect (fade in) of `shape`.
-fn fade_in(shape: ibis_doc_model::ShapeId, start: AnimationStart, delay: u32, duration: u32) -> Animation {
-    use ibis_doc_model::{AnimationAfterEffect, AnimationClass, AnimationLook, AnimationRepeat, AnimationTrigger};
+fn fade_in(shape: xs_doc_model::ShapeId, start: AnimationStart, delay: u32, duration: u32) -> Animation {
+    use xs_doc_model::{AnimationAfterEffect, AnimationClass, AnimationLook, AnimationRepeat, AnimationTrigger};
     Animation {
         shape,
         class: AnimationClass::Entrance,
@@ -169,7 +169,7 @@ fn p4_effect_then_advtm() {
 /// it, 直前の動作と同時 begins with it, delays add. (The times in the video's deck: 8 effects within 0.12 s of PowerPoint's once the transition was
 /// taken away.)
 fn p5_group_times() {
-    use ibis_doc_model::{AnimationAfterEffect, AnimationClass, AnimationLook, AnimationRepeat, AnimationTrigger, ShapeId};
+    use xs_doc_model::{AnimationAfterEffect, AnimationClass, AnimationLook, AnimationRepeat, AnimationTrigger, ShapeId};
     let anim = |start, delay, duration| Animation {
         shape: ShapeId(1),
         class: AnimationClass::Entrance,

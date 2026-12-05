@@ -9,7 +9,7 @@
 //! reporter says Word does (the page is gone as soon as the caret is behind the break).
 use super::Scenario;
 use crate::docx::ext::*;
-use ibis_doc_model::{Block, FlowPos};
+use xs_doc_model::{Block, FlowPos};
 
 pub(crate) fn all() -> Vec<(&'static str, fn())> {
     vec![

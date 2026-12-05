@@ -5,7 +5,7 @@
 //! screenshot against the same shape without the soft edge (white page, a red shape: alpha = (255 - G) / 255) and compared with the fade the
 //! measurements give: half way 0.87 of the radius inside the outline (rad 10 pt: 2 % at 1.82 pt, 50 % at 8.7 pt, 98 % at 15.18 pt).
 use crate::shell::scenario::Scenario;
-use ibis_doc_model::{Color, EmuRect, Fill, Geometry, Rgb, Shape, ShapeKind, Stroke};
+use xs_doc_model::{Color, EmuRect, Fill, Geometry, Rgb, Shape, ShapeKind, Stroke};
 
 pub(crate) fn all() -> Vec<(&'static str, fn())> {
     vec![
@@ -43,10 +43,10 @@ fn shot_at(geometry: Geometry, rotation: i32, fill: Fill, stroke: Option<Stroke>
     s.update(|e, _, cx| {
         let size = e.presentation().size_of(e.slide());
         let back = e.document.ids().new_shape_id();
-        let white = ibis_doc_model::AutoShape::new(Geometry::Rect, Fill::Solid(Color { rgb: Rgb(0xFFFFFF), alpha: 255, theme: None }), None);
+        let white = xs_doc_model::AutoShape::new(Geometry::Rect, Fill::Solid(Color { rgb: Rgb(0xFFFFFF), alpha: 255, theme: None }), None);
         e.insert_shape(Shape::new(back, EmuRect::new(0, 0, size.width, size.height), ShapeKind::Auto(white)), cx);
         let id = e.document.ids().new_shape_id();
-        let mut auto = ibis_doc_model::AutoShape::new(geometry, fill, stroke);
+        let mut auto = xs_doc_model::AutoShape::new(geometry, fill, stroke);
         auto.soft_edge = soft;
         let mut shape = Shape::new(id, EmuRect::new(left, 1_200_000, 4_000_000, 3_000_000), ShapeKind::Auto(auto));
         shape.rotation = rotation;
@@ -117,8 +117,8 @@ fn curved_and_rotated() {
     assert!((half_left - 0.5).abs() < 0.12 && (half_top - 0.5).abs() < 0.12, "ellipse: {half_left} {half_top}");
     assert!(alpha(&soft, l, cy) < 0.01 && alpha(&soft, cx, cy) > 0.99);
     // A triangle turned by 30 degrees: it fades along its turned outline, so its corner (the vertex) is fainter than the middle of an edge.
-    let hard = shot(ibis_formats::preset_geometry("triangle").expect("the triangle preset"), 1_800_000, Fill::Solid(RED), None, None, "triangle-hard");
-    let soft = shot(ibis_formats::preset_geometry("triangle").expect("the triangle preset"), 1_800_000, Fill::Solid(RED), None, Some(RAD), "triangle-soft");
+    let hard = shot(xs_formats::preset_geometry("triangle").expect("the triangle preset"), 1_800_000, Fill::Solid(RED), None, None, "triangle-hard");
+    let soft = shot(xs_formats::preset_geometry("triangle").expect("the triangle preset"), 1_800_000, Fill::Solid(RED), None, Some(RAD), "triangle-soft");
     let (cx, cy) = centre_of_shape(&hard);
     assert!(alpha(&soft, cx, cy) > 0.9, "the middle of the triangle stays");
     let mut faded = 0;
@@ -188,11 +188,11 @@ fn assert_faded(hard: &image::RgbaImage, soft: &image::RgbaImage, what: &str) {
 /// A dashed line and a compound one go through the same fade as a plain one (they were drawn with no fade at all): the shape is the hard
 /// picture faded, its line included.
 fn dashed_and_compound_lines() {
-    for (name, dashed, compound) in [("dashed", true, ibis_doc_model::LineCompound::Single), ("compound", false, ibis_doc_model::LineCompound::Double)] {
+    for (name, dashed, compound) in [("dashed", true, xs_doc_model::LineCompound::Single), ("compound", false, xs_doc_model::LineCompound::Double)] {
         let mut line = Stroke::solid(Color { rgb: Rgb(0x000096), alpha: 255, theme: None }, 76_200);
         line.dashed = dashed;
         if dashed {
-            line.dash = ibis_doc_model::LineDash::Dash;
+            line.dash = xs_doc_model::LineDash::Dash;
         }
         line.compound = compound;
         let hard = shot(Geometry::Rect, 0, Fill::Solid(RED), Some(line.clone()), None, &format!("{name}-hard"));
@@ -205,9 +205,9 @@ fn dashed_and_compound_lines() {
 
 /// Gradient and pattern fills fade as a plain colour does (they were drawn with no fade at all).
 fn gradient_and_pattern_fills() {
-    let stop = |position, rgb| ibis_doc_model::GradientStop { position, color: Color { rgb: Rgb(rgb), alpha: 255, theme: None } };
+    let stop = |position, rgb| xs_doc_model::GradientStop { position, color: Color { rgb: Rgb(rgb), alpha: 255, theme: None } };
     let linear = Fill::Linear { angle: 0, scaled: false, stops: vec![stop(0, 0xFF0000), stop(100_000, 0xFF8000)] };
-    let path = Fill::Path { path: ibis_doc_model::GradientPath::Circle, focus: [50_000; 4], stops: vec![stop(0, 0xFF0000), stop(100_000, 0xC00000)] };
+    let path = Fill::Path { path: xs_doc_model::GradientPath::Circle, focus: [50_000; 4], stops: vec![stop(0, 0xFF0000), stop(100_000, 0xC00000)] };
     let pattern = Fill::Pattern { preset: "pct50".into(), foreground: RED, background: Color { rgb: Rgb(0xFF4040), alpha: 255, theme: None } };
     for (name, fill) in [("linear", linear), ("path", path), ("pattern", pattern)] {
         let hard = shot(Geometry::Rect, 0, fill.clone(), None, None, &format!("{name}-hard"));
@@ -226,27 +226,27 @@ fn two_colour_png() -> Vec<u8> {
 }
 
 /// The screenshot of a white slide with a shape on it filled with the picture as `fill_of(media)` says.
-fn picture_shot(fill_of: &dyn Fn(ibis_doc_model::MediaId) -> Fill, rotation: i32, flip_h: bool, stroke: Option<Stroke>, soft: Option<i64>, label: &str) -> image::RgbaImage {
+fn picture_shot(fill_of: &dyn Fn(xs_doc_model::MediaId) -> Fill, rotation: i32, flip_h: bool, stroke: Option<Stroke>, soft: Option<i64>, label: &str) -> image::RgbaImage {
     picture_shot_flips(fill_of, rotation, flip_h, false, stroke, soft, label)
 }
 
 /// An upright picture-filled rectangle, flipped as asked.
-fn picture_shot_flipped(fill_of: &dyn Fn(ibis_doc_model::MediaId) -> Fill, flip_h: bool, flip_v: bool, soft: Option<i64>, label: &str) -> image::RgbaImage {
+fn picture_shot_flipped(fill_of: &dyn Fn(xs_doc_model::MediaId) -> Fill, flip_h: bool, flip_v: bool, soft: Option<i64>, label: &str) -> image::RgbaImage {
     picture_shot_flips(fill_of, 0, flip_h, flip_v, None, soft, label)
 }
 
-fn picture_shot_flips(fill_of: &dyn Fn(ibis_doc_model::MediaId) -> Fill, rotation: i32, flip_h: bool, flip_v: bool, stroke: Option<Stroke>, soft: Option<i64>, label: &str) -> image::RgbaImage {
+fn picture_shot_flips(fill_of: &dyn Fn(xs_doc_model::MediaId) -> Fill, rotation: i32, flip_h: bool, flip_v: bool, stroke: Option<Stroke>, soft: Option<i64>, label: &str) -> image::RgbaImage {
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
     s.update(|e, _, cx| {
         let size = e.presentation().size_of(e.slide());
         let back = e.document.ids().new_shape_id();
-        let white = ibis_doc_model::AutoShape::new(Geometry::Rect, Fill::Solid(Color { rgb: Rgb(0xFFFFFF), alpha: 255, theme: None }), None);
+        let white = xs_doc_model::AutoShape::new(Geometry::Rect, Fill::Solid(Color { rgb: Rgb(0xFFFFFF), alpha: 255, theme: None }), None);
         e.insert_shape(Shape::new(back, EmuRect::new(0, 0, size.width, size.height), ShapeKind::Auto(white)), cx);
         let data = two_colour_png();
-        let media = e.document.ids().add_media(ibis_doc_model::MediaFormat::Png, data.clone());
-        e.resources.add_picture(media, ibis_doc_model::MediaFormat::Png, &data);
+        let media = e.document.ids().add_media(xs_doc_model::MediaFormat::Png, data.clone());
+        e.resources.add_picture(media, xs_doc_model::MediaFormat::Png, &data);
         let id = e.document.ids().new_shape_id();
-        let mut auto = ibis_doc_model::AutoShape::new(Geometry::Rect, fill_of(media), stroke);
+        let mut auto = xs_doc_model::AutoShape::new(Geometry::Rect, fill_of(media), stroke);
         auto.soft_edge = soft;
         let mut shape = Shape::new(id, EmuRect::new(1_500_000, 1_200_000, 4_000_000, 3_000_000), ShapeKind::Auto(auto));
         shape.rotation = rotation;
@@ -318,14 +318,14 @@ fn picture_turned() {
 
 /// A tiled picture (tiles of the picture's own size, alternate ones mirrored) and a cropped one with a fill rectangle.
 fn picture_tiled_and_cropped() {
-    let tiled = |media| Fill::TileImage { media, tx: 0, ty: 0, sx: 100_000, sy: 100_000, flip: ibis_doc_model::TileFlip::X, align: ibis_doc_model::TileAlign::TopLeft };
+    let tiled = |media| Fill::TileImage { media, tx: 0, ty: 0, sx: 100_000, sy: 100_000, flip: xs_doc_model::TileFlip::X, align: xs_doc_model::TileAlign::TopLeft };
     let hard = picture_shot(&tiled, 0, false, None, None, "tile-hard");
     let soft = picture_shot(&tiled, 0, false, None, Some(RAD), "tile-soft");
     assert!(same_colours_where_whole(&hard, &soft, "tile") > 5_000);
     assert!(hard.pixels().zip(soft.pixels()).filter(|(a, b)| a != b).count() > 1_000, "tile: the fade is applied");
     let cropped = |media| {
-        let mut blip = ibis_doc_model::BlipFill::new(media);
-        blip.crop = ibis_doc_model::Crop { left: 25_000, top: 0, right: 0, bottom: 0 };
+        let mut blip = xs_doc_model::BlipFill::new(media);
+        blip.crop = xs_doc_model::Crop { left: 25_000, top: 0, right: 0, bottom: 0 };
         Fill::Blip(Box::new(blip))
     };
     let hard = picture_shot(&cropped, 0, false, None, None, "crop-hard");
@@ -338,8 +338,8 @@ fn picture_tiled_and_cropped() {
 fn round_dots() {
     let mut line = Stroke::solid(Color { rgb: Rgb(0x000096), alpha: 255, theme: None }, 152_400);
     line.dashed = true;
-    line.dash = ibis_doc_model::LineDash::Dot;
-    line.cap = ibis_doc_model::LineCap::Round;
+    line.dash = xs_doc_model::LineDash::Dot;
+    line.cap = xs_doc_model::LineCap::Round;
     let soft = shot(Geometry::Rect, 0, Fill::Solid(RED), Some(line), Some(63_500), "dots-soft");
     let ink = soft.pixels().filter(|p| i32::from(p[2]) - i32::from(p[0]) > 12).count();
     assert!(ink > 200, "the dots leave their ink: {ink} pixels");
@@ -407,7 +407,7 @@ fn picture_mirrored() {
 /// outline (#M104, PowerPoint): the strip between the outline and the rectangle is empty, and the picture is faint just inside the rectangle's edge.
 fn fill_rect_fade() {
     let blip = |media| {
-        let mut blip = ibis_doc_model::BlipFill::new(media);
+        let mut blip = xs_doc_model::BlipFill::new(media);
         blip.fill_rect = Some([20_000, 0, 0, 0]);
         Fill::Blip(Box::new(blip))
     };
@@ -429,13 +429,13 @@ fn fill_rect_fade() {
 /// A tiled picture, and a cropped one, in a turned or flipped shape: drawn as with the soft edge (which PowerPoint's measurements agree with, #M104),
 /// where the fade leaves the picture whole.
 fn turned_and_flipped_tiles() {
-    let tiled = |media| Fill::TileImage { media, tx: 0, ty: 0, sx: 50_000, sy: 50_000, flip: ibis_doc_model::TileFlip::None, align: ibis_doc_model::TileAlign::TopLeft };
+    let tiled = |media| Fill::TileImage { media, tx: 0, ty: 0, sx: 50_000, sy: 50_000, flip: xs_doc_model::TileFlip::None, align: xs_doc_model::TileAlign::TopLeft };
     let cropped = |media| {
-        let mut blip = ibis_doc_model::BlipFill::new(media);
-        blip.crop = ibis_doc_model::Crop { left: 10_000, top: 20_000, right: 30_000, bottom: 0 };
+        let mut blip = xs_doc_model::BlipFill::new(media);
+        blip.crop = xs_doc_model::Crop { left: 10_000, top: 20_000, right: 30_000, bottom: 0 };
         Fill::Blip(Box::new(blip))
     };
-    let cases: [(&str, &dyn Fn(ibis_doc_model::MediaId) -> Fill, i32, bool); 4] = [
+    let cases: [(&str, &dyn Fn(xs_doc_model::MediaId) -> Fill, i32, bool); 4] = [
         ("tile-turned", &tiled, 1_800_000, false),
         ("tile-flipped", &tiled, 0, true),
         ("crop-flipped", &cropped, 0, true),
@@ -450,7 +450,7 @@ fn turned_and_flipped_tiles() {
 
 /// A red rectangle (soft edge 10 pt) on white with `effects` set on it: the screenshot, and the rectangle's left, right, top and bottom pixel
 /// (read from the same rectangle with no effect and no soft edge), with the pixels a point.
-fn shot_effects(effects: impl Fn(&mut ibis_doc_model::AutoShape), label: &str) -> (image::RgbaImage, (u32, u32, u32, u32), f32) {
+fn shot_effects(effects: impl Fn(&mut xs_doc_model::AutoShape), label: &str) -> (image::RgbaImage, (u32, u32, u32, u32), f32) {
     let hard = shot(Geometry::Rect, 0, Fill::Solid(RED), None, None, &format!("{label}-hard"));
     let (cx, cy) = centre_of_shape(&hard);
     let (l, r, t, b) = extent(&hard, cx, cy);
@@ -459,10 +459,10 @@ fn shot_effects(effects: impl Fn(&mut ibis_doc_model::AutoShape), label: &str) -
     s.update(|e, _, cx| {
         let size = e.presentation().size_of(e.slide());
         let back = e.document.ids().new_shape_id();
-        let white = ibis_doc_model::AutoShape::new(Geometry::Rect, Fill::Solid(Color { rgb: Rgb(0xFFFFFF), alpha: 255, theme: None }), None);
+        let white = xs_doc_model::AutoShape::new(Geometry::Rect, Fill::Solid(Color { rgb: Rgb(0xFFFFFF), alpha: 255, theme: None }), None);
         e.insert_shape(Shape::new(back, EmuRect::new(0, 0, size.width, size.height), ShapeKind::Auto(white)), cx);
         let id = e.document.ids().new_shape_id();
-        let mut auto = ibis_doc_model::AutoShape::new(Geometry::Rect, Fill::Solid(RED), None);
+        let mut auto = xs_doc_model::AutoShape::new(Geometry::Rect, Fill::Solid(RED), None);
         auto.soft_edge = Some(RAD);
         effects(&mut auto);
         e.insert_shape(Shape::new(id, EmuRect::new(1_500_000, 1_200_000, 4_000_000, 3_000_000), ShapeKind::Auto(auto)), cx);
@@ -477,7 +477,7 @@ fn shot_effects(effects: impl Fn(&mut ibis_doc_model::AutoShape), label: &str) -
 /// 1 pt under the bottom edge it is the fade's value 9 pt inside the edge (half way is at 8.7 pt: about 0.54), 5 pt under it the fade's value 5 pt
 /// inside (about 0.13).
 fn shadow_of_the_faded_shape() {
-    let (img, (l, r, _, b), px_pt) = shot_effects(|a| a.shadow = Some(ibis_doc_model::Shadow::simple(Color { rgb: Rgb(0), alpha: 255, theme: None }, 0, RAD, 5_400_000)), "shadow-soft");
+    let (img, (l, r, _, b), px_pt) = shot_effects(|a| a.shadow = Some(xs_doc_model::Shadow::simple(Color { rgb: Rgb(0), alpha: 255, theme: None }, 0, RAD, 5_400_000)), "shadow-soft");
     let col = (l + r) / 2;
     let at = |t_pt: f32| 1.0 - f32::from(img.get_pixel(col, b + (t_pt * px_pt).round() as u32)[1]) / 255.0;
     let (near, far) = (at(1.0), at(5.0));
@@ -506,13 +506,13 @@ fn picture_shape() {
         s.update(|e, _, cx| {
             let size = e.presentation().size_of(e.slide());
             let back = e.document.ids().new_shape_id();
-            let white = ibis_doc_model::AutoShape::new(Geometry::Rect, Fill::Solid(Color { rgb: Rgb(0xFFFFFF), alpha: 255, theme: None }), None);
+            let white = xs_doc_model::AutoShape::new(Geometry::Rect, Fill::Solid(Color { rgb: Rgb(0xFFFFFF), alpha: 255, theme: None }), None);
             e.insert_shape(Shape::new(back, EmuRect::new(0, 0, size.width, size.height), ShapeKind::Auto(white)), cx);
             let data = two_colour_png();
-            let media = e.document.ids().add_media(ibis_doc_model::MediaFormat::Png, data.clone());
-            e.resources.add_picture(media, ibis_doc_model::MediaFormat::Png, &data);
+            let media = e.document.ids().add_media(xs_doc_model::MediaFormat::Png, data.clone());
+            e.resources.add_picture(media, xs_doc_model::MediaFormat::Png, &data);
             let id = e.document.ids().new_shape_id();
-            let mut picture = ibis_doc_model::Picture::new(media);
+            let mut picture = xs_doc_model::Picture::new(media);
             picture.geometry = Some(Geometry::Ellipse);
             picture.soft_edge = soft;
             e.insert_shape(Shape::new(id, EmuRect::new(1_500_000, 1_200_000, 4_000_000, 3_000_000), ShapeKind::Picture(picture)), cx);
@@ -546,23 +546,23 @@ fn shot_pair(group_soft: Option<i64>, own: Option<i64>, label: &str) -> image::R
     s.update(|e, _, cx| {
         let size = e.presentation().size_of(e.slide());
         let back = e.document.ids().new_shape_id();
-        let white = ibis_doc_model::AutoShape::new(Geometry::Rect, Fill::Solid(Color { rgb: Rgb(0xFFFFFF), alpha: 255, theme: None }), None);
+        let white = xs_doc_model::AutoShape::new(Geometry::Rect, Fill::Solid(Color { rgb: Rgb(0xFFFFFF), alpha: 255, theme: None }), None);
         e.insert_shape(Shape::new(back, EmuRect::new(0, 0, size.width, size.height), ShapeKind::Auto(white)), cx);
         let mut ids = Vec::new();
         for left in [1_500_000, 3_500_000] {
             let id = e.document.ids().new_shape_id();
-            let mut auto = ibis_doc_model::AutoShape::new(Geometry::Rect, Fill::Solid(RED), None);
+            let mut auto = xs_doc_model::AutoShape::new(Geometry::Rect, Fill::Solid(RED), None);
             auto.soft_edge = own;
             e.insert_shape(Shape::new(id, EmuRect::new(left, 1_200_000, 2_000_000, 3_000_000), ShapeKind::Auto(auto)), cx);
             ids.push(id);
         }
         if group_soft.is_some() {
             let slide = e.current_slide;
-            let mut group = ibis_doc_model::ShapeGroup::from_shape_ids("900", "pair", &ids);
+            let mut group = xs_doc_model::ShapeGroup::from_shape_ids("900", "pair", &ids);
             group.soft_edge = group_soft;
             let mut groups = e.slide().groups.clone();
             groups.push(group);
-            e.run(vec![ibis_doc_model::Command::SetShapeGroups { slide, groups }], cx);
+            e.run(vec![xs_doc_model::Command::SetShapeGroups { slide, groups }], cx);
         }
     });
     s.key("escape");

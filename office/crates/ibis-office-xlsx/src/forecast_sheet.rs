@@ -3,7 +3,7 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! データ > 予測シート…: a new sheet with a timeline and the values on it, the forecast to an end
 //! date with the bounds of its confidence interval, a table of statistics, and a line or column
-//! chart of them (`ibis_doc_model::forecast_sheet`). Made in one step to undo.
+//! chart of them (`xs_doc_model::forecast_sheet`). Made in one step to undo.
 
 use std::cell::RefCell;
 use std::collections::BTreeMap;
@@ -12,9 +12,9 @@ use std::rc::Rc;
 use gpui_kit::component::input::InputState;
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::*;
-use ibis_doc_model::forecast_sheet::{self, Settings};
-use ibis_doc_model::{CellEdit, CellRange, CellValue, Command, EmuRect, SheetCommand, StyleChange};
-use ibis_formats::NewChartKind;
+use xs_doc_model::forecast_sheet::{self, Settings};
+use xs_doc_model::{CellEdit, CellRange, CellValue, Command, EmuRect, SheetCommand, StyleChange};
+use xs_formats::NewChartKind;
 
 use super::analysis_panel::{Resolved, range_text};
 use crate::shell::chrome::SidebarPanel;
@@ -69,7 +69,7 @@ fn column_of(r: &Resolved) -> (Option<String>, Vec<Option<f64>>) {
     (heading, values)
 }
 
-#[ibis_office_macros::editor_ext(ForecastSheet)]
+#[xs_office_macros::editor_ext(ForecastSheet)]
 impl SlideEditor {
     pub fn open_forecast_panel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.commit_cell_edit(cx);
@@ -135,16 +135,16 @@ impl SlideEditor {
                     forecast_sheet::Step::Months(m) => forecast_sheet::after(last, forecast_sheet::Step::Months(m), 5, date1904),
                 };
                 let shown_end = if t.iter().all(|v| v.fract() == 0.0) && matches!(step, forecast_sheet::Step::Months(_)) {
-                    let (y, m, d) = ibis_calc::eval::convert::date_from_serial(end as i64, date1904);
+                    let (y, m, d) = xs_calc::eval::convert::date_from_serial(end as i64, date1904);
                     format!("{y}/{m}/{d}")
                 } else {
-                    ibis_calc::eval::number_to_text(end)
+                    xs_calc::eval::number_to_text(end)
                 };
                 let shown_start = if t.iter().all(|v| v.fract() == 0.0) && matches!(step, forecast_sheet::Step::Months(_)) {
-                    let (y, m, d) = ibis_calc::eval::convert::date_from_serial(last as i64, date1904);
+                    let (y, m, d) = xs_calc::eval::convert::date_from_serial(last as i64, date1904);
                     format!("{y}/{m}/{d}")
                 } else {
-                    ibis_calc::eval::number_to_text(last)
+                    xs_calc::eval::number_to_text(last)
                 };
                 if let Some(p) = self.wb_mut().panels.forecast.as_ref() {
                     let start_input = p.start.clone();
@@ -231,16 +231,16 @@ impl SlideEditor {
                 forecast_sheet::Step::Months(m) => forecast_sheet::after(last, forecast_sheet::Step::Months(m), 5, date1904),
             }
         } else {
-            match ibis_calc::input::parse_input(&end_text, date1904) {
-                ibis_calc::input::Typed::Value(CellValue::Number(n), _) => n,
+            match xs_calc::input::parse_input(&end_text, date1904) {
+                xs_calc::input::Typed::Value(CellValue::Number(n), _) => n,
                 _ => return Err(text("xlsx.forecast.message.end").to_string()),
             }
         };
         let start = if start_text.is_empty() {
             None
         } else {
-            match ibis_calc::input::parse_input(&start_text, date1904) {
-                ibis_calc::input::Typed::Value(CellValue::Number(n), _) => Some(n),
+            match xs_calc::input::parse_input(&start_text, date1904) {
+                xs_calc::input::Typed::Value(CellValue::Number(n), _) => Some(n),
                 _ => return Err(text("xlsx.forecast.message.start").to_string()),
             }
         };
@@ -283,7 +283,7 @@ impl SlideEditor {
         let mut n = 1;
         let name = loop {
             let name = if n == 1 { base.clone() } else { format!("{base} {n}") };
-            if ibis_doc_model::sheet_ops::valid_sheet_name(self.presentation(), &name, None) {
+            if xs_doc_model::sheet_ops::valid_sheet_name(self.presentation(), &name, None) {
                 break name;
             }
             n += 1;
@@ -337,7 +337,7 @@ impl SlideEditor {
                     let size = super::headers::fitted_width(widest);
                     size_commands.push(Command::Sheet(SheetCommand::SetSize {
                         sheet: slide,
-                        axis: ibis_doc_model::sheet_command::Axis::Columns,
+                        axis: xs_doc_model::sheet_command::Axis::Columns,
                         first: col,
                         last: col,
                         size,
@@ -352,10 +352,10 @@ impl SlideEditor {
         }
 
         // The chart: the values, the forecast and its bounds over the timeline, beside the data.
-        let quoted = ibis_formats::quote_sheet(&name);
-        let rows = |c: u32| ibis_formats::format_ref(&quoted, CellRange { first_row: 1, first_column: c, last_row: built.last_row, last_column: c });
-        let heading = |c: u32| ibis_formats::format_ref(&quoted, CellRange { first_row: 0, first_column: c, last_row: 0, last_column: c });
-        let refs: Vec<ibis_formats::SeriesRefs> = (1..5).map(|c| ibis_formats::SeriesRefs { name: Some(heading(c)), categories: Some(rows(0)), values: Some(rows(c)), ..Default::default() }).collect();
+        let quoted = xs_formats::quote_sheet(&name);
+        let rows = |c: u32| xs_formats::format_ref(&quoted, CellRange { first_row: 1, first_column: c, last_row: built.last_row, last_column: c });
+        let heading = |c: u32| xs_formats::format_ref(&quoted, CellRange { first_row: 0, first_column: c, last_row: 0, last_column: c });
+        let refs: Vec<xs_formats::SeriesRefs> = (1..5).map(|c| xs_formats::SeriesRefs { name: Some(heading(c)), categories: Some(rows(0)), values: Some(rows(c)), ..Default::default() }).collect();
         let kind = if columns { NewChartKind::ClusteredColumn } else { NewChartKind::Line };
         let message = match self.source.clone() {
             Some(source) => {

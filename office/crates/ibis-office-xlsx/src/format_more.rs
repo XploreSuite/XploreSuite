@@ -5,7 +5,7 @@
 //! ホーム > 方向), 上付き・下付き, 塗りつぶしのパターン (the patterns of
 //! セルの書式設定 > 塗りつぶし), パターンの色, and 塗りつぶしのグラデーション.
 
-use ibis_doc_model::{CellGradient, GradientPath, Rgb, StyleChange, VerticalPosition};
+use xs_doc_model::{CellGradient, GradientPath, Rgb, StyleChange, VerticalPosition};
 
 use crate::shell::chrome::{MenuEntry, MenuItem, Submenu};
 use crate::ext::*;

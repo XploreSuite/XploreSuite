@@ -6,10 +6,10 @@
 //! edits, the selection, the drag, the zoom, the scroll, the format's own state), and makes the edits one undo step at
 //! `Ended`. Plus the shared pinch tracking (`gpui::PinchTracker`) that the platforms feed their fingers to.
 use gpui_kit::*;
-use ibis_doc_model::{AutoShape, Color, Command, EmuRect, Fill, Geometry, Shape, ShapeId, ShapeKind};
+use xs_doc_model::{AutoShape, Color, Command, EmuRect, Fill, Geometry, Shape, ShapeId, ShapeKind};
 
-use ibis_office_docx::ext::*;
-use ibis_office_xlsx::ext::*;
+use xs_office_docx::ext::*;
+use xs_office_xlsx::ext::*;
 use crate::shell::scenario::Scenario;
 
 pub(crate) fn all() -> Vec<(&'static str, fn())> {
@@ -30,7 +30,7 @@ pub(crate) fn all() -> Vec<(&'static str, fn())> {
 
 /// A new presentation with two rectangles put on its slide.
 fn fixture() -> (Scenario, Vec<ShapeId>) {
-    let mut s = Scenario::new_document(ibis_formats::Kind::Presentation);
+    let mut s = Scenario::new_document(xs_formats::Kind::Presentation);
     s.size(1200., 900.);
     let ids = s.update(|e, _, cx| {
         let mut ids = Vec::new();
@@ -174,7 +174,7 @@ fn after_gesture_runs_only_when_final() {
 
 fn cancel_puts_back_each_formats_selection() {
     // The spreadsheet screen: the selected cell.
-    let mut s = Scenario::new_document(ibis_formats::Kind::Workbook);
+    let mut s = Scenario::new_document(xs_formats::Kind::Workbook);
     s.size(1200., 900.);
     s.settle();
     let at = s.with(|e, _| e.workspace_bounds).map(|b| b.center()).expect("the workspace is laid out");
@@ -191,7 +191,7 @@ fn cancel_puts_back_each_formats_selection() {
     drop(s); // (one Scenario at a time)
 
     // The document screen: the caret.
-    let mut s = Scenario::new_document(ibis_formats::Kind::Document);
+    let mut s = Scenario::new_document(xs_formats::Kind::Document);
     s.size(1200., 900.);
     s.settle();
     let at = s.with(|e, _| e.workspace_bounds).map(|b| b.center()).expect("the workspace is laid out");
@@ -199,8 +199,8 @@ fn cancel_puts_back_each_formats_selection() {
     s.dispatch(vec![session(TouchPhase::Started, at)]);
     s.update(|e, _, _| {
         if let Some(st) = e.doc_state_mut() {
-            st.caret = Some(ibis_doc_model::flow_command::FlowPos::new(0, 3));
-            st.anchor = Some(ibis_doc_model::flow_command::FlowPos::new(0, 1));
+            st.caret = Some(xs_doc_model::flow_command::FlowPos::new(0, 3));
+            st.anchor = Some(xs_doc_model::flow_command::FlowPos::new(0, 1));
         }
     });
     s.dispatch(vec![session(TouchPhase::Cancelled, at)]);

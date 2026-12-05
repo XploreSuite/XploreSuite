@@ -7,7 +7,7 @@ fn print_shaped_width_is_stable_in_sheet_points_at_different_print_scales() {
     let (_platform, mut app) = crate::export::headless_app();
     app.allow_parking();
     app.update(|cx| {
-        let res = crate::render::shape_view::Resources::new(&ibis_doc_model::Presentation::new(), cx);
+        let res = crate::render::shape_view::Resources::new(&xs_doc_model::Presentation::new(), cx);
         let text_system = gpui_kit::WindowTextSystem::new(std::sync::Arc::clone(res.text_system()));
         let mut conditions = 0;
         for name in ["Arial", "Calibri", "Yu Gothic", "Aptos Narrow"] {
@@ -15,7 +15,7 @@ fn print_shaped_width_is_stable_in_sheet_points_at_different_print_scales() {
             for size in [9.0, 11.0, 14.0, 20.0] {
                 for text in ["OVERFLOW wide text 0123456789", "Typography AV fi ellipsis...", "日本語の印刷文字幅"] { // i18n-ok（試験の入力の和文）
                     let font = gpui_kit::font(name);
-                    let unit = ibis_formats::EXCEL_METRICS.pixel_pt() as f32;
+                    let unit = xs_formats::EXCEL_METRICS.pixel_pt() as f32;
                     let widths: Vec<_> = [0.5, 1.0, 1.3].into_iter().map(|scale| {
                         (crate::xlsx::sheet_view::printed_shaped_width(&text_system, text, &font, size, scale, false) / unit).round() as i64
                     }).collect();
@@ -32,12 +32,12 @@ fn print_shaped_width_is_stable_in_sheet_points_at_different_print_scales() {
 #[test]
 fn print_regions_cache_reuses_and_invalidates_for_edits_fonts_scale_and_release() {
     use std::sync::Arc;
-    use ibis_doc_model::{CellKind, CellStyle, CellValue, Sheet, SheetCell};
+    use xs_doc_model::{CellKind, CellStyle, CellValue, Sheet, SheetCell};
     let (_platform, mut app) = crate::export::headless_app();
     app.allow_parking();
     app.update(|cx| {
         crate::xlsx::sheet_view::release_layouts();
-        let presentation = ibis_doc_model::Presentation::new();
+        let presentation = xs_doc_model::Presentation::new();
         let mut res = crate::render::shape_view::Resources::new(&presentation, cx);
         res.print = true;
         let text = "A long printed string that runs through empty columns".to_string();

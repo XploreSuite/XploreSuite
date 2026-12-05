@@ -6,8 +6,8 @@
 
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
-use ibis_doc_model::timeline::{CAPTION, CELL_WIDTH, GROUP, Period, SCROLL, SUB, Timeline, first_shown, shown_count, thumb_rect};
-use ibis_doc_model::{EMU_PER_POINT, EmuRect};
+use xs_doc_model::timeline::{CAPTION, CELL_WIDTH, GROUP, Period, SCROLL, SUB, Timeline, first_shown, shown_count, thumb_rect};
+use xs_doc_model::{EMU_PER_POINT, EmuRect};
 
 use crate::shell::i18n::{format, text};
 
@@ -51,7 +51,7 @@ fn full_label(level: u8, p: &Period) -> String {
         1 => format("xlsx.timeline.year-quarter", &[("y", &p.year), ("n", &p.index)]),
         2 => format("xlsx.timeline.year-month", &[("y", &p.year), ("n", &p.index)]),
         _ => {
-            let (y, m, d) = ibis_calc::eval::convert::civil_from_days(p.start - 25_569);
+            let (y, m, d) = xs_calc::eval::convert::civil_from_days(p.start - 25_569);
             format("xlsx.timeline.date", &[("y", &y), ("m", &m), ("d", &d)])
         }
     }

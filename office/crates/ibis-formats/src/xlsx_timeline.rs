@@ -7,7 +7,7 @@
 
 use std::collections::HashMap;
 
-use ibis_doc_model::timeline::Timeline;
+use xs_doc_model::timeline::Timeline;
 use roxmltree::Node;
 
 use crate::xml::{attr, attr_bool, attr_i64, child, children, elements};
@@ -28,13 +28,13 @@ pub(crate) fn serial_of(text: &str) -> Option<i64> {
     let date = text.split('T').next()?;
     let mut p = date.split('-');
     let (y, m, d) = (p.next()?.parse::<i64>().ok()?, p.next()?.parse::<i64>().ok()?, p.next()?.parse::<i64>().ok()?);
-    Some(ibis_calc::eval::convert::days_from_civil(y, m, d) + 25_569)
+    Some(xs_calc::eval::convert::days_from_civil(y, m, d) + 25_569)
 }
 
 /// A serial number as `2026-01-01T00:00:00`.
 #[allow(dead_code)]
 pub(crate) fn date_text(serial: i64) -> String {
-    let (y, m, d) = ibis_calc::eval::convert::civil_from_days(serial - 25_569);
+    let (y, m, d) = xs_calc::eval::convert::civil_from_days(serial - 25_569);
     format!("{y:04}-{m:02}-{d:02}T00:00:00")
 }
 

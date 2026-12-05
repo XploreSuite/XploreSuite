@@ -4,7 +4,7 @@
 //! The round trip of a whole corpus (review 0.8.5, 検証の仕組み): every `.docx`, `.xlsx` and `.pptx` of the public test files is
 //! opened, saved without any edit, and opened again. What must hold, for the three formats alike:
 //!   1. the save works;
-//!   2. no part of the file is lost, added or changed (`ibis_ooxml::canon::diff_packages`: a file nobody edited is saved as it was);
+//!   2. no part of the file is lost, added or changed (`xs_ooxml::canon::diff_packages`: a file nobody edited is saved as it was);
 //!   3. the file read again gives the model it gave the first time.
 //!
 //! It runs on `test/editing`, `test/benchmark` and `test/corpus-report` by default. `IBIS_ROUNDTRIP_DIRS` (directories separated by
@@ -18,7 +18,7 @@
 
 use std::path::{Path, PathBuf};
 
-use ibis_formats::SaveOptions;
+use xs_formats::SaveOptions;
 
 /// (file name, step, why it fails and where it is tracked)
 const KNOWN: &[(&str, &str, &str)] = &[];
@@ -61,12 +61,12 @@ fn files() -> Vec<PathBuf> {
 
 /// What went wrong with one file: the step and the detail; `None`: it round-trips (or cannot be opened at all: a protected file).
 fn check(data: &[u8]) -> Option<(&'static str, String)> {
-    let Ok(opened) = ibis_formats::open(data.to_vec()) else { return None };
+    let Ok(opened) = xs_formats::open(data.to_vec()) else { return None };
     let saved = match opened.source.save(&opened.presentation, SaveOptions::default()) {
         Ok(saved) => saved,
         Err(e) => return Some(("save", format!("{e:?}"))),
     };
-    match ibis_ooxml::canon::diff_packages(data, &saved, &[]) {
+    match xs_ooxml::canon::diff_packages(data, &saved, &[]) {
         Ok(report) if report.is_same() => {}
         Ok(report) => {
             let names: Vec<String> = report.differences.iter().take(5).map(|(n, _)| n.clone()).collect();
@@ -74,7 +74,7 @@ fn check(data: &[u8]) -> Option<(&'static str, String)> {
         }
         Err(e) => return Some(("parts", format!("{e:?}"))),
     }
-    let again = match ibis_formats::open(saved) {
+    let again = match xs_formats::open(saved) {
         Ok(again) => again,
         Err(e) => return Some(("reopen", format!("{e:?}"))),
     };
@@ -128,11 +128,11 @@ fn every_known_failure_still_fails() {
 #[test]
 fn a_changed_part_is_seen() {
     let data = std::fs::read(root().join("editing/docx-report.docx")).unwrap();
-    let mut package = ibis_ooxml::Package::open(data.clone()).unwrap();
+    let mut package = xs_ooxml::Package::open(data.clone()).unwrap();
     let mut xml = package.read("word/document.xml").unwrap().to_vec();
     let at = xml.iter().position(|b| *b == b'>').unwrap();
     xml.insert(at + 1, b'x');
     package.set_bytes("word/document.xml", xml);
-    let changed = package.save(ibis_ooxml::SaveOptions::default()).unwrap();
-    assert!(!ibis_ooxml::canon::diff_packages(&data, &changed, &[]).unwrap().is_same());
+    let changed = package.save(xs_ooxml::SaveOptions::default()).unwrap();
+    assert!(!xs_ooxml::canon::diff_packages(&data, &changed, &[]).unwrap().is_same());
 }

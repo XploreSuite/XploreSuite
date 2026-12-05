@@ -8,10 +8,10 @@ use crate::ext::*;
 use crate::shell::scenario::Scenario;
 
 fn part(path: &std::path::Path, name: &str) -> String {
-    ibis_formats::test_files::part_text(&std::fs::read(path).unwrap(), name).unwrap()
+    xs_formats::test_files::part_text(&std::fs::read(path).unwrap(), name).unwrap()
 }
 
-fn ids(s: &mut Scenario) -> Vec<ibis_doc_model::SlideId> {
+fn ids(s: &mut Scenario) -> Vec<xs_doc_model::SlideId> {
     s.with(|e, _| e.presentation().workbook.as_ref().unwrap().sheets.iter().filter_map(|sh| sh.slide).collect())
 }
 
@@ -46,7 +46,7 @@ pub(crate) fn a_new_workbook_saved_on_the_third_sheet_opens_on_it() {
     // As File > New makes it in the start view: the blank file is the document's source.
     let mut s = Scenario::start_view();
     s.size(1200., 720.);
-    s.update(|e, window, cx| e.new_file(ibis_formats::Kind::Workbook, window, cx));
+    s.update(|e, window, cx| e.new_file(xs_formats::Kind::Workbook, window, cx));
     s.settle();
     s.update(|e, window, cx| e.copy_sheet(window, cx));
     s.update(|e, window, cx| e.copy_sheet(window, cx));

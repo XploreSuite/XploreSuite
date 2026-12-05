@@ -86,8 +86,8 @@ fn t3_save_keeps_the_settings() {
     let mut s = Scenario::open("test/editing/docx-chapter-label-dai-sho.docx");
     let saved = s.save_as("test-issue296-dai-sho.docx");
     let bytes = std::fs::read(saved).unwrap();
-    let doc = ibis_formats::test_files::part_text(&bytes, "word/document.xml").unwrap();
-    let numbering = ibis_formats::test_files::part_text(&bytes, "word/numbering.xml").unwrap();
+    let doc = xs_formats::test_files::part_text(&bytes, "word/document.xml").unwrap();
+    let numbering = xs_formats::test_files::part_text(&bytes, "word/numbering.xml").unwrap();
     assert!(doc.contains("w:chapStyle=\"1\"") && doc.contains("w:chapSep=\"hyphen\""));
     assert!(numbering.contains("第%1章"));
     s.reload_saved();
@@ -146,7 +146,7 @@ fn t6_pane_follows_edits() {
     s.menu("docx.navigation-pane");
     // the second paragraph (body text, "text") becomes a heading 1
     let para = s.with(|e, _| match &e.flow().unwrap().body[1] {
-        ibis_doc_model::Block::Paragraph(p) => p.id,
+        xs_doc_model::Block::Paragraph(p) => p.id,
         _ => unreachable!(),
     });
     s.update(|e, _, cx| e.jump_to(para, cx));

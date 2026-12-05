@@ -3,7 +3,7 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! The medical readers (FHIR, CDA, HL7 v2, DICOM, DPC E/F, RECEIPTC.UKE) take a file by what is in it, so an ordinary JSON, CSV, TSV, XML or text file must
 //! not be taken for one of them; and the documents they make are in the screen's language.
-use ibis_formats::{dicom, dpc, fhir, uke};
+use xs_formats::{dicom, dpc, fhir, uke};
 
 const FHIR_BUNDLE: &str = include_str!("fixtures/synthetic_fhir_3doc6info.json");
 const UKE: &[u8] = include_bytes!("fixtures/synthetic_receiptc.uke");
@@ -97,17 +97,17 @@ fn dicom_needs_its_prefix() {
 fn the_documents_follow_the_language() {
     let japanese = fhir::input_to_markdown(FHIR_BUNDLE.as_bytes()).unwrap().unwrap();
     assert!(japanese.contains("## \u{60a3}\u{8005}\u{60c5}\u{5831}"), "{japanese}");
-    ibis_formats::set_english_names(true);
+    xs_formats::set_english_names(true);
     let english = fhir::input_to_markdown(FHIR_BUNDLE.as_bytes()).unwrap().unwrap();
     let opened = uke::open_uke(UKE).unwrap();
-    ibis_formats::set_english_names(false);
+    xs_formats::set_english_names(false);
     assert!(english.contains("## Patient information"), "{english}");
     assert!(english.contains("| Patient ID |"), "{english}");
     assert!(!english.contains("\u{60a3}\u{8005}\u{60c5}\u{5831}"));
     let names: Vec<String> = opened.presentation.workbook.as_ref().unwrap().sheets.iter().map(|s| s.name.clone()).collect();
     assert_eq!(names, vec!["Receipt details".to_string(), "Receipt summary".to_string()]);
     // A document made in English is read back as FHIR in either language.
-    let docx = ibis_formats::markdown::open_markdown(english.into_bytes()).unwrap();
+    let docx = xs_formats::markdown::open_markdown(english.into_bytes()).unwrap();
     let json = fhir::flow_to_fhir_bundle_json(&docx.presentation).expect("a bundle");
     assert!(json.contains("\"Patient\""), "{json}");
 }

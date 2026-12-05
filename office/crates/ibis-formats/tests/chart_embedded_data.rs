@@ -6,13 +6,13 @@
 //! (`test_files::pptx_with_embedded_chart_data` gives the benchmark's
 //! charts each an empty workbook).
 
-use ibis_doc_model::{CellValue, Command, Document, Number, ShapeKind};
+use xs_doc_model::{CellValue, Command, Document, Number, ShapeKind};
 
 #[test]
 fn edited_data_reaches_the_embedded_workbook() {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test/benchmark/earnings-presentation.pptx");
-    let data = ibis_formats::test_files::pptx_with_embedded_chart_data(&std::fs::read(path).unwrap());
-    let opened = ibis_formats::open(data).unwrap();
+    let data = xs_formats::test_files::pptx_with_embedded_chart_data(&std::fs::read(path).unwrap());
+    let opened = xs_formats::open(data).unwrap();
     let mut doc = Document::new(opened.presentation.clone());
     let (slide, shape, mut chart) = doc
         .presentation()
@@ -27,18 +27,18 @@ fn edited_data_reaches_the_embedded_workbook() {
     series.values[1] = Some(Number(777.25));
     series.name = "新しい名前".into();
     doc.execute(vec![Command::SetShapeKind { slide, shape, kind: Box::new(ShapeKind::Chart(Box::new(chart))) }]).unwrap();
-    let saved = opened.source.save(doc.presentation(), ibis_formats::SaveOptions::default()).unwrap();
+    let saved = opened.source.save(doc.presentation(), xs_formats::SaveOptions::default()).unwrap();
     // The chart reads back with them.
-    let again = ibis_formats::read(&saved).unwrap();
+    let again = xs_formats::read(&saved).unwrap();
     let shape_back = again.slides.iter().flat_map(|s| &s.shapes).find(|s| s.id == shape).unwrap();
     let ShapeKind::Chart(c) = &shape_back.kind else { panic!("a chart") };
     assert_eq!((c.groups[0].series[0].values[1], c.groups[0].series[0].name.as_str()), (Some(Number(777.25)), "新しい名前"));
     // And the workbooks have the cells (the first chart's series name is
     // at the cell its c:tx names; its value one row below the first).
-    let package = ibis_ooxml::Package::open(saved).unwrap();
+    let package = xs_ooxml::Package::open(saved).unwrap();
     let mut found = (false, false);
     for name in package.names().filter(|n| n.starts_with("ppt/embeddings/")).map(str::to_string).collect::<Vec<_>>() {
-        let book = ibis_formats::read(&package.read(&name).unwrap()).unwrap();
+        let book = xs_formats::read(&package.read(&name).unwrap()).unwrap();
         let ShapeKind::Sheet(sheet) = &book.slides[0].shapes[0].kind else { continue };
         for row in 0..60 {
             for column in 0..10 {

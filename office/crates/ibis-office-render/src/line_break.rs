@@ -107,7 +107,7 @@ pub fn may_break(before: char, after: char, kinsoku: Option<Kinsoku>, latin: Lat
         return false;
     }
     // Not before a space, but before the ideographic space as before a kanji (Word's PDF of corpus 010: a line breaks before 「　」).
-    if (after.is_whitespace() && after != '\u{3000}') || after == '\u{ad}' || after == ibis_doc_model::OPTIONAL_HYPHEN {
+    if (after.is_whitespace() && after != '\u{3000}') || after == '\u{ad}' || after == xs_doc_model::OPTIONAL_HYPHEN {
         return false;
     }
     if before.is_whitespace() {
@@ -119,7 +119,7 @@ pub fn may_break(before: char, after: char, kinsoku: Option<Kinsoku>, latin: Lat
     }
     match before {
         // After a hyphen before a digit too (Word's PDF of corpus 124: a URL breaks at "ffca-‖4b2a"; not UAX #14's HY × NU).
-        '-' | '\u{ad}' | ibis_doc_model::OPTIONAL_HYPHEN | '–' | '—' | '‐' => true,
+        '-' | '\u{ad}' | xs_doc_model::OPTIONAL_HYPHEN | '–' | '—' | '‐' => true,
         _ => latin.anywhere,
     }
 }

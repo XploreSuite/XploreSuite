@@ -8,15 +8,15 @@
 
 use std::collections::HashSet;
 
-use ibis_doc_model::{Placeholder, Presentation, ShapeKind};
-use ibis_ooxml::Package;
+use xs_doc_model::{Placeholder, Presentation, ShapeKind};
+use xs_ooxml::Package;
 
 use crate::Error;
 
 const REL_IMAGE: &str = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/image";
 
 /// The pictures the slides show: (shape, medium).
-fn pictures(p: &Presentation) -> Vec<(ibis_doc_model::ShapeId, ibis_doc_model::MediaId)> {
+fn pictures(p: &Presentation) -> Vec<(xs_doc_model::ShapeId, xs_doc_model::MediaId)> {
     p.slides
         .iter()
         .flat_map(|s| s.shapes.iter())
@@ -28,7 +28,7 @@ fn pictures(p: &Presentation) -> Vec<(ibis_doc_model::ShapeId, ibis_doc_model::M
 }
 
 /// The SmartArt graphics' frames the slides have.
-fn diagrams(p: &Presentation) -> Vec<ibis_doc_model::ShapeId> {
+fn diagrams(p: &Presentation) -> Vec<xs_doc_model::ShapeId> {
     p.slides.iter().flat_map(|s| s.shapes.iter()).filter(|s| matches!(s.kind, ShapeKind::Placeholder(Placeholder::Diagram))).map(|s| s.id).collect()
 }
 

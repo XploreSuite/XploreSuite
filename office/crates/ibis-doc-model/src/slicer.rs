@@ -186,7 +186,7 @@ fn table_items(sheet: &Sheet, index: usize, column: u32, date1904: bool, descend
             Some(_) => !sheet.filtered_rows.contains(&r),
         };
         if seen.insert(text.clone()) {
-            keyed.push((rank, n, ibis_calc::text_order::sort_key(&text, None), text, has_data, kept));
+            keyed.push((rank, n, xs_calc::text_order::sort_key(&text, None), text, has_data, kept));
         } else if let Some(k) = keyed.iter_mut().find(|k| k.3 == text) {
             k.4 |= has_data;
         }

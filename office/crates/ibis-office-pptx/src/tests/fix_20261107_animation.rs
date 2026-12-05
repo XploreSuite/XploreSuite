@@ -120,7 +120,7 @@ fn folds_on_any_row() {
     }
 }
 
-fn text_box_runs_are_rows(a: &[ibis_doc_model::Animation]) -> Vec<(usize, usize)> {
+fn text_box_runs_are_rows(a: &[xs_doc_model::Animation]) -> Vec<(usize, usize)> {
     let mut out = vec![];
     let mut i = 0;
     while i < a.len() {
@@ -137,7 +137,7 @@ fn swapped_children_keep_the_parent() {
     }
     let mut s = open_page();
     let dnd = s.with(|e, _| e.pptx().unwrap().animation_dnd.clone());
-    let before: Vec<ibis_doc_model::Animation> = s.with(|e, _| e.slide().animations.clone());
+    let before: Vec<xs_doc_model::Animation> = s.with(|e, _| e.slide().animations.clone());
     let runs_before = text_box_runs_are_rows(&before);
     // The first text box row with two or more children: display row of its first child.
     let mut row = 0;
@@ -174,11 +174,11 @@ fn swapped_children_keep_the_parent() {
     }
     step(&mut s, mouse_up(x, y + d));
     s.screenshot("swap-after-drop");
-    let after: Vec<ibis_doc_model::Animation> = s.with(|e, _| e.slide().animations.clone());
-    let order = |v: &[ibis_doc_model::Animation]| v.iter().map(|a| a.paragraph.map(|p| p.0)).collect::<Vec<_>>();
+    let after: Vec<xs_doc_model::Animation> = s.with(|e, _| e.slide().animations.clone());
+    let order = |v: &[xs_doc_model::Animation]| v.iter().map(|a| a.paragraph.map(|p| p.0)).collect::<Vec<_>>();
     assert_ne!(order(&before), order(&after), "the drop changed the order");
     assert_eq!(text_box_runs_are_rows(&after), runs_before, "the text box's row is still one row of the same effects: {:?} became {:?}", order(&before), order(&after));
-    let key = |a: &ibis_doc_model::Animation| format!("{a:?}");
+    let key = |a: &xs_doc_model::Animation| format!("{a:?}");
     let (mut kb, mut ka): (Vec<String>, Vec<String>) = (before.iter().map(key).collect(), after.iter().map(key).collect());
     kb.sort();
     ka.sort();
@@ -189,7 +189,7 @@ fn swapped_children_keep_the_parent() {
 }
 
 fn runs_in_any_order() {
-    use ibis_doc_model::{Animation, ShapeId};
+    use xs_doc_model::{Animation, ShapeId};
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
     let _ = &mut s;
     let (shape, other) = (ShapeId(1), ShapeId(2));

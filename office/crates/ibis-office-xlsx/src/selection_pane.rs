@@ -10,7 +10,7 @@ use gpui_kit::*;
 use std::rc::Rc;
 use crate::shell::palette::rgb;
 use gpui_kit::prelude::FluentBuilder as _;
-use ibis_doc_model::{Command, Shape, ShapeId, ShapeKind};
+use xs_doc_model::{Command, Shape, ShapeId, ShapeKind};
 
 use crate::shell::chrome::SidebarPanel;
 use crate::shell::editor::SlideEditor;
@@ -25,7 +25,7 @@ pub struct SelectionPanePanel {
     reorder:crate::shell::chrome::data_table::ListState,
 }
 
-#[ibis_office_macros::editor_ext(SelectionPane)]
+#[xs_office_macros::editor_ext(SelectionPane)]
 impl SlideEditor {
     /// 選択ウィンドウの表示 / 非表示トグル.
     pub(crate) fn toggle_xlsx_selection_pane(&mut self, window: &mut Window, cx: &mut Context<Self>) {

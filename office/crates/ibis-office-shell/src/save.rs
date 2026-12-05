@@ -3,7 +3,7 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! ファイル > 保存 (⌘S) and 名前を付けて保存… (⌘⇧S).
 //!
-//! The file is written by `ibis_formats::Source::save`: the original file with
+//! The file is written by `xs_formats::Source::save`: the original file with
 //! the edits made since it was opened written into it (see
 //! `ibis-formats/src/save/mod.rs`). An edit the format cannot save yet is
 //! reported in the status bar and nothing is written, so no edit is lost
@@ -13,7 +13,7 @@
 use std::borrow::Cow;
 
 use gpui_kit::*;
-use ibis_doc_model::Presentation;
+use xs_doc_model::Presentation;
 
 use crate::editor::SlideEditor;
 use crate::actions::{Save, SaveAs};
@@ -298,7 +298,7 @@ impl SlideEditor {
     #[cfg(not(target_family = "wasm"))]
     pub fn save_to(&mut self, path: std::path::PathBuf, window: &mut Window) -> Result<(), String> {
         if self.is_jtd_read_only() { return Err(crate::i18n::text("file.jtd-read-only").to_string()); }
-        if self.jtd_source_path.as_deref().is_some_and(|original| same_file(original, &path) || path.extension().and_then(|ext| ext.to_str()).is_some_and(ibis_jtd::is_native_extension)) {
+        if self.jtd_source_path.as_deref().is_some_and(|original| same_file(original, &path) || path.extension().and_then(|ext| ext.to_str()).is_some_and(xs_jtd::is_native_extension)) {
             return Err(crate::i18n::text("file.jtd-source-protected").to_string());
         }
         // The format may refuse for now (a presentation's master view is closed first: what is saved is the file, with what was made in it).
@@ -320,7 +320,7 @@ impl SlideEditor {
                 }
                 (other.bytes, other.protect)
             }
-            None => (source.save(&self.presentation_for_save(), ibis_formats::SaveOptions::default()).map_err(|e| e.to_string())?, true),
+            None => (source.save(&self.presentation_for_save(), xs_formats::SaveOptions::default()).map_err(|e| e.to_string())?, true),
         };
         // A signed file that was edited (or is written as another kind of file): written without the signatures, as Office does.
         let other_kind = self.path.as_deref().and_then(|own| own.extension()).map(|e| e.to_ascii_lowercase()) != path.extension().map(|e| e.to_ascii_lowercase());
@@ -372,7 +372,7 @@ impl SlideEditor {
 pub(crate) fn protect(package: &[u8], password: &str) -> Result<Vec<u8>, String> {
     // The OS's random generator (getrandom: BCryptGenRandom on Windows, which has no /dev/urandom; #M146).
     let mut failed = false;
-    let encrypted = ibis_formats::encrypt(package, password, &mut |bytes: &mut [u8]| {
+    let encrypted = xs_formats::encrypt(package, password, &mut |bytes: &mut [u8]| {
         if getrandom::fill(bytes).is_err() {
             failed = true;
         }
@@ -528,8 +528,8 @@ mod protect_tests {
         };
         let locked = super::protect(&package, "ibis123").expect("random bytes from the OS");
         assert_ne!(locked, package);
-        let opened = ibis_formats::decrypt(&locked, "ibis123").expect("opens with the password");
+        let opened = xs_formats::decrypt(&locked, "ibis123").expect("opens with the password");
         assert_eq!(opened, package);
-        assert!(ibis_formats::decrypt(&locked, "wrong").is_err());
+        assert!(xs_formats::decrypt(&locked, "wrong").is_err());
     }
 }

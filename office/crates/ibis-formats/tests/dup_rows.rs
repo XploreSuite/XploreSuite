@@ -3,17 +3,17 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! K0043: two `<row>`s of one row number are one row, as Excel reads them (tasks/doc/reports/2026-11-16-k0043-duplicate-row.md): the
 //! cells of both are the row's, the later one's where both have the cell, and the row's attributes are the later row's.
-use ibis_doc_model::CellValue;
+use xs_doc_model::CellValue;
 
-fn read(name: &str) -> ibis_doc_model::Presentation {
+fn read(name: &str) -> xs_doc_model::Presentation {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test/editing").join(name);
-    ibis_formats::read(&std::fs::read(path).unwrap()).unwrap()
+    xs_formats::read(&std::fs::read(path).unwrap()).unwrap()
 }
 
 /// The texts of row 2 (index 1) by column: what Excel shows there.
 fn row_two(name: &str) -> Vec<(u32, String)> {
     let presentation = read(name);
-    let sheet = ibis_doc_model::sheet_calc::sheet_of_slide(&presentation.slides[0]).unwrap();
+    let sheet = xs_doc_model::sheet_calc::sheet_of_slide(&presentation.slides[0]).unwrap();
     let mut cells: Vec<(u32, String)> = sheet.cells.iter().filter(|c| c.row == 1).map(|c| (c.column, match &c.value { CellValue::Text(t) => t.clone(), other => format!("{other:?}") })).collect();
     cells.sort();
     cells
@@ -38,7 +38,7 @@ fn rows_of_one_number_are_one_row_as_excel_reads_them() {
 #[test]
 fn the_later_rows_attributes_are_the_rows() {
     let presentation = read("dup-row-height.xlsx");
-    let sheet = ibis_doc_model::sheet_calc::sheet_of_slide(&presentation.slides[0]).unwrap();
+    let sheet = xs_doc_model::sheet_calc::sheet_of_slide(&presentation.slides[0]).unwrap();
     let height = |row: usize| sheet.rows[row] as f64 / 12_700.0;
     assert!(height(1) < 30.0, "row 2 is not the first row's 40 pt: {}", height(1));
     assert!(sheet.cells.iter().any(|c| c.row == 2 && c.column == 0 && c.value == CellValue::Text("after".into())), "the row after it is row 3");
@@ -48,9 +48,9 @@ fn the_later_rows_attributes_are_the_rows() {
 /// whose row 4 is written twice (the second has B4 and a new G4).
 #[test]
 fn a_saved_sheet_has_each_row_once() {
-    use ibis_doc_model::{CellEdit, CellInput, Command, Document, SheetCommand};
-    use ibis_formats::ibis_ooxml::package::{Package, SaveOptions as PackageSave};
-    use ibis_formats::SaveOptions;
+    use xs_doc_model::{CellEdit, CellInput, Command, Document, SheetCommand};
+    use xs_formats::xs_ooxml::package::{Package, SaveOptions as PackageSave};
+    use xs_formats::SaveOptions;
     let original = std::fs::read(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test/editing/xlsx-sales.xlsx")).unwrap();
     let mut package = Package::open(original).unwrap();
     let xml = String::from_utf8(package.read("xl/worksheets/sheet1.xml").unwrap()).unwrap();
@@ -58,9 +58,9 @@ fn a_saved_sheet_has_each_row_once() {
     let second = r#"<row r="4"><c r="B4"><v>7</v></c><c r="G4" t="inlineStr"><is><t>extra</t></is></c></row>"#;
     package.set_bytes("xl/worksheets/sheet1.xml", format!("{}{second}{}", &xml[..at], &xml[at..]).into_bytes());
     let data = package.save(PackageSave::default()).unwrap();
-    let opened = ibis_formats::open(data).unwrap();
-    let cell = |presentation: &ibis_doc_model::Presentation, row: u32, column: u32| {
-        ibis_doc_model::sheet_calc::sheet_of_slide(&presentation.slides[0]).unwrap().cell(row, column).map(|c| c.text.clone())
+    let opened = xs_formats::open(data).unwrap();
+    let cell = |presentation: &xs_doc_model::Presentation, row: u32, column: u32| {
+        xs_doc_model::sheet_calc::sheet_of_slide(&presentation.slides[0]).unwrap().cell(row, column).map(|c| c.text.clone())
     };
     assert_eq!(cell(&opened.presentation, 3, 1).as_deref(), Some("7"), "the later B4");
     assert_eq!(cell(&opened.presentation, 3, 6).as_deref(), Some("extra"), "G4 is kept");
@@ -71,24 +71,24 @@ fn a_saved_sheet_has_each_row_once() {
     let saved = opened.source.save(doc.presentation(), SaveOptions::default()).unwrap();
     let sheet = String::from_utf8(Package::open(saved.clone()).unwrap().read("xl/worksheets/sheet1.xml").unwrap()).unwrap();
     assert_eq!(sheet.matches("<row r=\"4\"").count(), 1, "row 4 once");
-    let back = ibis_formats::read(&saved).unwrap();
+    let back = xs_formats::read(&saved).unwrap();
     assert_eq!(cell(&back, 3, 1).as_deref(), Some("7"));
     assert_eq!(cell(&back, 3, 6).as_deref(), Some("extra"));
 }
 
 /// xlsx-sales with its `sheetData` replaced by `rows` (the `<row>` elements as written), read.
-fn read_rows(rows: &str) -> ibis_doc_model::Presentation {
-    use ibis_formats::ibis_ooxml::package::{Package, SaveOptions as PackageSave};
+fn read_rows(rows: &str) -> xs_doc_model::Presentation {
+    use xs_formats::xs_ooxml::package::{Package, SaveOptions as PackageSave};
     let original = std::fs::read(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test/editing/xlsx-sales.xlsx")).unwrap();
     let mut package = Package::open(original).unwrap();
     let xml = String::from_utf8(package.read("xl/worksheets/sheet1.xml").unwrap()).unwrap();
     let (a, b) = (xml.find("<sheetData>").unwrap() + "<sheetData>".len(), xml.find("</sheetData>").unwrap());
     package.set_bytes("xl/worksheets/sheet1.xml", format!("{}{rows}{}", &xml[..a], &xml[b..]).into_bytes());
-    ibis_formats::read(&package.save(PackageSave::default()).unwrap()).unwrap()
+    xs_formats::read(&package.save(PackageSave::default()).unwrap()).unwrap()
 }
 
-fn texts(presentation: &ibis_doc_model::Presentation) -> Vec<(u32, u32, String)> {
-    let sheet = ibis_doc_model::sheet_calc::sheet_of_slide(&presentation.slides[0]).unwrap();
+fn texts(presentation: &xs_doc_model::Presentation) -> Vec<(u32, u32, String)> {
+    let sheet = xs_doc_model::sheet_calc::sheet_of_slide(&presentation.slides[0]).unwrap();
     let mut cells: Vec<(u32, u32, String)> = sheet.cells.iter().filter_map(|c| match &c.value { CellValue::Text(t) => Some((c.row, c.column, t.clone())), _ => None }).collect();
     cells.sort();
     cells
@@ -127,8 +127,8 @@ fn a_row_without_a_number_is_the_one_after_the_row_before_it() {
 /// a formula) are read, and saved again with the sheet's other rules (once).
 #[test]
 fn x14_data_validations_are_read_and_saved_once_issue_260() {
-    use ibis_formats::ibis_ooxml::package::{Package, SaveOptions as PackageSave};
-    use ibis_doc_model::{CellEdit, CellInput, Command, Document, SheetCommand};
+    use xs_formats::xs_ooxml::package::{Package, SaveOptions as PackageSave};
+    use xs_doc_model::{CellEdit, CellInput, Command, Document, SheetCommand};
     let original = std::fs::read(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test/editing/xlsx-sales.xlsx")).unwrap();
     let mut package = Package::open(original).unwrap();
     let xml = String::from_utf8(package.read("xl/worksheets/sheet1.xml").unwrap()).unwrap();
@@ -142,8 +142,8 @@ fn x14_data_validations_are_read_and_saved_once_issue_260() {
     let at = xml.rfind("</worksheet>").unwrap();
     package.set_bytes("xl/worksheets/sheet1.xml", format!("{}{ext}{}", &xml[..at], &xml[at..]).into_bytes());
     let data = package.save(PackageSave::default()).unwrap();
-    let opened = ibis_formats::open(data).unwrap();
-    let rules = |p: &ibis_doc_model::Presentation| ibis_doc_model::sheet_calc::sheet_of_slide(&p.slides[0]).unwrap().validations.iter().map(|v| (v.kind.clone(), v.formula1.clone().unwrap_or_default(), v.ranges.len())).collect::<Vec<_>>();
+    let opened = xs_formats::open(data).unwrap();
+    let rules = |p: &xs_doc_model::Presentation| xs_doc_model::sheet_calc::sheet_of_slide(&p.slides[0]).unwrap().validations.iter().map(|v| (v.kind.clone(), v.formula1.clone().unwrap_or_default(), v.ranges.len())).collect::<Vec<_>>();
     let read = rules(&opened.presentation);
     assert!(read.contains(&("list".into(), "OFFSET(Sheet2!$A$1,0,0,3,1)".into(), 1)), "{read:?}");
     assert!(read.contains(&("list".into(), "INDIRECT(\"Sheet2!A1:A3\")".into(), 1)), "{read:?}");
@@ -151,24 +151,24 @@ fn x14_data_validations_are_read_and_saved_once_issue_260() {
     let mut d = Document::new(opened.presentation.clone());
     let slide = d.presentation().slides[0].id;
     d.execute(vec![Command::Sheet(SheetCommand::SetCells { sheet: slide, edits: vec![CellEdit { row: 0, column: 20, input: CellInput::Value(CellValue::Number(1.0)) }] })]).unwrap();
-    let saved = opened.source.save(d.presentation(), ibis_formats::SaveOptions::default()).unwrap();
-    assert_eq!(rules(&ibis_formats::read(&saved).unwrap()).len(), read.len());
+    let saved = opened.source.save(d.presentation(), xs_formats::SaveOptions::default()).unwrap();
+    assert_eq!(rules(&xs_formats::read(&saved).unwrap()).len(), read.len());
 }
 
 /// A file that has `_xlnm.Print_Titles` before `_xlnm.Print_Area` in its `definedNames` keeps both (Windows ODF team's finding, 2026-11-20).
 #[test]
 fn print_titles_before_print_area_are_both_read() {
-    use ibis_formats::ibis_ooxml::package::{Package, SaveOptions as PackageSave};
+    use xs_formats::xs_ooxml::package::{Package, SaveOptions as PackageSave};
     let original = std::fs::read(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test/editing/xlsx-sales.xlsx")).unwrap();
     let mut package = Package::open(original).unwrap();
     let xml = String::from_utf8(package.read("xl/workbook.xml").unwrap()).unwrap();
     let names = r#"<definedNames><definedName name="_xlnm.Print_Titles" localSheetId="0">月次売上!$1:$1</definedName><definedName name="_xlnm.Print_Area" localSheetId="0">月次売上!$A$1:$E$10</definedName></definedNames>"#;
     let at = xml.find("<calcPr").unwrap();
     package.set_bytes("xl/workbook.xml", format!("{}{names}{}", &xml[..at], &xml[at..]).into_bytes());
-    let p = ibis_formats::read(&package.save(PackageSave::default()).unwrap()).unwrap();
+    let p = xs_formats::read(&package.save(PackageSave::default()).unwrap()).unwrap();
     let wb = p.workbook.as_deref().unwrap();
     let found: Vec<&str> = wb.names.iter().map(|n| n.name.as_str()).collect();
     assert!(found.contains(&"_xlnm.Print_Titles") && found.contains(&"_xlnm.Print_Area"), "{found:?}");
-    let sheet = ibis_doc_model::sheet_calc::sheet_of_slide(&p.slides[0]).unwrap();
+    let sheet = xs_doc_model::sheet_calc::sheet_of_slide(&p.slides[0]).unwrap();
     assert!(sheet.print_area.is_some(), "the print area is read");
 }

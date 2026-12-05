@@ -11,11 +11,11 @@
 //! one seed (to reproduce a failure), and `IBIS_G4_OUT` keeps every tenth
 //! saved file there for the outside checks.
 
-use ibis_doc_model::{
+use xs_doc_model::{
     Block, Command, Document, FlowAlign, FlowCommand, FlowDocument, FlowParagraph, FlowPos, LineHeight, ParaChange, Rgb,
     RunChange, VerticalPosition,
 };
-use ibis_formats::SaveOptions;
+use xs_formats::SaveOptions;
 
 /// xorshift64*: small, and the same on every machine.
 struct Rng(u64);
@@ -124,7 +124,7 @@ fn random_command(rng: &mut Rng, doc: &FlowDocument) -> FlowCommand {
                 5 => ParaChange::RightIndent(rng.below(4) as i64 * 266_700),
                 6 => ParaChange::FirstLineIndent(rng.below(5) as i64 * 133_350 - 266_700),
                 _ => {
-                    let ids: Vec<String> = doc.styles.styles.iter().filter(|(_, s)| s.kind == ibis_doc_model::StyleKind::Paragraph).map(|(id, _)| id.clone()).collect();
+                    let ids: Vec<String> = doc.styles.styles.iter().filter(|(_, s)| s.kind == xs_doc_model::StyleKind::Paragraph).map(|(id, _)| id.clone()).collect();
                     ParaChange::Style(if ids.is_empty() || rng.chance(20) { None } else { Some(ids[rng.below(ids.len())].clone()) })
                 }
             };
@@ -168,7 +168,7 @@ fn normalized(doc: &FlowDocument) -> FlowDocument {
 }
 
 /// One run: `Err` says what went wrong.
-fn run(data: &[u8], opened: &ibis_formats::Opened, seed: u64, out: Option<&std::path::Path>, name: &str) -> Result<usize, String> {
+fn run(data: &[u8], opened: &xs_formats::Opened, seed: u64, out: Option<&std::path::Path>, name: &str) -> Result<usize, String> {
     let mut rng = Rng::new(seed);
     let mut document = Document::new(opened.presentation.clone());
     let mut rejected = 0;
@@ -182,7 +182,7 @@ fn run(data: &[u8], opened: &ibis_formats::Opened, seed: u64, out: Option<&std::
         if std::env::var_os("IBIS_G4_STEP").is_some() {
             let edited = document.presentation();
             let saved = opened.source.save(edited, SaveOptions::default()).map_err(|e| format!("save after {shown}: {e}"))?;
-            let reread = ibis_formats::read(&saved).map_err(|e| format!("read back: {e}"))?;
+            let reread = xs_formats::read(&saved).map_err(|e| format!("read back: {e}"))?;
             if normalized(reread.flow.as_deref().unwrap()) != normalized(edited.flow.as_deref().unwrap()) {
                 return Err(format!("reads back differently after {shown}"));
             }
@@ -190,7 +190,7 @@ fn run(data: &[u8], opened: &ibis_formats::Opened, seed: u64, out: Option<&std::
     }
     let edited = document.presentation().clone();
     let saved = opened.source.save(&edited, SaveOptions::default()).map_err(|e| format!("save: {e}"))?;
-    let reread = ibis_formats::read(&saved).map_err(|e| format!("read back: {e}"))?;
+    let reread = xs_formats::read(&saved).map_err(|e| format!("read back: {e}"))?;
     let (a, b) = (normalized(reread.flow.as_deref().unwrap()), normalized(edited.flow.as_deref().unwrap()));
     if a != b {
         let (la, lb) = (lists(&a).concat(), lists(&b).concat());
@@ -231,7 +231,7 @@ fn random_edits() {
     let mut failures = Vec::new();
     for (name, file) in [("report", "editing/docx-report.docx"), ("statement", "benchmark/securities-registration-statement.docx")] {
         let data = std::fs::read(root.join(file)).unwrap();
-        let opened = ibis_formats::open(data.clone()).unwrap();
+        let opened = xs_formats::open(data.clone()).unwrap();
         let seeds: Vec<u64> = match only {
             Some(s) => vec![s],
             None => (0..runs).collect(),

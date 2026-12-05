@@ -5,11 +5,11 @@
 //! rounded rectangles and the other presets (`draw:custom-shape`), text boxes (a frame with `draw:text-box`) and
 //! straight lines (`draw:line`), with their fill, outline and text.
 
-use ibis_doc_model::{AutoShape, Fill, Geometry, Shape, ShapeKind, Stroke, TextAlign, TextBody, VerticalAnchor};
+use xs_doc_model::{AutoShape, Fill, Geometry, Shape, ShapeKind, Stroke, TextAlign, TextBody, VerticalAnchor};
 
 use super::{cm, esc};
 
-fn hex(rgb: ibis_doc_model::Rgb) -> String {
+fn hex(rgb: xs_doc_model::Rgb) -> String {
     format!("#{:06x}", rgb.0)
 }
 

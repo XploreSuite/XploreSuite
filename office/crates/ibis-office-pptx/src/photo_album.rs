@@ -7,7 +7,7 @@ use gpui_kit::component::button::{ButtonVariants as _};
 use gpui_kit::component::{Sizable as _, h_flex, v_flex};
 use gpui_kit::*;
 use crate::shell::palette::rgb;
-use ibis_doc_model::{
+use xs_doc_model::{
     AutoShape, Color, Command, EmuRect, Fill, Geometry, LineCompound,
     MediaFormat, PhotoAlbum, PhotoAlbumFrame, PhotoAlbumLayout, Picture, Rgb, Shadow,
     Shape, ShapeKind, Slide, Stroke, TextAlign, TextBody, TextStyle,
@@ -45,7 +45,7 @@ const ALBUM_LABEL_SCALE: f32 = 1.5;
 const FRAME_PREVIEW_PADDING: f32 = 2.;
 const FRAME_PREVIEW_HEIGHT: f32 = 24.;
 
-#[ibis_office_macros::editor_ext(PhotoAlbumExt)]
+#[xs_office_macros::editor_ext(PhotoAlbumExt)]
 impl SlideEditor {
     #[allow(dead_code)]
     pub(crate) fn photo_album(&self) -> Option<&PhotoAlbum> {
@@ -114,7 +114,7 @@ impl SlideEditor {
         title_auto.text = Some(TextBody::plain(&crate::shell::i18n::text("pptx.photo-album.title"), title_style));
         title_slide.shapes.push(Shape::new(title_shape_id, title_frame, ShapeKind::Auto(title_auto)));
 
-        let subtitle_text = self.presentation().properties.creator.clone().unwrap_or_else(|| ibis_doc_model::xploresuite_brand::APP_NAME.to_string());
+        let subtitle_text = self.presentation().properties.creator.clone().unwrap_or_else(|| xs_doc_model::xploresuite_brand::APP_NAME.to_string());
         let subtitle_style = TextStyle {
             color: Rgb(0x5f6368),
             font_size: 2000,
@@ -197,7 +197,7 @@ impl SlideEditor {
                     PhotoAlbumFrame::FrameStyle2 => {
                         // 角丸長方形
                         picture.corner = 16_667;
-                        picture.geometry = ibis_formats::preset_geometry("roundRect");
+                        picture.geometry = xs_formats::preset_geometry("roundRect");
                     }
                     PhotoAlbumFrame::FrameStyle3 => {
                         // 単純な枠、白

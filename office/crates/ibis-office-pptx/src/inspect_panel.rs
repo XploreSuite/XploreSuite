@@ -8,7 +8,7 @@
 use gpui_kit::component::{ActiveTheme as _, Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
-use ibis_doc_model::Command;
+use xs_doc_model::Command;
 
 use crate::shell::chrome::SidebarPanel;
 use crate::shell::editor::SlideEditor;
@@ -33,7 +33,7 @@ pub(crate) struct DocumentInspection {
 }
 
 /// プレゼンテーションをスキャンして個人情報・非表示要素を検査する
-pub(crate) fn inspect_presentation(p: &ibis_doc_model::Presentation) -> DocumentInspection {
+pub(crate) fn inspect_presentation(p: &xs_doc_model::Presentation) -> DocumentInspection {
     let mut details = Vec::new();
     let props = &p.properties;
 
@@ -105,7 +105,7 @@ pub(crate) struct PresentationInspectPanel {
     pub(crate) message: String,
 }
 
-#[ibis_office_macros::editor_ext(InspectPanel)]
+#[xs_office_macros::editor_ext(InspectPanel)]
 impl SlideEditor {
     /// ドキュメント検査パネルを開く
     pub fn open_presentation_inspect_panel(&mut self, _window: &mut Window, cx: &mut Context<Self>) {
@@ -150,7 +150,7 @@ impl SlideEditor {
 
     /// ドキュメントのプロパティと個人情報をすべて削除
     pub(crate) fn inspect_remove_all_properties(&mut self, cx: &mut Context<Self>) {
-        let empty_props = ibis_doc_model::flow::DocProperties::default();
+        let empty_props = xs_doc_model::flow::DocProperties::default();
         self.run(vec![Command::SetDocumentProperties { properties: empty_props }], cx);
         let inspection = inspect_presentation(self.presentation());
         if let Some(p) = self.pptx_mut().and_then(|s| s.inspect_panel.as_mut()) {

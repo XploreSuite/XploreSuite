@@ -79,7 +79,7 @@ fn timing() {
         f();
         t.elapsed().as_secs_f64() * 1000.0
     };
-    let settings = median((0..9).map(|_| time(&mut || (0..500).for_each(|_| drop(ibis_office_base::settings::get("app.language"))))).collect());
+    let settings = median((0..9).map(|_| time(&mut || (0..500).for_each(|_| drop(xs_office_base::settings::get("app.language"))))).collect());
     let lines = median((0..9).map(|_| time(&mut || s.with(|e, _| (0..50).for_each(|_| drop(e.flow_lines()))))).collect());
     let typing = median(
         (0..9)

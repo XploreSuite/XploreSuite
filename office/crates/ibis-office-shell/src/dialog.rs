@@ -433,7 +433,7 @@ impl SlideEditor {
     pub(crate) fn guard_panel_actions(&self, mut element: Stateful<Div>, cx: &Context<Self>) -> Stateful<Div> {
         element=element.capture_action(cx.listener(|e,action:&gpui_kit::component::input::Enter,w,cx|{if e.dialog_enter(action.secondary,action.shift,w,cx){cx.stop_propagation();}}));
         let names: Vec<_> = cx.all_action_names().iter().copied().filter(|name| {
-            name.starts_with("ibis_office::") || name.starts_with("docx::") || name.starts_with("pptx::")
+            name.starts_with("xs_office::") || name.starts_with("docx::") || name.starts_with("pptx::")
         }).collect();
         // The actions Enter and Escape are bound to (CancelTool, a sheet's SelectCellDown, ...): they reach this guard
         // before the key handlers, so the message box of `show_alert` closes on them here.

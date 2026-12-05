@@ -4,8 +4,8 @@
 //! issues #88 (画面切り替えの効果と効果のオプション), #89 (開始・終了の効果), #90 (ズームの滑らかさ).
 use crate::shell::scenario::Scenario;
 use crate::ext::*;
-use ibis_doc_model::animation_preset::build_filter_preset;
-use ibis_doc_model::{Animation, AnimationClass, AnimationLook, ShapeId};
+use xs_doc_model::animation_preset::build_filter_preset;
+use xs_doc_model::{Animation, AnimationClass, AnimationLook, ShapeId};
 
 pub(crate) fn all() -> Vec<(&'static str, fn())> {
     vec![
@@ -21,7 +21,7 @@ pub(crate) fn all() -> Vec<(&'static str, fn())> {
 fn transition_gallery_and_options() {
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
     // くしゃくしゃ and 紙飛行機 (PowerPoint 2013's `p15:prstTrans`) are in the gallery now.
-    for effect in ibis_doc_model::transition_catalog::EFFECTS {
+    for effect in xs_doc_model::transition_catalog::EFFECTS {
         s.toolbar_menu("transition", effect.key);
         assert_eq!(s.with(|e, _| e.slide().transition.as_ref().map(|t| t.effect.clone())).as_deref(), Some(effect.id));
         // 効果のオプション: each option of the effect is in the options menu and sets what the model keeps.
@@ -63,22 +63,22 @@ fn catalogue_effects() {
 /// 24 steps it was drawn in), from nothing to the shape's own size.
 fn zoom_is_continuous() {
     use crate::slideshow::{ShapeMotion, motion_at};
-    use ibis_doc_model::animation_preset::{AnimBehavior, BehaviorKind};
+    use xs_doc_model::animation_preset::{AnimBehavior, BehaviorKind};
     let anim = |look, behaviors| Animation {
         shape: ShapeId(1),
         class: AnimationClass::Entrance,
-        start: ibis_doc_model::AnimationStart::OnClick,
+        start: xs_doc_model::AnimationStart::OnClick,
         look,
         delay: 0,
         duration: 500,
         preset: (23, 16),
-        repeat_count: ibis_doc_model::AnimationRepeat::None,
+        repeat_count: xs_doc_model::AnimationRepeat::None,
         auto_reverse: false,
         rewind: false,
         accel: 0,
         decel: 0,
-        after_effect: ibis_doc_model::AnimationAfterEffect::Hold,
-        trigger: ibis_doc_model::AnimationTrigger::None,
+        after_effect: xs_doc_model::AnimationAfterEffect::Hold,
+        trigger: xs_doc_model::AnimationTrigger::None,
         paragraph: None,
         chars: None,
         text_unit: None,
@@ -109,14 +109,14 @@ fn zoom_is_continuous() {
 /// 2, the text takes the bold and the italic, and the shape leans.
 fn restyled() {
     use crate::slideshow::{ShapeMotion, set_theme_colors, styled_shape};
-    use ibis_doc_model::animation_preset::{PptBox, sample};
-    use ibis_doc_model::{AutoShape, Color, EmuRect, Fill, Rgb, Shape, ShapeKind, TextBody, TextStyle};
+    use xs_doc_model::animation_preset::{PptBox, sample};
+    use xs_doc_model::{AutoShape, Color, EmuRect, Fill, Rgb, Shape, ShapeKind, TextBody, TextStyle};
     let body = TextBody::plain("Abc", TextStyle::default());
     let shape = Shape::new(ShapeId(1), EmuRect::new(0, 0, 1000, 500), ShapeKind::Auto(AutoShape::text_box(Fill::Solid(Color::opaque(Rgb::from_rgb(0, 100, 200))), body)));
     set_theme_colors(&[("accent2".to_string(), Rgb::from_rgb(200, 100, 0))]);
     let b = PptBox { x: 0.5, y: 0.5, w: 0.1, h: 0.1 };
     let at = |class, id, sub, ms| {
-        let a = ibis_formats::animation_catalog::make(ShapeId(1), class, id, sub).unwrap();
+        let a = xs_formats::animation_catalog::make(ShapeId(1), class, id, sub).unwrap();
         styled_shape(&shape, ShapeMotion::at_rest(1.0), &[sample(&a.behaviors, ms, b)])
     };
     // 塗りつぶしの色, half way.
@@ -137,7 +137,7 @@ fn restyled() {
 /// シマー (強調 36) moves, turns and squeezes the shape and brings it back: it is shown the whole time.
 fn shimmer() {
     use crate::slideshow::{ShapeMotion, motion_at};
-    let a = ibis_formats::animation_catalog::make(ShapeId(1), AnimationClass::Emphasis, 36, 0).unwrap();
+    let a = xs_formats::animation_catalog::make(ShapeId(1), AnimationClass::Emphasis, 36, 0).unwrap();
     for k in 0..=20 {
         let p = k as f32 / 20.0;
         let m = motion_at(&a, ShapeMotion::at_rest(1.0), p, (100.0, 100.0, 400.0, 100.0), (960.0, 540.0));
@@ -150,7 +150,7 @@ fn shimmer() {
 /// between them, a band of both (the new slide's share between 0.1 and 0.9), not a hard edge. The band's share of the picture and the
 /// places of the old and new slide follow the measured shape (`transition_plan::soft_shape_alpha`).
 fn shape_transitions_are_soft() {
-    use ibis_doc_model::{Color, Command, Fill, Rgb, Transition};
+    use xs_doc_model::{Color, Command, Fill, Rgb, Transition};
     for effect in ["circle", "diamond", "plus", "wedge"] {
         let mut s = Scenario::open("test/editing/pptx-plan.pptx");
         s.size(960., 540.);

@@ -17,7 +17,7 @@
 //! shape itself) laid over the one before.
 
 use gpui_kit::*;
-use ibis_doc_model::{Color as DocColor, Fill, GradientPath, GradientStop};
+use xs_doc_model::{Color as DocColor, Fill, GradientPath, GradientStop};
 
 type Pt = (f32, f32);
 
@@ -144,13 +144,13 @@ pub fn paint_gradient_mode(
     }
 }
 
-fn hash_color(color: &ibis_doc_model::Color, hasher: &mut impl std::hash::Hasher) {
+fn hash_color(color: &xs_doc_model::Color, hasher: &mut impl std::hash::Hasher) {
     use std::hash::Hash;
     color.rgb.0.hash(hasher);
     color.alpha.hash(hasher);
 }
 
-fn hash_stops(stops: &[ibis_doc_model::GradientStop], hasher: &mut impl std::hash::Hasher) {
+fn hash_stops(stops: &[xs_doc_model::GradientStop], hasher: &mut impl std::hash::Hasher) {
     use std::hash::Hash;
     stops.len().hash(hasher);
     for stop in stops {
@@ -388,11 +388,11 @@ pub(crate) fn gradient_pieces(
                     let y1 = y0 + th;
 
                     let is_flip_x = match flip {
-                        ibis_doc_model::TileFlip::X | ibis_doc_model::TileFlip::Xy => col.rem_euclid(2) == 1,
+                        xs_doc_model::TileFlip::X | xs_doc_model::TileFlip::Xy => col.rem_euclid(2) == 1,
                         _ => false,
                     };
                     let is_flip_y = match flip {
-                        ibis_doc_model::TileFlip::Y | ibis_doc_model::TileFlip::Xy => row.rem_euclid(2) == 1,
+                        xs_doc_model::TileFlip::Y | xs_doc_model::TileFlip::Xy => row.rem_euclid(2) == 1,
                         _ => false,
                     };
 
@@ -528,7 +528,7 @@ pub(crate) fn gradient_pieces(
 mod tests {
     use super::{DocColor, GradientStop, clip_convex, clip_half, color_at};
     use gpui_kit::Rgba;
-    use ibis_doc_model::Rgb;
+    use xs_doc_model::Rgb;
 
     #[test]
     fn colours_mix_as_powerpoint_mixes_them() {
@@ -558,12 +558,12 @@ mod tests {
     #[test]
     fn gradient_cache_reuses_and_distinguishes_inputs() {
         let stop = |position, rgb| GradientStop { position, color: DocColor::opaque(Rgb(rgb)) };
-        let fill_a = ibis_doc_model::Fill::Linear {
+        let fill_a = xs_doc_model::Fill::Linear {
             angle: 0,
             scaled: false,
             stops: vec![stop(0, 0xFF0000), stop(100_000, 0x0000FF)],
         };
-        let fill_b = ibis_doc_model::Fill::Linear {
+        let fill_b = xs_doc_model::Fill::Linear {
             angle: 5_400_000,
             scaled: false,
             stops: vec![stop(0, 0xFF0000), stop(100_000, 0x0000FF)],

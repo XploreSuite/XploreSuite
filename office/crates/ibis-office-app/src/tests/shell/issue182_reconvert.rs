@@ -28,7 +28,7 @@ fn asked(s:&mut Scenario)->(std::ops::Range<usize>,String){
 }
 
 fn in_document(){
-    let mut s=Scenario::start_view();s.update(|e,w,cx|e.new_file(ibis_formats::Kind::Document,w,cx));
+    let mut s=Scenario::start_view();s.update(|e,w,cx|e.new_file(xs_formats::Kind::Document,w,cx));
     s.update(|e,w,cx|e.doc_replace_text_in_range(None,TEXT,w,cx));
     assert_eq!(asked(&mut s),(6..6,String::new()),"a caret: nothing to reconvert");
     s.key("cmd-a");

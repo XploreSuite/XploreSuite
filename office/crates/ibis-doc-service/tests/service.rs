@@ -5,7 +5,7 @@
 
 use std::path::{Path, PathBuf};
 
-use ibis_doc_service::{Access, Limits, Service, catalog};
+use xs_doc_service::{Access, Limits, Service, catalog};
 use serde_json::{Value, json};
 
 fn editing(name: &str) -> PathBuf {

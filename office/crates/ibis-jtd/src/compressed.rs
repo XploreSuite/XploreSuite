@@ -2,7 +2,7 @@
 // Copyright (c) ibis inc. and masanork (contributed under the ibisOffice CLA, https://github.com/ibisjp/ibis-office/issues/80#issuecomment-6868471583)
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! Bounded extraction of the observed JustCompressedDocument LH5 wrapper.
-use ibis_formats::Error;
+use xs_formats::Error;
 use delharc::Read;
 
 const MAGIC: &[u8] = b"\x26\0JustCompressedDocument";
@@ -28,7 +28,7 @@ pub(super) fn decompress(data: &[u8], max_output: usize) -> Result<Vec<u8>, Erro
     let mut output = vec![0u8; header.original_size as usize];
     reader.read_exact(&mut output).map_err(|_| invalid())?;
     reader.crc_check().map_err(|_| invalid())?;
-    if !ibis_ooxml::cfb::is_cfb(&output) { return Err(invalid()); }
+    if !xs_ooxml::cfb::is_cfb(&output) { return Err(invalid()); }
     Ok(output)
 }
 
@@ -75,7 +75,7 @@ mod tests {
 
     #[test]
     fn bounded_wrapper_checks_crc_truncation_and_magic() {
-        let inner = ibis_ooxml::cfb::write(&[ibis_ooxml::cfb::Item::stream("A", b"test".to_vec())]);
+        let inner = xs_ooxml::cfb::write(&[xs_ooxml::cfb::Item::stream("A", b"test".to_vec())]);
         let wrapper = fixture(&inner);
         assert_eq!(decompress(&wrapper, inner.len()).unwrap(), inner);
         assert!(decompress(&wrapper, inner.len() - 1).is_err());
@@ -94,7 +94,7 @@ mod tests {
     fn local_archive_matches_independent_extraction() {
         let original = std::fs::read(std::env::var_os("IBIS_JTTC_SAMPLE").unwrap()).unwrap();
         let reference = std::fs::read(std::env::var_os("IBIS_JTTC_INNER").unwrap()).unwrap();
-        let wrapper = ibis_ooxml::cfb::stream_path(&original, "JSCompDocument").unwrap();
+        let wrapper = xs_ooxml::cfb::stream_path(&original, "JSCompDocument").unwrap();
         assert!(decompress(&wrapper, crate::MAX_FILE).unwrap() == reference, "independent extracted bytes differ");
     }
 }

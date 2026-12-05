@@ -8,7 +8,7 @@
 //! being placed. No UI here, so it can be tested on its own; `slide_view.rs`
 //! turns pointer events into these.
 
-use ibis_doc_model::{EmuPoint, EmuRect, ResizeHandle, Shape, ShapeId, ShapeKind, Slide};
+use xs_doc_model::{EmuPoint, EmuRect, ResizeHandle, Shape, ShapeId, ShapeKind, Slide};
 
 /// The smallest side a shape can be resized to, in EMU (0.1 in).
 pub(crate) const MIN_SIDE: i64 = 91_440;
@@ -351,7 +351,7 @@ pub fn snap_to_targets(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ibis_doc_model::{Color, Stroke};
+    use xs_doc_model::{Color, Stroke};
 
     fn rect(id: u64, frame: EmuRect) -> Shape {
         Shape::text_box(ShapeId(id), frame, "")
@@ -379,7 +379,7 @@ mod tests {
 
     #[test]
     fn rubber_band_takes_shapes_wholly_inside() {
-        let mut slide = Slide::new(ibis_doc_model::SlideId(1));
+        let mut slide = Slide::new(xs_doc_model::SlideId(1));
         slide.shapes.push(rect(1, EmuRect::new(10, 10, 100, 100)));
         slide.shapes.push(rect(2, EmuRect::new(90, 90, 100, 100)));
         assert_eq!(in_band(&slide, EmuRect::new(0, 0, 150, 150)), vec![ShapeId(1)]);

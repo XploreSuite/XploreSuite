@@ -6,9 +6,9 @@
 
 #![cfg(feature = "interpret")]
 
-use ibis_pdf::PdfContainer;
-use ibis_pdf::interpret::interpret_page_scene;
-use ibis_pdf::scene::DisplayCmd;
+use xs_pdf::PdfContainer;
+use xs_pdf::interpret::interpret_page_scene;
+use xs_pdf::scene::DisplayCmd;
 
 #[test]
 fn the_rectangle_fades_by_its_soft_mask() {

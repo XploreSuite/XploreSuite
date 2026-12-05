@@ -7,8 +7,8 @@
 //! (tasks/doc/excel-native-clipboard-investigation.md, 2026-11-08). The formulas are written in R1C1 (`ss:Formula`), as Excel
 //! writes them.
 
-use ibis_calc::number_to_xml;
-use ibis_doc_model::{Border, BorderLine, CellAlign, CellRange, CellStyle, CellUnderline, CellValue, CellVerticalAlign, Rgb};
+use xs_calc::number_to_xml;
+use xs_doc_model::{Border, BorderLine, CellAlign, CellRange, CellStyle, CellUnderline, CellValue, CellVerticalAlign, Rgb};
 
 use super::clipboard::Clip;
 
@@ -269,7 +269,7 @@ pub(crate) fn write(clip: &Clip, merges: &[CellRange]) -> Option<String> {
 mod tests {
     use super::a1_to_r1c1;
     use crate::clipboard::{Clip, ClipCell};
-    use ibis_doc_model::{CellKind, CellRange, CellStyle, CellValue, Rgb, SheetCell, SlideId};
+    use xs_doc_model::{CellKind, CellRange, CellStyle, CellValue, Rgb, SheetCell, SlideId};
 
     fn cell(row: u32, column: u32, value: CellValue, formula: Option<&str>, style: CellStyle) -> ClipCell {
         let text = match &value {

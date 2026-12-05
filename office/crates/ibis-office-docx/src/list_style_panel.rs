@@ -9,7 +9,7 @@
 use gpui_kit::component::input::InputState;
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::*;
-use ibis_doc_model::{FlowAlign, ListLevel, ListSuffix, ParaFormat, RunFormat};
+use xs_doc_model::{FlowAlign, ListLevel, ListSuffix, ParaFormat, RunFormat};
 
 use crate::shell::chrome::SidebarPanel;
 use crate::shell::editor::SlideEditor;
@@ -68,7 +68,7 @@ impl ListStyleState {
     }
 }
 
-#[ibis_office_macros::editor_ext(ListStylePanel)]
+#[xs_office_macros::editor_ext(ListStylePanel)]
 impl SlideEditor {
     /// Open the "Define New List Style" sidebar panel.
     pub fn open_define_list_style_panel(&mut self, window: &mut Window, cx: &mut Context<Self>) {

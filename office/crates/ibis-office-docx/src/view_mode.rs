@@ -14,7 +14,7 @@ use gpui_kit::*;
 use crate::shell::editor::SlideEditor;
 use crate::ext::*;
 
-#[ibis_office_macros::editor_ext(ViewMode)]
+#[xs_office_macros::editor_ext(ViewMode)]
 impl SlideEditor {
     /// Word: ページの左右移動モードかどうか (DOCX-VIEW-008).
     pub(crate) fn is_page_movement_side_to_side(&self) -> bool {
@@ -44,24 +44,24 @@ impl SlideEditor {
     }
 
     /// Word: 文書のビューモードを取得する (DOCX-VIEW-001..005).
-    pub(crate) fn document_view_mode(&self) -> ibis_doc_model::DocumentViewMode {
+    pub(crate) fn document_view_mode(&self) -> xs_doc_model::DocumentViewMode {
         if let Some(flow) = self.presentation().flow.as_ref() {
             flow.view_mode
         } else if self.is_read_mode() {
-            ibis_doc_model::DocumentViewMode::Reading
+            xs_doc_model::DocumentViewMode::Reading
         } else {
-            ibis_doc_model::DocumentViewMode::Print
+            xs_doc_model::DocumentViewMode::Print
         }
     }
 
     /// Word: 文書のビューモードを設定する (DOCX-VIEW-001..005).
-    pub(crate) fn set_document_view_mode(&mut self, mode: ibis_doc_model::DocumentViewMode, window: &mut Window, cx: &mut Context<Self>) {
-        self.keep_read_mode(mode == ibis_doc_model::DocumentViewMode::Reading);
-        if mode == ibis_doc_model::DocumentViewMode::Outline {
+    pub(crate) fn set_document_view_mode(&mut self, mode: xs_doc_model::DocumentViewMode, window: &mut Window, cx: &mut Context<Self>) {
+        self.keep_read_mode(mode == xs_doc_model::DocumentViewMode::Reading);
+        if mode == xs_doc_model::DocumentViewMode::Outline {
             self.outline_open = true;
         }
         if self.is_document() {
-            self.run_flow(vec![ibis_doc_model::FlowCommand::SetViewMode(mode)], cx);
+            self.run_flow(vec![xs_doc_model::FlowCommand::SetViewMode(mode)], cx);
         }
         cx.notify();
         window.refresh();
@@ -81,10 +81,10 @@ impl SlideEditor {
 
     /// Word: 閲覧モードを設定する (DOCX-VIEW-005).
     pub(crate) fn set_read_mode(&mut self, read: bool, window: &mut Window, cx: &mut Context<Self>) {
-        let mode = if read { ibis_doc_model::DocumentViewMode::Reading } else { ibis_doc_model::DocumentViewMode::Print };
+        let mode = if read { xs_doc_model::DocumentViewMode::Reading } else { xs_doc_model::DocumentViewMode::Print };
         self.set_document_view_mode(mode, window, cx);
-        if !read && self.flow().is_some_and(|d| d.interaction_mode == ibis_doc_model::DocumentInteractionMode::Viewing) {
-            self.run_flow(vec![ibis_doc_model::FlowCommand::SetInteractionMode(ibis_doc_model::DocumentInteractionMode::Editing)], cx);
+        if !read && self.flow().is_some_and(|d| d.interaction_mode == xs_doc_model::DocumentInteractionMode::Viewing) {
+            self.run_flow(vec![xs_doc_model::FlowCommand::SetInteractionMode(xs_doc_model::DocumentInteractionMode::Editing)], cx);
         }
     }
 
@@ -96,50 +96,50 @@ impl SlideEditor {
     }
 
     /// Word: 閲覧・レビュー・編集モードを取得する (DOCX-VIEW-021).
-    pub(crate) fn interaction_mode(&self) -> ibis_doc_model::DocumentInteractionMode {
+    pub(crate) fn interaction_mode(&self) -> xs_doc_model::DocumentInteractionMode {
         if let Some(doc) = self.flow() {
-            if self.is_read_only() || self.is_read_mode() || doc.interaction_mode == ibis_doc_model::DocumentInteractionMode::Viewing || self.is_protection_read_only() {
-                ibis_doc_model::DocumentInteractionMode::Viewing
-            } else if doc.interaction_mode == ibis_doc_model::DocumentInteractionMode::Reviewing || doc.track_changes {
-                ibis_doc_model::DocumentInteractionMode::Reviewing
+            if self.is_read_only() || self.is_read_mode() || doc.interaction_mode == xs_doc_model::DocumentInteractionMode::Viewing || self.is_protection_read_only() {
+                xs_doc_model::DocumentInteractionMode::Viewing
+            } else if doc.interaction_mode == xs_doc_model::DocumentInteractionMode::Reviewing || doc.track_changes {
+                xs_doc_model::DocumentInteractionMode::Reviewing
             } else {
-                ibis_doc_model::DocumentInteractionMode::Editing
+                xs_doc_model::DocumentInteractionMode::Editing
             }
         } else {
-            ibis_doc_model::DocumentInteractionMode::Editing
+            xs_doc_model::DocumentInteractionMode::Editing
         }
     }
 
     /// Word: 編集モードかどうか (DOCX-VIEW-021).
     pub(crate) fn is_editing_mode(&self) -> bool {
-        self.interaction_mode() == ibis_doc_model::DocumentInteractionMode::Editing
+        self.interaction_mode() == xs_doc_model::DocumentInteractionMode::Editing
     }
 
     /// Word: レビューモードかどうか (DOCX-VIEW-021).
     pub(crate) fn is_reviewing_mode(&self) -> bool {
-        self.interaction_mode() == ibis_doc_model::DocumentInteractionMode::Reviewing
+        self.interaction_mode() == xs_doc_model::DocumentInteractionMode::Reviewing
     }
 
     /// Word: 閲覧モードかどうか (DOCX-VIEW-021).
     pub fn is_viewing_mode(&self) -> bool {
-        self.interaction_mode() == ibis_doc_model::DocumentInteractionMode::Viewing
+        self.interaction_mode() == xs_doc_model::DocumentInteractionMode::Viewing
     }
 
     /// Word: 閲覧・レビュー・編集モードを設定する (DOCX-VIEW-021).
-    pub(crate) fn set_interaction_mode(&mut self, mode: ibis_doc_model::DocumentInteractionMode, window: &mut Window, cx: &mut Context<Self>) {
+    pub(crate) fn set_interaction_mode(&mut self, mode: xs_doc_model::DocumentInteractionMode, window: &mut Window, cx: &mut Context<Self>) {
         if self.interaction_mode() == mode {
             return;
         }
-        if mode == ibis_doc_model::DocumentInteractionMode::Editing && self.is_track_changes_locked() {
+        if mode == xs_doc_model::DocumentInteractionMode::Editing && self.is_track_changes_locked() {
             self.status = Some(crate::shell::i18n::text("docx.interaction.locked-warning").into());
             cx.notify();
             return;
         }
-        if mode != ibis_doc_model::DocumentInteractionMode::Viewing && self.is_read_mode() {
+        if mode != xs_doc_model::DocumentInteractionMode::Viewing && self.is_read_mode() {
             self.keep_read_mode(false);
         }
         if self.is_document() {
-            self.run_flow(vec![ibis_doc_model::FlowCommand::SetInteractionMode(mode)], cx);
+            self.run_flow(vec![xs_doc_model::FlowCommand::SetInteractionMode(mode)], cx);
         }
         cx.notify();
         window.refresh();
@@ -147,22 +147,22 @@ impl SlideEditor {
 
     /// Word: 印刷レイアウト表示かどうか (DOCX-VIEW-001).
     pub(crate) fn is_print_layout_mode(&self) -> bool {
-        self.document_view_mode() == ibis_doc_model::DocumentViewMode::Print
+        self.document_view_mode() == xs_doc_model::DocumentViewMode::Print
     }
 
     /// Word: Web レイアウト表示かどうか (DOCX-VIEW-002).
     pub(crate) fn is_web_layout_mode(&self) -> bool {
-        self.document_view_mode() == ibis_doc_model::DocumentViewMode::Web
+        self.document_view_mode() == xs_doc_model::DocumentViewMode::Web
     }
 
     /// Word: 下書き表示かどうか (DOCX-VIEW-003).
     pub(crate) fn is_draft_mode(&self) -> bool {
-        self.document_view_mode() == ibis_doc_model::DocumentViewMode::Draft
+        self.document_view_mode() == xs_doc_model::DocumentViewMode::Draft
     }
 
     /// Word: アウトライン表示かどうか (DOCX-VIEW-004).
     pub(crate) fn is_outline_mode(&self) -> bool {
-        self.document_view_mode() == ibis_doc_model::DocumentViewMode::Outline
+        self.document_view_mode() == xs_doc_model::DocumentViewMode::Outline
     }
 
     /// The view mode the file keeps has changed under the window (an undo, a redo, another window of the same
@@ -170,8 +170,8 @@ impl SlideEditor {
     pub(crate) fn sync_document_view_mode(&mut self) {
         if self.is_document() {
             if let Some(view_mode) = self.flow().map(|f| f.view_mode) {
-                self.keep_read_mode(view_mode == ibis_doc_model::DocumentViewMode::Reading);
-                if view_mode == ibis_doc_model::DocumentViewMode::Outline && !self.outline_open {
+                self.keep_read_mode(view_mode == xs_doc_model::DocumentViewMode::Reading);
+                if view_mode == xs_doc_model::DocumentViewMode::Outline && !self.outline_open {
                     self.outline_open = true;
                 }
             }

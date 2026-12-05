@@ -5,8 +5,8 @@
 //! (`restoredTop@sz`, `horzBarState`), as measured in PowerPoint 365 (tasks/doc/m96-pptx-m74-fixes-check.md), and the
 //! saving keeps that element as it was.
 
-use ibis_doc_model::{Command, Document, NotesPaneOpening, NotesPaneSave, SlideGuide};
-use ibis_formats::SaveOptions;
+use xs_doc_model::{Command, Document, NotesPaneOpening, NotesPaneSave, SlideGuide};
+use xs_formats::SaveOptions;
 
 fn base() -> Vec<u8> {
     std::fs::read(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test/editing/pptx-comments-modern.pptx")).unwrap()
@@ -15,7 +15,7 @@ fn base() -> Vec<u8> {
 /// The base file with its `normalViewPr` replaced by `normal` (`None`: the element taken away; `Some("")`: viewProps itself removed is not
 /// done here, see `no_view_props`).
 fn with_normal(normal: Option<&str>) -> Vec<u8> {
-    let mut package = ibis_ooxml::Package::open(base()).unwrap();
+    let mut package = xs_ooxml::Package::open(base()).unwrap();
     let xml = String::from_utf8(package.read("ppt/viewProps.xml").unwrap()).unwrap();
     let (start, end) = (xml.find("<p:normalViewPr>").unwrap(), xml.find("</p:normalViewPr>").unwrap() + "</p:normalViewPr>".len());
     let xml = format!("{}{}{}", &xml[..start], normal.unwrap_or(""), &xml[end..]);
@@ -24,7 +24,7 @@ fn with_normal(normal: Option<&str>) -> Vec<u8> {
 }
 
 fn opening(data: Vec<u8>) -> NotesPaneOpening {
-    ibis_formats::open(data).unwrap().presentation.notes_pane
+    xs_formats::open(data).unwrap().presentation.notes_pane
 }
 
 fn normal(attrs: &str, top: i64) -> String {
@@ -54,11 +54,11 @@ fn the_opening_follows_the_normal_view_as_powerpoint_does() {
 
 /// The file `data` saved with `save` as what the user did to the notes pane, and its `normalViewPr` as written.
 fn saved_with(data: Vec<u8>, save: Option<NotesPaneSave>) -> (String, Vec<u8>) {
-    let opened = ibis_formats::open(data).unwrap();
+    let opened = xs_formats::open(data).unwrap();
     let mut presentation = opened.presentation.clone();
     presentation.notes_pane_save = save;
     let saved = opened.source.save(&presentation, SaveOptions::default()).unwrap();
-    let package = ibis_ooxml::Package::open(saved.clone()).unwrap();
+    let package = xs_ooxml::Package::open(saved.clone()).unwrap();
     let view = String::from_utf8(package.read("ppt/viewProps.xml").unwrap()).unwrap();
     let (start, end) = (view.find("<p:normalViewPr").unwrap(), view.find("</p:normalViewPr>").unwrap());
     (view[start..end].to_string(), saved)
@@ -88,7 +88,7 @@ fn a_moved_or_hidden_notes_pane_is_written_as_powerpoint_writes_it() {
 
 #[test]
 fn a_file_with_no_view_props_opens_folded() {
-    let mut package = ibis_ooxml::Package::open(base()).unwrap();
+    let mut package = xs_ooxml::Package::open(base()).unwrap();
     let rels = String::from_utf8(package.read("ppt/_rels/presentation.xml.rels").unwrap()).unwrap();
     let start = rels.find("<Relationship ").map(|_| rels.match_indices("<Relationship ").map(|(i, _)| i).filter(|&i| rels[i..].split("/>").next().unwrap().contains("viewProps")).next().unwrap()).unwrap();
     let end = start + rels[start..].find("/>").unwrap() + 2;
@@ -99,13 +99,13 @@ fn a_file_with_no_view_props_opens_folded() {
 #[test]
 fn the_saving_keeps_the_normal_view_and_changed_guides_do_not_touch_it() {
     let data = with_normal(Some(&normal(" horzBarState=\"minimized\"", 70_000)));
-    let opened = ibis_formats::open(data).unwrap();
+    let opened = xs_formats::open(data).unwrap();
     // Unchanged, and with the guides changed: the normal view is the same element, and reads the same again.
     let mut document = Document::new(opened.presentation.clone());
     document.execute(vec![Command::SetGuides { slide: None, guides: vec![SlideGuide { id: 1, horizontal: false, pos: 3160, color: None, user_drawn: true }] }]).unwrap();
     for presentation in [&opened.presentation, document.presentation()] {
         let saved = opened.source.save(presentation, SaveOptions::default()).unwrap();
-        let package = ibis_ooxml::Package::open(saved.clone()).unwrap();
+        let package = xs_ooxml::Package::open(saved.clone()).unwrap();
         let view = String::from_utf8(package.read("ppt/viewProps.xml").unwrap()).unwrap();
         assert!(view.contains(&normal(" horzBarState=\"minimized\"", 70_000)), "{view}");
         assert_eq!(opening(saved), NotesPaneOpening::Open(100));
@@ -114,7 +114,7 @@ fn the_saving_keeps_the_normal_view_and_changed_guides_do_not_touch_it() {
 
 /// The file without `viewProps.xml`.
 fn without_view_props() -> Vec<u8> {
-    let mut package = ibis_ooxml::Package::open(base()).unwrap();
+    let mut package = xs_ooxml::Package::open(base()).unwrap();
     let rels = String::from_utf8(package.read("ppt/_rels/presentation.xml.rels").unwrap()).unwrap();
     let start = rels.match_indices("<Relationship ").map(|(i, _)| i).find(|&i| rels[i..].split("/>").next().unwrap().contains("viewProps")).unwrap();
     let end = start + rels[start..].find("/>").unwrap() + 2;
@@ -139,11 +139,11 @@ fn hidden_after_a_move_keeps_the_moved_border_as_restored_top() {
 fn a_file_without_the_normal_view_gets_it_at_saving() {
     for none in [with_normal(None), without_view_props()] {
         // Nothing done to the pane but the file saved with a change: PowerPoint's defaults.
-        let opened = ibis_formats::open(none.clone()).unwrap();
+        let opened = xs_formats::open(none.clone()).unwrap();
         let mut document = Document::new(opened.presentation.clone());
         document.execute(vec![Command::SetFirstSlideNumber { number: 3 }]).unwrap();
         let saved = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-        let package = ibis_ooxml::Package::open(saved.clone()).unwrap();
+        let package = xs_ooxml::Package::open(saved.clone()).unwrap();
         let view = String::from_utf8(package.read("ppt/viewProps.xml").unwrap()).unwrap();
         assert!(view.contains("<p:normalViewPr><p:restoredLeft sz=\"15620\"/><p:restoredTop sz=\"94660\"/></p:normalViewPr>"), "{view}");
         assert!(view.find("<p:normalViewPr").unwrap() < view.find("<p:slideViewPr").unwrap(), "{view}");
@@ -164,7 +164,7 @@ fn a_file_without_the_normal_view_gets_it_at_saving() {
 #[test]
 fn an_unchanged_file_without_the_normal_view_is_not_rewritten() {
     let data = without_view_props();
-    let opened = ibis_formats::open(data.clone()).unwrap();
+    let opened = xs_formats::open(data.clone()).unwrap();
     let saved = opened.source.save(&opened.presentation, SaveOptions::default()).unwrap();
     assert_eq!(saved, data);
 }

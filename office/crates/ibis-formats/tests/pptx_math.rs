@@ -2,8 +2,8 @@
 // Copyright (c) ibis inc.
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! A formula (`a14:m`) in a paragraph is read as text, and kept when the file is saved.
-use ibis_doc_model::{Command, Document};
-use ibis_ooxml::{Package, SaveOptions};
+use xs_doc_model::{Command, Document};
+use xs_ooxml::{Package, SaveOptions};
 
 const FORMULA: &str = r#"<mc:AlternateContent xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"><mc:Choice xmlns:a14="http://schemas.microsoft.com/office/drawing/2010/main" Requires="a14"><a14:m><m:oMathPara xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><m:oMath><m:f><m:num><m:r><m:t>a</m:t></m:r></m:num><m:den><m:sSup><m:e><m:r><m:t>b</m:t></m:r></m:e><m:sup><m:r><m:t>2</m:t></m:r></m:sup></m:sSup></m:den></m:f></m:oMath></m:oMathPara></a14:m></mc:Choice><mc:Fallback><a:r><a:t>fallback</a:t></a:r></mc:Fallback></mc:AlternateContent>"#;
 
@@ -20,7 +20,7 @@ fn fixture() -> Vec<u8> {
 #[test]
 fn a_formula_is_read_as_text_and_kept() {
     let data = fixture();
-    let opened = ibis_formats::open(data.clone()).unwrap();
+    let opened = xs_formats::open(data.clone()).unwrap();
     let slide = &opened.presentation.slides[0];
     let shape = slide.shapes.iter().find(|s| s.text_body().is_some_and(|b| b.text() == "x a/b²")).expect("the formula's shape");
     assert_eq!(opened.source.save(&opened.presentation, SaveOptions::default()).unwrap(), data);
@@ -37,7 +37,7 @@ fn a_formula_is_read_as_text_and_kept() {
 #[test]
 fn a_formula_stays_when_the_text_round_it_is_edited() {
     let data = fixture();
-    let opened = ibis_formats::open(data).unwrap();
+    let opened = xs_formats::open(data).unwrap();
     let slide = &opened.presentation.slides[0];
     let shape = slide.shapes.iter().find(|s| s.text_body().is_some_and(|b| b.text() == "x a/b²")).unwrap();
     let mut doc = Document::new(opened.presentation.clone());
@@ -45,14 +45,14 @@ fn a_formula_stays_when_the_text_round_it_is_edited() {
     let saved = opened.source.save(doc.presentation(), SaveOptions::default()).unwrap();
     let xml = String::from_utf8(Package::open(saved.clone()).unwrap().read("ppt/slides/slide1.xml").unwrap()).unwrap();
     assert!(xml.contains("Zx ") && xml.contains("<m:oMath>"), "the typed text and the formula are both there");
-    let again = ibis_formats::read(&saved).unwrap();
+    let again = xs_formats::read(&saved).unwrap();
     assert!(again.slides[0].shapes.iter().any(|s| s.text_body().is_some_and(|b| b.text() == "Zx a/b²")));
 }
 
 #[test]
 fn a_formula_edited_in_its_text_is_read_again_and_saved_as_a_formula() {
     let data = fixture();
-    let opened = ibis_formats::open(data).unwrap();
+    let opened = xs_formats::open(data).unwrap();
     let slide = &opened.presentation.slides[0];
     let shape = slide.shapes.iter().find(|s| s.text_body().is_some_and(|b| b.text() == "x a/b²")).unwrap();
     let mut doc = Document::new(opened.presentation.clone());
@@ -63,6 +63,6 @@ fn a_formula_edited_in_its_text_is_read_again_and_saved_as_a_formula() {
     let saved = opened.source.save(doc.presentation(), SaveOptions::default()).unwrap();
     let xml = String::from_utf8(Package::open(saved.clone()).unwrap().read("ppt/slides/slide1.xml").unwrap()).unwrap();
     assert!(xml.contains("a14:m") && !xml.contains("<m:f>"), "a formula without the fraction");
-    let again = ibis_formats::read(&saved).unwrap();
+    let again = xs_formats::read(&saved).unwrap();
     assert!(again.slides[0].shapes.iter().any(|s| s.text_body().is_some_and(|b| b.text() == "x a+b²")));
 }

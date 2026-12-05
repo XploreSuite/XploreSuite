@@ -12,7 +12,7 @@ use std::sync::Arc;
 
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
-use ibis_doc_model::{
+use xs_doc_model::{
     AutoShape, Color as DocColor, EMU_PER_POINT, EmuRect, Fill, Geometry, LineCap, LineEnd,
     LineJoin, LineSpacing, MediaFormat, MediaId, Picture, Placeholder, Presentation, Rgb, Shape,
     ShapeKind, Slide, Stroke, TextAlign, TextBody, TextStyle, VerticalAnchor,
@@ -41,13 +41,13 @@ type LiveFrame=Arc<RenderImage>;
 type LiveFrame=crate::media_player::Frame;
 
 /// What the formats put in the drawing and the drawing cannot name (their crate is above this one): the app hands these functions over
-/// once, when it starts (`register`, called by `ibis_office_app::register_hooks`, which every entry point calls: the window, the
+/// once, when it starts (`register`, called by `xs_office_app::register_hooks`, which every entry point calls: the window, the
 /// export, the browser, the scenarios). Drawing before that panics and says so.
 pub mod format_hooks {
     use std::sync::{Arc, OnceLock};
 
     use gpui_kit::{Div, Image};
-    use ibis_doc_model::{EmuRect, FlowDocument, FormControl, Sheet, UnderlineStyle, slicer::Slicer, timeline::Timeline};
+    use xs_doc_model::{EmuRect, FlowDocument, FormControl, Sheet, UnderlineStyle, slicer::Slicer, timeline::Timeline};
 
     use super::Resources;
 
@@ -93,7 +93,7 @@ pub mod format_hooks {
     }
     #[cfg(not(test))]
     pub(crate) fn hooks() -> &'static Hooks {
-        HOOKS.get().expect("ibis-office-render: the formats' drawing hooks are not registered (call ibis_office_app::register_hooks() first)")
+        HOOKS.get().expect("ibis-office-render: the formats' drawing hooks are not registered (call xs_office_app::register_hooks() first)")
     }
 
     pub fn sheet_element(sheet: &Arc<Sheet>, frame: EmuRect, scale: f32, res: &Resources) -> Div {
@@ -123,11 +123,11 @@ pub mod format_hooks {
 /// and the text boxes that ignore them.
 #[derive(Default)]
 pub(crate) struct SlideWrap {
-    obstacles: Vec<(ibis_doc_model::ObjectWrapKind, EmuRect)>,
-    ignore: std::collections::HashSet<ibis_doc_model::ShapeId>,
+    obstacles: Vec<(xs_doc_model::ObjectWrapKind, EmuRect)>,
+    ignore: std::collections::HashSet<xs_doc_model::ShapeId>,
     /// The shapes of the slide: only their text wraps (another slide's shapes drawn meanwhile, in a morph, on the notes page or while
     /// cropping, keep to themselves).
-    owners: std::collections::HashSet<ibis_doc_model::ShapeId>,
+    owners: std::collections::HashSet<xs_doc_model::ShapeId>,
 }
 
 /// What a group's soft edge needs (`a:softEdge` of a group: its children are faded as one picture). A member's fill and line are layers of
@@ -139,12 +139,12 @@ pub(crate) type LayerMaker = std::rc::Rc<dyn Fn(Point<Pixels>, f32) -> Vec<crate
 pub(crate) struct SoftGroup {
     /// The soft edge's radius, EMU.
     pub rad: i64,
-    makers: std::cell::RefCell<Vec<(ibis_doc_model::ShapeId, (f32, f32), LayerMaker)>>,
+    makers: std::cell::RefCell<Vec<(xs_doc_model::ShapeId, (f32, f32), LayerMaker)>>,
 }
 
 #[derive(Default)]
 pub(crate) struct SoftGroups {
-    of: HashMap<ibis_doc_model::ShapeId, usize>,
+    of: HashMap<xs_doc_model::ShapeId, usize>,
     pub groups: Vec<SoftGroup>,
 }
 
@@ -152,7 +152,7 @@ pub(crate) struct SoftGroups {
 /// starts at the box's edge and the text a hang (`-indent`) from it. PowerPoint's PDFs of bullets with the margin 22.25 pt and indent -27, -47.2 pt, and
 /// margin 7.9 pt and indent -39.4 pt put the bullet at 0 and the text at 27.0, 47.3 and 39.4 pt; without a bullet the first line starts at 0 and
 /// the margin stays (the same margins, the continuation lines at 22.2 and 7.8 pt).
-fn bullet_hang_shifted(paragraph: &ibis_doc_model::text::Paragraph) -> std::borrow::Cow<'_, ibis_doc_model::text::Paragraph> {
+fn bullet_hang_shifted(paragraph: &xs_doc_model::text::Paragraph) -> std::borrow::Cow<'_, xs_doc_model::text::Paragraph> {
     if paragraph.bullet.is_some() && paragraph.margin_left + paragraph.indent < 0 && paragraph.runs.iter().any(|r| !r.text.is_empty()) {
         let mut shifted = paragraph.clone();
         shifted.margin_left = -paragraph.indent;
@@ -163,7 +163,7 @@ fn bullet_hang_shifted(paragraph: &ibis_doc_model::text::Paragraph) -> std::borr
 }
 
 impl SoftGroup {
-    fn register(&self, id: ibis_doc_model::ShapeId, frame: (f32, f32), maker: LayerMaker) {
+    fn register(&self, id: xs_doc_model::ShapeId, frame: (f32, f32), maker: LayerMaker) {
         let mut makers = self.makers.borrow_mut();
         if !makers.iter().any(|(m, _, _)| *m == id) {
             makers.push((id, frame, maker));
@@ -174,7 +174,7 @@ impl SoftGroup {
 impl SoftGroups {
     /// The groups of `slide` that have a soft edge, and the leaf shapes of each (the innermost group with a soft edge owns a shape).
     fn of_slide(slide: &Slide) -> Self {
-        fn walk(group: &ibis_doc_model::ShapeGroup, out: &mut SoftGroups) {
+        fn walk(group: &xs_doc_model::ShapeGroup, out: &mut SoftGroups) {
             let mut index = None;
             if let Some(rad) = group.soft_edge.filter(|r| *r > 0) {
                 out.groups.push(SoftGroup { rad, makers: Default::default() });
@@ -182,12 +182,12 @@ impl SoftGroups {
             }
             for member in &group.children {
                 match member {
-                    ibis_doc_model::GroupMember::Shape(id) => {
+                    xs_doc_model::GroupMember::Shape(id) => {
                         if let Some(i) = index {
                             out.of.insert(*id, i);
                         }
                     }
-                    ibis_doc_model::GroupMember::Group(inner) => walk(inner, out),
+                    xs_doc_model::GroupMember::Group(inner) => walk(inner, out),
                 }
             }
         }
@@ -212,7 +212,7 @@ pub struct Resources {
     clipped: std::cell::RefCell<HashMap<(MediaId, u64), Arc<Image>>>,
     /// Pictures recoloured as duotones, by picture and colours (and with a
     /// colour made clear, by picture and that colour twice).
-    duotones: std::cell::RefCell<HashMap<(MediaId, ibis_doc_model::Rgb, ibis_doc_model::Rgb), Arc<Image>>>,
+    duotones: std::cell::RefCell<HashMap<(MediaId, xs_doc_model::Rgb, xs_doc_model::Rgb), Arc<Image>>>,
     /// Those SVG pictures (rotated, cut and recoloured) rasterized ahead,
     /// by the image's id: see `rasterize_svg_pictures`.
     rasters: std::cell::RefCell<HashMap<u64, Arc<RenderImage>>>,
@@ -220,7 +220,7 @@ pub struct Resources {
     /// sampler does not alias fine lines (`m1_downscaled_picture_is_averaged`).
     downscaled: std::cell::RefCell<HashMap<(MediaId, u32, u32), Arc<RenderImage>>>,
     /// The average colour of pictures, by picture (`mean_color`).
-    mean_colors: std::cell::RefCell<HashMap<MediaId, ibis_doc_model::Rgb>>,
+    mean_colors: std::cell::RefCell<HashMap<MediaId, xs_doc_model::Rgb>>,
     /// Decoding the pictures and fonts, on other threads.
     pub preload: crate::preload::Preload,
     /// Formats of all media, for labelling pictures that cannot be drawn.
@@ -290,17 +290,17 @@ pub struct Resources {
     /// quads it paints on whole pixels).
     pub exact: bool,
     /// The document's body font set, for text with no typeface of its own.
-    theme_fonts: Option<ibis_doc_model::FontSet>,
+    theme_fonts: Option<xs_doc_model::FontSet>,
     /// The frame of each video playing now, drawn in place of its poster.
     live: std::cell::RefCell<HashMap<MediaId, LiveFrame>>,
     /// Worksheets in the workbook by sheet name (original and lower-case).
-    pub sheets: HashMap<String, Arc<ibis_doc_model::Sheet>>,
+    pub sheets: HashMap<String, Arc<xs_doc_model::Sheet>>,
     /// Word documents: the text box currently being edited, its recorded `TextPositions`,
     /// and its composing `TextBody` when IME marked text is active.
     pub edited_box: Option<(
-        ibis_doc_model::ShapeId,
+        xs_doc_model::ShapeId,
         crate::rich_text::TextPositions,
-        Option<ibis_doc_model::TextBody>,
+        Option<xs_doc_model::TextBody>,
     )>,
 }
 
@@ -314,7 +314,7 @@ impl Resources {
     }
 
     /// The soft-edged group `id` is in (all the groups of the slide, and its index among them).
-    pub(crate) fn soft_group_of(&self, id: ibis_doc_model::ShapeId) -> Option<(std::rc::Rc<SoftGroups>, usize)> {
+    pub(crate) fn soft_group_of(&self, id: xs_doc_model::ShapeId) -> Option<(std::rc::Rc<SoftGroups>, usize)> {
         let groups = self.soft_groups.borrow().clone();
         let index = *groups.of.get(&id)?;
         Some((groups, index))
@@ -328,13 +328,13 @@ impl Resources {
     /// The lines of `paragraph` set in a text box with `body`'s format (insets, font scale, direction) whose text is `width` EMU
     /// wide, at one pixel to a point, without painting anything: for the flow of linked text boxes (`flow_text`). `first` and
     /// `last` say where the paragraph is in its text (no space above the first, none below the last).
-    pub fn measure_paragraph(&self, body: &TextBody, paragraph: &ibis_doc_model::text::Paragraph, width: f64, first: bool, last: bool, px_per_point: f32, among: Option<(&std::rc::Rc<crate::rich_text::LineObstacles>, f32)>, text: &gpui_kit::WindowTextSystem) -> ibis_doc_model::ibis_text::ParagraphMeasure {
+    pub fn measure_paragraph(&self, body: &TextBody, paragraph: &xs_doc_model::text::Paragraph, width: f64, first: bool, last: bool, px_per_point: f32, among: Option<(&std::rc::Rc<crate::rich_text::LineObstacles>, f32)>, text: &gpui_kit::WindowTextSystem) -> xs_doc_model::ibis_text::ParagraphMeasure {
         self.measure_paragraph_widest(body, paragraph, width, first, last, px_per_point, among, text).0
     }
 
     /// `measure_paragraph`, and the width of the widest of its lines too (pixels, from the paragraph's margin: its left margin and,
     /// for the first line, its indent included).
-    pub(crate) fn measure_paragraph_widest(&self, body: &TextBody, paragraph: &ibis_doc_model::text::Paragraph, width: f64, first: bool, last: bool, px_per_point: f32, among: Option<(&std::rc::Rc<crate::rich_text::LineObstacles>, f32)>, text: &gpui_kit::WindowTextSystem) -> (ibis_doc_model::ibis_text::ParagraphMeasure, f32) {
+    pub(crate) fn measure_paragraph_widest(&self, body: &TextBody, paragraph: &xs_doc_model::text::Paragraph, width: f64, first: bool, last: bool, px_per_point: f32, among: Option<(&std::rc::Rc<crate::rich_text::LineObstacles>, f32)>, text: &gpui_kit::WindowTextSystem) -> (xs_doc_model::ibis_text::ParagraphMeasure, f32) {
         self.measure_paragraph_in(body, paragraph, width, first, last, px_per_point, among, None, text)
     }
 
@@ -342,16 +342,16 @@ impl Resources {
     /// next's and their number, pixels): each line's height has the space left in the column above it added when the line starts
     /// the next one, so that the heights add up to the place in the columns laid one below the other (the flow of linked text boxes
     /// then holds a box of columns by the room of all of them). `width` is a column's.
-    pub fn measure_paragraph_columns(&self, body: &TextBody, paragraph: &ibis_doc_model::text::Paragraph, width: f64, first: bool, last: bool, px_per_point: f32, among: Option<(&std::rc::Rc<crate::rich_text::LineObstacles>, f32)>, columns: (f32, f32, usize), text: &gpui_kit::WindowTextSystem) -> ibis_doc_model::ibis_text::ParagraphMeasure {
+    pub fn measure_paragraph_columns(&self, body: &TextBody, paragraph: &xs_doc_model::text::Paragraph, width: f64, first: bool, last: bool, px_per_point: f32, among: Option<(&std::rc::Rc<crate::rich_text::LineObstacles>, f32)>, columns: (f32, f32, usize), text: &gpui_kit::WindowTextSystem) -> xs_doc_model::ibis_text::ParagraphMeasure {
         self.measure_paragraph_in(body, paragraph, width, first, last, px_per_point, among, Some(columns), text).0
     }
 
-    fn measure_paragraph_in(&self, body: &TextBody, paragraph: &ibis_doc_model::text::Paragraph, width: f64, first: bool, last: bool, px_per_point: f32, among: Option<(&std::rc::Rc<crate::rich_text::LineObstacles>, f32)>, columns: Option<(f32, f32, usize)>, text: &gpui_kit::WindowTextSystem) -> (ibis_doc_model::ibis_text::ParagraphMeasure, f32) {
+    fn measure_paragraph_in(&self, body: &TextBody, paragraph: &xs_doc_model::text::Paragraph, width: f64, first: bool, last: bool, px_per_point: f32, among: Option<(&std::rc::Rc<crate::rich_text::LineObstacles>, f32)>, columns: Option<(f32, f32, usize)>, text: &gpui_kit::WindowTextSystem) -> (xs_doc_model::ibis_text::ParagraphMeasure, f32) {
         let (mut rich, before, after, room) = self.rich_paragraph_for(body, paragraph, width, first, last, px_per_point, among);
         rich.measure_flow = columns;
         let lines = crate::rich_text::measure_lines(&rich, body.wrap.then_some(room), among.map_or(0.0, |(_, top)| top + before as f32 / 100.0 * px_per_point), text);
         let widest = lines.iter().enumerate().map(|(i, l)| l.width + rich.margin_left + if i == 0 { rich.first_line } else { 0.0 }).fold(0.0f32, f32::max);
-        let measure = ibis_doc_model::ibis_text::ParagraphMeasure {
+        let measure = xs_doc_model::ibis_text::ParagraphMeasure {
             before: before as f32 / 100.0 * px_per_point,
             after: after as f32 / 100.0 * px_per_point,
             lines: lines.into_iter().map(|l| (l.start, l.end, l.height)).collect(),
@@ -381,17 +381,17 @@ impl Resources {
         out
     }
 
-    fn rich_paragraph_for(&self, body: &TextBody, paragraph: &ibis_doc_model::text::Paragraph, width: f64, first: bool, last: bool, px_per_point: f32, among: Option<(&std::rc::Rc<crate::rich_text::LineObstacles>, f32)>) -> (crate::rich_text::RichParagraph, u32, u32, f32) {
+    fn rich_paragraph_for(&self, body: &TextBody, paragraph: &xs_doc_model::text::Paragraph, width: f64, first: bool, last: bool, px_per_point: f32, among: Option<(&std::rc::Rc<crate::rich_text::LineObstacles>, f32)>) -> (crate::rich_text::RichParagraph, u32, u32, f32) {
         let shifted = bullet_hang_shifted(paragraph);
         let paragraph = &*shifted;
         let scale = px_per_point / EMU_PER_POINT as f32;
-        let mark = [ibis_doc_model::Run { text: String::new(), style: paragraph.end_style.clone() }];
+        let mark = [xs_doc_model::Run { text: String::new(), style: paragraph.end_style.clone() }];
         let runs = if paragraph.runs.is_empty() { &mark[..] } else { &paragraph.runs[..] };
         let pieces: Vec<crate::rich_text::Piece> = runs
             .iter()
             .map(|r| {
                 let style = self.with_theme_font(body.style.with_run(&r.style), &r.text);
-                let size = ibis_doc_model::autofit_font_size_pt(style.font_size_pt(), body.font_scale) * px_per_point * if r.style.baseline != 0 { 2.0 / 3.0 } else { 1.0 };
+                let size = xs_doc_model::autofit_font_size_pt(style.font_size_pt(), body.font_scale) * px_per_point * if r.style.baseline != 0 { 2.0 / 3.0 } else { 1.0 };
                 let font = self.fonts.font(&style);
                 let (a, d) = self.metrics(&font);
                 crate::rich_text::Piece {
@@ -415,14 +415,14 @@ impl Resources {
                     fill: None,
                     ascent: a * size,
                     descent: d * size,
-                    strike: ibis_doc_model::Strike::None,
+                    strike: xs_doc_model::Strike::None,
                     strike_size: size,
                     math: None,
                     border: None,
                     kana_widths: None,
                     advance_table: None,
                     proportional_alnum: false,
-                    east_asian_lang: ibis_doc_model::east_asian_language(r.style.lang.as_deref(), r.style.alt_lang.as_deref()),
+                    east_asian_lang: xs_doc_model::east_asian_language(r.style.lang.as_deref(), r.style.alt_lang.as_deref()),
                 }
             })
             .collect();
@@ -510,8 +510,8 @@ impl Resources {
         }
         let i = body.insets;
         let insets = match quarter {
-            5_400_000 => ibis_doc_model::Insets { left: i.top, top: i.right, right: i.bottom, bottom: i.left },
-            16_200_000 => ibis_doc_model::Insets { left: i.bottom, top: i.left, right: i.top, bottom: i.right },
+            5_400_000 => xs_doc_model::Insets { left: i.top, top: i.right, right: i.bottom, bottom: i.left },
+            16_200_000 => xs_doc_model::Insets { left: i.bottom, top: i.left, right: i.top, bottom: i.right },
             _ => i,
         };
         // (A text in columns is put in them by the same lanes, with no obstacles if there are none.)
@@ -521,7 +521,7 @@ impl Resources {
     /// The rectangles the text of `shape` (its text rectangle `text_rect` = (l, t, r, b) in its frame, EMU) wraps
     /// round, in the text's layout frame (see `LineObstacles`), pixels from the text area (inside `insets`, which are those of the
     /// layout frame). `quarter` is the turn the text is laid out in (vertical writing).
-    fn wrap_rects(&self, shape: &Shape, text_rect: (f64, f64, f64, f64), quarter: i32, insets: ibis_doc_model::Insets, scale: f32) -> Option<std::rc::Rc<crate::rich_text::LineObstacles>> {
+    fn wrap_rects(&self, shape: &Shape, text_rect: (f64, f64, f64, f64), quarter: i32, insets: xs_doc_model::Insets, scale: f32) -> Option<std::rc::Rc<crate::rich_text::LineObstacles>> {
         let wrap = self.slide_wrap.borrow().clone();
         if wrap.obstacles.is_empty() || wrap.ignore.contains(&shape.id) || !wrap.owners.contains(&shape.id) {
             return None;
@@ -580,10 +580,10 @@ impl Resources {
         let layout_generation = NEXT_LAYOUT_GENERATION.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         // (The text of metafile pictures is put by the metrics of the fonts: before the pictures are made.)
         crate::metafile_fonts::install(cx);
-        let t = ibis_office_base::clock::debug_timing::start();
+        let t = xs_office_base::clock::debug_timing::start();
         let preload = crate::preload::Preload::for_presentation(presentation);
-        ibis_office_base::clock::debug_timing::report("resources: preload", t);
-        let t = ibis_office_base::clock::debug_timing::start();
+        xs_office_base::clock::debug_timing::report("resources: preload", t);
+        let t = xs_office_base::clock::debug_timing::start();
         let mut images = HashMap::new();
         let mut sources = HashMap::new();
         for (id, (image, source)) in preload.prepared_now() {
@@ -592,26 +592,26 @@ impl Resources {
                 sources.insert(id, source);
             }
         }
-        ibis_office_base::clock::debug_timing::report("resources: prepared", t);
-        let t = ibis_office_base::clock::debug_timing::start();
+        xs_office_base::clock::debug_timing::report("resources: prepared", t);
+        let t = xs_office_base::clock::debug_timing::start();
         let formats = presentation.media.iter().map(|m| (m.id, m.format)).collect();
         let sizes = presentation
             .media
             .iter()
             .filter_map(|m| format_hooks::picture_size(&m.data).map(|s| (m.id, s)))
             .collect();
-        ibis_office_base::clock::debug_timing::report("resources: sizes", t);
-        let t = ibis_office_base::clock::debug_timing::start();
+        xs_office_base::clock::debug_timing::report("resources: sizes", t);
+        let t = xs_office_base::clock::debug_timing::start();
         let mut fonts = Fonts::new(cx);
         fonts.substitutions = presentation.font_substitutions.iter().map(|(k, v)| (k.clone(), v.clone())).collect();
         // A presentation's text; Word's and Excel's draw such a typeface otherwise (`Fonts::family`).
         fonts.calibri_for_missing = presentation.flow.is_none() && presentation.workbook.is_none();
         fonts.docx_font_table = presentation.flow.as_ref().map(|f| f.font_table.clone());
         fonts.traits = presentation.typeface_traits.clone();
-        ibis_office_base::clock::debug_timing::report("resources: Fonts::new", t);
-        let t = ibis_office_base::clock::debug_timing::start();
+        xs_office_base::clock::debug_timing::report("resources: Fonts::new", t);
+        let t = xs_office_base::clock::debug_timing::start();
         fonts.add_embedded(&presentation.fonts, &preload, cx);
-        ibis_office_base::clock::debug_timing::report("resources: add_embedded", t);
+        xs_office_base::clock::debug_timing::report("resources: add_embedded", t);
         let text_system = cx.text_system().clone();
         let mut sheets = HashMap::new();
         if let Some(ref wb) = presentation.workbook {
@@ -619,7 +619,7 @@ impl Resources {
                 let sheet_arc = if let Some(slide_id) = ws.slide {
                     presentation.slide(slide_id).and_then(|slide| {
                         slide.shapes.iter().find_map(|sh| {
-                            if let ibis_doc_model::ShapeKind::Sheet(s) = &sh.kind {
+                            if let xs_doc_model::ShapeKind::Sheet(s) = &sh.kind {
                                 Some(s.clone())
                             } else {
                                 None
@@ -774,7 +774,7 @@ impl Resources {
 
     /// The average colour of the picture `media` (over a grid of about 32 by 32 of its pixels, the transparent ones left out), for choosing a colour over it (the
     /// caret's). `None` while it is still decoding or when it is not decoded here.
-    pub fn mean_color(&self, media: MediaId) -> Option<ibis_doc_model::Rgb> {
+    pub fn mean_color(&self, media: MediaId) -> Option<xs_doc_model::Rgb> {
         if let Some(c) = self.mean_colors.borrow().get(&media) {
             return Some(*c);
         }
@@ -801,7 +801,7 @@ impl Resources {
         if n == 0 {
             return None;
         }
-        let color = ibis_doc_model::Rgb::from_rgb((sum[0] / n) as u8, (sum[1] / n) as u8, (sum[2] / n) as u8);
+        let color = xs_doc_model::Rgb::from_rgb((sum[0] / n) as u8, (sum[1] / n) as u8, (sum[2] / n) as u8);
         self.mean_colors.borrow_mut().insert(media, color);
         Some(color)
     }
@@ -831,7 +831,7 @@ impl Resources {
     }
 
     /// Sample the whole source at the density required by its visible cropped region.
-    pub fn picture_at_crop_size(&self, media: MediaId, w: f32, h: f32, crop: ibis_doc_model::Crop) -> Option<ImageSource> {
+    pub fn picture_at_crop_size(&self, media: MediaId, w: f32, h: f32, crop: xs_doc_model::Crop) -> Option<ImageSource> {
         let visible_w = 1. - (crop.left as f32 + crop.right as f32) / 100_000.;
         let visible_h = 1. - (crop.top as f32 + crop.bottom as f32) / 100_000.;
         if visible_w <= 0. || visible_h <= 0. { return self.picture(media); }
@@ -1098,7 +1098,7 @@ impl Resources {
         // left out: its substitute drawn to its width looks smaller than it,
         // and matched its PDF worse.)
         let expected = match name {
-            n if n.starts_with("ＭＳ") || n.starts_with("MS ") => if ibis_formats::EXCEL_METRICS == ibis_formats::ExcelMetrics::Windows { 0.5 } else { 0.54 }, // i18n-ok（フォント名の照合（ＭＳ で始まる名前の判定）。ファイルの中の名前。i18n-ok）
+            n if n.starts_with("ＭＳ") || n.starts_with("MS ") => if xs_formats::EXCEL_METRICS == xs_formats::ExcelMetrics::Windows { 0.5 } else { 0.54 }, // i18n-ok（フォント名の照合（ＭＳ で始まる名前の判定）。ファイルの中の名前。i18n-ok）
             // Noto Sans JP's digits (0.555 em, from the widths in Excel's PDF of a user's workbook).
             n if n.starts_with("Noto Sans") => 0.555,
             _ => return 1.0,
@@ -1148,7 +1148,7 @@ impl Resources {
     /// How far `b` pushes the text of its paragraph's first line (EMU) when its characters are `size_pt` high: the advance of the
     /// characters in the bullet's own typeface (`Bullet::font`, as PowerPoint's outline sets it in Arial), else 0.55 of the size for
     /// each character. `base` is the style of the paragraph's first run.
-    pub(crate) fn bullet_advance_emu(&self, b: &ibis_doc_model::Bullet, base: &TextStyle, size_pt: f32) -> i64 {
+    pub(crate) fn bullet_advance_emu(&self, b: &xs_doc_model::Bullet, base: &TextStyle, size_pt: f32) -> i64 {
         // A symbol typeface's bullet (Wingdings) is as wide as the typeface's own glyph at the full size (092: Wingdings 'u' is 0.986 em, so
         // the text of a 28 pt line starts 27.6 pt from the bullet's left, past the hanging indent; the stand-in character is narrower).
         if let Some(sym) = b.symbol.as_ref().filter(|s| self.fonts.installed.contains(s.font.as_str())) {
@@ -1205,9 +1205,9 @@ struct Fonts {
     /// Whether a Latin typeface that is not installed is drawn with Calibri (PowerPoint's choice; see `Fonts::family`).
     calibri_for_missing: bool,
     /// What the file says about its typefaces (`Presentation::typeface_traits`).
-    traits: std::collections::BTreeMap<String, ibis_doc_model::TypefaceTraits>,
+    traits: std::collections::BTreeMap<String, xs_doc_model::TypefaceTraits>,
     /// A Word document's font table (typeface to `w:family`), where one is read: see `family`.
-    docx_font_table: Option<std::collections::BTreeMap<String, ibis_doc_model::FontTableEntry>>,
+    docx_font_table: Option<std::collections::BTreeMap<String, xs_doc_model::FontTableEntry>>,
 }
 
 /// Weight words at the end of a typeface name, such as "Poppins SemiBold"
@@ -1480,12 +1480,12 @@ const BUNDLED_FONTS: &[&[u8]] = &[];
 /// The family of `BUNDLED_FONTS`.
 const BUNDLED_FAMILY: &str = "Carlito";
 
-/// The fonts the user downloaded with セットアップ (`ibis_office_base::app_data::fonts_dir`), as font files each (a collection is split).
+/// The fonts the user downloaded with セットアップ (`xs_office_base::app_data::fonts_dir`), as font files each (a collection is split).
 /// In the browser they are read behind the first drawing (`add_fonts_now`).
 #[cfg(not(target_family = "wasm"))]
 fn downloaded_fonts() -> Vec<std::borrow::Cow<'static, [u8]>> {
     let mut fonts = Vec::new();
-    for path in ibis_office_base::app_data::downloaded_font_files() {
+    for path in xs_office_base::app_data::downloaded_font_files() {
         let Ok(data) = std::fs::read(&path) else { continue };
         if path.extension().and_then(|e| e.to_str()).is_some_and(|e| e.eq_ignore_ascii_case("ttc")) {
             fonts.extend(split_collection(&data).into_iter().map(std::borrow::Cow::Owned));
@@ -2104,7 +2104,7 @@ pub(crate) fn known_japanese_typeface(name: &str) -> Option<JapaneseKind> {
 const EAST_ASIAN_FALLBACKS: [&str; 5] = ["Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans CJK JP", "IPAexGothic"];
 
 /// What a typeface the PC lacks that is drawn for Japanese text gives way to in Word, Excel and PowerPoint (`tasks/doc/m56-missing-font-standins.md`):
-/// not by its name (a Mincho or a Gothic in it) but by what the file says about it (`ibis_doc_model::TypefaceTraits`).
+/// not by its name (a Mincho or a Gothic in it) but by what the file says about it (`xs_doc_model::TypefaceTraits`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum DocKind {
     Presentation,
@@ -2154,7 +2154,7 @@ pub(crate) enum WordStandIn {
 /// `None` if it has none. Not listed: a name with a Japanese character is Yu Gothic for both, else Cambria and MS Mincho. Listed: the name is not read.
 /// `w:charset` 0x80 (Shift-JIS) or the Japanese bit of `w:sig` (csb0 bit 17): Yu Gothic for both; 0x81 Malgun Gothic; 0x86 Microsoft YaHei; otherwise
 /// Cambria (`w:family` roman) or Calibri for Latin and MS Mincho for East Asian text, whatever the family, panose and pitch (`w:altName` is tried before).
-pub(crate) fn word_missing_stand_ins(entry: Option<&ibis_doc_model::FontTableEntry>, name: &str) -> (WordStandIn, WordStandIn) {
+pub(crate) fn word_missing_stand_ins(entry: Option<&xs_doc_model::FontTableEntry>, name: &str) -> (WordStandIn, WordStandIn) {
     use WordStandIn::*;
     let Some(entry) = entry else {
         return if name.chars().any(|c| c as u32 >= 0x2e80) { (YuGothic, YuGothic) } else { (Cambria, MsMincho) };
@@ -2219,7 +2219,7 @@ pub(crate) fn resolve_system_font(
 /// embedded in `presentation.fonts`).
 pub fn is_presentation_font_available(
     name: &str,
-    presentation: &ibis_doc_model::Presentation,
+    presentation: &xs_doc_model::Presentation,
 ) -> bool {
     let name = name.trim();
     if name.is_empty() {
@@ -2352,7 +2352,7 @@ impl Fonts {
     /// Fonts are only held in memory, never installed or written out. A
     /// typeface already installed is used as installed; a font whose
     /// licence forbids embedded use is not used.
-    fn add_embedded(&mut self, fonts: &[ibis_doc_model::EmbeddedFont], preload: &crate::preload::Preload, cx: &App) {
+    fn add_embedded(&mut self, fonts: &[xs_doc_model::EmbeddedFont], preload: &crate::preload::Preload, cx: &App) {
         let mut registered = REGISTERED_FONTS.lock().unwrap_or_else(|e| e.into_inner());
         let mut new_fonts = Vec::new();
         for font in fonts {
@@ -2576,7 +2576,7 @@ impl Fonts {
 
     /// The font table's entry of `name` (a Word file): the name matched ignoring case, not otherwise (Word 365 matches `zzqx foo` to `Zzqx Foo`, not a
     /// full-width or double space).
-    fn docx_entry(&self, name: &str) -> Option<&ibis_doc_model::FontTableEntry> {
+    fn docx_entry(&self, name: &str) -> Option<&xs_doc_model::FontTableEntry> {
         let table = self.docx_font_table.as_ref()?;
         table.get(name).or_else(|| {
             let lower = name.to_lowercase();
@@ -2731,9 +2731,9 @@ impl Fonts {
 }
 
 /// A colour of the document as GPUI draws it. In a file with the CMYK mode on the screen is a soft proof: the colour is what the
-/// press prints (the sRGB passed through CMYK and back with the converter in use; `ibis_office_base::cmyk`). The file keeps its sRGB.
+/// press prints (the sRGB passed through CMYK and back with the converter in use; `xs_office_base::cmyk`). The file keeps its sRGB.
 pub fn hsla(c: DocColor) -> Hsla {
-    plain_hsla(DocColor { rgb: ibis_office_base::cmyk::shown(c.rgb), ..c })
+    plain_hsla(DocColor { rgb: xs_office_base::cmyk::shown(c.rgb), ..c })
 }
 
 fn plain_hsla(c: DocColor) -> Hsla {
@@ -2748,7 +2748,7 @@ fn plain_hsla(c: DocColor) -> Hsla {
 }
 
 pub(crate) fn hsla_mode(c: DocColor, mode: ColorMode) -> Hsla {
-    let c = DocColor { rgb: ibis_office_base::cmyk::shown(c.rgb), ..c };
+    let c = DocColor { rgb: xs_office_base::cmyk::shown(c.rgb), ..c };
     match mode {
         ColorMode::Color => plain_hsla(c),
         ColorMode::Grayscale => {
@@ -2864,10 +2864,10 @@ fn soft_image_fill(fill: &Fill, shape: &Shape, frame: EmuRect, rotated: bool, re
                 return None;
             }
             // (A picture's own size: 1 px = 1 pt, as `tile_fill_element`.)
-            let tile_w = ((img_w as i64 * ibis_doc_model::EMU_PER_POINT) as f64 * (*sx).max(1) as f64 / 100_000.0).round().max(ibis_doc_model::EMU_PER_POINT as f64);
-            let tile_h = ((img_h as i64 * ibis_doc_model::EMU_PER_POINT) as f64 * (*sy).max(1) as f64 / 100_000.0).round().max(ibis_doc_model::EMU_PER_POINT as f64);
+            let tile_w = ((img_w as i64 * xs_doc_model::EMU_PER_POINT) as f64 * (*sx).max(1) as f64 / 100_000.0).round().max(xs_doc_model::EMU_PER_POINT as f64);
+            let tile_h = ((img_h as i64 * xs_doc_model::EMU_PER_POINT) as f64 * (*sy).max(1) as f64 / 100_000.0).round().max(xs_doc_model::EMU_PER_POINT as f64);
             let (dw, dh) = (frame.width as f64, frame.height as f64);
-            use ibis_doc_model::TileAlign as A;
+            use xs_doc_model::TileAlign as A;
             let (bx, by) = match align {
                 A::TopLeft => (0.0, 0.0),
                 A::Top => ((dw - tile_w) / 2.0, 0.0),
@@ -2879,8 +2879,8 @@ fn soft_image_fill(fill: &Fill, shape: &Shape, frame: EmuRect, rotated: bool, re
                 A::Bottom => ((dw - tile_w) / 2.0, dh - tile_h),
                 A::BottomRight => (dw - tile_w, dh - tile_h),
             };
-            let flip_x = matches!(flip, ibis_doc_model::TileFlip::X | ibis_doc_model::TileFlip::Xy);
-            let flip_y = matches!(flip, ibis_doc_model::TileFlip::Y | ibis_doc_model::TileFlip::Xy);
+            let flip_x = matches!(flip, xs_doc_model::TileFlip::X | xs_doc_model::TileFlip::Xy);
+            let flip_y = matches!(flip, xs_doc_model::TileFlip::Y | xs_doc_model::TileFlip::Xy);
             (*media, ImageKind::Tile { width: tile_w as f32, height: tile_h as f32, x: (bx + *tx as f64) as f32, y: (by + *ty as f64) as f32, flip_x, flip_y })
         }
         _ => return None,
@@ -2933,9 +2933,9 @@ fn soft_stroke_polygons(points: &[(f32, f32)], closed: bool, stroke: &Stroke, wi
             }
             // An open piece (a dash, an open line): its ends are what its cap says. A flat one stops at the end point (the dash does not reach into the
             // gap), a square one reaches half a width past it, a round one has a disc there (a dot is one disc).
-            let square = cap == ibis_doc_model::LineCap::Square;
+            let square = cap == xs_doc_model::LineCap::Square;
             out.extend(crate::blur_shadow::stroke_quads_capped(&flat, false, w, square, square));
-            if cap == ibis_doc_model::LineCap::Round {
+            if cap == xs_doc_model::LineCap::Round {
                 for end in [flat.first(), flat.last()].into_iter().flatten() {
                     out.push(crate::blur_shadow::disc(*end, w / 2.0));
                 }
@@ -2993,7 +2993,7 @@ pub(crate) fn dash_pieces(points: &[Point<Pixels>], closed: bool, stroke: &Strok
     if on && current.len() >= 2 {
         out.push(current);
     }
-    if stroke.cap == ibis_doc_model::LineCap::Round {
+    if stroke.cap == xs_doc_model::LineCap::Round {
         for piece in &mut out {
             let n = piece.len();
             if n >= 2 {
@@ -3043,12 +3043,12 @@ pub(crate) fn paint_compound_round_caps(
     window: &mut Window,
     pieces: &[Vec<Point<Pixels>>],
     width: f32,
-    compound: ibis_doc_model::LineCompound,
+    compound: xs_doc_model::LineCompound,
     color: Hsla,
     head: bool,
     tail: bool,
 ) {
-    if compound == ibis_doc_model::LineCompound::Single || width < 1.5 {
+    if compound == xs_doc_model::LineCompound::Single || width < 1.5 {
         return;
     }
     let n_pieces = pieces.len();
@@ -3110,28 +3110,28 @@ pub(crate) fn paint_compound_round_caps(
             };
 
             match compound {
-                ibis_doc_model::LineCompound::Double => {
+                xs_doc_model::LineCompound::Double => {
                     make_arc(window, width / 3.0, width / 3.0);
                     make_disc(window, point(at.x - px(width / 3.0 * nx), at.y - px(width / 3.0 * ny)), width / 3.0);
                     make_disc(window, point(at.x + px(width / 3.0 * nx), at.y + px(width / 3.0 * ny)), width / 3.0);
                 }
-                ibis_doc_model::LineCompound::Triple => {
+                xs_doc_model::LineCompound::Triple => {
                     make_arc(window, 5.0 / 12.0 * width, width / 6.0);
                     make_disc(window, point(at.x - px(5.0 / 12.0 * width * nx), at.y - px(5.0 / 12.0 * width * ny)), width / 6.0);
                     make_disc(window, at, width / 3.0);
                     make_disc(window, point(at.x + px(5.0 / 12.0 * width * nx), at.y + px(5.0 / 12.0 * width * ny)), width / 6.0);
                 }
-                ibis_doc_model::LineCompound::ThickThin => {
+                xs_doc_model::LineCompound::ThickThin => {
                     make_arc(window, 0.4 * width, 0.2 * width);
                     make_disc(window, point(at.x - px(0.2 * width * nx), at.y - px(0.2 * width * ny)), 0.6 * width);
                     make_disc(window, point(at.x + px(0.4 * width * nx), at.y + px(0.4 * width * ny)), 0.2 * width);
                 }
-                ibis_doc_model::LineCompound::ThinThick => {
+                xs_doc_model::LineCompound::ThinThick => {
                     make_arc(window, 0.4 * width, 0.2 * width);
                     make_disc(window, point(at.x - px(0.4 * width * nx), at.y - px(0.4 * width * ny)), 0.2 * width);
                     make_disc(window, point(at.x + px(0.2 * width * nx), at.y + px(0.2 * width * ny)), 0.6 * width);
                 }
-                ibis_doc_model::LineCompound::Single => {}
+                xs_doc_model::LineCompound::Single => {}
             }
         }
     }
@@ -3313,8 +3313,8 @@ const PATTERN_CELL_POINTS: f32 = 72.0 / 96.0;
 /// middle line crosses the polygons.
 pub(crate) fn paint_pattern(window: &mut Window, fill: &Fill, subpaths: &[Vec<Point<Pixels>>], origin: Point<Pixels>, scale: f32) {
     let Fill::Pattern { preset, foreground, .. } = fill else { return };
-    let Some(tile) = ibis_doc_model::pattern_tile(preset) else { return };
-    let cell = PATTERN_CELL_POINTS * ibis_doc_model::EMU_PER_POINT as f32 * scale;
+    let Some(tile) = xs_doc_model::pattern_tile(preset) else { return };
+    let cell = PATTERN_CELL_POINTS * xs_doc_model::EMU_PER_POINT as f32 * scale;
     if cell <= 0.0 || subpaths.is_empty() {
         return;
     }
@@ -3459,11 +3459,11 @@ pub(crate) fn paint_pattern(window: &mut Window, fill: &Fill, subpaths: &[Vec<Po
 
 /// The picture `media` cut to `outlines` (frame-relative EMU, flipped as
 /// the shape is), if its format can be wrapped in SVG.
-fn clipped_fill(media: MediaId, shape: &Shape, outlines: &[ibis_doc_model::Outline], frame: EmuRect, res: &Resources) -> Option<Arc<Image>> {
+fn clipped_fill(media: MediaId, shape: &Shape, outlines: &[xs_doc_model::Outline], frame: EmuRect, res: &Resources) -> Option<Arc<Image>> {
     let (w, h) = (frame.width as f64, frame.height as f64);
     let subpaths: Vec<Vec<(f64, f64)>> = outlines
         .iter()
-        .filter(|o| o.fill != ibis_doc_model::PathFill::None)
+        .filter(|o| o.fill != xs_doc_model::PathFill::None)
         .flat_map(|o| &o.subpaths)
         .map(|s| {
             s.points
@@ -3520,33 +3520,33 @@ fn turned_fill(fill: &Fill, shape: &Shape) -> Fill {
 }
 
 /// A shadow's offset, blur radius (pixels) and colour.
-fn shadow_parts(shadow: ibis_doc_model::Shadow, scale: f32) -> (f32, f32, f32, Hsla) {
+fn shadow_parts(shadow: xs_doc_model::Shadow, scale: f32) -> (f32, f32, f32, Hsla) {
     let angle = (shadow.direction as f32 / 60_000.0).to_radians();
     let distance = shadow.distance as f32 * scale;
     (distance * angle.cos(), distance * angle.sin(), shadow.blur as f32 * scale, hsla(shadow.color))
 }
 
-fn shadow_anchor(align: ibis_doc_model::TileAlign, w: f64, h: f64, stroke_half: f64) -> (f64, f64) {
+fn shadow_anchor(align: xs_doc_model::TileAlign, w: f64, h: f64, stroke_half: f64) -> (f64, f64) {
     let s = stroke_half;
     let w_ext = w + 2.0 * s;
     let h_ext = h + 2.0 * s;
     let (ax, ay) = match align {
-        ibis_doc_model::TileAlign::TopLeft => (0.0, 0.0),
-        ibis_doc_model::TileAlign::Top => (w_ext / 2.0, 0.0),
-        ibis_doc_model::TileAlign::TopRight => (w_ext, 0.0),
-        ibis_doc_model::TileAlign::Left => (0.0, h_ext / 2.0),
-        ibis_doc_model::TileAlign::Center => (w_ext / 2.0, h_ext / 2.0),
-        ibis_doc_model::TileAlign::Right => (w_ext, h_ext / 2.0),
-        ibis_doc_model::TileAlign::BottomLeft => (0.0, h_ext),
-        ibis_doc_model::TileAlign::Bottom => (w_ext / 2.0, h_ext),
-        ibis_doc_model::TileAlign::BottomRight => (w_ext, h_ext),
+        xs_doc_model::TileAlign::TopLeft => (0.0, 0.0),
+        xs_doc_model::TileAlign::Top => (w_ext / 2.0, 0.0),
+        xs_doc_model::TileAlign::TopRight => (w_ext, 0.0),
+        xs_doc_model::TileAlign::Left => (0.0, h_ext / 2.0),
+        xs_doc_model::TileAlign::Center => (w_ext / 2.0, h_ext / 2.0),
+        xs_doc_model::TileAlign::Right => (w_ext, h_ext / 2.0),
+        xs_doc_model::TileAlign::BottomLeft => (0.0, h_ext),
+        xs_doc_model::TileAlign::Bottom => (w_ext / 2.0, h_ext),
+        xs_doc_model::TileAlign::BottomRight => (w_ext, h_ext),
     };
     (ax - s, ay - s)
 }
 
 /// Where a point of the shape (frame-relative EMU) goes in its shadow: scaled by `sx`, `sy` and skewed by `kx`, `ky` about the alignment point `anchor`
 /// (`a:outerShdw algn`), then moved by `dist` along `dir`.
-fn shadow_transform(shadow: &ibis_doc_model::Shadow, anchor: (f64, f64)) -> impl Fn((f64, f64)) -> (f64, f64) {
+fn shadow_transform(shadow: &xs_doc_model::Shadow, anchor: (f64, f64)) -> impl Fn((f64, f64)) -> (f64, f64) {
     let (xa, ya) = anchor;
     let sx = shadow.sx as f64 / 100_000.0;
     let sy = shadow.sy as f64 / 100_000.0;
@@ -3564,7 +3564,7 @@ fn shadow_transform(shadow: &ibis_doc_model::Shadow, anchor: (f64, f64)) -> impl
 
 /// The shadow of a no-fill shape's outline (PowerPoint shadows what is drawn: the line): `outlines` are the centre lines, `map` puts a point of them
 /// (frame-relative EMU) into the shadow's place in window pixels, `width` is the line's width in pixels.
-fn paint_stroke_shadow(window: &mut Window, outlines: &[ibis_doc_model::Outline], width: f32, map: &dyn Fn((f64, f64)) -> (f32, f32), blur: f32, color: Hsla) {
+fn paint_stroke_shadow(window: &mut Window, outlines: &[xs_doc_model::Outline], width: f32, map: &dyn Fn((f64, f64)) -> (f32, f32), blur: f32, color: Hsla) {
     let mut quads: Vec<Vec<Vec<(f32, f32)>>> = Vec::new();
     for outline in outlines.iter().filter(|o| o.stroke) {
         for sub in &outline.subpaths {
@@ -3580,9 +3580,9 @@ fn paint_stroke_shadow(window: &mut Window, outlines: &[ibis_doc_model::Outline]
 
 fn render_transformed_shadow(
     window: &mut Window,
-    outlines: &[ibis_doc_model::Outline],
+    outlines: &[xs_doc_model::Outline],
     anchor: (f64, f64),
-    shadow: &ibis_doc_model::Shadow,
+    shadow: &xs_doc_model::Shadow,
     blur: f32,
     color: Hsla,
     exact: Point<Pixels>,
@@ -3591,7 +3591,7 @@ fn render_transformed_shadow(
     let transform_pt = shadow_transform(shadow, anchor);
     let mapped: Vec<Vec<Vec<(f32, f32)>>> = outlines
         .iter()
-        .filter(|o| o.fill != ibis_doc_model::PathFill::None)
+        .filter(|o| o.fill != xs_doc_model::PathFill::None)
         .map(|outline| {
             outline
                 .subpaths
@@ -3632,7 +3632,7 @@ fn paint_outline_shadow(window: &mut Window, mapped: &[Vec<Vec<(f32, f32)>>], bl
 /// `lat`, to the left for a positive `lon`. Measured on PowerPoint for Windows (K0049: a probe of the shape of the heading's lime band, `lat` 0 to 105 degrees
 /// and `lon` 75 degrees, a lift of 0 to 24 pt; its PDF's lime rows and columns against this: within one pixel at 1920 across, and no band around the shape).
 /// A turn about both axes (or about the shape's own, `rev`) makes a parallelogram, which this does not draw: the product of the cosines stands for it.
-fn tilted_frame(tilt: ibis_doc_model::Tilt, w: f32, h: f32, scale: f32) -> (f32, f32, f32, f32) {
+fn tilted_frame(tilt: xs_doc_model::Tilt, w: f32, h: f32, scale: f32) -> (f32, f32, f32, f32) {
     let lat = (tilt.lat as f32 / 60_000.0).to_radians();
     let lon = (tilt.lon as f32 / 60_000.0).to_radians();
     let depth = tilt.depth as f32 * scale;
@@ -3661,9 +3661,9 @@ pub fn place<E: Styled>(element: E, frame: EmuRect, scale: f32) -> E {
         .h(px(h))
 }
 
-/// The picture of a [`BlipFill`](ibis_doc_model::BlipFill) over a frame, with its range, place, tiling and
+/// The picture of a [`BlipFill`](xs_doc_model::BlipFill) over a frame, with its range, place, tiling and
 /// colour effects; `geometry` cuts it to an outline other than the frame.
-fn blip_fill_image(blip: &ibis_doc_model::BlipFill, geometry: Option<&Geometry>, flips: (bool, bool), frame: EmuRect, res: &Resources) -> Option<Arc<Image>> {
+fn blip_fill_image(blip: &xs_doc_model::BlipFill, geometry: Option<&Geometry>, flips: (bool, bool), frame: EmuRect, res: &Resources) -> Option<Arc<Image>> {
     let mut picture = Picture::new(blip.media);
     picture.crop = blip.crop;
     picture.fill_rect = blip.fill_rect;
@@ -3703,8 +3703,8 @@ pub(crate) fn tile_fill_element(
     ty: i64,
     sx: i32,
     sy: i32,
-    flip: ibis_doc_model::TileFlip,
-    align: ibis_doc_model::TileAlign,
+    flip: xs_doc_model::TileFlip,
+    align: xs_doc_model::TileAlign,
     bounds_emu: (i64, i64),
     scale: f32,
     res: &Resources,
@@ -3717,27 +3717,27 @@ pub(crate) fn tile_fill_element(
     }
 
     // In Office, picture original dimensions are 1 px = 1 pt = 12700 EMU.
-    let orig_w_emu = img_w_px as i64 * ibis_doc_model::EMU_PER_POINT;
-    let orig_h_emu = img_h_px as i64 * ibis_doc_model::EMU_PER_POINT;
+    let orig_w_emu = img_w_px as i64 * xs_doc_model::EMU_PER_POINT;
+    let orig_h_emu = img_h_px as i64 * xs_doc_model::EMU_PER_POINT;
 
     let sx_f = (sx.max(1) as f64) / 100_000.0;
     let sy_f = (sy.max(1) as f64) / 100_000.0;
 
-    let tile_w_emu = ((orig_w_emu as f64 * sx_f).round() as i64).max(ibis_doc_model::EMU_PER_POINT);
-    let tile_h_emu = ((orig_h_emu as f64 * sy_f).round() as i64).max(ibis_doc_model::EMU_PER_POINT);
+    let tile_w_emu = ((orig_w_emu as f64 * sx_f).round() as i64).max(xs_doc_model::EMU_PER_POINT);
+    let tile_h_emu = ((orig_h_emu as f64 * sy_f).round() as i64).max(xs_doc_model::EMU_PER_POINT);
 
     let (dest_w_emu, dest_h_emu) = bounds_emu;
 
     let (base_x, base_y) = match align {
-        ibis_doc_model::TileAlign::TopLeft => (0, 0),
-        ibis_doc_model::TileAlign::Top => ((dest_w_emu - tile_w_emu) / 2, 0),
-        ibis_doc_model::TileAlign::TopRight => (dest_w_emu - tile_w_emu, 0),
-        ibis_doc_model::TileAlign::Left => (0, (dest_h_emu - tile_h_emu) / 2),
-        ibis_doc_model::TileAlign::Center => ((dest_w_emu - tile_w_emu) / 2, (dest_h_emu - tile_h_emu) / 2),
-        ibis_doc_model::TileAlign::Right => (dest_w_emu - tile_w_emu, (dest_h_emu - tile_h_emu) / 2),
-        ibis_doc_model::TileAlign::BottomLeft => (0, dest_h_emu - tile_h_emu),
-        ibis_doc_model::TileAlign::Bottom => ((dest_w_emu - tile_w_emu) / 2, dest_h_emu - tile_h_emu),
-        ibis_doc_model::TileAlign::BottomRight => (dest_w_emu - tile_w_emu, dest_h_emu - tile_h_emu),
+        xs_doc_model::TileAlign::TopLeft => (0, 0),
+        xs_doc_model::TileAlign::Top => ((dest_w_emu - tile_w_emu) / 2, 0),
+        xs_doc_model::TileAlign::TopRight => (dest_w_emu - tile_w_emu, 0),
+        xs_doc_model::TileAlign::Left => (0, (dest_h_emu - tile_h_emu) / 2),
+        xs_doc_model::TileAlign::Center => ((dest_w_emu - tile_w_emu) / 2, (dest_h_emu - tile_h_emu) / 2),
+        xs_doc_model::TileAlign::Right => (dest_w_emu - tile_w_emu, (dest_h_emu - tile_h_emu) / 2),
+        xs_doc_model::TileAlign::BottomLeft => (0, dest_h_emu - tile_h_emu),
+        xs_doc_model::TileAlign::Bottom => ((dest_w_emu - tile_w_emu) / 2, dest_h_emu - tile_h_emu),
+        xs_doc_model::TileAlign::BottomRight => (dest_w_emu - tile_w_emu, dest_h_emu - tile_h_emu),
     };
 
     let anchor_x_emu = base_x + tx;
@@ -3753,8 +3753,8 @@ pub(crate) fn tile_fill_element(
         };
         let found = res.clipped.borrow().get(&key).cloned();
         let image = found.unwrap_or_else(|| {
-            let layout = crate::picture_svg::TileLayout { width: tile_w_emu as f64, height: tile_h_emu as f64, x: anchor_x_emu as f64, y: anchor_y_emu as f64, flip_x: matches!(flip, ibis_doc_model::TileFlip::X | ibis_doc_model::TileFlip::Xy), flip_y: matches!(flip, ibis_doc_model::TileFlip::Y | ibis_doc_model::TileFlip::Xy) };
-            let svg = crate::picture_svg::styled_picture(&data, encoding, dest_w_emu, dest_h_emu, None, ibis_doc_model::Crop::default(), None, Some(layout), &Default::default());
+            let layout = crate::picture_svg::TileLayout { width: tile_w_emu as f64, height: tile_h_emu as f64, x: anchor_x_emu as f64, y: anchor_y_emu as f64, flip_x: matches!(flip, xs_doc_model::TileFlip::X | xs_doc_model::TileFlip::Xy), flip_y: matches!(flip, xs_doc_model::TileFlip::Y | xs_doc_model::TileFlip::Xy) };
+            let svg = crate::picture_svg::styled_picture(&data, encoding, dest_w_emu, dest_h_emu, None, xs_doc_model::Crop::default(), None, Some(layout), &Default::default());
             let image = Arc::new(Image::from_bytes(ImageFormat::Svg, svg));
             res.clipped.borrow_mut().insert(key, image.clone());
             image
@@ -3804,7 +3804,7 @@ pub fn slide_backdrop(slide: &Slide, scale: f32, res: &Resources) -> Div {
     res.set_wrap(slide);
     let base = match &slide.background {
         Fill::TileImage { media, tx, ty, sx, sy, flip, align } => {
-            let size = slide.size.unwrap_or(ibis_doc_model::EmuSize {
+            let size = slide.size.unwrap_or(xs_doc_model::EmuSize {
                 width: 12_192_000,
                 height: 6_858_000,
             });
@@ -3822,7 +3822,7 @@ pub fn slide_backdrop(slide: &Slide, scale: f32, res: &Resources) -> Div {
             ))
         }
         Fill::Blip(blip) => {
-            let size = slide.size.unwrap_or(ibis_doc_model::EmuSize { width: 12_192_000, height: 6_858_000 });
+            let size = slide.size.unwrap_or(xs_doc_model::EmuSize { width: 12_192_000, height: 6_858_000 });
             let frame = EmuRect { x: 0, y: 0, width: size.width, height: size.height };
             let base = div().absolute().size_full().top_0().left_0().overflow_hidden();
             match blip_fill_image(blip, None, (false, false), frame, res) {
@@ -3891,8 +3891,8 @@ thread_local! {
     /// as many pixels as that shows (see `picture_svg::unknown_size_px`).
     static OUTPUT_PX_PER_EMU: std::cell::Cell<f32> = const { std::cell::Cell::new(0.0) };
     static RECORD_TABLE_CELLS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
-    static RECORDED_TEXT_BOXES: std::cell::RefCell<Vec<(ibis_doc_model::TextBody, crate::rich_text::TextPositions)>> = const { std::cell::RefCell::new(Vec::new()) };
-    static RECORDED_CELLS: std::cell::RefCell<Vec<(ibis_doc_model::ShapeId, std::collections::HashMap<(usize, usize), crate::rich_text::TextPositions>)>> = const { std::cell::RefCell::new(Vec::new()) };
+    static RECORDED_TEXT_BOXES: std::cell::RefCell<Vec<(xs_doc_model::TextBody, crate::rich_text::TextPositions)>> = const { std::cell::RefCell::new(Vec::new()) };
+    static RECORDED_CELLS: std::cell::RefCell<Vec<(xs_doc_model::ShapeId, std::collections::HashMap<(usize, usize), crate::rich_text::TextPositions>)>> = const { std::cell::RefCell::new(Vec::new()) };
 }
 
 /// Device pixels an EMU is for a picture drawn now: the shape's `scale` times two (the retina factor `picture_at_size` counts on; a PNG's width, a window's zoom). 0 when
@@ -3920,17 +3920,17 @@ pub fn recording_links() -> bool {
 }
 
 /// A text box of a document's page painted with its text's positions (for its links in a PDF): the box's text and where it was painted.
-pub fn record_text_box(body: ibis_doc_model::TextBody, positions: crate::rich_text::TextPositions) {
+pub fn record_text_box(body: xs_doc_model::TextBody, positions: crate::rich_text::TextPositions) {
     RECORDED_TEXT_BOXES.with(|l| l.borrow_mut().push((body, positions)));
 }
 
 /// The text boxes recorded since the last call.
-pub fn take_recorded_text_boxes() -> Vec<(ibis_doc_model::TextBody, crate::rich_text::TextPositions)> {
+pub fn take_recorded_text_boxes() -> Vec<(xs_doc_model::TextBody, crate::rich_text::TextPositions)> {
     RECORDED_TEXT_BOXES.with(|l| std::mem::take(&mut *l.borrow_mut()))
 }
 
 /// The cells recorded since the last call, by their table's shape: each (row, column) with the positions of its text.
-pub fn take_recorded_table_cells() -> Vec<(ibis_doc_model::ShapeId, std::collections::HashMap<(usize, usize), crate::rich_text::TextPositions>)> {
+pub fn take_recorded_table_cells() -> Vec<(xs_doc_model::ShapeId, std::collections::HashMap<(usize, usize), crate::rich_text::TextPositions>)> {
     RECORDED_CELLS.with(|l| std::mem::take(&mut *l.borrow_mut()))
 }
 
@@ -4000,7 +4000,7 @@ pub fn shape_element_with_positions(
         }
         let (body, max_w) = if is_point_text {
             let mut modified = body.clone();
-            modified.insets = ibis_doc_model::Insets::default();
+            modified.insets = xs_doc_model::Insets::default();
             modified.wrap = false;
             (std::borrow::Cow::Owned(modified), Some(0.0))
         } else if is_1d_line {
@@ -4018,9 +4018,9 @@ pub fn shape_element_with_positions(
                 let mut b = body.clone();
                 let i = body.insets;
                 b.insets = if quarter == 5_400_000 {
-                    ibis_doc_model::Insets { left: i.top, top: i.right, right: i.bottom, bottom: i.left }
+                    xs_doc_model::Insets { left: i.top, top: i.right, right: i.bottom, bottom: i.left }
                 } else {
-                    ibis_doc_model::Insets { left: i.bottom, top: i.left, right: i.top, bottom: i.right }
+                    xs_doc_model::Insets { left: i.bottom, top: i.left, right: i.top, bottom: i.right }
                 };
                 b
             });
@@ -4170,7 +4170,7 @@ fn upright_swaps(rotation: i32) -> bool {
 /// writing is laid out as the text turned a quarter turn clockwise (`vert`),
 /// with its East Asian characters drawn upright.
 fn quarter_turn(body: &TextBody) -> i32 {
-    if body.vertical && matches!(body.vertical_kind, ibis_doc_model::VerticalKind::EastAsian | ibis_doc_model::VerticalKind::Mongolian) {
+    if body.vertical && matches!(body.vertical_kind, xs_doc_model::VerticalKind::EastAsian | xs_doc_model::VerticalKind::Mongolian) {
         5_400_000
     } else {
         body.sideways
@@ -4186,7 +4186,7 @@ fn quarter_turn(body: &TextBody) -> i32 {
 /// every shape. Compared in whole 60000ths, as the file says them. (Not a flipped shape, nor upright text: no measure.)
 fn eavert_set_as_vert(shape: &Shape, body: &TextBody) -> bool {
     body.vertical
-        && body.vertical_kind == ibis_doc_model::VerticalKind::EastAsian
+        && body.vertical_kind == xs_doc_model::VerticalKind::EastAsian
         && !body.upright
         && !shape.flip_v
         && matches!(shape.rotation.rem_euclid(21_600_000), 5_400_000 | 16_200_000)
@@ -4206,7 +4206,7 @@ fn text_turn_of(rotation: i32, flip_v: bool, body: &TextBody, (l, t, r, b): (f64
     let shear = SHEAR.with(std::cell::Cell::get);
     // East Asian vertical writing whose turns add up to a whole turn is still laid out as a column turned back: its characters stand up
     // by the turn the text is given (`upright_glyph`), which an unturned painting would not do.
-    let columns = body.vertical && matches!(body.vertical_kind, ibis_doc_model::VerticalKind::EastAsian | ibis_doc_model::VerticalKind::Mongolian);
+    let columns = body.vertical && matches!(body.vertical_kind, xs_doc_model::VerticalKind::EastAsian | xs_doc_model::VerticalKind::Mongolian);
     if shape_turn == 0.0 && text == 0.0 && shear == 0.0 && !columns {
         return None;
     }
@@ -4296,7 +4296,7 @@ fn outline_element(stroke: &Stroke, w: f32, h: f32, radius: Pixels, scale: f32, 
         .h(px(h))
         .into_any_element();
     }
-    let inset = stroke.alignment == ibis_doc_model::LineAlignment::Inset;
+    let inset = stroke.alignment == xs_doc_model::LineAlignment::Inset;
     if rect && !stroke.dashed {
         // Each edge of the outline on the pixels nearest to where it is
         // meant to be, as PowerPoint puts it, not from the element's
@@ -4396,39 +4396,39 @@ fn bevel_base(fill: &Fill) -> Option<([u8; 3], bool)> {
         Fill::Linear { stops, .. } | Fill::TileLinear { stops, .. } => stops.first()?.color.rgb,
         _ => return None,
     };
-    let ibis_doc_model::Rgb(v) = rgb;
+    let xs_doc_model::Rgb(v) = rgb;
     Some(([((v >> 16) & 0xff) as u8, ((v >> 8) & 0xff) as u8, (v & 0xff) as u8], matches!(fill, Fill::Solid(c) if c.alpha == 255)))
 }
 
 /// Whether a bevelled shape's outline is drawn with the bevel (lit by its sides): a plain line round a solid face.
 fn bevel_outline(auto: &AutoShape) -> bool {
-    auto.bevel.is_some() && bevel_base(&auto.fill).is_some_and(|(_, solid)| solid) && auto.stroke.as_ref().is_some_and(|s| !s.dashed && s.compound == ibis_doc_model::LineCompound::Single && s.color.alpha == 255)
+    auto.bevel.is_some() && bevel_base(&auto.fill).is_some_and(|(_, solid)| solid) && auto.stroke.as_ref().is_some_and(|s| !s.dashed && s.compound == xs_doc_model::LineCompound::Single && s.color.alpha == 255)
 }
 
 /// Paint the outline of a bevelled shape, each edge lit by its side.
-fn paint_bevel_stroke(window: &mut Window, pts: &[Point<Pixels>], bevel: &ibis_doc_model::Bevel, scale: f32, stroke: &Stroke) {
+fn paint_bevel_stroke(window: &mut Window, pts: &[Point<Pixels>], bevel: &xs_doc_model::Bevel, scale: f32, stroke: &Stroke) {
     let flat: Vec<(f32, f32)> = pts.iter().map(|p| (f32::from(p.x), f32::from(p.y))).collect();
     let ratio = if bevel.width > 0 { bevel.height as f32 / bevel.width as f32 } else { 1.0 };
-    let ibis_doc_model::Rgb(v) = stroke.color.rgb;
+    let xs_doc_model::Rgb(v) = stroke.color.rgb;
     let rgb = [((v >> 16) & 0xff) as u8, ((v >> 8) & 0xff) as u8, (v & 0xff) as u8];
     let width = f32::from(painted_stroke_px(stroke, scale, window));
     for (poly, [r, g, b]) in crate::bevel::stroke_pieces(&flat, width, ratio, bevel.preset, rgb) {
         let corners: Vec<Point<Pixels>> = poly.iter().map(|&(x, y)| point(px(x), px(y))).collect();
         if let Some(path) = compound_path(&[(corners, true)], None) {
-            window.paint_path(path, hsla(ibis_doc_model::Color { rgb: ibis_doc_model::Rgb(u32::from(r) << 16 | u32::from(g) << 8 | u32::from(b)), alpha: 255, theme: None }));
+            window.paint_path(path, hsla(xs_doc_model::Color { rgb: xs_doc_model::Rgb(u32::from(r) << 16 | u32::from(g) << 8 | u32::from(b)), alpha: 255, theme: None }));
         }
     }
 }
 
 /// Paint a bevel (面取り) along the closed outline `pts` (pixels).
-fn paint_bevel(window: &mut Window, pts: &[Point<Pixels>], bevel: &ibis_doc_model::Bevel, scale: f32, (base, solid): ([u8; 3], bool)) {
+fn paint_bevel(window: &mut Window, pts: &[Point<Pixels>], bevel: &xs_doc_model::Bevel, scale: f32, (base, solid): ([u8; 3], bool)) {
     let flat: Vec<(f32, f32)> = pts.iter().map(|p| (f32::from(p.x), f32::from(p.y))).collect();
     let width = bevel.width as f32 * scale;
     let ratio = if bevel.width > 0 { bevel.height as f32 / bevel.width as f32 } else { 1.0 };
     for (poly, [r, g, b]) in crate::bevel::pieces(&flat, width, ratio, bevel.preset, base, solid) {
         let corners: Vec<Point<Pixels>> = poly.iter().map(|&(x, y)| point(px(x), px(y))).collect();
         if let Some(path) = compound_path(&[(corners, true)], None) {
-            window.paint_path(path, hsla(ibis_doc_model::Color { rgb: ibis_doc_model::Rgb(u32::from(r) << 16 | u32::from(g) << 8 | u32::from(b)), alpha: 255, theme: None }));
+            window.paint_path(path, hsla(xs_doc_model::Color { rgb: xs_doc_model::Rgb(u32::from(r) << 16 | u32::from(g) << 8 | u32::from(b)), alpha: 255, theme: None }));
         }
     }
 }
@@ -4436,7 +4436,7 @@ fn paint_bevel(window: &mut Window, pts: &[Point<Pixels>], bevel: &ibis_doc_mode
 /// The shadow of a filled shape: its outline moved (and, with a transform, scaled and skewed) as the shadow says, blurred, put where `place` puts the
 /// shape (`exact` is the frame's corner in window pixels). Painted before the fill when a picture fill is its own element (the picture covers it).
 #[allow(clippy::too_many_arguments)]
-fn paint_outline_shape_shadow(window: &mut Window, s: ibis_doc_model::Shadow, frame: EmuRect, stroke_half_emu: i64, shadow_outlines: &[ibis_doc_model::Outline], outlines: &[ibis_doc_model::Outline], place: Placement, exact: Point<Pixels>, scale: f32, color_mode: ColorMode) {
+fn paint_outline_shape_shadow(window: &mut Window, s: xs_doc_model::Shadow, frame: EmuRect, stroke_half_emu: i64, shadow_outlines: &[xs_doc_model::Outline], outlines: &[xs_doc_model::Outline], place: Placement, exact: Point<Pixels>, scale: f32, color_mode: ColorMode) {
     if s.has_transform() {
         let (w_emu, h_emu) = (frame.width as f64, frame.height as f64);
         let anchor = shadow_anchor(s.align, w_emu, h_emu, stroke_half_emu as f64);
@@ -4448,7 +4448,7 @@ fn paint_outline_shape_shadow(window: &mut Window, s: ibis_doc_model::Shadow, fr
         let origin = point(exact.x + px(dx), exact.y + px(dy));
         let mapped: Vec<Vec<Vec<(f32, f32)>>> = outlines
             .iter()
-            .filter(|o| o.fill != ibis_doc_model::PathFill::None)
+            .filter(|o| o.fill != xs_doc_model::PathFill::None)
             .map(|outline| {
                 outline
                     .subpaths
@@ -4469,7 +4469,7 @@ fn auto_shape(container: Div, shape: &Shape, auto: &AutoShape, frame: EmuRect, s
     let faded;
     let auto = match (&auto.fill, auto.shadow) {
         (Fill::Solid(fill), Some(shadow)) if fill.alpha < 255 => {
-            faded = AutoShape { shadow: Some(ibis_doc_model::Shadow { color: DocColor { alpha: (u32::from(shadow.color.alpha) * u32::from(fill.alpha) / 255) as u8, ..shadow.color }, ..shadow }), ..auto.clone() };
+            faded = AutoShape { shadow: Some(xs_doc_model::Shadow { color: DocColor { alpha: (u32::from(shadow.color.alpha) * u32::from(fill.alpha) / 255) as u8, ..shadow.color }, ..shadow }), ..auto.clone() };
             &faded
         }
         _ => auto,
@@ -4495,7 +4495,7 @@ fn auto_shape(container: Div, shape: &Shape, auto: &AutoShape, frame: EmuRect, s
         && soft_edge.is_none()
         && !matches!(auto.fill, Fill::Pattern { .. })
         && !crate::gradient::is_gradient(&auto.fill)
-        && !auto.stroke.as_ref().is_some_and(|s| s.dashed || s.compound != ibis_doc_model::LineCompound::Single)
+        && !auto.stroke.as_ref().is_some_and(|s| s.dashed || s.compound != xs_doc_model::LineCompound::Single)
         && matches!(auto.geometry, Geometry::Rect | Geometry::RoundRect { .. })
         // Drawn exactly, as paths (the quads would be put on whole pixels),
         // but for what only the elements draw (a picture fill, shadows).
@@ -4766,7 +4766,7 @@ fn auto_shape(container: Div, shape: &Shape, auto: &AutoShape, frame: EmuRect, s
                 && r.sy == -100_000
                 && r.fade_direction == 5_400_000
                 && (r.distance == 0 || r.direction == 5_400_000)
-                && matches!(r.align, ibis_doc_model::TileAlign::Bottom | ibis_doc_model::TileAlign::BottomLeft)
+                && matches!(r.align, xs_doc_model::TileAlign::Bottom | xs_doc_model::TileAlign::BottomLeft)
             {
                 let alpha = |a: i32| {
                     let mut c = hsla(*fill_color);
@@ -4814,7 +4814,7 @@ fn auto_shape(container: Div, shape: &Shape, auto: &AutoShape, frame: EmuRect, s
                     canvas(
                         |_, _, _| {},
                         move |bounds, _, window, _| {
-                            for outline in geometry_outlines(&geometry, frame).iter().filter(|o| o.fill == ibis_doc_model::PathFill::Normal) {
+                            for outline in geometry_outlines(&geometry, frame).iter().filter(|o| o.fill == xs_doc_model::PathFill::Normal) {
                                 for sub in outline.subpaths.iter().filter(|s| s.closed) {
                                     let pts: Vec<Point<Pixels>> = sub.points.iter().map(|&(x, y)| point(bounds.origin.x + px(x as f32 * scale), bounds.origin.y + px(y as f32 * scale))).collect();
                                     paint_bevel(window, &pts, &bevel, scale, base);
@@ -4950,15 +4950,15 @@ fn auto_shape(container: Div, shape: &Shape, auto: &AutoShape, frame: EmuRect, s
     let on_pixels = !res.exact;
     let color_mode = res.color_mode;
     let path_closes: Vec<bool> = match &auto.geometry {
-        Geometry::Formula(f) => f.def.paths.iter().map(|p| p.ops.contains(&ibis_doc_model::PathOp::Close)).collect(),
+        Geometry::Formula(f) => f.def.paths.iter().map(|p| p.ops.contains(&xs_doc_model::PathOp::Close)).collect(),
         _ => outlines.iter().map(|o| o.subpaths.iter().any(|s| s.closed)).collect(),
     };
     // The layers of a soft-edged shape (its fill's polygons and its line's), laid out from where the shape is on the window (`exact`) and the
     // window's scale factor; also the shape before the fade (for its glow). Made apart from the painting so that a group can lay out its members.
-    let soft_maker: Option<std::rc::Rc<dyn Fn(Point<Pixels>, f32) -> (Vec<crate::soft_edge::Layer>, Vec<Vec<Vec<(f32, f32)>>>)>> = (soft_edge.is_some() && outlines.iter().any(|o| o.fill == ibis_doc_model::PathFill::Normal && o.subpaths.iter().any(|s| s.closed))).then(|| {
+    let soft_maker: Option<std::rc::Rc<dyn Fn(Point<Pixels>, f32) -> (Vec<crate::soft_edge::Layer>, Vec<Vec<Vec<(f32, f32)>>>)>> = (soft_edge.is_some() && outlines.iter().any(|o| o.fill == xs_doc_model::PathFill::Normal && o.subpaths.iter().any(|s| s.closed))).then(|| {
         let (outlines, fill_for_soft, stroke_for_soft, soft_image) = (outlines.clone(), fill_for_soft.clone(), stroke_for_soft.clone(), soft_image.clone());
         std::rc::Rc::new(move |exact: Point<Pixels>, sf: f32| {
-                    let mapped = |o: &ibis_doc_model::Outline, p: &ibis_doc_model::Subpath| -> Vec<(f32, f32)> {
+                    let mapped = |o: &xs_doc_model::Outline, p: &xs_doc_model::Subpath| -> Vec<(f32, f32)> {
                         let _ = o;
                         let points: Vec<(f32, f32)> = p.points.iter().map(|&(x, y)| (x as f32, y as f32)).collect();
                         place.map(&points, exact, scale).iter().map(|q| (f32::from(q.x), f32::from(q.y))).collect()
@@ -4972,7 +4972,7 @@ fn auto_shape(container: Div, shape: &Shape, auto: &AutoShape, frame: EmuRect, s
                     // one colour, the bands of a gradient (`gradient_pieces`, the polygons the painter fills) or a background and a pattern's cells.
                     let mut areas: Vec<Vec<Vec<(f32, f32)>>> = outlines
                         .iter()
-                        .filter(|o| o.fill == ibis_doc_model::PathFill::Normal)
+                        .filter(|o| o.fill == xs_doc_model::PathFill::Normal)
                         .map(|o| o.subpaths.iter().filter(|s| s.closed).map(|s| mapped(o, s)).collect())
                         .collect();
                     // A picture with a fill rectangle is drawn only inside it, and PowerPoint fades its edge where the picture ends (measured, #M104:
@@ -4997,8 +4997,8 @@ fn auto_shape(container: Div, shape: &Shape, auto: &AutoShape, frame: EmuRect, s
                         Fill::Solid(color) => layers.push(crate::soft_edge::Layer { outlines: areas, rgba: rgba_of(hsla_mode(*color, color_mode)), pattern: None, image: None }),
                         Fill::Pattern { preset, foreground, background } => {
                             layers.push(crate::soft_edge::Layer { outlines: areas.clone(), rgba: rgba_of(hsla_mode(*background, color_mode)), pattern: None, image: None });
-                            if let Some(tile) = ibis_doc_model::pattern_tile(preset) {
-                                let cell = PATTERN_CELL_POINTS * ibis_doc_model::EMU_PER_POINT as f32 * scale;
+                            if let Some(tile) = xs_doc_model::pattern_tile(preset) {
+                                let cell = PATTERN_CELL_POINTS * xs_doc_model::EMU_PER_POINT as f32 * scale;
                                 // With a soft edge PowerPoint lays the tile from the top-left of the shape's bounding rectangle (measured on Windows, #M101: without
                                 // one it is from the slide's corner), turned and flipped as the shape is.
                                 let (mut left, mut top) = (f32::MAX, f32::MAX);
@@ -5028,7 +5028,7 @@ fn auto_shape(container: Div, shape: &Shape, auto: &AutoShape, frame: EmuRect, s
                             }
                         }
                         fill if crate::gradient::is_gradient(fill) => {
-                            for outline in outlines.iter().filter(|o| o.fill == ibis_doc_model::PathFill::Normal) {
+                            for outline in outlines.iter().filter(|o| o.fill == xs_doc_model::PathFill::Normal) {
                                 let own: Vec<Vec<(f32, f32)>> = outline.subpaths.iter().map(|s| s.points.iter().map(|&(x, y)| (x as f32, y as f32)).collect()).collect();
                                 crate::gradient::gradient_pieces(fill, &own, box_size, scale, true, &mut |pieces, color| {
                                     let polygons: Vec<Vec<(f32, f32)>> = pieces
@@ -5137,7 +5137,7 @@ fn auto_shape(container: Div, shape: &Shape, auto: &AutoShape, frame: EmuRect, s
                             (place.map(&points, exact, scale), s.closed)
                         })
                         .collect();
-                    if outline.fill == ibis_doc_model::PathFill::Normal && crate::gradient::is_gradient(&own_fill) {
+                    if outline.fill == xs_doc_model::PathFill::Normal && crate::gradient::is_gradient(&own_fill) {
                         let own: Vec<Vec<(f32, f32)>> = outline.subpaths.iter().map(|s| s.points.iter().map(|&(x, y)| (x as f32, y as f32)).collect()).collect();
                         let origin = exact;
                         crate::gradient::paint_gradient(window, &own_fill, &own, box_size, scale, &|pts| place.map(pts, origin, scale));
@@ -5151,7 +5151,7 @@ fn auto_shape(container: Div, shape: &Shape, auto: &AutoShape, frame: EmuRect, s
                         }
                     }
                     // The bevel over the face (under the outline).
-                    if let (Some(bevel), Some(base), true) = (bevel_spec, bevel_base(&own_fill), outline.fill == ibis_doc_model::PathFill::Normal) {
+                    if let (Some(bevel), Some(base), true) = (bevel_spec, bevel_base(&own_fill), outline.fill == xs_doc_model::PathFill::Normal) {
                         for (pts, closed) in subpaths.iter().filter(|(_, c)| *c) {
                             let _ = closed;
                             paint_bevel(window, pts, &bevel, scale, base);
@@ -5167,7 +5167,7 @@ fn auto_shape(container: Div, shape: &Shape, auto: &AutoShape, frame: EmuRect, s
                         && let Some(stroke) = &stroke
                     {
                         let width = painted_stroke_px(stroke, scale, window);
-                        let inset_offset = if stroke.alignment == ibis_doc_model::LineAlignment::Inset {
+                        let inset_offset = if stroke.alignment == xs_doc_model::LineAlignment::Inset {
                             f32::from(width) / 2.0
                         } else {
                             0.0
@@ -5206,21 +5206,21 @@ fn auto_shape(container: Div, shape: &Shape, auto: &AutoShape, frame: EmuRect, s
                                 }
                             }
                         }
-                        if stroke.compound != ibis_doc_model::LineCompound::Single && !stroke.dashed {
+                        if stroke.compound != xs_doc_model::LineCompound::Single && !stroke.dashed {
                             for (points, closed) in &subpaths {
                                 for (line, w) in compound_lines(points, *closed, f32::from(width), stroke.compound) {
                                     if let Some(p) = polygon_styled(&line, Some(px(w)), *closed, stroke.cap, stroke.join) {
                                         window.paint_path(p, hsla(stroke.color));
                                     }
                                 }
-                                if !*closed && stroke.cap == ibis_doc_model::LineCap::Round && f32::from(width) >= 1.5 {
+                                if !*closed && stroke.cap == xs_doc_model::LineCap::Round && f32::from(width) >= 1.5 {
                                     paint_compound_round_caps(window, &[points.clone()], f32::from(width), stroke.compound, hsla(stroke.color), true, true);
                                 }
                             }
                         } else if stroke.dashed {
                             for (points, closed) in &subpaths {
                                 let pieces = dash_pieces(points, *closed, stroke, f32::from(width));
-                                let square = stroke.cap == ibis_doc_model::LineCap::Square;
+                                let square = stroke.cap == xs_doc_model::LineCap::Square;
                                 for piece in &pieces {
                                     for (line, w) in compound_lines(piece, false, f32::from(width), stroke.compound) {
                                         let line = if square && line.len() >= 2 {
@@ -5228,14 +5228,14 @@ fn auto_shape(container: Div, shape: &Shape, auto: &AutoShape, frame: EmuRect, s
                                         } else {
                                             line
                                         };
-                                        if let Some(p) = polygon_styled(&line, Some(px(w)), false, ibis_doc_model::LineCap::Flat, stroke.join) {
+                                        if let Some(p) = polygon_styled(&line, Some(px(w)), false, xs_doc_model::LineCap::Flat, stroke.join) {
                                             window.paint_path(p, hsla(stroke.color));
                                         }
                                     }
                                 }
-                                if stroke.cap == ibis_doc_model::LineCap::Round {
+                                if stroke.cap == xs_doc_model::LineCap::Round {
                                     let w_px = f32::from(width);
-                                    if stroke.compound != ibis_doc_model::LineCompound::Single && w_px >= 1.5 {
+                                    if stroke.compound != xs_doc_model::LineCompound::Single && w_px >= 1.5 {
                                         let is_dot = |p: &[Point<Pixels>]| match (p.first(), p.last()) {
                                             (Some(f), Some(l)) => (f32::from(l.x - f.x)).hypot(f32::from(l.y - f.y)) <= 1e-4,
                                             _ => false,
@@ -5253,8 +5253,8 @@ fn auto_shape(container: Div, shape: &Shape, auto: &AutoShape, frame: EmuRect, s
                         } else if let Some(p) = compound_path_styled(&subpaths, Some(width), stroke.cap, stroke.join) {
                             let mut painted_gradient = false;
                             if let Some(
-                                ibis_doc_model::Fill::Linear { angle, scaled, stops }
-                                | ibis_doc_model::Fill::TileLinear { angle, scaled, stops, .. },
+                                xs_doc_model::Fill::Linear { angle, scaled, stops }
+                                | xs_doc_model::Fill::TileLinear { angle, scaled, stops, .. },
                             ) = &stroke.fill
                             {
                                 if !stops.is_empty() {
@@ -5320,7 +5320,7 @@ fn auto_shape(container: Div, shape: &Shape, auto: &AutoShape, frame: EmuRect, s
                                         }
                                     }
                                 }
-                            } else if let Some(ibis_doc_model::Fill::Path { stops, .. }) = &stroke.fill {
+                            } else if let Some(xs_doc_model::Fill::Path { stops, .. }) = &stroke.fill {
                                 if !stops.is_empty() {
                                     for (pts, closed) in &subpaths {
                                         if pts.len() >= 2 {
@@ -5443,8 +5443,8 @@ pub(crate) fn exact_origin(origin: Point<Pixels>, at: (f32, f32), scale_factor: 
 
 /// The fill of a path with its `fill` mode: none, as is, or lightened or
 /// darkened (the shading of 3-D looking presets such as `can` and `cube`).
-fn shaded_background(fill: &Fill, mode: ibis_doc_model::PathFill) -> Option<Background> {
-    use ibis_doc_model::PathFill;
+fn shaded_background(fill: &Fill, mode: xs_doc_model::PathFill) -> Option<Background> {
+    use xs_doc_model::PathFill;
     let factor = match mode {
         PathFill::None => return None,
         PathFill::Normal => return background(fill),
@@ -5527,7 +5527,7 @@ pub fn with_shear<R>(shear: f32, f: impl FnOnce() -> R) -> R {
 
 /// An auto shape whose fill and outline lean (see [`with_shear`]): both painted as paths through the shape's placement, a gradient or a
 /// pattern in its first colour, then the text over them.
-fn sheared_shape(shape: &Shape, auto: &ibis_doc_model::AutoShape, frame: EmuRect, scale: f32, res: &Resources, text: Option<AnyElement>, positions: Option<&crate::rich_text::TextPositions>) -> AnyElement {
+fn sheared_shape(shape: &Shape, auto: &xs_doc_model::AutoShape, frame: EmuRect, scale: f32, res: &Resources, text: Option<AnyElement>, positions: Option<&crate::rich_text::TextPositions>) -> AnyElement {
     let place_map = Placement::new(shape, frame);
     let outlines = geometry_outlines(&auto.geometry, frame);
     let fill_color = match &auto.fill {
@@ -5653,8 +5653,8 @@ fn offset_polyline(points: &[Point<Pixels>], closed: bool, d: f32) -> Vec<Point<
 
 /// The lines a compound stroke `width` wide is drawn as, along `points`:
 /// each moved across and its width.
-fn compound_lines(points: &[Point<Pixels>], closed: bool, width: f32, compound: ibis_doc_model::LineCompound) -> Vec<(Vec<Point<Pixels>>, f32)> {
-    if compound == ibis_doc_model::LineCompound::Single || width < 1.5 {
+fn compound_lines(points: &[Point<Pixels>], closed: bool, width: f32, compound: xs_doc_model::LineCompound) -> Vec<(Vec<Point<Pixels>>, f32)> {
+    if compound == xs_doc_model::LineCompound::Single || width < 1.5 {
         return vec![(points.to_vec(), width)];
     }
     compound
@@ -5725,8 +5725,8 @@ pub fn polygon(points: &[Point<Pixels>], stroke: Option<Pixels>, closed: bool) -
 }
 
 /// Outlines of a geometry for `frame`, in frame-relative EMU.
-fn geometry_outlines(geometry: &Geometry, frame: EmuRect) -> Vec<ibis_doc_model::Outline> {
-    use ibis_doc_model::{Outline, PathFill, Subpath};
+fn geometry_outlines(geometry: &Geometry, frame: EmuRect) -> Vec<xs_doc_model::Outline> {
+    use xs_doc_model::{Outline, PathFill, Subpath};
     let (w, h) = (frame.width as f64, frame.height as f64);
     let shape = |points: Vec<(f64, f64)>| vec![Outline { subpaths: vec![Subpath { points, closed: true }], fill: PathFill::Normal, stroke: true }];
     let ellipse = |cx: f64, cy: f64, rx: f64, ry: f64, start: f64, steps: usize| {
@@ -5757,8 +5757,8 @@ fn geometry_outlines(geometry: &Geometry, frame: EmuRect) -> Vec<ibis_doc_model:
 }
 
 /// Outlines of a geometry expanded by `stroke_half` for shadow rendering, in frame-relative EMU.
-fn shadow_outlines(geometry: &Geometry, frame: EmuRect, stroke_half: f64) -> Vec<ibis_doc_model::Outline> {
-    use ibis_doc_model::{Outline, PathFill, Subpath};
+fn shadow_outlines(geometry: &Geometry, frame: EmuRect, stroke_half: f64) -> Vec<xs_doc_model::Outline> {
+    use xs_doc_model::{Outline, PathFill, Subpath};
     let s = stroke_half;
     let (w, h) = (frame.width as f64, frame.height as f64);
     let shape = |points: Vec<(f64, f64)>| vec![Outline { subpaths: vec![Subpath { points, closed: true }], fill: PathFill::Normal, stroke: true }];
@@ -5840,7 +5840,7 @@ fn line_element(shape: &Shape, stroke: Stroke, frame: EmuRect, scale: f32, mode:
                     // there (PARW-00221, stealth: 2 px later). Diamond and
                     // oval heads do not shorten the line, and their dashes
                     // stay where they were (PARW-00242, 00260 measured).
-                    if stroke.cap == ibis_doc_model::LineCap::Round && end_setback(stroke.head, f32::from(width), head_base) > 0.0 {
+                    if stroke.cap == xs_doc_model::LineCap::Round && end_setback(stroke.head, f32::from(width), head_base) > 0.0 {
                         let (dx, dy) = (f32::from(ends[1].x - ends[0].x), f32::from(ends[1].y - ends[0].y));
                         let len = (dx * dx + dy * dy).sqrt();
                         if len > 0.0 {
@@ -5852,7 +5852,7 @@ fn line_element(shape: &Shape, stroke: Stroke, frame: EmuRect, scale: f32, mode:
                             }
                         }
                     }
-                    if stroke.cap == ibis_doc_model::LineCap::Square && !pieces.is_empty() {
+                    if stroke.cap == xs_doc_model::LineCap::Square && !pieces.is_empty() {
                         let (dx, dy) = (f32::from(tip1.x - tip0.x), f32::from(tip1.y - tip0.y));
                         let len = (dx * dx + dy * dy).sqrt();
                         if len > 0.0 {
@@ -5866,14 +5866,14 @@ fn line_element(shape: &Shape, stroke: Stroke, frame: EmuRect, scale: f32, mode:
                         }
                     }
                     pieces
-                } else if stroke.cap == ibis_doc_model::LineCap::Square && (head_plain || tail_plain) {
+                } else if stroke.cap == xs_doc_model::LineCap::Square && (head_plain || tail_plain) {
                     vec![square_capped(&[ends[0], ends[1]], f32::from(width), head_plain, tail_plain)]
                 } else {
                     vec![vec![ends[0], ends[1]]]
                 };
-                let grad_stops: Option<(i32, Vec<ibis_doc_model::GradientStop>)> = match &stroke.fill {
+                let grad_stops: Option<(i32, Vec<xs_doc_model::GradientStop>)> = match &stroke.fill {
                     Some(Fill::Linear { angle, stops, .. } | Fill::TileLinear { angle, stops, .. })
-                        if !stops.is_empty() && !stroke.dashed && stroke.compound == ibis_doc_model::LineCompound::Single =>
+                        if !stops.is_empty() && !stroke.dashed && stroke.compound == xs_doc_model::LineCompound::Single =>
                     {
                         Some((*angle, stops.clone()))
                     }
@@ -5901,7 +5901,7 @@ fn line_element(shape: &Shape, stroke: Stroke, frame: EmuRect, scale: f32, mode:
                     let _ = mode;
                     crate::gradient::color_at(stops, t)
                 };
-                if stroke.cap == ibis_doc_model::LineCap::Round {
+                if stroke.cap == xs_doc_model::LineCap::Round {
                     let w_px = f32::from(width);
                     if stroke.dashed {
                         let is_dot = |p: &[Point<Pixels>]| match (p.first(), p.last()) {
@@ -5909,12 +5909,12 @@ fn line_element(shape: &Shape, stroke: Stroke, frame: EmuRect, scale: f32, mode:
                             _ => false,
                         };
                         let dot_pieces: Vec<Vec<Point<Pixels>>> = pieces.iter().filter(|p| is_dot(p)).cloned().collect();
-                        if stroke.compound == ibis_doc_model::LineCompound::Single || w_px < 1.5 {
+                        if stroke.compound == xs_doc_model::LineCompound::Single || w_px < 1.5 {
                             paint_round_caps(window, &pieces, w_px, color);
                         } else if !dot_pieces.is_empty() {
                             paint_round_caps(window, &dot_pieces, w_px, color);
                         }
-                    } else if stroke.compound == ibis_doc_model::LineCompound::Single || w_px < 1.5 {
+                    } else if stroke.compound == xs_doc_model::LineCompound::Single || w_px < 1.5 {
                         let r = w_px / 2.0;
                         for (pt, plain) in [(ends[0], head_plain), (ends[1], tail_plain)] {
                             if plain {
@@ -5957,8 +5957,8 @@ fn line_element(shape: &Shape, stroke: Stroke, frame: EmuRect, scale: f32, mode:
                         }
                     }
                 }
-                if stroke.cap == ibis_doc_model::LineCap::Round
-                    && stroke.compound != ibis_doc_model::LineCompound::Single
+                if stroke.cap == xs_doc_model::LineCap::Round
+                    && stroke.compound != xs_doc_model::LineCompound::Single
                     && f32::from(width) >= 1.5
                 {
                     paint_compound_round_caps(window, &pieces, f32::from(width), stroke.compound, color, head_plain, tail_plain);
@@ -6101,7 +6101,7 @@ fn picture_element(container: Div, shape: &Shape, picture: &Picture, frame: EmuR
                             let origin = point(exact.x + px(dx), exact.y + px(dy));
                             let mapped: Vec<Vec<Vec<(f32, f32)>>> = shadow_outlines
                                 .iter()
-                                .filter(|o| o.fill != ibis_doc_model::PathFill::None)
+                                .filter(|o| o.fill != xs_doc_model::PathFill::None)
                                 .map(|outline| {
                                     outline
                                         .subpaths
@@ -6129,7 +6129,7 @@ fn picture_element(container: Div, shape: &Shape, picture: &Picture, frame: EmuR
                     |_, _, _| {},
                     move |b, _, window, _| {
                         let exact = exact_origin(b.origin, at_px, window.scale_factor());
-                        for outline in fill_outlines.iter().filter(|o| o.fill != ibis_doc_model::PathFill::None) {
+                        for outline in fill_outlines.iter().filter(|o| o.fill != xs_doc_model::PathFill::None) {
                             let subpaths: Vec<(Vec<Point<Pixels>>, bool)> = outline
                                 .subpaths
                                 .iter()
@@ -6159,7 +6159,7 @@ fn picture_element(container: Div, shape: &Shape, picture: &Picture, frame: EmuR
                     move |b, _, window, _| {
                         let exact = exact_origin(b.origin, at_px, window.scale_factor());
                         let width = painted_stroke_px(&stroke, scale, window);
-                        let inset_offset = if stroke.alignment == ibis_doc_model::LineAlignment::Inset {
+                        let inset_offset = if stroke.alignment == xs_doc_model::LineAlignment::Inset {
                             f32::from(width) / 2.0
                         } else {
                             0.0
@@ -6179,7 +6179,7 @@ fn picture_element(container: Div, shape: &Shape, picture: &Picture, frame: EmuR
                                     (if on_pixels || sub.closed { stroke_adjusted(&pts, sub.closed, f32::from(width), window.scale_factor()) } else { pts }, sub.closed)
                                 })
                                 .collect();
-                            if stroke.compound != ibis_doc_model::LineCompound::Single && !stroke.dashed {
+                            if stroke.compound != xs_doc_model::LineCompound::Single && !stroke.dashed {
                                 for (points, closed) in &subpaths {
                                     for (line, w) in compound_lines(points, *closed, f32::from(width), stroke.compound) {
                                         if let Some(p) = polygon_styled(&line, Some(px(w)), *closed, stroke.cap, stroke.join) {
@@ -6192,12 +6192,12 @@ fn picture_element(container: Div, shape: &Shape, picture: &Picture, frame: EmuR
                                     let pieces = dash_pieces(points, *closed, &stroke, f32::from(width));
                                     for piece in &pieces {
                                         for (line, w) in compound_lines(piece, false, f32::from(width), stroke.compound) {
-                                            if let Some(p) = polygon_styled(&line, Some(px(w)), false, ibis_doc_model::LineCap::Flat, stroke.join) {
+                                            if let Some(p) = polygon_styled(&line, Some(px(w)), false, xs_doc_model::LineCap::Flat, stroke.join) {
                                                 window.paint_path(p, hsla_mode(stroke.color, color_mode));
                                             }
                                         }
                                     }
-                                    if stroke.cap == ibis_doc_model::LineCap::Round {
+                                    if stroke.cap == xs_doc_model::LineCap::Round {
                                         paint_round_caps(window, &pieces, f32::from(width), hsla_mode(stroke.color, color_mode));
                                     }
                                 }
@@ -6245,7 +6245,7 @@ fn picture_element(container: Div, shape: &Shape, picture: &Picture, frame: EmuR
             return Some(found.clone());
         }
         let (encoding, data) = res.source(picture.media)?;
-        let rgb = |c: ibis_doc_model::Rgb| (c.r(), c.g(), c.b());
+        let rgb = |c: xs_doc_model::Rgb| (c.r(), c.g(), c.b());
         let image = Arc::new(Image::from_bytes(ImageFormat::Svg, crate::picture_svg::duotone_picture(&data, encoding, rgb(dark), rgb(light))));
         res.duotones.borrow_mut().insert(key, image.clone());
         Some(image)
@@ -6264,7 +6264,7 @@ fn picture_element(container: Div, shape: &Shape, picture: &Picture, frame: EmuR
     // Recoloured pictures are loaded by GPUI; the picture itself once decoded.
     let Some(image) = styled.clone().or(recoloured).or(cleared).map(|image| res.svg_picture(image)).or_else(|| res.picture_at_crop_size(picture.media, w, h, picture.crop)) else { return container };
     // (The crop is in the styled picture already.)
-    let c = if styled.is_some() { ibis_doc_model::Crop::default() } else { picture.crop };
+    let c = if styled.is_some() { xs_doc_model::Crop::default() } else { picture.crop };
     let frac = |v: i32| v as f32 / 100_000.0;
     let visible_w = (1.0 - frac(c.left) - frac(c.right)).max(0.01);
     let visible_h = (1.0 - frac(c.top) - frac(c.bottom)).max(0.01);
@@ -6272,10 +6272,10 @@ fn picture_element(container: Div, shape: &Shape, picture: &Picture, frame: EmuR
     let lum_overlay = picture.luminance.filter(|_| styled.is_none()).and_then(|(bright, _)| {
         if bright > 0 {
             let alpha = ((bright as f32 / 100_000.0).clamp(0.0, 0.85) * 255.0) as u8;
-            Some(div().absolute().size_full().bg(hsla(DocColor { rgb: ibis_doc_model::Rgb(0xffffff), alpha, theme: None })))
+            Some(div().absolute().size_full().bg(hsla(DocColor { rgb: xs_doc_model::Rgb(0xffffff), alpha, theme: None })))
         } else if bright < 0 {
             let alpha = (((-bright) as f32 / 100_000.0).clamp(0.0, 0.85) * 255.0) as u8;
-            Some(div().absolute().size_full().bg(hsla(DocColor { rgb: ibis_doc_model::Rgb(0x000000), alpha, theme: None })))
+            Some(div().absolute().size_full().bg(hsla(DocColor { rgb: xs_doc_model::Rgb(0x000000), alpha, theme: None })))
         } else {
             None
         }
@@ -6389,7 +6389,7 @@ fn styled_image_with(flip_h: bool, flip_v: bool, mirror: bool, picture: &Picture
     let subpaths: Option<Vec<Vec<(f64, f64)>>> = geom.as_ref().map(|g| {
         geometry_outlines(g, frame)
             .iter()
-            .filter(|o| o.fill != ibis_doc_model::PathFill::None)
+            .filter(|o| o.fill != xs_doc_model::PathFill::None)
             .flat_map(|o| &o.subpaths)
             .map(|s| s.points.iter().map(|&(x, y)| (if flip_h { w - x } else { x }, if flip_v { h - y } else { y })).collect())
             .collect()
@@ -6409,15 +6409,15 @@ fn styled_image_with(flip_h: bool, flip_v: bool, mirror: bool, picture: &Picture
         return Some(found.clone());
     }
     let (encoding, data) = res.source(picture.media)?;
-    let rgb = |c: ibis_doc_model::Rgb| (c.r(), c.g(), c.b());
+    let rgb = |c: xs_doc_model::Rgb| (c.r(), c.g(), c.b());
     let look = crate::picture_svg::Look { clear: picture.clear.map(rgb), luminance: picture.luminance, duotone: picture.duotone.map(|(a, b)| (rgb(a), rgb(b))), effects: picture.effects, soft_edge: picture.soft_edge, artistic_effect: picture.artistic_effect, fill_rect: None, upright: false, mirror: if mirror { (flip_h, flip_v) } else { (false, false) }, blur, device_px_per_emu: device_px_per_emu(res) };
     // Tiles: a tile is the picture's pixels at one point each, scaled (`a:tile/@sx`, `@sy`); the first sits at
     // the frame's corner `align` names, moved by `tx`, `ty`.
     let tile = picture.tile.and_then(|t| {
         let (px_w, px_h) = res.image_size(picture.media)?;
-        let tw = ((px_w as f64 * ibis_doc_model::EMU_PER_POINT as f64) * (t.sx.max(1) as f64 / 100_000.0)).max(ibis_doc_model::EMU_PER_POINT as f64);
-        let th = ((px_h as f64 * ibis_doc_model::EMU_PER_POINT as f64) * (t.sy.max(1) as f64 / 100_000.0)).max(ibis_doc_model::EMU_PER_POINT as f64);
-        use ibis_doc_model::TileAlign as A;
+        let tw = ((px_w as f64 * xs_doc_model::EMU_PER_POINT as f64) * (t.sx.max(1) as f64 / 100_000.0)).max(xs_doc_model::EMU_PER_POINT as f64);
+        let th = ((px_h as f64 * xs_doc_model::EMU_PER_POINT as f64) * (t.sy.max(1) as f64 / 100_000.0)).max(xs_doc_model::EMU_PER_POINT as f64);
+        use xs_doc_model::TileAlign as A;
         let (bx, by) = match t.align {
             A::TopLeft => (0.0, 0.0),
             A::Top => ((w - tw) / 2.0, 0.0),
@@ -6430,7 +6430,7 @@ fn styled_image_with(flip_h: bool, flip_v: bool, mirror: bool, picture: &Picture
             A::BottomRight => (w - tw, h - th),
         };
         let flip = t.flip;
-        Some(crate::picture_svg::TileLayout { width: tw, height: th, x: bx + t.tx as f64, y: by + t.ty as f64, flip_x: matches!(flip, ibis_doc_model::TileFlip::X | ibis_doc_model::TileFlip::Xy), flip_y: matches!(flip, ibis_doc_model::TileFlip::Y | ibis_doc_model::TileFlip::Xy) })
+        Some(crate::picture_svg::TileLayout { width: tw, height: th, x: bx + t.tx as f64, y: by + t.ty as f64, flip_x: matches!(flip, xs_doc_model::TileFlip::X | xs_doc_model::TileFlip::Xy), flip_y: matches!(flip, xs_doc_model::TileFlip::Y | xs_doc_model::TileFlip::Xy) })
     });
     let svg = crate::picture_svg::styled_picture(&data, encoding, frame.width, frame.height, subpaths.as_deref(), picture.crop, picture.fill_rect, tile, &look);
     let image = Arc::new(Image::from_bytes(ImageFormat::Svg, svg));
@@ -6450,7 +6450,7 @@ fn rotated_image(shape: &Shape, picture: &Picture, frame: EmuRect, upright: bool
     let subpaths: Option<Vec<Vec<(f64, f64)>>> = geom.as_ref().map(|g| {
         geometry_outlines(g, frame)
             .iter()
-            .filter(|o| o.fill != ibis_doc_model::PathFill::None)
+            .filter(|o| o.fill != xs_doc_model::PathFill::None)
             .flat_map(|o| &o.subpaths)
             .map(|s| s.points.iter().map(|&(x, y)| (if shape.flip_h { w - x } else { x }, if shape.flip_v { h - y } else { y })).collect())
             .collect()
@@ -6470,7 +6470,7 @@ fn rotated_image(shape: &Shape, picture: &Picture, frame: EmuRect, upright: bool
     }
     let (encoding, data) = res.source(picture.media)?;
     let local = EmuRect { x: 0, y: 0, ..frame };
-    let rgb = |c: ibis_doc_model::Rgb| (c.r(), c.g(), c.b());
+    let rgb = |c: xs_doc_model::Rgb| (c.r(), c.g(), c.b());
     let look = crate::picture_svg::Look { clear: picture.clear.map(rgb), luminance: picture.luminance, duotone: picture.duotone.map(|(a, b)| (rgb(a), rgb(b))), effects: picture.effects, soft_edge: picture.soft_edge, artistic_effect: picture.artistic_effect, fill_rect: picture.fill_rect, upright, mirror: (false, false), blur: None, device_px_per_emu: device_px_per_emu(res) };
     let wrapped = crate::picture_svg::rotated_picture(&data, encoding, local, shape.rotation, shape.flip_h, shape.flip_v, picture.crop, subpaths.as_deref(), &look);
     let entry = (Arc::new(Image::from_bytes(ImageFormat::Svg, wrapped.svg)), wrapped.bounds);
@@ -6499,7 +6499,7 @@ fn placeholder_element(container: Div, kind: &Placeholder, frame: EmuRect, scale
         .border_color(rgba(0x80808080))
         .text_color(rgb(0x808080))
         .text_size(px((side * 0.12).clamp(4.0, 14.0)))
-        .when(side > 24.0, |d| d.child(if label.is_empty() { SharedString::default() } else { ibis_office_base::i18n::text(label) }))
+        .when(side > 24.0, |d| d.child(if label.is_empty() { SharedString::default() } else { xs_office_base::i18n::text(label) }))
 }
 
 /// Text of a body laid out inside its frame at `scale` pixels per EMU;
@@ -6520,7 +6520,7 @@ pub(crate) fn text_body_element(
     // What the lines wrap round (text wrap round pictures, `Resources::wrap_rects`).
     obstacles: Option<std::rc::Rc<crate::rich_text::LineObstacles>>,
 ) -> Div {
-    if body.vertical && matches!(body.vertical_kind, ibis_doc_model::VerticalKind::WordArt | ibis_doc_model::VerticalKind::WordArtRtl) {
+    if body.vertical && matches!(body.vertical_kind, xs_doc_model::VerticalKind::WordArt | xs_doc_model::VerticalKind::WordArtRtl) {
         return vertical_text_element(body, scale, res);
     }
     // `anchorCtr`: PowerPoint puts the block of the widest line's width in the middle between the insets, and then aligns each line
@@ -6568,7 +6568,7 @@ pub(crate) fn text_body_element(
     });
     let px_per_point = scale * EMU_PER_POINT as f32;
     let font_scale = body.font_scale as f32 / 100_000.0;
-    let size_px = |style: &TextStyle| px(ibis_doc_model::autofit_font_size_pt(style.font_size_pt(), body.font_scale) * px_per_point);
+    let size_px = |style: &TextStyle| px(xs_doc_model::autofit_font_size_pt(style.font_size_pt(), body.font_scale) * px_per_point);
 
     // The paragraphs are placed together, from their unrounded heights.
     let block = crate::rich_text::TextBlock::default();
@@ -6586,7 +6586,7 @@ pub(crate) fn text_body_element(
     }
     // Text bent to a warp (`a:prstTxWarp`) that has two guide curves: its glyphs are collected and painted
     // bent after the paragraphs (the other warps are not drawn yet).
-    if let Some(geometry) = body.warp.as_deref().and_then(|name| ibis_formats::text_warp_geometry(name, &body.warp_adjust))
+    if let Some(geometry) = body.warp.as_deref().and_then(|name| xs_formats::text_warp_geometry(name, &body.warp_adjust))
         && matches!(geometry.outline(100.0, 100.0).len(), 1 | 2 | 3 | 4 | 6)
     {
         *block.warp.borrow_mut() = Some(crate::rich_text::Warp::new(geometry));
@@ -6602,7 +6602,7 @@ pub(crate) fn text_body_element(
         // (Vertical text is not kerned: PowerPoint's PDFs of PTXT-00158 to 00162 are not.)
         let unkerned = |mut s: TextStyle| {
             if body.vertical || body.sideways != 0 {
-                s.kern = ibis_doc_model::KernMin(None);
+                s.kern = xs_doc_model::KernMin(None);
             }
             s
         };
@@ -6624,7 +6624,7 @@ pub(crate) fn text_body_element(
 
         // Superscript and subscript are drawn at two thirds of the size,
         // raised or lowered by `baseline` of the full size.
-        let script_scale = |r: &ibis_doc_model::Run| if r.style.baseline != 0 { 2.0 / 3.0 } else { 1.0 };
+        let script_scale = |r: &xs_doc_model::Run| if r.style.baseline != 0 { 2.0 / 3.0 } else { 1.0 };
         // Without a bullet the first line starts at the indent and the others
         // at the margin; with one, the text starts at the margin unless a
         // non-hanging bullet (`indent >= 0`) pushes the first line right.
@@ -6650,7 +6650,7 @@ pub(crate) fn text_body_element(
         };
         let space_after = if index + 1 == body.paragraphs.len() && !body.space_first_last { 0 } else { paragraph.space_after };
         // An empty paragraph still takes a line at its mark's size.
-        let mark = [ibis_doc_model::Run { text: String::new(), style: paragraph.end_style.clone() }];
+        let mark = [xs_doc_model::Run { text: String::new(), style: paragraph.end_style.clone() }];
         let (runs, run_styles) = if paragraph.runs.is_empty() {
             (&mark[..], std::slice::from_ref(&end_style))
         } else {
@@ -6664,14 +6664,14 @@ pub(crate) fn text_body_element(
             let bullet_style = if let (Some(name), None) = (&b.font, &b.auto) {
                 TextStyle { font: Some(name.clone()), bold: false, italic: false, ..first.clone() }
             } else if b.auto.is_none()
-                && !b.text.chars().any(ibis_doc_model::is_east_asian)
+                && !b.text.chars().any(xs_doc_model::is_east_asian)
                 && first.font.as_deref().is_some_and(is_east_asian_typeface)
                 && first.fallback_font.is_some()
             {
                 TextStyle { font: first.fallback_font.clone(), bold: false, ..first.clone() }
             } else if b.auto.is_none() {
                 TextStyle { bold: false, ..first.clone() }
-            } else if !b.text.chars().any(ibis_doc_model::is_east_asian)
+            } else if !b.text.chars().any(xs_doc_model::is_east_asian)
                 && first.font.as_deref().is_some_and(is_east_asian_typeface)
                 && first.fallback_font.is_some()
             {
@@ -6779,7 +6779,7 @@ pub(crate) fn text_body_element(
                             _ => segments.push((c.to_string(), m, other, sub)),
                         }
                     }
-                    if r.style.math.is_some() || matches!(r.style.tate_chu_yoko, Some(ibis_doc_model::TateChuYoko::Fit | ibis_doc_model::TateChuYoko::Grow)) {
+                    if r.style.math.is_some() || matches!(r.style.tate_chu_yoko, Some(xs_doc_model::TateChuYoko::Fit | xs_doc_model::TateChuYoko::Grow)) {
                         // A formula, or text horizontal in vertical (縦中横), is one piece.
                         segments = vec![(r.text.clone(), latin, 0, 1.0)];
                     }
@@ -6855,7 +6855,7 @@ pub(crate) fn text_body_element(
                                 fill: r.style.fill.clone().filter(|_| !r.style.invisible),
                                 ascent: a * size,
                                 descent: d * size,
-                                strike: if r.style.invisible { ibis_doc_model::Strike::None } else { r.style.strike },
+                                strike: if r.style.invisible { xs_doc_model::Strike::None } else { r.style.strike },
                                 strike_size: size,
                                 math: r.style.math.as_deref().cloned(),
                                 border: r.style.border.filter(|_| !r.style.invisible).map(|b| (rgb_hsla_mode(b.color, res.color_mode), (b.width as f32 * scale).max(0.5), b.space as f32 * scale)),
@@ -6864,7 +6864,7 @@ pub(crate) fn text_body_element(
                                 proportional_alnum,
                                 tate: r.style.tate_chu_yoko,
                                 tate_scale: r.style.char_scale.map_or(1.0, |s| s as f32 / 100.0),
-                                east_asian_lang: ibis_doc_model::east_asian_language(r.style.lang.as_deref(), r.style.alt_lang.as_deref()),
+                                east_asian_lang: xs_doc_model::east_asian_language(r.style.lang.as_deref(), r.style.alt_lang.as_deref()),
                             }
                         })
                         .collect::<Vec<_>>()
@@ -6916,7 +6916,7 @@ pub(crate) fn text_body_element(
                 word_lines: body.word_lines,
             font_lines: body.font_lines,
                 upright: body.vertical,
-                mirror: body.vertical && body.vertical_kind == ibis_doc_model::VerticalKind::Mongolian,
+                mirror: body.vertical && body.vertical_kind == xs_doc_model::VerticalKind::Mongolian,
                 at_x: origin_x.filter(|_| turn.is_none() && !body.vertical && paragraph.align.unwrap_or(body.style.align) == TextAlign::Left).map(|x0| {
                     x0 + (body.insets.left + paragraph.margin_left) as f32 * scale + crate::rich_text::at_x_offset()
                 }),
@@ -6971,7 +6971,7 @@ pub(crate) fn text_body_element(
                         // A number is set in the face of the text's first run (a bold Japanese heading has a bold number
                         // of the same face).
                         let latin_first;
-                        let face = if !b.text.chars().any(ibis_doc_model::is_east_asian)
+                        let face = if !b.text.chars().any(xs_doc_model::is_east_asian)
                             && first.font.as_deref().is_some_and(is_east_asian_typeface)
                             && first.fallback_font.is_some()
                         {
@@ -7085,7 +7085,7 @@ pub(crate) fn text_body_element(
 /// a paragraph's alignment its characters along its column.
 fn vertical_text_element(body: &TextBody, scale: f32, res: &Resources) -> Div {
     let px_per_point = scale * EMU_PER_POINT as f32;
-    let rtl = body.vertical_kind == ibis_doc_model::VerticalKind::WordArtRtl;
+    let rtl = body.vertical_kind == xs_doc_model::VerticalKind::WordArtRtl;
     let mut cells: Vec<AnyElement> = Vec::new();
     for (n, paragraph) in body.paragraphs.iter().enumerate() {
         if n > 0 {
@@ -7095,7 +7095,7 @@ fn vertical_text_element(body: &TextBody, scale: f32, res: &Resources) -> Div {
         for run in &paragraph.runs {
             let style = res.with_theme_font(body.style.with_run(&run.style), &run.text);
             let font = res.font(&style);
-            let size = ibis_doc_model::autofit_font_size_pt(style.font_size_pt(), body.font_scale) * px_per_point;
+            let size = xs_doc_model::autofit_font_size_pt(style.font_size_pt(), body.font_scale) * px_per_point;
             let color = rgb_hsla_mode(style.color, res.color_mode);
             for c in run.text.chars() {
                 let (w, h) = if crate::rich_text::is_cjk(c) { (1.2857 * size, 1.1657 * size) } else { (1.4229 * size, 1.4229 * size) };
@@ -7291,7 +7291,7 @@ mod font_resolution_tests {
     #[test]
     fn a_font_table_alternate_name_is_used_when_the_typeface_is_missing() {
         let installed: HashSet<String> = ["Cambria", "Calibri", "Georgia", "Arial"].iter().map(|s| s.to_string()).collect();
-        let entry = |alt: &[&str], family: &str| ibis_doc_model::FontTableEntry { alt_names: alt.iter().map(|s| s.to_string()).collect(), family: family.into(), ..Default::default() };
+        let entry = |alt: &[&str], family: &str| xs_doc_model::FontTableEntry { alt_names: alt.iter().map(|s| s.to_string()).collect(), family: family.into(), ..Default::default() };
         let table = [("Zzqx Serif".to_string(), entry(&["Zzqx Other", "Georgia"], "swiss")), ("Zzqx Plain".to_string(), entry(&[], "swiss"))].into_iter().collect();
         let fonts = Fonts { installed, embedded_index: OpenTypeIndex::default(), east_asian_fallback: None, substitutions: HashMap::new(), calibri_for_missing: false, docx_font_table: Some(table), traits: Default::default() };
         assert_eq!(fonts.family("Zzqx Serif").0.as_ref(), "Georgia");
@@ -7337,7 +7337,7 @@ mod font_resolution_tests {
     /// `tasks/doc/requests/2026-11-15-font-fallback-word-conflict-result.md`): the table of that file, the Latin and the Japanese stand-in of each.
     #[test]
     fn word_decides_a_missing_typeface_by_its_font_table_entry() {
-        use ibis_doc_model::FontTableEntry as E;
+        use xs_doc_model::FontTableEntry as E;
         let mut fonts = office_fonts(true, false);
         fonts.installed.insert("Malgun Gothic".into());
         fonts.installed.insert("Microsoft YaHei".into());
@@ -7388,7 +7388,7 @@ mod font_resolution_tests {
     fn excel_decides_a_missing_typeface_by_family_and_charset() {
         let mut fonts = office_fonts(false, false);
         let mut put = |n: &str, family: Option<u8>, charset: Option<i16>| {
-            fonts.traits.insert(n.into(), ibis_doc_model::TypefaceTraits { family, charset });
+            fonts.traits.insert(n.into(), xs_doc_model::TypefaceTraits { family, charset });
         };
         put("Fake Roman", Some(1), None);
         put("Fake Modern", Some(3), None);
@@ -7594,7 +7594,7 @@ mod font_resolution_tests {
             assert_eq!(known_japanese_typeface(name), None, "{name}");
         }
         // The rule for a typeface that is not known is as it was: charset 0x80 is Yu Gothic.
-        let entry = ibis_doc_model::FontTableEntry { charset: Some(0x80), ..Default::default() };
+        let entry = xs_doc_model::FontTableEntry { charset: Some(0x80), ..Default::default() };
         assert_eq!(word_missing_stand_ins(Some(&entry), "Zzqx Mincho").1, WordStandIn::YuGothic);
     }
 
@@ -7753,8 +7753,8 @@ mod font_resolution_tests {
 
     #[test]
     fn presentation_font_availability_checks_embedded_base_and_substitutions() {
-        let mut pres = ibis_doc_model::Presentation::default();
-        pres.fonts.push(ibis_doc_model::EmbeddedFont {
+        let mut pres = xs_doc_model::Presentation::default();
+        pres.fonts.push(xs_doc_model::EmbeddedFont {
             typeface: "Segoe UI".to_string(),
             bold: false,
             italic: false,
@@ -7774,7 +7774,7 @@ mod font_resolution_tests {
 #[cfg(test)]
 mod eavert_turn_tests {
     use super::eavert_set_as_vert;
-    use ibis_doc_model::{EmuRect, Shape, ShapeId, VerticalKind};
+    use xs_doc_model::{EmuRect, Shape, ShapeId, VerticalKind};
 
     fn set_as_vert(shape_degrees: i64, body_degrees: i64, kind: VerticalKind) -> bool {
         let mut shape = Shape::text_box(ShapeId(1), EmuRect::new(0, 0, 1_737_360, 1_188_720), "論点の");

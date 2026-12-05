@@ -241,7 +241,7 @@ mod tests {
         let emf = svg_to_emf(svg).expect("emf");
         assert!(emf.len() > 108 && emf[40..44] == *b" EMF", "a header");
         assert_eq!(u32::from_le_bytes(emf[48..52].try_into().unwrap()) as usize, emf.len(), "the size the header says");
-        let back = ibis_emf::emf_to_svg(&emf).expect("read back");
+        let back = xs_emf::emf_to_svg(&emf).expect("read back");
         std::fs::create_dir_all("../../target/pdfpicture").unwrap();
         std::fs::write("../../target/pdfpicture/svg-emf-roundtrip.emf", &emf).unwrap();
         std::fs::write("../../target/pdfpicture/svg-emf-roundtrip.svg", &back).unwrap();

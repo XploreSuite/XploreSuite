@@ -17,7 +17,7 @@ use gpui_kit::component::input::InputState;
 use gpui_kit::component::{Disableable as _, Icon, Selectable as _, Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
-use ibis_doc_model::{Border, BorderLine, CellAlign, CellVerticalAlign, StyleChange};
+use xs_doc_model::{Border, BorderLine, CellAlign, CellVerticalAlign, StyleChange};
 
 use crate::shell::chrome::gradient_slider::{GradientSliderState, gradient_slider};
 use crate::shell::chrome::preview_dropdown::{PreviewChoice, preview_dropdown};
@@ -156,7 +156,7 @@ impl Pane {
     }
 }
 
-fn rgb_hsla(c: ibis_doc_model::Rgb) -> Hsla {
+fn rgb_hsla(c: xs_doc_model::Rgb) -> Hsla {
     gpui_kit::rgb(c.0).into()
 }
 
@@ -229,10 +229,10 @@ fn sample_line(from: (f32, f32), to: (f32, f32), border: Border) -> Vec<AnyEleme
 #[derive(Clone, Copy)]
 enum GradientShape { Linear(u16), Center }
 impl GradientShape {
-    fn matches(self, g: &ibis_doc_model::CellGradient) -> bool {
+    fn matches(self, g: &xs_doc_model::CellGradient) -> bool {
         match (self, g) {
-            (Self::Linear(d), ibis_doc_model::CellGradient::Linear { degree, .. }) => d == *degree,
-            (Self::Center, ibis_doc_model::CellGradient::Path { .. }) => true,
+            (Self::Linear(d), xs_doc_model::CellGradient::Linear { degree, .. }) => d == *degree,
+            (Self::Center, xs_doc_model::CellGradient::Path { .. }) => true,
             _ => false,
         }
     }
@@ -248,18 +248,18 @@ const GRADIENTS: [GradientKind; 5] = [
 ];
 /// The colour a gradient starts from: the cell's fill, or a blue when it has none (or white, which would make a gradient to white
 /// that cannot be seen). The list's pictures and what choosing an item applies use this one colour.
-fn gradient_base(fill: Option<ibis_doc_model::Rgb>) -> ibis_doc_model::Rgb {
-    fill.filter(|c| c.0 != 0xFF_FFFF).unwrap_or(ibis_doc_model::Rgb(0x4472C4))
+fn gradient_base(fill: Option<xs_doc_model::Rgb>) -> xs_doc_model::Rgb {
+    fill.filter(|c| c.0 != 0xFF_FFFF).unwrap_or(xs_doc_model::Rgb(0x4472C4))
 }
 /// The stops of a new gradient: from `color` to white.
-fn default_gradient_stops(color: ibis_doc_model::Rgb) -> Vec<(u16, ibis_doc_model::Rgb)> {
-    vec![(0, color), (1000, ibis_doc_model::Rgb(0xFF_FFFF))]
+fn default_gradient_stops(color: xs_doc_model::Rgb) -> Vec<(u16, xs_doc_model::Rgb)> {
+    vec![(0, color), (1000, xs_doc_model::Rgb(0xFF_FFFF))]
 }
 /// The gradient of `shape` with `stops` (what choosing an item of the list applies, and what its picture shows).
-fn gradient_with(shape: GradientShape, stops: Vec<(u16, ibis_doc_model::Rgb)>) -> ibis_doc_model::CellGradient {
+fn gradient_with(shape: GradientShape, stops: Vec<(u16, xs_doc_model::Rgb)>) -> xs_doc_model::CellGradient {
     match shape {
-        GradientShape::Linear(degree) => ibis_doc_model::CellGradient::Linear { degree, stops },
-        GradientShape::Center => ibis_doc_model::CellGradient::Path { path: ibis_doc_model::GradientPath::Rect, focus: [50_000, 50_000, 50_000, 50_000], stops },
+        GradientShape::Linear(degree) => xs_doc_model::CellGradient::Linear { degree, stops },
+        GradientShape::Center => xs_doc_model::CellGradient::Path { path: xs_doc_model::GradientPath::Rect, focus: [50_000, 50_000, 50_000, 50_000], stops },
     }
 }
 
@@ -270,17 +270,17 @@ fn preview_frame() -> Div {
 
 /// The picture of a cell pattern: its 8 x 8 tile of cells (Excel's, as the sheet draws it), a pixel to a cell, in `fg` on `bg`
 /// (the shared `pattern_preview`). `label` stands in for "none" (a pattern without a tile).
-fn pattern_preview(preset: &'static str, fg: ibis_doc_model::Rgb, bg: ibis_doc_model::Rgb, label: SharedString) -> AnyElement {
-    let tile = ibis_doc_model::spreadsheet_pattern_of_preset(preset).and_then(ibis_doc_model::spreadsheet_pattern_tile);
+fn pattern_preview(preset: &'static str, fg: xs_doc_model::Rgb, bg: xs_doc_model::Rgb, label: SharedString) -> AnyElement {
+    let tile = xs_doc_model::spreadsheet_pattern_of_preset(preset).and_then(xs_doc_model::spreadsheet_pattern_tile);
     crate::shell::chrome::preview_dropdown::pattern_preview(tile, fg, bg, label)
 }
 
 /// The picture of a cell gradient (the colours as the sheet draws it); `None` is the item without one (its name stands for it).
-fn gradient_preview(gradient: Option<ibis_doc_model::CellGradient>, label: SharedString) -> AnyElement {
+fn gradient_preview(gradient: Option<xs_doc_model::CellGradient>, label: SharedString) -> AnyElement {
     let frame = preview_frame();
     match gradient {
         None => frame.bg(gpui_kit::rgb(0xffffff)).flex().items_center().px(px(4.)).text_size(px(12.)).child(div().min_w_0().truncate().child(label)).into_any_element(),
-        Some(ibis_doc_model::CellGradient::Linear { degree, stops }) => {
+        Some(xs_doc_model::CellGradient::Linear { degree, stops }) => {
             let at = stops_colors(&stops);
             // Painted as 2 px squares of the colour at their middle (a gradient quad is not drawn inside the list).
             frame.child(canvas(|_, _, _| {}, move |bounds, _, window, _| {
@@ -301,7 +301,7 @@ fn gradient_preview(gradient: Option<ibis_doc_model::CellGradient>, label: Share
                 }
             }).absolute().inset_0()).into_any_element()
         }
-        Some(ibis_doc_model::CellGradient::Path { stops, .. }) => {
+        Some(xs_doc_model::CellGradient::Path { stops, .. }) => {
             let at = stops_colors(&stops);
             frame.child(canvas(|_, _, _| {}, move |bounds, _, window, _| {
                 // Rectangles shrinking to the middle, the colour going from the last stop's (the edge) to the first's (the centre).
@@ -317,8 +317,8 @@ fn gradient_preview(gradient: Option<ibis_doc_model::CellGradient>, label: Share
 }
 
 /// The colour of a gradient with `stops` at `t` (0 to 1 along it), as the shared gradient slider interpolates the stops.
-fn stops_colors(stops: &[(u16, ibis_doc_model::Rgb)]) -> impl Fn(f32) -> ibis_doc_model::Rgb + 'static {
-    let points: Vec<ibis_doc_model::GradientStop> = stops.iter().map(|&(pos, c)| ibis_doc_model::GradientStop { position: pos as u32 * 100, color: ibis_doc_model::Color::opaque(c) }).collect();
+fn stops_colors(stops: &[(u16, xs_doc_model::Rgb)]) -> impl Fn(f32) -> xs_doc_model::Rgb + 'static {
+    let points: Vec<xs_doc_model::GradientStop> = stops.iter().map(|&(pos, c)| xs_doc_model::GradientStop { position: pos as u32 * 100, color: xs_doc_model::Color::opaque(c) }).collect();
     move |t| crate::shell::chrome::gradient_slider::interpolated(&points, (t.clamp(0.0, 1.0) * 100_000.0).round() as u32).rgb
 }
 
@@ -357,12 +357,12 @@ fn parse_rotation(text: &str) -> Option<u8> {
 }
 
 /// The colour typed in a colour field: `RRGGBB` or `#RRGGBB`; nothing typed is `None` (no colour).
-fn parse_color(text: &str) -> Option<Option<ibis_doc_model::Rgb>> {
+fn parse_color(text: &str) -> Option<Option<xs_doc_model::Rgb>> {
     let t = text.trim().trim_start_matches('#');
     if t.is_empty() { return Some(None); }
-    (t.len() == 6).then(|| u32::from_str_radix(t, 16).ok().map(|c| Some(ibis_doc_model::Rgb(c)))).flatten()
+    (t.len() == 6).then(|| u32::from_str_radix(t, 16).ok().map(|c| Some(xs_doc_model::Rgb(c)))).flatten()
 }
-fn show_color(c: &Option<ibis_doc_model::Rgb>) -> String {
+fn show_color(c: &Option<xs_doc_model::Rgb>) -> String {
     c.map(|c| format!("{:06X}", c.0)).unwrap_or_default()
 }
 
@@ -372,14 +372,14 @@ fn position_text(per_mille: u16) -> String {
 }
 
 /// The stops of a cell gradient.
-fn gradient_stops(g: &ibis_doc_model::CellGradient) -> &Vec<(u16, ibis_doc_model::Rgb)> {
+fn gradient_stops(g: &xs_doc_model::CellGradient) -> &Vec<(u16, xs_doc_model::Rgb)> {
     match g {
-        ibis_doc_model::CellGradient::Linear { stops, .. } | ibis_doc_model::CellGradient::Path { stops, .. } => stops,
+        xs_doc_model::CellGradient::Linear { stops, .. } | xs_doc_model::CellGradient::Path { stops, .. } => stops,
     }
 }
-fn gradient_stops_mut(g: &mut ibis_doc_model::CellGradient) -> &mut Vec<(u16, ibis_doc_model::Rgb)> {
+fn gradient_stops_mut(g: &mut xs_doc_model::CellGradient) -> &mut Vec<(u16, xs_doc_model::Rgb)> {
     match g {
-        ibis_doc_model::CellGradient::Linear { stops, .. } | ibis_doc_model::CellGradient::Path { stops, .. } => stops,
+        xs_doc_model::CellGradient::Linear { stops, .. } | xs_doc_model::CellGradient::Path { stops, .. } => stops,
     }
 }
 
@@ -388,7 +388,7 @@ fn gradient_stops_mut(g: &mut ibis_doc_model::CellGradient) -> &mut Vec<(u16, ib
 /// What the fields read is the pane's style (the document's with the draft of 適用 applied) and what they write goes through
 /// `panel_change` (at once, or into the draft when リアルタイム更新 is off).
 fn format_fields(fields: &SyncedFields, editor: &SlideEditor, subs: &mut Vec<Subscription>, window: &mut Window, cx: &mut Context<SlideEditor>) -> [Entity<InputState>; 11] {
-    use ibis_doc_model::Rgb;
+    use xs_doc_model::Rgb;
     let code = fields.add(FieldSpec::<String> {
         id: "code", placeholder: "#,##0", commit: Commit::Typing,
         read: |e| e.panel_style().number_format,
@@ -489,7 +489,7 @@ fn live_update_setting() -> bool {
     crate::shell::settings::get(LIVE_UPDATE_KEY).is_none_or(|v| v != "0")
 }
 
-#[ibis_office_macros::editor_ext(CustomFormat)]
+#[xs_office_macros::editor_ext(CustomFormat)]
 impl SlideEditor {
     /// セルの書式設定 (⌘1): the sections open as they were left.
     pub fn open_custom_format(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -549,7 +549,7 @@ impl SlideEditor {
     }
 
     /// The style the pane shows and edits: the selected cell's, with the draft of 適用 (what was changed while リアルタイム更新 is off) on it.
-    pub(crate) fn panel_style(&self) -> ibis_doc_model::CellStyle {
+    pub(crate) fn panel_style(&self) -> xs_doc_model::CellStyle {
         let mut style = self.current_style();
         if let Some(panel) = self.sheet_state().and_then(|s| s.custom_format.as_ref()) {
             for change in &panel.draft {
@@ -625,9 +625,9 @@ impl SlideEditor {
         let Some(range) = self.selected_range() else { return };
         let (slide, ranges) = (self.current_slide, self.selected_ranges());
         let wrap_on = changes.iter().any(|c| matches!(c, StyleChange::WrapText(true) | StyleChange::Rotation(1..=255)));
-        let mut commands: Vec<ibis_doc_model::Command> = changes
+        let mut commands: Vec<xs_doc_model::Command> = changes
             .into_iter()
-            .map(|change| ibis_doc_model::Command::Sheet(ibis_doc_model::SheetCommand::SetFormat { sheet: slide, ranges: ranges.clone(), change }))
+            .map(|change| xs_doc_model::Command::Sheet(xs_doc_model::SheetCommand::SetFormat { sheet: slide, ranges: ranges.clone(), change }))
             .collect();
         self.run_sheet(commands.clone(), cx);
         // Wrapping or turning on: the rows grow to the lines, as Excel's do (in the same step).
@@ -643,7 +643,7 @@ impl SlideEditor {
     }
 
     /// The selected stop of the gradient the pane shows (position per mille, colour).
-    pub(crate) fn panel_gradient_stop(&self) -> Option<(u16, ibis_doc_model::Rgb)> {
+    pub(crate) fn panel_gradient_stop(&self) -> Option<(u16, xs_doc_model::Rgb)> {
         let gradient = self.panel_style().gradient?;
         let stops = gradient_stops(&gradient);
         let at = self.sheet_state()?.custom_format.as_ref()?.grad_selected.min(stops.len().saturating_sub(1));
@@ -651,7 +651,7 @@ impl SlideEditor {
     }
 
     /// The selected stop of the gradient changed by `edit` (the colour or position field, the spinner).
-    fn panel_edit_gradient_stop(&mut self, cx: &mut Context<Self>, edit: impl FnOnce(&mut (u16, ibis_doc_model::Rgb))) {
+    fn panel_edit_gradient_stop(&mut self, cx: &mut Context<Self>, edit: impl FnOnce(&mut (u16, xs_doc_model::Rgb))) {
         let Some(mut gradient) = self.panel_style().gradient else { return };
         let selected = self.sheet_state().and_then(|s| s.custom_format.as_ref()).map_or(0, |p| p.grad_selected);
         let stops = gradient_stops_mut(&mut gradient);
@@ -680,12 +680,12 @@ impl SlideEditor {
 
     /// The gradient slider moved, added or selected a stop. A drag of a stop is ONE Undo step: while the mouse is down, the
     /// step the drag made last is replaced (the history position and the number of drags ended tell it is still the same drag).
-    fn panel_slider_changed(&mut self, points: Vec<ibis_doc_model::GradientStop>, selected: usize, cx: &mut Context<Self>) {
+    fn panel_slider_changed(&mut self, points: Vec<xs_doc_model::GradientStop>, selected: usize, cx: &mut Context<Self>) {
         let Some(old) = self.panel_style().gradient else { return };
-        let stops: Vec<(u16, ibis_doc_model::Rgb)> = points.iter().map(|s| ((s.position / 100).min(1000) as u16, s.color.rgb)).collect();
+        let stops: Vec<(u16, xs_doc_model::Rgb)> = points.iter().map(|s| ((s.position / 100).min(1000) as u16, s.color.rgb)).collect();
         let gradient = match old {
-            ibis_doc_model::CellGradient::Linear { degree, .. } => ibis_doc_model::CellGradient::Linear { degree, stops },
-            ibis_doc_model::CellGradient::Path { path, focus, .. } => ibis_doc_model::CellGradient::Path { path, focus, stops },
+            xs_doc_model::CellGradient::Linear { degree, .. } => xs_doc_model::CellGradient::Linear { degree, stops },
+            xs_doc_model::CellGradient::Path { path, focus, .. } => xs_doc_model::CellGradient::Path { path, focus, stops },
         };
         let (live, ended, mark) = self.sheet_state().and_then(|s| s.custom_format.as_ref()).map_or((true, 0, None), |p| (p.live, p.grad_slider.drags_ended(), p.grad_mark));
         if live && mark == Some((self.document.undo_len(), ended)) && !self.document.can_redo() {
@@ -785,7 +785,7 @@ impl SlideEditor {
                 FormatTab::Number => {
                     let typed = code.read(cx).value().to_string();
                     // What the selected cell shows in it.
-                    let sample = self.current_cell().and_then(|(c, r)| self.current_sheet().and_then(|(_, s)| s.cell(r, c).map(|x| x.value.clone()))).map(|v| ibis_calc::numfmt::format(&v, &typed, false).text).unwrap_or_default();
+                    let sample = self.current_cell().and_then(|(c, r)| self.current_sheet().and_then(|(_, s)| s.cell(r, c).map(|x| x.value.clone()))).map(|v| xs_calc::numfmt::format(&v, &typed, false).text).unwrap_or_default();
                     let current = super::toolbar::number_formats().iter().find(|(_, f)| *f == style.number_format).map(|(name, _)| text(name)).unwrap_or_else(|| text("xlsx.format-pane.custom"));
                     let current_icon = if custom_selected { super::toolbar::number_format_icon("") } else { super::toolbar::number_format_icon(&style.number_format) };
                     let mut items:Vec<MenuEntry>=super::toolbar::number_formats().iter().map(|&(name,format)|{
@@ -855,21 +855,21 @@ impl SlideEditor {
                         toggle("cell-format-underline", "format_underlined", "_shell.underline-u", style.underline.enabled(), StyleChange::Underline(!style.underline.enabled()), cx),
                         toggle("cell-format-strike", "format_strikethrough", "pptx.chrome.strikethrough", style.strike, StyleChange::Strikethrough(!style.strike), cx),
                     ];
-                    let u_label = |u: ibis_doc_model::CellUnderline| match u {
-                        ibis_doc_model::CellUnderline::None => text("_xlsx.no-underline"),
-                        ibis_doc_model::CellUnderline::Single => text("_xlsx.single-underline"),
-                        ibis_doc_model::CellUnderline::Double => text("_xlsx.double-underline"),
-                        ibis_doc_model::CellUnderline::SingleAccounting => text("_xlsx.single-accounting"),
-                        ibis_doc_model::CellUnderline::DoubleAccounting => text("_xlsx.double-accounting"),
+                    let u_label = |u: xs_doc_model::CellUnderline| match u {
+                        xs_doc_model::CellUnderline::None => text("_xlsx.no-underline"),
+                        xs_doc_model::CellUnderline::Single => text("_xlsx.single-underline"),
+                        xs_doc_model::CellUnderline::Double => text("_xlsx.double-underline"),
+                        xs_doc_model::CellUnderline::SingleAccounting => text("_xlsx.single-accounting"),
+                        xs_doc_model::CellUnderline::DoubleAccounting => text("_xlsx.double-accounting"),
                     };
-                    let u_items: Vec<MenuEntry> = ibis_doc_model::CellUnderline::ALL
+                    let u_items: Vec<MenuEntry> = xs_doc_model::CellUnderline::ALL
                         .into_iter()
                         .map(|u| choice("xlsx.underline-kind", u_label(u), style.underline == u, StyleChange::UnderlineKind(u)))
                         .collect();
                     let effects = [
-                        ("_xlsx.normal-no-superscript-or-subscript", ibis_doc_model::VerticalPosition::Baseline),
-                        ("docx.chrome.superscript", ibis_doc_model::VerticalPosition::Superscript),
-                        ("docx.chrome.subscript", ibis_doc_model::VerticalPosition::Subscript),
+                        ("_xlsx.normal-no-superscript-or-subscript", xs_doc_model::VerticalPosition::Baseline),
+                        ("docx.chrome.superscript", xs_doc_model::VerticalPosition::Superscript),
+                        ("docx.chrome.subscript", xs_doc_model::VerticalPosition::Subscript),
                     ];
                     let e_label = effects.iter().find(|(_, v)| *v == style.vert_align).map(|(n, _)| text(n)).unwrap_or_default();
                     let e_items: Vec<MenuEntry> = effects
@@ -898,8 +898,8 @@ impl SlideEditor {
                 }
                 FormatTab::Fill => {
                     let cur_pat = style.pattern.as_ref().map(|p| p.0.as_str()).unwrap_or("");
-                    let pat_fg = style.pattern.as_ref().map(|p| p.1).unwrap_or(ibis_doc_model::Rgb(0));
-                    let pat_bg = style.pattern.as_ref().map(|p| p.2).or(style.fill).unwrap_or(ibis_doc_model::Rgb(0xFF_FFFF));
+                    let pat_fg = style.pattern.as_ref().map(|p| p.1).unwrap_or(xs_doc_model::Rgb(0));
+                    let pat_bg = style.pattern.as_ref().map(|p| p.2).or(style.fill).unwrap_or(xs_doc_model::Rgb(0xFF_FFFF));
                     // なし is the first item.
                     let pat_choices: Vec<PreviewChoice> = super::format_more::PATTERNS.iter().map(|&(n, preset)| {
                         let (label, shown) = (text(n), text(n));
@@ -908,8 +908,8 @@ impl SlideEditor {
                             content: Rc::new(move || pattern_preview(preset, pat_fg, pat_bg, shown.clone())),
                             choose: Rc::new(move |this, _, cx| {
                                 let st = this.panel_style();
-                                let fg = st.pattern.as_ref().map(|p| p.1).unwrap_or(ibis_doc_model::Rgb(0));
-                                let bg = st.pattern.as_ref().map(|p| p.2).or(st.fill).unwrap_or(ibis_doc_model::Rgb(0xFF_FFFF));
+                                let fg = st.pattern.as_ref().map(|p| p.1).unwrap_or(xs_doc_model::Rgb(0));
+                                let bg = st.pattern.as_ref().map(|p| p.2).or(st.fill).unwrap_or(xs_doc_model::Rgb(0xFF_FFFF));
                                 let change = if preset.is_empty() { StyleChange::Pattern(None) } else { StyleChange::Pattern(Some((preset.to_string(), fg, bg))) };
                                 this.panel_change(change, cx);
                             }),
@@ -952,7 +952,7 @@ impl SlideEditor {
                     if let Some(gradient) = &style.gradient {
                         let stops = gradient_stops(gradient);
                         let selected = panel.grad_selected.min(stops.len().saturating_sub(1));
-                        let points: Vec<ibis_doc_model::GradientStop> = stops.iter().map(|&(pos, c)| ibis_doc_model::GradientStop { position: pos as u32 * 100, color: ibis_doc_model::Color::opaque(c) }).collect();
+                        let points: Vec<xs_doc_model::GradientStop> = stops.iter().map(|&(pos, c)| xs_doc_model::GradientStop { position: pos as u32 * 100, color: xs_doc_model::Color::opaque(c) }).collect();
                         section = section
                             .child(pane.marked("cell-format-gradient-slider", gradient_slider(points, selected, true, panel.grad_slider.clone(), cx,
                                 |this: &mut SlideEditor, points, selected, _, cx| this.panel_slider_changed(points, selected, cx))))
@@ -1014,7 +1014,7 @@ impl SlideEditor {
         let mut sample = div().relative().w(px(SAMPLE_W + 2.0 * MARGIN)).h(px(SAMPLE_H + 2.0 * MARGIN)).flex_none().overflow_hidden().rounded(px(4.)).border_1().border_color(gpui_kit::rgb(0xc7c7c7)).bg(gpui_kit::rgb(0xffffff));
         // The cell, with the guides of where the inside lines go.
         sample = sample.child(div().absolute().left(px(left)).top(px(top)).w(px(SAMPLE_W)).h(px(SAMPLE_H)).bg(gpui_kit::rgb(0xf6f6f6)));
-        let guide = Border { line: BorderLine::Hair, color: ibis_doc_model::Rgb(0xbfbfbf) };
+        let guide = Border { line: BorderLine::Hair, color: xs_doc_model::Rgb(0xbfbfbf) };
         for (from, to, shown) in [((left, mid_y), (right, mid_y), multi_rows), ((mid_x, top), (mid_x, bottom), multi_columns)] {
             if shown {
                 for piece in sample_line(from, to, guide) {

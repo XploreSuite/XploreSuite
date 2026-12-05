@@ -5,11 +5,11 @@
 //! `w:writeProtection` of a document): a file with one is read-only until the password is given (a window asks for it
 //! when the file is opened, with 読み取り専用 to go on without it; an information bar asks again later). It is saved
 //! under another name, not over the file. ファイル >「書き込みパスワード…」 of a presentation sets or takes it off.
-//! Only the hash of the password is in the file (`ibis_ooxml::modify_password`; the old 16-bit hash of `reservationPassword`
+//! Only the hash of the password is in the file (`xs_ooxml::modify_password`; the old 16-bit hash of `reservationPassword`
 //! is `crate::legacy_password::legacy_hash`).
 use gpui_kit::*;
-use ibis_doc_model::{Command, ModifyVerifier};
-use ibis_formats::ibis_ooxml::modify_password::{hash as password_hash, Algorithm};
+use xs_doc_model::{Command, ModifyVerifier};
+use xs_formats::xs_ooxml::modify_password::{hash as password_hash, Algorithm};
 
 use crate::editor::SlideEditor;
 use crate::i18n;
@@ -23,8 +23,8 @@ pub(crate) fn verifier_accepts(v: &ModifyVerifier, password: &str) -> Result<boo
         return Ok(v.hash.eq_ignore_ascii_case(&crate::legacy_password::legacy_hash(password)));
     }
     let algorithm = Algorithm::from_sid(v.algorithm_sid).ok_or_else(|| i18n::text("pptx.modify-password.password-modify-uses-method-not").to_string())?;
-    let salt = ibis_formats::ibis_ooxml::base64::decode(&v.salt).ok_or_else(|| i18n::text("pptx.modify-password.password-information-file-damaged").to_string())?;
-    let expected = ibis_formats::ibis_ooxml::base64::decode(&v.hash).ok_or_else(|| i18n::text("pptx.modify-password.password-information-file-damaged").to_string())?;
+    let salt = xs_formats::xs_ooxml::base64::decode(&v.salt).ok_or_else(|| i18n::text("pptx.modify-password.password-information-file-damaged").to_string())?;
+    let expected = xs_formats::xs_ooxml::base64::decode(&v.hash).ok_or_else(|| i18n::text("pptx.modify-password.password-information-file-damaged").to_string())?;
     Ok(password_hash(algorithm, &salt, password, v.spin_count) == expected)
 }
 
@@ -97,7 +97,7 @@ fn new_verifier(password: &str) -> Result<ModifyVerifier, String> {
     // The OS's random generator (getrandom: Windows has no /dev/urandom, so setting a password to modify failed there; #M150).
     let mut salt = [0u8; 16];
     getrandom::fill(&mut salt).map_err(|_| i18n::text("_shell.passwords-cannot-be-set-in-this-environment").to_string())?;
-    Ok(ModifyVerifier { algorithm_sid: Algorithm::Sha512.sid(), spin_count: SPIN_COUNT, salt: ibis_formats::ibis_ooxml::base64::encode(&salt), hash: ibis_formats::ibis_ooxml::base64::encode(&password_hash(Algorithm::Sha512, &salt, password, SPIN_COUNT)) })
+    Ok(ModifyVerifier { algorithm_sid: Algorithm::Sha512.sid(), spin_count: SPIN_COUNT, salt: xs_formats::xs_ooxml::base64::encode(&salt), hash: xs_formats::xs_ooxml::base64::encode(&password_hash(Algorithm::Sha512, &salt, password, SPIN_COUNT)) })
 }
 
 #[cfg(target_family = "wasm")]

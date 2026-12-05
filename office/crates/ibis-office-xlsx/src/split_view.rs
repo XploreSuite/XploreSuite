@@ -9,7 +9,7 @@
 //! Saved in OOXML as sheetView/pane state="split", with Undo/Redo support.
 use crate::shell::editor::SlideEditor;
 use gpui_kit::*;
-use ibis_doc_model::{Command, SheetCommand};
+use xs_doc_model::{Command, SheetCommand};
 
 // Shared with the window: shell/split_axis.rs.
 pub(crate) use crate::shell::split_axis::SplitAxis;
@@ -29,7 +29,7 @@ pub struct SplitPanes {
     pub active_pane: (bool, bool),
 }
 
-#[ibis_office_macros::editor_ext(SplitView)]
+#[xs_office_macros::editor_ext(SplitView)]
 impl SlideEditor {
     /// The current sheet's split panes, if it is split.
     pub fn split_panes(&self) -> Option<SplitPanes> {

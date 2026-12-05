@@ -10,8 +10,8 @@
 use super::SheetSteps;
 use crate::ext::*;
 use crate::shell::scenario::Scenario;
-use ibis_doc_model::error_check::{ErrorKind, errors_at};
-use ibis_doc_model::sheet_calc::sheet_of_slide;
+use xs_doc_model::error_check::{ErrorKind, errors_at};
+use xs_doc_model::sheet_calc::sheet_of_slide;
 
 fn on_right(s: &mut Scenario) -> bool {
     s.with(|e, _| e.error_button_on_right())
@@ -50,7 +50,7 @@ pub fn spilled_texts_have_no_number_as_text() {
     let mut s = super::new_sheet();
     s.click_cell("A1");
     s.enter("=TEXT(SEQUENCE(5),\"000\")", "enter");
-    assert_eq!(s.value("A5"), ibis_doc_model::CellValue::Text("005".into()));
+    assert_eq!(s.value("A5"), xs_doc_model::CellValue::Text("005".into()));
     for (row, name) in ["A1", "A2", "A3", "A4", "A5"].iter().enumerate() {
         s.click_cell(name);
         let errors = s.with(|e, _| {

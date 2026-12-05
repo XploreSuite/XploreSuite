@@ -3,8 +3,8 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! The `docx_*` tools (design 6.2). Paragraphs are numbered in the body (0-based, the paragraphs of tables not counted: a table has its own number).
 
-use ibis_doc_model::flow::{Block, FlowDocument, FlowParagraph, FlowRunKind, FlowTable, StyleKind};
-use ibis_formats::Kind;
+use xs_doc_model::flow::{Block, FlowDocument, FlowParagraph, FlowRunKind, FlowTable, StyleKind};
+use xs_formats::Kind;
 use serde_json::{Value, json};
 
 use crate::catalog::{Access, Tool, boolean, document_id, integer, object, string};
@@ -172,7 +172,7 @@ fn list_paragraphs(service: &mut Service, args: &Value) -> Result<Value, ToolErr
     Ok(result)
 }
 
-fn color_text(color: &ibis_doc_model::Rgb) -> String {
+fn color_text(color: &xs_doc_model::Rgb) -> String {
     format!("#{:06X}", color.0 & 0xFF_FFFF)
 }
 
@@ -255,9 +255,9 @@ fn find_text(service: &mut Service, args: &Value) -> Result<Value, ToolError> {
 
 // ---- edits ----
 
-use ibis_doc_model::flow::FlowThemeColor;
-use ibis_doc_model::flow_command::{FlowCommand, FlowPos, ParaChange, RunChange, RunReset};
-use ibis_doc_model::Command;
+use xs_doc_model::flow::FlowThemeColor;
+use xs_doc_model::flow_command::{FlowCommand, FlowPos, ParaChange, RunChange, RunReset};
+use xs_doc_model::Command;
 
 use crate::edit::{ColorArg, FontArg, edited, execute, only_known, parse_bool, parse_color, parse_font, parse_size};
 
@@ -394,8 +394,8 @@ fn tracking(flow: &FlowDocument, args: &Value) -> Result<Option<(String, String)
     Ok(Some((author, crate::clock::now_utc())))
 }
 
-fn revision(kind: ibis_doc_model::RevisionKind, who: &(String, String)) -> ibis_doc_model::Revision {
-    ibis_doc_model::Revision { kind, author: who.0.clone(), date: who.1.clone() }
+fn revision(kind: xs_doc_model::RevisionKind, who: &(String, String)) -> xs_doc_model::Revision {
+    xs_doc_model::Revision { kind, author: who.0.clone(), date: who.1.clone() }
 }
 
 /// Where text goes after the deletion of `from..to` (one paragraph) is tracked: the end of the range less the insertions of its own that the deletion removes.
@@ -403,7 +403,7 @@ fn after_tracked_delete(p: &FlowParagraph, from: usize, to: usize) -> usize {
     let (mut removed, mut offset) = (0, 0);
     for run in &p.runs {
         let end = offset + run.len();
-        if matches!(run.revision.as_ref().map(|r| &r.kind), Some(ibis_doc_model::RevisionKind::Insert)) {
+        if matches!(run.revision.as_ref().map(|r| &r.kind), Some(xs_doc_model::RevisionKind::Insert)) {
             removed += end.min(to).saturating_sub(offset.max(from));
         }
         offset = end;
@@ -424,7 +424,7 @@ fn insert_text(service: &mut Service, args: &Value) -> Result<Value, ToolError> 
     let mut commands = vec![FlowCommand::InsertText { at, text: text.to_string(), format: None }];
     let length = text.chars().count();
     if let Some(who) = who.filter(|_| length > 0) {
-        commands.push(FlowCommand::MarkRevision { from: at, to: FlowPos::new(at.para, at.offset + length), revision: Some(revision(ibis_doc_model::RevisionKind::Insert, &who)) });
+        commands.push(FlowCommand::MarkRevision { from: at, to: FlowPos::new(at.para, at.offset + length), revision: Some(revision(xs_doc_model::RevisionKind::Insert, &who)) });
     }
     flow_edit(service, id, vec![FlowCommand::Many(commands)], json!({ "inserted": length }))
 }
@@ -459,7 +459,7 @@ fn replace_text(service: &mut Service, args: &Value) -> Result<Value, ToolError>
     let who = tracking(flow, args)?;
     let mut commands = Vec::new();
     let mut count = 0usize;
-    'all: for p in ibis_doc_model::all_paragraphs(flow) {
+    'all: for p in xs_doc_model::all_paragraphs(flow) {
         // The characters the positions count: a text run's characters, one for anything else.
         let mut text: Vec<char> = Vec::new();
         for run in &p.runs {
@@ -496,7 +496,7 @@ fn replace_text(service: &mut Service, args: &Value) -> Result<Value, ToolError>
                         let at = FlowPos::new(p.id, after_tracked_delete(p, start, start + needle.len()));
                         commands.push(FlowCommand::InsertText { at, text: replace.to_string(), format: None });
                         let end = FlowPos::new(p.id, at.offset + replace.chars().count());
-                        commands.push(FlowCommand::MarkRevision { from: at, to: end, revision: Some(revision(ibis_doc_model::RevisionKind::Insert, &(author.clone(), date.clone()))) });
+                        commands.push(FlowCommand::MarkRevision { from: at, to: end, revision: Some(revision(xs_doc_model::RevisionKind::Insert, &(author.clone(), date.clone()))) });
                     }
                 }
                 None => {
@@ -525,7 +525,7 @@ fn theme_change(open: &Open, name: &str, brightness: f64) -> Result<RunChange, T
     let hex = |v: f64| format!("{:02X}", (v * 255.0).round() as u32);
     let (tint, shade) = if brightness > 0.0 { (Some(hex(1.0 - brightness)), None) } else if brightness < 0.0 { (None, Some(hex(1.0 + brightness))) } else { (None, None) };
     let theme_color = FlowThemeColor::new(name, tint, shade);
-    let color = theme_color.resolve(&open.document.presentation().theme_colors).unwrap_or(ibis_doc_model::Rgb::BLACK);
+    let color = theme_color.resolve(&open.document.presentation().theme_colors).unwrap_or(xs_doc_model::Rgb::BLACK);
     Ok(RunChange::ThemeColor { color, theme_color })
 }
 
@@ -743,11 +743,11 @@ fn insert_paragraph(service: &mut Service, args: &Value) -> Result<Value, ToolEr
     };
     let paragraphs = body_paragraphs(flow);
     let reference = paragraphs.get(n).ok_or_else(|| ToolError::new("out_of_range", format!("paragraph {n}: the body has {} paragraphs", paragraphs.len())))?;
-    let (container, index) = ibis_doc_model::flow_command::locate(flow, reference.id).ok_or_else(|| ToolError::new("out_of_range", format!("paragraph {n} is not in the body")))?;
+    let (container, index) = xs_doc_model::flow_command::locate(flow, reference.id).ok_or_else(|| ToolError::new("out_of_range", format!("paragraph {n} is not in the body")))?;
     let mut fresh = (*reference).clone();
     fresh.id = flow.new_id();
     fresh.runs.clear();
-    fresh.section_break = ibis_doc_model::SectionBreak::None;
+    fresh.section_break = xs_doc_model::SectionBreak::None;
     fresh.section = None;
     fresh.bookmarks = Vec::new();
     fresh.field_start = None;
@@ -786,7 +786,7 @@ fn insert_picture(service: &mut Service, args: &Value) -> Result<Value, ToolErro
         w = room;
     }
     let media = open.document.ids().add_media(picture.format, picture.data);
-    let size = ibis_doc_model::EmuSize::new((w * 12700.0).round() as i64, (h * 12700.0).round() as i64);
+    let size = xs_doc_model::EmuSize::new((w * 12700.0).round() as i64, (h * 12700.0).round() as i64);
     execute(open, vec![Command::Flow(FlowCommand::InsertPicture { at, media, size })])?;
     Ok(edited(id, open, json!({ "width": w, "height": h }), Vec::new()))
 }

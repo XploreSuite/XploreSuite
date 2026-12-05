@@ -3,8 +3,8 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! Paragraph shading and scoped borders, using existing paragraph replacement undo.
 use gpui_kit::*;
-use ibis_doc_model::{FlowCommand, ParaFormat, FlowBorder, BorderStyle, Rgb};
-use ibis_doc_model::flow_command;
+use xs_doc_model::{FlowCommand, ParaFormat, FlowBorder, BorderStyle, Rgb};
+use xs_doc_model::flow_command;
 use crate::shell::editor::SlideEditor;
 use crate::shell::chrome::{MenuEntry, MenuItem, Submenu};
 
@@ -53,9 +53,9 @@ const BORDER_IDS: &[&str] = &[
 use super::block_tree::{each_paragraph,paragraphs};
 use crate::ext::*;
 
-#[ibis_office_macros::editor_ext(ParagraphDecorations)]
+#[xs_office_macros::editor_ext(ParagraphDecorations)]
 impl SlideEditor {
-    fn apply_paragraph_decoration(&mut self, update: impl Fn(&mut ParaFormat, &ibis_doc_model::FlowParagraph), cx: &mut Context<Self>) {
+    fn apply_paragraph_decoration(&mut self, update: impl Fn(&mut ParaFormat, &xs_doc_model::FlowParagraph), cx: &mut Context<Self>) {
         let Some((a,b)) = self.selected_paragraphs() else { return };
         let Some(doc) = self.flow() else { return };
         let (Some((container,first)),Some((other,last))) = (flow_command::locate(doc,a),flow_command::locate(doc,b)) else { return };
@@ -228,6 +228,6 @@ pub(super) fn menu(editor:&SlideEditor)->Vec<MenuEntry> {
 }
 
 /// The exact line height (EMU) of a drop cap that spans `lines` lines of `pitch` points each.
-pub(crate) fn drop_cap_line_emu(pitch: f64, lines: u32) -> ibis_doc_model::Emu {
-    (pitch * lines as f64 * 12700.0).round() as ibis_doc_model::Emu
+pub(crate) fn drop_cap_line_emu(pitch: f64, lines: u32) -> xs_doc_model::Emu {
+    (pitch * lines as f64 * 12700.0).round() as xs_doc_model::Emu
 }

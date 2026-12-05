@@ -9,9 +9,9 @@
 //! byte, and with every XML part written again from the tree it means the
 //! same (no difference in normalized XML).
 
-use ibis_doc_model::{Command, Document, ShapeKind};
-use ibis_ooxml::canon::{PartDiff, diff_packages};
-use ibis_formats::SaveOptions;
+use xs_doc_model::{Command, Document, ShapeKind};
+use xs_ooxml::canon::{PartDiff, diff_packages};
+use xs_formats::SaveOptions;
 
 fn corpus() -> Vec<std::path::PathBuf> {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test");
@@ -22,7 +22,7 @@ fn corpus() -> Vec<std::path::PathBuf> {
             let path = entry.path();
             let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase();
             // (A password-protected file is opened with its password: `ibis-ooxml`'s tests.)
-            if matches!(ext.as_str(), "pptx" | "xlsx" | "docx") && !std::fs::read(&path).is_ok_and(|d| ibis_formats::is_encrypted(&d)) {
+            if matches!(ext.as_str(), "pptx" | "xlsx" | "docx") && !std::fs::read(&path).is_ok_and(|d| xs_formats::is_encrypted(&d)) {
                 files.push(path);
             }
         }
@@ -36,7 +36,7 @@ fn corpus() -> Vec<std::path::PathBuf> {
 fn save_without_edits_is_the_same_file() {
     for path in corpus() {
         let data = std::fs::read(&path).unwrap();
-        let opened = ibis_formats::open(data.clone()).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+        let opened = xs_formats::open(data.clone()).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
         let saved = opened.source.save(&opened.presentation, SaveOptions::default()).unwrap();
         assert!(saved == data, "{} changed", path.display());
     }
@@ -46,12 +46,12 @@ fn save_without_edits_is_the_same_file() {
 fn rewriting_every_part_keeps_the_meaning() {
     for path in corpus() {
         let data = std::fs::read(&path).unwrap();
-        let opened = ibis_formats::open(data.clone()).unwrap();
+        let opened = xs_formats::open(data.clone()).unwrap();
         let saved = opened.source.save(&opened.presentation, SaveOptions { regenerate_xml: true }).unwrap();
         let report = diff_packages(&data, &saved, &[]).unwrap();
         assert!(report.is_same(), "{}: {}", path.display(), report.to_json());
         // And it reads back as the same model.
-        let again = ibis_formats::read(&saved).unwrap();
+        let again = xs_formats::read(&saved).unwrap();
         let mut expected = opened.presentation.clone();
         if let (Some(a), Some(e)) = (again.flow.as_ref(), expected.flow.as_mut()) {
             std::sync::Arc::make_mut(e).file_size = a.file_size;
@@ -74,7 +74,7 @@ fn rewriting_every_part_keeps_the_meaning() {
 fn a_text_edit_is_saved_end_to_end() {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test/benchmark/earnings-presentation.pptx");
     let data = std::fs::read(&path).unwrap();
-    let opened = ibis_formats::open(data.clone()).unwrap();
+    let opened = xs_formats::open(data.clone()).unwrap();
     // The first shape on a slide with some text.
     let (slide_index, shape_index) = opened
         .presentation
@@ -100,7 +100,7 @@ fn a_text_edit_is_saved_end_to_end() {
     assert!(part.starts_with("ppt/slides/slide"), "{part}");
     assert!(matches!(diff, PartDiff::Xml { differing: 1, .. }), "{diff:?}");
 
-    let reread = ibis_formats::read(&saved).unwrap();
+    let reread = xs_formats::read(&saved).unwrap();
     let text = reread.slides[slide_index].shapes[shape_index].text_body().unwrap().text();
     let expected: String = std::iter::once(replacement.to_string()).chain(old_text.chars().skip(1).map(String::from)).collect();
     assert_eq!(text, expected);
@@ -119,12 +119,12 @@ fn a_text_edit_is_saved_end_to_end() {
 #[test]
 fn a_slide_size_edit_is_saved_end_to_end() {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test/benchmark/earnings-presentation.pptx");
-    let opened = ibis_formats::open(std::fs::read(&path).unwrap()).unwrap();
+    let opened = xs_formats::open(std::fs::read(&path).unwrap()).unwrap();
     // Slide size saving is supported; other presentation content stays intact.
     let mut presentation = opened.presentation.clone();
     presentation.slide_size.width += 1000;
     let saved = opened.source.save(&presentation, SaveOptions::default()).unwrap();
-    let reread = ibis_formats::read(&saved).unwrap();
+    let reread = xs_formats::read(&saved).unwrap();
     assert_eq!(reread.slide_size, presentation.slide_size);
     assert_eq!(reread.slides, opened.presentation.slides);
     let report = diff_packages(&std::fs::read(&path).unwrap(), &saved, &[]).unwrap();

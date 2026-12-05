@@ -178,13 +178,13 @@ fn every_digit_of_a_run_is_drawn() {
 
 /// K0014: inside a 縦中横 run the caret is a vertical bar between the digits; Down goes to the next digit (to the right), Up back.
 fn k0014_caret_in_tate_chu_yoko() {
-    use ibis_doc_model::FlowPos;
+    use xs_doc_model::FlowPos;
     for file in ["tate-chu-yoko-msm-off-6.docx", "tate-chu-yoko-yum-off-8.docx", "tate-chu-yoko-mei-fit-3.docx"] {
         let mut s = Scenario::open(&format!("test/corpus-report/docx/{file}"));
         let (para, start, end) = s.with(|e, _| {
             let doc = e.flow().expect("a document");
             for block in &doc.body {
-                if let ibis_doc_model::Block::Paragraph(p) = block {
+                if let xs_doc_model::Block::Paragraph(p) = block {
                     let mut at = 0;
                     for run in &p.runs {
                         if run.style.tate_chu_yoko {

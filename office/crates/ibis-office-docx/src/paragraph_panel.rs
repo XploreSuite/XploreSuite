@@ -6,7 +6,7 @@ use crate::shell::chrome::Checkbox;
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::*;
-use ibis_doc_model::{LineHeight, ParaChange};
+use xs_doc_model::{LineHeight, ParaChange};
 use crate::shell::{chrome::SidebarPanel, editor::SlideEditor};
 use crate::ext::*;
 
@@ -27,7 +27,7 @@ pub struct ParagraphEditState {
     pub suppress_line_numbers: Option<bool>,
     pub(crate) suppress_auto_hyphens: Option<bool>,
     target: (u32, u32),
-    document: std::sync::Arc<ibis_doc_model::FlowDocument>,
+    document: std::sync::Arc<xs_doc_model::FlowDocument>,
     initial: ([String; 6], LineRule, IndentUnit, Option<bool>, Option<bool>, Option<bool>, Option<bool>),
     pub(super) error: Option<String>,
     _subscriptions: Vec<Subscription>,
@@ -35,7 +35,7 @@ pub struct ParagraphEditState {
 
 fn points(emu: i64) -> String { format!("{:.2}", emu as f64 / 12_700.) }
 
-fn char_unit_size(p: &ibis_doc_model::FlowParagraph) -> i64 {
+fn char_unit_size(p: &xs_doc_model::FlowParagraph) -> i64 {
     if p.mark.size > 0 { p.mark.size as i64 } else { 133_350 }
 }
 
@@ -62,7 +62,7 @@ fn indent_text(emu: i64, chars: Option<i32>, unit: IndentUnit, char_emu: i64) ->
     }
 }
 
-fn paragraph_values(p: &ibis_doc_model::FlowParagraph, indent_unit: IndentUnit) -> ([String; 6], LineRule) {
+fn paragraph_values(p: &xs_doc_model::FlowParagraph, indent_unit: IndentUnit) -> ([String; 6], LineRule) {
     let (rule, line) = match p.line {
         LineHeight::Auto(v) => (LineRule::Multiple, format!("{:.3}", v as f64 / 240.)),
         LineHeight::AtLeast(v) => (LineRule::AtLeast, points(v)),
@@ -104,7 +104,7 @@ fn parse_indent_value(raw: &str, current_unit: IndentUnit, char_emu: i64) -> Opt
     }
 }
 
-#[ibis_office_macros::editor_ext(ParagraphPanel)]
+#[xs_office_macros::editor_ext(ParagraphPanel)]
 impl SlideEditor {
     pub fn open_paragraph_edit(&mut self, rule: Option<LineRule>, window: &mut Window, cx: &mut Context<Self>) {
         if let Some(s)=self.doc_state_mut(){s.tab_edit=None;}
@@ -123,7 +123,7 @@ impl SlideEditor {
         let mut suppress_line_numbers = Some(p.suppress_line_numbers);
         let mut suppress_auto_hyphens = Some(p.suppress_auto_hyphens);
         if let Some(doc) = self.flow() {
-            use ibis_doc_model::flow_command;
+            use xs_doc_model::flow_command;
             if let (Some((container, first)), Some((other, last))) = (flow_command::locate(doc, target.0), flow_command::locate(doc, target.1)) {
                 if container == other && first <= last && let Some(blocks) = flow_command::blocks(doc, container) {
                     for paragraph in super::block_tree::paragraphs(&blocks[first..=last]) {

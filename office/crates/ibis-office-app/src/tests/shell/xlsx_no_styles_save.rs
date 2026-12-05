@@ -5,8 +5,8 @@
 //! type and the workbook's relationship, and the values and the format come back when the saved file is opened again.
 use crate::shell::actions::Save;
 use crate::shell::scenario::Scenario;
-use ibis_doc_model::ShapeKind;
-use ibis_formats::ibis_ooxml::Package;
+use xs_doc_model::ShapeKind;
+use xs_formats::xs_ooxml::Package;
 
 pub(crate) fn all() -> Vec<(&'static str, fn())> {
     vec![("shell::xlsx_no_styles_workbooks_save_with_a_new_styles_part", xlsx_no_styles_workbooks_save_with_a_new_styles_part)]
@@ -44,7 +44,7 @@ fn xlsx_no_styles_workbooks_save_with_a_new_styles_part() {
             assert!(package.content_type(name).unwrap().is_some(), "{path}: {name} has no content type");
         }
         // Opened again: the value and the format stayed.
-        let opened = ibis_formats::open(bytes).unwrap_or_else(|e| panic!("{path}: opens again: {e}"));
+        let opened = xs_formats::open(bytes).unwrap_or_else(|e| panic!("{path}: opens again: {e}"));
         let sheet = opened.presentation.slides.iter().find_map(|slide| {
             slide.shapes.iter().find_map(|sh| match &sh.kind {
                 ShapeKind::Sheet(sheet) => Some(sheet.clone()),

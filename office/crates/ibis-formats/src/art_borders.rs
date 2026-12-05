@@ -13,8 +13,8 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
-use ibis_doc_model::ArtBorder;
-use ibis_ooxml::zip::Archive;
+use xs_doc_model::ArtBorder;
+use xs_ooxml::zip::Archive;
 
 /// Where a picture of an art border goes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -337,7 +337,7 @@ fn encode_rgba(width: u32, height: u32, pixels: &[u8]) -> Vec<u8> {
         let start = out.len();
         out.extend_from_slice(kind);
         out.extend_from_slice(body);
-        let crc = ibis_ooxml::zip::crc32(&out[start..]);
+        let crc = xs_ooxml::zip::crc32(&out[start..]);
         out.extend_from_slice(&crc.to_be_bytes());
     };
     let mut header = Vec::with_capacity(13);

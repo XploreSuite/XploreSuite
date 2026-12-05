@@ -17,7 +17,7 @@
 
 use std::collections::HashMap;
 
-use ibis_doc_model::{Number, Side};
+use xs_doc_model::{Number, Side};
 
 use crate::save::pptx_new_chart::NewChartKind;
 

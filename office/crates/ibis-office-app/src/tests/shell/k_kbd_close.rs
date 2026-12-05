@@ -7,12 +7,12 @@
 //! true and hides it when not): it must be false after the ⌄ while the caret, the selection, the cell being typed into and the text box being edited
 //! stay. The platforms' own tick and the real keyboard are for the simulators (the design's section 5): no scenario here is proof of them.
 use crate::docx::scenarios::DocSteps;
-use ibis_office_docx::ext::*;
+use xs_office_docx::ext::*;
 use crate::shell::keyboard_toolbar::{KeyboardKind, SoftKeyboard, Target};
 use crate::shell::scenario::{Scenario, button_probe as buttons};
 use gpui_kit::*;
-use ibis_formats::Kind;
-use ibis_office_xlsx::ext::*;
+use xs_formats::Kind;
+use xs_office_xlsx::ext::*;
 
 const PHONE_KEYBOARD: SoftKeyboard = SoftKeyboard { height: 300., kind: KeyboardKind::Docked, duration: 0.25 };
 
@@ -62,7 +62,7 @@ fn document() -> Scenario {
     let mut s = Scenario::open("test/editing/docx-report.docx"); // (a blank document loaded directly has no paragraph)
     screen(&mut s);
     let (id, _) = s.paragraph(0);
-    s.click_text(ibis_doc_model::FlowPos::new(id, 0));
+    s.click_text(xs_doc_model::FlowPos::new(id, 0));
     s.type_text("abc");
     s
 }
@@ -79,15 +79,15 @@ fn text_box() -> Scenario {
     screen(&mut s);
     s.update(|e, window, cx| {
         let id = e.document.ids().new_shape_id();
-        let frame = ibis_doc_model::EmuRect::new(914_400, 914_400, 3_657_600, 914_400);
-        e.execute(vec![ibis_doc_model::Command::InsertShape { slide: e.current_slide, shapes: vec![(0, ibis_doc_model::Shape::text_box(id, frame, "box"))] }], cx);
+        let frame = xs_doc_model::EmuRect::new(914_400, 914_400, 3_657_600, 914_400);
+        e.execute(vec![xs_doc_model::Command::InsertShape { slide: e.current_slide, shapes: vec![(0, xs_doc_model::Shape::text_box(id, frame, "box"))] }], cx);
         e.begin_text_edit(id, false, false, window, cx);
     });
     s.settle();
     s
 }
 
-fn text_screen_pos(s: &mut Scenario, pos: ibis_doc_model::FlowPos) -> (f32, f32) {
+fn text_screen_pos(s: &mut Scenario, pos: xs_doc_model::FlowPos) -> (f32, f32) {
     let (page, x, y, h) = s.update(|e, _, cx| {
         let lines = e.flow_lines();
         let (page, x, y, h) = e.caret_box(&lines, pos).expect("the position is laid out");
@@ -174,7 +174,7 @@ fn kc5_tap_text_again() {
     press_hide(&mut s);
     assert!(!accepts(&mut s));
     let (id, _) = s.paragraph(0);
-    let at = text_screen_pos(&mut s, ibis_doc_model::FlowPos::new(id, 1));
+    let at = text_screen_pos(&mut s, xs_doc_model::FlowPos::new(id, 1));
     tap(&mut s, pt(at.0, at.1));
     assert!(accepts(&mut s), "document: a tap on the text asks for the keyboard");
     drop(s); // two Scenarios cannot be alive together
@@ -236,7 +236,7 @@ fn kc8_unchanged() {
     s.size(900., 700.);
     s.settle();
     let (id, _) = s.paragraph(0);
-    s.click_text(ibis_doc_model::FlowPos::new(id, 0));
+    s.click_text(xs_doc_model::FlowPos::new(id, 0));
     assert!(accepts(&mut s), "a computer's document with a caret takes text");
     s.update(|e, _, cx| {
         e.soft_keyboard = SoftKeyboard::HIDDEN;
@@ -262,7 +262,7 @@ fn kc9_state_is_the_windows_own() {
     s.key("cmd-8");
     screen(&mut s);
     let (id, _) = s.paragraph(0);
-    s.click_text(ibis_doc_model::FlowPos::new(id, 0));
+    s.click_text(xs_doc_model::FlowPos::new(id, 0));
     let info = s.with(|e, _| (e.keyboard_closed, e.has_document, e.doc_state().map(|d| d.caret.is_some())));
     assert!(accepts(&mut s), "a new file takes text: the old file's ⌄ is forgotten ({info:?})");
 }

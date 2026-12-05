@@ -5,9 +5,9 @@
 //! a sheet, names, data validation, conditional formats, filters and tables, links and comments, removing duplicates and subtotals. Each call is one
 //! undo step and has a read in `tools_xlsx_read`.
 
-use ibis_doc_model::sheet::{AutoFilter, CellRange, CellStyle, CfKind, CfRule, CfStyle, CfValue, ColumnFilter, ConditionalFormat, Hyperlink, SheetComment, SheetTable, SubtotalParams, TableStyleInfo, Validation};
-use ibis_doc_model::sheet_command::{CellEdit, CellInput, PutCell, SheetCommand};
-use ibis_doc_model::{CellValue, Command, Rgb};
+use xs_doc_model::sheet::{AutoFilter, CellRange, CellStyle, CfKind, CfRule, CfStyle, CfValue, ColumnFilter, ConditionalFormat, Hyperlink, SheetComment, SheetTable, SubtotalParams, TableStyleInfo, Validation};
+use xs_doc_model::sheet_command::{CellEdit, CellInput, PutCell, SheetCommand};
+use xs_doc_model::{CellValue, Command, Rgb};
 use serde_json::{Value, json};
 
 use crate::a1::{column_name, parse_range, range_text};
@@ -237,15 +237,15 @@ fn cell_arg(name: &str, value: &str) -> Result<(u32, u32), ToolError> {
     Ok((r.first_row, r.first_column))
 }
 
-fn sheet_data<'a>(open: &'a Open, name: &str) -> Result<&'a ibis_doc_model::sheet::Sheet, ToolError> {
+fn sheet_data<'a>(open: &'a Open, name: &str) -> Result<&'a xs_doc_model::sheet::Sheet, ToolError> {
     Ok(crate::tools_xlsx_read::sheet_named(open, name)?.1)
 }
 
-fn put_of(cell: Option<&ibis_doc_model::sheet::SheetCell>, drow: i64, dcol: i64, what: &str, style: Option<CellStyle>, row: u32, column: u32) -> PutCell {
+fn put_of(cell: Option<&xs_doc_model::sheet::SheetCell>, drow: i64, dcol: i64, what: &str, style: Option<CellStyle>, row: u32, column: u32) -> PutCell {
     let input = match cell {
         None => CellInput::Clear,
         Some(c) => match (&c.formula, what) {
-            (Some(f), "all" | "formulas") => CellInput::Formula(ibis_calc::formula::shift(f, drow, dcol)),
+            (Some(f), "all" | "formulas") => CellInput::Formula(xs_calc::formula::shift(f, drow, dcol)),
             _ if c.value == CellValue::Empty => CellInput::Clear,
             _ => CellInput::Value(c.value.clone()),
         },
@@ -284,7 +284,7 @@ fn copy_cells(service: &mut Service, args: &Value) -> Result<Value, ToolError> {
             let copied = source.cell(range.first_row + r, range.first_column + c).map(|cell| source.copy_of(cell));
             let from = copied.as_ref();
             let (row, column) = (to_row + r, to_column + c);
-            let style_of = |c: Option<&ibis_doc_model::sheet::SheetCell>| c.and_then(|c| source.styles.get(c.style as usize).cloned()).unwrap_or_else(|| normal.clone());
+            let style_of = |c: Option<&xs_doc_model::sheet::SheetCell>| c.and_then(|c| source.styles.get(c.style as usize).cloned()).unwrap_or_else(|| normal.clone());
             cells.push(match what {
                 "all" => put_of(from, drow, dcol, what, Some(style_of(from)), row, column),
                 "values" | "formulas" => put_of(from, drow, dcol, what, None, row, column),
@@ -399,7 +399,7 @@ fn copy_sheet(service: &mut Service, args: &Value) -> Result<Value, ToolError> {
             }
             n
         }
-        None => ibis_doc_model::sheet_ops::copy_sheet_name(open.document.presentation(), &base),
+        None => xs_doc_model::sheet_ops::copy_sheet_name(open.document.presentation(), &base),
     };
     let count = sheets_of(open)?.len();
     let index = args.opt_usize("index")?;
@@ -639,7 +639,7 @@ fn cf_style(open: &Open, format: &Value, warnings: &mut Vec<Value>) -> Result<Cf
         }
     }
     if let Some(v) = format.get("underline") {
-        style.underline = Some(if parse_bool("underline", v)? { ibis_doc_model::sheet::CellUnderline::Single } else { ibis_doc_model::sheet::CellUnderline::None });
+        style.underline = Some(if parse_bool("underline", v)? { xs_doc_model::sheet::CellUnderline::Single } else { xs_doc_model::sheet::CellUnderline::None });
     }
     if let Some(v) = format.get("number_format") {
         style.number_format = Some(v.as_str().filter(|s| !s.is_empty()).ok_or_else(|| ToolError::invalid("format.number_format is a format code"))?.to_string());
@@ -902,8 +902,8 @@ fn set_table(service: &mut Service, args: &Value) -> Result<Value, ToolError> {
     // The look of the table's style laid on the cells, as the window does it.
     let theme = open.document.presentation().workbook.as_ref().map(|w| w.theme_colors.clone()).unwrap_or_default();
     let cells = match existing {
-        Some(i) => ibis_formats::restyled_cells(data, &data.tables[i], &table, &theme, &[]),
-        None => ibis_formats::styled_cells(data, data, &table, &theme, &[]),
+        Some(i) => xs_formats::restyled_cells(data, &data.tables[i], &table, &theme, &[]),
+        None => xs_formats::styled_cells(data, data, &table, &theme, &[]),
     };
     sheet_edit(service, id, vec![SheetCommand::SetTable { sheet: slide, index, table: Some(table), cells }], result)
 }

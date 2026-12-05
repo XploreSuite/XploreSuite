@@ -5,7 +5,7 @@
 //! (`tasks/doc/reports/2026-11-03-mac-office-front-measure-2.md`, digits `2027456...`, 12 pt, one run of n digits).
 //! One law, `floor(100 * 1.29 / (n * digit advance in em))`, fits six typefaces and n = 2..8.
 
-use ibis_doc_model::tate_chu_yoko_fit_scale;
+use xs_doc_model::tate_chu_yoko_fit_scale;
 
 /// (typeface, a digit's advance in em, the `w:w` Word wrote for n = 2..=8; 0 = none written).
 /// The advances are the typefaces' own (MS Mincho / Gothic and Times New Roman 0.5, Arial 0.556); for Yu Mincho and Meiryo the advance
@@ -59,7 +59,7 @@ fn the_shrunk_width_is_the_same_whatever_the_digits() {
 
 #[test]
 fn the_dialog_sets_tate_chu_yoko_and_the_scale_together_on_the_selected_characters() {
-    use ibis_doc_model::{CharacterFormat, TateChuYoko, TextBody, TextStyle};
+    use xs_doc_model::{CharacterFormat, TateChuYoko, TextBody, TextStyle};
     let mut body = TextBody::plain("あ2027あ", TextStyle::default());
     let scale = tate_chu_yoko_fit_scale(&[0.5; 4]);
     assert_eq!(scale, Some(64));

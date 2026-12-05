@@ -4,12 +4,12 @@
 //! The edits of shapes that the three formats share, as the menus, the toolbar, the keys and the pointer ask for them: the
 //! selection, running commands as one undo step, delete, nudge, duplicate and paste, order, rotate, flip, align, group, the
 //! pictures' crop and colours, and what the panels of `shell` and the worksheet's shapes call. A slide, a worksheet's drawing
-//! layer and a document's page hold the same `ibis_doc_model::Shape`s, so these are here; what only a presentation has (slides,
+//! layer and a document's page hold the same `xs_doc_model::Shape`s, so these are here; what only a presentation has (slides,
 //! layouts, notes, the tools' drags) stays in `pptx/editing.rs`. A format's own part of an edit is asked through the hooks of
 //! `shell/format.rs` (`commands_ran`, `delete_own_selection`).
 
 use gpui_kit::*;
-use ibis_doc_model::{Color, Command, EmuRect, Rgb, Shape, ShapeId, ShapeKind, SlideId, TextBody, TextStyle};
+use xs_doc_model::{Color, Command, EmuRect, Rgb, Shape, ShapeId, ShapeKind, SlideId, TextBody, TextStyle};
 
 use crate::editor::SlideEditor;
 use crate::interaction;
@@ -23,7 +23,7 @@ const FINE_NUDGE: i64 = 12_700;
 
 /// The commands that crop a picture to `crop`: the crop, and the frame cut by what is cropped (the part that stays is not
 /// moved or stretched; see `crop_mode::recropped_frame`).
-pub fn crop_commands(slide: SlideId, shape: &ibis_doc_model::Shape, picture: &ibis_doc_model::Picture, crop: ibis_doc_model::Crop) -> Vec<Command> {
+pub fn crop_commands(slide: SlideId, shape: &xs_doc_model::Shape, picture: &xs_doc_model::Picture, crop: xs_doc_model::Crop) -> Vec<Command> {
     if picture.crop == crop { return Vec::new(); }
     let mut commands = Vec::new();
     let mut picture = picture.clone();
@@ -159,7 +159,7 @@ impl SlideEditor {
                 s.clone()
             }
         }).collect();
-        let rerouted = ibis_doc_model::connector::rerouted_on_slide(&updated_shapes, &current_slide.shape_glues);
+        let rerouted = xs_doc_model::connector::rerouted_on_slide(&updated_shapes, &current_slide.shape_glues);
         for (cid, frame, flip_h, flip_v) in rerouted {
             commands.push(Command::SetConnectorFrame { slide, shape: cid, frame, flip_h, flip_v });
         }
@@ -173,7 +173,7 @@ impl SlideEditor {
         // 1. 完全一致する専用プレースホルダー（例: "tbl", "chart", "pic", "media"）を最優先
         let specific_match = slide.shapes.iter().find(|sh| {
             slide.placeholders.get(&sh.id).is_some_and(|p| p.placeholder.kind.as_deref() == Some(specific_kind))
-                && sh.text_body().is_none_or(ibis_doc_model::TextBody::is_empty)
+                && sh.text_body().is_none_or(xs_doc_model::TextBody::is_empty)
                 && !matches!(sh.kind, ShapeKind::Picture(_) | ShapeKind::Table(_) | ShapeKind::Chart(_))
         });
         if let Some(sh) = specific_match {
@@ -189,7 +189,7 @@ impl SlideEditor {
                     && specific != Some("title")
                     && specific != Some("ctrTitle")
             })
-            && sh.text_body().is_none_or(ibis_doc_model::TextBody::is_empty)
+            && sh.text_body().is_none_or(xs_doc_model::TextBody::is_empty)
             && !matches!(sh.kind, ShapeKind::Picture(_) | ShapeKind::Table(_) | ShapeKind::Chart(_))
         });
         generic_match.map(|sh| (sh.id, sh.frame))
@@ -216,20 +216,20 @@ impl SlideEditor {
     }
 
     pub fn can_copy_shapes(shapes: &[Shape]) -> bool {
-        !shapes.is_empty() && shapes.iter().all(|s| ibis_formats::save::check_shape_insertion(s).is_ok())
+        !shapes.is_empty() && shapes.iter().all(|s| xs_formats::save::check_shape_insertion(s).is_ok())
     }
 
-    pub fn extract_groups_for_shapes(groups: &[ibis_doc_model::ShapeGroup], shape_ids: &[ShapeId]) -> Vec<ibis_doc_model::ShapeGroup> {
-        ibis_doc_model::shape_group::groups_of(groups, shape_ids)
+    pub fn extract_groups_for_shapes(groups: &[xs_doc_model::ShapeGroup], shape_ids: &[ShapeId]) -> Vec<xs_doc_model::ShapeGroup> {
+        xs_doc_model::shape_group::groups_of(groups, shape_ids)
     }
 
     /// All selected shapes have been checked before allocating ids or editing.
     pub fn copies_with_groups(
         &mut self,
         shapes: &[Shape],
-        groups: &[ibis_doc_model::ShapeGroup],
+        groups: &[xs_doc_model::ShapeGroup],
         dx: i64,
-    ) -> (Vec<Shape>, std::collections::HashMap<ShapeId, ShapeId>, Vec<ibis_doc_model::ShapeGroup>) {
+    ) -> (Vec<Shape>, std::collections::HashMap<ShapeId, ShapeId>, Vec<xs_doc_model::ShapeGroup>) {
         let number = self.presentation().slides.iter().position(|s| s.id == self.current_slide).unwrap_or(0) + self.presentation().first_slide_number;
         let mut id_map = std::collections::HashMap::new();
         let copies: Vec<Shape> = shapes.iter().map(|s| {
@@ -247,16 +247,16 @@ impl SlideEditor {
 
         // Linked text boxes (as PowerPoint's own would be copied together or not at all): a copy of a whole chain is a chain of its own;
         // a copy of some of its boxes has no link, only the text its box holds.
-        let chain_copies: Vec<ibis_doc_model::TextChain> = self.presentation().slides.iter().flat_map(|sl| sl.text_chains.iter())
+        let chain_copies: Vec<xs_doc_model::TextChain> = self.presentation().slides.iter().flat_map(|sl| sl.text_chains.iter())
             .filter(|c| c.boxes.iter().all(|b| id_map.contains_key(b)))
-            .map(|c| ibis_doc_model::TextChain { boxes: c.boxes.iter().map(|b| id_map[b]).collect(), joined: c.joined.clone(), padding: c.padding.clone() })
+            .map(|c| xs_doc_model::TextChain { boxes: c.boxes.iter().map(|b| id_map[b]).collect(), joined: c.joined.clone(), padding: c.padding.clone() })
             .collect();
         if self.uses_shape_edit() {
             self.shape_edit.pending_chain_copies = chain_copies;
         }
 
-        let mut used_ids = ibis_doc_model::shape_group::native_ids(&self.slide().groups);
-        let copied_groups = groups.iter().map(|g| ibis_doc_model::shape_group::copy_group(g, &id_map, &mut used_ids)).collect();
+        let mut used_ids = xs_doc_model::shape_group::native_ids(&self.slide().groups);
+        let copied_groups = groups.iter().map(|g| xs_doc_model::shape_group::copy_group(g, &id_map, &mut used_ids)).collect();
 
         (copies, id_map, copied_groups)
     }
@@ -264,7 +264,7 @@ impl SlideEditor {
     pub fn insert_copies(
         &mut self,
         copies: Vec<Shape>,
-        copied_groups: Vec<ibis_doc_model::ShapeGroup>,
+        copied_groups: Vec<xs_doc_model::ShapeGroup>,
         cx: &mut Context<Self>,
     ) {
         let slide = self.current_slide;
@@ -408,7 +408,7 @@ impl SlideEditor {
 
     /// 配置: line up the selection (one shape: on the slide).
     pub fn align_selected(&mut self, align: Align, cx: &mut Context<Self>) {
-        use ibis_doc_model::shape_arrange::{self, AlignEdge, Arranged};
+        use xs_doc_model::shape_arrange::{self, AlignEdge, Arranged};
         let shapes: Vec<Arranged> = self.selected_shapes().into_iter().map(Arranged::of).collect();
         if shapes.is_empty() {
             return;
@@ -443,13 +443,13 @@ impl SlideEditor {
         self.run(commands, cx);
     }
 
-    pub fn collect_group_leaves(group: &ibis_doc_model::ShapeGroup, out: &mut Vec<ShapeId>) {
-        ibis_doc_model::shape_group::leaves(group, out)
+    pub fn collect_group_leaves(group: &xs_doc_model::ShapeGroup, out: &mut Vec<ShapeId>) {
+        xs_doc_model::shape_group::leaves(group, out)
     }
 
     pub fn can_group(&self) -> bool {
         let selected = self.selected_ids();
-        selected.len() >= 2 && ibis_doc_model::shape_group::top_level_count(self.slide(), &selected) >= 2
+        selected.len() >= 2 && xs_doc_model::shape_group::top_level_count(self.slide(), &selected) >= 2
     }
 
     pub fn can_ungroup(&self) -> bool {
@@ -470,7 +470,7 @@ impl SlideEditor {
     pub fn group_selected(&mut self, cx: &mut Context<Self>) {
         let selected_ids = self.selected_ids();
         let Some(slide) = self.presentation().slide(self.current_slide).cloned() else { return };
-        let Some(grouping) = ibis_doc_model::shape_group::group(&slide, &selected_ids, |n| crate::i18n::format("_pptx.group-n", &[("n", &n)])) else { return };
+        let Some(grouping) = xs_doc_model::shape_group::group(&slide, &selected_ids, |n| crate::i18n::format("_pptx.group-n", &[("n", &n)])) else { return };
         let new_selection = grouping.leaves.clone();
         if self.apply_pptx_commands_checked(vec![Command::Batch(grouping.commands)], cx) {
             self.set_selection(new_selection);
@@ -496,8 +496,8 @@ impl SlideEditor {
                 new_selection.extend(leaves);
                 for child in g.children {
                     match child {
-                        ibis_doc_model::GroupMember::Shape(_) => {}
-                        ibis_doc_model::GroupMember::Group(inner) => {
+                        xs_doc_model::GroupMember::Shape(_) => {}
+                        xs_doc_model::GroupMember::Group(inner) => {
                             updated_groups.push(*inner);
                         }
                     }
@@ -534,7 +534,7 @@ impl SlideEditor {
         self.selected_shapes().into_iter().filter_map(|s| s.text_body().map(|b| (s.id, 0, b.text().chars().count()))).collect()
     }
 
-    pub fn format_characters(&mut self, window: &mut Window, cx: &mut Context<Self>, format: ibis_doc_model::CharacterFormat) {
+    pub fn format_characters(&mut self, window: &mut Window, cx: &mut Context<Self>, format: xs_doc_model::CharacterFormat) {
         let slide = self.current_slide;
         let commands = self
             .text_targets(window, cx)
@@ -626,7 +626,7 @@ impl SlideEditor {
     /// 選択中のテキストにワードアートスタイルを適用する。
     pub fn set_selected_text_wordart_style(&mut self, style_idx: usize, window: &mut Window, cx: &mut Context<Self>) {
         let preset = WORDART_PRESETS.get(style_idx).copied().unwrap_or(WORDART_PRESETS[0]);
-        let shadow = preset.shadow.map(|(dir, dist, blur)| ibis_doc_model::Shadow {
+        let shadow = preset.shadow.map(|(dir, dist, blur)| xs_doc_model::Shadow {
             color: Color { rgb: Rgb(0), alpha: 102, theme: None },
             blur,
             distance: dist,
@@ -635,11 +635,11 @@ impl SlideEditor {
             sy: 100_000,
             kx: 0,
             ky: 0,
-            align: ibis_doc_model::TileAlign::TopLeft,
+            align: xs_doc_model::TileAlign::TopLeft,
             rot_with_shape: true,
         });
 
-        self.format_characters(window, cx, ibis_doc_model::CharacterFormat {
+        self.format_characters(window, cx, xs_doc_model::CharacterFormat {
             color: Some(preset.color),
             bold: Some(preset.bold),
             outline: Some(preset.outline.map(|(c, w)| (Color::opaque(c), w))),
@@ -662,16 +662,16 @@ impl SlideEditor {
     }
 
     /// The list of the active logical paragraph (soft breaks share its list).
-    pub fn selected_list(&self) -> Option<ibis_doc_model::ListKind> {
+    pub fn selected_list(&self) -> Option<xs_doc_model::ListKind> {
         let (body, mut index, _) = self.selected_text_position()?;
         while index > 0 && body.paragraphs[index].line_break { index -= 1; }
-        Some(ibis_doc_model::ListKind::of(body.paragraphs[index].bullet.as_ref()))
+        Some(xs_doc_model::ListKind::of(body.paragraphs[index].bullet.as_ref()))
     }
 
     /// Put picture file `data` (named `name`) on the current slide: at its
     /// size at 96 dpi, made smaller to fit the slide, in the middle.
     pub fn insert_picture(&mut self, name: &str, data: Vec<u8>, cx: &mut Context<Self>) -> Option<ShapeId> {
-        let format = ibis_doc_model::MediaFormat::from_path(name);
+        let format = xs_doc_model::MediaFormat::from_path(name);
         let Some((w, h)) = validated_picture_size(format, &data) else {
             log::warn!("{name}: invalid or unsupported picture");
             return None;
@@ -705,7 +705,7 @@ impl SlideEditor {
         let media = self.document.ids().add_media(format, data.clone());
         self.resources.add_picture(media, format, &data);
         let id = self.document.ids().new_shape_id();
-        let picture = ibis_doc_model::Picture { media, crop: Default::default(), stroke: None, corner: 0, duotone: None, clear: None, luminance: None, clip: None, alt_text: Default::default(), decorative: false, name: name.to_string(), shadow: None, reflection: None, soft_edge: None, geometry: None, effects: Default::default(), tile: None, fill_rect: None, artistic_effect: None };
+        let picture = xs_doc_model::Picture { media, crop: Default::default(), stroke: None, corner: 0, duotone: None, clear: None, luminance: None, clip: None, alt_text: Default::default(), decorative: false, name: name.to_string(), shadow: None, reflection: None, soft_edge: None, geometry: None, effects: Default::default(), tile: None, fill_rect: None, artistic_effect: None };
         let shape = Shape::new(id, frame, ShapeKind::Picture(picture));
         let slide = self.current_slide;
         let mut commands = Vec::new();
@@ -725,7 +725,7 @@ impl SlideEditor {
     /// table, how much the frame grows (width, height) and the cell to edit
     /// after. The new cells are as the table's style makes them (the table
     /// read back through the file, when there is one).
-    pub fn change_table(&mut self, window: &mut Window, cx: &mut Context<Self>, change: impl Fn(&ibis_doc_model::Table, (usize, usize)) -> Option<(ibis_doc_model::Table, (i64, i64), (usize, usize))>) {
+    pub fn change_table(&mut self, window: &mut Window, cx: &mut Context<Self>, change: impl Fn(&xs_doc_model::Table, (usize, usize)) -> Option<(xs_doc_model::Table, (i64, i64), (usize, usize))>) {
         let [id] = self.selected_ids()[..] else { return };
         let Some(shape) = self.slide().shape(id).cloned() else { return };
         let ShapeKind::Table(table) = &shape.kind else { return };
@@ -770,7 +770,7 @@ impl SlideEditor {
             }
         };
         let id = self.document.ids().new_shape_id();
-        let mut table = ibis_doc_model::Table::new_grid(rows, columns, frame.width, frame.height);
+        let mut table = xs_doc_model::Table::new_grid(rows, columns, frame.width, frame.height);
         if let Some(contents) = contents {
             for (r, line) in contents.iter().enumerate() {
                 for (c, text) in line.iter().enumerate() {
@@ -805,7 +805,7 @@ impl SlideEditor {
     }
 
     /// Change the canvas without scaling or moving its contents.
-    pub fn set_slide_size(&mut self, size: ibis_doc_model::EmuSize, window: &mut Window, cx: &mut Context<Self>) {
+    pub fn set_slide_size(&mut self, size: xs_doc_model::EmuSize, window: &mut Window, cx: &mut Context<Self>) {
         self.end_text_edit(window, cx);
         if self.presentation().slide_size != size {
             self.run(vec![Command::SetSlideSize { size }], cx);
@@ -815,9 +815,9 @@ impl SlideEditor {
     /// Change the canvas and scale what is on it by `mode` (最大化・サイズに
     /// 合わせて調整: all of one scale, centred): the slides' shapes and
     /// backdrops, the layouts (and, saved, their parts and the masters').
-    pub fn set_slide_size_scaled(&mut self, size: ibis_doc_model::EmuSize, mode: super::size_panel::ScaleMode, window: &mut Window, cx: &mut Context<Self>) {
+    pub fn set_slide_size_scaled(&mut self, size: xs_doc_model::EmuSize, mode: super::size_panel::ScaleMode, window: &mut Window, cx: &mut Context<Self>) {
         use super::size_panel::ScaleMode;
-        use ibis_doc_model::LayoutScale;
+        use xs_doc_model::LayoutScale;
         if mode == ScaleMode::Keep { return self.set_slide_size(size, window, cx); }
         self.end_text_edit(window, cx);
         let p = self.presentation();
@@ -831,7 +831,7 @@ impl SlideEditor {
     }
 
     /// Crop selected pictures without changing their frames, media or other effects.
-    pub fn crop_selected_pictures(&mut self, crop: ibis_doc_model::Crop, cx: &mut Context<Self>) {
+    pub fn crop_selected_pictures(&mut self, crop: xs_doc_model::Crop, cx: &mut Context<Self>) {
         let commands = self.selected_shapes().into_iter().filter_map(|shape| {
             let ShapeKind::Picture(picture) = &shape.kind else { return None };
             Some(crop_commands(self.current_slide, &shape, picture, crop))
@@ -852,7 +852,7 @@ impl SlideEditor {
     }
 
     /// Recolour selected pictures with a two-colour duotone effect (dark, light).
-    pub fn set_selected_pictures_duotone(&mut self, duotone: Option<(ibis_doc_model::Rgb, ibis_doc_model::Rgb)>, cx: &mut Context<Self>) {
+    pub fn set_selected_pictures_duotone(&mut self, duotone: Option<(xs_doc_model::Rgb, xs_doc_model::Rgb)>, cx: &mut Context<Self>) {
         let commands = self.selected_shapes().into_iter().filter_map(|shape| {
             let ShapeKind::Picture(picture) = &shape.kind else { return None };
             if picture.duotone == duotone { return None; }
@@ -890,7 +890,7 @@ impl SlideEditor {
             }
         }
         if let Some(source)=&self.source {
-            if let Err(error)=source.save(&preview,ibis_formats::SaveOptions::default()) {log::warn!("Cannot apply the edit: {error}");return false;}
+            if let Err(error)=source.save(&preview,xs_formats::SaveOptions::default()) {log::warn!("Cannot apply the edit: {error}");return false;}
         }
         self.run(commands,cx);
         true
@@ -929,7 +929,7 @@ impl SlideEditor {
 
     /// Set or clear transparent color for selected pictures.
     #[allow(dead_code)]
-    pub fn set_selected_pictures_clear(&mut self, clear: Option<ibis_doc_model::Rgb>, cx: &mut Context<Self>) {
+    pub fn set_selected_pictures_clear(&mut self, clear: Option<xs_doc_model::Rgb>, cx: &mut Context<Self>) {
         let commands = self.selected_shapes().into_iter().filter_map(|shape| {
             let ShapeKind::Picture(picture) = &shape.kind else { return None };
             if picture.clear == clear { return None; }
@@ -967,19 +967,19 @@ impl SlideEditor {
     }
 
     /// The grid's spacing (`p:gridSpacing`), in EMU.
-    pub fn grid_spacing(&self) -> ibis_doc_model::EmuSize {
+    pub fn grid_spacing(&self) -> xs_doc_model::EmuSize {
         let s = self.presentation().view_grid.spacing;
-        ibis_doc_model::EmuSize::new(s.width.max(1), s.height.max(1))
+        xs_doc_model::EmuSize::new(s.width.max(1), s.height.max(1))
     }
 
     /// A point put on the nearest grid intersection.
-    pub fn grid_snap_point(&self, p: ibis_doc_model::EmuPoint) -> ibis_doc_model::EmuPoint {
+    pub fn grid_snap_point(&self, p: xs_doc_model::EmuPoint) -> xs_doc_model::EmuPoint {
         let s = self.grid_spacing();
-        ibis_doc_model::EmuPoint::new(crate::interaction::snap_coord(p.x, s.width), crate::interaction::snap_coord(p.y, s.height))
+        xs_doc_model::EmuPoint::new(crate::interaction::snap_coord(p.x, s.width), crate::interaction::snap_coord(p.y, s.height))
     }
 
     /// The offset `(dx, dy)` changed so that `origin` moved by it lands on the grid.
-    pub fn grid_snap_delta(&self, origin: ibis_doc_model::EmuPoint, dx: i64, dy: i64) -> (i64, i64) {
+    pub fn grid_snap_delta(&self, origin: xs_doc_model::EmuPoint, dx: i64, dy: i64) -> (i64, i64) {
         let s = self.grid_spacing();
         crate::interaction::snap_delta_to_grid_xy(origin, dx, dy, s.width, s.height)
     }
@@ -1000,8 +1000,8 @@ impl SlideEditor {
     }
 
     /// The flags as the file keeps them (`snapToGrid`, `snapToObjects`, `showGuides`) taken from what is on now: for the copy the saving writes.
-    pub fn view_grid_for_save(&self) -> ibis_doc_model::ViewGrid {
-        ibis_doc_model::ViewGrid {
+    pub fn view_grid_for_save(&self) -> xs_doc_model::ViewGrid {
+        xs_doc_model::ViewGrid {
             spacing: self.grid_spacing(),
             snap_to_grid: self.shape_edit.snap_to_grid,
             snap_to_objects: self.shape_edit.snap_to_shape,
@@ -1068,7 +1068,7 @@ impl SlideEditor {
             crate::i18n::text("shell.ibis-ext.title"),
             crate::i18n::text(message_key),
             std::rc::Rc::new(move |this: &mut Self, cx: &mut Context<Self>| {
-                this.run(vec![ibis_doc_model::Command::SetExtendedFeatures { enabled: true }], cx);
+                this.run(vec![xs_doc_model::Command::SetExtendedFeatures { enabled: true }], cx);
                 if this.ibis_extensions_on() {
                     (*then)(this, cx);
                 }
@@ -1081,7 +1081,7 @@ impl SlideEditor {
     pub fn selected_sheet_shape(&self) -> Option<ShapeId> {
         if let Some(id) = self.selection {
             if let Some(shape) = self.slide().shapes.iter().find(|s| s.id == id) {
-                if !matches!(shape.kind, ibis_doc_model::ShapeKind::Sheet(_)) {
+                if !matches!(shape.kind, xs_doc_model::ShapeKind::Sheet(_)) {
                     return Some(id);
                 }
             }
@@ -1091,7 +1091,7 @@ impl SlideEditor {
 
     /// 太字 and the like as toggles: on unless the targeted text already
     /// starts with it on (as PowerPoint toggles).
-    pub fn toggle_characters(&mut self, window: &mut Window, cx: &mut Context<Self>, is_on: fn(&TextStyle, &ibis_doc_model::RunStyle) -> bool, format: fn(bool) -> ibis_doc_model::CharacterFormat) {
+    pub fn toggle_characters(&mut self, window: &mut Window, cx: &mut Context<Self>, is_on: fn(&TextStyle, &xs_doc_model::RunStyle) -> bool, format: fn(bool) -> xs_doc_model::CharacterFormat) {
         let targets = self.text_targets(window, cx);
         let slide = self.current_slide;
         let on = targets.first().and_then(|&(shape, start, _)| {
@@ -1124,7 +1124,7 @@ impl SlideEditor {
 pub struct GridAndGuides {
     pub snap_to_grid: bool,
     pub snap_to_objects: bool,
-    pub spacing: ibis_doc_model::EmuSize,
+    pub spacing: xs_doc_model::EmuSize,
     pub show_grid: bool,
     pub smart_guides: bool,
 }

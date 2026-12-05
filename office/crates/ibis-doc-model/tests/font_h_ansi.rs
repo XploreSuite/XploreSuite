@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) ibis inc.
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
-use ibis_doc_model::{FlowStyles, RunChange, RunFormat};
+use xs_doc_model::{FlowStyles, RunChange, RunFormat};
 
 fn base() -> RunFormat {
     // Normal: ascii MS Mincho, hAnsi Courier New (GitHub issue #142; Word's inheritance per attribute, #M75).

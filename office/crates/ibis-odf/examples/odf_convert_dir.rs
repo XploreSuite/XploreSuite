@@ -22,7 +22,7 @@ fn main() {
             _ => continue,
         };
         let data = std::fs::read(&path).expect("read");
-        match ibis_odf::to_ooxml(&data) {
+        match xs_odf::to_ooxml(&data) {
             Ok(Some(bytes)) => std::fs::write(std::path::Path::new(output).join(path.file_stem().unwrap()).with_extension(target), bytes).expect("write"),
             Ok(None) => eprintln!("{}: not an OpenDocument file", path.display()),
             Err(e) => {

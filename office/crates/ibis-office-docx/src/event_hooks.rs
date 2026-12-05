@@ -4,22 +4,22 @@
 //! What the document does with the window's events (`FormatEditor`'s event hooks): the code was in `shell/editor.rs`.
 
 use gpui_kit::*;
-use ibis_doc_model::Command;
+use xs_doc_model::Command;
 
 use crate::shell::editor::SlideEditor;
 use crate::ext::*;
 
-#[ibis_office_macros::editor_ext(EventHooks)]
+#[xs_office_macros::editor_ext(EventHooks)]
 impl SlideEditor {
 
     /// The font size (points) chosen in the toolbar, for the text selected.
     pub(crate) fn docx_set_font_size(&mut self, pt: f32, cx: &mut Context<Self>) {
         let hundredths = (pt * 100.0).round().clamp(100.0, 400_000.0) as u32;
-        if self.apply_box_edit_run_change(&ibis_doc_model::RunChange::Size(hundredths), cx) {
+        if self.apply_box_edit_run_change(&xs_doc_model::RunChange::Size(hundredths), cx) {
             return;
         }
         self.apply_text_properties(
-            ibis_doc_model::RunFormat {
+            xs_doc_model::RunFormat {
                 size: Some(hundredths),
                 ..Default::default()
             },
@@ -31,7 +31,7 @@ impl SlideEditor {
     pub(crate) fn docx_box_edit_splice(&mut self, start: usize, remove: usize, insert: &str, typing: bool, cx: &mut Context<Self>) -> Option<bool> {
         let (at, edit) = self.doc_state().and_then(|s| s.box_edit.as_ref()).map(|b| (b.at, b.edit.clone()))?;
         let join = edit.is_new || (typing && edit.typing);
-        let cmd = ibis_doc_model::FlowCommand::ReplaceShapeTextRange { at, start, remove, insert: insert.to_string() };
+        let cmd = xs_doc_model::FlowCommand::ReplaceShapeTextRange { at, start, remove, insert: insert.to_string() };
         let keep = self.text_selection();
         let done = if join {
             let res = self.document.amend_last(vec![Command::Flow(cmd)]);

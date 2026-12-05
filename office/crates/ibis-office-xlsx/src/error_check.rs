@@ -7,12 +7,12 @@
 use crate::shell::chrome::{MenuEntry, MenuItem};
 use crate::shell::editor::SlideEditor;
 use gpui_kit::*;
-use ibis_calc::input::{Typed, parse_input};
-use ibis_doc_model::error_check::{ErrorKind, Rules, errors_at};
-use ibis_doc_model::{CellEdit, CellInput, CellRange, CellValue, Command, SheetCommand, StyleChange};
+use xs_calc::input::{Typed, parse_input};
+use xs_doc_model::error_check::{ErrorKind, Rules, errors_at};
+use xs_doc_model::{CellEdit, CellInput, CellRange, CellValue, Command, SheetCommand, StyleChange};
 use crate::ext::*;
 
-#[ibis_office_macros::editor_ext(ErrorCheck)]
+#[xs_office_macros::editor_ext(ErrorCheck)]
 impl SlideEditor {
     /// The first error of the selected cell, if it has one not ignored.
     pub(crate) fn current_error(&self) -> Option<ErrorKind> {
@@ -70,14 +70,14 @@ impl SlideEditor {
         let mut counts: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
         for r in start_row..=end_row {
             if let Some(f) = sheet.cell(r, column).and_then(|c| c.formula.as_deref()) {
-                let norm = ibis_calc::formula::shift(f, start_row as i64 - r as i64, 0);
+                let norm = xs_calc::formula::shift(f, start_row as i64 - r as i64, 0);
                 *counts.entry(norm).or_insert(0) += 1;
             }
         }
         let Some((majority_formula, _)) = counts.iter().max_by_key(|e| *e.1) else {
             return;
         };
-        let target_formula = ibis_calc::formula::shift(majority_formula, row as i64 - start_row as i64, 0);
+        let target_formula = xs_calc::formula::shift(majority_formula, row as i64 - start_row as i64, 0);
         let slide = self.current_slide;
         let edits = vec![CellEdit {
             row,
@@ -176,13 +176,13 @@ pub(crate) fn ensure_rules() {
     static LOADED: std::sync::Once = std::sync::Once::new();
     LOADED.call_once(|| {
         if let Some(text) = rules_path().and_then(|p| std::fs::read_to_string(p).ok()) {
-            ibis_doc_model::error_check::set_rules(parse_rules(&text));
+            xs_doc_model::error_check::set_rules(parse_rules(&text));
         }
     });
 }
 
 fn save_rules(rules: &Rules) {
-    ibis_doc_model::error_check::set_rules(*rules);
+    xs_doc_model::error_check::set_rules(*rules);
     if let Some(path) = rules_path() {
         if let Some(parent) = path.parent() {
             let _ = std::fs::create_dir_all(parent);
@@ -209,12 +209,12 @@ const RULE_IDS: [&str; 10] = [
     "xlsx.error-options.list-data-validation",
 ];
 
-#[ibis_office_macros::editor_ext(ErrorCheck2)]
+#[xs_office_macros::editor_ext(ErrorCheck2)]
 impl SlideEditor {
     pub fn open_error_options_panel(&mut self, _window: &mut Window, cx: &mut Context<Self>) {
         self.commit_cell_edit(cx);
         ensure_rules();
-        let panel = ErrorOptionsPanel { rules: ibis_doc_model::error_check::rules(), ui: Default::default() };
+        let panel = ErrorOptionsPanel { rules: xs_doc_model::error_check::rules(), ui: Default::default() };
         let state = self.wb_mut();
         state.close_settings();
         state.panels.error_options = Some(panel);

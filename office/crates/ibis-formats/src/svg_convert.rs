@@ -9,7 +9,7 @@
 
 use std::sync::Arc;
 
-use ibis_doc_model::{
+use xs_doc_model::{
     AutoShape, Color, EmuRect, Fill, FormulaGeometry, Geometry, GeometryDef, GeometryPath, PathFill, PathOp,
     Rgb, Shape, ShapeId, ShapeKind, Stroke,
 };
@@ -918,7 +918,7 @@ mod tests {
         assert_eq!(parse_color_rgb("#abc").map(|c| c.0), Some(0xaabbcc));
     }
     use super::*;
-    use ibis_doc_model::{EmuSize, Presentation};
+    use xs_doc_model::{EmuSize, Presentation};
 
     #[test]
     fn test_convert_simple_svg() {

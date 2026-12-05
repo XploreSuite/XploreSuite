@@ -6,7 +6,7 @@
 //! Enter ends it and adds the 軌跡 effect (a line between the points, as the
 //! slide show plays it), Backspace takes the last point away, Esc cancels.
 use gpui_kit::*;
-use ibis_doc_model::{AnimationClass, AnimationLook, Command, ShapeId};
+use xs_doc_model::{AnimationClass, AnimationLook, Command, ShapeId};
 
 use crate::animation_ui::effect;
 
@@ -20,7 +20,7 @@ pub(crate) struct PathDraw {
     pub(crate) points: Vec<(f64, f64)>,
 }
 
-#[ibis_office_macros::editor_ext(PathDrawExt)]
+#[xs_office_macros::editor_ext(PathDrawExt)]
 impl SlideEditor {
     pub(crate) fn is_drawing_path(&self) -> bool {
         self.pptx().is_some_and(|p| p.path_draw.is_some())

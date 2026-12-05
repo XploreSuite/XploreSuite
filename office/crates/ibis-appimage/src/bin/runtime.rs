@@ -24,7 +24,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode};
 
 use backhand::{FilesystemReader, InnerNode};
-use ibis_appimage::{cache_root, elf_end, image_id};
+use xs_appimage::{cache_root, elf_end, image_id};
 
 #[cfg(target_os = "linux")]
 #[unsafe(link_section = ".upd_info")]

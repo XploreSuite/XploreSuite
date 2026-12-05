@@ -4,7 +4,7 @@
 //! Actual two-column scatter insertion, axis roles, retained pane and persisted insertion defaults.
 use crate::shell::scenario::{Scenario, button_probe as buttons};
 use gpui_kit::*;
-use ibis_doc_model::{Chart, ChartType, Color, Fill, Rgb, ShapeKind};
+use xs_doc_model::{Chart, ChartType, Color, Fill, Rgb, ShapeKind};
 use crate::ext::*;
 #[track_caller]
 fn selected(s: &mut Scenario) -> Chart {
@@ -55,9 +55,9 @@ pub(crate) fn insertion_and_axes() {
     let x = category_axis(&chart).unwrap();
     let y = value_axis(&chart).unwrap();
     assert_ne!(x, y);
-    assert_eq!(chart.axes[x].kind, ibis_doc_model::chart::AxisKind::Value);
-    assert_eq!(chart.axes[x].side, ibis_doc_model::chart::Side::Bottom);
-    assert_eq!(chart.axes[y].side, ibis_doc_model::chart::Side::Left);
+    assert_eq!(chart.axes[x].kind, xs_doc_model::chart::AxisKind::Value);
+    assert_eq!(chart.axes[x].side, xs_doc_model::chart::Side::Bottom);
+    assert_eq!(chart.axes[y].side, xs_doc_model::chart::Side::Left);
     assert!(
         secondary_value_axis(&chart).is_none(),
         "primary scatter X is not a secondary Y"
@@ -79,7 +79,7 @@ pub(crate) fn insertion_and_axes() {
     let chart = selected(&mut s);
     assert_eq!(
         chart.axes[category_axis(&chart).unwrap()].min,
-        Some(ibis_doc_model::Number(900000.))
+        Some(xs_doc_model::Number(900000.))
     );
     buttons::clear();
     s.update(|e, _, cx| {
@@ -150,7 +150,7 @@ pub(crate) fn insertion_and_axes() {
     defaults(scatter);
     assert_eq!(
         scatter.axes[category_axis(scatter).unwrap()].min,
-        Some(ibis_doc_model::Number(900000.))
+        Some(xs_doc_model::Number(900000.))
     );
     assert!(secondary_value_axis(scatter).is_none());
     let column = saved.slides[0]

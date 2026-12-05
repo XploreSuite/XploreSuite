@@ -5,14 +5,14 @@
 //! pictures as the .pptx it was made from (test/editing/pptx-plan.odp and pptx-legacy-rich.odp are the .pptx files of the same
 //! names saved as OpenDocument by LibreOffice).
 
-use ibis_doc_model::{Presentation, ShapeKind};
+use xs_doc_model::{Presentation, ShapeKind};
 
 fn path(name: &str) -> std::path::PathBuf {
     std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test/editing").join(name)
 }
 
 fn read(name: &str) -> Presentation {
-    ibis_odf::read(&std::fs::read(path(name)).unwrap()).unwrap()
+    xs_odf::read(&std::fs::read(path(name)).unwrap()).unwrap()
 }
 
 fn texts(p: &Presentation) -> Vec<Vec<String>> {
@@ -47,7 +47,7 @@ fn an_odp_has_the_slides_texts_notes_and_pictures_of_its_pptx() {
 /// The rich slide (groups, a turned shape, preset shapes, a freeform, a link in the text): the shapes are where they were.
 #[test]
 fn an_odp_keeps_the_shapes_where_they_were_and_the_links() {
-    use ibis_doc_model::SlideLink;
+    use xs_doc_model::SlideLink;
     let odp = read("pptx-legacy-rich.odp");
     let original = read("pptx-legacy-rich.pptx");
     let frames = |p: &Presentation| {

@@ -2,7 +2,7 @@
 // Copyright (c) ibis inc.
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! The ICC profile CMYK colours are shown with. Nothing has to be set: until a profile is chosen the open model of
-//! `ibis_doc_model::OpenCmykConverter` converts. The profiles installed in the OS (the places the OS keeps them) are found
+//! `xs_doc_model::OpenCmykConverter` converts. The profiles installed in the OS (the places the OS keeps them) are found
 //! by themselves and listed (CMYK ones only: the profile's colour space is CMYK); the user picks one, or picks an ICC file.
 //! The choice is kept in the user's settings (the file's path); a file made with a profile saves only the profile's name
 //! and an identifier (never the profile itself), and says so in an information bar when this PC has no such profile.
@@ -14,7 +14,7 @@ use std::sync::Arc;
 
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::*;
-use ibis_doc_model::{Cmyk, CmykConverter, OpenCmykConverter, Rgb};
+use xs_doc_model::{Cmyk, CmykConverter, OpenCmykConverter, Rgb};
 use moxcms::{ColorProfile, DataColorSpace, Layout, RenderingIntent, TransformExecutor, TransformOptions};
 
 use super::chrome;
@@ -288,7 +288,7 @@ impl SlideEditor {
         let mut mode = self.presentation().cmyk.clone();
         mode.profile = info.map(|i| profile_label(&i.name, &i.id));
         if mode != self.presentation().cmyk {
-            self.run(vec![ibis_doc_model::Command::SetCmykMode { cmyk: mode }], cx);
+            self.run(vec![xs_doc_model::Command::SetCmykMode { cmyk: mode }], cx);
         }
     }
 

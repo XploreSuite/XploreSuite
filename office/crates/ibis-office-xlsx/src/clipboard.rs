@@ -9,9 +9,9 @@
 //! follow (as in Excel); pasting other text reads it as typed.
 
 use gpui_kit::*;
-use ibis_calc::input::{Typed, parse_imported};
-use ibis_doc_model::sheet_command::Axis;
-use ibis_doc_model::{
+use xs_calc::input::{Typed, parse_imported};
+use xs_doc_model::sheet_command::Axis;
+use xs_doc_model::{
     CellEdit, CellInput, CellRange, CellStyle, Command, EmuRect, PutCell, Shape, ShapeKind, SheetCell, SheetCommand, SlideId, Validation,
 };
 
@@ -46,11 +46,11 @@ pub struct Clip {
     /// Validations in the copied range: (relative range within clip, rule).
     pub(crate) validations: Vec<(CellRange, Validation)>,
     /// In-cell images in the copied range: (relative row, relative column, Picture).
-    pub(crate) cell_images: Vec<(u32, u32, ibis_doc_model::Picture)>,
+    pub(crate) cell_images: Vec<(u32, u32, xs_doc_model::Picture)>,
     /// Column widths in EMU of the copied columns: (relative column, width).
-    pub(crate) col_widths: Vec<(u32, ibis_doc_model::Emu)>,
+    pub(crate) col_widths: Vec<(u32, xs_doc_model::Emu)>,
     /// Comments/notes in the copied range: (relative row, relative column, SheetComment).
-    pub(crate) comments: Vec<(u32, u32, ibis_doc_model::SheetComment)>,
+    pub(crate) comments: Vec<(u32, u32, xs_doc_model::SheetComment)>,
     /// Merged ranges inside the copied cells (relative to the clip).
     pub(crate) merges: Vec<CellRange>,
     /// The workbook the cells came from (its defined names), so that the names their formulas use go with them.
@@ -117,7 +117,7 @@ impl Clip {
     }
 }
 
-#[ibis_office_macros::editor_ext(Clipboard)]
+#[xs_office_macros::editor_ext(Clipboard)]
 impl SlideEditor {
     /// Pasting what another window copied: that window's clip (formulas, formats, names), when the system
     /// clipboard still holds its text, becomes this window's clip. The cells stay where they were (a cut
@@ -143,7 +143,7 @@ impl SlideEditor {
         let mut commands = Vec::new();
         for (name, sheet, formula) in brought.names {
             // A name that refers to the copied workbook links it first (as typing such a formula does).
-            if ibis_calc::formula::has_external_book(&formula) {
+            if xs_calc::formula::has_external_book(&formula) {
                 commands.extend(self.link_new_books_commands(&format!("CHOOSE(1,{formula})")));
             }
             commands.push(Command::Sheet(SheetCommand::SetName { name, sheet, formula: Some(formula) }));
@@ -656,7 +656,7 @@ impl SlideEditor {
                                 let (tr, tc) = (tile_row + r, tile_column + c);
                                 let copied = clip.comments.iter().find(|(cr, cc, _)| *cr == r && *cc == c).map(|(_, _, comment)| comment);
                                 if copied.is_some() || here.comment_at(tr, tc).is_some() {
-                                    let comment = copied.map(|comment| ibis_doc_model::SheetComment { row: tr, column: tc, ..comment.clone() });
+                                    let comment = copied.map(|comment| xs_doc_model::SheetComment { row: tr, column: tc, ..comment.clone() });
                                     comment_commands.push(Command::Sheet(SheetCommand::SetComment { sheet: slide, row: tr, column: tc, comment }));
                                 }
                             }
@@ -685,7 +685,7 @@ impl SlideEditor {
                                         Some(f) => {
                                             let dr = tr as i64 - s.orig_row as i64;
                                             let dc = tc as i64 - s.orig_column as i64;
-                                            CellInput::Formula(ibis_calc::formula::shift(f, dr, dc))
+                                            CellInput::Formula(xs_calc::formula::shift(f, dr, dc))
                                         }
                                         None if s.cell.value.is_empty() => CellInput::Clear,
                                         None => CellInput::Value(s.cell.value.clone()),
@@ -719,7 +719,7 @@ impl SlideEditor {
                                                 Some(f) => {
                                                     let dr = target_r as i64 - s.orig_row as i64;
                                                     let dc = target_c as i64 - s.orig_column as i64;
-                                                    CellInput::Formula(ibis_calc::formula::shift(f, dr, dc))
+                                                    CellInput::Formula(xs_calc::formula::shift(f, dr, dc))
                                                 }
                                                 None if s.cell.value.is_empty() => CellInput::Clear,
                                                 None => CellInput::Value(s.cell.value.clone()),
@@ -911,7 +911,7 @@ impl SlideEditor {
                         for r in dest.first_row..=dest.last_row {
                             for c in dest.first_column..=dest.last_column {
                                 if as_text(r, c) {
-                                    edits.push(CellEdit { row: r, column: c, input: CellInput::Value(ibis_doc_model::CellValue::Text(raw.clone())) });
+                                    edits.push(CellEdit { row: r, column: c, input: CellInput::Value(xs_doc_model::CellValue::Text(raw.clone())) });
                                     continue;
                                 }
                                 edits.push(CellEdit { row: r, column: c, input: input.clone() });
@@ -925,7 +925,7 @@ impl SlideEditor {
                             for (c, (input, format, raw)) in row_items.iter().enumerate() {
                                 let at = (dest.first_row + r as u32, dest.first_column + c as u32);
                                 if !raw.is_empty() && as_text(at.0, at.1) {
-                                    edits.push(CellEdit { row: at.0, column: at.1, input: CellInput::Value(ibis_doc_model::CellValue::Text(raw.clone())) });
+                                    edits.push(CellEdit { row: at.0, column: at.1, input: CellInput::Value(xs_doc_model::CellValue::Text(raw.clone())) });
                                     continue;
                                 }
                                 edits.push(CellEdit { row: at.0, column: at.1, input: input.clone() });
@@ -940,7 +940,7 @@ impl SlideEditor {
                     return;
                 }
                 // Workbooks the pasted formulas name that the file does not link yet are linked in the same step.
-                let external: Vec<String> = edits.iter().filter_map(|e| if let CellInput::Formula(f) = &e.input { Some(f.clone()) } else { None }).filter(|f| ibis_calc::formula::has_external_book(f)).collect();
+                let external: Vec<String> = edits.iter().filter_map(|e| if let CellInput::Formula(f) = &e.input { Some(f.clone()) } else { None }).filter(|f| xs_calc::formula::has_external_book(f)).collect();
                 if !external.is_empty() {
                     let links = self.link_new_books_commands(&format!("CHOOSE(1,{})", external.join(",")));
                     commands.splice(0..0, links);
@@ -948,7 +948,7 @@ impl SlideEditor {
                 commands.push(Command::Sheet(SheetCommand::SetCells { sheet: slide, edits }));
                 for ((r, c), code) in formats {
                     let range = CellRange { first_row: r, last_row: r, first_column: c, last_column: c };
-                    commands.push(Command::Sheet(SheetCommand::SetFormat { sheet: slide, ranges: vec![range], change: ibis_doc_model::StyleChange::NumberFormat(code) }));
+                    commands.push(Command::Sheet(SheetCommand::SetFormat { sheet: slide, ranges: vec![range], change: xs_doc_model::StyleChange::NumberFormat(code) }));
                 }
             }
         }
@@ -1100,12 +1100,12 @@ pub(crate) enum PasteSpecial {
 /// is offered while nothing was done since).
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct LastPaste {
-    pub(crate) slide: ibis_doc_model::SlideId,
+    pub(crate) slide: xs_doc_model::SlideId,
     pub(crate) range: CellRange,
     pub(crate) undo_len: usize,
 }
 
-#[ibis_office_macros::editor_ext(Clipboard2)]
+#[xs_office_macros::editor_ext(Clipboard2)]
 impl SlideEditor {
     /// The range pasted last, while it is still what is selected and nothing was done after (where 貼り付けのオプション shows).
     pub(crate) fn paste_options_range(&self) -> Option<CellRange> {
@@ -1241,9 +1241,9 @@ impl SlideEditor {
                     let source = clip.cell_at(clip_r, clip_c);
                     let (tr, tc) = (dest.first_row + r_idx, dest.first_column + c_idx);
                     let (orig_r, orig_c) = source.map_or((clip.range.first_row + clip_r, clip.range.first_column + clip_c), |s| (s.orig_row, s.orig_column));
-                    let reference = ibis_doc_model::cell_name(orig_c, orig_r);
+                    let reference = xs_doc_model::cell_name(orig_c, orig_r);
                     let formula = match (&source_sheet, clip.slide == slide) {
-                        (Some(name), false) => format!("{}!{reference}", ibis_calc::formula::quote_sheet(name)),
+                        (Some(name), false) => format!("{}!{reference}", xs_calc::formula::quote_sheet(name)),
                         _ => reference,
                     };
                     cells.push(PutCell { row: tr, column: tc, input: CellInput::Formula(formula), style: None });
@@ -1376,7 +1376,7 @@ impl SlideEditor {
         }
 
         let in_merge = |r: u32, c: u32| clip.merges.iter().any(|m| (m.first_row..=m.last_row).contains(&r) && (m.first_column..=m.last_column).contains(&c));
-        let number_text = |n: f64| ibis_calc::eval::number_to_text(n);
+        let number_text = |n: f64| xs_calc::eval::number_to_text(n);
         let mut cells = Vec::new();
         let mut comment_commands = Vec::new();
         let mut validation_commands = Vec::new();
@@ -1455,9 +1455,9 @@ impl SlideEditor {
                     let (orig_r, orig_c) = source.map_or((clip.range.first_row + clip_r, clip.range.first_column + clip_c), |s| (s.orig_row, s.orig_column));
                     let shifted = |f: &str| {
                         if options.transpose {
-                            ibis_calc::formula::transpose(f, orig_r, orig_c, tr, tc)
+                            xs_calc::formula::transpose(f, orig_r, orig_c, tr, tc)
                         } else {
-                            ibis_calc::formula::shift(f, tr as i64 - orig_r as i64, tc as i64 - orig_c as i64)
+                            xs_calc::formula::shift(f, tr as i64 - orig_r as i64, tc as i64 - orig_c as i64)
                         }
                     };
                     let keep = || match target {
@@ -1494,13 +1494,13 @@ impl SlideEditor {
                         };
                         let blank_target = target.is_none_or(|t| t.value.is_empty() && t.formula.is_none());
                         let copied = match source.map(|s| &s.cell.value) {
-                            None | Some(ibis_doc_model::CellValue::Empty) => Some(0.0),
-                            Some(ibis_doc_model::CellValue::Number(n)) => Some(*n),
+                            None | Some(xs_doc_model::CellValue::Empty) => Some(0.0),
+                            Some(xs_doc_model::CellValue::Number(n)) => Some(*n),
                             _ => None,
                         };
                         let here = match target.map(|t| &t.value) {
-                            None | Some(ibis_doc_model::CellValue::Empty) => Some(0.0),
-                            Some(ibis_doc_model::CellValue::Number(n)) => Some(*n),
+                            None | Some(xs_doc_model::CellValue::Empty) => Some(0.0),
+                            Some(xs_doc_model::CellValue::Number(n)) => Some(*n),
                             _ => None,
                         };
                         match (copied, here) {
@@ -1522,11 +1522,11 @@ impl SlideEditor {
                                     CellInput::Formula(format!("{left}{symbol}{right}"))
                                 } else {
                                     match symbol {
-                                        '+' => CellInput::Value(ibis_doc_model::CellValue::Number(a + b)),
-                                        '-' => CellInput::Value(ibis_doc_model::CellValue::Number(a - b)),
-                                        '*' => CellInput::Value(ibis_doc_model::CellValue::Number(a * b)),
-                                        _ if b == 0.0 => CellInput::Value(ibis_doc_model::CellValue::Error(ibis_doc_model::CellError::Div0)),
-                                        _ => CellInput::Value(ibis_doc_model::CellValue::Number(a / b)),
+                                        '+' => CellInput::Value(xs_doc_model::CellValue::Number(a + b)),
+                                        '-' => CellInput::Value(xs_doc_model::CellValue::Number(a - b)),
+                                        '*' => CellInput::Value(xs_doc_model::CellValue::Number(a * b)),
+                                        _ if b == 0.0 => CellInput::Value(xs_doc_model::CellValue::Error(xs_doc_model::CellError::Div0)),
+                                        _ => CellInput::Value(xs_doc_model::CellValue::Number(a / b)),
                                     }
                                 }
                             }
@@ -1646,10 +1646,10 @@ pub(crate) struct Tile {
 /// The places (in the clip) of copied cells that a dynamic array formula spilled into (not those of a blocked formula): a paste
 /// that carries formulas brings nothing for them. With the formula's cell in the clip too, the pasted formula spills again; with
 /// the ghosts alone there is nothing to paste but values (Excel, #176).
-fn spill_ghosts_in(sheet: &ibis_doc_model::Sheet, cells: &[ClipCell]) -> Vec<(u32, u32)> {
+fn spill_ghosts_in(sheet: &xs_doc_model::Sheet, cells: &[ClipCell]) -> Vec<(u32, u32)> {
     let mut ghosts = Vec::new();
     for (&(ar, ac), &range) in &sheet.spills {
-        let live = sheet.cell(ar, ac).is_some_and(|a| a.formula.is_some() && a.value != ibis_doc_model::CellValue::Error(ibis_doc_model::CellError::Spill));
+        let live = sheet.cell(ar, ac).is_some_and(|a| a.formula.is_some() && a.value != xs_doc_model::CellValue::Error(xs_doc_model::CellError::Spill));
         if !live {
             continue;
         }
@@ -1665,12 +1665,12 @@ fn spill_ghosts_in(sheet: &ibis_doc_model::Sheet, cells: &[ClipCell]) -> Vec<(u3
 
 /// What a cut of `range` takes: a dynamic array whose formula cell is in it goes whole (its spill range is added, Excel), and
 /// `None` when the range holds only part of a spill whose formula cell is outside it (Excel refuses that cut).
-fn cut_range(sheet: &ibis_doc_model::Sheet, mut range: CellRange) -> Option<CellRange> {
+fn cut_range(sheet: &xs_doc_model::Sheet, mut range: CellRange) -> Option<CellRange> {
     let inside = |r: &CellRange, row: u32, column: u32| (r.first_row..=r.last_row).contains(&row) && (r.first_column..=r.last_column).contains(&column);
     loop {
         let before = range;
         for (&(ar, ac), &spill) in &sheet.spills {
-            let live = sheet.cell(ar, ac).is_some_and(|a| a.formula.is_some() && a.value != ibis_doc_model::CellValue::Error(ibis_doc_model::CellError::Spill));
+            let live = sheet.cell(ar, ac).is_some_and(|a| a.formula.is_some() && a.value != xs_doc_model::CellValue::Error(xs_doc_model::CellError::Spill));
             if !live || spill.first_row == spill.last_row && spill.first_column == spill.last_column {
                 continue;
             }
@@ -1697,7 +1697,7 @@ fn cut_range(sheet: &ibis_doc_model::Sheet, mut range: CellRange) -> Option<Cell
 
 /// Whether the cell at (`row`, `column`) holds a value that a dynamic array formula spilled into it, the formula's own cell
 /// lying inside `within` too (a copy or a fill of the whole array leaves such cells to the formula, which spills again).
-pub(crate) fn is_spill_ghost_within(sheet: &ibis_doc_model::Sheet, within: CellRange, row: u32, column: u32) -> bool {
+pub(crate) fn is_spill_ghost_within(sheet: &xs_doc_model::Sheet, within: CellRange, row: u32, column: u32) -> bool {
     if sheet.cell(row, column).is_some_and(|c| c.formula.is_some()) {
         return false;
     }
@@ -1707,7 +1707,7 @@ pub(crate) fn is_spill_ghost_within(sheet: &ibis_doc_model::Sheet, within: CellR
             && (range.first_column..=range.last_column).contains(&column)
             && (within.first_row..=within.last_row).contains(&ar)
             && (within.first_column..=within.last_column).contains(&ac)
-            && sheet.cell(ar, ac).is_some_and(|a| a.formula.is_some() && a.value != ibis_doc_model::CellValue::Error(ibis_doc_model::CellError::Spill))
+            && sheet.cell(ar, ac).is_some_and(|a| a.formula.is_some() && a.value != xs_doc_model::CellValue::Error(xs_doc_model::CellError::Spill))
     })
 }
 
@@ -1747,7 +1747,7 @@ pub(crate) fn paste_tiles(areas: &[CellRange], h: u32, w: u32, cut: bool, fill: 
 
 /// The merged ranges of `sheet` that lie wholly inside one of `rects` (those a paste over `rects` replaces), or `None` when
 /// one of them reaches out of the `rects` it touches (Excel: 結合したセルには行えません).
-pub(crate) fn merged_under(sheet: &ibis_doc_model::Sheet, rects: &[CellRange]) -> Option<Vec<CellRange>> {
+pub(crate) fn merged_under(sheet: &xs_doc_model::Sheet, rects: &[CellRange]) -> Option<Vec<CellRange>> {
     let touches = |m: &CellRange, r: &CellRange| m.first_row <= r.last_row && m.last_row >= r.first_row && m.first_column <= r.last_column && m.last_column >= r.first_column;
     let inside = |m: &CellRange, r: &CellRange| m.first_row >= r.first_row && m.last_row <= r.last_row && m.first_column >= r.first_column && m.last_column <= r.last_column;
     let mut out = Vec::new();
@@ -1764,7 +1764,7 @@ pub(crate) fn merged_under(sheet: &ibis_doc_model::Sheet, rects: &[CellRange]) -
     Some(out)
 }
 
-#[ibis_office_macros::editor_ext(Clipboard3)]
+#[xs_office_macros::editor_ext(Clipboard3)]
 impl SlideEditor {
     /// 書式のコピー/貼り付け: pick up the selected cells' formats (or, on
     /// again, give it up); the next range selected takes them.

@@ -204,7 +204,7 @@ fn csv_font() {
     assert_eq!(current, crate::i18n::text("settings.spreadsheet.csv-font-default").to_string());
     assert!(entries.len() > 1, "the list has the system's fonts");
     crate::settings::set(dialog::CSV_FONT_KEY, "Arial");
-    assert_eq!(dialog::csv_font(), Some(ibis_formats::csv::CsvFont { name: "Arial".into(), size_pt: 12.0 }));
+    assert_eq!(dialog::csv_font(), Some(xs_formats::csv::CsvFont { name: "Arial".into(), size_pt: 12.0 }));
     crate::settings::set(dialog::CSV_FONT_SIZE_KEY, "9.5");
     assert_eq!(dialog::csv_font().map(|f| f.size_pt), Some(9.5));
     s.update(|e, window, cx| e.open_settings(dialog::CATEGORY_SPREADSHEET, window, cx));
@@ -427,7 +427,7 @@ fn zoom_follows_the_file_else_the_last_one() {
     let mut s = Scenario::open("test/editing/xlsx-sales.xlsx");
     s.size(1200., 800.);
     let open = |s: &mut Scenario, file: &str, zoom: Option<u16>| {
-        let mut presentation = ibis_formats::read(&std::fs::read(root.join(file)).unwrap()).unwrap();
+        let mut presentation = xs_formats::read(&std::fs::read(root.join(file)).unwrap()).unwrap();
         presentation.view_zoom = zoom;
         s.update(move |e, window, cx| e.load(presentation, "file".into(), window, cx));
         s.settle();
@@ -450,7 +450,7 @@ fn zoom_follows_the_file_else_the_last_one() {
     // A presentation opens fitted to the window, whatever the last window was at and whatever its slide view says (`varScale` 1, 0 or none, `scale` 119 % or 60 %:
     // PowerPoint for Windows fits all of them, `tasks/doc/requests/2026-11-17-237-varscale-result.md`).
     s.update(|e, window, cx| e.set_zoom(Some(0.8), window, cx));
-    let read = |file: &str| ibis_formats::read(&std::fs::read(root.join(file)).unwrap()).unwrap();
+    let read = |file: &str| xs_formats::read(&std::fs::read(root.join(file)).unwrap()).unwrap();
     let power_point = read("test/editing/pptx-plan.pptx");
     assert_eq!(power_point.view_zoom, None, "the scale is not the zoom");
     s.update(move |e, window, cx| e.load(power_point, "file".into(), window, cx));

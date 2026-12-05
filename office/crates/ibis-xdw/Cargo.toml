@@ -6,6 +6,9 @@ version.workspace = true
 edition.workspace = true
 publish = false
 
+[lib]
+name = "xs_xdw"
+
 [dependencies]
 ibis-xdw-read = { path = "../ibis-xdw-read" }
 ibis-pdf = { path = "../ibis-pdf" }

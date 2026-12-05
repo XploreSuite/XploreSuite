@@ -10,7 +10,7 @@
 
 use std::path::{Path, PathBuf};
 
-use ibis_doc_service::{Limits, Service};
+use xs_doc_service::{Limits, Service};
 use serde_json::{Value, json};
 
 fn sandbox(test: &str, files: &[&str]) -> PathBuf {

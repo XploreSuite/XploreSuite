@@ -11,7 +11,7 @@ use gpui_kit::component::menu::PopupMenu;
 use gpui_kit::component::v_flex;
 use gpui_kit::*;
 use crate::shell::palette::rgb;
-use ibis_doc_model::{CellEdit, CellInput, CellValue, Command, SheetCommand, Sheet, Validation};
+use xs_doc_model::{CellEdit, CellInput, CellValue, Command, SheetCommand, Sheet, Validation};
 
 use crate::shell::chrome::{MenuEntry, MenuItem, SidebarPanel, fill_menu};
 use crate::shell::editor::SlideEditor;
@@ -177,7 +177,7 @@ pub(crate) fn list_items(sheet: &Sheet, rule: &Validation) -> Vec<String> {
 pub(crate) fn list_formula_at(rule: &Validation, row: u32, column: u32) -> String {
     let f = rule.formula1.as_deref().unwrap_or("").trim().trim_start_matches('=').trim().to_string();
     match rule.base() {
-        Some((base_row, base_column)) if (row, column) != (base_row, base_column) => ibis_calc::formula::shift(&f, i64::from(row) - i64::from(base_row), i64::from(column) - i64::from(base_column)),
+        Some((base_row, base_column)) if (row, column) != (base_row, base_column) => xs_calc::formula::shift(&f, i64::from(row) - i64::from(base_row), i64::from(column) - i64::from(base_column)),
         _ => f,
     }
 }
@@ -185,7 +185,7 @@ pub(crate) fn list_formula_at(rule: &Validation, row: u32, column: u32) -> Strin
 /// A value of a list a formula gave, as the list shows it.
 fn list_text(value: &CellValue) -> String {
     match value {
-        CellValue::Number(n) => ibis_calc::eval::number_to_text(*n),
+        CellValue::Number(n) => xs_calc::eval::number_to_text(*n),
         CellValue::Text(t) => t.clone(),
         CellValue::Bool(b) => if *b { "TRUE".into() } else { "FALSE".into() },
         CellValue::Error(e) => e.as_str().to_string(),
@@ -254,7 +254,7 @@ pub(crate) fn column_pick_list_items(sheet: &Sheet, row: u32, column: u32) -> Ve
 fn parse_area(text: &str) -> Option<(u32, u32, u32, u32)> {
     let one = |t: &str| -> Option<(u32, u32)> {
         let split = t.find(|c: char| c.is_ascii_digit())?;
-        let column = ibis_calc::formula::parser::column_index(&t[..split])?;
+        let column = xs_calc::formula::parser::column_index(&t[..split])?;
         let row: u32 = t[split..].parse().ok()?;
         Some((row.checked_sub(1)?, column))
     };
@@ -298,7 +298,7 @@ pub(crate) fn keeps(sheet: &Sheet, rule: &Validation, value: &CellValue) -> bool
     match rule.kind.as_str() {
         "list" => {
             let text = match value {
-                CellValue::Number(n) => ibis_calc::eval::number_to_text(*n),
+                CellValue::Number(n) => xs_calc::eval::number_to_text(*n),
                 CellValue::Text(t) => t.clone(),
                 CellValue::Bool(b) => if *b { "TRUE".into() } else { "FALSE".into() },
                 CellValue::Error(e) => e.as_str().to_string(),
@@ -311,7 +311,7 @@ pub(crate) fn keeps(sheet: &Sheet, rule: &Validation, value: &CellValue) -> bool
         "textLength" => {
             let len = match value {
                 CellValue::Text(t) => t.chars().count(),
-                CellValue::Number(n) => ibis_calc::eval::number_to_text(*n).chars().count(),
+                CellValue::Number(n) => xs_calc::eval::number_to_text(*n).chars().count(),
                 _ => 0,
             };
             compare(len as f64)
@@ -333,13 +333,13 @@ pub(crate) fn keeps_at(sheet: &Sheet, rule: &Validation, value: &CellValue, row:
     }
     let (Some(formula), Some(base)) = (rule.formula1.as_deref(), rule.base()) else { return true };
     let mut with = sheet.clone();
-    let mut cell = with.cell(row, column).cloned().unwrap_or(ibis_doc_model::SheetCell { runs: None, phonetic: None, row, column, value: CellValue::Empty, text: String::new(), kind: ibis_doc_model::CellKind::Empty, formula: None, style: 0 });
+    let mut cell = with.cell(row, column).cloned().unwrap_or(xs_doc_model::SheetCell { runs: None, phonetic: None, row, column, value: CellValue::Empty, text: String::new(), kind: xs_doc_model::CellKind::Empty, formula: None, style: 0 });
     cell.value = value.clone();
     cell.formula = None;
     with.put_cell(row, column, Some(cell));
-    let shifted = ibis_calc::formula::shift(formula, row as i64 - base.0 as i64, column as i64 - base.1 as i64);
+    let shifted = xs_calc::formula::shift(formula, row as i64 - base.0 as i64, column as i64 - base.1 as i64);
     let book = super::conditional::OneSheet(&with);
-    match ibis_calc::recalc::evaluate(&book, (with.book_context.sheet_index, row, column), &shifted).0 {
+    match xs_calc::recalc::evaluate(&book, (with.book_context.sheet_index, row, column), &shifted).0 {
         CellValue::Bool(b) => b,
         CellValue::Number(n) => n != 0.0,
         CellValue::Error(_) => false,
@@ -347,7 +347,7 @@ pub(crate) fn keeps_at(sheet: &Sheet, rule: &Validation, value: &CellValue, row:
     }
 }
 
-#[ibis_office_macros::editor_ext(ValidationExt)]
+#[xs_office_macros::editor_ext(ValidationExt)]
 impl SlideEditor {
     /// The rule over the selected cell.
     pub fn current_rule(&self) -> Option<Validation> {
@@ -356,7 +356,7 @@ impl SlideEditor {
         rule_at(sheet, row, column).cloned()
     }
 
-    fn target_validation_ranges(&self, apply_to_same: bool) -> Vec<ibis_doc_model::CellRange> {
+    fn target_validation_ranges(&self, apply_to_same: bool) -> Vec<xs_doc_model::CellRange> {
         let mut ranges = self.selected_ranges();
         if apply_to_same
             && let Some(orig) = self.current_rule()
@@ -379,7 +379,7 @@ impl SlideEditor {
     pub(crate) fn select_validation_cells(&mut self, same_only: bool, cx: &mut Context<Self>) -> bool {
         let orig = self.current_rule();
         let Some((_, sheet)) = self.current_sheet() else { return false };
-        let mut matched: Vec<ibis_doc_model::CellRange> = Vec::new();
+        let mut matched: Vec<xs_doc_model::CellRange> = Vec::new();
         for v in &sheet.validations {
             if v.kind == "none" && v.prompt.is_none() && v.error.is_none() {
                 continue;
@@ -462,8 +462,8 @@ impl SlideEditor {
         }
         // A formula (`OFFSET(..)`, `INDIRECT(..)`, a defined name, ...; GitHub issue #154): its values, worked out for the cell.
         if let Some(index) = self.presentation().workbook.as_ref().and_then(|w| w.sheets.iter().position(|s| s.slide == Some(self.current_slide))) {
-            let view = ibis_doc_model::sheet_calc::BookView::new(self.presentation());
-            if let Some(values) = ibis_calc::recalc::evaluate_list(&view, (index, row, column), clean) {
+            let view = xs_doc_model::sheet_calc::BookView::new(self.presentation());
+            if let Some(values) = xs_calc::recalc::evaluate_list(&view, (index, row, column), clean) {
                 return values.iter().map(list_text).filter(|t| !t.is_empty()).collect();
             }
         }
@@ -492,9 +492,9 @@ impl SlideEditor {
                     return Some(*n);
                 }
             }
-            let book = ibis_doc_model::sheet_calc::BookView::new(self.presentation());
+            let book = xs_doc_model::sheet_calc::BookView::new(self.presentation());
             let sheet_idx = self.presentation().slides.iter().position(|s| s.id == self.current_slide).unwrap_or(0);
-            match ibis_calc::recalc::evaluate(&book, (sheet_idx, row, column), clean).0 {
+            match xs_calc::recalc::evaluate(&book, (sheet_idx, row, column), clean).0 {
                 CellValue::Number(n) => Some(n),
                 _ => None,
             }
@@ -516,20 +516,20 @@ impl SlideEditor {
         match rule.kind.as_str() {
             "list" => {
                 let text = match value {
-                    CellValue::Number(n) => ibis_calc::eval::number_to_text(*n),
+                    CellValue::Number(n) => xs_calc::eval::number_to_text(*n),
                     CellValue::Text(t) => t.clone(),
                     CellValue::Bool(b) => if *b { "TRUE".into() } else { "FALSE".into() },
                     CellValue::Error(e) => e.as_str().to_string(),
                     CellValue::Empty => String::new(),
                 };
-                { let items = self.validation_list_items_at(rule, row, column); let half = ibis_calc::functions::to_half_width(&text); items.iter().any(|i| i.eq_ignore_ascii_case(&text) || i.eq_ignore_ascii_case(&half)) }
+                { let items = self.validation_list_items_at(rule, row, column); let half = xs_calc::functions::to_half_width(&text); items.iter().any(|i| i.eq_ignore_ascii_case(&text) || i.eq_ignore_ascii_case(&half)) }
             }
             "whole" => matches!(value, CellValue::Number(n) if n.fract() == 0.0 && compare(*n)),
             "decimal" | "date" | "time" => matches!(value, CellValue::Number(n) if compare(*n)),
             "textLength" => {
                 let len = match value {
                     CellValue::Text(t) => t.chars().count(),
-                    CellValue::Number(n) => ibis_calc::eval::number_to_text(*n).chars().count(),
+                    CellValue::Number(n) => xs_calc::eval::number_to_text(*n).chars().count(),
                     _ => 0,
                 };
                 compare(len as f64)
@@ -547,8 +547,8 @@ impl SlideEditor {
         rule_at(sheet, row, column)?;
         let workbook = self.presentation().workbook.as_ref()?;
         let sheet_index = workbook.sheets.iter().position(|s| s.slide == Some(self.current_slide))?;
-        let view = ibis_doc_model::sheet_calc::BookView::new(self.presentation());
-        let (value, unsupported) = ibis_calc::recalc::evaluate(&view, (sheet_index, row, column), formula);
+        let view = xs_doc_model::sheet_calc::BookView::new(self.presentation());
+        let (value, unsupported) = xs_calc::recalc::evaluate(&view, (sheet_index, row, column), formula);
         (!unsupported).then_some(value)
     }
 
@@ -614,9 +614,9 @@ impl SlideEditor {
                     let text = item.clone();
                     MenuItem::new("xlsx.validation-item", item)
                         .on(move |this, window, cx| {
-                            let input = match ibis_calc::input::parse_input(&text, date1904) {
-                                ibis_calc::input::Typed::Value(v, _) => CellInput::Value(v),
-                                ibis_calc::input::Typed::Formula(_) => CellInput::Value(CellValue::Text(text.clone())),
+                            let input = match xs_calc::input::parse_input(&text, date1904) {
+                                xs_calc::input::Typed::Value(v, _) => CellInput::Value(v),
+                                xs_calc::input::Typed::Formula(_) => CellInput::Value(CellValue::Text(text.clone())),
                             };
                             if let Err(err) = this.document.execute(vec![Command::Sheet(SheetCommand::SetCells { sheet: slide, edits: vec![CellEdit { row, column, input }] })]) {
                                 log::warn!("choosing from the list rejected: {err}");
@@ -843,8 +843,8 @@ impl SlideEditor {
             if let Some(f) = text.strip_prefix('=') {
                 return Some(f.to_string());
             }
-            match ibis_calc::input::parse_input(text, date1904) {
-                ibis_calc::input::Typed::Value(CellValue::Number(n), _) => Some(ibis_calc::eval::number_to_text(n)),
+            match xs_calc::input::parse_input(text, date1904) {
+                xs_calc::input::Typed::Value(CellValue::Number(n), _) => Some(xs_calc::eval::number_to_text(n)),
                 _ => Some(text.to_string()),
             }
         };
@@ -1156,7 +1156,7 @@ mod tests {
     /// GitHub issue #284: a list rule set on D2:E2 over `TAKE($A$2:$B$22,,1-D3*2)` reads D3 in D2 and E3 in E2.
     #[test]
     fn a_list_formula_moves_with_the_cell_from_the_rules_first_cell() {
-        let range = |first_column, last_column| ibis_doc_model::CellRange { first_row: 1, last_row: 1, first_column, last_column };
+        let range = |first_column, last_column| xs_doc_model::CellRange { first_row: 1, last_row: 1, first_column, last_column };
         let rule = Validation { kind: "list".into(), ranges: vec![range(3, 4)], formula1: Some("TAKE($A$2:$B$22,,1-D3*2)".into()), ..Default::default() };
         assert_eq!(list_formula_at(&rule, 1, 3), "TAKE($A$2:$B$22,,1-D3*2)");
         assert_eq!(list_formula_at(&rule, 1, 4), "TAKE($A$2:$B$22,,1-E3*2)");
@@ -1179,47 +1179,47 @@ mod tests {
     #[test]
     fn test_column_pick_list_items() {
         let mut sheet = Sheet::default();
-        sheet.cells.push(ibis_doc_model::SheetCell {
+        sheet.cells.push(xs_doc_model::SheetCell {
             row: 0,
             column: 0,
             text: "Tokyo".into(),
             value: CellValue::Text("Tokyo".into()),
             runs: None,
             phonetic: None,
-            kind: ibis_doc_model::CellKind::Text,
+            kind: xs_doc_model::CellKind::Text,
             formula: None,
             style: 0,
         });
-        sheet.cells.push(ibis_doc_model::SheetCell {
+        sheet.cells.push(xs_doc_model::SheetCell {
             row: 1,
             column: 0,
             text: "Osaka".into(),
             value: CellValue::Text("Osaka".into()),
             runs: None,
             phonetic: None,
-            kind: ibis_doc_model::CellKind::Text,
+            kind: xs_doc_model::CellKind::Text,
             formula: None,
             style: 0,
         });
-        sheet.cells.push(ibis_doc_model::SheetCell {
+        sheet.cells.push(xs_doc_model::SheetCell {
             row: 2,
             column: 0,
             text: "Nagoya".into(),
             value: CellValue::Text("Nagoya".into()),
             runs: None,
             phonetic: None,
-            kind: ibis_doc_model::CellKind::Text,
+            kind: xs_doc_model::CellKind::Text,
             formula: None,
             style: 0,
         });
-        sheet.cells.push(ibis_doc_model::SheetCell {
+        sheet.cells.push(xs_doc_model::SheetCell {
             row: 3,
             column: 0,
             text: "tokyo".into(), // Duplicate in different case
             value: CellValue::Text("tokyo".into()),
             runs: None,
             phonetic: None,
-            kind: ibis_doc_model::CellKind::Text,
+            kind: xs_doc_model::CellKind::Text,
             formula: None,
             style: 0,
         });
@@ -1233,9 +1233,9 @@ mod tests {
     /// GitHub issue #284: an empty cell of a range source stays an empty item of the list (Excel); the comma separated list has none.
     #[test]
     fn range_list_keeps_an_empty_cell_as_an_empty_item() {
-        let mut sheet = ibis_doc_model::Sheet::default();
+        let mut sheet = xs_doc_model::Sheet::default();
         for (row, text) in [(0, "a"), (1, "b"), (3, "c")] {
-            sheet.cells.push(ibis_doc_model::SheetCell { row, column: 0, text: text.into(), value: CellValue::Text(text.into()), runs: None, phonetic: None, kind: ibis_doc_model::CellKind::Text, formula: None, style: 0 });
+            sheet.cells.push(xs_doc_model::SheetCell { row, column: 0, text: text.into(), value: CellValue::Text(text.into()), runs: None, phonetic: None, kind: xs_doc_model::CellKind::Text, formula: None, style: 0 });
         }
         let rule = |f: &str| Validation { kind: "list".into(), formula1: Some(f.into()), ..Default::default() };
         assert_eq!(super::list_items(&sheet, &rule("$A$1:$A$4")), vec!["a", "b", "", "c"]);

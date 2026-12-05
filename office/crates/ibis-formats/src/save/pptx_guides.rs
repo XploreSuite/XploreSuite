@@ -4,8 +4,8 @@
 //! ガイド線: the guides (`p15:sldGuideLst`) written into the `p:extLst` of a part's root
 //! (the presentation's, a slide's, a master's or a layout's), the other
 //! extensions left as they are.
-use ibis_doc_model::SlideGuide;
-use ibis_ooxml::{NodeId, XmlDocument};
+use xs_doc_model::SlideGuide;
+use xs_ooxml::{NodeId, XmlDocument};
 
 use super::pptx_new::Prefixes;
 use crate::Error;
@@ -103,7 +103,7 @@ const REL_VIEW_PROPS: &str = "http://schemas.openxmlformats.org/officeDocument/2
 const CT_VIEW_PROPS: &str = "application/vnd.openxmlformats-officedocument.presentationml.viewProps+xml";
 
 /// The part of the view properties (`ppt/viewProps.xml`), if the presentation names one.
-pub(crate) fn view_props_part(package: &ibis_ooxml::Package, presentation: &str) -> Option<String> {
+pub(crate) fn view_props_part(package: &xs_ooxml::Package, presentation: &str) -> Option<String> {
     package.relationships(presentation).ok()?.into_iter().find(|r| r.kind == REL_VIEW_PROPS && !r.external).and_then(|r| r.target_part(presentation))
 }
 
@@ -130,16 +130,16 @@ pub(crate) fn read_view(text: &str) -> Vec<SlideGuide> {
 
 /// How the notes pane stands when the file is opened: `p:normalViewPr`'s `restoredTop@sz` and `horzBarState` of `viewProps.xml`
 /// (`text` is that part; a file with no such part is read as `None` by the caller, which is the folded default).
-pub(crate) fn read_notes_pane(text: &str) -> ibis_doc_model::NotesPaneOpening {
-    let Ok(doc) = roxmltree::Document::parse(text) else { return ibis_doc_model::NotesPaneOpening::default() };
-    let Some(normal) = doc.root_element().children().find(|n| n.is_element() && n.tag_name().name() == "normalViewPr") else { return ibis_doc_model::NotesPaneOpening::default() };
+pub(crate) fn read_notes_pane(text: &str) -> xs_doc_model::NotesPaneOpening {
+    let Ok(doc) = roxmltree::Document::parse(text) else { return xs_doc_model::NotesPaneOpening::default() };
+    let Some(normal) = doc.root_element().children().find(|n| n.is_element() && n.tag_name().name() == "normalViewPr") else { return xs_doc_model::NotesPaneOpening::default() };
     let top = normal.children().find(|n| n.is_element() && n.tag_name().name() == "restoredTop").and_then(|n| n.attribute("sz")).and_then(|v| v.parse().ok());
-    ibis_doc_model::NotesPaneOpening::from_view(top, normal.attribute("horzBarState"))
+    xs_doc_model::NotesPaneOpening::from_view(top, normal.attribute("horzBarState"))
 }
 
 /// Write the zoom of the slide pane (`percent`) into the `scale` of `viewProps.xml` (as `sx` and `sy`, `n` percent over 100), as PowerPoint
 /// keeps what the user zoomed to; a file with no slide view gets one. The part is there (`write_notes_pane` makes it).
-pub(crate) fn write_view_scale(package: &mut ibis_ooxml::Package, presentation: &str, percent: Option<u16>) -> Result<(), Error> {
+pub(crate) fn write_view_scale(package: &mut xs_ooxml::Package, presentation: &str, percent: Option<u16>) -> Result<(), Error> {
     let Some(part) = view_props_part(package, presentation) else { return Ok(()) };
     let doc = package.xml_mut(&part)?;
     let root = doc.root_element().ok_or_else(|| Error::new("viewProps.xml が空です"))?;
@@ -202,8 +202,8 @@ const NEW_VIEW_PROPS: &str = r#"<?xml version="1.0" encoding="UTF-8" standalone=
 /// (3); tasks/doc/m114-pptx-notes-pane-save.md): a moved border is `restoredTop@sz` and `autoAdjust="0"` with no `horzBarState`; `minimized` and
 /// `maximized` write `restoredTop` as the border stood before (moved: that value and `autoAdjust="0"`; not moved: the file's own); shown again has
 /// no `horzBarState`. A file with no `viewProps.xml` or no `normalViewPr` gets them (PowerPoint makes both at every save), also with `save` None.
-pub(crate) fn write_notes_pane(package: &mut ibis_ooxml::Package, presentation: &str, save: Option<ibis_doc_model::NotesPaneSave>) -> Result<(), Error> {
-    use ibis_doc_model::NotesPaneSave;
+pub(crate) fn write_notes_pane(package: &mut xs_ooxml::Package, presentation: &str, save: Option<xs_doc_model::NotesPaneSave>) -> Result<(), Error> {
+    use xs_doc_model::NotesPaneSave;
     let part = match view_props_part(package, presentation) {
         Some(p) => p,
         None => {
@@ -258,7 +258,7 @@ pub(crate) fn write_notes_pane(package: &mut ibis_ooxml::Package, presentation: 
 }
 
 /// The guides of the normal view made `guides` in `viewProps.xml` (the part made when there is none).
-pub(crate) fn write_view(package: &mut ibis_ooxml::Package, presentation: &str, guides: &[SlideGuide]) -> Result<(), Error> {
+pub(crate) fn write_view(package: &mut xs_ooxml::Package, presentation: &str, guides: &[SlideGuide]) -> Result<(), Error> {
     let part = match view_props_part(package, presentation) {
         Some(p) => p,
         None => {
@@ -325,8 +325,8 @@ pub(crate) fn write_view(package: &mut ibis_ooxml::Package, presentation: &str, 
 /// The grid and guide settings of `viewProps.xml` (`text` is that part): `p:gridSpacing` (EMU), and `snapToGrid` (default true), `snapToObjects`
 /// (default false) and `showGuides` (default false) of `p:cSldViewPr` (ECMA-376 19.2.2.3, 19.2.2.7). A file whose slide view is not there
 /// snaps to nothing (ibisOffice's own start).
-pub(crate) fn read_view_grid(text: &str) -> ibis_doc_model::ViewGrid {
-    let mut grid = ibis_doc_model::ViewGrid::default();
+pub(crate) fn read_view_grid(text: &str) -> xs_doc_model::ViewGrid {
+    let mut grid = xs_doc_model::ViewGrid::default();
     let Ok(doc) = roxmltree::Document::parse(text) else { return grid };
     let root = doc.root_element();
     fn child<'a, 'i>(from: roxmltree::Node<'a, 'i>, name: &str) -> Option<roxmltree::Node<'a, 'i>> {
@@ -336,7 +336,7 @@ pub(crate) fn read_view_grid(text: &str) -> ibis_doc_model::ViewGrid {
         let cx = g.attribute("cx").and_then(|v| v.parse::<i64>().ok());
         let cy = g.attribute("cy").and_then(|v| v.parse::<i64>().ok());
         if let (Some(cx), Some(cy)) = (cx, cy) {
-            grid.spacing = ibis_doc_model::EmuSize::new(cx.max(1), cy.max(1));
+            grid.spacing = xs_doc_model::EmuSize::new(cx.max(1), cy.max(1));
         }
     }
     if let Some(view) = child(root, "slideViewPr").and_then(|n| child(n, "cSldViewPr")) {
@@ -354,7 +354,7 @@ pub(crate) fn read_view_grid(text: &str) -> ibis_doc_model::ViewGrid {
 
 /// Write `grid` into `viewProps.xml` as PowerPoint does: `snapToGrid="0"` when off (on is the default and not written), `snapToObjects="1"` and
 /// `showGuides="1"` when on, and `p:gridSpacing` (before `p:extLst`). The part and its slide view are there (`write_notes_pane` makes them).
-pub(crate) fn write_view_grid(package: &mut ibis_ooxml::Package, presentation: &str, grid: &ibis_doc_model::ViewGrid) -> Result<(), Error> {
+pub(crate) fn write_view_grid(package: &mut xs_ooxml::Package, presentation: &str, grid: &xs_doc_model::ViewGrid) -> Result<(), Error> {
     let Some(part) = view_props_part(package, presentation) else { return Ok(()) };
     let doc = package.xml_mut(&part)?;
     let root = doc.root_element().ok_or_else(|| Error::new("viewProps.xml が空です"))?;

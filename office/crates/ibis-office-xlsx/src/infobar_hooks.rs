@@ -9,7 +9,7 @@ use gpui_kit::*;
 use crate::shell::editor::SlideEditor;
 use crate::shell::infobar::InfoBarKind;
 
-#[ibis_office_macros::editor_ext(InfobarHooks)]
+#[xs_office_macros::editor_ext(InfobarHooks)]
 impl SlideEditor {
     /// The bar the workbook shows, if any.
     pub(crate) fn xlsx_infobar_kind(&self) -> Option<InfoBarKind> {

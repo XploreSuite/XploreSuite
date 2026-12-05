@@ -5,7 +5,7 @@
 //!
 //!   cargo run -p ibis-formats --example dump -- <file.pptx> <slide number>
 
-use ibis_doc_model::ShapeKind;
+use xs_doc_model::ShapeKind;
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
@@ -14,7 +14,7 @@ fn main() {
         std::process::exit(2);
     };
     let data = std::fs::read(path).expect("readable file");
-    let p = if path.ends_with(".xlsx") { ibis_formats::read_xlsx(&data) } else { ibis_formats::read(&data) }.expect("a presentation");
+    let p = if path.ends_with(".xlsx") { xs_formats::read_xlsx(&data) } else { xs_formats::read(&data) }.expect("a presentation");
     let slide = &p.slides[number - 1];
     println!("background {:?} size {:?} name {:?}", slide.background, slide.size, slide.name);
     for (layer, shapes) in [("backdrop", &slide.backdrop), ("slide", &slide.shapes)] {
@@ -50,22 +50,22 @@ fn main() {
                 ShapeKind::Timeline(t) => format!("timeline {} level={}", t.name, t.level),
                 ShapeKind::Control(c) => format!("control {:?} {} link={:?}", c.kind, c.name, c.link),
                 ShapeKind::Page { document, index } => {
-                    let text = |b: &ibis_doc_model::Block| match b {
-                        ibis_doc_model::Block::Paragraph(p) => p
+                    let text = |b: &xs_doc_model::Block| match b {
+                        xs_doc_model::Block::Paragraph(p) => p
                             .runs
                             .iter()
                             .map(|r| match &r.kind {
-                                ibis_doc_model::FlowRunKind::Text(t) => t.clone(),
+                                xs_doc_model::FlowRunKind::Text(t) => t.clone(),
                                 other => format!("[{other:?}]"),
                             })
                             .collect::<String>(),
-                        ibis_doc_model::Block::Table(t) => format!("[table {}x{}]", t.rows.len(), t.columns.len()),
+                        xs_doc_model::Block::Table(t) => format!("[table {}x{}]", t.rows.len(), t.columns.len()),
                     };
                     if std::env::var_os("DUMP_FULL").is_some() {
                         for b in document.header.iter().chain(&document.footer).chain(&document.body) {
                             match b {
-                                ibis_doc_model::Block::Paragraph(p) => println!("P {:?} l={} r={} f={} line={:?} before={} after={} | {}", p.align, p.left, p.right, p.first_line, p.line, p.space_before, p.space_after, text(b)),
-                                ibis_doc_model::Block::Table(_) => println!("{}", text(b)),
+                                xs_doc_model::Block::Paragraph(p) => println!("P {:?} l={} r={} f={} line={:?} before={} after={} | {}", p.align, p.left, p.right, p.first_line, p.line, p.space_before, p.space_after, text(b)),
+                                xs_doc_model::Block::Table(_) => println!("{}", text(b)),
                             }
                         }
                     }

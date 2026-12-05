@@ -6,7 +6,7 @@ use super::chart_edit::{CHART_STYLES, COLOR_PALETTES};
 use crate::shell::{chrome, editor::SlideEditor};
 use gpui_kit::*;
 use crate::ext::*;
-#[ibis_office_macros::editor_ext(ChartDropdown)]
+#[xs_office_macros::editor_ext(ChartDropdown)]
 impl SlideEditor {
     pub(crate) fn chart_style_dropdown(&self, cx: &Context<Self>) -> AnyElement {
         let chart = self.sheet_chart().unwrap().1;
@@ -33,7 +33,7 @@ impl SlideEditor {
             .iter()
             .flat_map(|g| &g.series)
             .map(|s| match &s.fill {
-                ibis_doc_model::Fill::Solid(c) => c.rgb.0,
+                xs_doc_model::Fill::Solid(c) => c.rgb.0,
                 _ => s.stroke.as_ref().map_or(0xdddddd, |s| s.color.rgb.0),
             })
             .take(5)

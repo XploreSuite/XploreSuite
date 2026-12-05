@@ -7,9 +7,9 @@
 use gpui_kit::component::{ActiveTheme as _, Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
-use ibis_doc_model::sheet_calc::sheet_of_slide;
-use ibis_calc::formula::Axis;
-use ibis_doc_model::{ShapeKind, SlideId};
+use xs_doc_model::sheet_calc::sheet_of_slide;
+use xs_calc::formula::Axis;
+use xs_doc_model::{ShapeKind, SlideId};
 
 use super::machine_readability::{Finding, cell_ref, check_sheet};
 use crate::ext::*;
@@ -47,7 +47,7 @@ pub fn realtime_setting() -> bool {
 }
 
 /// A number that changes when something in the workbook changes: its sheets (their order, names and contents; an edit makes a new sheet value).
-pub(crate) fn workbook_stamp(p: &ibis_doc_model::Presentation) -> u64 {
+pub(crate) fn workbook_stamp(p: &xs_doc_model::Presentation) -> u64 {
     use std::hash::{Hash, Hasher};
     let mut h = std::collections::hash_map::DefaultHasher::new();
     p.slides.len().hash(&mut h);
@@ -66,7 +66,7 @@ pub(crate) fn workbook_stamp(p: &ibis_doc_model::Presentation) -> u64 {
 }
 
 /// ブック全体の検査。
-pub(crate) fn check_workbook(p: &ibis_doc_model::Presentation) -> Vec<MachineIssue> {
+pub(crate) fn check_workbook(p: &xs_doc_model::Presentation) -> Vec<MachineIssue> {
     let mut out = Vec::new();
     for (idx, slide) in p.slides.iter().enumerate() {
         let Some(sheet) = sheet_of_slide(slide) else { continue };
@@ -155,7 +155,7 @@ fn description_of(issue: &MachineIssue) -> String {
     s
 }
 
-#[ibis_office_macros::editor_ext(MachineReadabilityPanelExt)]
+#[xs_office_macros::editor_ext(MachineReadabilityPanelExt)]
 impl SlideEditor {
     /// ツール > 機械可読性チェック… を開く。
     pub fn open_machine_readability_panel(&mut self, _window: &mut Window, cx: &mut Context<Self>) {

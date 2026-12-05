@@ -40,7 +40,7 @@ pub(crate) fn all() -> Vec<(&'static str, fn())> {
 fn start() -> (Scenario, MemoryHost, String) {
     let host = MemoryHost::new();
     let folder = host.add_folder(None, "Sales", true);
-    let bytes = ibis_formats::blank_file(ibis_formats::Kind::Document).expect("a blank document");
+    let bytes = xs_formats::blank_file(xs_formats::Kind::Document).expect("a blank document");
     let file = host.add_file(Some(&folder), "report.docx", &bytes);
     let folder_id = folder.clone();
     host::install(Rc::new(host.clone()), HostCapabilities::all(), HostOptions::default());
@@ -82,7 +82,7 @@ fn no_start_window_menu_item() {
     let options = HostOptions { start_window: false, ..HostOptions::default() };
     host::install(Rc::new(host.clone()), HostCapabilities::all(), options);
     let mut s = Scenario::start_view();
-    s.update(|e, w, cx| e.new_file(ibis_formats::Kind::Document, w, cx));
+    s.update(|e, w, cx| e.new_file(xs_formats::Kind::Document, w, cx));
     assert!(s.menu_state("file.start-window").is_none(), "no start window: no line");
     assert!(s.menu_state("file.save").is_some(), "the rest of the menu is there");
     drop(s);
@@ -143,7 +143,7 @@ fn menu_close_with_edits() {
 
 fn type_something(s: &mut Scenario) {
     let (id, _) = crate::docx::scenarios::DocSteps::paragraph(s, 0);
-    crate::docx::scenarios::DocSteps::click_text(s, ibis_doc_model::FlowPos::new(id, 0));
+    crate::docx::scenarios::DocSteps::click_text(s, xs_doc_model::FlowPos::new(id, 0));
     s.type_text("edited");
     assert!(s.with(|e, _| e.is_dirty()));
 }
@@ -218,7 +218,7 @@ fn read_only() {
 
 fn replacing() {
     let (mut s, host, _file) = start();
-    s.update(|e, w, cx| e.new_file(ibis_formats::Kind::Workbook, w, cx));
+    s.update(|e, w, cx| e.new_file(xs_formats::Kind::Workbook, w, cx));
     s.settle();
     assert!(s.with(|e, _| !e.is_host_bound()), "a new file is not the host's");
     assert!(host.events().contains(&HostEvent::DocumentChanged(DocumentSource::New)));
@@ -230,7 +230,7 @@ fn no_host() {
     assert!(!host::is_connected());
     assert_eq!(host::capabilities(), HostCapabilities::default());
     let mut s = Scenario::start_view();
-    s.update(|e, w, cx| e.new_file(ibis_formats::Kind::Document, w, cx));
+    s.update(|e, w, cx| e.new_file(xs_formats::Kind::Document, w, cx));
     s.update(|e, w, cx| e.save(&crate::shell::actions::Save, w, cx));
     s.settle();
     assert!(s.with(|e, _| !e.is_host_bound() && e.host.dialog.is_none()), "the editor's own way, as before");
@@ -261,7 +261,7 @@ fn tree_host() -> (MemoryHost, String, String, String) {
     let sales = host.add_folder(None, "Sales", true);
     let year = host.add_folder(Some(&sales), "2025", true);
     let archive = host.add_folder(None, "Archive", false);
-    let doc = ibis_formats::blank_file(ibis_formats::Kind::Document).expect("a blank document");
+    let doc = xs_formats::blank_file(xs_formats::Kind::Document).expect("a blank document");
     host.add_file(Some(&sales), "a.docx", &doc);
     host.add_file(Some(&sales), "notes.txt", b"text");
     host.add_file(Some(&year), "b.docx", &doc);
@@ -274,12 +274,12 @@ fn window_open() {
     let (host, sales, _year, _archive) = tree_host();
     // 2250 documents in one folder: the window takes 1000 at a time.
     let big = host.add_folder(None, "Big", true);
-    let doc = ibis_formats::blank_file(ibis_formats::Kind::Document).expect("a blank document");
+    let doc = xs_formats::blank_file(xs_formats::Kind::Document).expect("a blank document");
     for i in 0..2250 {
         host.add_file(Some(&big), &format!("f{i:04}.docx"), &doc);
     }
     let mut s = Scenario::start_view();
-    s.update(|e, w, cx| e.new_file(ibis_formats::Kind::Document, w, cx));
+    s.update(|e, w, cx| e.new_file(xs_formats::Kind::Document, w, cx));
     s.update(|e, w, cx| e.open_file(&crate::shell::actions::Open, w, cx));
     s.settle();
     // Opening asks nothing yet of the folders below the roots (only the roots; the first root is shown): the roots stand side by side, none opened (K0041).
@@ -318,7 +318,7 @@ fn window_open() {
 fn window_start_folder() {
     let (host, sales, year, _archive) = tree_host();
     let mut s = Scenario::start_view();
-    s.update(|e, w, cx| e.new_file(ibis_formats::Kind::Document, w, cx));
+    s.update(|e, w, cx| e.new_file(xs_formats::Kind::Document, w, cx));
     // The document of a file in 2025: the window starts there, and the tree is opened down to it (only the folders on the way are asked).
     s.update(|e, _, _| e.host.binding = Some(crate::shell::host_editor::HostBinding { folder_id: Some(year.clone()), version: "v1".into() }));
     s.update(|e, w, cx| e.open_file(&crate::shell::actions::Open, w, cx));
@@ -339,7 +339,7 @@ fn window_size_and_split() {
     for k in keys { crate::shell::settings::remove(k); }
     let (host, _sales, _year, _archive) = tree_host();
     let mut s = Scenario::start_view();
-    s.update(|e, w, cx| e.new_file(ibis_formats::Kind::Document, w, cx));
+    s.update(|e, w, cx| e.new_file(xs_formats::Kind::Document, w, cx));
     s.update(|e, w, cx| e.open_file(&crate::shell::actions::Open, w, cx));
     s.settle();
     let first = s.with(|e, _| e.dialog.bounds.expect("the window's place"));
@@ -394,7 +394,7 @@ fn window_size_and_split() {
 fn window_tree_targets() {
     let (host, sales, _year, archive) = tree_host();
     let mut s = Scenario::start_view();
-    s.update(|e, w, cx| e.new_file(ibis_formats::Kind::Document, w, cx));
+    s.update(|e, w, cx| e.new_file(xs_formats::Kind::Document, w, cx));
     s.update(|e, w, cx| e.open_file(&crate::shell::actions::Open, w, cx));
     s.settle();
     let tree = |s: &mut Scenario| s.with(|e, _| e.host.dialog.as_ref().map(|d| d.tree_names()).expect("open").len());
@@ -426,7 +426,7 @@ fn window_tree_targets() {
 fn window_stale() {
     let (host, sales, _year, archive) = tree_host();
     let mut s = Scenario::start_view();
-    s.update(|e, w, cx| e.new_file(ibis_formats::Kind::Document, w, cx));
+    s.update(|e, w, cx| e.new_file(xs_formats::Kind::Document, w, cx));
     s.update(|e, w, cx| e.open_file(&crate::shell::actions::Open, w, cx));
     s.settle();
     // Two folders chosen one after the other before the host answers: only the last one's page is shown.
@@ -451,7 +451,7 @@ fn window_stale() {
 fn window_save() {
     let (host, sales, _year, archive) = tree_host();
     let mut s = Scenario::start_view();
-    s.update(|e, w, cx| e.new_file(ibis_formats::Kind::Document, w, cx));
+    s.update(|e, w, cx| e.new_file(xs_formats::Kind::Document, w, cx));
     s.update(|e, w, cx| e.save_as(&crate::shell::actions::SaveAs, w, cx));
     s.settle();
     assert!(s.with(|e, _| e.host.dialog.as_ref().is_some_and(|d| d.mode() == crate::shell::host_file_dialog::Mode::SaveAs)));
@@ -493,7 +493,7 @@ fn window_save() {
 fn window_failures() {
     let (host, _sales, _year, _archive) = tree_host();
     let mut s = Scenario::start_view();
-    s.update(|e, w, cx| e.new_file(ibis_formats::Kind::Document, w, cx));
+    s.update(|e, w, cx| e.new_file(xs_formats::Kind::Document, w, cx));
     host.fail_next("listFolder", HostFailure::new(HostReason::Network, "no server"));
     s.update(|e, w, cx| e.open_file(&crate::shell::actions::Open, w, cx));
     s.settle();
@@ -512,12 +512,12 @@ fn window_roots() {
     let storage = host.add_root("Storage", RootKind::Shared, true);
     let joined = host.add_root("Joined", RootKind::Joined, false);
     let mine = host.add_root("Mine", RootKind::Personal, true);
-    let doc = ibis_formats::blank_file(ibis_formats::Kind::Document).expect("a blank document");
+    let doc = xs_formats::blank_file(xs_formats::Kind::Document).expect("a blank document");
     host.add_folder(Some(&storage), "Sales", true);
     host.add_file(Some(&storage), "top.docx", &doc);
     host::install(Rc::new(host.clone()), HostCapabilities::all(), HostOptions::default());
     let mut s = Scenario::start_view();
-    s.update(|e, w, cx| e.new_file(ibis_formats::Kind::Document, w, cx));
+    s.update(|e, w, cx| e.new_file(xs_formats::Kind::Document, w, cx));
     s.update(|e, w, cx| e.save_as(&crate::shell::actions::SaveAs, w, cx));
     s.settle();
     let tree = s.with(|e, _| e.host.dialog.as_ref().map(|d| d.tree_names()).expect("open"));
@@ -560,7 +560,7 @@ fn deferred_host() -> (MemoryHost, String) {
 fn window_deferred() {
     let (host, joined) = deferred_host();
     let mut s = Scenario::start_view();
-    s.update(|e, w, cx| e.new_file(ibis_formats::Kind::Document, w, cx));
+    s.update(|e, w, cx| e.new_file(xs_formats::Kind::Document, w, cx));
     s.update(|e, w, cx| e.open_file(&crate::shell::actions::Open, w, cx));
     s.settle();
     s.update(|e, w, cx| e.host_fd_select_folder(Some(joined.clone()), w, cx));
@@ -593,7 +593,7 @@ fn window_deferred_nothing() {
     host.defer_nothing(&joined);
     host::install(Rc::new(host.clone()), HostCapabilities::all(), HostOptions::default());
     let mut s = Scenario::start_view();
-    s.update(|e, w, cx| e.new_file(ibis_formats::Kind::Document, w, cx));
+    s.update(|e, w, cx| e.new_file(xs_formats::Kind::Document, w, cx));
     s.update(|e, w, cx| e.open_file(&crate::shell::actions::Open, w, cx));
     s.settle();
     s.update(|e, w, cx| e.host_fd_select_folder(Some(joined.clone()), w, cx));
@@ -613,14 +613,14 @@ fn window_same_name_unread() {
         crate::shell::host_file_dialog::forget_last_folder();
         let host = MemoryHost::new();
         let big = host.add_folder(None, "Big", true);
-        let doc = ibis_formats::blank_file(ibis_formats::Kind::Document).expect("a blank document");
+        let doc = xs_formats::blank_file(xs_formats::Kind::Document).expect("a blank document");
         for i in 0..2250 {
             host.add_file(Some(&big), &format!("f{i:04}.docx"), &doc);
         }
         let caps = HostCapabilities { check_save_target: with_check, ..HostCapabilities::all() };
         host::install(Rc::new(host.clone()), caps, HostOptions::default());
         let mut s = Scenario::start_view();
-        s.update(|e, w, cx| e.new_file(ibis_formats::Kind::Document, w, cx));
+        s.update(|e, w, cx| e.new_file(xs_formats::Kind::Document, w, cx));
         s.update(|e, w, cx| e.save_as(&crate::shell::actions::SaveAs, w, cx));
         s.settle();
         assert_eq!(s.with(|e, _| e.host.dialog.as_ref().map(|d| d.list_names().len())), Some(1000), "one page is read");
@@ -745,7 +745,7 @@ fn logo_opens_start_url() {
     let options = HostOptions { start_url: Some("https://example.com/office-start".into()), ..HostOptions::default() };
     host::install(Rc::new(host.clone()), HostCapabilities::all(), options);
     let mut s = Scenario::start_view();
-    s.update(|e, w, cx| e.new_file(ibis_formats::Kind::Document, w, cx));
+    s.update(|e, w, cx| e.new_file(xs_formats::Kind::Document, w, cx));
     s.size(1200., 800.);
     for options in [None, Some(HostOptions::default())] {
         if let Some(options) = options {
@@ -808,7 +808,7 @@ fn features() {
         s.with_app(|app| palette::follow(gpui_kit::WindowAppearance::Light, None, app));
     });
     // print: with no printPdf (features.print off) the item is disabled and the command does nothing; with it, enabled.
-    s.update(|e, w, cx| e.new_file(ibis_formats::Kind::Document, w, cx));
+    s.update(|e, w, cx| e.new_file(xs_formats::Kind::Document, w, cx));
     host::install(Rc::new(host.clone()), HostCapabilities { print_pdf: false, ..HostCapabilities::all() }, HostOptions::default());
     assert_eq!(s.menu_state("file.print").map(|(enabled, _)| enabled), Some(false));
     host::install(Rc::new(host.clone()), HostCapabilities::all(), HostOptions::default());
@@ -837,10 +837,10 @@ fn features() {
 /// The file window's keys (2.6): up and down in the list, Backspace to the parent, Tab from pane to pane, left and right in the tree.
 fn window_keys() {
     let (host, sales, year, _archive) = tree_host();
-    let doc = ibis_formats::blank_file(ibis_formats::Kind::Document).expect("a blank document");
+    let doc = xs_formats::blank_file(xs_formats::Kind::Document).expect("a blank document");
     host.add_file(Some(&sales), "c.docx", &doc);
     let mut s = Scenario::start_view();
-    s.update(|e, w, cx| e.new_file(ibis_formats::Kind::Document, w, cx));
+    s.update(|e, w, cx| e.new_file(xs_formats::Kind::Document, w, cx));
     s.update(|e, w, cx| e.open_file(&crate::shell::actions::Open, w, cx));
     s.settle();
     s.update(|e, w, cx| e.host_fd_select_folder(Some(sales.clone()), w, cx));
@@ -892,7 +892,7 @@ fn print_flow() {
     host.add_folder(None, "Sales", true);
     host::install(Rc::new(host.clone()), HostCapabilities::all(), HostOptions::default());
     let mut s = Scenario::start_view();
-    s.update(|e, w, cx| e.new_file(ibis_formats::Kind::Document, w, cx));
+    s.update(|e, w, cx| e.new_file(xs_formats::Kind::Document, w, cx));
     s.update(|e, w, cx| e.web_pdf_deliver(Purpose::Print, "report".into(), pdf(vec![1, 2, 3]), w, cx));
     s.settle();
     assert_eq!(host.calls(), ["printBegin", "printPdf"]);
@@ -933,7 +933,7 @@ fn export_missing_glyphs() {
     let sales = host.add_folder(None, "Sales", true);
     host::install(Rc::new(host.clone()), HostCapabilities::all(), HostOptions::default());
     let mut s = Scenario::start_view();
-    s.update(|e, w, cx| e.new_file(ibis_formats::Kind::Document, w, cx));
+    s.update(|e, w, cx| e.new_file(xs_formats::Kind::Document, w, cx));
     let made = |missing_glyphs: usize| -> crate::shell::web_pdf::PdfFuture { Box::pin(async move { Ok(WebPdf { bytes: vec![9], missing_glyphs, pictures_skipped: false }) }) };
     for (missing, name) in [(3usize, "lacking.pdf"), (0, "whole.pdf")] {
         s.update(|e, w, cx| e.web_pdf_deliver(Purpose::Export, "report".into(), made(missing), w, cx));
@@ -1011,7 +1011,7 @@ fn text_save_as() {
 
 /// K0062: a workbook of a package is still saved as xlsx by name.
 fn xlsx_save_as() {
-    let bytes = ibis_formats::blank_file(ibis_formats::Kind::Workbook).expect("a blank workbook");
+    let bytes = xs_formats::blank_file(xs_formats::Kind::Workbook).expect("a blank workbook");
     let (mut s, host, folder, _file) = start_with("book.xlsx", &bytes);
     s.update(|e, w, cx| e.save_as(&crate::shell::actions::SaveAs, w, cx));
     s.settle();
@@ -1025,9 +1025,9 @@ fn xlsx_save_as() {
 
 /// K0062: a file read from an old binary format (.xls) is not written back over its name: 名前を付けて保存 asks for the new name (.xlsx).
 fn legacy_saves_as() {
-    let blank = ibis_formats::blank_file(ibis_formats::Kind::Workbook).expect("a blank workbook");
-    let xls = ibis_formats::write_xls(&ibis_formats::open(blank).expect("opens").presentation).expect("an old binary workbook");
-    assert!(ibis_formats::is_legacy_binary(&xls));
+    let blank = xs_formats::blank_file(xs_formats::Kind::Workbook).expect("a blank workbook");
+    let xls = xs_formats::write_xls(&xs_formats::open(blank).expect("opens").presentation).expect("an old binary workbook");
+    assert!(xs_formats::is_legacy_binary(&xls));
     let (mut s, host, folder, _file) = start_with("old.xls", &xls);
     assert!(s.with(|e, _| e.opened_from_legacy), "read as an old binary file");
     s.update(|e, w, cx| e.save(&crate::shell::actions::Save, w, cx));
@@ -1057,9 +1057,9 @@ fn text_to_xlsx() {
         let id = host.find_file(Some(&folder), "book.xlsx").unwrap_or_else(|| panic!("{name}: book.xlsx was saved"));
         let bytes = host.bytes_of(&id).expect("bytes");
         assert!(bytes.starts_with(b"PK"), "{name}: a package");
-        let reread = ibis_formats::open(bytes).expect("the saved xlsx opens");
+        let reread = xs_formats::open(bytes).expect("the saved xlsx opens");
         let sheet = reread.presentation.slides.iter().flat_map(|slide| slide.shapes.iter()).find_map(|shape| match &shape.kind {
-            ibis_doc_model::ShapeKind::Sheet(sheet) => Some(sheet.clone()),
+            xs_doc_model::ShapeKind::Sheet(sheet) => Some(sheet.clone()),
             _ => None,
         });
         assert!(sheet.is_some(), "{name}: the same sheet is in it");

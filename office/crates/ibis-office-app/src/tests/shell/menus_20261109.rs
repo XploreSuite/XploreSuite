@@ -138,7 +138,7 @@ fn chart_submenu() {
 /// 挿入 > グラフ for a long table of numbers (as a log of issues: 600 rows, 4 numeric columns): the pictures use the series' own colours
 /// (accent 1 to 4 of the theme), not black.
 fn chart_pictures_have_series_colours() {
-    use ibis_doc_model::{CellEdit, CellInput, CellRange, CellValue, Command, SheetCommand};
+    use xs_doc_model::{CellEdit, CellInput, CellRange, CellValue, Command, SheetCommand};
     let _probe = buttons::Probe::new();
     let mut s = Scenario::open("test/editing/xlsx-sales.xlsx");
     s.size(1200., 900.);

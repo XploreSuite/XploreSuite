@@ -11,8 +11,8 @@
 //! </p:ext>
 //! ```
 //! (Version 1 files of the first builds had `ibis:color` children; they are ignored.)
-use ibis_doc_model::CmykMode;
-use ibis_ooxml::{NodeId, XmlDocument};
+use xs_doc_model::CmykMode;
+use xs_ooxml::{NodeId, XmlDocument};
 
 use super::pptx_ibis::{NS_IBIS, is_ibis_ns, set_ext};
 use crate::Error;

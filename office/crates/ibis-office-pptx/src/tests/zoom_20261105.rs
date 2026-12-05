@@ -5,7 +5,7 @@
 //! published: the scenario returns without it), and played in the show: the card grows into the slide it goes to, and the
 //! slide shrinks back into it when its section is over.
 use crate::shell::scenario::Scenario;
-use ibis_doc_model::SlideLink;
+use xs_doc_model::SlideLink;
 use crate::ext::*;
 
 pub(crate) fn all() -> Vec<(&'static str, fn())> {
@@ -55,22 +55,22 @@ pub(crate) fn summary() -> Vec<(&'static str, fn())> {
 }
 
 /// Slides 1..=3 of the plan in three sections; the first slide of each.
-fn sectioned() -> (Scenario, Vec<ibis_doc_model::SlideId>, Vec<String>) {
+fn sectioned() -> (Scenario, Vec<xs_doc_model::SlideId>, Vec<String>) {
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
     let slides: Vec<_> = s.with(|e, _| e.presentation().slides.iter().map(|sl| sl.id).collect());
     assert!(slides.len() >= 3);
     let sections = vec![
-        ibis_doc_model::Section { id: "{AAAAAAAA-0000-0000-0000-000000000001}".into(), name: "A".into(), slides: vec![slides[0]] },
-        ibis_doc_model::Section { id: "{AAAAAAAA-0000-0000-0000-000000000002}".into(), name: "B".into(), slides: vec![slides[1]] },
-        ibis_doc_model::Section { id: "{AAAAAAAA-0000-0000-0000-000000000003}".into(), name: "C".into(), slides: slides[2..].to_vec() },
+        xs_doc_model::Section { id: "{AAAAAAAA-0000-0000-0000-000000000001}".into(), name: "A".into(), slides: vec![slides[0]] },
+        xs_doc_model::Section { id: "{AAAAAAAA-0000-0000-0000-000000000002}".into(), name: "B".into(), slides: vec![slides[1]] },
+        xs_doc_model::Section { id: "{AAAAAAAA-0000-0000-0000-000000000003}".into(), name: "C".into(), slides: slides[2..].to_vec() },
     ];
-    s.update(|e, _, cx| e.run(vec![ibis_doc_model::Command::SetSections { sections: sections.clone() }], cx));
+    s.update(|e, _, cx| e.run(vec![xs_doc_model::Command::SetSections { sections: sections.clone() }], cx));
     let ids = sections.iter().map(|x| x.id.clone()).collect();
     (s, slides, ids)
 }
 
 fn summary_follows_sections() {
-    use ibis_doc_model::ZoomTarget;
+    use xs_doc_model::ZoomTarget;
     let (mut s, slides, ids) = sectioned();
     let before = s.with(|e, _| e.presentation().slides.len());
     // 挿入 > ズーム > サマリー ズーム for the sections B and C: a new section at the front with a new slide, and a card for each.
@@ -100,7 +100,7 @@ fn summary_follows_sections() {
     let third = slides[2];
     let at = order.iter().position(|id| *id == third).unwrap();
     if order.len() > at + 1 {
-        s.update(|e, _, cx| e.run(vec![ibis_doc_model::Command::MoveSlide { slide: third, index: at + 1 }], cx));
+        s.update(|e, _, cx| e.run(vec![xs_doc_model::Command::MoveSlide { slide: third, index: at + 1 }], cx));
         let now = s.with(|e, _| e.presentation().sections.iter().find(|sec| sec.id == ids[2]).and_then(|sec| sec.slides.first().copied())).unwrap();
         assert_ne!(now, third);
         let linked = s.with(|e, _| e.presentation().slides[0].shape_links.get(&cards[1]).cloned());
@@ -113,7 +113,7 @@ fn summary_follows_sections() {
     let b_slides = s.with(|e, _| e.presentation().sections.iter().find(|sec| sec.id == ids[1]).map(|sec| sec.slides.clone())).unwrap();
     let a = kept.iter_mut().find(|sec| sec.id == ids[0]).unwrap();
     a.slides.extend(b_slides);
-    s.update(|e, _, cx| e.run(vec![ibis_doc_model::Command::SetSections { sections: kept }], cx));
+    s.update(|e, _, cx| e.run(vec![xs_doc_model::Command::SetSections { sections: kept }], cx));
     let cards_left = s.with(|e, _| e.presentation().slides[0].zoom_objects.len());
     assert_eq!(cards_left, 1, "the card of the removed section is gone");
 }
@@ -133,11 +133,11 @@ fn new_cards_round_trip() {
         e.insert_section_zoom(&section, cx);
     });
     let bytes = s.with(|e, _| e.current_bytes()).expect("saved");
-    let after = ibis_formats::read(&bytes).unwrap();
+    let after = xs_formats::read(&bytes).unwrap();
     assert_eq!(after.sections.len(), 4);
     assert_eq!(after.slides[0].zoom_objects.len(), 2, "the summary's two cards");
-    let on_slide = after.slides.iter().find(|sl| sl.zoom_objects.values().any(|z| matches!(z.target, ibis_doc_model::ZoomTarget::Slide { .. }))).expect("the slide zoom is read back");
-    assert!(on_slide.zoom_objects.values().any(|z| matches!(z.target, ibis_doc_model::ZoomTarget::Section { .. })), "and the section zoom");
+    let on_slide = after.slides.iter().find(|sl| sl.zoom_objects.values().any(|z| matches!(z.target, xs_doc_model::ZoomTarget::Slide { .. }))).expect("the slide zoom is read back");
+    assert!(on_slide.zoom_objects.values().any(|z| matches!(z.target, xs_doc_model::ZoomTarget::Section { .. })), "and the section zoom");
     for slide in &after.slides {
         for shape in slide.zoom_objects.keys() {
             assert!(slide.shape_links.contains_key(shape), "each card links to its slide");
@@ -148,7 +148,7 @@ fn new_cards_round_trip() {
 /// The grid PowerPoint lays the cards of a summary in, as its own file has it (three cards, two columns, in the content frame of
 /// the title-and-content layout).
 fn grid_is_the_files() {
-    let frame = ibis_doc_model::EmuRect::new(838_200, 1_825_625, 10_515_600, 4_351_338);
+    let frame = xs_doc_model::EmuRect::new(838_200, 1_825_625, 10_515_600, 4_351_338);
     let grid = crate::zoom_cards::grid_for_test(3, frame, 12_192_000.0 / 6_858_000.0);
     let expect = [(1_711_460, 152_297), (5_323_070, 152_297), (1_711_460, 2_240_939)];
     for (card, (x, y)) in grid.iter().zip(expect) {

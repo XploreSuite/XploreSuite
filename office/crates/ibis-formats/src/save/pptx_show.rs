@@ -5,8 +5,8 @@
 //!
 //! Stored in `ppt/presProps.xml` as `<p:showPr>` inside `<p:presentationPr>`.
 
-use ibis_doc_model::{ShowProperties, ShowSlideRange, ShowType};
-use ibis_ooxml::Package;
+use xs_doc_model::{ShowProperties, ShowSlideRange, ShowType};
+use xs_ooxml::Package;
 
 use super::pptx::relative;
 use super::pptx_new::Prefixes;
@@ -15,7 +15,7 @@ use crate::Error;
 const REL_PRES_PROPS: &str = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/presProps";
 const CT_PRES_PROPS: &str = "application/vnd.openxmlformats-officedocument.presentationml.presProps+xml";
 
-pub(crate) fn write(package: &mut Package, presentation: &str, show: &ShowProperties, custom_shows: &[ibis_doc_model::CustomShow]) -> Result<(), Error> {
+pub(crate) fn write(package: &mut Package, presentation: &str, show: &ShowProperties, custom_shows: &[xs_doc_model::CustomShow]) -> Result<(), Error> {
     let pres_props_part = package.relationships(presentation)?
         .into_iter()
         .find(|r| r.kind == REL_PRES_PROPS && !r.external)
@@ -24,7 +24,7 @@ pub(crate) fn write(package: &mut Package, presentation: &str, show: &ShowProper
 
     if !package.contains(&pres_props_part) {
         let xml = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?><p:presentationPr xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"/>"#;
-        package.set_xml(&pres_props_part, ibis_ooxml::XmlDocument::parse(xml.as_bytes()).map_err(|e| Error::new(format!("presProps.xml を作れません: {e}")))?);
+        package.set_xml(&pres_props_part, xs_ooxml::XmlDocument::parse(xml.as_bytes()).map_err(|e| Error::new(format!("presProps.xml を作れません: {e}")))?);
         package.set_override(&pres_props_part, CT_PRES_PROPS)?;
         package.add_relationship(presentation, REL_PRES_PROPS, &relative(presentation, &pres_props_part), false)?;
     }
@@ -51,7 +51,7 @@ pub(crate) fn write(package: &mut Package, presentation: &str, show: &ShowProper
     Ok(())
 }
 
-fn show_pr_xml(x: &Prefixes, show: &ShowProperties, custom_shows: &[ibis_doc_model::CustomShow]) -> String {
+fn show_pr_xml(x: &Prefixes, show: &ShowProperties, custom_shows: &[xs_doc_model::CustomShow]) -> String {
     let mut attrs = Vec::new();
     if show.loop_continuously {
         attrs.push("loop=\"1\"".to_string());

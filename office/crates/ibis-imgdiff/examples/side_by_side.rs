@@ -10,7 +10,7 @@
 //! The candidate is resized to the reference's size. Prints the differing
 //! ratio and the number of differing regions.
 
-use ibis_imgdiff::{Options, compare, outline, resize_to};
+use xs_imgdiff::{Options, compare, outline, resize_to};
 use image::{Rgba, RgbaImage};
 
 fn main() {

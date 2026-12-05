@@ -3,7 +3,7 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! Settings dialogs: edit isolation, viewport access, movement and size limits.
 use gpui_kit::{Bounds, Pixels};
-use ibis_doc_model::{Block, FlowPos};
+use xs_doc_model::{Block, FlowPos};
 use crate::docx::scenarios::DocSteps;
 use crate::shell::{dialog::DialogMode, scenario::Scenario};
 use crate::docx::ext::*;
@@ -323,7 +323,7 @@ fn live_ruler_menu() {
 
 fn xlsx_command_and_cleanup() {
     use crate::xlsx::scenarios::SheetSteps;
-    use ibis_doc_model::sheet_command::Axis;
+    use xs_doc_model::sheet_command::Axis;
     let mut s = Scenario::open("test/editing/xlsx-sales.xlsx");
     s.click_cell("B3");
     assert!(!s.with(|e, _| e.dialog.active), "normal cell selection keeps its live formatting pane");
@@ -424,7 +424,7 @@ fn docx_compress_cleanup() {
     let picture=s.with(|e,_|e.flow().unwrap().body.iter().find_map(|block| {
         let Block::Paragraph(p)=block else {return None;};
         let mut offset=0;
-        for run in &p.runs {if matches!(run.kind,ibis_doc_model::FlowRunKind::Picture{..}) {return Some(FlowPos::new(p.id,offset));} offset+=run.len();}None
+        for run in &p.runs {if matches!(run.kind,xs_doc_model::FlowRunKind::Picture{..}) {return Some(FlowPos::new(p.id,offset));} offset+=run.len();}None
     }).unwrap());
     s.update(|e,_,cx|{e.set_caret(picture,false,cx);e.set_caret(FlowPos::new(picture.para,picture.offset+1),true,cx);});
     s.update(|e,w,cx|e.open_docx_compress_panel(w,cx));
@@ -591,7 +591,7 @@ fn color_editor_interaction() {
     let original=s.document();
     open_settings(&mut s,Settings::Color);
     // Hue must remain selectable even while value is black.
-    s.update(|e,w,cx|e.edit_color_picker(ColorAction::Pick(ibis_doc_model::Rgb(0)),w,cx));
+    s.update(|e,w,cx|e.edit_color_picker(ColorAction::Pick(xs_doc_model::Rgb(0)),w,cx));
     s.update(|e,w,cx|e.edit_color_picker(ColorAction::Hue(240.),w,cx));
     s.update(|e,w,cx|e.edit_color_picker(ColorAction::Sv(1.,1.),w,cx));
     assert_eq!(s.with(|e,cx|e.doc_state().unwrap().color_edit.as_ref().unwrap().field.read(cx).value().to_string()),"0000FF");
@@ -646,7 +646,7 @@ fn live_tab_rows() {
     for value in ["72","144","216"] {
         s.update(|e,w,cx|{e.open_tab_row_editor(None,w,cx);let i=e.doc_state().unwrap().tab_edit.as_ref().unwrap().pos_field.clone();i.update(cx,|i,cx|i.set_value(value,w,cx));e.finish_tab_row_editor(w,cx);});
     }
-    assert_eq!(s.with(|e,_|ibis_doc_model::flow_command::paragraph(e.flow().unwrap(),p).unwrap().tabs.len()),3);
+    assert_eq!(s.with(|e,_|xs_doc_model::flow_command::paragraph(e.flow().unwrap(),p).unwrap().tabs.len()),3);
     let duplicate_before=s.document();
     s.update(|e,w,cx|{e.open_tab_row_editor(None,w,cx);let i=e.doc_state().unwrap().tab_edit.as_ref().unwrap().pos_field.clone();i.update(cx,|i,cx|i.set_value("72",w,cx));e.finish_tab_row_editor(w,cx);});
     assert_eq!(s.document(),duplicate_before,"adding a duplicate must not overwrite an existing row");
@@ -656,8 +656,8 @@ fn live_tab_rows() {
     s.update(|e,w,cx|e.close_dialog(w,cx));assert_eq!(s.document(),before);
     assert!(s.with(|e,_|e.sidebar_open && e.doc_state().unwrap().tab_edit.is_some()));
     s.update(|e,w,cx|{e.open_tab_row_editor(Some(1),w,cx);let i=e.doc_state().unwrap().tab_edit.as_ref().unwrap().pos_field.clone();i.update(cx,|i,cx|i.set_value("180",w,cx));e.finish_tab_row_editor(w,cx);});
-    assert_eq!(s.with(|e,_|ibis_doc_model::flow_command::paragraph(e.flow().unwrap(),p).unwrap().tabs.len()),3,"moving a tab replaces its old position");
-    s.update(|e,w,cx|e.delete_live_tab(1,w,cx));assert_eq!(s.with(|e,_|ibis_doc_model::flow_command::paragraph(e.flow().unwrap(),p).unwrap().tabs.len()),2);
+    assert_eq!(s.with(|e,_|xs_doc_model::flow_command::paragraph(e.flow().unwrap(),p).unwrap().tabs.len()),3,"moving a tab replaces its old position");
+    s.update(|e,w,cx|e.delete_live_tab(1,w,cx));assert_eq!(s.with(|e,_|xs_doc_model::flow_command::paragraph(e.flow().unwrap(),p).unwrap().tabs.len()),2);
     s.key("cmd-z");assert_eq!(s.with(|e,_|e.doc_state().unwrap().tab_edit.as_ref().unwrap().stops.len()),3,"undo refreshes live rows");
 }
 

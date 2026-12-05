@@ -148,7 +148,7 @@ impl DisplayUnit {
     fn xml(self) -> String {
         match self {
             DisplayUnit::BuiltIn(unit) => format!("<c:dispUnits><c:builtInUnit val=\"{unit}\"/></c:dispUnits>"),
-            DisplayUnit::Custom(value) => format!("<c:dispUnits><c:custUnit val=\"{}\"/></c:dispUnits>", ibis_calc::number_to_xml(value)),
+            DisplayUnit::Custom(value) => format!("<c:dispUnits><c:custUnit val=\"{}\"/></c:dispUnits>", xs_calc::number_to_xml(value)),
         }
     }
 }
@@ -715,7 +715,7 @@ pub trait Cells {
     fn text(&self, r: &Ref) -> Option<String> {
         match self.range(r)?.1.into_iter().next()? {
             Cell::Text(t) => Some(t),
-            Cell::Number(n) => Some(ibis_calc::number_to_xml(n)),
+            Cell::Number(n) => Some(xs_calc::number_to_xml(n)),
             Cell::Empty => None,
         }
     }
@@ -767,10 +767,10 @@ fn num_cache_in(cells: &[Cell], format: Option<&str>) -> String {
     let mut pts = String::new();
     for (i, c) in cells.iter().enumerate() {
         match c {
-            Cell::Number(n) => pts += &format!("<c:pt idx=\"{i}\"><c:v>{}</c:v></c:pt>", ibis_calc::number_to_xml(*n)),
+            Cell::Number(n) => pts += &format!("<c:pt idx=\"{i}\"><c:v>{}</c:v></c:pt>", xs_calc::number_to_xml(*n)),
             Cell::Text(t) => {
                 if let Ok(n) = t.trim().parse::<f64>() {
-                    pts += &format!("<c:pt idx=\"{i}\"><c:v>{}</c:v></c:pt>", ibis_calc::number_to_xml(n));
+                    pts += &format!("<c:pt idx=\"{i}\"><c:v>{}</c:v></c:pt>", xs_calc::number_to_xml(n));
                 }
             }
             Cell::Empty => {}
@@ -783,7 +783,7 @@ fn str_cache(cells: &[Cell]) -> String {
     let mut pts = String::new();
     for (i, c) in cells.iter().enumerate() {
         let t = match c {
-            Cell::Number(n) => ibis_calc::number_to_xml(*n),
+            Cell::Number(n) => xs_calc::number_to_xml(*n),
             Cell::Text(t) => t.clone(),
             Cell::Empty => continue,
         };
@@ -800,10 +800,10 @@ fn axis_scaling(a: &Axis, value: bool) -> String {
     s += &format!("<c:orientation val=\"{}\"/>", if a.reversed { "maxMin" } else { "minMax" });
     if value {
         if let Some(m) = a.max {
-            s += &format!("<c:max val=\"{}\"/>", ibis_calc::number_to_xml(m));
+            s += &format!("<c:max val=\"{}\"/>", xs_calc::number_to_xml(m));
         }
         if let Some(m) = a.min {
-            s += &format!("<c:min val=\"{}\"/>", ibis_calc::number_to_xml(m));
+            s += &format!("<c:min val=\"{}\"/>", xs_calc::number_to_xml(m));
         }
     }
     s + "</c:scaling>"
@@ -842,7 +842,7 @@ pub fn chart_xml(chart: &Chart, cells: &dyn Cells, default_name: &dyn Fn(usize) 
                     _ => String::new(),
                 },
                 Source::Text(t) => format!("<c:tx><c:v>{}</c:v></c:tx>", esc(t)),
-                Source::Lit(v) => format!("<c:tx><c:v>{}</c:v></c:tx>", esc(&v.iter().find_map(|c| match c { Cell::Text(t) => Some(t.clone()), Cell::Number(n) => Some(ibis_calc::number_to_xml(*n)), Cell::Empty => None }).unwrap_or_default())),
+                Source::Lit(v) => format!("<c:tx><c:v>{}</c:v></c:tx>", esc(&v.iter().find_map(|c| match c { Cell::Text(t) => Some(t.clone()), Cell::Number(n) => Some(xs_calc::number_to_xml(*n)), Cell::Empty => None }).unwrap_or_default())),
                 Source::None | Source::Refs(_) => format!("<c:tx><c:v>{}</c:v></c:tx>", esc(&default_name(si + 1))),
             };
             x += &name_xml;
@@ -1049,7 +1049,7 @@ pub fn chart_xml(chart: &Chart, cells: &dyn Cells, default_name: &dyn Fn(usize) 
         } else {
             axes += &format!("<c:catAx><c:axId val=\"111\"/>{}<c:delete val=\"0\"/><c:axPos val=\"{cat_pos}\"/>{}{}<c:numFmt formatCode=\"General\" sourceLinked=\"0\"/><c:tickLblPos val=\"nextTo\"/><c:crossAx val=\"222\"/><c:crosses val=\"autoZero\"/><c:auto val=\"1\"/><c:lblAlgn val=\"ctr\"/><c:lblOffset val=\"100\"/></c:catAx>", axis_scaling(&chart.category, false), grid(&chart.category), title(&chart.category));
         }
-        let major = chart.value.major.map(|m| format!("<c:majorUnit val=\"{}\"/>", ibis_calc::number_to_xml(m))).unwrap_or_default();
+        let major = chart.value.major.map(|m| format!("<c:majorUnit val=\"{}\"/>", xs_calc::number_to_xml(m))).unwrap_or_default();
         axes += &format!("<c:valAx><c:axId val=\"222\"/>{}<c:delete val=\"0\"/><c:axPos val=\"{val_pos}\"/>{}{}{}<c:tickLblPos val=\"nextTo\"/><c:crossAx val=\"111\"/><c:crosses val=\"autoZero\"/>{major}{}</c:valAx>", axis_scaling(&chart.value, true), grid(&chart.value), title(&chart.value), num_fmt(&chart.value), chart.value.display_unit.map(DisplayUnit::xml).unwrap_or_default());
     }
     let title = chart.title.as_ref().map(|t| format!("<c:title>{}</c:title>", rich(t))).unwrap_or_default();
@@ -1061,7 +1061,7 @@ pub fn chart_xml(chart: &Chart, cells: &dyn Cells, default_name: &dyn Fn(usize) 
             Some(code) => format!("<c:numFmt formatCode=\"{}\" sourceLinked=\"0\"/>", esc(&code)),
             None => "<c:numFmt formatCode=\"General\" sourceLinked=\"1\"/>".to_string(),
         };
-        let major = chart.value2.major.map(|m| format!("<c:majorUnit val=\"{}\"/>", ibis_calc::number_to_xml(m))).unwrap_or_default();
+        let major = chart.value2.major.map(|m| format!("<c:majorUnit val=\"{}\"/>", xs_calc::number_to_xml(m))).unwrap_or_default();
         axes += &format!("<c:valAx><c:axId val=\"444\"/>{}<c:delete val=\"0\"/><c:axPos val=\"{val_pos}\"/>{}{code}<c:tickLblPos val=\"nextTo\"/><c:crossAx val=\"333\"/><c:crosses val=\"max\"/>{major}{}</c:valAx>", axis_scaling(&chart.value2, true), chart.value2.title.as_ref().map(|t| format!("<c:title>{}</c:title>", rich(t))).unwrap_or_default(), chart.value2.display_unit.map(DisplayUnit::xml).unwrap_or_default());
         axes += &format!("<c:catAx><c:axId val=\"333\"/>{}<c:delete val=\"1\"/><c:axPos val=\"{cat_pos}\"/><c:numFmt formatCode=\"General\" sourceLinked=\"0\"/><c:tickLblPos val=\"nextTo\"/><c:crossAx val=\"444\"/><c:crosses val=\"autoZero\"/><c:auto val=\"1\"/><c:lblAlgn val=\"ctr\"/><c:lblOffset val=\"100\"/></c:catAx>", axis_scaling(&chart.category2, false));
     }
@@ -1077,10 +1077,10 @@ pub fn chart_xml(chart: &Chart, cells: &dyn Cells, default_name: &dyn Fn(usize) 
         Some(l) => format!(
             "<c:layout><c:manualLayout><c:layoutTarget val=\"{}\"/><c:xMode val=\"edge\"/><c:yMode val=\"edge\"/><c:x val=\"{}\"/><c:y val=\"{}\"/><c:w val=\"{}\"/><c:h val=\"{}\"/></c:manualLayout></c:layout>",
             if l.inner { "inner" } else { "outer" },
-            ibis_calc::number_to_xml(l.x),
-            ibis_calc::number_to_xml(l.y),
-            ibis_calc::number_to_xml(l.width),
-            ibis_calc::number_to_xml(l.height)
+            xs_calc::number_to_xml(l.x),
+            xs_calc::number_to_xml(l.y),
+            xs_calc::number_to_xml(l.width),
+            xs_calc::number_to_xml(l.height)
         ),
         None => "<c:layout/>".to_string(),
     };

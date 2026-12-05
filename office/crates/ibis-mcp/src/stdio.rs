@@ -5,7 +5,7 @@
 
 use std::io::{BufRead, Write};
 
-use ibis_doc_service::Service;
+use xs_doc_service::Service;
 
 use crate::protocol::Server;
 

@@ -8,7 +8,7 @@ use super::Scenario;
 use crate::render::ime_text::{runs, spans, underline_shapes, ImeSpan};
 use crate::shell::format::with_format;
 use gpui_kit::{ImeClause, ImeLine};
-use ibis_doc_model::{Underline, UnderlineStyle};
+use xs_doc_model::{Underline, UnderlineStyle};
 use crate::pptx::ext::*;
 use crate::docx::ext::*;
 use crate::xlsx::ext::*;
@@ -79,7 +79,7 @@ fn spans_and_lines(){
 }
 
 fn in_document(){
-    let mut s=Scenario::start_view();s.update(|e,w,cx|e.new_file(ibis_formats::Kind::Document,w,cx));
+    let mut s=Scenario::start_view();s.update(|e,w,cx|e.new_file(xs_formats::Kind::Document,w,cx));
     s.update(|e,w,cx|e.doc_replace_and_mark_text_in_range(None,TEXT,Some(0..0),w,cx));
     assert!(s.with(|e,_|e.doc_state().unwrap().marked_clauses.is_empty()),"not said yet: thin everywhere");
     s.update(|e,w,cx|with_format!(e,set_ime_clauses(e,word_like(),w,cx)));
@@ -102,7 +102,7 @@ fn in_document(){
 }
 
 /// The kinds of underline of the composing run's characters of a text body, by character.
-fn body_kinds(body:&ibis_doc_model::TextBody,from:usize,count:usize)->Vec<Underline>{
+fn body_kinds(body:&xs_doc_model::TextBody,from:usize,count:usize)->Vec<Underline>{
     let mut out=Vec::new();for p in &body.paragraphs{for r in &p.runs{for _ in r.text.chars(){out.push(if r.style.underline{r.style.underline_kind}else{Underline::Words});}}}
     out[from..from+count].to_vec()
 }

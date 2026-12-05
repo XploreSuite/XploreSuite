@@ -5,13 +5,13 @@
 //! paragraphs of the body become the rows of a table, a tab making a new
 //! cell; a table becomes paragraphs, a tab between the cells' texts.
 use gpui_kit::*;
-use ibis_doc_model::flow_command::{self, Container};
-use ibis_doc_model::{Block, FlowBorder, FlowCell, FlowCommand, FlowParagraph, FlowRow, FlowRun, FlowRunKind, FlowTable, Rgb};
+use xs_doc_model::flow_command::{self, Container};
+use xs_doc_model::{Block, FlowBorder, FlowCell, FlowCommand, FlowParagraph, FlowRow, FlowRun, FlowRunKind, FlowTable, Rgb};
 
 use crate::shell::editor::SlideEditor;
 use crate::ext::*;
 
-#[ibis_office_macros::editor_ext(TableConvert)]
+#[xs_office_macros::editor_ext(TableConvert)]
 impl SlideEditor {
     /// The body's paragraphs (indexes) the selection covers.
     fn convert_range(&self) -> Option<(usize, usize)> {
@@ -74,12 +74,12 @@ impl SlideEditor {
             next += 1;
             next - 1
         };
-        let line = FlowBorder { width: 12_700 / 2, color: Rgb::BLACK, style: ibis_doc_model::BorderStyle::Single, space: 0, art: None };
+        let line = FlowBorder { width: 12_700 / 2, color: Rgb::BLACK, style: xs_doc_model::BorderStyle::Single, space: 0, art: None };
         let mut table = FlowTable { id: id(), borders: [Some(Some(line)); 6], columns: vec![width / columns as i64 / 635 * 635; columns], fit_to_page: true, ..FlowTable::default() };
         for (cells, p) in rows.into_iter().zip(&paragraphs) {
             let mut row = FlowRow { id: id(), ..FlowRow::default() };
             for i in 0..columns {
-                let mut para = FlowParagraph { id: id(), runs: cells.get(i).cloned().unwrap_or_default(), section: None, section_break: ibis_doc_model::SectionBreak::None, bookmarks: Vec::new(), field_start: None, field_end: false, table_style: styles.default_table.clone(), ..p.clone() };
+                let mut para = FlowParagraph { id: id(), runs: cells.get(i).cloned().unwrap_or_default(), section: None, section_break: xs_doc_model::SectionBreak::None, bookmarks: Vec::new(), field_start: None, field_end: false, table_style: styles.default_table.clone(), ..p.clone() };
                 para.resolve(&styles);
                 para.normalize();
                 row.cells.push(FlowCell { id: id(), span: 1, margins: [0, 108 * 635, 0, 108 * 635], blocks: vec![Block::Paragraph(para)], ..FlowCell::default() });
@@ -150,7 +150,7 @@ impl SlideEditor {
                 table_style: None,
                 table_regions: Vec::new(),
                 section: None,
-                section_break: ibis_doc_model::SectionBreak::None,
+                section_break: xs_doc_model::SectionBreak::None,
                 bookmarks: Vec::new(),
                 field_start: None,
                 field_end: false,
@@ -172,7 +172,7 @@ impl SlideEditor {
                 table_style: None,
                 table_regions: Vec::new(),
                 section: None,
-                section_break: ibis_doc_model::SectionBreak::None,
+                section_break: xs_doc_model::SectionBreak::None,
                 bookmarks: Vec::new(),
                 field_start: None,
                 field_end: false,
@@ -214,11 +214,11 @@ impl SlideEditor {
     /// Run `command`, after checking the document still saves with it.
     fn replace_converted(&mut self, command: FlowCommand, cx: &mut Context<Self>) {
         if let Some(source) = self.source.as_ref() {
-            let mut candidate = ibis_doc_model::Document::new(self.presentation().clone());
-            if candidate.execute(vec![ibis_doc_model::Command::Flow(command.clone())]).is_err() {
+            let mut candidate = xs_doc_model::Document::new(self.presentation().clone());
+            if candidate.execute(vec![xs_doc_model::Command::Flow(command.clone())]).is_err() {
                 return;
             }
-            if let Err(error) = source.save(candidate.presentation(), ibis_formats::SaveOptions::default()) {
+            if let Err(error) = source.save(candidate.presentation(), xs_formats::SaveOptions::default()) {
                 self.status = Some(crate::shell::i18n::format("docx.table-convert.document-cannot-save-table-text", &[("error", &error)]).into());
                 cx.notify();
                 return;

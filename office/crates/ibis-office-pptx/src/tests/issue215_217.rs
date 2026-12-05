@@ -5,7 +5,7 @@
 //! #217 (turn: the shape vanishes where it is seen from behind, the text is squeezed both ways). Frames are read as pixels.
 use crate::shell::scenario::Scenario;
 use crate::ext::*;
-use ibis_doc_model::{AnimationClass, Color, Command, Fill, Rgb};
+use xs_doc_model::{AnimationClass, Color, Command, Fill, Rgb};
 
 pub(crate) fn all() -> Vec<(&'static str, fn())> {
     vec![
@@ -38,7 +38,7 @@ fn frame(class: AnimationClass, id: u32, sub: Option<u32>, ms: f32) -> (image::R
     let _ = code;
     s.toolbar_menu("motion", &format!("{menu}.{id}"));
     let class = if class == AnimationClass::Exit { AnimationClass::Exit } else { AnimationClass::Entrance };
-    if ibis_formats::animation_catalog::effect(class, id).is_some() && sub.is_some() {
+    if xs_formats::animation_catalog::effect(class, id).is_some() && sub.is_some() {
         s.toolbar_menu("anim-options", &format!("{menu}.{id}.{}", sub.unwrap_or(0)));
     }
     let rect = s.with(|e, _| {

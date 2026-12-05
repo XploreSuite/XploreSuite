@@ -7,7 +7,7 @@
 //! target is the document's own (`FlowTarget`, kept by the shared mode as `CropTarget::Own`).
 
 use gpui_kit::*;
-use ibis_doc_model::{Crop, EmuRect, EmuSize, FlowCommand, FlowPos, Shape, ShapeId, ShapeKind};
+use xs_doc_model::{Crop, EmuRect, EmuSize, FlowCommand, FlowPos, Shape, ShapeId, ShapeKind};
 
 use crate::shell::crop_mode::{CropTarget, full_extent, kept_part};
 use crate::shell::editor::SlideEditor;
@@ -31,7 +31,7 @@ struct FlowTarget {
     drawn: Shape,
 }
 
-#[ibis_office_macros::editor_ext(PictureCrop)]
+#[xs_office_macros::editor_ext(PictureCrop)]
 impl SlideEditor {
     /// The picture of a flowing document crop mode would work on: the one at the caret that is not turned or flipped,
     /// the place it has on its page, and its crop.
@@ -109,11 +109,11 @@ impl SlideEditor {
         let mut offset = 0;
         for run in &paragraph.runs {
             if offset == at.offset {
-                use ibis_doc_model::FlowRunKind;
+                use xs_doc_model::FlowRunKind;
                 return match &run.kind {
                     FlowRunKind::Shape(shape) if matches!(shape.kind, ShapeKind::Picture(_)) => Some((**shape).clone()),
                     FlowRunKind::Picture { media, size, look } | FlowRunKind::PictureControl { media, size, look, .. } => {
-                        let mut picture = ibis_doc_model::Picture::new(*media);
+                        let mut picture = xs_doc_model::Picture::new(*media);
                         picture.stroke = look.stroke.clone();
                         picture.duotone = look.duotone;
                         picture.luminance = look.luminance;

@@ -10,7 +10,7 @@
 use gpui_kit::component::input::InputState;
 use gpui_kit::component::v_flex;
 use gpui_kit::*;
-use ibis_doc_model::{CellEdit, CellInput, CellRange, CellValue, Command, SheetCommand};
+use xs_doc_model::{CellEdit, CellInput, CellRange, CellValue, Command, SheetCommand};
 
 use crate::shell::chrome::SidebarPanel;
 use crate::shell::editor::SlideEditor;
@@ -49,12 +49,12 @@ pub(crate) struct SeriesPanel {
 /// its 29 February 1900: dates from March 1900 on).
 fn ymd(serial: f64) -> (i64, u32, u32) {
     let days = serial.floor() as i64 - 25569; // days since 1970-01-01
-    let (y, m, d) = ibis_calc::eval::convert::civil_from_days(days);
+    let (y, m, d) = xs_calc::eval::convert::civil_from_days(days);
     (y, m, d)
 }
 
 fn serial(y: i64, m: u32, d: u32) -> f64 {
-    (ibis_calc::eval::convert::days_from_civil(y, m as i64, d as i64) + 25569) as f64
+    (xs_calc::eval::convert::days_from_civil(y, m as i64, d as i64) + 25569) as f64
 }
 
 /// The `n`th value after `start` (n = 1 the next), or `None` past `stop`.
@@ -135,7 +135,7 @@ pub(crate) fn round15(v: f64) -> f64 {
     format!("{v:.14e}").parse().unwrap_or(v)
 }
 
-#[ibis_office_macros::editor_ext(SeriesExt)]
+#[xs_office_macros::editor_ext(SeriesExt)]
 impl SlideEditor {
     pub fn open_series_panel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.commit_cell_edit(cx);
@@ -201,7 +201,7 @@ impl SlideEditor {
                     match sheet.cell(r, c) {
                         Some(cell) if cell.formula.is_some() || !cell.value.is_empty() => {
                             let style = sheet.styles[cell.style as usize].clone();
-                            let date = ibis_calc::numfmt::is_date_format(&style.number_format);
+                            let date = xs_calc::numfmt::is_date_format(&style.number_format);
                             pairs.push((
                                 super::fill::Source {
                                     value: cell.value.clone(),
@@ -232,11 +232,11 @@ impl SlideEditor {
                         super::fill::Filled::Clear => CellInput::Clear,
                         super::fill::Filled::Formula { source, offset } => {
                             let (dr, dc) = if columns { (offset, 0) } else { (0, offset) };
-                            CellInput::Formula(ibis_calc::formula::shift(&source, dr, dc))
+                            CellInput::Formula(xs_calc::formula::shift(&source, dr, dc))
                         }
                     };
                     let style = Some(pairs[s].1.clone());
-                    cells.push(ibis_doc_model::PutCell { row: r, column: c, input, style });
+                    cells.push(xs_doc_model::PutCell { row: r, column: c, input, style });
                 }
             }
             if !cells.is_empty() {
@@ -309,7 +309,7 @@ impl SlideEditor {
             let mut commands = vec![Command::Sheet(SheetCommand::SetCells { sheet: slide, edits })];
             let first = self.current_sheet().and_then(|(_, s)| s.cell(range.first_row, range.first_column).map(|c| s.styles[c.style as usize].number_format.clone()));
             if let Some(code) = first.filter(|c| c != "General") {
-                commands.push(Command::Sheet(SheetCommand::SetFormat { sheet: slide, ranges: vec![range], change: ibis_doc_model::StyleChange::NumberFormat(code) }));
+                commands.push(Command::Sheet(SheetCommand::SetFormat { sheet: slide, ranges: vec![range], change: xs_doc_model::StyleChange::NumberFormat(code) }));
             }
             if let Err(err) = self.document.execute(commands) {
                 return self.series_message(crate::shell::i18n::format("edit.refused", &[("error", &err)]).into(), cx);
@@ -319,8 +319,8 @@ impl SlideEditor {
         }
         let date1904 = self.presentation().workbook.as_ref().is_some_and(|w| w.date1904);
         let number = |e: &Entity<InputState>| -> Option<f64> {
-            match ibis_calc::input::parse_input(e.read(cx).value().trim(), date1904) {
-                ibis_calc::input::Typed::Value(CellValue::Number(n), _) => Some(n),
+            match xs_calc::input::parse_input(e.read(cx).value().trim(), date1904) {
+                xs_calc::input::Typed::Value(CellValue::Number(n), _) => Some(n),
                 _ => None,
             }
         };
@@ -378,7 +378,7 @@ impl SlideEditor {
         let mut commands = vec![Command::Sheet(SheetCommand::SetCells { sheet: slide, edits: edits.clone() })];
         let first = self.current_sheet().and_then(|(_, s)| s.cell(range.first_row, range.first_column).map(|c| s.styles[c.style as usize].number_format.clone()));
         if let Some(code) = first.filter(|c| c != "General") {
-            commands.push(Command::Sheet(SheetCommand::SetFormat { sheet: slide, ranges: vec![range], change: ibis_doc_model::StyleChange::NumberFormat(code) }));
+            commands.push(Command::Sheet(SheetCommand::SetFormat { sheet: slide, ranges: vec![range], change: xs_doc_model::StyleChange::NumberFormat(code) }));
         }
         if let Err(err) = self.document.execute(commands) {
             return self.series_message(crate::shell::i18n::format("edit.refused", &[("error", &err)]).into(), cx);

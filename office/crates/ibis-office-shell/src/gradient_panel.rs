@@ -8,7 +8,7 @@ use gpui_kit::component::slider::{SliderEvent, SliderState};
 use gpui_kit::*;
 use crate::palette::rgb;
 use gpui_kit::component::Disableable as _;
-use ibis_doc_model::{Color,Command,Fill,GradientPath,GradientStop,Rgb,Shape,ShapeId,ShapeKind,SlideId};
+use xs_doc_model::{Color,Command,Fill,GradientPath,GradientStop,Rgb,Shape,ShapeId,ShapeKind,SlideId};
 use crate::chrome::SidebarPanel;
 use crate::editor::SlideEditor;
 use crate::format::with_format;
@@ -124,7 +124,7 @@ fn row(stop:GradientStop,window:&mut Window,cx:&mut Context<SlideEditor>)->Row {
 }
 fn value(panel:&GradientPanel,cx:&App)->Option<Fill> {
     if let Some(preset)=&panel.pattern {
-        if panel.stops.len()!=2 || ibis_doc_model::pattern_tile(preset).is_none() {return None;}
+        if panel.stops.len()!=2 || xs_doc_model::pattern_tile(preset).is_none() {return None;}
         let foreground=color(&panel.stops[0][1],&panel.stops[0][2],cx)?;
         let background=color(&panel.stops[1][1],&panel.stops[1][2],cx)?;
         return Some(Fill::Pattern {preset:preset.clone(),foreground,background});
@@ -197,7 +197,7 @@ impl SlideEditor {
         self.sidebar_open=true;first.update(cx,|f,cx|f.focus(window,cx));cx.notify();
     }
     pub fn set_pattern_preset(&mut self,preset:&str,cx:&mut Context<Self>) {
-        if ibis_doc_model::pattern_tile(preset).is_none() {return;}
+        if xs_doc_model::pattern_tile(preset).is_none() {return;}
         if let Some(p)=self.shape_edit.gradient_panel.as_mut() {if p.pattern.is_some() {p.pattern=Some(preset.into());p.error=None;cx.notify();}}
     }
     pub fn set_gradient_path(&mut self,path:GradientPath,cx:&mut Context<Self>) {
@@ -303,13 +303,13 @@ impl SlideEditor {
         if let Some(error)=error {body=body.child(div().text_sm().text_color(rgb(0xb3261e)).child(error));}
         if let Some(selected)=&pattern {
             // The type: a dropdown of pictures (the shared pattern picture of the xlsx cell format), drawn in the colours chosen above.
-            let colour=|row:usize,fallback:u32|ibis_doc_model::Rgb(u32::from_str_radix(stops_rgb[row].trim().trim_start_matches('#'),16).unwrap_or(fallback));
+            let colour=|row:usize,fallback:u32|xs_doc_model::Rgb(u32::from_str_radix(stops_rgb[row].trim().trim_start_matches('#'),16).unwrap_or(fallback));
             let (fg,bg)=(colour(0,0),colour(1,0xFFFFFF));
             let choices=PATTERN_CHOICES.iter().map(|&(_,preset,label)|{
                 let label=crate::i18n::text(label);let name=label.clone();
                 crate::chrome::preview_dropdown::PreviewChoice {
                     label:label.clone(),
-                    content:std::rc::Rc::new(move||h_flex().w_full().items_center().gap(px(8.)).child(div().w(px(PATTERN_PICTURE_WIDTH)).flex_none().flex().child(crate::chrome::preview_dropdown::pattern_preview(ibis_doc_model::pattern_tile(preset),fg,bg,name.clone()))).child(div().flex_1().min_w_0().truncate().text_size(px(13.)).child(name.clone())).into_any_element()),
+                    content:std::rc::Rc::new(move||h_flex().w_full().items_center().gap(px(8.)).child(div().w(px(PATTERN_PICTURE_WIDTH)).flex_none().flex().child(crate::chrome::preview_dropdown::pattern_preview(xs_doc_model::pattern_tile(preset),fg,bg,name.clone()))).child(div().flex_1().min_w_0().truncate().text_size(px(13.)).child(name.clone())).into_any_element()),
                     choose:std::rc::Rc::new(move|e:&mut SlideEditor,_,cx|e.set_pattern_preset(preset,cx)),
                 }
             }).collect();

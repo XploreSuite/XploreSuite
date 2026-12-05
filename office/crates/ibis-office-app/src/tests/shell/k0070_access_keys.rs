@@ -106,7 +106,7 @@ fn t3_while_editing() {
     let mut s = Scenario::open(FILES[0].1);
     s.size(1600., 900.);
     let (id, _) = s.paragraph(2);
-    s.click_text(ibis_doc_model::FlowPos::new(id, 0));
+    s.click_text(xs_doc_model::FlowPos::new(id, 0));
     s.type_text("ab");
     let before = s.paragraph(2).1;
     let file_ix = file_index(&mut s);

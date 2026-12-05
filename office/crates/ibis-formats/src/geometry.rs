@@ -10,7 +10,7 @@
 use std::collections::HashMap;
 use std::sync::{Arc, OnceLock};
 
-use ibis_doc_model::{FormulaGeometry, Geometry, GeometryDef, GeometryPath, Guide, PathFill, PathOp};
+use xs_doc_model::{FormulaGeometry, Geometry, GeometryDef, GeometryPath, Guide, PathFill, PathOp};
 use roxmltree::Node;
 
 use crate::xml::{attr, attr_bool, attr_i64, child, children, elements};

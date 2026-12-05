@@ -7,7 +7,7 @@ use gpui_kit::component::{Disableable as _, Icon, Sizable as _, h_flex, v_flex};
 use gpui_kit::*;
 use gpui_kit::prelude::FluentBuilder as _;
 use crate::shell::palette::rgb;
-use ibis_doc_model::{FlowPos,FlowRunKind,FlowCommand,EmuSize,MediaId,PictureLook,Crop,Stroke,Color,Rgb,LineDash};
+use xs_doc_model::{FlowPos,FlowRunKind,FlowCommand,EmuSize,MediaId,PictureLook,Crop,Stroke,Color,Rgb,LineDash};
 use crate::shell::crop_units::{CropUnit,cropped_size};
 use crate::shell::{chrome::SidebarPanel,editor::SlideEditor,icons::Material};
 use crate::ext::*;
@@ -83,7 +83,7 @@ pub(crate) enum ZOrderAction {
 pub(crate) struct FloatingPictureInfo {
     pub(crate) at: FlowPos,
     pub(crate) size: EmuSize,
-    pub(crate) anchor: ibis_doc_model::FloatingAnchor,
+    pub(crate) anchor: xs_doc_model::FloatingAnchor,
 }
 
 pub(crate) struct PictureEditState {
@@ -99,7 +99,7 @@ pub(crate) struct PictureEditState {
     pub(crate) keep_ratio:bool,
     pub(crate) alt_title: Entity<InputState>,
     pub(crate) alt_desc: Entity<InputState>,
-    pub(crate) initial_alt: ibis_doc_model::AltText,
+    pub(crate) initial_alt: xs_doc_model::AltText,
     pub(crate) decorative: bool,
     pub(crate) initial_decorative: bool,
     target:(FlowPos,MediaId,EmuSize),
@@ -108,7 +108,7 @@ pub(crate) struct PictureEditState {
     error:Option<String>,
     _subscriptions:Vec<Subscription>,
 }
-#[ibis_office_macros::editor_ext(PicturePanel)]
+#[xs_office_macros::editor_ext(PicturePanel)]
 impl SlideEditor {
     pub(crate) fn picture_at_caret(&self)->Option<(FlowPos,MediaId,EmuSize)> {
         let (start,_) = self.ordered_selection()?;
@@ -123,7 +123,7 @@ impl SlideEditor {
                     if offset+1==start.offset {previous=found;}
                 }
                 FlowRunKind::Shape(shape) => {
-                    if let ibis_doc_model::ShapeKind::Picture(pic) = &shape.kind {
+                    if let xs_doc_model::ShapeKind::Picture(pic) = &shape.kind {
                         let size = EmuSize::new(shape.frame.width, shape.frame.height);
                         let found = Some((FlowPos::new(p.id, offset), pic.media, size));
                         if offset == start.offset { return found; }
@@ -206,7 +206,7 @@ impl SlideEditor {
                     if offset==at.offset {return Some(look.clone());}
                 }
                 FlowRunKind::Shape(shape) => {
-                    if offset==at.offset && let ibis_doc_model::ShapeKind::Picture(pic) = &shape.kind {
+                    if offset==at.offset && let xs_doc_model::ShapeKind::Picture(pic) = &shape.kind {
                         return Some(PictureLook {
                             rotation: shape.rotation,
                             flip_h: shape.flip_h,
@@ -237,19 +237,19 @@ impl SlideEditor {
     }
 
     /// The text wrapping style of the picture at the caret.
-    pub(crate) fn picture_wrap_at_caret(&self) -> Option<ibis_doc_model::PictureWrapType> {
+    pub(crate) fn picture_wrap_at_caret(&self) -> Option<xs_doc_model::PictureWrapType> {
         let (at, ..) = self.picture_at_caret()?;
         let p = self.paragraph_of(at.para)?;
         let mut offset = 0;
         for run in &p.runs {
             if offset == at.offset {
                 return match &run.kind {
-                    FlowRunKind::Picture { .. } | FlowRunKind::PictureControl { .. } => Some(ibis_doc_model::PictureWrapType::Inline),
+                    FlowRunKind::Picture { .. } | FlowRunKind::PictureControl { .. } => Some(xs_doc_model::PictureWrapType::Inline),
                     FlowRunKind::Shape(shape) => {
                         let anchor = shape.floating.as_ref();
                         match anchor {
-                            None => Some(ibis_doc_model::PictureWrapType::Inline),
-                            Some(f) => Some(ibis_doc_model::PictureWrapType::from_anchor(f)),
+                            None => Some(xs_doc_model::PictureWrapType::Inline),
+                            Some(f) => Some(xs_doc_model::PictureWrapType::from_anchor(f)),
                         }
                     }
                     _ => None,
@@ -261,7 +261,7 @@ impl SlideEditor {
     }
 
     /// The floating anchor of the picture at the caret, if floating.
-    pub(crate) fn picture_floating_at_caret(&self) -> Option<ibis_doc_model::FloatingAnchor> {
+    pub(crate) fn picture_floating_at_caret(&self) -> Option<xs_doc_model::FloatingAnchor> {
         let (at, ..) = self.picture_at_caret()?;
         let p = self.paragraph_of(at.para)?;
         let mut offset = 0;
@@ -277,13 +277,13 @@ impl SlideEditor {
     }
 
     /// Set the text wrapping style of the picture at the caret.
-    pub(crate) fn set_picture_wrap(&mut self, wrap: ibis_doc_model::PictureWrapType, cx: &mut Context<Self>) {
+    pub(crate) fn set_picture_wrap(&mut self, wrap: xs_doc_model::PictureWrapType, cx: &mut Context<Self>) {
         let Some((at, ..)) = self.picture_at_caret() else { return };
         self.run_flow(vec![FlowCommand::SetPictureWrap { at, wrap }], cx);
     }
 
     /// Set the floating distance from text of the picture at the caret.
-    pub(crate) fn set_picture_floating_distance(&mut self, distance: [ibis_doc_model::Emu; 4], cx: &mut Context<Self>) {
+    pub(crate) fn set_picture_floating_distance(&mut self, distance: [xs_doc_model::Emu; 4], cx: &mut Context<Self>) {
         let Some((at, ..)) = self.picture_at_caret() else { return };
         let mut anchor = self.picture_floating_at_caret().unwrap_or_default();
         anchor.dist_l = distance[0];
@@ -305,13 +305,13 @@ impl SlideEditor {
             state.editing_wrap_points = now;
         }
         if now && let Some((at, ..)) = self.picture_at_caret() {
-            let wrap = self.picture_wrap_at_caret().unwrap_or(ibis_doc_model::PictureWrapType::Inline);
-            if !matches!(wrap, ibis_doc_model::PictureWrapType::Tight | ibis_doc_model::PictureWrapType::Through) {
-                self.run_flow(vec![FlowCommand::SetPictureWrap { at, wrap: ibis_doc_model::PictureWrapType::Tight }], cx);
+            let wrap = self.picture_wrap_at_caret().unwrap_or(xs_doc_model::PictureWrapType::Inline);
+            if !matches!(wrap, xs_doc_model::PictureWrapType::Tight | xs_doc_model::PictureWrapType::Through) {
+                self.run_flow(vec![FlowCommand::SetPictureWrap { at, wrap: xs_doc_model::PictureWrapType::Tight }], cx);
             } else if let Some(mut anchor) = self.picture_floating_at_caret()
                 && anchor.wrap_polygon.is_none()
             {
-                anchor.wrap_polygon = Some(ibis_doc_model::WrapPolygon::default_rect_21600());
+                anchor.wrap_polygon = Some(xs_doc_model::WrapPolygon::default_rect_21600());
                 self.run_flow(vec![FlowCommand::SetPictureFloating { at, anchor: Some(anchor) }], cx);
             }
         }
@@ -319,19 +319,19 @@ impl SlideEditor {
     }
 
     /// キャレット位置の画像の折返しポリゴンを取得 (DOCX-FLOAT-006).
-    pub(crate) fn picture_wrap_polygon_at_caret(&self) -> Option<ibis_doc_model::WrapPolygon> {
+    pub(crate) fn picture_wrap_polygon_at_caret(&self) -> Option<xs_doc_model::WrapPolygon> {
         self.picture_floating_at_caret().and_then(|a| a.wrap_polygon)
     }
 
     /// キャレット位置の画像の折返しポリゴンを設定（1ステップ Undo/Redo 対応、DOCX-FLOAT-006）.
-    pub(crate) fn set_picture_wrap_polygon(&mut self, polygon: Option<ibis_doc_model::WrapPolygon>, cx: &mut Context<Self>) -> bool {
+    pub(crate) fn set_picture_wrap_polygon(&mut self, polygon: Option<xs_doc_model::WrapPolygon>, cx: &mut Context<Self>) -> bool {
         let Some((at, ..)) = self.picture_at_caret() else { return false };
         let mut cmds = Vec::new();
         if self.picture_floating_at_caret().is_none() {
-            cmds.push(FlowCommand::SetPictureWrap { at, wrap: ibis_doc_model::PictureWrapType::Tight });
+            cmds.push(FlowCommand::SetPictureWrap { at, wrap: xs_doc_model::PictureWrapType::Tight });
         }
         let mut anchor = self.picture_floating_at_caret().unwrap_or_else(|| {
-            let mut a = ibis_doc_model::FloatingAnchor::default();
+            let mut a = xs_doc_model::FloatingAnchor::default();
             a.wrap = "tight".to_string();
             a
         });
@@ -347,25 +347,25 @@ impl SlideEditor {
 
     /// 折返し点を既定の矩形（0..21600）にリセット (DOCX-FLOAT-006).
     pub(crate) fn reset_picture_wrap_points(&mut self, cx: &mut Context<Self>) -> bool {
-        self.set_picture_wrap_polygon(Some(ibis_doc_model::WrapPolygon::default_rect_21600()), cx)
+        self.set_picture_wrap_polygon(Some(xs_doc_model::WrapPolygon::default_rect_21600()), cx)
     }
 
     /// 折返しポリゴンのプリセット適用 (DOCX-FLOAT-006: "rect", "diamond", "octagon", "inset").
     pub(crate) fn apply_picture_wrap_polygon_preset(&mut self, preset: &str, cx: &mut Context<Self>) -> bool {
         let poly = match preset {
-            "diamond" => ibis_doc_model::WrapPolygon::diamond_21600(),
-            "octagon" => ibis_doc_model::WrapPolygon::octagon_21600(),
-            "inset" => ibis_doc_model::WrapPolygon::inset_rect_21600(2700),
-            _ => ibis_doc_model::WrapPolygon::default_rect_21600(),
+            "diamond" => xs_doc_model::WrapPolygon::diamond_21600(),
+            "octagon" => xs_doc_model::WrapPolygon::octagon_21600(),
+            "inset" => xs_doc_model::WrapPolygon::inset_rect_21600(2700),
+            _ => xs_doc_model::WrapPolygon::default_rect_21600(),
         };
         self.set_picture_wrap_polygon(Some(poly), cx)
     }
 
     /// 折返しポリゴンの頂点 `index`（0 = start、1.. = line_to）を更新 (DOCX-FLOAT-006).
-    pub(crate) fn set_picture_wrap_point(&mut self, index: usize, point: ibis_doc_model::WrapPoint, cx: &mut Context<Self>) -> bool {
+    pub(crate) fn set_picture_wrap_point(&mut self, index: usize, point: xs_doc_model::WrapPoint, cx: &mut Context<Self>) -> bool {
         let mut poly = self
             .picture_wrap_polygon_at_caret()
-            .unwrap_or_else(ibis_doc_model::WrapPolygon::default_rect_21600);
+            .unwrap_or_else(xs_doc_model::WrapPolygon::default_rect_21600);
         if index == 0 {
             let old_start = poly.start;
             poly.start = point;
@@ -387,7 +387,7 @@ impl SlideEditor {
     pub(crate) fn nudge_picture_wrap_point(&mut self, index: usize, dx: i64, dy: i64, cx: &mut Context<Self>) -> bool {
         let poly = self
             .picture_wrap_polygon_at_caret()
-            .unwrap_or_else(ibis_doc_model::WrapPolygon::default_rect_21600);
+            .unwrap_or_else(xs_doc_model::WrapPolygon::default_rect_21600);
         let cur = if index == 0 {
             poly.start
         } else if let Some(&pt) = poly.line_to.get(index - 1) {
@@ -395,7 +395,7 @@ impl SlideEditor {
         } else {
             return false;
         };
-        let next = ibis_doc_model::WrapPoint::new(
+        let next = xs_doc_model::WrapPoint::new(
             (cur.x + dx).clamp(-10_800, 32_400),
             (cur.y + dy).clamp(-10_800, 32_400),
         );
@@ -403,10 +403,10 @@ impl SlideEditor {
     }
 
     /// 折返しポリゴンに新しい頂点を挿入 (DOCX-FLOAT-006).
-    pub(crate) fn insert_picture_wrap_point(&mut self, after_index: usize, point: ibis_doc_model::WrapPoint, cx: &mut Context<Self>) -> bool {
+    pub(crate) fn insert_picture_wrap_point(&mut self, after_index: usize, point: xs_doc_model::WrapPoint, cx: &mut Context<Self>) -> bool {
         let mut poly = self
             .picture_wrap_polygon_at_caret()
-            .unwrap_or_else(ibis_doc_model::WrapPolygon::default_rect_21600);
+            .unwrap_or_else(xs_doc_model::WrapPolygon::default_rect_21600);
         let pos = after_index.min(poly.line_to.len());
         poly.line_to.insert(pos, point);
         poly.edited = true;
@@ -417,7 +417,7 @@ impl SlideEditor {
     pub(crate) fn remove_picture_wrap_point(&mut self, index: usize, cx: &mut Context<Self>) -> bool {
         let mut poly = self
             .picture_wrap_polygon_at_caret()
-            .unwrap_or_else(ibis_doc_model::WrapPolygon::default_rect_21600);
+            .unwrap_or_else(xs_doc_model::WrapPolygon::default_rect_21600);
         if poly.line_to.len() <= 3 || index == 0 || index > poly.line_to.len() {
             return false;
         }
@@ -445,7 +445,7 @@ impl SlideEditor {
                 let poly = anchor
                     .wrap_polygon
                     .clone()
-                    .unwrap_or_else(ibis_doc_model::WrapPolygon::default_rect_21600);
+                    .unwrap_or_else(xs_doc_model::WrapPolygon::default_rect_21600);
                 found_shape = Some((shape.id, poly));
             }
             offset += run.len();
@@ -562,7 +562,7 @@ impl SlideEditor {
     pub(crate) fn document_floating_relative_heights(&self) -> Vec<u32> {
         let mut heights = Vec::new();
         let Some(flow) = self.flow() else { return heights };
-        let mut scan_paragraph = |p: &ibis_doc_model::FlowParagraph| {
+        let mut scan_paragraph = |p: &xs_doc_model::FlowParagraph| {
             for r in &p.runs {
                 if let FlowRunKind::Shape(ref s) = r.kind {
                     if let Some(ref fl) = s.floating {
@@ -573,12 +573,12 @@ impl SlideEditor {
         };
         for b in &flow.body {
             match b {
-                ibis_doc_model::Block::Paragraph(p) => scan_paragraph(p),
-                ibis_doc_model::Block::Table(t) => {
+                xs_doc_model::Block::Paragraph(p) => scan_paragraph(p),
+                xs_doc_model::Block::Table(t) => {
                     for row in &t.rows {
                         for cell in &row.cells {
                             for cb in &cell.blocks {
-                                if let ibis_doc_model::Block::Paragraph(p) = cb {
+                                if let xs_doc_model::Block::Paragraph(p) = cb {
                                     scan_paragraph(p);
                                 }
                             }
@@ -622,11 +622,11 @@ impl SlideEditor {
     pub(crate) fn document_floating_pictures(&self) -> Vec<FloatingPictureInfo> {
         let mut pictures = Vec::new();
         let Some(flow) = self.flow() else { return pictures };
-        let mut scan_paragraph = |p: &ibis_doc_model::FlowParagraph| {
+        let mut scan_paragraph = |p: &xs_doc_model::FlowParagraph| {
             let mut offset = 0;
             for r in &p.runs {
                 if let FlowRunKind::Shape(ref s) = r.kind {
-                    if let ibis_doc_model::ShapeKind::Picture(_) = &s.kind {
+                    if let xs_doc_model::ShapeKind::Picture(_) = &s.kind {
                         if let Some(ref fl) = s.floating {
                             let size = EmuSize::new(s.frame.width, s.frame.height);
                             pictures.push(FloatingPictureInfo {
@@ -642,12 +642,12 @@ impl SlideEditor {
         };
         for b in &flow.body {
             match b {
-                ibis_doc_model::Block::Paragraph(p) => scan_paragraph(p),
-                ibis_doc_model::Block::Table(t) => {
+                xs_doc_model::Block::Paragraph(p) => scan_paragraph(p),
+                xs_doc_model::Block::Table(t) => {
                     for row in &t.rows {
                         for cell in &row.cells {
                             for cb in &cell.blocks {
-                                if let ibis_doc_model::Block::Paragraph(p) = cb {
+                                if let xs_doc_model::Block::Paragraph(p) = cb {
                                     scan_paragraph(p);
                                 }
                             }
@@ -756,7 +756,7 @@ impl SlideEditor {
         cx.notify();
     }
     /// Outline geometry of the picture at caret, if any preset was applied.
-    pub(crate) fn picture_geometry_at_caret(&self) -> Option<ibis_doc_model::Geometry> {
+    pub(crate) fn picture_geometry_at_caret(&self) -> Option<xs_doc_model::Geometry> {
         self.picture_look_at_caret().and_then(|l| l.geometry)
     }
 
@@ -765,10 +765,10 @@ impl SlideEditor {
     pub(crate) fn picture_geometry_preset_at_caret(&self) -> Option<&'static str> {
         let geom = self.picture_geometry_at_caret()?;
         match &geom {
-            ibis_doc_model::Geometry::Rect => None,
-            ibis_doc_model::Geometry::RoundRect { .. } => Some("roundRect"),
-            ibis_doc_model::Geometry::Ellipse => Some("ellipse"),
-            ibis_doc_model::Geometry::Formula(f) => match f.preset.as_deref() {
+            xs_doc_model::Geometry::Rect => None,
+            xs_doc_model::Geometry::RoundRect { .. } => Some("roundRect"),
+            xs_doc_model::Geometry::Ellipse => Some("ellipse"),
+            xs_doc_model::Geometry::Formula(f) => match f.preset.as_deref() {
                 Some("triangle") => Some("triangle"),
                 Some("diamond") => Some("diamond"),
                 Some("parallelogram") => Some("parallelogram"),
@@ -791,7 +791,7 @@ impl SlideEditor {
         self.change_picture_look(|l| {
             l.geometry = match preset {
                 None | Some("rect") => None,
-                Some(name) => ibis_formats::geometry::preset(name),
+                Some(name) => xs_formats::geometry::preset(name),
             };
         }, cx);
     }
@@ -1076,10 +1076,10 @@ impl SlideEditor {
             state.alt_desc.update(cx, |f, cx| f.focus(window, cx));
         }
     }
-    pub(crate) fn picture_alt_text_at_caret(&self) -> Option<ibis_doc_model::AltText> {
+    pub(crate) fn picture_alt_text_at_caret(&self) -> Option<xs_doc_model::AltText> {
         self.picture_look_at_caret().map(|l| l.alt_text)
     }
-    pub(crate) fn set_picture_alt_text(&mut self, alt_text: ibis_doc_model::AltText, cx: &mut Context<Self>) {
+    pub(crate) fn set_picture_alt_text(&mut self, alt_text: xs_doc_model::AltText, cx: &mut Context<Self>) {
         self.change_picture_look(|l| l.alt_text = alt_text, cx);
     }
     pub(crate) fn picture_decorative_at_caret(&self) -> Option<bool> {
@@ -1111,7 +1111,7 @@ impl SlideEditor {
         }
         let title = edit.alt_title.read(cx).value().trim().to_string();
         let description = edit.alt_desc.read(cx).value().trim().to_string();
-        let new_alt = ibis_doc_model::AltText { title, description };
+        let new_alt = xs_doc_model::AltText { title, description };
         if new_alt != edit.initial_alt {
             self.set_picture_alt_text(new_alt.clone(), cx);
             if let Some(edit) = self.doc_state_mut().and_then(|s| s.picture_edit.as_mut()) {
@@ -1289,7 +1289,7 @@ impl SlideEditor {
                 .child(crate::shell::chrome::action_button("pic-wrap-points-inset").small().label(crate::shell::i18n::text("docx.picture.wrap-points.inset")).on_click(cx.listener(|this, _, _, cx| { this.apply_picture_wrap_polygon_preset("inset", cx); })))
                 .child(crate::shell::chrome::action_button("pic-wrap-points-reset").small().label(crate::shell::i18n::text("docx.picture.wrap-points.reset")).on_click(cx.listener(|this, _, _, cx| { this.reset_picture_wrap_points(cx); }))));
         if editing_wp || poly_opt.is_some() {
-            let poly = poly_opt.unwrap_or_else(ibis_doc_model::WrapPolygon::default_rect_21600);
+            let poly = poly_opt.unwrap_or_else(xs_doc_model::WrapPolygon::default_rect_21600);
             let mut vertices = vec![poly.start];
             vertices.extend(poly.line_to.iter().copied());
             for (idx, pt) in vertices.iter().enumerate().take(8) {
@@ -1310,7 +1310,7 @@ impl SlideEditor {
                     .small()
                     .label(crate::shell::i18n::text("docx.picture.wrap-points.add-vertex"))
                     .on_click(cx.listener(|this, _, _, cx| {
-                        this.insert_picture_wrap_point(1, ibis_doc_model::WrapPoint::new(10_800, 2_700), cx);
+                        this.insert_picture_wrap_point(1, xs_doc_model::WrapPoint::new(10_800, 2_700), cx);
                     })),
             );
         }
@@ -1322,7 +1322,7 @@ impl SlideEditor {
         let mut list = Vec::new();
         let Some(flow) = self.flow() else { return list };
         for b in &flow.body {
-            if let ibis_doc_model::Block::Paragraph(p) = b {
+            if let xs_doc_model::Block::Paragraph(p) = b {
                 let mut offset = 0;
                 for r in &p.runs {
                     match &r.kind {
@@ -1339,7 +1339,7 @@ impl SlideEditor {
                             });
                         }
                         FlowRunKind::Shape(s) => {
-                            if let ibis_doc_model::ShapeKind::Picture(pic) = &s.kind {
+                            if let xs_doc_model::ShapeKind::Picture(pic) = &s.kind {
                                 let name = if pic.name.is_empty() {
                                     crate::shell::i18n::format("_docx.picture-n", &[("n", &(list.len() + 1))])
                                 } else {
@@ -1393,19 +1393,19 @@ impl SlideEditor {
 
     /// All selectable drawing objects, including shapes/text boxes and inline pictures.
     pub(crate) fn document_selection_objects(&self) -> Vec<SelectionObjectInfo> {
-        fn collect(blocks: &[ibis_doc_model::Block], objects: &mut Vec<SelectionObjectInfo>) {
+        fn collect(blocks: &[xs_doc_model::Block], objects: &mut Vec<SelectionObjectInfo>) {
             for block in blocks {
                 match block {
-                    ibis_doc_model::Block::Paragraph(p) => {
+                    xs_doc_model::Block::Paragraph(p) => {
                         let mut offset = 0;
                         for run in &p.runs {
                             let data = match &run.kind {
                                 FlowRunKind::Shape(shape) => {
                                     let (name, icon) = match &shape.kind {
-                                        ibis_doc_model::ShapeKind::Picture(picture) => (picture.name.clone(), "image"),
-                                        ibis_doc_model::ShapeKind::TextBox(body) => (body.text(), "text_fields"),
-                                        ibis_doc_model::ShapeKind::Auto(auto) => (auto.text.as_ref().map(|t| t.text()).unwrap_or_default(), "category"),
-                                        ibis_doc_model::ShapeKind::Chart(_) => (String::new(), "bar_chart"),
+                                        xs_doc_model::ShapeKind::Picture(picture) => (picture.name.clone(), "image"),
+                                        xs_doc_model::ShapeKind::TextBox(body) => (body.text(), "text_fields"),
+                                        xs_doc_model::ShapeKind::Auto(auto) => (auto.text.as_ref().map(|t| t.text()).unwrap_or_default(), "category"),
+                                        xs_doc_model::ShapeKind::Chart(_) => (String::new(), "bar_chart"),
                                         _ => (String::new(), "category"),
                                     };
                                     Some((name, icon, shape.floating.clone()))
@@ -1422,7 +1422,7 @@ impl SlideEditor {
                             offset += run.len();
                         }
                     }
-                    ibis_doc_model::Block::Table(table) => for row in &table.rows { for cell in &row.cells { collect(&cell.blocks, objects); } },
+                    xs_doc_model::Block::Table(table) => for row in &table.rows { for cell in &row.cells { collect(&cell.blocks, objects); } },
                 }
             }
         }
@@ -1530,5 +1530,5 @@ pub(crate) struct SelectionObjectInfo {
     pub(crate) at: FlowPos,
     pub(crate) name: String,
     pub(crate) icon: &'static str,
-    pub(crate) anchor: Option<ibis_doc_model::FloatingAnchor>,
+    pub(crate) anchor: Option<xs_doc_model::FloatingAnchor>,
 }

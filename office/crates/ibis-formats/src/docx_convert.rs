@@ -9,12 +9,12 @@
 
 use std::collections::HashMap;
 
-use ibis_doc_model::{
+use xs_doc_model::{
     Block, FlowAlign, FlowDocument, FlowParagraph, FlowRun, FlowRunKind, Link,
     Presentation, Rgb, VerticalMerge,
 };
-use ibis_ooxml::cfb::{self, Item as CfbItem};
-use ibis_ooxml::zip::{EntryMeta, Writer};
+use xs_ooxml::cfb::{self, Item as CfbItem};
+use xs_ooxml::zip::{EntryMeta, Writer};
 
 use crate::{Error, Opened};
 
@@ -143,7 +143,7 @@ fn run_visible_text(run: &FlowRun) -> String {
         return String::new();
     }
     match &run.kind {
-        FlowRunKind::Text(t) => t.chars().map(|c| if c == ibis_doc_model::OPTIONAL_HYPHEN { '\u{ad}' } else { c }).collect(),
+        FlowRunKind::Text(t) => t.chars().map(|c| if c == xs_doc_model::OPTIONAL_HYPHEN { '\u{ad}' } else { c }).collect(),
         FlowRunKind::Tab | FlowRunKind::PositionalTab { .. } => "\t".to_string(),
         FlowRunKind::LineBreak => "\n".to_string(),
         FlowRunKind::PageRef { shown, .. }
@@ -1351,11 +1351,11 @@ pub fn export_html(doc: &FlowDocument) -> String {
 
 /// What draws a shape of the document that the page cannot (a chart, SmartArt…) as a picture: PNG bytes, or `None`.
 /// What makes the picture of a shape: the shape and, for a SmartArt graphic, the shapes of its drawing (they lie over its frame, at the document's coordinates).
-pub type Raster<'a> = &'a dyn Fn(&ibis_doc_model::Shape, &[ibis_doc_model::Shape]) -> Option<Vec<u8>>;
+pub type Raster<'a> = &'a dyn Fn(&xs_doc_model::Shape, &[xs_doc_model::Shape]) -> Option<Vec<u8>>;
 
 /// Each shape run of the body's paragraphs and its tables' cells, in order.
-fn each_shape(doc: &FlowDocument, f: &mut dyn FnMut(&ibis_doc_model::Shape)) {
-    fn of(p: &FlowParagraph, f: &mut dyn FnMut(&ibis_doc_model::Shape)) {
+fn each_shape(doc: &FlowDocument, f: &mut dyn FnMut(&xs_doc_model::Shape)) {
+    fn of(p: &FlowParagraph, f: &mut dyn FnMut(&xs_doc_model::Shape)) {
         for run in &p.runs {
             if let FlowRunKind::Shape(shape) = &run.kind {
                 f(shape);
@@ -1381,10 +1381,10 @@ fn each_shape(doc: &FlowDocument, f: &mut dyn FnMut(&ibis_doc_model::Shape)) {
 }
 
 /// The shapes of the document the page draws as pictures the caller makes (the charts, SmartArt and the other objects): in the body's paragraphs and its tables' cells, in order.
-pub fn shapes_needing_pictures(doc: &FlowDocument) -> Vec<ibis_doc_model::Shape> {
+pub fn shapes_needing_pictures(doc: &FlowDocument) -> Vec<xs_doc_model::Shape> {
     let mut out = Vec::new();
     each_shape(doc, &mut |shape| {
-        if matches!(shape.kind, ibis_doc_model::ShapeKind::Chart(_) | ibis_doc_model::ShapeKind::Placeholder(_)) {
+        if matches!(shape.kind, xs_doc_model::ShapeKind::Chart(_) | xs_doc_model::ShapeKind::Placeholder(_)) {
             out.push(shape.clone());
         }
     });
@@ -1392,9 +1392,9 @@ pub fn shapes_needing_pictures(doc: &FlowDocument) -> Vec<ibis_doc_model::Shape>
 }
 
 /// The shapes of the SmartArt graphic whose frame is `frame` (the group of `doc.shape_groups` that has it first): its drawing's shapes, in order.
-fn diagram_members(doc: &FlowDocument, frame: &ibis_doc_model::Shape) -> Vec<ibis_doc_model::Shape> {
-    let Some(group) = doc.shape_groups.iter().find(|g| matches!(g.children.first(), Some(ibis_doc_model::GroupMember::Shape(id)) if *id == frame.id)) else { return Vec::new() };
-    let ids: Vec<ibis_doc_model::ShapeId> = group.children.iter().skip(1).filter_map(|m| if let ibis_doc_model::GroupMember::Shape(id) = m { Some(*id) } else { None }).collect();
+fn diagram_members(doc: &FlowDocument, frame: &xs_doc_model::Shape) -> Vec<xs_doc_model::Shape> {
+    let Some(group) = doc.shape_groups.iter().find(|g| matches!(g.children.first(), Some(xs_doc_model::GroupMember::Shape(id)) if *id == frame.id)) else { return Vec::new() };
+    let ids: Vec<xs_doc_model::ShapeId> = group.children.iter().skip(1).filter_map(|m| if let xs_doc_model::GroupMember::Shape(id) = m { Some(*id) } else { None }).collect();
     let mut found = Vec::new();
     each_shape(doc, &mut |shape| {
         if ids.contains(&shape.id) {
@@ -1443,8 +1443,8 @@ pub fn export_html_with(doc: &FlowDocument, raster: Raster<'_>) -> String {
                     out.push_str("<br>");
                     continue;
                 }
-                FlowRunKind::Shape(shape) if matches!(shape.kind, ibis_doc_model::ShapeKind::Chart(_) | ibis_doc_model::ShapeKind::Placeholder(_)) => {
-                    let members = if matches!(shape.kind, ibis_doc_model::ShapeKind::Placeholder(ibis_doc_model::Placeholder::Diagram)) { diagram_members(doc, shape) } else { Vec::new() };
+                FlowRunKind::Shape(shape) if matches!(shape.kind, xs_doc_model::ShapeKind::Chart(_) | xs_doc_model::ShapeKind::Placeholder(_)) => {
+                    let members = if matches!(shape.kind, xs_doc_model::ShapeKind::Placeholder(xs_doc_model::Placeholder::Diagram)) { diagram_members(doc, shape) } else { Vec::new() };
                     if let Some(png) = raster(shape, &members) {
                         out.push_str("<img alt=\"");
                         out.push_str(&xml_escape(&shape_alt(shape, &members)));
@@ -1555,11 +1555,11 @@ pub fn export_html_with(doc: &FlowDocument, raster: Raster<'_>) -> String {
 }
 
 /// The alternative text of a drawn object.
-/// What to say of a shape shown as a picture: a chart's title or a SmartArt graphic's texts ([`ibis_doc_model::Shape::picture_label`]), else the name of its kind.
-fn shape_alt(shape: &ibis_doc_model::Shape, members: &[ibis_doc_model::Shape]) -> String {
+/// What to say of a shape shown as a picture: a chart's title or a SmartArt graphic's texts ([`xs_doc_model::Shape::picture_label`]), else the name of its kind.
+fn shape_alt(shape: &xs_doc_model::Shape, members: &[xs_doc_model::Shape]) -> String {
     shape.picture_label(members).unwrap_or_else(|| match &shape.kind {
-        ibis_doc_model::ShapeKind::Chart(_) => "Chart".to_string(),
-        ibis_doc_model::ShapeKind::Placeholder(ibis_doc_model::Placeholder::Diagram) => "SmartArt".to_string(),
+        xs_doc_model::ShapeKind::Chart(_) => "Chart".to_string(),
+        xs_doc_model::ShapeKind::Placeholder(xs_doc_model::Placeholder::Diagram) => "SmartArt".to_string(),
         _ => "Object".to_string(),
     })
 }
@@ -2201,7 +2201,7 @@ pub fn export_docx_format(
         DocxConvertFormat::Rtf => export_docx_to_rtf(presentation),
         DocxConvertFormat::Doc => export_docx_to_doc(presentation),
         DocxConvertFormat::Html => export_docx_to_html(presentation),
-        DocxConvertFormat::Odt => Err(Error::new(crate::ODF_MESSAGE)), // ibis_odf::export_docx_to_odt
+        DocxConvertFormat::Odt => Err(Error::new(crate::ODF_MESSAGE)), // xs_odf::export_docx_to_odt
         DocxConvertFormat::Markdown => crate::markdown::export_presentation_to_markdown(presentation).map(String::into_bytes),
         DocxConvertFormat::Pdf => Err(Error::new("PDF の書き出しは export_pdf を使用してください")),
     }
@@ -2214,7 +2214,7 @@ pub fn import_docx_format(data: &[u8], format: DocxConvertFormat) -> Result<Open
         DocxConvertFormat::Rtf => import_rtf(data),
         DocxConvertFormat::Doc => import_doc(data),
         DocxConvertFormat::Html => import_html(data),
-        DocxConvertFormat::Odt => Err(Error::new(crate::ODF_MESSAGE)), // ibis_odf::import_odt
+        DocxConvertFormat::Odt => Err(Error::new(crate::ODF_MESSAGE)), // xs_odf::import_odt
         DocxConvertFormat::Markdown => crate::markdown::open_markdown(data.to_vec()),
         DocxConvertFormat::Pdf => import_pdf(data),
     }

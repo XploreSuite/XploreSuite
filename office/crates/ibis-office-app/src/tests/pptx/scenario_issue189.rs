@@ -29,7 +29,7 @@ pub(crate) fn all() -> Vec<(&'static str, fn())> {
 fn pdf() -> Option<PathBuf> {
     let root = crate::shell::scenario::repo_root();
     let data = std::fs::read(root.join(FILE)).ok()?;
-    let presentation = ibis_formats::read(&data).unwrap();
+    let presentation = xs_formats::read(&data).unwrap();
     let out_dir = root.join("target/scenario/issue189");
     std::fs::create_dir_all(&out_dir).unwrap();
     let options = Options {
@@ -245,9 +245,9 @@ fn thick_thin() {
 /// connector alike); from 0.14 pt up a line is `w` wide, and one without `w` is 0.75 pt. Slide 7's table E has `sng w=0` on its four sides. The model keeps
 /// the file's `w` (0): only the drawing takes the floor (`Stroke::drawn_width`), and a file saved after an edit still says `w="0"`.
 fn line_width_floor() {
-    use ibis_doc_model::{ShapeKind, Stroke};
+    use xs_doc_model::{ShapeKind, Stroke};
     let Some(data) = std::fs::read(crate::shell::scenario::repo_root().join(FILE)).ok() else { return };
-    let widths_of = |p: &ibis_doc_model::Presentation| -> Vec<i64> {
+    let widths_of = |p: &xs_doc_model::Presentation| -> Vec<i64> {
         let mut widths = Vec::new();
         for shape in &p.slides[6].shapes {
             if let ShapeKind::Table(table) = &shape.kind {
@@ -259,17 +259,17 @@ fn line_width_floor() {
         }
         widths
     };
-    let mut opened = ibis_formats::open(data).unwrap();
+    let mut opened = xs_formats::open(data).unwrap();
     let before = widths_of(&opened.presentation);
     assert!(before.contains(&0), "table E's lines are w=0 in the model: {before:?}");
-    let zero = Stroke { min_drawn_width: Stroke::POWERPOINT_MIN_WIDTH, ..Stroke::solid(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0)), 0) };
+    let zero = Stroke { min_drawn_width: Stroke::POWERPOINT_MIN_WIDTH, ..Stroke::solid(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0)), 0) };
     assert_eq!(zero.drawn_width(), Stroke::POWERPOINT_MIN_WIDTH);
     assert_eq!(Stroke { width: 1_270, ..zero.clone() }.drawn_width(), 1_778);
     assert_eq!(Stroke { width: 1_905, ..zero.clone() }.drawn_width(), 1_905);
     // A line of no floor (a chart's, one drawn on the screen) is drawn as wide as it says.
-    assert_eq!(Stroke::solid(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0)), 0).drawn_width(), 0);
+    assert_eq!(Stroke::solid(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0)), 0).drawn_width(), 0);
     // The presentation's table E: every border has the floor.
-    let floors = |p: &ibis_doc_model::Presentation| -> Vec<i64> {
+    let floors = |p: &xs_doc_model::Presentation| -> Vec<i64> {
         let mut out = Vec::new();
         for slide in &p.slides {
             for shape in &slide.shapes {
@@ -288,11 +288,11 @@ fn line_width_floor() {
     // and the file's `w` stays as it was read.
     let root = crate::shell::scenario::repo_root();
     if let Ok(xlsx) = std::fs::read(root.join("test/github-issue/189/n7-xlsx.xlsx")) {
-        let sheets = floors(&ibis_formats::read_xlsx(&xlsx).unwrap());
+        let sheets = floors(&xs_formats::read_xlsx(&xlsx).unwrap());
         assert!(!sheets.is_empty() && sheets.iter().all(|f| *f == Stroke::POWERPOINT_MIN_WIDTH), "xlsx: {sheets:?}");
     }
     if let Ok(docx) = std::fs::read(root.join("test/github-issue/188/n5-vertical.docx")) {
-        let docs = floors(&ibis_formats::read_docx(&docx).unwrap());
+        let docs = floors(&xs_formats::read_docx(&docx).unwrap());
         assert!(docs.iter().all(|f| *f == Stroke::POWERPOINT_MIN_WIDTH), "docx: {docs:?}");
     }
     assert_eq!(Stroke::DEFAULT_WIDTH, 9_525);
@@ -301,7 +301,7 @@ fn line_width_floor() {
         b.paragraphs[0].runs[0].text.push('x');
     });
     assert!(edited.is_some());
-    let saved = opened.source.save(&opened.presentation, ibis_formats::SaveOptions::default()).unwrap();
-    let again = ibis_formats::read(&saved).unwrap();
+    let saved = opened.source.save(&opened.presentation, xs_formats::SaveOptions::default()).unwrap();
+    let again = xs_formats::read(&saved).unwrap();
     assert_eq!(widths_of(&again), before, "w is kept as it was");
 }

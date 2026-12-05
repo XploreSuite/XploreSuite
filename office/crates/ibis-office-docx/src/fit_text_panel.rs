@@ -9,7 +9,7 @@ use crate::shell::{
 };
 use gpui_kit::component::input::InputState;
 use gpui_kit::*;
-use ibis_doc_model::{FlowCommand, FlowPos, RunChange};
+use xs_doc_model::{FlowCommand, FlowPos, RunChange};
 use crate::ext::*;
 
 pub struct FitTextState {
@@ -19,12 +19,12 @@ pub struct FitTextState {
     size: u32,
     id: u32,
 }
-#[ibis_office_macros::editor_ext(FitTextPanel)]
+#[xs_office_macros::editor_ext(FitTextPanel)]
 impl SlideEditor {
     /// The whole contiguous fitText group containing the insertion point.
     pub fn fit_text_at_caret(&self) -> Option<(FlowPos, FlowPos, u32, u32)> {
         let caret = self.doc_state()?.caret?;
-        let p = ibis_doc_model::flow_command::paragraph(self.flow()?, caret.para)?;
+        let p = xs_doc_model::flow_command::paragraph(self.flow()?, caret.para)?;
         let mut spans = Vec::new();
         let mut offset = 0;
         for run in &p.runs {
@@ -62,7 +62,7 @@ impl SlideEditor {
         };
         let Some(p) = self
             .flow()
-            .and_then(|d| ibis_doc_model::flow_command::paragraph(d, from.para))
+            .and_then(|d| xs_doc_model::flow_command::paragraph(d, from.para))
         else {
             return;
         };

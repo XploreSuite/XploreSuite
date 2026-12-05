@@ -9,7 +9,7 @@
 
 use std::borrow::Cow;
 
-use ibis_doc_model::{Command, Presentation, SheetCommand, SlideId};
+use xs_doc_model::{Command, Presentation, SheetCommand, SlideId};
 
 use crate::ext::*;
 use crate::shell::chrome::MenuEntry;
@@ -175,7 +175,7 @@ pub(crate) fn sheet_target(command: &SheetCommand) -> Option<SlideId> {
     }
 }
 
-#[ibis_office_macros::editor_ext(SheetGroup)]
+#[xs_office_macros::editor_ext(SheetGroup)]
 impl SlideEditor {
     /// The sheets that are not hidden, in the order of the tabs.
     fn visible_sheet_ids(&self) -> Vec<SlideId> {

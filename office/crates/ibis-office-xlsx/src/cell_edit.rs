@@ -8,7 +8,7 @@
 //! Esc gives it up. Japanese input goes through the shell's input hooks
 //! (`shell/input.rs`), which call the functions here.
 //!
-//! Finishing an entry reads it as Excel does (`ibis_calc::input`) and
+//! Finishing an entry reads it as Excel does (`xs_calc::input`) and
 //! makes it one editing step: the value or formula, and the number format
 //! Excel gives a General cell for what was typed (`1,234`, `50%`,
 //! `2026/9/30`).
@@ -18,8 +18,8 @@ use std::ops::Range;
 use std::rc::Rc;
 
 use gpui_kit::*;
-use ibis_calc::input::{Typed, parse_input};
-use ibis_doc_model::{CellRun, CellEdit as ModelEdit, CellInput, CellRange, CellValue, Command, SheetCommand, SlideId, StyleChange};
+use xs_calc::input::{Typed, parse_input};
+use xs_doc_model::{CellRun, CellEdit as ModelEdit, CellInput, CellRange, CellValue, Command, SheetCommand, SlideId, StyleChange};
 
 use crate::shell::editor::SlideEditor;
 
@@ -88,7 +88,7 @@ pub(crate) struct LineNav {
 #[derive(Clone, Debug)]
 pub(crate) struct PendingFormat {
     pub(crate) changes: Vec<StyleChange>,
-    pub(crate) style: ibis_doc_model::CellStyle,
+    pub(crate) style: xs_doc_model::CellStyle,
 }
 
 /// `runs` with the bytes `b0..b1` of their text replaced by `text`, which
@@ -264,7 +264,7 @@ pub struct BarLine {
     pub(crate) selection_bytes: Option<Range<usize>>,
     pub(crate) caret_byte: Option<usize>,
     /// The composing text's underlines in this line (bytes of `text`).
-    pub marked_underlines: Vec<(ibis_doc_model::UnderlineStyle, Range<usize>)>,
+    pub marked_underlines: Vec<(xs_doc_model::UnderlineStyle, Range<usize>)>,
 }
 
 impl CellEdit {
@@ -331,7 +331,7 @@ impl CellEdit {
 
     /// The underline of each clause of the composing text, as (style, bytes of `text`): what `render::ime_text` draws, in the cell and in the
     /// formula bar.
-    pub fn marked_underlines(&self) -> Vec<(ibis_doc_model::UnderlineStyle, Range<usize>)> {
+    pub fn marked_underlines(&self) -> Vec<(xs_doc_model::UnderlineStyle, Range<usize>)> {
         let Some(marked) = &self.marked else { return Vec::new() };
         let (b0, b1) = (byte_at(&self.text, marked.start).min(self.text.len()), byte_at(&self.text, marked.end).min(self.text.len()));
         let shown = &self.text[b0..b1];
@@ -445,7 +445,7 @@ pub(crate) fn word_range(text: &str, at: usize) -> (usize, usize) {
     (start, end)
 }
 
-#[ibis_office_macros::editor_ext(CellEditExt)]
+#[xs_office_macros::editor_ext(CellEditExt)]
 impl SlideEditor {
     /// The caret position (UTF-16 units) the pointer is at in the text being
     /// typed, and the displayed line it is on: the boundary between characters
@@ -610,7 +610,7 @@ impl SlideEditor {
                 None if super::sheet_ui::spilled_ghost_formula_on(sheet, row, column).is_some() => None,
                 None => Some(match &c.value {
                     // A number as typed, not as shown.
-                    CellValue::Number(n) => ibis_calc::input::number_edit_text(*n, &sheet.styles[c.style as usize].number_format, date1904),
+                    CellValue::Number(n) => xs_calc::input::number_edit_text(*n, &sheet.styles[c.style as usize].number_format, date1904),
                     _ => c.text.clone(),
                 }),
             })
@@ -634,8 +634,8 @@ impl SlideEditor {
             && !text.is_empty()
             && let Some((shape, sheet)) = self.current_sheet()
         {
-            let scale = self.workspace_content().map_or(1.0 / ibis_doc_model::EMU_PER_POINT as f32, |c| c.scale);
-            let px_per_point = (ibis_doc_model::EMU_PER_POINT as f32 * scale).max(0.1);
+            let scale = self.workspace_content().map_or(1.0 / xs_doc_model::EMU_PER_POINT as f32, |c| c.scale);
+            let px_per_point = (xs_doc_model::EMU_PER_POINT as f32 * scale).max(0.1);
             let (xs, ys) = (sheet.column_offsets(), sheet.row_offsets());
             let at = |offsets: &[i64], i: u32, default: i64| {
                 if (i as usize) < offsets.len() {
@@ -644,7 +644,7 @@ impl SlideEditor {
                     offsets.last().copied().unwrap_or(0) + (i as usize - offsets.len().saturating_sub(1)) as i64 * default.max(1)
                 }
             };
-            let range = sheet.merge_at(row, column).unwrap_or(ibis_doc_model::CellRange { first_row: row, first_column: column, last_row: row, last_column: column });
+            let range = sheet.merge_at(row, column).unwrap_or(xs_doc_model::CellRange { first_row: row, first_column: column, last_row: row, last_column: column });
             let (l, r) = (at(&xs, range.first_column, sheet.default_column), at(&xs, range.last_column + 1, sheet.default_column));
             let (t, b) = (at(&ys, range.first_row, sheet.default_row), at(&ys, range.last_row + 1, sheet.default_row));
             let (ex0, ex1) = ((shape.frame.x + l) as f32 * scale, (shape.frame.x + r) as f32 * scale);
@@ -710,7 +710,7 @@ impl SlideEditor {
         }
         // `@sum(a1:a2)` typed in is the formula `=sum(a1:a2)` (#148, as Excel does; a cell formatted as Text keeps it as text).
         if let Some(formula) = super::formula_reference::at_entry_to_formula(&edit.text) {
-            let text_cell = self.presentation().slide(edit.slide).and_then(ibis_doc_model::sheet_calc::sheet_of_slide).and_then(|sh| sh.cell(edit.row, edit.column).map(|c| sh.styles[c.style as usize].number_format == "@")).unwrap_or(false);
+            let text_cell = self.presentation().slide(edit.slide).and_then(xs_doc_model::sheet_calc::sheet_of_slide).and_then(|sh| sh.cell(edit.row, edit.column).map(|c| sh.styles[c.style as usize].number_format == "@")).unwrap_or(false);
             if !text_cell {
                 edit.text = formula;
             }
@@ -722,7 +722,7 @@ impl SlideEditor {
             s.validation_warning = None;
         }
         let date1904 = self.presentation().workbook.as_ref().is_some_and(|w| w.date1904);
-        let sheet = self.presentation().slide(edit.slide).and_then(ibis_doc_model::sheet_calc::sheet_of_slide);
+        let sheet = self.presentation().slide(edit.slide).and_then(xs_doc_model::sheet_calc::sheet_of_slide);
         // A cell formatted as Text (@) keeps what is typed as text, a date or
         // a formula too, as Excel does (#13).
         let text_formatted = sheet.and_then(|sheet| sheet.cell(edit.row, edit.column)).zip(sheet).is_some_and(|(c, sheet)| sheet.styles[c.style as usize].number_format == "@");
@@ -737,7 +737,7 @@ impl SlideEditor {
                 Typed::Formula(f) => {
                     // Excel puts the references, the functions and TRUE/FALSE it was given in lower case into upper case (#185).
                     let sheet_names: Vec<&str> = self.presentation().workbook.as_ref().map(|w| w.sheets.iter().map(|s| s.name.as_str()).collect()).unwrap_or_default();
-                    let f = ibis_calc::formula::normalize_case(&f, &sheet_names);
+                    let f = xs_calc::formula::normalize_case(&f, &sheet_names);
                     let format = sheet.and_then(|sheet| referenced_format(sheet, &f));
                     (CellInput::Formula(f), format)
                 }
@@ -777,10 +777,10 @@ impl SlideEditor {
         }
         // A workbook the formula names that the file does not link yet: linked in the same step.
         let link_commands = match &input {
-            CellInput::Formula(f) if ibis_calc::formula::has_external_book(f) => self.link_new_books_commands(f),
+            CellInput::Formula(f) if xs_calc::formula::has_external_book(f) => self.link_new_books_commands(f),
             _ => Vec::new(),
         };
-        let sheet = self.presentation().slide(edit.slide).and_then(ibis_doc_model::sheet_calc::sheet_of_slide);
+        let sheet = self.presentation().slide(edit.slide).and_then(xs_doc_model::sheet_calc::sheet_of_slide);
         // The number format Excel gives what was typed, if the cell has none.
         let general = sheet
             .map(|sheet| sheet.cell(edit.row, edit.column).map_or("General".to_string(), |c| sheet.styles[c.style as usize].number_format.clone()))
@@ -797,9 +797,9 @@ impl SlideEditor {
             && let Some(target) = link_target_of_typed(t)
         {
             let range = CellRange { first_row: edit.row, first_column: edit.column, last_row: edit.row, last_column: edit.column };
-            let link = ibis_doc_model::Hyperlink { range, target: Some(target), location: None, tooltip: None };
+            let link = xs_doc_model::Hyperlink { range, target: Some(target), location: None, tooltip: None };
             commands.push(Command::Sheet(SheetCommand::SetHyperlink { sheet: edit.slide, range, link: Some(link) }));
-            commands.push(Command::Sheet(SheetCommand::SetFormat { sheet: edit.slide, ranges: vec![range], change: StyleChange::Color(ibis_doc_model::Rgb(0x0563C1)) }));
+            commands.push(Command::Sheet(SheetCommand::SetFormat { sheet: edit.slide, ranges: vec![range], change: StyleChange::Color(xs_doc_model::Rgb(0x0563C1)) }));
             commands.push(Command::Sheet(SheetCommand::SetFormat { sheet: edit.slide, ranges: vec![range], change: StyleChange::Underline(true) }));
         }
         // Text with a line break (⌥Enter): the cell wraps and its row grows
@@ -812,7 +812,7 @@ impl SlideEditor {
             } else {
                 match &c.value {
                     CellValue::Text(t) => t != &edit.text,
-                    CellValue::Number(n) => ibis_calc::input::number_edit_text(*n, &sheet.map_or("General", |sh| sh.styles[c.style as usize].number_format.as_str()), date1904) != edit.text,
+                    CellValue::Number(n) => xs_calc::input::number_edit_text(*n, &sheet.map_or("General", |sh| sh.styles[c.style as usize].number_format.as_str()), date1904) != edit.text,
                     CellValue::Empty => !edit.text.is_empty(),
                     _ => c.text != edit.text,
                 }
@@ -830,7 +830,7 @@ impl SlideEditor {
         {
             commands.push(Command::Sheet(SheetCommand::SetRuns { sheet: edit.slide, row: edit.row, column: edit.column, runs: runs.clone() }));
         }
-        let cell_size = self.presentation().slide(edit.slide).and_then(ibis_doc_model::sheet_calc::sheet_of_slide).and_then(|sh| sh.cell(edit.row, edit.column).map(|c| sh.styles[c.style as usize].font_size)).unwrap_or(1100);
+        let cell_size = self.presentation().slide(edit.slide).and_then(xs_doc_model::sheet_calc::sheet_of_slide).and_then(|sh| sh.cell(edit.row, edit.column).map(|c| sh.styles[c.style as usize].font_size)).unwrap_or(1100);
         // A part given another size while typing grows the row too, though the text is the same (Excel fits the row on the entry).
         let runs_changed = edit.runs.as_ref().map(|r| r.to_vec()) != orig_cell.and_then(|c| c.runs.as_ref().map(|r| r.to_vec()));
         let taller = (content_changed || runs_changed) && matches!((&edit.runs, &input), (Some(runs), CellInput::Value(CellValue::Text(_))) if runs.iter().any(|r| r.size.is_some_and(|size| size > cell_size)));
@@ -887,7 +887,7 @@ impl SlideEditor {
     /// own choice (not set by hand), shows nothing narrower, and the cell is a number (a formula's result too). Only widens.
     /// A decimal fraction is rounded to fit by the display, so only the whole part decides.
     pub(crate) fn auto_widen_command(&self, slide: SlideId, row: u32, column: u32, ts: &TextSystem) -> Option<Command> {
-        let sheet = self.presentation().slide(slide).and_then(ibis_doc_model::sheet_calc::sheet_of_slide)?;
+        let sheet = self.presentation().slide(slide).and_then(xs_doc_model::sheet_calc::sheet_of_slide)?;
         let cell = sheet.cell(row, column)?;
         let current = sheet.columns.get(column as usize).copied().unwrap_or(0);
         if !matches!(cell.value, CellValue::Number(_)) || cell.text.is_empty() || current <= 0 || sheet.custom_columns.contains(&column) {
@@ -1099,7 +1099,7 @@ impl SlideEditor {
         if !open {
             return false;
         }
-        let reference = ibis_doc_model::cell_name(column, row);
+        let reference = xs_doc_model::cell_name(column, row);
         let start = replacing.map_or(caret, |(s, _, _)| s);
         edit.text.replace_range(start..caret, &reference);
         let end = start + reference.len();
@@ -1119,7 +1119,7 @@ impl SlideEditor {
         }
         let (c0, c1) = (anchor.0.min(column), anchor.0.max(column));
         let (r0, r1) = (anchor.1.min(row), anchor.1.max(row));
-        let range = format!("{}:{}", ibis_doc_model::cell_name(c0, r0), ibis_doc_model::cell_name(c1, r1));
+        let range = format!("{}:{}", xs_doc_model::cell_name(c0, r0), xs_doc_model::cell_name(c1, r1));
         edit.text.replace_range(start..end, &range);
         let new_end = start + range.len();
         edit.caret = utf16_len(&edit.text[..new_end]);
@@ -1313,7 +1313,7 @@ impl CellEdit {
 }
 
 /// One run of all of `text` in the cell's font, every property set (as Excel writes a run).
-fn whole_run(text: &str, style: &ibis_doc_model::CellStyle) -> CellRun {
+fn whole_run(text: &str, style: &xs_doc_model::CellStyle) -> CellRun {
     CellRun {
         text: text.to_string(),
         font: None,
@@ -1328,7 +1328,7 @@ fn whole_run(text: &str, style: &ibis_doc_model::CellStyle) -> CellRun {
 
 /// `runs` with `change` applied to the bytes `b0..b1` of their text (a toggle
 /// goes off when the whole selection has it on, else on).
-fn apply_to_runs(runs: Vec<CellRun>, b0: usize, b1: usize, change: &StyleChange, style: &ibis_doc_model::CellStyle) -> Vec<CellRun> {
+fn apply_to_runs(runs: Vec<CellRun>, b0: usize, b1: usize, change: &StyleChange, style: &xs_doc_model::CellStyle) -> Vec<CellRun> {
     // Split at both ends.
     let mut split: Vec<CellRun> = Vec::new();
     let mut at = 0usize;
@@ -1359,7 +1359,7 @@ fn apply_to_runs(runs: Vec<CellRun>, b0: usize, b1: usize, change: &StyleChange,
         match change {
             StyleChange::Bold(_) => run.bold = Some(bold_on),
             StyleChange::Italic(_) => run.italic = Some(italic_on),
-            StyleChange::Underline(_) => run.underline = Some(if underline_on { ibis_doc_model::CellUnderline::Single } else { ibis_doc_model::CellUnderline::None }),
+            StyleChange::Underline(_) => run.underline = Some(if underline_on { xs_doc_model::CellUnderline::Single } else { xs_doc_model::CellUnderline::None }),
             StyleChange::UnderlineKind(u) => run.underline = Some(*u),
             StyleChange::Strikethrough(_) => run.strike = Some(strike_on),
             StyleChange::Color(c) | StyleChange::ColorTheme(c, _) => run.color = Some(*c),
@@ -1371,7 +1371,7 @@ fn apply_to_runs(runs: Vec<CellRun>, b0: usize, b1: usize, change: &StyleChange,
     merge_runs(split)
 }
 
-fn referenced_format(sheet: &ibis_doc_model::Sheet, formula: &str) -> Option<String> {
+fn referenced_format(sheet: &xs_doc_model::Sheet, formula: &str) -> Option<String> {
     // Excel gives the result the format of the cell it refers to for
     // arithmetic and a few functions (not for counts, DATEDIF, EDATE, …).
     let upper = formula.trim_start().to_ascii_uppercase();
@@ -1383,7 +1383,7 @@ fn referenced_format(sheet: &ibis_doc_model::Sheet, formula: &str) -> Option<Str
         }
     }
     let mut first = None;
-    ibis_calc::formula::rewrite_references(formula, |r| {
+    xs_calc::formula::rewrite_references(formula, |r| {
         if first.is_none() && r.sheet.is_none() && !r.whole_columns && !r.whole_rows {
             first = Some((r.start.row, r.start.column));
         }
@@ -1494,15 +1494,15 @@ mod link_tests {
     }
 }
 
-#[ibis_office_macros::editor_ext(CellEditExt2)]
+#[xs_office_macros::editor_ext(CellEditExt2)]
 impl SlideEditor {
     /// ⌃; and ⌘;: today's date (or the time now) in the selected cell, as a
     /// value (it does not change), or at the caret while typing.
     pub(crate) fn insert_now_stamp(&mut self, date: bool, cx: &mut Context<Self>) {
         let date1904 = self.presentation().workbook.as_ref().is_some_and(|w| w.date1904);
-        let Some(now) = ibis_calc::eval::convert::now_serial(date1904) else { return };
-        let (value, code) = if date { (now.floor(), ibis_calc::regional::current().short_date) } else { (now - now.floor(), "h:mm") };
-        let text = ibis_calc::numfmt::format(&CellValue::Number(value), code, date1904).text;
+        let Some(now) = xs_calc::eval::convert::now_serial(date1904) else { return };
+        let (value, code) = if date { (now.floor(), xs_calc::regional::current().short_date) } else { (now - now.floor(), "h:mm") };
+        let text = xs_calc::numfmt::format(&CellValue::Number(value), code, date1904).text;
         if self.cell_edit().is_some() {
             return self.cell_replace(None, &text, None, cx);
         }
@@ -1517,7 +1517,7 @@ impl SlideEditor {
 
 static CELL_EDIT_CLIPBOARD: std::sync::Mutex<Option<(String, Vec<CellRun>)>> = std::sync::Mutex::new(None);
 
-#[ibis_office_macros::editor_ext(CellEditExt3)]
+#[xs_office_macros::editor_ext(CellEditExt3)]
 impl SlideEditor {
     /// ⌘C and ⌘X while typing into a cell: the selected text on the system
     /// clipboard (nothing selected: nothing happens), cut taking it out.
@@ -1654,7 +1654,7 @@ pub(crate) fn month_day_as_fraction(text: &str, number_format: Option<&str>) -> 
     let (a, b) = narrow.trim().split_once('/')?;
     let whole = |p: &str| (!p.is_empty() && p.len() <= 2 && p.bytes().all(|c| c.is_ascii_digit())).then(|| p.parse::<f64>().ok()).flatten();
     let (a, b) = (whole(a)?, whole(b)?);
-    let parsed = ibis_calc::numfmt::parsed(code);
+    let parsed = xs_calc::numfmt::parsed(code);
     let section = parsed.first()?;
     (!section.invalid && !section.is_date() && b != 0.0).then(|| a / b)
 }

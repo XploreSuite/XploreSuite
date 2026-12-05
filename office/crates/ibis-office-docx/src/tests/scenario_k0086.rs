@@ -6,8 +6,8 @@
 
 use crate::ext::*;
 use crate::shell::scenario::Scenario;
-use ibis_doc_model::{Block, FlowDocument, FlowPos};
-use ibis_formats::ibis_ooxml::{Package, SaveOptions};
+use xs_doc_model::{Block, FlowDocument, FlowPos};
+use xs_formats::xs_ooxml::{Package, SaveOptions};
 
 pub(crate) fn all() -> Vec<(&'static str, fn())> {
     vec![
@@ -67,7 +67,7 @@ fn fixture(name: &str, doc_defaults_fonts: Option<&str>) -> String {
     format!("target/scenario-input/k0086-{name}.docx")
 }
 
-fn paragraphs(doc: &FlowDocument) -> Vec<&ibis_doc_model::FlowParagraph> {
+fn paragraphs(doc: &FlowDocument) -> Vec<&xs_doc_model::FlowParagraph> {
     doc.body.iter().filter_map(|b| if let Block::Paragraph(p) = b { Some(p) } else { None }).collect()
 }
 
@@ -299,7 +299,7 @@ fn reaches_paragraphs() {
     apply(&mut s);
     let d = doc(&mut s);
     let (b, a) = (paragraphs(&before), paragraphs(&d));
-    let font = |p: &ibis_doc_model::FlowParagraph, run: usize, c: char| p.runs[run].style.font_for(c).map(str::to_string);
+    let font = |p: &xs_doc_model::FlowParagraph, run: usize, c: char| p.runs[run].style.font_for(c).map(str::to_string);
     for n in [0, 1] {
         assert_eq!(font(a[n], 0, 'H').as_deref(), Some("Georgia"), "paragraph {n} (the style's own or inherited) follows");
         assert_eq!(font(a[n], 0, 'ロ').as_deref(), Some("游明朝"), "paragraph {n}");
@@ -321,10 +321,10 @@ fn each_char_slot() {
     let p = paragraphs(&d)[0];
     let style = &p.runs[0].style;
     for c in "Head ハロー Ａ１ ★".chars() {
-        let slot = ibis_doc_model::flow::font_slot(c, style.east_asia_hint);
+        let slot = xs_doc_model::flow::font_slot(c, style.east_asia_hint);
         let want = match slot {
-            ibis_doc_model::flow::FontSlot::EastAsia => style.east_asian_font.as_deref(),
-            ibis_doc_model::flow::FontSlot::HAnsi => style.h_ansi_font.as_deref().or(style.font.as_deref()),
+            xs_doc_model::flow::FontSlot::EastAsia => style.east_asian_font.as_deref(),
+            xs_doc_model::flow::FontSlot::HAnsi => style.h_ansi_font.as_deref().or(style.font.as_deref()),
             _ => style.font.as_deref(),
         };
         assert_eq!(style.font_for(c), want, "{c:?} ({slot:?})");

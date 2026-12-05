@@ -8,7 +8,7 @@
 
 use std::sync::OnceLock;
 
-use ibis_doc_model::{Animation, AnimationClass, ShapeId};
+use xs_doc_model::{Animation, AnimationClass, ShapeId};
 use roxmltree::Document;
 
 const DATA: &str = include_str!("../data/animation-presets.tsv");
@@ -98,13 +98,13 @@ pub fn make(shape: ShapeId, class: AnimationClass, id: u32, subtype: u32) -> Opt
     let text = format!(r#"<r xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">{xml}</r>"#);
     let doc = Document::parse(&text).ok()?;
     let node = doc.descendants().find(|n| n.is_element() && n.tag_name().name() == "cTn" && n.attribute("presetClass").is_some())?;
-    crate::animation::read_effect(node, 0, shape, ibis_doc_model::AnimationTrigger::None)
+    crate::animation::read_effect(node, 0, shape, xs_doc_model::AnimationTrigger::None)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ibis_doc_model::AnimationLook;
+    use xs_doc_model::AnimationLook;
 
     /// The gallery has what PowerPoint's has (by effect, options not counted): 53 開始 and 終了 effects each, 33 強調, 64 軌跡; but
     /// for the 3D ones PowerPoint's own list has no name for (1 開始, 3 強調).
@@ -135,8 +135,8 @@ mod tests {
     /// that), `style.fontFamily` names the typeface the text has.
     #[test]
     fn every_behaviour_of_every_effect_is_evaluated() {
-        use ibis_doc_model::BehaviorKind;
-        use ibis_doc_model::animation_preset::{PptBox, PresetState, sample};
+        use xs_doc_model::BehaviorKind;
+        use xs_doc_model::animation_preset::{PptBox, PresetState, sample};
         let b = PptBox { x: 0.5, y: 0.5, w: 0.2, h: 0.2 };
         let mut left = std::collections::BTreeSet::new();
         let mut total = 0;
@@ -171,7 +171,7 @@ mod tests {
     /// top edge's lean about 0.8 s, and is gone at 1.0 s.
     #[test]
     fn light_speed_leans_the_shape_at_the_measured_times() {
-        use ibis_doc_model::animation_preset::{PptBox, sample};
+        use xs_doc_model::animation_preset::{PptBox, sample};
         let a = make(ShapeId(1), AnimationClass::Entrance, 34, 0).unwrap();
         let b = PptBox { x: 0.5, y: 0.5, w: 0.5, h: 0.5 };
         let shear = |ms: f64| sample(&a.behaviors, ms, b).shear;
@@ -185,8 +185,8 @@ mod tests {
     /// fill's red at 0.25 s steps was 0.10, 0.23, 0.34, 0.48, 0.61, 0.74, 0.85, 0.98 of the way).
     #[test]
     fn change_fill_color_goes_to_the_theme_colour() {
-        use ibis_doc_model::animation_preset::{PptBox, sample};
-        use ibis_doc_model::{Rgb, animation_color::ColorSlot};
+        use xs_doc_model::animation_preset::{PptBox, sample};
+        use xs_doc_model::{Rgb, animation_color::ColorSlot};
         let a = make(ShapeId(1), AnimationClass::Emphasis, 1, 2).unwrap();
         let b = PptBox { x: 0.5, y: 0.5, w: 0.5, h: 0.5 };
         let state = sample(&a.behaviors, 1000.0, b);
@@ -202,8 +202,8 @@ mod tests {
     /// a video lag the show by about 0.07 s), so the model's straight line over 2 s is within 0.04 of each.
     #[test]
     fn change_fill_color_runs_as_powerpoints_frames_do() {
-        use ibis_doc_model::animation_preset::{PptBox, sample};
-        use ibis_doc_model::Rgb;
+        use xs_doc_model::animation_preset::{PptBox, sample};
+        use xs_doc_model::Rgb;
         let a = make(ShapeId(1), AnimationClass::Emphasis, 1, 2).unwrap();
         let b = PptBox { x: 0.5, y: 0.5, w: 0.5, h: 0.5 };
         let theme = |n: &str| (n == "accent2").then_some(Rgb::from_rgb(237, 125, 49));
@@ -220,14 +220,14 @@ mod tests {
     /// the video's colours are a little off the file's), the model's is -0.251.
     #[test]
     fn darken_takes_a_quarter_of_the_lightness() {
-        use ibis_doc_model::animation_preset::{PptBox, sample};
-        use ibis_doc_model::Rgb;
+        use xs_doc_model::animation_preset::{PptBox, sample};
+        use xs_doc_model::Rgb;
         let a = make(ShapeId(1), AnimationClass::Emphasis, 24, 0).unwrap();
         let b = PptBox { x: 0.5, y: 0.5, w: 0.5, h: 0.5 };
         let light = |c: Rgb| (f64::from(c.r().max(c.g()).max(c.b())) + f64::from(c.r().min(c.g()).min(c.b()))) / 510.0;
         let base = Rgb::from_rgb(0, 112, 192);
         let state = sample(&a.behaviors, 500.0, b);
-        let fill = state.colors.iter().find(|c| c.slot == ibis_doc_model::animation_color::ColorSlot::Fill).expect("a fill colour");
+        let fill = state.colors.iter().find(|c| c.slot == xs_doc_model::animation_color::ColorSlot::Fill).expect("a fill colour");
         let dark = fill.resolve(base, &|_| None);
         assert!((light(base) - light(dark) - 0.259).abs() < 0.02, "{} {}", light(base), light(dark));
     }
@@ -236,8 +236,8 @@ mod tests {
     /// to 1.9 s, the accent colour from 2.0 s).
     #[test]
     fn change_font_color_changes_at_the_end() {
-        use ibis_doc_model::animation_preset::{PptBox, sample};
-        use ibis_doc_model::Rgb;
+        use xs_doc_model::animation_preset::{PptBox, sample};
+        use xs_doc_model::Rgb;
         let a = make(ShapeId(1), AnimationClass::Emphasis, 3, 2).unwrap();
         let b = PptBox { x: 0.5, y: 0.5, w: 0.5, h: 0.5 };
         let theme = |n: &str| (n == "accent2").then_some(Rgb::from_rgb(237, 125, 49));
@@ -250,7 +250,7 @@ mod tests {
     /// PowerPoint's frames do (the shape is 0.31 of the slide lower at 0.65 s), and クレジット (28) moves it from above to below.
     #[test]
     fn exits_hold_where_they_took_the_shape_and_credits_move_it() {
-        use ibis_doc_model::animation_preset::{PptBox, sample};
+        use xs_doc_model::animation_preset::{PptBox, sample};
         let b = PptBox { x: 0.5, y: 0.4, w: 0.5, h: 0.2 };
         let a = make(ShapeId(1), AnimationClass::Exit, 43, 0).unwrap();
         let y = sample(&a.behaviors, 700.0, b).y.unwrap();

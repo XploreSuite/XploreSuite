@@ -55,7 +55,7 @@ fn counts(pdf: &[u8]) -> (usize, usize, usize) {
 }
 
 fn docx_with_links() -> Vec<u8> {
-    use ibis_formats::ibis_ooxml::zip::{EntryMeta, Writer};
+    use xs_formats::xs_ooxml::zip::{EntryMeta, Writer};
     let w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
     let ct = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>"#;
     let rels = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>"#;
@@ -75,7 +75,7 @@ fn docx_with_links() -> Vec<u8> {
 }
 
 fn a_document_pdf_has_its_hyperlinks() {
-    let presentation = ibis_formats::read(&docx_with_links()).expect("the document");
+    let presentation = xs_formats::read(&docx_with_links()).expect("the document");
     let dir = Path::new("target/scenario/issue227");
     std::fs::create_dir_all(dir).unwrap();
     crate::export::export(presentation, &options(dir, "links-docx")).expect("the PDF");
@@ -86,11 +86,11 @@ fn a_document_pdf_has_its_hyperlinks() {
 fn a_presentation_pdf_has_its_shape_links() {
     let root = crate::shell::scenario::repo_root();
     let data = std::fs::read(root.join("test/editing/pptx-plan.pptx")).expect("the plan");
-    let mut presentation = ibis_formats::read(&data).expect("the presentation");
+    let mut presentation = xs_formats::read(&data).expect("the presentation");
     let second = presentation.slides[1].id;
     let (a, b) = (presentation.slides[0].shapes[0].id, presentation.slides[0].shapes[1].id);
-    presentation.slides[0].shape_links.insert(a, ibis_doc_model::SlideLink::Url("https://example.com/p".into()));
-    presentation.slides[0].shape_links.insert(b, ibis_doc_model::SlideLink::Slide(second));
+    presentation.slides[0].shape_links.insert(a, xs_doc_model::SlideLink::Url("https://example.com/p".into()));
+    presentation.slides[0].shape_links.insert(b, xs_doc_model::SlideLink::Slide(second));
     let dir = root.join("target/scenario/issue227");
     std::fs::create_dir_all(&dir).unwrap();
     crate::export::export(presentation, &options(&dir, "links-pptx")).expect("the PDF");
@@ -102,11 +102,11 @@ fn a_presentation_pdf_has_its_shape_links() {
 fn a_text_run_link_is_over_its_characters() {
     let root = crate::shell::scenario::repo_root();
     let data = std::fs::read(root.join("test/editing/pptx-plan.pptx")).expect("the plan");
-    let mut presentation = ibis_formats::read(&data).expect("the presentation");
+    let mut presentation = xs_formats::read(&data).expect("the presentation");
     let (shape_index, frame) = presentation.slides[0].shapes.iter().enumerate().find_map(|(i, s)| s.text_body().is_some_and(|b| !b.is_empty()).then_some((i, s.frame))).expect("a shape with text");
     let body = presentation.slides[0].shapes[shape_index].text_body_mut().unwrap();
     let run = body.paragraphs.iter_mut().flat_map(|p| p.runs.iter_mut()).find(|r| !r.text.is_empty()).expect("a run");
-    run.style.link = Some(ibis_doc_model::SlideLink::Url("https://example.com/t".into()));
+    run.style.link = Some(xs_doc_model::SlideLink::Url("https://example.com/t".into()));
     let dir = root.join("target/scenario/issue227");
     std::fs::create_dir_all(&dir).unwrap();
     crate::export::export(presentation, &options(&dir, "links-text")).expect("the PDF");
@@ -123,17 +123,17 @@ fn a_text_run_link_is_over_its_characters() {
 
 /// A link on the text of a table's cell is over its characters (in the cell), and a link on a turned shape is over the box that holds it.
 fn a_link_in_a_table_cell_and_on_a_turned_shape() {
-    use ibis_doc_model::{EmuRect, Shape, ShapeKind, SlideLink, Table};
+    use xs_doc_model::{EmuRect, Shape, ShapeKind, SlideLink, Table};
     let root = crate::shell::scenario::repo_root();
     let data = std::fs::read(root.join("test/editing/pptx-plan.pptx")).expect("the plan");
-    let mut presentation = ibis_formats::read(&data).expect("the presentation");
+    let mut presentation = xs_formats::read(&data).expect("the presentation");
     let mut table = Table::new_grid(2, 2, 3_000_000, 1_200_000);
     table.rows[1].cells[1].text.set_text("cell link");
     table.rows[1].cells[1].text.paragraphs[0].runs[0].style.link = Some(SlideLink::Url("https://example.com/cell".into()));
     let (table_id, turned_id) = (presentation.new_shape_id(), presentation.new_shape_id());
     let slide = &mut presentation.slides[0];
     slide.shapes.push(Shape::new(table_id, EmuRect::new(4_000_000, 2_000_000, 3_000_000, 1_200_000), ShapeKind::Table(Box::new(table))));
-    let mut turned = Shape::new(turned_id, EmuRect::new(1_000_000, 1_000_000, 2_000_000, 400_000), ShapeKind::Auto(ibis_doc_model::AutoShape::new(ibis_doc_model::Geometry::Rect, ibis_doc_model::Fill::None, None)));
+    let mut turned = Shape::new(turned_id, EmuRect::new(1_000_000, 1_000_000, 2_000_000, 400_000), ShapeKind::Auto(xs_doc_model::AutoShape::new(xs_doc_model::Geometry::Rect, xs_doc_model::Fill::None, None)));
     turned.rotation = 90 * 60_000;
     slide.shapes.push(turned);
     slide.shape_links.insert(turned_id, SlideLink::Url("https://example.com/turned".into()));
@@ -158,7 +158,7 @@ fn a_link_in_a_table_cell_and_on_a_turned_shape() {
 
 /// A picture with a link (`wp:docPr/a:hlinkClick`, as Word writes the link of a picture) is a `/Link` over the picture.
 fn a_link_on_a_picture_of_a_document() {
-    use ibis_formats::ibis_ooxml::zip::{EntryMeta, Writer};
+    use xs_formats::xs_ooxml::zip::{EntryMeta, Writer};
     let mut png = Vec::new();
     image::codecs::png::PngEncoder::new(&mut png).write_image(&[255u8, 0, 0, 255], 1, 1, image::ExtendedColorType::Rgba8).unwrap();
     let w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
@@ -173,7 +173,7 @@ fn a_link_on_a_picture_of_a_document() {
     z.add("word/_rels/document.xml.rels", EntryMeta::new(), doc_rels.as_bytes()).unwrap();
     z.add("word/document.xml", EntryMeta::new(), document.as_bytes()).unwrap();
     z.add("word/media/image1.png", EntryMeta::new(), &png).unwrap();
-    let presentation = ibis_formats::read(&z.finish().unwrap()).expect("the document");
+    let presentation = xs_formats::read(&z.finish().unwrap()).expect("the document");
     let dir = Path::new("target/scenario/issue227");
     std::fs::create_dir_all(dir).unwrap();
     crate::export::export(presentation, &options(dir, "links-picture")).expect("the PDF");
@@ -188,7 +188,7 @@ fn a_link_on_a_picture_of_a_document() {
 
 /// A docx (`document.xml`'s `body`, with the extra parts `(name, content type or None, bytes)` and the extra `w:sectPr` content `section`).
 fn docx_of(body: &str, section: &str, parts: &[(&str, &str, &[u8])], rels_extra: &str) -> Vec<u8> {
-    use ibis_formats::ibis_ooxml::zip::{EntryMeta, Writer};
+    use xs_formats::xs_ooxml::zip::{EntryMeta, Writer};
     let w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
     let overrides: String = parts.iter().filter(|p| !p.1.is_empty()).map(|p| format!(r#"<Override PartName="/{}" ContentType="{}"/>"#, p.0, p.1)).collect();
     let ct = format!(r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>{overrides}</Types>"#);
@@ -208,7 +208,7 @@ fn docx_of(body: &str, section: &str, parts: &[(&str, &str, &[u8])], rels_extra:
 
 /// The PDF of a docx.
 fn docx_pdf(docx: &[u8], name: &str) -> Vec<u8> {
-    let presentation = ibis_formats::read(docx).expect("the document");
+    let presentation = xs_formats::read(docx).expect("the document");
     let dir = Path::new("target/scenario/issue227");
     std::fs::create_dir_all(dir).unwrap();
     crate::export::export(presentation, &options(dir, name)).expect("the PDF");
@@ -321,16 +321,16 @@ fn a_floating_picture_link_is_its_frame() {
 fn next_and_previous_slide_links_have_no_annotation() {
     let root = crate::shell::scenario::repo_root();
     let data = std::fs::read(root.join("test/editing/pptx-plan.pptx")).expect("the plan");
-    let mut presentation = ibis_formats::read(&data).expect("the presentation");
+    let mut presentation = xs_formats::read(&data).expect("the presentation");
     let second = presentation.slides[1].id;
     let mut ids = Vec::new();
     for k in 0..5 {
         let id = presentation.new_shape_id();
-        let auto = ibis_doc_model::AutoShape::new(ibis_doc_model::Geometry::Rect, ibis_doc_model::Fill::None, None);
-        presentation.slides[0].shapes.push(ibis_doc_model::Shape::new(id, ibis_doc_model::EmuRect::new(500_000 + k * 700_000, 5_000_000, 600_000, 400_000), ibis_doc_model::ShapeKind::Auto(auto)));
+        let auto = xs_doc_model::AutoShape::new(xs_doc_model::Geometry::Rect, xs_doc_model::Fill::None, None);
+        presentation.slides[0].shapes.push(xs_doc_model::Shape::new(id, xs_doc_model::EmuRect::new(500_000 + k * 700_000, 5_000_000, 600_000, 400_000), xs_doc_model::ShapeKind::Auto(auto)));
         ids.push(id);
     }
-    use ibis_doc_model::SlideLink::*;
+    use xs_doc_model::SlideLink::*;
     for (id, link) in ids.iter().zip([NextSlide, PreviousSlide, FirstSlide, LastSlide, Slide(second)]) {
         presentation.slides[0].shape_links.insert(*id, link);
     }
@@ -345,10 +345,10 @@ fn next_and_previous_slide_links_have_no_annotation() {
 
 /// A shape's link reaches out half the outline's width on every side, and over its drop shadow (to the right and below).
 fn a_shape_link_reaches_out_to_its_outline_and_shadow() {
-    use ibis_doc_model::{AutoShape, Color, EmuRect, Fill, Geometry, Shadow, Shape, ShapeKind, SlideLink, Stroke};
+    use xs_doc_model::{AutoShape, Color, EmuRect, Fill, Geometry, Shadow, Shape, ShapeKind, SlideLink, Stroke};
     let root = crate::shell::scenario::repo_root();
     let data = std::fs::read(root.join("test/editing/pptx-plan.pptx")).expect("the plan");
-    let mut presentation = ibis_formats::read(&data).expect("the presentation");
+    let mut presentation = xs_formats::read(&data).expect("the presentation");
     let (a, b) = (presentation.new_shape_id(), presentation.new_shape_id());
     let mut outlined = AutoShape::new(Geometry::Rect, Fill::None, Some(Stroke::solid(Color::BLACK, 19_050)));
     outlined.shadow = None;
@@ -579,13 +579,13 @@ fn the_shapes_of_a_docx_group_share_the_groups_link() {
 fn a_link_in_text_of_a_turned_shape_stays_in_its_box() {
     let root = crate::shell::scenario::repo_root();
     let data = std::fs::read(root.join("test/editing/pptx-plan.pptx")).expect("the plan");
-    let mut presentation = ibis_formats::read(&data).expect("the presentation");
+    let mut presentation = xs_formats::read(&data).expect("the presentation");
     let (shape_index, frame) = presentation.slides[0].shapes.iter().enumerate().find_map(|(i, s)| s.text_body().is_some_and(|b| !b.is_empty()).then_some((i, s.frame))).expect("a shape with text");
     presentation.slides[0].shapes[shape_index].rotation = 30 * 60_000;
     let shape = presentation.slides[0].shapes[shape_index].clone();
     let body = presentation.slides[0].shapes[shape_index].text_body_mut().unwrap();
     let run = body.paragraphs.iter_mut().flat_map(|p| p.runs.iter_mut()).find(|r| !r.text.is_empty()).expect("a run");
-    run.style.link = Some(ibis_doc_model::SlideLink::Url("https://example.com/turned-text".into()));
+    run.style.link = Some(xs_doc_model::SlideLink::Url("https://example.com/turned-text".into()));
     let dir = root.join("target/scenario/issue227");
     std::fs::create_dir_all(&dir).unwrap();
     crate::export::export(presentation, &options(&dir, "links-turned-text")).expect("the PDF");
@@ -603,14 +603,14 @@ fn a_link_in_text_of_a_turned_shape_stays_in_its_box() {
 /// PowerPoint's PDF of a link on a group (`a:hlinkClick` of the group's `cNvPr`): one annotation over the union of the shapes' boxes, each turned with the group
 /// and with its line (Windows PowerPoint, a group turned 20 degrees: 309.6 x 261.9 pt, not the turned group's 355.4 x 259.8).
 fn a_link_on_a_group_is_the_union_of_its_shapes_boxes() {
-    use ibis_doc_model::{EmuRect, Shape, ShapeGroup, ShapeKind, SlideLink};
+    use xs_doc_model::{EmuRect, Shape, ShapeGroup, ShapeKind, SlideLink};
     let root = crate::shell::scenario::repo_root();
     let data = std::fs::read(root.join("test/editing/pptx-plan.pptx")).expect("the plan");
-    let mut presentation = ibis_formats::read(&data).expect("the presentation");
+    let mut presentation = xs_formats::read(&data).expect("the presentation");
     let (a, b) = (presentation.new_shape_id(), presentation.new_shape_id());
     let slide = &mut presentation.slides[0];
     let rect = |id, frame, turn: i32| {
-        let mut shape = Shape::new(id, frame, ShapeKind::Auto(ibis_doc_model::AutoShape::new(ibis_doc_model::Geometry::Rect, ibis_doc_model::Fill::None, None)));
+        let mut shape = Shape::new(id, frame, ShapeKind::Auto(xs_doc_model::AutoShape::new(xs_doc_model::Geometry::Rect, xs_doc_model::Fill::None, None)));
         shape.rotation = turn;
         shape
     };
@@ -643,14 +643,14 @@ fn a_turned_shapes_text_link_is_its_glyph_box_turned() {
     let root = crate::shell::scenario::repo_root();
     let sized = |turn: i32, name: &str| -> (f32, f32) {
         let data = std::fs::read(root.join("test/editing/pptx-plan.pptx")).expect("the plan");
-        let mut presentation = ibis_formats::read(&data).expect("the presentation");
+        let mut presentation = xs_formats::read(&data).expect("the presentation");
         let index = presentation.slides[0].shapes.iter().position(|s| s.text_body().is_some_and(|b| !b.is_empty())).expect("a shape with text");
         presentation.slides[0].shapes[index].rotation = turn;
         let body = presentation.slides[0].shapes[index].text_body_mut().unwrap();
         // One short line of one run, wholly the link.
         body.set_text("Link");
         body.paragraphs.truncate(1);
-        body.paragraphs[0].runs[0].style.link = Some(ibis_doc_model::SlideLink::Url("https://example.com/glyphs".into()));
+        body.paragraphs[0].runs[0].style.link = Some(xs_doc_model::SlideLink::Url("https://example.com/glyphs".into()));
         let dir = root.join("target/scenario/issue227");
         std::fs::create_dir_all(&dir).unwrap();
         crate::export::export(presentation, &options(&dir, name)).expect("the PDF");

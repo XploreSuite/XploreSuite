@@ -1223,7 +1223,7 @@ pub(crate) fn serial_to_date(serial: f64) -> (i64, u32, u32) {
 /// `mmm-yy` or `d`. Times of day are not shown.
 fn format_date(value: f64, section: &str) -> String {
     // The cells' formatter knows the rest of the date codes (an era year `ggge`, the weekday `aaa`, a time of day).
-    let formatted = ibis_calc::numfmt::format(&ibis_calc::CellValue::Number(value), section, false);
+    let formatted = xs_calc::numfmt::format(&xs_calc::CellValue::Number(value), section, false);
     if !formatted.overflow && !formatted.text.is_empty() {
         return formatted.text;
     }

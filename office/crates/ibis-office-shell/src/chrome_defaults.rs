@@ -123,7 +123,7 @@ pub(crate) fn recent_entries(editor: &SlideEditor) -> Vec<MenuEntry> {
                 let icon = path
                     .extension()
                     .and_then(|e| e.to_str())
-                    .and_then(ibis_formats::Kind::from_extension)
+                    .and_then(xs_formats::Kind::from_extension)
                     .map_or(OTHER_FILE_ICON, |kind| crate::format::info(kind).icon);
                 let path = path.clone();
                 let exists = path.is_file();
@@ -156,7 +156,7 @@ fn host_recent_entries() -> Vec<MenuEntry> {
             let icon = file
                 .name
                 .rsplit_once('.')
-                .and_then(|(_, e)| ibis_formats::Kind::from_extension(&e.to_ascii_lowercase()))
+                .and_then(|(_, e)| xs_formats::Kind::from_extension(&e.to_ascii_lowercase()))
                 .map_or(OTHER_FILE_ICON, |kind| crate::format::info(kind).icon);
             let url = file.url.clone();
             MenuItem::new("file.recent.item", file.name).icon(icon).disabled(!can_open).on(move |_, _, cx| crate::external::open_url(&url, cx)).into()

@@ -82,7 +82,7 @@ pub(super) fn other_window() {
     switch_to(&mut s, DST);
     paste(&mut s, "D1");
     assert_eq!(name_of(&mut s, "Cst"), Some((None, "42".to_string())));
-    assert_eq!(s.value("D1"), ibis_doc_model::CellValue::Number(43.0));
+    assert_eq!(s.value("D1"), xs_doc_model::CellValue::Number(43.0));
 
     // A name of the sheet copied (sheet scope) is a name of the sheet pasted into.
     drop(s);
@@ -266,7 +266,7 @@ pub(super) fn copy_sheet() {
     assert_eq!(name_of(&mut s, "MyRng"), Some((None, "Sheet1!$A$1".to_string())));
     assert_eq!(name_of(&mut s, "Loc"), Some((Some(0), "Sheet1!$A$2".to_string())));
     // The copy's own formula refers to the copy's name: 5 * 2 is the original's A1, the copy has the same cells.
-    assert_eq!(s.value("C1"), ibis_doc_model::CellValue::Number(10.0));
+    assert_eq!(s.value("C1"), xs_doc_model::CellValue::Number(10.0));
     s.key("cmd-z");
     assert!(names(&mut s).iter().all(|n| n.1 != Some(1)), "{:?}", names(&mut s));
 }

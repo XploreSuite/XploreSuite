@@ -6,7 +6,7 @@
 //! 2026-11-03; Excel itself refuses it, measured by COM `Validation.Value`),
 //! and the cell keeps what was typed.
 use super::SheetSteps;
-use ibis_doc_model::{CellRange, CellValue, Command, SheetCommand, Validation};
+use xs_doc_model::{CellRange, CellValue, Command, SheetCommand, Validation};
 use crate::ext::*;
 
 fn list(formula: &str, column: u32) -> Validation {

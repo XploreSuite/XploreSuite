@@ -156,8 +156,8 @@ mod tests {
     #[cfg(windows)]
     #[test]
     fn a_self_signed_fixture_is_not_trusted() {
-        use ibis_formats::ibis_ooxml::Package;
-        use ibis_formats::ibis_ooxml::signature::{Inspection, inspect};
+        use xs_formats::xs_ooxml::Package;
+        use xs_formats::xs_ooxml::signature::{Inspection, inspect};
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         for name in ["signed-docx-paste-source.docx", "signed-xlsx-sales.xlsx", "signed-text-outline-glow.pptx"] {
             let bytes = std::fs::read(root.join("test/signature").join(name)).unwrap();

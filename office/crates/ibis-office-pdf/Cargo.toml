@@ -6,6 +6,9 @@ version.workspace = true
 edition.workspace = true
 publish.workspace = true
 
+[lib]
+name = "xs_office_pdf"
+
 [dependencies]
 ibis-pdf = { path = "../ibis-pdf", features = ["interpret"] }
 ibis-ofd.workspace = true

@@ -7,7 +7,7 @@
 
 use super::SheetSteps;
 use crate::shell::scenario::Scenario;
-use ibis_doc_model::{CellValue, PivotAxis};
+use xs_doc_model::{CellValue, PivotAxis};
 use crate::ext::*;
 
 const BOOK: &str = "test/editing/xlsx-pivot-not-refreshed.xlsx";
@@ -29,7 +29,7 @@ fn sheet_names(s: &mut Scenario) -> Vec<String> {
     })
 }
 
-fn pivot(s: &mut Scenario) -> ibis_doc_model::PivotTable {
+fn pivot(s: &mut Scenario) -> xs_doc_model::PivotTable {
     s.with(|e, _| e.current_sheet().and_then(|(_, sh)| sh.pivots.first().cloned())).expect("the pivot table")
 }
 
@@ -66,7 +66,7 @@ fn find(s: &mut Scenario, text: &str) -> String {
         for row in 0..40 {
             for column in 0..12 {
                 if sh.cell(row, column).is_some_and(|c| c.text == text) {
-                    return ibis_doc_model::cell_name(column, row);
+                    return xs_doc_model::cell_name(column, row);
                 }
             }
         }
@@ -162,7 +162,7 @@ pub(super) fn cells_allow_and_refuse() {
         let (_, sh) = e.current_sheet().unwrap();
         (0..30).flat_map(|r| (0..10).map(move |c| (r, c))).find(|&(r, c)| matches!(sh.cell(r, c).map(|x| &x.value), Some(CellValue::Number(_))) && c > 0).unwrap()
     });
-    let value_ref = ibis_doc_model::cell_name(value.1, value.0);
+    let value_ref = xs_doc_model::cell_name(value.1, value.0);
     let before = s.shown(&value_ref);
     let region = find(&mut s, &built.fields.iter().find(|f| f.name == "地域").unwrap().shared.iter().find_map(|v| if let CellValue::Text(t) = v { Some(t.clone()) } else { None }).unwrap()); // i18n-ok（ユーザー文書の項目名）
 
@@ -218,7 +218,7 @@ pub(super) fn cells_allow_and_refuse() {
     assert_eq!(pivot(&mut s).data_fields[0].name, "売上高"); // i18n-ok（ユーザーが入力する名前）
     // Rows through the table cannot be inserted or deleted; the row under it can.
     s.click_cell(&region);
-    s.update(|e, _, cx| e.delete_lines(ibis_doc_model::sheet_command::Axis::Rows, cx));
+    s.update(|e, _, cx| e.delete_lines(xs_doc_model::sheet_command::Axis::Rows, cx));
     assert_eq!(s.shown(&region), old, "{}", status(&mut s));
     s.screenshot("pivot-protect");
 }

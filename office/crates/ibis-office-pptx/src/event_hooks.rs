@@ -8,7 +8,7 @@ use gpui_kit::*;
 use crate::shell::editor::SlideEditor;
 use crate::ext::*;
 
-#[ibis_office_macros::editor_ext(EventHooks)]
+#[xs_office_macros::editor_ext(EventHooks)]
 impl SlideEditor {
     /// Escape, before the window's dialogs: the slide show in progress takes it.
     pub(crate) fn pptx_cancel_tool_early(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
@@ -100,7 +100,7 @@ impl SlideEditor {
         self.format_characters(
             window,
             cx,
-            ibis_doc_model::CharacterFormat {
+            xs_doc_model::CharacterFormat {
                 font_size: Some(hundredths),
                 ..Default::default()
             },

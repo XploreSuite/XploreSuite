@@ -24,7 +24,7 @@ use crate::shell::editor::SlideEditor;
 use crate::shell::palette::rgb;
 use crate::ext::*;
 
-#[ibis_office_macros::editor_ext(TitleButtons)]
+#[xs_office_macros::editor_ext(TitleButtons)]
 impl SlideEditor {
     /// スライドショー, with ▼ for how to start; `icon_only` leaves out its
     /// label (in the toolbar's title row).

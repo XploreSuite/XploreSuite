@@ -7,7 +7,7 @@
 //!
 //! ```
 //! # struct SlideEditor { count: i32 }
-//! #[ibis_office_macros::editor_ext(Keys)]
+//! #[xs_office_macros::editor_ext(Keys)]
 //! impl SlideEditor {
 //!     /// Seen in the whole crate: goes to the trait `KeysCrate`.
 //!     pub(crate) fn key_down(&mut self, key: &str) -> bool {
@@ -45,7 +45,7 @@
 //!
 //! ```compile_fail
 //! # struct SlideEditor;
-//! #[ibis_office_macros::editor_ext(Keys)]
+//! #[xs_office_macros::editor_ext(Keys)]
 //! impl SlideEditor {
 //!     const LIMIT: usize = 3;
 //! }
@@ -53,7 +53,7 @@
 //!
 //! ```compile_fail
 //! # struct SlideEditor;
-//! #[ibis_office_macros::editor_ext(Keys)]
+//! #[xs_office_macros::editor_ext(Keys)]
 //! impl SlideEditor {
 //!     pub(crate) const fn limit() -> usize { 3 }
 //! }
@@ -65,7 +65,7 @@
 //! # struct SlideEditor;
 //! mod keys {
 //!     # use super::SlideEditor;
-//!     #[ibis_office_macros::editor_ext(Keys)]
+//!     #[xs_office_macros::editor_ext(Keys)]
 //!     impl SlideEditor {
 //!         fn only_here(&self) {}
 //!     }

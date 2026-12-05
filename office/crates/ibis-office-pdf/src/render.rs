@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) ibis inc. and masanork (contributed under the ibisOffice CLA, https://github.com/ibisjp/ibis-office/issues/235)
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
-//! GPUI drawing pass for [`ibis_pdf::PageScene`].
+//! GPUI drawing pass for [`xs_pdf::PageScene`].
 
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -11,7 +11,7 @@ use gpui_kit::{
     Radians, RenderImage, Rgba, ScaledPixels, SharedString, TextAlign, TextRun,
     TransformationMatrix, Window, fill, point, px, size,
 };
-use ibis_pdf::scene::{DisplayCmd, PageScene, PathCmd, PdfRect};
+use xs_pdf::scene::{DisplayCmd, PageScene, PathCmd, PdfRect};
 
 fn rgba_to_hsla([r, g, b, a]: [u8; 4]) -> Hsla {
     Rgba {

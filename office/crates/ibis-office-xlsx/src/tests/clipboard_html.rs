@@ -11,8 +11,8 @@ use super::SheetSteps;
 use crate::shell::scenario::{Scenario, repo_root};
 use crate::native_shape_clipboard::html_of_bytes;
 use crate::clipboard_html::read;
-use ibis_doc_model::sheet_command::StyleChange;
-use ibis_doc_model::{Command, SheetCommand, BorderLine, CellAlign, CellInput, CellRange, CellValue, Rgb, sheet_calc::sheet_of_slide};
+use xs_doc_model::sheet_command::StyleChange;
+use xs_doc_model::{Command, SheetCommand, BorderLine, CellAlign, CellInput, CellRange, CellValue, Rgb, sheet_calc::sheet_of_slide};
 use crate::ext::*;
 
 const SRC: &str = "test/editing/issue100-names-src.xlsx";

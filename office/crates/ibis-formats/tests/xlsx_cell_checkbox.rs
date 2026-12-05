@@ -5,9 +5,9 @@
 //! feature property bag is read as `CellStyle::checkbox`; saving keeps the bag, the relationship and the format's extension, a
 //! value turned by a press is only a value change, and a check box made here is written as Excel writes its first one.
 
-use ibis_doc_model::sheet_calc::sheet_of_slide;
-use ibis_doc_model::{CellEdit, CellInput, CellRange, CellValue, Command, Document, SheetCommand, SlideId, StyleChange};
-use ibis_formats::SaveOptions;
+use xs_doc_model::sheet_calc::sheet_of_slide;
+use xs_doc_model::{CellEdit, CellInput, CellRange, CellValue, Command, Document, SheetCommand, SlideId, StyleChange};
+use xs_formats::SaveOptions;
 
 const BAG: &str = "xl/featurePropertyBag/featurePropertyBag.xml";
 
@@ -20,10 +20,10 @@ fn set(slide: SlideId, row: u32, value: CellValue) -> Command {
 }
 
 fn part(data: &[u8], name: &str) -> Option<String> {
-    ibis_formats::ibis_ooxml::Package::open(data.to_vec()).ok()?.read(name).ok().map(|b| String::from_utf8(b).unwrap())
+    xs_formats::xs_ooxml::Package::open(data.to_vec()).ok()?.read(name).ok().map(|b| String::from_utf8(b).unwrap())
 }
 
-fn checkbox_of(presentation: &ibis_doc_model::Presentation, slide: SlideId, row: u32) -> (bool, Option<CellValue>) {
+fn checkbox_of(presentation: &xs_doc_model::Presentation, slide: SlideId, row: u32) -> (bool, Option<CellValue>) {
     let sheet = sheet_of_slide(presentation.slide(slide).unwrap()).unwrap();
     let cell = sheet.cell(row, 0);
     (cell.map_or(false, |c| sheet.styles[c.style as usize].checkbox), cell.map(|c| c.value.clone()))
@@ -32,7 +32,7 @@ fn checkbox_of(presentation: &ibis_doc_model::Presentation, slide: SlideId, row:
 /// A check box made in a new workbook is saved with the bag part, its relationship and content type and the format's extension, and read back.
 #[test]
 fn new_check_box_is_saved_as_excel_writes_it_and_read_back() {
-    let opened = ibis_formats::open(ibis_formats::blank_file(ibis_formats::Kind::Workbook).unwrap()).unwrap();
+    let opened = xs_formats::open(xs_formats::blank_file(xs_formats::Kind::Workbook).unwrap()).unwrap();
     let slide = opened.presentation.slides[0].id;
     let mut d = Document::new(opened.presentation.clone());
     d.execute(vec![
@@ -50,7 +50,7 @@ fn new_check_box_is_saved_as_excel_writes_it_and_read_back() {
     let sheet = part(&saved, "xl/worksheets/sheet1.xml").unwrap();
     assert!(sheet.contains(r#"t="b""#), "{sheet}");
 
-    let reopened = ibis_formats::open(saved.clone()).unwrap();
+    let reopened = xs_formats::open(saved.clone()).unwrap();
     assert_eq!(checkbox_of(&reopened.presentation, slide, 0), (true, Some(CellValue::Bool(false))));
 
     // Turned (a value change): still a check box, the bag is the same part, and one undo step puts it back.
@@ -59,7 +59,7 @@ fn new_check_box_is_saved_as_excel_writes_it_and_read_back() {
     assert_eq!(checkbox_of(d.presentation(), slide, 0), (true, Some(CellValue::Bool(true))));
     let again = reopened.source.save(d.presentation(), SaveOptions::default()).unwrap();
     assert_eq!(part(&again, BAG).unwrap(), bag);
-    assert_eq!(checkbox_of(&ibis_formats::open(again).unwrap().presentation, slide, 0), (true, Some(CellValue::Bool(true))));
+    assert_eq!(checkbox_of(&xs_formats::open(again).unwrap().presentation, slide, 0), (true, Some(CellValue::Bool(true))));
     assert!(d.undo());
     assert_eq!(checkbox_of(d.presentation(), slide, 0).1, Some(CellValue::Bool(false)));
 }
@@ -70,7 +70,7 @@ fn new_check_box_is_saved_as_excel_writes_it_and_read_back() {
 fn excel_sample_is_read_and_its_bag_survives_saving() {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test/github-issue/32/CheckBox.xlsx");
     let Ok(data) = std::fs::read(path) else { return };
-    let opened = ibis_formats::open(data.clone()).unwrap();
+    let opened = xs_formats::open(data.clone()).unwrap();
     let slide = opened.presentation.slides[0].id;
     for row in 0..2 {
         assert_eq!(checkbox_of(&opened.presentation, slide, row), (true, Some(CellValue::Bool(false))), "A{}", row + 1);
@@ -83,7 +83,7 @@ fn excel_sample_is_read_and_its_bag_survives_saving() {
     let saved = opened.source.save(d.presentation(), SaveOptions::default()).unwrap();
     assert_eq!(part(&saved, BAG), part(&data, BAG));
     assert!(part(&saved, "xl/_rels/workbook.xml.rels").unwrap().contains("FeaturePropertyBag"));
-    let reopened = ibis_formats::open(saved).unwrap();
+    let reopened = xs_formats::open(saved).unwrap();
     assert_eq!(checkbox_of(&reopened.presentation, slide, 0), (true, Some(CellValue::Bool(true))));
     assert_eq!(checkbox_of(&reopened.presentation, slide, 1), (true, Some(CellValue::Bool(false))));
 }

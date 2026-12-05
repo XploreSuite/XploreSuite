@@ -21,7 +21,7 @@ mod shapes;
 
 use roxmltree::{Document, Node};
 
-use ibis_formats::Error;
+use xs_formats::Error;
 
 const OFFICE: &str = "urn:oasis:names:tc:opendocument:xmlns:office:1.0";
 const TABLE: &str = "urn:oasis:names:tc:opendocument:xmlns:table:1.0";
@@ -45,7 +45,7 @@ pub fn is_ods(data: &[u8]) -> bool {
     if !data.starts_with(b"PK") {
         return false;
     }
-    let Ok(archive) = ibis_formats::zip::Archive::new(data) else { return false };
+    let Ok(archive) = xs_formats::zip::Archive::new(data) else { return false };
     archive.read("mimetype").ok().flatten().is_some_and(|m| m.starts_with(MIMETYPE.as_bytes()) || m.starts_with(b"application/vnd.oasis.opendocument.spreadsheet-template"))
 }
 
@@ -639,7 +639,7 @@ fn date_serial(text: &str) -> Option<f64> {
     let (date, time) = text.split_once('T').map_or((text, None), |(d, t)| (d, Some(t)));
     let mut it = date.split('-');
     let (y, m, d): (i64, i64, i64) = (it.next()?.parse().ok()?, it.next()?.parse().ok()?, it.next()?.parse().ok()?);
-    let days = ibis_calc::eval::convert::days_from_civil(y, m, d) + 25569;
+    let days = xs_calc::eval::convert::days_from_civil(y, m, d) + 25569;
     let fraction = match time {
         Some(t) => {
             let mut p = t.trim_end_matches('Z').split(':');
@@ -796,7 +796,7 @@ fn cell_runs(cell: Node, text_styles: &HashMap<String, Format>, base: &Format, d
             if let Some(c) = &f.color {
                 xml.push_str(&format!("<color rgb=\"FF{c}\"/>"));
             }
-            xml.push_str(&format!("<sz val=\"{}\"/>", ibis_calc::number_to_xml(f.size.unwrap_or(defaults.1))));
+            xml.push_str(&format!("<sz val=\"{}\"/>", xs_calc::number_to_xml(f.size.unwrap_or(defaults.1))));
             if f.underline == Some(true) {
                 xml.push_str(if f.double_underline { "<u val=\"double\"/>" } else { "<u/>" });
             }
@@ -853,7 +853,7 @@ impl Styles {
             if f.underline == Some(true) {
                 x.push_str(if f.double_underline { "<u val=\"double\"/>" } else { "<u/>" });
             }
-            x.push_str(&format!("<sz val=\"{}\"/>", ibis_calc::number_to_xml(f.size.unwrap_or(defaults.1))));
+            x.push_str(&format!("<sz val=\"{}\"/>", xs_calc::number_to_xml(f.size.unwrap_or(defaults.1))));
             if let Some(c) = &f.color {
                 x.push_str(&format!("<color rgb=\"FF{c}\"/>"));
             }
@@ -993,7 +993,7 @@ fn column_letters(mut n: u32) -> String {
 
 /// A spreadsheet document as the bytes of an `.xlsx` made from it.
 pub fn to_xlsx(data: &[u8]) -> Result<Vec<u8>, Error> {
-    let archive = ibis_formats::zip::Archive::new(data)?;
+    let archive = xs_formats::zip::Archive::new(data)?;
     let content = archive.read("content.xml")?.ok_or_else(|| bad("content.xml がありません"))?;
     let content = String::from_utf8(content).map_err(|_| bad("content.xml が UTF-8 ではありません"))?;
     let doc = Document::parse_with_options(&content, roxmltree::ParsingOptions { allow_dtd: true, ..Default::default() }).map_err(|e| bad(&format!("content.xml を読めません：{e}")))?;
@@ -1179,9 +1179,9 @@ pub fn to_xlsx(data: &[u8]) -> Result<Vec<u8>, Error> {
                 }
                 if width.is_some() || hidden {
                     // The width in characters of the digit width the reader uses.
-                    let digit = ibis_formats::EXCEL_METRICS.digit_pt(Some(default_font.0.as_str()), default_font.1);
+                    let digit = xs_formats::EXCEL_METRICS.digit_pt(Some(default_font.0.as_str()), default_font.1);
                     let chars = width.map_or(48.0, |w| w) / digit;
-                    cols.push_str(&format!("<col min=\"{}\" max=\"{}\" width=\"{}\" customWidth=\"1\"{}/>", col + 1, col + repeat, ibis_calc::number_to_xml((chars * 256.0).ceil() / 256.0), if hidden { " hidden=\"1\"" } else { "" }));
+                    cols.push_str(&format!("<col min=\"{}\" max=\"{}\" width=\"{}\" customWidth=\"1\"{}/>", col + 1, col + repeat, xs_calc::number_to_xml((chars * 256.0).ceil() / 256.0), if hidden { " hidden=\"1\"" } else { "" }));
                 }
                 col += repeat;
             }
@@ -1296,18 +1296,18 @@ pub fn to_xlsx(data: &[u8]) -> Result<Vec<u8>, Error> {
                 // The value as the cell element for the sheet (`t`, `v`).
                 let number = |name: &str| attr(cell, OFFICE, name).and_then(|v| v.parse::<f64>().ok());
                 let (t, v): (Option<&str>, Option<String>) = match value_type {
-                    Some("float") | Some("percentage") | Some("currency") => (None, number("value").map(ibis_calc::number_to_xml)),
+                    Some("float") | Some("percentage") | Some("currency") => (None, number("value").map(xs_calc::number_to_xml)),
                     Some("date") => {
                         if code.is_none() {
                             code = Some("yyyy/m/d".into());
                         }
-                        (None, attr(cell, OFFICE, "date-value").and_then(date_serial).map(ibis_calc::number_to_xml))
+                        (None, attr(cell, OFFICE, "date-value").and_then(date_serial).map(xs_calc::number_to_xml))
                     }
                     Some("time") => {
                         if code.is_none() {
                             code = Some("h:mm:ss".into());
                         }
-                        (None, attr(cell, OFFICE, "time-value").and_then(time_serial).map(ibis_calc::number_to_xml))
+                        (None, attr(cell, OFFICE, "time-value").and_then(time_serial).map(xs_calc::number_to_xml))
                     }
                     Some("boolean") => (Some("b"), Some(if attr(cell, OFFICE, "boolean-value") == Some("true") { "1".into() } else { "0".into() })),
                     Some("string") => (Some("str"), Some(attr(cell, OFFICE, "string-value").map_or(text.clone(), str::to_string))),
@@ -1370,7 +1370,7 @@ pub fn to_xlsx(data: &[u8]) -> Result<Vec<u8>, Error> {
                     // A row of other rows' repeats has its cells moved down.
                     let mut x = format!("<row r=\"{}\"", index + 1);
                     if let Some(h) = height {
-                        x.push_str(&format!(" ht=\"{}\" customHeight=\"1\"", ibis_calc::number_to_xml(h)));
+                        x.push_str(&format!(" ht=\"{}\" customHeight=\"1\"", xs_calc::number_to_xml(h)));
                     }
                     if row_hidden {
                         x.push_str(" hidden=\"1\"");
@@ -1404,7 +1404,7 @@ pub fn to_xlsx(data: &[u8]) -> Result<Vec<u8>, Error> {
         xml.push_str(&sheet_pr);
         used_rows.push(max_row.max(1));
         xml.push_str(&format!("<dimension ref=\"A1:{}{}\"/>", column_letters(max_col.max(1) - 1), max_row.max(1)));
-        xml.push_str(&format!("<sheetViews><sheetView workbookViewId=\"0\"/></sheetViews><sheetFormatPr defaultRowHeight=\"{}\" ibisEmptyRowsAsSaved=\"1\"/>", ibis_calc::number_to_xml(default_row_height.unwrap_or(15.0))));
+        xml.push_str(&format!("<sheetViews><sheetView workbookViewId=\"0\"/></sheetViews><sheetFormatPr defaultRowHeight=\"{}\" ibisEmptyRowsAsSaved=\"1\"/>", xs_calc::number_to_xml(default_row_height.unwrap_or(15.0))));
         if !cols.is_empty() {
             xml.push_str(&format!("<cols>{cols}</cols>"));
         }
@@ -1453,7 +1453,7 @@ pub fn to_xlsx(data: &[u8]) -> Result<Vec<u8>, Error> {
                 // A chart: its part, read from the object's folder.
                 let Some(content) = archive.read(&format!("{}/content.xml", pic.href.trim_end_matches('/'))).ok().flatten().and_then(|b| String::from_utf8(b).ok()) else { continue };
                 let Some(chart) = chart::read_chart(&content, &chart_tables) else { continue };
-                let xml = ibis_formats::xls_chart::chart_xml(&chart, &chart::OdsCells { tables: chart_tables.clone() }, &|n| if ibis_formats::english_names() { format!("Series{n}") } else { format!("系列{n}") }); // i18n-ok（文書に保存する名前）
+                let xml = xs_formats::xls_chart::chart_xml(&chart, &chart::OdsCells { tables: chart_tables.clone() }, &|n| if xs_formats::english_names() { format!("Series{n}") } else { format!("系列{n}") }); // i18n-ok（文書に保存する名前）
                 let xml = crate::odp_chart_style::three_d_chart(xml, &content);
                 chart_parts.push((format!("xl/charts/chart{}.xml", chart_parts.len() + 1), xml));
                 drawing_rels.push_str(&format!("<Relationship Id=\"{rid}\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/chart\" Target=\"../charts/chart{}.xml\"/>", chart_parts.len()));
@@ -1619,9 +1619,9 @@ pub fn to_xlsx(data: &[u8]) -> Result<Vec<u8>, Error> {
     }
 
     // The package.
-    let mut zip = ibis_ooxml::zip::Writer::new();
-    let meta = ibis_ooxml::zip::EntryMeta::new();
-    let put = |zip: &mut ibis_ooxml::zip::Writer, name: &str, data: &str| zip.add(name, meta, data.as_bytes()).map_err(|e| bad(&format!("{e}")));
+    let mut zip = xs_ooxml::zip::Writer::new();
+    let meta = xs_ooxml::zip::EntryMeta::new();
+    let put = |zip: &mut xs_ooxml::zip::Writer, name: &str, data: &str| zip.add(name, meta, data.as_bytes()).map_err(|e| bad(&format!("{e}")));
     let mut types = String::from("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"xml\" ContentType=\"application/xml\"/><Default Extension=\"vml\" ContentType=\"application/vnd.openxmlformats-officedocument.vmlDrawing\"/><Default Extension=\"png\" ContentType=\"image/png\"/><Default Extension=\"jpg\" ContentType=\"image/jpeg\"/><Default Extension=\"jpeg\" ContentType=\"image/jpeg\"/><Default Extension=\"gif\" ContentType=\"image/gif\"/><Default Extension=\"bmp\" ContentType=\"image/bmp\"/><Default Extension=\"tif\" ContentType=\"image/tiff\"/><Default Extension=\"tiff\" ContentType=\"image/tiff\"/><Default Extension=\"svg\" ContentType=\"image/svg+xml\"/><Default Extension=\"emf\" ContentType=\"image/x-emf\"/><Default Extension=\"wmf\" ContentType=\"image/x-wmf\"/><Override PartName=\"/xl/workbook.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml\"/><Override PartName=\"/xl/styles.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml\"/>");
     let mut workbook_rels = String::from("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">");
     let mut sheets = String::new();
@@ -1711,23 +1711,23 @@ mod tests {
 <table:table-row><table:table-cell office:value-type="string" table:style-name="ce1"><text:p>Total</text:p></table:table-cell><table:table-cell office:value-type="float" office:value="12.5"/></table:table-row>
 <table:table-row><table:table-cell table:formula="of:=[.B1]*2" office:value-type="float" office:value="25"/><table:table-cell office:value-type="percentage" office:value="0.125" table:style-name="ce2"/></table:table-row>
 </table:table></office:spreadsheet></office:body></office:document-content>"##;
-        let mut zip = ibis_ooxml::zip::Writer::new();
-        let meta = ibis_ooxml::zip::EntryMeta::new();
+        let mut zip = xs_ooxml::zip::Writer::new();
+        let meta = xs_ooxml::zip::EntryMeta::new();
         zip.add("mimetype", meta, MIMETYPE.as_bytes()).unwrap();
         zip.add("content.xml", meta, content.as_bytes()).unwrap();
         let ods = zip.finish().unwrap();
         assert!(is_ods(&ods));
         let xlsx = to_xlsx(&ods).unwrap();
-        let p = ibis_formats::read(&xlsx).unwrap();
-        let sheet = ibis_doc_model::sheet_calc::sheet_of_slide(&p.slides[0]).unwrap();
+        let p = xs_formats::read(&xlsx).unwrap();
+        let sheet = xs_doc_model::sheet_calc::sheet_of_slide(&p.slides[0]).unwrap();
         let value = |r: u32, c: u32| sheet.cell(r, c).map(|x| x.value.clone());
-        assert_eq!(value(0, 0), Some(ibis_doc_model::CellValue::Text("Total".into())));
-        assert_eq!(value(0, 1), Some(ibis_doc_model::CellValue::Number(12.5)));
+        assert_eq!(value(0, 0), Some(xs_doc_model::CellValue::Text("Total".into())));
+        assert_eq!(value(0, 1), Some(xs_doc_model::CellValue::Number(12.5)));
         assert_eq!(sheet.cell(1, 0).and_then(|c| c.formula.clone()).as_deref(), Some("B1*2"));
-        assert_eq!(value(1, 0), Some(ibis_doc_model::CellValue::Number(25.0)));
+        assert_eq!(value(1, 0), Some(xs_doc_model::CellValue::Number(25.0)));
         let style = |r: u32, c: u32| sheet.styles[sheet.cell(r, c).unwrap().style as usize].clone();
         assert!(style(0, 0).bold);
-        assert_eq!(style(0, 0).color, ibis_doc_model::Rgb(0xFF0000));
+        assert_eq!(style(0, 0).color, xs_doc_model::Rgb(0xFF0000));
         assert_eq!(style(1, 1).number_format, "0.0%");
         assert_eq!(sheet.cell(1, 1).unwrap().text, "12.5%");
     }

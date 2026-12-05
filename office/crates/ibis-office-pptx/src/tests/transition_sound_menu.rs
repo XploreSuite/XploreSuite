@@ -5,7 +5,7 @@
 //! there when the file is opened again; and the slide show plays it.
 use crate::ext::*;
 use crate::shell::scenario::Scenario;
-use ibis_doc_model::TransitionSound;
+use xs_doc_model::TransitionSound;
 
 pub(crate) fn all() -> Vec<(&'static str, fn())> {
     vec![
@@ -31,7 +31,7 @@ fn chosen_saved_and_read_again() {
         let slide = &again.slides[0];
         assert_eq!(slide.transition.as_ref().and_then(|t| t.sound.clone()), Some(TransitionSound::Play { name: name.to_string(), loop_sound: false }), "{name}: the sound is kept");
         let media = slide.transition_sound.and_then(|m| again.media(m)).unwrap_or_else(|| panic!("{name}: the sound is embedded audio"));
-        let wav = ibis_formats::transition_sounds::wav(name).expect("a shipped sound");
+        let wav = xs_formats::transition_sounds::wav(name).expect("a shipped sound");
         assert_eq!(media.data.len(), wav.len(), "{name}: the embedded sound is the shipped one, not a silent stand-in");
         assert_eq!(&media.data[..4], b"RIFF");
     }

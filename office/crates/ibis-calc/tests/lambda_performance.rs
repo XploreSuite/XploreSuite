@@ -3,9 +3,9 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! GitHub #109: a LAMBDA that reads a LET name holding a 2^20-element array, called recursively, was
 //! 70 times slower than Excel (116 s against 1.63 s). The time is read through the crate's `clock`.
-use ibis_calc::eval::Book;
-use ibis_calc::recalc::recalculate;
-use ibis_calc::CellValue;
+use xs_calc::eval::Book;
+use xs_calc::recalc::recalculate;
+use xs_calc::CellValue;
 
 struct Empty;
 
@@ -69,9 +69,9 @@ fn run_formula(formula: &str) -> (f64, f64) {
     }
     let book = Sized(Empty, formula.to_string());
     let cell = (0usize, 0u32, 0u32);
-    let t0 = ibis_calc::clock::monotonic_nanos().unwrap();
+    let t0 = xs_calc::clock::monotonic_nanos().unwrap();
     let res = recalculate(&book, &[cell], &[cell]);
-    let seconds = (ibis_calc::clock::monotonic_nanos().unwrap() - t0) as f64 / 1e9;
+    let seconds = (xs_calc::clock::monotonic_nanos().unwrap() - t0) as f64 / 1e9;
     let r = res.iter().find(|r| r.cell == cell).expect("result");
     match &r.value {
         CellValue::Number(n) => (*n, seconds),

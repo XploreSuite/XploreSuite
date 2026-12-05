@@ -4,7 +4,7 @@
 //! 2026-11-15 (#218): a shape that waits for its entrance effect is not shown while a 変形 into its slide plays.
 use crate::shell::scenario::Scenario;
 use crate::ext::*;
-use ibis_doc_model::{Color, Command, Fill, Rgb, Transition};
+use xs_doc_model::{Color, Command, Fill, Rgb, Transition};
 
 pub(crate) fn all() -> Vec<(&'static str, fn())> {
     vec![("pptx::issue218_morph_does_not_show_shapes_waiting_for_their_entrance_effect", morph_hides_waiting_shapes)]

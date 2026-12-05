@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) ibis inc.
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
-//! A workbook's model as the calculation engine sees it (`ibis_calc`'s
+//! A workbook's model as the calculation engine sees it (`xs_calc`'s
 //! [`Book`]), and recalculating after cells change.
 
 use std::cell::OnceCell;
 
-use ibis_calc::eval::Book;
-use ibis_calc::recalc::{CellId, Recalculated};
+use xs_calc::eval::Book;
+use xs_calc::recalc::{CellId, Recalculated};
 
 use crate::model::{Presentation, ShapeKind, SlideId};
 use crate::sheet::{CellValue, DefinedName, Sheet};
@@ -139,7 +139,7 @@ impl<'a> BookView<'a> {
         const NAMES: [&[u8]; 9] = [b"TODAY(", b"NOW(", b"RAND(", b"RANDBETWEEN(", b"RANDARRAY(", b"OFFSET(", b"INDIRECT(", b"CELL(", b"INFO("];
         // A book whose file is not known (bytes opened without a path) keeps what CELL and INFO were cached as: with no
         // path, CELL("filename") is "" and the common sheet-name formula built on it would turn into #VALUE!.
-        let known_file = ibis_calc::eval::convert::workbook_file().is_some();
+        let known_file = xs_calc::eval::convert::workbook_file().is_some();
         let mut out = Vec::new();
         for (i, s) in self.sheets.iter().enumerate() {
             if let Some(sheet) = s.sheet {
@@ -180,7 +180,7 @@ impl<'a> BookView<'a> {
             }
             guard.as_ref().unwrap().calculate_only(self, cells)
         } else {
-            ibis_calc::recalc::DependencyIndex::build(self, &self.formula_cells()).calculate_only(self, cells)
+            xs_calc::recalc::DependencyIndex::build(self, &self.formula_cells()).calculate_only(self, cells)
         }
     }
 
@@ -193,7 +193,7 @@ impl<'a> BookView<'a> {
             }
             guard.as_ref().unwrap().recalculate(self, changed)
         } else {
-            ibis_calc::recalc::recalculate(self, changed, &self.formula_cells())
+            xs_calc::recalc::recalculate(self, changed, &self.formula_cells())
         }
     }
 }
@@ -206,8 +206,8 @@ impl BookView<'_> {
         sheet.visible_formula(sheet.cell(row, column)?)
     }
 
-    fn table_info(&self, sheet: usize, t: &crate::sheet::SheetTable) -> ibis_calc::eval::TableInfo {
-        ibis_calc::eval::TableInfo {
+    fn table_info(&self, sheet: usize, t: &crate::sheet::SheetTable) -> xs_calc::eval::TableInfo {
+        xs_calc::eval::TableInfo {
             sheet,
             first_row: t.range.first_row,
             first_column: t.range.first_column,
@@ -256,14 +256,14 @@ impl Book for BookView<'_> {
         Some((min, max))
     }
 
-    fn table(&self, name: &str) -> Option<ibis_calc::eval::TableInfo> {
+    fn table(&self, name: &str) -> Option<xs_calc::eval::TableInfo> {
         self.sheets.iter().enumerate().find_map(|(i, s)| {
             let t = s.sheet?.tables.iter().find(|t| t.name.eq_ignore_ascii_case(name))?;
             Some(self.table_info(i, t))
         })
     }
 
-    fn table_at(&self, sheet: usize, row: u32, column: u32) -> Option<ibis_calc::eval::TableInfo> {
+    fn table_at(&self, sheet: usize, row: u32, column: u32) -> Option<xs_calc::eval::TableInfo> {
         let s = self.sheets.get(sheet)?.sheet?;
         let t = s.tables.iter().find(|t| {
             let r = &t.range;
@@ -287,7 +287,7 @@ impl Book for BookView<'_> {
         self.sheets.get(sheet)?.sheet?.cell(row, column)?.formula.as_deref()
     }
 
-    fn cell_info(&self, sheet: usize, row: u32, column: u32) -> Option<ibis_calc::eval::CellInfo> {
+    fn cell_info(&self, sheet: usize, row: u32, column: u32) -> Option<xs_calc::eval::CellInfo> {
         let sheet = self.sheets.get(sheet)?.sheet?;
         let style = sheet.cell(row, column).and_then(|c| sheet.styles.get(c.style as usize)).cloned().unwrap_or_default();
         let prefix = match style.align {
@@ -298,7 +298,7 @@ impl Book for BookView<'_> {
         };
         // A column's width in characters of the default font (the reader gives a column of n characters about 6 n points).
         let width_emu = sheet.columns.get(column as usize).copied().filter(|w| *w > 0).unwrap_or(sheet.default_column);
-        Some(ibis_calc::eval::CellInfo { number_format: style.number_format.clone(), locked: !style.unlocked, prefix, column_width: width_emu as f64 / 12_700.0 / 6.0 })
+        Some(xs_calc::eval::CellInfo { number_format: style.number_format.clone(), locked: !style.unlocked, prefix, column_width: width_emu as f64 / 12_700.0 / 6.0 })
     }
 
     fn for_each_cell(&self, sheet: usize, area: (u32, u32, u32, u32), f: &mut dyn FnMut(u32, u32, &CellValue)) {
@@ -431,7 +431,7 @@ pub fn ensure_calc_index(presentation: &Presentation) {
         }
         let view = BookView::new(presentation);
         let formulas = view.formula_cells();
-        let index = ibis_calc::recalc::DependencyIndex::build(&view, &formulas);
+        let index = xs_calc::recalc::DependencyIndex::build(&view, &formulas);
         let mut guard = wb.calc_index.0.lock().unwrap();
         if guard.is_none() {
             *guard = Some(index);

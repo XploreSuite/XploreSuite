@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) ibis inc. and masanork (contributed under the ibisOffice CLA, https://github.com/ibisjp/ibis-office/issues/270)
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
-use ibis_formats::{form_template, read_docx};
+use xs_formats::{form_template, read_docx};
 use serde_json::{Value, json};
 
 const TEMPLATE: &[u8] =
@@ -15,11 +15,11 @@ fn inputs() -> (Value, Value) {
 }
 
 /// Texts of every paragraph, including those in table cells.
-fn collect(blocks: &[ibis_doc_model::Block], out: &mut Vec<String>) {
+fn collect(blocks: &[xs_doc_model::Block], out: &mut Vec<String>) {
     for block in blocks {
         match block {
-            ibis_doc_model::Block::Paragraph(p) => out.push(p.text()),
-            ibis_doc_model::Block::Table(t) => {
+            xs_doc_model::Block::Paragraph(p) => out.push(p.text()),
+            xs_doc_model::Block::Table(t) => {
                 for row in &t.rows {
                     for cell in &row.cells {
                         collect(&cell.blocks, out);

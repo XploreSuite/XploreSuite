@@ -38,7 +38,7 @@ fn synthetic_thumbnail() -> Vec<u8> {
 }
 
 fn image_switch() {
-    use ibis_formats::ibis_ooxml::cfb::{self, Item};
+    use xs_formats::xs_ooxml::cfb::{self, Item};
     let original = include_bytes!("../../../../../test/fixtures/jtd/synthetic.jtd");
     let text = cfb::stream_path(original, "DocumentText").unwrap();
     let wmf = &include_bytes!("../../../../ibis-emf/tests/fixtures/shapes.wmf")[22..];
@@ -126,7 +126,7 @@ fn image_switch() {
         assert!(e.jtd_gallery && e.jtd_gallery_body.is_some() && e.is_read_only());
         assert_eq!(e.presentation().media.len(), 2);
         let texts: Vec<String> = e.presentation().flow.as_ref().unwrap().body.iter().filter_map(|block| {
-            if let ibis_doc_model::Block::Paragraph(paragraph) = block { Some(paragraph.text()) } else { None }
+            if let xs_doc_model::Block::Paragraph(paragraph) = block { Some(paragraph.text()) } else { None }
         }).collect();
         let first = crate::shell::i18n::format("view.jtd-gallery-item", &[("index", &2)]);
         let second = crate::shell::i18n::format("view.jtd-gallery-item", &[("index", &7)]);
@@ -157,8 +157,8 @@ fn image_switch() {
     assert!(!s.with(|e, _| e.is_jtd_read_only()));
     let output = path.with_extension("docx");
     s.update(|e, w, _| e.save_to(output.clone(), w)).unwrap();
-    let saved = ibis_formats::read(&std::fs::read(output).unwrap()).unwrap();
-    assert!(saved.flow.unwrap().body.iter().any(|b| matches!(b, ibis_doc_model::Block::Paragraph(p) if p.text().contains("日本語 test"))));
+    let saved = xs_formats::read(&std::fs::read(output).unwrap()).unwrap();
+    assert!(saved.flow.unwrap().body.iter().any(|b| matches!(b, xs_doc_model::Block::Paragraph(p) if p.text().contains("日本語 test"))));
     assert_eq!(std::fs::read(&path).unwrap(), bytes);
 }
 
@@ -211,8 +211,8 @@ fn html_export() {
 }
 
 fn unplaced_images() {
-    use ibis_formats::ibis_ooxml::cfb::{self, Item};
-    assert_eq!(crate::jtd_preview::inspection_size(u32::MAX, 1), ibis_doc_model::EmuSize::new(5 * 914_400, 1));
+    use xs_formats::xs_ooxml::cfb::{self, Item};
+    assert_eq!(crate::jtd_preview::inspection_size(u32::MAX, 1), xs_doc_model::EmuSize::new(5 * 914_400, 1));
     // A one-unit, whitespace-only TextV.01 in an SsmgV.01 store.
     let mut text = b"TextV.01".to_vec();
     text.extend_from_slice(&1u32.to_be_bytes());
@@ -291,8 +291,8 @@ fn compressed_template() {
     let path = s.screenshot_path("synthetic-compressed-template").with_extension("JTTC");
     let bytes = include_bytes!("../../../../../test/fixtures/jtd/synthetic.jttc");
     std::fs::write(&path, bytes).unwrap();
-    assert_eq!(ibis_formats::Kind::from_extension("JTTC"), Some(ibis_formats::Kind::Document));
-    assert!(ibis_formats::Kind::OPENABLE_EXTENSIONS.contains(&"jttc"));
+    assert_eq!(xs_formats::Kind::from_extension("JTTC"), Some(xs_formats::Kind::Document));
+    assert!(xs_formats::Kind::OPENABLE_EXTENSIONS.contains(&"jttc"));
     s.update(|e, w, cx| e.open_path(path.clone(), None, w, cx));
     for _ in 0..100 {
         s.wait(50);
@@ -308,7 +308,7 @@ fn compressed_template() {
     assert!(s.update(|e, w, _| e.save_to(path.with_file_name("other.jtdc"), w)).is_err());
     let docx = path.with_extension("docx");
     s.update(|e, w, _| e.save_to(docx.clone(), w)).unwrap();
-    assert!(ibis_formats::read(&std::fs::read(docx).unwrap()).is_ok());
+    assert!(xs_formats::read(&std::fs::read(docx).unwrap()).is_ok());
     assert_eq!(std::fs::read(&path).unwrap(), bytes);
     let renamed = path.with_file_name("renamed-compressed.docx");
     std::fs::write(&renamed, bytes).unwrap();
@@ -323,8 +323,8 @@ fn template() {
     let path = s.screenshot_path("synthetic-template").with_extension("JTT");
     let bytes = include_bytes!("../../../../../test/fixtures/jtd/synthetic.jtd");
     std::fs::write(&path, bytes).unwrap();
-    assert_eq!(ibis_formats::Kind::from_extension("JTT"), Some(ibis_formats::Kind::Document));
-    assert!(ibis_formats::Kind::OPENABLE_EXTENSIONS.contains(&"jtt"));
+    assert_eq!(xs_formats::Kind::from_extension("JTT"), Some(xs_formats::Kind::Document));
+    assert!(xs_formats::Kind::OPENABLE_EXTENSIONS.contains(&"jtt"));
     s.update(|e, w, cx| e.open_path(path.clone(), None, w, cx));
     for _ in 0..100 {
         s.wait(50);
@@ -339,7 +339,7 @@ fn template() {
     assert!(s.update(|e, w, _| e.save_to(path.with_file_name("other.jtt"), w)).is_err());
     let docx = path.with_extension("docx");
     s.update(|e, w, _| e.save_to(docx.clone(), w)).unwrap();
-    assert!(ibis_formats::read(&std::fs::read(docx).unwrap()).is_ok());
+    assert!(xs_formats::read(&std::fs::read(docx).unwrap()).is_ok());
     assert_eq!(std::fs::read(&path).unwrap(), bytes);
     let invalid = path.with_file_name("invalid.jtt");
     std::fs::write(&invalid, b"not a JTT").unwrap();
@@ -347,7 +347,7 @@ fn template() {
 }
 
 fn omissions() {
-    use ibis_formats::ibis_ooxml::cfb::{self, Item};
+    use xs_formats::xs_ooxml::cfb::{self, Item};
     let original = include_bytes!("../../../../../test/fixtures/jtd/synthetic.jtd");
     let text = cfb::stream_path(original, "DocumentText").unwrap();
     let bytes = cfb::write(&[
@@ -386,8 +386,8 @@ fn open_read_only() {
     let path = s.screenshot_path("synthetic").with_extension("JTD");
     let bytes = include_bytes!("../../../../../test/fixtures/jtd/synthetic.jtd");
     std::fs::write(&path, bytes).unwrap();
-    assert_eq!(ibis_formats::Kind::from_extension("JTD"), Some(ibis_formats::Kind::Document));
-    assert!(ibis_formats::Kind::OPENABLE_EXTENSIONS.contains(&"jtd"));
+    assert_eq!(xs_formats::Kind::from_extension("JTD"), Some(xs_formats::Kind::Document));
+    assert!(xs_formats::Kind::OPENABLE_EXTENSIONS.contains(&"jtd"));
     s.update(|e, w, cx| e.open_path(path.clone(), None, w, cx));
     for _ in 0..100 {
         s.wait(50);
@@ -412,7 +412,7 @@ fn open_read_only() {
     }
     assert!(s.with(|e, _| e.is_jtd_read_only() && !e.jtd_gallery && e.status.as_deref() == Some(&*crate::shell::i18n::text("view.jtd-no-embedded-images"))));
     let (paragraph, _) = s.paragraph(0);
-    s.click_text(ibis_doc_model::FlowPos::new(paragraph, 0));
+    s.click_text(xs_doc_model::FlowPos::new(paragraph, 0));
     s.type_text("forbidden");
     assert!(!s.paragraph(0).1.contains("forbidden"));
     s.update(|e, w, cx| e.save(&crate::Save, w, cx));
@@ -435,8 +435,8 @@ fn open_read_only() {
         assert!(s.with(|e, _| e.export_jtd_docx_to(&hardlink)).is_err());
     }
     s.with(|e, _| e.export_jtd_docx_to(&output)).unwrap();
-    let imported = ibis_formats::read(&std::fs::read(output).unwrap()).unwrap();
-    assert!(imported.flow.unwrap().body.iter().any(|b| matches!(b, ibis_doc_model::Block::Paragraph(p) if p.text().contains("日本語 test"))));
+    let imported = xs_formats::read(&std::fs::read(output).unwrap()).unwrap();
+    assert!(imported.flow.unwrap().body.iter().any(|b| matches!(b, xs_doc_model::Block::Paragraph(p) if p.text().contains("日本語 test"))));
     assert_eq!(std::fs::read(&path).unwrap(), bytes);
 
     // Editing begins from a DOCX model, with no path to the original file.
@@ -446,7 +446,7 @@ fn open_read_only() {
     s.update(|e, w, cx| e.edit_jtd_as_docx(w, cx));
     assert!(s.with(|e, _| !e.is_read_only() && !e.is_jtd_read_only()));
     let (paragraph, _) = s.paragraph(0);
-    s.click_text(ibis_doc_model::FlowPos::new(paragraph, 0));
+    s.click_text(xs_doc_model::FlowPos::new(paragraph, 0));
     s.type_text("edited");
     assert!(s.paragraph(0).1.contains("edited"));
     assert!(s.update(|e, w, _| e.save_to(path.clone(), w)).is_err());
@@ -461,8 +461,8 @@ fn open_read_only() {
     }
     let edited_path = path.with_file_name("edited.docx");
     s.update(|e, w, _| e.save_to(edited_path.clone(), w)).unwrap();
-    let edited = ibis_formats::read(&std::fs::read(edited_path).unwrap()).unwrap();
-    assert!(edited.flow.unwrap().body.iter().any(|b| matches!(b, ibis_doc_model::Block::Paragraph(p) if p.text().contains("edited"))));
+    let edited = xs_formats::read(&std::fs::read(edited_path).unwrap()).unwrap();
+    assert!(edited.flow.unwrap().body.iter().any(|b| matches!(b, xs_doc_model::Block::Paragraph(p) if p.text().contains("edited"))));
     assert_eq!(std::fs::read(&path).unwrap(), bytes);
 
     // The signature, not just the extension, keeps a renamed JTD read-only.

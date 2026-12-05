@@ -53,7 +53,7 @@ fn tip(id: &'static str) -> impl Fn(&mut Window, &mut App) -> AnyView + 'static 
     move |window, cx| Tooltip::new(label.clone()).build(window, cx)
 }
 
-#[ibis_office_macros::editor_ext(Manager)]
+#[xs_office_macros::editor_ext(Manager)]
 impl SlideEditor {
     pub(crate) fn open_conditional_manager(&mut self, w: &mut Window, cx: &mut Context<Self>) {
         self.wb_mut().conditional_edit = None;
@@ -86,7 +86,7 @@ impl SlideEditor {
                     CfKind::Top10 { .. } => text("docx.conditional-quick.top-10-items").to_string(),
                     _ => text("xlsx.cf.other-rule").to_string(),
                 };
-                let ranges = f.ranges.iter().map(|r| format!("{}:{}", ibis_doc_model::cell_name(r.first_column, r.first_row), ibis_doc_model::cell_name(r.last_column, r.last_row))).collect::<Vec<_>>().join(", ");
+                let ranges = f.ranges.iter().map(|r| format!("{}:{}", xs_doc_model::cell_name(r.first_column, r.first_row), xs_doc_model::cell_name(r.last_column, r.last_row))).collect::<Vec<_>>().join(", ");
                 let editable = f.rules.len() == 1 && matches!(r.kind, CfKind::Expression(_) | CfKind::CellIs { .. } | CfKind::TimePeriod { .. } | CfKind::Top10 { .. });
                 RuleRow { index: i, rule: j, label, ranges, stop: r.stop, editable }
             })

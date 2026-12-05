@@ -4,7 +4,7 @@
 //! 変形 (Morph) の「単語」「文字」: the words (or characters) the text of a shape has in common with the text of its pair move from
 //! where they were to where they are; the others fade out and in. This is the part that needs no drawing: cutting a text into
 //! words or characters, finding which of the old are which of the new, and where each of them is at a moment of the transition.
-use ibis_doc_model::text::{Paragraph, Run, TextBody};
+use xs_doc_model::text::{Paragraph, Run, TextBody};
 use crate::render::rich_text::CharBox;
 
 /// What a morph moves in a text.

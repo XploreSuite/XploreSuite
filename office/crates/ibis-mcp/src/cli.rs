@@ -5,7 +5,7 @@
 
 use std::path::PathBuf;
 
-use ibis_doc_service::{Limits, Service};
+use xs_doc_service::{Limits, Service};
 use serde_json::{Value, json};
 
 const HELP: &str = "ibisOffice --mcp [--allow-dir <folder>]... [--read-only] [--max-documents N] [--max-file-size MB] [--http <port> [--allow-origin <origin>]...]\n\

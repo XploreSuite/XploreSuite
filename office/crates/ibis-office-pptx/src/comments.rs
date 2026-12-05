@@ -7,7 +7,7 @@
 //! ⌥⌘M); and their marks on the slide (the editor only, not the slide show, printing or exports).
 
 use gpui_kit::*;
-use ibis_doc_model::{Author, Command, CommentReply, EmuPoint, ShapeId, SlideComment};
+use xs_doc_model::{Author, Command, CommentReply, EmuPoint, ShapeId, SlideComment};
 
 use crate::shell::chrome::SidebarPanel;
 use crate::shell::comments::{self, CommentFormat, CommentPanelState, CommentPost, CommentThread};
@@ -44,7 +44,7 @@ impl PptxComments {
 
 /// Where comment `c`'s mark is on `slide`: its place, else the top right
 /// corner of its shape, else the slide's top left.
-pub(crate) fn mark_place(slide: &ibis_doc_model::Slide, c: &SlideComment) -> EmuPoint {
+pub(crate) fn mark_place(slide: &xs_doc_model::Slide, c: &SlideComment) -> EmuPoint {
     c.position.or_else(|| c.shape.and_then(|id| slide.shape(id)).map(|s| EmuPoint::new(s.frame.right(), s.frame.y))).unwrap_or(EmuPoint::new(0, 0))
 }
 
@@ -144,7 +144,7 @@ impl CommentFormat for PptxComments {
     }
 }
 
-#[ibis_office_macros::editor_ext(Comments)]
+#[xs_office_macros::editor_ext(Comments)]
 impl SlideEditor {
     /// 挿入 > コメント: the panel, its field for a comment on the selected shape (or the slide).
     pub fn open_slide_comments(&mut self, window: &mut Window, cx: &mut Context<Self>) {

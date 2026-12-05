@@ -13,7 +13,7 @@ fn scroll(s: &mut Scenario) -> f32 {
 }
 
 pub(crate) fn sheets_keep_their_scroll() {
-    let mut s = Scenario::new_document(ibis_formats::Kind::Workbook);
+    let mut s = Scenario::new_document(xs_formats::Kind::Workbook);
     s.size(1200., 720.);
     s.update(|e, window, cx| e.copy_sheet(window, cx));
     let ids: Vec<_> = s.with(|e, _| e.presentation().workbook.as_ref().unwrap().sheets.iter().filter_map(|sh| sh.slide).collect());
@@ -81,7 +81,7 @@ pub(crate) fn sheet_views_round_trip_through_the_file() {
     assert_eq!(b.active_cell, Some((1, 1)));
     assert!(b.top_left.is_some_and(|(_, r)| r > 150 && r < 250), "the second sheet's top row: {:?}", b.top_left);
     // And the XML: Excel's own attributes.
-    let xml = ibis_formats::test_files::part_text(&std::fs::read(&path).unwrap(), "xl/worksheets/sheet1.xml").unwrap();
+    let xml = xs_formats::test_files::part_text(&std::fs::read(&path).unwrap(), "xl/worksheets/sheet1.xml").unwrap();
     assert!(xml.contains("topLeftCell=\"A") && xml.contains("activeCell=\"C7\"") && xml.contains("sqref=\"C7\""), "{xml}");
     // Opened again: on the sheet the file was left on (the second, #195: `activeTab`), and each sheet where it was left.
     drop(s);
@@ -94,7 +94,7 @@ pub(crate) fn sheet_views_round_trip_through_the_file() {
             let sh = crate::shell::editor::sheet_of(&e.presentation().slides[sheet]).unwrap().1;
             let o = sh.row_offsets();
             let emu = o.get(row as usize).copied().unwrap_or_else(|| o.last().copied().unwrap_or(0) + (row as i64 + 1 - o.len() as i64) * sh.default_row);
-            -(emu as f32 / ibis_doc_model::EMU_PER_POINT as f32)
+            -(emu as f32 / xs_doc_model::EMU_PER_POINT as f32)
         })
     };
     let (second_row, first_row) = (b.top_left.unwrap().1, a.top_left.unwrap().1);
@@ -141,7 +141,7 @@ pub(crate) fn frozen_panes_keep_the_scroll_in_the_file() {
         assert_eq!(row > frozen.1, y != 0.0, "{menu}: row {row}");
         assert_eq!(column.max(frozen.0), column);
         // `topLeftCell` before `workbookViewId` (as Excel writes it) when the top-left pane scrolls on a side.
-        let xml = ibis_formats::test_files::part_text(&std::fs::read(&path).unwrap(), "xl/worksheets/sheet1.xml").unwrap();
+        let xml = xs_formats::test_files::part_text(&std::fs::read(&path).unwrap(), "xl/worksheets/sheet1.xml").unwrap();
         let tag = &xml[xml.find("<sheetView ").unwrap()..];
         let tag = &tag[..tag.find('>').unwrap()];
         if let (Some(a), Some(b)) = (tag.find("topLeftCell"), tag.find("workbookViewId")) {
@@ -159,9 +159,9 @@ pub(crate) fn frozen_panes_keep_the_scroll_in_the_file() {
 /// K0025: scrolled down on the first sheet, showing the second and deleting it (or undoing its creation) shows the first sheet where it was
 /// left: every change of the active sheet goes through `SlideEditor::set_current_slide` (the format's `page_changed`).
 pub(crate) fn deleting_the_other_sheet_keeps_the_scroll() {
-    use ibis_doc_model::sheet_command::SheetCommand;
-    use ibis_doc_model::Command;
-    let mut s = Scenario::new_document(ibis_formats::Kind::Workbook);
+    use xs_doc_model::sheet_command::SheetCommand;
+    use xs_doc_model::Command;
+    let mut s = Scenario::new_document(xs_formats::Kind::Workbook);
     s.size(1200., 720.);
     s.update(|e, window, cx| e.copy_sheet(window, cx));
     let ids: Vec<_> = s.with(|e, _| e.presentation().workbook.as_ref().unwrap().sheets.iter().filter_map(|sh| sh.slide).collect());
@@ -224,7 +224,7 @@ pub(crate) fn current_slide_is_assigned_only_by_the_setter() {
     let allowed = [
         "self.current_slide = to;",
         "self.current_slide = presentation.slides[0].id;",
-        "self.current_slide = presentation.slides.first().map(|s| s.id).unwrap_or(ibis_doc_model::SlideId(0));",
+        "self.current_slide = presentation.slides.first().map(|s| s.id).unwrap_or(xs_doc_model::SlideId(0));",
         "editor.current_slide = current;",
         "self.current_slide = slide;",
     ];

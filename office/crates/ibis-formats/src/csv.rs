@@ -6,8 +6,8 @@
 //! (with or without BOM), UTF-16, and Shift_JIS (CP932); with auto-detected
 //! delimiters (comma, tab, semicolon), and writing sheets as CSV or TSV.
 
-use ibis_calc::input::{Typed, parse_imported};
-use ibis_doc_model::{CellValue, Presentation};
+use xs_calc::input::{Typed, parse_imported};
+use xs_doc_model::{CellValue, Presentation};
 
 use crate::Error;
 
@@ -391,7 +391,7 @@ pub fn workbook_from_with_font(text: &str, name: &str, delimiter: char, font: Op
             }
             let at = format!("{}{}", column_name(c as u32), r + 1);
             match parse_imported(field, false) {
-                Typed::Formula(f) => cells.push_str(&format!(r#"<c r="{at}"><f>{}</f></c>"#, escape(&ibis_calc::formula::to_file(&f)))),
+                Typed::Formula(f) => cells.push_str(&format!(r#"<c r="{at}"><f>{}</f></c>"#, escape(&xs_calc::formula::to_file(&f)))),
                 Typed::Value(v, format) => {
                     let style = match format {
                         Some(code) => {
@@ -404,7 +404,7 @@ pub fn workbook_from_with_font(text: &str, name: &str, delimiter: char, font: Op
                         None => String::new(),
                     };
                     match v {
-                        CellValue::Number(n) => cells.push_str(&format!(r#"<c r="{at}"{style}><v>{}</v></c>"#, ibis_calc::eval::number_to_text(n))),
+                        CellValue::Number(n) => cells.push_str(&format!(r#"<c r="{at}"{style}><v>{}</v></c>"#, xs_calc::eval::number_to_text(n))),
                         CellValue::Bool(b) => cells.push_str(&format!(r#"<c r="{at}" t="b"><v>{}</v></c>"#, u8::from(b))),
                         CellValue::Text(t) => cells.push_str(&format!(r#"<c r="{at}" t="inlineStr"><is><t xml:space="preserve">{}</t></is></c>"#, escape(&t))),
                         CellValue::Error(e) => cells.push_str(&format!(r#"<c r="{at}" t="e"><v>{}</v></c>"#, e.as_str())),
@@ -442,9 +442,9 @@ pub fn workbook_from_with_font(text: &str, name: &str, delimiter: char, font: Op
         ("xl/worksheets/sheet1.xml", sheet),
         ("xl/styles.xml", styles),
     ];
-    let mut writer = ibis_ooxml::zip::Writer::new();
+    let mut writer = xs_ooxml::zip::Writer::new();
     for (name, xml) in parts {
-        writer.add(name, ibis_ooxml::zip::EntryMeta::default(), xml.as_bytes()).map_err(|e| Error::new(format!("{e}")))?;
+        writer.add(name, xs_ooxml::zip::EntryMeta::default(), xml.as_bytes()).map_err(|e| Error::new(format!("{e}")))?;
     }
     writer.finish().map_err(|e| Error::new(format!("{e}")))
 }
@@ -485,7 +485,7 @@ pub fn sheet_to_csv_sjis(presentation: &Presentation, slide: usize) -> Vec<u8> {
 /// The sheet at slide index `slide` formatted with custom encoding and delimiter options.
 pub fn sheet_to_delimited(presentation: &Presentation, slide: usize, options: CsvOptions) -> Vec<u8> {
     let mut text = String::new();
-    if let Some(sheet) = presentation.slides.get(slide).and_then(ibis_doc_model::sheet_calc::sheet_of_slide) {
+    if let Some(sheet) = presentation.slides.get(slide).and_then(xs_doc_model::sheet_calc::sheet_of_slide) {
         let (rows, columns) = sheet.cells.iter().filter(|c| !c.text.is_empty()).fold((0, 0), |(r, c), x| (r.max(x.row + 1), c.max(x.column + 1)));
         let delimiter_str = options.delimiter.to_string();
         for row in 0..rows {
@@ -540,8 +540,8 @@ mod tests {
     use super::*;
 
     /// The sheet of an opened workbook (the first slide's).
-    fn sheet_of(presentation: &Presentation) -> ibis_doc_model::Sheet {
-        presentation.slides[0].shapes.iter().find_map(|s| if let ibis_doc_model::ShapeKind::Sheet(sheet) = &s.kind { Some((**sheet).clone()) } else { None }).expect("a sheet")
+    fn sheet_of(presentation: &Presentation) -> xs_doc_model::Sheet {
+        presentation.slides[0].shapes.iter().find_map(|s| if let xs_doc_model::ShapeKind::Sheet(sheet) = &s.kind { Some((**sheet).clone()) } else { None }).expect("a sheet")
     }
 
     /// A text file is opened by making the cells from its records; that must give what writing the workbook and reading it gives.
@@ -567,7 +567,7 @@ line two {i}\",=B{}
         for style in &mut old.styles {
             style.xf = style.xf.filter(|&xf| xf == 0);
             // A text file opened sits its cells at the top (issue #17); the workbook written from it does not say so.
-            style.vertical = ibis_doc_model::CellVerticalAlign::Top;
+            style.vertical = xs_doc_model::CellVerticalAlign::Top;
             style.vertical_set = true;
         }
         assert_eq!(old.cells.len(), new_sheet.cells.len());
@@ -623,7 +623,7 @@ q\"
         let text = b"a,b\n1,2\n".to_vec();
         let style_of = |font: Option<&CsvFont>| {
             let (opened, _) = crate::save::open_progressive_with(text.clone(), usize::MAX, font).unwrap();
-            let sheet = ibis_doc_model::sheet_calc::sheet_of_slide(&opened.presentation.slides[0]).unwrap().clone();
+            let sheet = xs_doc_model::sheet_calc::sheet_of_slide(&opened.presentation.slides[0]).unwrap().clone();
             let style = sheet.styles[sheet.cell(1, 0).unwrap().style as usize].clone();
             (style.font, style.font_size, sheet.rows[1])
         };
@@ -638,7 +638,7 @@ q\"
     fn round_trip() {
         let bytes = workbook_from("品名,数量,日付\nりんご,3,2026/9/30\n\"み,かん\",1.5,=B2*2\n", "test").unwrap();
         let opened = crate::save::open(bytes).unwrap();
-        let sheet = ibis_doc_model::sheet_calc::sheet_of_slide(&opened.presentation.slides[0]).unwrap().clone();
+        let sheet = xs_doc_model::sheet_calc::sheet_of_slide(&opened.presentation.slides[0]).unwrap().clone();
         assert_eq!(sheet.cell(1, 1).unwrap().value, CellValue::Number(3.0));
         assert_eq!(sheet.cell(1, 2).unwrap().text, "2026/9/30");
         assert_eq!(sheet.cell(2, 0).unwrap().value, CellValue::Text("み,かん".into()));
@@ -657,7 +657,7 @@ q\"
 
         // Parse Shift_JIS CSV via open
         let opened = crate::save::open(sjis_bytes.to_vec()).unwrap();
-        let sheet = ibis_doc_model::sheet_calc::sheet_of_slide(&opened.presentation.slides[0]).unwrap().clone();
+        let sheet = xs_doc_model::sheet_calc::sheet_of_slide(&opened.presentation.slides[0]).unwrap().clone();
         assert_eq!(sheet.cell(0, 0).unwrap().text, "品名");
         assert_eq!(sheet.cell(1, 0).unwrap().text, "りんご");
         assert_eq!(sheet.cell(2, 0).unwrap().text, "①株式会社");
@@ -675,7 +675,7 @@ q\"
         ]);
 
         let opened = crate::save::open(tsv.as_bytes().to_vec()).unwrap();
-        let sheet = ibis_doc_model::sheet_calc::sheet_of_slide(&opened.presentation.slides[0]).unwrap().clone();
+        let sheet = xs_doc_model::sheet_calc::sheet_of_slide(&opened.presentation.slides[0]).unwrap().clone();
         assert_eq!(sheet.cell(0, 0).unwrap().text, "ID");
         assert_eq!(sheet.cell(0, 1).unwrap().text, "名前");
         assert_eq!(sheet.cell(1, 1).unwrap().text, "田中");

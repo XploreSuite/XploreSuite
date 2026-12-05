@@ -72,7 +72,7 @@ pub(crate) fn column_letters(mut c: u32) -> String {
 
 /// A sheet's name as a formula writes it before `!`.
 pub(crate) fn sheet_prefix(name: &str) -> String {
-    let plain = !name.is_empty() && name.chars().all(|c| c.is_alphanumeric() || c == '_' || c == '.') && !name.chars().next().is_some_and(|c| c.is_ascii_digit()) && ibis_calc::formula::parse(&format!("{name}1")).is_ok_and(|e| !matches!(e, ibis_calc::formula::Expr::Ref(_)));
+    let plain = !name.is_empty() && name.chars().all(|c| c.is_alphanumeric() || c == '_' || c == '.') && !name.chars().next().is_some_and(|c| c.is_ascii_digit()) && xs_calc::formula::parse(&format!("{name}1")).is_ok_and(|e| !matches!(e, xs_calc::formula::Expr::Ref(_)));
     if plain { format!("{name}!") } else { format!("'{}'!", name.replace('\'', "''")) }
 }
 
@@ -208,7 +208,7 @@ pub(crate) fn decompile(rgce: &[u8], base: (u32, u32), cx: &Context) -> Option<S
             }
             0x1F => {
                 let v = f64::from_le_bytes(rgce.get(i..i + 8)?.try_into().ok()?);
-                stack.push(ibis_calc::number_to_xml(v));
+                stack.push(xs_calc::number_to_xml(v));
                 i += 8;
             }
             _ => match base_t {

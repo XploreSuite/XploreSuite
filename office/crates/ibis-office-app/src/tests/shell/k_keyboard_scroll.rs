@@ -12,9 +12,9 @@ use crate::shell::keyboard_toolbar::{KeyboardKind, SoftKeyboard};
 use crate::shell::scenario::Scenario;
 use crate::xlsx::scenarios::SheetSteps;
 use gpui_kit::*;
-use ibis_office_docx::ext::*;
-use ibis_office_xlsx::ext::*;
-use ibis_office_xlsx::sheet_ui::SheetUi;
+use xs_office_docx::ext::*;
+use xs_office_xlsx::ext::*;
+use xs_office_xlsx::sheet_ui::SheetUi;
 
 const PHONE_KEYBOARD: SoftKeyboard = SoftKeyboard { height: 300., kind: KeyboardKind::Docked, duration: 0.25 };
 /// The room the design asks for between what must be seen and the edge of the part of the window that is left (points).
@@ -123,7 +123,7 @@ fn docx_with_caret_in_the_hidden_band() -> Scenario {
     let mut s = touch_window("test/editing/docx-report.docx", 390., 844.);
     for p in 0..60 {
         let (id, _) = s.paragraph(p);
-        s.click_text(ibis_doc_model::FlowPos::new(id, 0));
+        s.click_text(xs_doc_model::FlowPos::new(id, 0));
         let y = f32::from(caret_rect(&mut s).bottom());
         if (520.0..700.0).contains(&y) {
             return s;
@@ -148,7 +148,7 @@ fn ks1_docx_hidden_caret() {
 fn ks2_docx_visible_caret() {
     let mut s = touch_window("test/editing/docx-report.docx", 390., 844.);
     let (id, _) = s.paragraph(0);
-    s.click_text(ibis_doc_model::FlowPos::new(id, 0));
+    s.click_text(xs_doc_model::FlowPos::new(id, 0));
     let before = caret_at(&mut s);
     keyboard(&mut s, PHONE_KEYBOARD);
     assert_eq!(caret_at(&mut s), before, "the caret was in view: the page stays (the caret is drawn where it was)");
@@ -160,7 +160,7 @@ fn ks3_docx_no_sideways_move() {
     s.update(|e, w, cx| e.set_zoom(Some(2.0), w, cx));
     s.settle();
     let (id, _) = s.paragraph(0);
-    s.click_text(ibis_doc_model::FlowPos::new(id, 0));
+    s.click_text(xs_doc_model::FlowPos::new(id, 0));
     // (Scrolled down so that the caret is in the hidden band: the scenario's way of putting the page where the user left it.)
     let x_before = caret_at(&mut s).0;
     keyboard(&mut s, PHONE_KEYBOARD);
@@ -315,7 +315,7 @@ fn ks10_xlsx_text_box() {
 /// A new presentation with a text box low on the slide being edited, `zoom` (None: the fit), the window `h` high; the page scrolled (when it can) so that the box's caret is in
 /// the band the keyboard will cover.
 fn pptx_with_a_text_box(zoom: Option<f32>, h: f32) -> Scenario {
-    let mut s = Scenario::new_document(ibis_formats::Kind::Presentation);
+    let mut s = Scenario::new_document(xs_formats::Kind::Presentation);
     s.size(390., h);
     s.update(|e, _, cx| {
         e.touch_seen = true;
@@ -326,8 +326,8 @@ fn pptx_with_a_text_box(zoom: Option<f32>, h: f32) -> Scenario {
     s.settle();
     s.update(|e, window, cx| {
         let id = e.document.ids().new_shape_id();
-        let frame = ibis_doc_model::EmuRect::new(914_400, 3_200_000, 3_657_600, 914_400);
-        e.execute(vec![ibis_doc_model::Command::InsertShape { slide: e.current_slide, shapes: vec![(0, ibis_doc_model::Shape::text_box(id, frame, "box"))] }], cx);
+        let frame = xs_doc_model::EmuRect::new(914_400, 3_200_000, 3_657_600, 914_400);
+        e.execute(vec![xs_doc_model::Command::InsertShape { slide: e.current_slide, shapes: vec![(0, xs_doc_model::Shape::text_box(id, frame, "box"))] }], cx);
         e.begin_text_edit(id, false, false, window, cx);
     });
     s.settle();
@@ -400,7 +400,7 @@ fn ks16_ipad() {
     let mut s = touch_window("test/editing/docx-report.docx", 1024., 768.);
     for p in 0..60 {
         let (id, _) = s.paragraph(p);
-        s.click_text(ibis_doc_model::FlowPos::new(id, 0));
+        s.click_text(xs_doc_model::FlowPos::new(id, 0));
         let y = f32::from(caret_rect(&mut s).bottom());
         if (440.0..700.0).contains(&y) {
             break;

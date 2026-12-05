@@ -5,7 +5,7 @@
 //! `ibis.form.<ID>` (the same tag `form_template` fills); here they are listed, set from the input pane and written out as a
 //! record. Nothing here draws; the document screen calls these.
 
-use ibis_doc_model::{ControlInfo, FlowCommand, FlowDocument, FlowPos, FlowRunKind, flow_command};
+use xs_doc_model::{ControlInfo, FlowCommand, FlowDocument, FlowPos, FlowRunKind, flow_command};
 use serde_json::{Map, Value, json};
 
 use crate::{Error, form_data};

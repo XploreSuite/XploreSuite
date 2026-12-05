@@ -6,7 +6,7 @@ use gpui_kit::component::input::InputState;
 use gpui_kit::component::{Sizable as _, h_flex, v_flex};
 use gpui_kit::*;
 use crate::shell::palette::rgb;
-use ibis_doc_model::{Command, ShowProperties, ShowSlideRange, ShowType};
+use xs_doc_model::{Command, ShowProperties, ShowSlideRange, ShowType};
 use crate::shell::chrome::SidebarPanel;
 use crate::shell::editor::SlideEditor;
 use crate::ext::*;
@@ -32,7 +32,7 @@ pub(crate) struct ShowPanel {
     pub(crate) error: Option<SharedString>,
 }
 
-#[ibis_office_macros::editor_ext(ShowPanelExt)]
+#[xs_office_macros::editor_ext(ShowPanelExt)]
 impl SlideEditor {
     pub fn open_show_panel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.end_text_edit(window, cx);

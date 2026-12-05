@@ -6,7 +6,7 @@
 //! (pushed) when the current cell enters a table and is put back (popped) when it leaves.
 
 use gpui_kit::*;
-use ibis_doc_model::SlideId;
+use xs_doc_model::SlideId;
 
 use crate::shell::editor::SlideEditor;
 use crate::ext::*;
@@ -46,7 +46,7 @@ pub(crate) struct PivotPane {
     pub(crate) inside: Option<(SlideId, usize)>,
 }
 
-#[ibis_office_macros::editor_ext(PivotPaneExt)]
+#[xs_office_macros::editor_ext(PivotPaneExt)]
 impl SlideEditor {
     fn take_saved(&mut self) -> Saved {
         let open = self.sidebar_open;

@@ -4,11 +4,11 @@
 //! For each chart with a manual plot layout, print the space the layout
 //! leaves beside the plot and the value-axis labels there (debugging aid).
 
-use ibis_doc_model::{AxisKind, ShapeKind, Side, format_number};
+use xs_doc_model::{AxisKind, ShapeKind, Side, format_number};
 
 fn main() {
     let path = std::env::args().nth(1).expect("pptx");
-    let p = ibis_formats::read(&std::fs::read(path).unwrap()).unwrap();
+    let p = xs_formats::read(&std::fs::read(path).unwrap()).unwrap();
     let px = 1280.0 / p.slide_size.width as f64;
     for (n, slide) in p.slides.iter().enumerate() {
         for shape in &slide.shapes {

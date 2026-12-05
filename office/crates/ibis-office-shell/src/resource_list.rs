@@ -3,7 +3,7 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! The resources the web version fetches when they are needed (the desktop apps carry them): `docs/resource-list.txt` of the public repository, JSON Lines as
 //! `font-list.txt` is (`font_setup`: the same reader, the same rules for a name and an address, the same GitHub Pages: `sounds/<id>/<file>` beside its `LICENSE`).
-//! The first kind is `transition-sound`: the 18 sounds of a slide's transition (`ibis_formats::transition_sounds`). The browser keeps what it fetched in IndexedDB
+//! The first kind is `transition-sound`: the 18 sounds of a slide's transition (`xs_formats::transition_sounds`). The browser keeps what it fetched in IndexedDB
 //! as it keeps fonts (`font_setup`).
 
 use crate::font_setup::{Json, parse_object, safe_name, safe_url};
@@ -167,7 +167,7 @@ mod tests {
         // Each file is the one the desktop build carries (the same size and checksum).
         #[cfg(not(target_family = "wasm"))]
         for e in &list {
-            let bytes = ibis_formats::transition_sounds::ogg(&e.id).unwrap_or_else(|| panic!("{}", e.id));
+            let bytes = xs_formats::transition_sounds::ogg(&e.id).unwrap_or_else(|| panic!("{}", e.id));
             assert_eq!(bytes.len() as u64, e.size, "{}", e.id);
         }
     }

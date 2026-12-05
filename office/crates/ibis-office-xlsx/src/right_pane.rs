@@ -14,11 +14,11 @@ use crate::ext::*;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum RightKey {
     Cells,
-    Chart(ibis_doc_model::ShapeId),
-    Shape(ibis_doc_model::ShapeId),
+    Chart(xs_doc_model::ShapeId),
+    Shape(xs_doc_model::ShapeId),
 }
 
-#[ibis_office_macros::editor_ext(RightPane)]
+#[xs_office_macros::editor_ext(RightPane)]
 impl SlideEditor {
     /// Explicit settings commands replace the previous settings session. Keeping this
     /// reset here prevents the sidebar render chain from choosing a stale panel first.
@@ -91,13 +91,13 @@ impl SlideEditor {
     }
 }
 
-#[ibis_office_macros::editor_ext(RightPane2)]
+#[xs_office_macros::editor_ext(RightPane2)]
 impl SlideEditor {
     /// Repeat the last semantic operation at the current selection, preserving
     /// the original style values rather than toggling the destination's values.
     pub(crate) fn repeat_sheet_edit(&mut self,cx:&mut Context<Self>){
-        use ibis_doc_model::{Command,SheetCommand};
-        use ibis_doc_model::sheet_command::Axis;
+        use xs_doc_model::{Command,SheetCommand};
+        use xs_doc_model::sheet_command::Axis;
         let Some(range)=self.selected_range() else{return;};
         let slide=self.current_slide;
         let mut repeated=Vec::new();

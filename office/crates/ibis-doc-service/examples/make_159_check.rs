@@ -2,7 +2,7 @@
 // Copyright (c) ibis inc.
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! Makes target/pptx159/check.pptx with the #159 MCP tools (connector, layout, chart data), to be opened in the real PowerPoint.
-use ibis_doc_service::{Limits, Service};
+use xs_doc_service::{Limits, Service};
 use serde_json::{Value, json};
 
 fn main() {

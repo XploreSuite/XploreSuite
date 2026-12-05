@@ -14,14 +14,14 @@ use gpui_kit::{
     SharedString, Size, StatefulInteractiveElement as _, Styled, Subscription, Window, canvas,
     div, fill, hsla, point, px, rgb, size,
 };
-use ibis_doc_model::Presentation;
-use ibis_office_shell::chrome::MenuId;
-use ibis_office_shell::commands::KindMask;
-use ibis_office_shell::editor::{SlideEditor, WorkspaceContent};
-use ibis_office_shell::format::{
+use xs_doc_model::Presentation;
+use xs_office_shell::chrome::MenuId;
+use xs_office_shell::commands::KindMask;
+use xs_office_shell::editor::{SlideEditor, WorkspaceContent};
+use xs_office_shell::format::{
     FormatEditor, FormatInfo, OfficeApp, ShapeRules, impl_format_state,
 };
-use ibis_office_shell::menu_context::{ContextMenu, ContextState, ContextTone};
+use xs_office_shell::menu_context::{ContextMenu, ContextState, ContextTone};
 
 use crate::PdfViewerState;
 
@@ -49,7 +49,7 @@ pub struct Ui {
 }
 
 /// A PDF is only looked at: no touch gesture changes anything of the state the viewer keeps (the scroll is the workspace's).
-impl ibis_office_shell::format::GestureView for State {
+impl xs_office_shell::format::GestureView for State {
     type Snapshot = ();
 
     fn gesture_snapshot(&self) {
@@ -59,7 +59,7 @@ impl ibis_office_shell::format::GestureView for State {
     fn gesture_restore(&mut self, _: ()) {}
 }
 
-impl_format_state!(State, ibis_formats::Kind::Pdf);
+impl_format_state!(State, xs_formats::Kind::Pdf);
 
 const PAGE_GAP_PX: f32 = 24.0;
 const PAGE_PAD_PX: f32 = 32.0;
@@ -228,7 +228,7 @@ fn outer_contexts(_state: &ContextState) -> Vec<ContextMenu> {
     Vec::new()
 }
 
-const fn empty_menus() -> &'static [ibis_office_shell::sidebars::SidebarDef] {
+const fn empty_menus() -> &'static [xs_office_shell::sidebars::SidebarDef] {
     &[]
 }
 
@@ -269,7 +269,7 @@ impl FormatEditor for PdfDocument {
                 bg_alpha: 0.16,
             },
         ],
-        menus: &ibis_office_shell::menu_layout::DOCUMENT_MENUS,
+        menus: &xs_office_shell::menu_layout::DOCUMENT_MENUS,
         fold_order: &[],
         sidebars: empty_menus(),
         mask: KindMask::PDF,
@@ -300,15 +300,15 @@ impl FormatEditor for PdfDocument {
         presentation: &Presentation,
         window: &mut Window,
         cx: &mut Context<SlideEditor>,
-    ) -> Box<dyn ibis_office_shell::format::FormatState> {
+    ) -> Box<dyn xs_office_shell::format::FormatState> {
         let viewer = presentation
             .pdf_bytes
             .as_ref()
             .filter(|bytes| !bytes.is_empty())
             .and_then(|bytes| PdfViewerState::open(bytes.clone()).ok())
             .unwrap_or_else(PdfViewerState::empty);
-        let find_input = cx.new(|cx| InputState::new(window, cx).placeholder(ibis_office_shell::i18n::text("_shell.find-what")));
-        let page_input = cx.new(|cx| InputState::new(window, cx).placeholder(ibis_office_shell::i18n::text("shell.pdf.page-number")));
+        let find_input = cx.new(|cx| InputState::new(window, cx).placeholder(xs_office_shell::i18n::text("_shell.find-what")));
+        let page_input = cx.new(|cx| InputState::new(window, cx).placeholder(xs_office_shell::i18n::text("shell.pdf.page-number")));
         let subscriptions = vec![
             cx.subscribe_in(&find_input, window, |editor: &mut SlideEditor, input, event: &InputEvent, window, cx| match event {
                 // The text typed is looked for at once, on all the pages.
@@ -361,18 +361,18 @@ impl FormatEditor for PdfDocument {
     fn bytes_for_path(
         editor: &SlideEditor,
         _path: &std::path::Path,
-        _source: &ibis_formats::Source,
+        _source: &xs_formats::Source,
         _copy: bool,
-    ) -> Option<Result<ibis_office_shell::format::FileBytes, String>> {
+    ) -> Option<Result<xs_office_shell::format::FileBytes, String>> {
         let original = editor.presentation().pdf_bytes.as_ref()?;
-        Some(Ok(ibis_office_shell::format::FileBytes { bytes: original.to_vec(), protect: false, note: None }))
+        Some(Ok(xs_office_shell::format::FileBytes { bytes: original.to_vec(), protect: false, note: None }))
     }
 
     /// What a PDF that is looked at cannot do is grey: the document's own commands (which have no handler here), and the shared ones that write the
     /// document or draw its pages again (save, protect, the pictures of the pages: a PDF has the pages of its file only).
-    fn menus(_editor: &SlideEditor, menus: &mut ibis_office_shell::chrome::Menus) {
-        fn grey(entries: &mut [ibis_office_shell::chrome::MenuEntry]) {
-            use ibis_office_shell::chrome::MenuEntry;
+    fn menus(_editor: &SlideEditor, menus: &mut xs_office_shell::chrome::Menus) {
+        fn grey(entries: &mut [xs_office_shell::chrome::MenuEntry]) {
+            use xs_office_shell::chrome::MenuEntry;
             for entry in entries {
                 match entry {
                     MenuEntry::Item(item) if item.id.starts_with("docx.") || matches!(item.id, "file.save" | "file.save-as" | "file.protect" | "file.export.png" | "file.export.gif" | "file.export.svg") => item.disabled = true,
@@ -392,7 +392,7 @@ impl FormatEditor for PdfDocument {
         menus.connect("edit.find-replace", |this, window, cx| open_find(this, window, cx));
         // ジャンプ… (the number of a page) is not in the document's Edit menu: it is put after 検索.
         {
-            use ibis_office_shell::chrome::{MenuEntry, MenuId, MenuItem};
+            use xs_office_shell::chrome::{MenuEntry, MenuId, MenuItem};
             let entries = menus.items_mut(MenuId::Edit);
             if !entries.iter().any(|e| matches!(e, MenuEntry::Item(i) if i.id == "edit.go-to")) {
                 let at = entries.iter().position(|e| matches!(e, MenuEntry::Item(i) if i.id == "edit.find-replace")).map_or(entries.len(), |i| i + 1);
@@ -411,16 +411,16 @@ impl FormatEditor for PdfDocument {
         }
     }
 
-    fn menu_items(editor: &SlideEditor, part: ibis_office_shell::chrome::MenuPart) -> Vec<ibis_office_shell::chrome::MenuEntry> {
-        ibis_office_docx::viewer_menu_items(editor, part)
+    fn menu_items(editor: &SlideEditor, part: xs_office_shell::chrome::MenuPart) -> Vec<xs_office_shell::chrome::MenuEntry> {
+        xs_office_docx::viewer_menu_items(editor, part)
     }
 
-    fn toolbar_left(_: &SlideEditor) -> Vec<ibis_office_shell::chrome::ToolItem> {
-        grey_buttons(ibis_office_docx::viewer_toolbar_left())
+    fn toolbar_left(_: &SlideEditor) -> Vec<xs_office_shell::chrome::ToolItem> {
+        grey_buttons(xs_office_docx::viewer_toolbar_left())
     }
 
-    fn toolbar_right(editor: &SlideEditor) -> Vec<ibis_office_shell::chrome::ToolItem> {
-        grey_buttons(ibis_office_docx::viewer_toolbar_right(editor))
+    fn toolbar_right(editor: &SlideEditor) -> Vec<xs_office_shell::chrome::ToolItem> {
+        grey_buttons(xs_office_docx::viewer_toolbar_right(editor))
     }
 
     /// The keys the menus name as their shortcuts do what the menu item does (⌘C, ⌘A, ⌘F...): the screen has no text of its own to type in
@@ -449,7 +449,7 @@ impl FormatEditor for PdfDocument {
     }
 
     /// A page chosen elsewhere (the page's number, the next page) is shown at the top.
-    fn show_page(editor: &mut SlideEditor, slide: ibis_doc_model::SlideId, _window: &mut Window, cx: &mut Context<SlideEditor>) -> bool {
+    fn show_page(editor: &mut SlideEditor, slide: xs_doc_model::SlideId, _window: &mut Window, cx: &mut Context<SlideEditor>) -> bool {
         match editor.presentation().slide_index(slide) {
             Some(index) => {
                 go_to_page(editor, index, cx);
@@ -495,15 +495,15 @@ impl FormatEditor for PdfDocument {
     }
 
     /// The bar that says the file is signed (a viewer changes nothing, so its words differ from the document's: no "editing removes them").
-    fn infobar_kind(editor: &SlideEditor) -> Option<ibis_office_shell::infobar::InfoBarKind> {
+    fn infobar_kind(editor: &SlideEditor) -> Option<xs_office_shell::infobar::InfoBarKind> {
         let state = editor.format_state::<State>()?;
         let guard = state.viewer.lock().expect("pdf viewer lock");
-        guard.signature_status_text().map(|_| ibis_office_shell::infobar::InfoBarKind::DigitalSignature)
+        guard.signature_status_text().map(|_| xs_office_shell::infobar::InfoBarKind::DigitalSignature)
     }
 
-    fn infobar_spec(kind: ibis_office_shell::infobar::InfoBarKind) -> Option<ibis_office_shell::infobar::InfoBarSpec> {
+    fn infobar_spec(kind: xs_office_shell::infobar::InfoBarKind) -> Option<xs_office_shell::infobar::InfoBarSpec> {
         match kind {
-            ibis_office_shell::infobar::InfoBarKind::DigitalSignature => Some(("infobar-signature", "infobar-btn-signature-inspect", "shell.infobar.signature.title", "shell.infobar.signature.message-viewer", "shell.infobar.signature.inspect")),
+            xs_office_shell::infobar::InfoBarKind::DigitalSignature => Some(("infobar-signature", "infobar-btn-signature-inspect", "shell.infobar.signature.title", "shell.infobar.signature.message-viewer", "shell.infobar.signature.inspect")),
             _ => None,
         }
     }
@@ -520,7 +520,7 @@ impl FormatEditor for PdfDocument {
         };
         let guard = state.viewer.lock().expect("pdf viewer lock");
         if guard.is_xdw() {
-            return vec![ibis_office_shell::i18n::text("xdw.preview")];
+            return vec![xs_office_shell::i18n::text("xdw.preview")];
         }
         guard
             .signature_status_text()
@@ -532,7 +532,7 @@ impl FormatEditor for PdfDocument {
     /// DocuWorks files are shown only: they are not written back (the page scenes are read from the original bytes).
     #[cfg(not(target_family = "wasm"))]
     fn save_refused(editor: &SlideEditor) -> Option<String> {
-        editor.presentation().pdf_bytes.as_deref().filter(|bytes| ibis_xdw::is_xdw(bytes)).map(|_| ibis_office_shell::i18n::text("xdw.read-only").to_string())
+        editor.presentation().pdf_bytes.as_deref().filter(|bytes| xs_xdw::is_xdw(bytes)).map(|_| xs_office_shell::i18n::text("xdw.read-only").to_string())
     }
 
     fn render_body(
@@ -720,8 +720,8 @@ fn bar_style() -> gpui_kit::Div {
 
 /// The search bar over the top right of the pages: the field, the previous and the next place, how many were found, close.
 fn find_bar(editor: &SlideEditor, input: &Entity<InputState>, cx: &mut Context<SlideEditor>) -> AnyElement {
-    use ibis_office_shell::chrome::{FindNav, action_button, find_nav_button, text_field};
-    use ibis_office_shell::i18n::{format, text};
+    use xs_office_shell::chrome::{FindNav, action_button, find_nav_button, text_field};
+    use xs_office_shell::i18n::{format, text};
     let (n, current) = find_status(editor).unwrap_or((0, None));
     let status: SharedString = match current {
         Some(i) => format("_pptx.n-of-total", &[("n", &(i + 1)), ("total", &n)]).into(),
@@ -752,8 +752,8 @@ fn find_bar(editor: &SlideEditor, input: &Entity<InputState>, cx: &mut Context<S
 
 /// The bar at the bottom of the pages where the number of a page is typed: the field, the number of pages, and the button.
 fn page_bar(editor: &SlideEditor, input: &Entity<InputState>, cx: &mut Context<SlideEditor>) -> AnyElement {
-    use ibis_office_shell::chrome::{action_button, text_field};
-    use ibis_office_shell::i18n::{format, text};
+    use xs_office_shell::chrome::{action_button, text_field};
+    use xs_office_shell::i18n::{format, text};
     let total = editor.presentation().slides.len();
     bar_style()
         .id("pdf-page-bar")
@@ -777,8 +777,8 @@ fn page_bar(editor: &SlideEditor, input: &Entity<InputState>, cx: &mut Context<S
 }
 
 /// The document's buttons of the toolbar, grey (and what is in their menus): none of them does anything to a PDF.
-fn grey_buttons(items: Vec<ibis_office_shell::chrome::ToolItem>) -> Vec<ibis_office_shell::chrome::ToolItem> {
-    use ibis_office_shell::chrome::{MenuEntry, ToolItem};
+fn grey_buttons(items: Vec<xs_office_shell::chrome::ToolItem>) -> Vec<xs_office_shell::chrome::ToolItem> {
+    use xs_office_shell::chrome::{MenuEntry, ToolItem};
     fn grey(entries: &mut [MenuEntry]) {
         for entry in entries {
             match entry {

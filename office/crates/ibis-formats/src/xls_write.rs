@@ -18,7 +18,7 @@ mod function_params;
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
-use ibis_doc_model::{BorderLine, CellAlign, CellStyle, CellUnderline, CellValue, CellVerticalAlign, Presentation, Sheet, SheetState, VerticalPosition, sheet_calc::sheet_of_slide};
+use xs_doc_model::{BorderLine, CellAlign, CellStyle, CellUnderline, CellValue, CellVerticalAlign, Presentation, Sheet, SheetState, VerticalPosition, sheet_calc::sheet_of_slide};
 
 use crate::Error;
 use formula::Refs;
@@ -301,8 +301,8 @@ impl Book {
         x.push((st.indent.min(15) as u8) | u8::from(st.shrink) << 4);
         // All attributes are this format's own (number, font, alignment, borders, pattern, protection).
         x.push(0xFC);
-        let side = |b: &Option<ibis_doc_model::Border>| b.as_ref().map(|b| border_style(b.line)).unwrap_or(0);
-        let icv = |b: &Option<ibis_doc_model::Border>, pal: &mut Palette| b.as_ref().map(|b| pal.index(b.color.0)).unwrap_or(0);
+        let side = |b: &Option<xs_doc_model::Border>| b.as_ref().map(|b| border_style(b.line)).unwrap_or(0);
+        let icv = |b: &Option<xs_doc_model::Border>, pal: &mut Palette| b.as_ref().map(|b| pal.index(b.color.0)).unwrap_or(0);
         let borders = u16::from(side(&st.left)) | u16::from(side(&st.right)) << 4 | u16::from(side(&st.top)) << 8 | u16::from(side(&st.bottom)) << 12;
         x.extend(borders.to_le_bytes());
         let (l, r) = (icv(&st.left, &mut self.palette), icv(&st.right, &mut self.palette));
@@ -419,8 +419,8 @@ impl Strings {
 
 // ------------------------------------------------------------------ sheets
 
-fn error_code(e: ibis_calc::CellError) -> u8 {
-    use ibis_calc::CellError as E;
+fn error_code(e: xs_calc::CellError) -> u8 {
+    use xs_calc::CellError as E;
     match e {
         E::Null => 0x00,
         E::Div0 => 0x07,
@@ -437,7 +437,7 @@ fn utf16z(s: &str) -> Vec<u8> {
     s.encode_utf16().chain(std::iter::once(0)).flat_map(|u| u.to_le_bytes()).collect()
 }
 
-fn hyperlink(range: &ibis_doc_model::CellRange, target: Option<&str>, location: Option<&str>) -> Option<Vec<u8>> {
+fn hyperlink(range: &xs_doc_model::CellRange, target: Option<&str>, location: Option<&str>) -> Option<Vec<u8>> {
     if range.first_row > 65535 || range.first_column > 255 {
         return None;
     }
@@ -522,9 +522,9 @@ fn paper_code(paper: (i64, i64)) -> u16 {
     }
 }
 
-type Pictures = Vec<(ibis_doc_model::EmuRect, u8, std::sync::Arc<[u8]>)>;
+type Pictures = Vec<(xs_doc_model::EmuRect, u8, std::sync::Arc<[u8]>)>;
 
-fn sheet_stream(shared: &mut Shared, number: u16, sheet: &Sheet, pictures: &Pictures, selected: bool, workbook: &ibis_doc_model::Workbook) -> Vec<u8> {
+fn sheet_stream(shared: &mut Shared, number: u16, sheet: &Sheet, pictures: &Pictures, selected: bool, workbook: &xs_doc_model::Workbook) -> Vec<u8> {
     let mut o = Out::default();
     o.rec(0x809, &[0x00, 0x06, 0x10, 0x00, 0xBB, 0x0D, 0xCC, 0x07, 0, 0, 0, 0, 0x06, 0, 0, 0]);
     o.rec_u16(0x0C, 100);
@@ -605,7 +605,7 @@ fn sheet_stream(shared: &mut Shared, number: u16, sheet: &Sheet, pictures: &Pict
     // The cells by row.
     let style_xf: Vec<u16> = sheet.styles.iter().map(|s| shared.book.xf(s)).collect();
     let default_xf = shared.book.xf(shared.default_style);
-    let mut by_row: BTreeMap<u32, Vec<&ibis_doc_model::SheetCell>> = BTreeMap::new();
+    let mut by_row: BTreeMap<u32, Vec<&xs_doc_model::SheetCell>> = BTreeMap::new();
     for cell in &sheet.cells {
         if cell.row > 65535 || cell.column > 255 {
             shared.report.cells_out_of_range += 1;
@@ -669,7 +669,7 @@ fn sheet_stream(shared: &mut Shared, number: u16, sheet: &Sheet, pictures: &Pict
         }
     }
     // The notes: their drawing, then the records that tie them to their cells.
-    let notes: Vec<&ibis_doc_model::SheetComment> = sheet.comments.iter().filter(|c| c.row <= 65535 && c.column <= 255).collect();
+    let notes: Vec<&xs_doc_model::SheetComment> = sheet.comments.iter().filter(|c| c.row <= 65535 && c.column <= 255).collect();
     let mut shapes: Vec<drawing::Shape> = Vec::new();
     for (frame, kind, data) in pictures {
         let bid = match shared.blips.iter().position(|b| b.kind == *kind && (std::sync::Arc::ptr_eq(&b.data, data) || *b.data == **data)) {
@@ -739,7 +739,7 @@ fn sheet_stream(shared: &mut Shared, number: u16, sheet: &Sheet, pictures: &Pict
     sel.truncate(15);
     o.rec(0x1D, &sel);
     // Merged cells.
-    let merges: Vec<&ibis_doc_model::CellRange> = sheet.merges.iter().filter(|m| m.last_row <= 65535 && m.last_column <= 255).collect();
+    let merges: Vec<&xs_doc_model::CellRange> = sheet.merges.iter().filter(|m| m.last_row <= 65535 && m.last_column <= 255).collect();
     for chunk in merges.chunks(1000) {
         let mut d = (chunk.len() as u16).to_le_bytes().to_vec();
         for m in chunk {
@@ -763,7 +763,7 @@ fn sheet_stream(shared: &mut Shared, number: u16, sheet: &Sheet, pictures: &Pict
     o.buf
 }
 
-fn write_cell(o: &mut Out, shared: &mut Shared, sheet_number: u16, cell: &ibis_doc_model::SheetCell, xf: u16) {
+fn write_cell(o: &mut Out, shared: &mut Shared, sheet_number: u16, cell: &xs_doc_model::SheetCell, xf: u16) {
     let mut head = Vec::new();
     head.extend((cell.row as u16).to_le_bytes());
     head.extend((cell.column as u16).to_le_bytes());
@@ -832,7 +832,7 @@ pub fn write(presentation: &Presentation) -> Result<Vec<u8>, Error> {
 /// The workbook as an `.xls`, and what had to be left out.
 pub fn write_report(presentation: &Presentation) -> Result<(Vec<u8>, Report), Error> {
     let workbook = presentation.workbook.as_ref().ok_or_else(|| Error::new("ブックではありません"))?;
-    let mut sheets: Vec<(String, SheetState, std::sync::Arc<Sheet>, Option<ibis_doc_model::SlideId>)> = Vec::new();
+    let mut sheets: Vec<(String, SheetState, std::sync::Arc<Sheet>, Option<xs_doc_model::SlideId>)> = Vec::new();
     let mut skipped_sheets = 0;
     for ws in &workbook.sheets {
         if ws.other {
@@ -925,7 +925,7 @@ pub fn write_report(presentation: &Presentation) -> Result<(Vec<u8>, Report), Er
     g.rec_u16(0xC1, 0);
     g.rec(0xE2, &[]);
     // XploreSuite: WRITEACCESS names the program (was "ibis").
-    let app = ibis_doc_model::xploresuite_brand::APP_NAME.as_bytes();
+    let app = xs_doc_model::xploresuite_brand::APP_NAME.as_bytes();
     let mut writer = vec![app.len() as u8, 0, 0];
     writer.extend(app);
     writer.resize(112, b' ');
@@ -1059,7 +1059,7 @@ pub fn write_report(presentation: &Presentation) -> Result<(Vec<u8>, Report), Er
     for s in streams {
         bytes.extend(s);
     }
-    let file = ibis_ooxml::cfb::write(&[ibis_ooxml::cfb::Item::stream("Workbook", bytes)]);
+    let file = xs_ooxml::cfb::write(&[xs_ooxml::cfb::Item::stream("Workbook", bytes)]);
     Ok((file, shared.report))
 }
 
@@ -1083,8 +1083,8 @@ fn name_record(grbit: u16, scope: Option<u16>, name: &str, builtin: Option<u8>, 
 
 /// The pictures of the sheet's slide the file can hold (PNG and JPEG: frame, kind, bytes), and how many pictures,
 /// charts and shapes it cannot (they are not written).
-fn presentation_drawings(presentation: &Presentation, _sheet: &Sheet, slide: Option<ibis_doc_model::SlideId>) -> (Pictures, usize) {
-    use ibis_doc_model::{MediaFormat, ShapeKind};
+fn presentation_drawings(presentation: &Presentation, _sheet: &Sheet, slide: Option<xs_doc_model::SlideId>) -> (Pictures, usize) {
+    use xs_doc_model::{MediaFormat, ShapeKind};
     let Some(slide) = slide.and_then(|id| presentation.slides.iter().find(|s| s.id == id)) else { return (Vec::new(), 0) };
     let (mut pictures, mut left_out) = (Vec::new(), 0);
     for shape in &slide.shapes {

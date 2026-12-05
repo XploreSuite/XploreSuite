@@ -7,7 +7,7 @@ use gpui_kit::component::menu::PopupMenu;
 use gpui_kit::component::v_flex;
 use gpui_kit::*;
 use crate::palette::rgb;
-use ibis_doc_model::{AltText, Command, ShapeId, SlideId};
+use xs_doc_model::{AltText, Command, ShapeId, SlideId};
 
 use crate::shape_state::ContextPopup;
 use crate::chrome::SidebarPanel;

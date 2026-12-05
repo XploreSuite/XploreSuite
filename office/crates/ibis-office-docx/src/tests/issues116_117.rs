@@ -7,7 +7,7 @@
 //! Word), a bullet's tab →, a page break a dashed line with 改ページ in the middle.
 use crate::shell::i18n::{self, Language};
 use crate::shell::scenario::Scenario;
-use ibis_doc_model::{Block, FlowPos};
+use xs_doc_model::{Block, FlowPos};
 use crate::ext::*;
 
 pub(crate) fn all() -> Vec<(&'static str, fn())> {

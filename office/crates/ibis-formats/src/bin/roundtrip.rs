@@ -29,8 +29,8 @@ fn main() -> std::process::ExitCode {
     };
     let result = (|| -> Result<(), String> {
         let data = std::fs::read(input).map_err(|e| format!("{input}: {e}"))?;
-        let opened = ibis_formats::open(data).map_err(|e| format!("{input}: {e}"))?;
-        let saved = opened.source.save(&opened.presentation, ibis_formats::SaveOptions { regenerate_xml }).map_err(|e| format!("{input}: {e}"))?;
+        let opened = xs_formats::open(data).map_err(|e| format!("{input}: {e}"))?;
+        let saved = opened.source.save(&opened.presentation, xs_formats::SaveOptions { regenerate_xml }).map_err(|e| format!("{input}: {e}"))?;
         std::fs::write(output, saved).map_err(|e| format!("{output}: {e}"))
     })();
     match result {

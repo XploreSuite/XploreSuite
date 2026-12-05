@@ -4,11 +4,11 @@
 //! Print the text boxes of a slide with the settings that decide where
 //! their lines go (debugging aid for text layout).
 
-use ibis_doc_model::{LineSpacing, ShapeKind};
+use xs_doc_model::{LineSpacing, ShapeKind};
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
-    let p = ibis_formats::read(&std::fs::read(&args[1]).unwrap()).unwrap();
+    let p = xs_formats::read(&std::fs::read(&args[1]).unwrap()).unwrap();
     let px = 1280.0 / p.slide_size.width as f64;
     let slide = &p.slides[args[2].parse::<usize>().unwrap() - 1];
     for (layer, shapes) in [("backdrop", &slide.backdrop), ("slide", &slide.shapes)] {

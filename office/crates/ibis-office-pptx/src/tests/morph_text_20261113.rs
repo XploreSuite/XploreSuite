@@ -6,7 +6,7 @@
 use crate::ext::*;
 use crate::morph_text::{at, Move, Unit};
 use crate::shell::scenario::Scenario;
-use ibis_doc_model::{EmuRect, Shape, ShapeKind, TextBody};
+use xs_doc_model::{EmuRect, Shape, ShapeKind, TextBody};
 
 pub(crate) fn all() -> Vec<(&'static str, fn())> {
     vec![("pptx::morph_text_20261113_a_long_text_moves_by_word_and_by_character", long_text)]
@@ -14,7 +14,7 @@ pub(crate) fn all() -> Vec<(&'static str, fn())> {
 
 const SENTENCE: &str = "The river moved slowly past the old mill while the children counted boats and the farmers argued about rain. ";
 
-fn text_box(id: ibis_doc_model::ShapeId, text: &str) -> Shape {
+fn text_box(id: xs_doc_model::ShapeId, text: &str) -> Shape {
     Shape::new(id, EmuRect::new(500_000, 500_000, 8_000_000, 5_000_000), ShapeKind::TextBox(TextBody::plain(text, Default::default())))
 }
 
@@ -33,7 +33,7 @@ fn long_text() {
         e.insert_shape(text_box(id, &new_text), cx);
     });
     let (old, new) = s.with(|e, _| (e.presentation().slides[0].clone(), e.presentation().slides[1].clone()));
-    let last = |slide: &ibis_doc_model::Slide| slide.shown_shapes().last().unwrap().clone();
+    let last = |slide: &xs_doc_model::Slide| slide.shown_shapes().last().unwrap().clone();
     let (a, b) = (last(&old), last(&new));
     for unit in [Unit::Word, Unit::Char] {
         let moves = s.with(|e, _| e.text_moves(&a, &b, unit, 1.0e-4)).expect("two plain texts are moved by their words");

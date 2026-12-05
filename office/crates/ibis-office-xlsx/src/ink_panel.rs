@@ -10,14 +10,14 @@ use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::rc::Rc;
 use gpui_kit::*;
-use ibis_doc_model::{Color, Command, EmuRect, Geometry, LineCap, LineJoin, PathOp, Rgb, Shape, ShapeId, ShapeKind, Stroke};
+use xs_doc_model::{Color, Command, EmuRect, Geometry, LineCap, LineJoin, PathOp, Rgb, Shape, ShapeId, ShapeKind, Stroke};
 use crate::shell::chrome::SidebarPanel;
 use crate::shell::editor::SlideEditor;
 use crate::shell::i18n::{format, text};
 use crate::shell::ink::*;
 use crate::ext::*;
 
-#[ibis_office_macros::editor_ext(InkPanelExt)]
+#[xs_office_macros::editor_ext(InkPanelExt)]
 impl SlideEditor {
     pub fn open_ink_panel(&mut self, _window: &mut Window, cx: &mut Context<Self>) {
         self.commit_cell_edit(cx);
@@ -92,7 +92,7 @@ impl SlideEditor {
         let at = (at.x, at.y);
         if self.ink_lasso_active() {
             // Pressing directly on an already-selected shape in Lasso mode lets the user drag-move the selection.
-            if self.selected_ids().iter().any(|&id| self.slide().shape(id).is_some_and(|s| s.frame.contains(ibis_doc_model::EmuPoint::new(at.0, at.1)))) {
+            if self.selected_ids().iter().any(|&id| self.slide().shape(id).is_some_and(|s| s.frame.contains(xs_doc_model::EmuPoint::new(at.0, at.1)))) {
                 return false;
             }
             if let Some(p) = self.wb_mut().panels.ink.as_mut() {
@@ -218,14 +218,14 @@ impl SlideEditor {
     /// Whether a shape is an ink stroke: a polyline with no fill and a round-ended line, named `インク N` (this app's own name) or with no name
     /// of its own (the `Shape N` a file that lost the name has; this app wrote such names before it kept the ink's). Another named
     /// freeform is the user's drawing, not ink.
-    fn is_ink_shape(&self, shape: &ibis_doc_model::Shape) -> bool {
+    fn is_ink_shape(&self, shape: &xs_doc_model::Shape) -> bool {
         if stroke_points(shape).is_none() { return false; }
         match self.slide().shape_names.get(&shape.id) {
             Some(name) if is_ink_name(name) => true,
             name => {
                 let generic = name.is_none_or(|n| n.is_empty() || n.strip_prefix("Shape ").is_some_and(|r| !r.is_empty() && r.chars().all(|c| c.is_ascii_digit())));
-                let ibis_doc_model::ShapeKind::Auto(auto) = &shape.kind else { return false };
-                generic && matches!(auto.fill, ibis_doc_model::Fill::None) && auto.stroke.as_ref().is_some_and(|st| st.cap == ibis_doc_model::LineCap::Round)
+                let xs_doc_model::ShapeKind::Auto(auto) = &shape.kind else { return false };
+                generic && matches!(auto.fill, xs_doc_model::Fill::None) && auto.stroke.as_ref().is_some_and(|st| st.cap == xs_doc_model::LineCap::Round)
             }
         }
     }
@@ -285,7 +285,7 @@ impl SlideEditor {
                 let mut s = crate::shell::shape_items::new_shape(id, preset, frame);
                 if let (ShapeKind::Auto(auto), Some(stroke)) = (&mut s.kind, stroke) {
                     auto.stroke = Some(stroke);
-                    auto.fill = ibis_doc_model::Fill::None;
+                    auto.fill = xs_doc_model::Fill::None;
                 }
                 s
             } else {

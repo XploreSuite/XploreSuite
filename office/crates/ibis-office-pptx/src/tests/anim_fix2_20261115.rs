@@ -4,7 +4,7 @@
 //! 2026-11-15 (anim-fix-2): screen transitions fitted to PowerPoint's video (`scripts/transition-fit/audit_compare.py`); frames are read as pixels.
 use crate::shell::scenario::Scenario;
 use crate::ext::*;
-use ibis_doc_model::{Color, Command, Fill, Rgb, Transition};
+use xs_doc_model::{Color, Command, Fill, Rgb, Transition};
 
 pub(crate) fn all() -> Vec<(&'static str, fn())> {
     vec![

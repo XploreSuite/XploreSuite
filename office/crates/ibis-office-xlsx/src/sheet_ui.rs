@@ -14,7 +14,7 @@ use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::component::{ActiveTheme as _, Icon, Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
-use ibis_doc_model::{CellRange, SlideId, cell_name, sheet_command::Axis};
+use xs_doc_model::{CellRange, SlideId, cell_name, sheet_command::Axis};
 
 use crate::shell::icons::Material;
 use super::sheet_tab_scroll::{TAB_BUTTON_WIDTH, reveal_offset};
@@ -39,7 +39,7 @@ pub(crate) struct DeselectDrag {
 }
 
 actions!(
-    ibis_office,
+    xs_office,
     [
         /// Open the ジャンプ dialog (Excel's Go To).
         GoTo,
@@ -207,7 +207,7 @@ const PRINT_AREA_LINE_WIDTH: f32 = 2.0;
 /// If `(row, column)` is a non-anchor destination cell inside an active (unblocked) dynamic array
 /// spill range on `sheet`, returns the anchor cell's formula string (with leading `=`) to display
 /// as a gray ghost formula in the formula bar (#122 / issue #24).
-pub fn spilled_ghost_formula_on(sheet: &ibis_doc_model::Sheet, row: u32, column: u32) -> Option<String> {
+pub fn spilled_ghost_formula_on(sheet: &xs_doc_model::Sheet, row: u32, column: u32) -> Option<String> {
     if sheet.cell(row, column).is_some_and(|c| c.formula.is_some()) {
         return None;
     }
@@ -217,7 +217,7 @@ pub fn spilled_ghost_formula_on(sheet: &ibis_doc_model::Sheet, row: u32, column:
         }
         if (range.first_row..=range.last_row).contains(&row) && (range.first_column..=range.last_column).contains(&column) {
             let anchor_cell = sheet.cell(anchor.0, anchor.1)?;
-            if anchor_cell.value == ibis_doc_model::CellValue::Error(ibis_doc_model::CellError::Spill) {
+            if anchor_cell.value == xs_doc_model::CellValue::Error(xs_doc_model::CellError::Spill) {
                 continue;
             }
             return sheet.shown_formula(anchor_cell);
@@ -230,9 +230,9 @@ pub fn spilled_ghost_formula_on(sheet: &ibis_doc_model::Sheet, row: u32, column:
 /// - `(range, false)` when the selection enters/intersects an unblocked multi-cell spill range (drawn with a thin solid blue border + outer drop shadow).
 /// - `(range, true)` when a `#SPILL!` cell is selected (drawn with a thin dashed blue border + outer drop shadow around the intended spill range).
 pub fn active_spill_outlines_on(
-    presentation: &ibis_doc_model::Presentation,
+    presentation: &xs_doc_model::Presentation,
     slide_id: SlideId,
-    sheet: &ibis_doc_model::Sheet,
+    sheet: &xs_doc_model::Sheet,
     current_cell: Option<(u32, u32)>,
     selected_ranges: &[CellRange],
 ) -> Vec<(CellRange, bool)> {
@@ -255,7 +255,7 @@ pub fn active_spill_outlines_on(
     for (&anchor, &range) in &sheet.spills {
         let is_blocked = sheet
             .cell(anchor.0, anchor.1)
-            .is_some_and(|c| c.value == ibis_doc_model::CellValue::Error(ibis_doc_model::CellError::Spill));
+            .is_some_and(|c| c.value == xs_doc_model::CellValue::Error(xs_doc_model::CellError::Spill));
         if !is_blocked && (range.last_row > range.first_row || range.last_column > range.first_column) && range_intersects(range) {
             out.push((range, false));
         }
@@ -264,7 +264,7 @@ pub fn active_spill_outlines_on(
     // 2. Blocked (#SPILL!) formula cells currently selected: show their intended spill range with a dashed border.
     let mut seen = std::collections::HashSet::new();
     for cell in cells_of_selection(sheet, current_cell, selected_ranges) {
-        if cell.value != ibis_doc_model::CellValue::Error(ibis_doc_model::CellError::Spill) {
+        if cell.value != xs_doc_model::CellValue::Error(xs_doc_model::CellError::Spill) {
             continue;
         }
         if !cell_selected(cell.row, cell.column) || !seen.insert((cell.row, cell.column)) {
@@ -274,7 +274,7 @@ pub fn active_spill_outlines_on(
         let intended = match stored {
             Some(r) if r.last_row > r.first_row || r.last_column > r.first_column => Some(r),
             _ if cell.formula.is_some() => {
-                let view = ibis_doc_model::sheet_calc::BookView::new(presentation);
+                let view = xs_doc_model::sheet_calc::BookView::new(presentation);
                 view.index_of_slide(slide_id)
                     .and_then(|sheet_idx| view.calculate_only(&[(sheet_idx, cell.row, cell.column)]).into_iter().next())
                     .and_then(|res| res.spill)
@@ -298,10 +298,10 @@ pub fn active_spill_outlines_on(
 /// the selection and not the number of cells in the sheet: a million-row spill is five million cells, and this is asked on every
 /// frame (issue #137). A cell in two of the ranges is given twice.
 pub(crate) fn cells_of_selection<'a>(
-    sheet: &'a ibis_doc_model::Sheet,
+    sheet: &'a xs_doc_model::Sheet,
     current_cell: Option<(u32, u32)>,
     selected_ranges: &'a [CellRange],
-) -> impl Iterator<Item = &'a ibis_doc_model::SheetCell> + 'a {
+) -> impl Iterator<Item = &'a xs_doc_model::SheetCell> + 'a {
     current_cell
         .map(|(column, row)| CellRange { first_row: row, last_row: row, first_column: column, last_column: column })
         .into_iter()
@@ -369,7 +369,7 @@ pub fn sheet_list_menu_entries(editor: &SlideEditor) -> Vec<crate::shell::chrome
         .collect()
 }
 
-#[ibis_office_macros::editor_ext(SheetUi)]
+#[xs_office_macros::editor_ext(SheetUi)]
 impl SlideEditor {
     /// The ▼ of the formula bar: widen it to several lines, or close it again.
     pub fn toggle_formula_bar_expanded(&mut self, cx: &mut Context<Self>) {
@@ -452,7 +452,7 @@ impl SlideEditor {
             // A cell of a data table shows its TABLE formula, as Excel's bar does.
             (None, Some((_, sheet)), Some((column, row))) if sheet.data_tables.iter().any(|t| (t.range.first_row..=t.range.last_row).contains(&row) && (t.range.first_column..=t.range.last_column).contains(&column)) => {
                 let t = sheet.data_tables.iter().find(|t| (t.range.first_row..=t.range.last_row).contains(&row) && (t.range.first_column..=t.range.last_column).contains(&column)).unwrap();
-                let name = |c: Option<(u32, u32)>| c.map(|(r, c)| ibis_doc_model::cell_name(c, r)).unwrap_or_default();
+                let name = |c: Option<(u32, u32)>| c.map(|(r, c)| xs_doc_model::cell_name(c, r)).unwrap_or_default();
                 format!("{{=TABLE({},{})}}", name(t.row_input), name(t.column_input))
             }
             (None, Some((_, sheet)), Some((column, row))) => {
@@ -460,7 +460,7 @@ impl SlideEditor {
                     Some(formula) => formula,
                     // A number as Excel's bar shows it (a date or time as a date or time, a percentage with %; #199).
                     None => match &cell.value {
-                        ibis_doc_model::CellValue::Number(n) => ibis_calc::input::number_edit_text(*n, &sheet.styles[cell.style as usize].number_format, self.presentation().workbook.as_ref().is_some_and(|w| w.date1904)),
+                        xs_doc_model::CellValue::Number(n) => xs_calc::input::number_edit_text(*n, &sheet.styles[cell.style as usize].number_format, self.presentation().workbook.as_ref().is_some_and(|w| w.date1904)),
                         _ => cell.text.clone(),
                     },
                 });
@@ -941,7 +941,7 @@ impl SlideEditor {
             self.select_slide(drag.id, window, cx);
         }
         if let Some(to) = to.filter(|_| drag.changed()) {
-            self.run_sheet(vec![ibis_doc_model::Command::Sheet(ibis_doc_model::SheetCommand::MoveSheet { sheet: drag.id, to })], cx);
+            self.run_sheet(vec![xs_doc_model::Command::Sheet(xs_doc_model::SheetCommand::MoveSheet { sheet: drag.id, to })], cx);
         }
         self.request_sheet_tab_reveal(drag.id, cx);
         true
@@ -969,7 +969,7 @@ impl SlideEditor {
         let (background, border, muted, hover) = (theme.background, theme.border, theme.muted_foreground, theme.muted);
         let drag = self.wb().tab_drag.as_ref().filter(|d| d.active);
         let positions = drag.map(|d| d.positions()).unwrap_or_default();
-        let make_tab = |index: usize, slide: &ibis_doc_model::Slide, overlay: bool| {
+        let make_tab = |index: usize, slide: &xs_doc_model::Slide, overlay: bool| {
             let id = slide.id;
             let current = id == self.current_slide;
             // A sheet selected with the others: white as the present one, without its green.
@@ -1042,7 +1042,7 @@ impl SlideEditor {
         // While a tab is dragged the others are in the order of the drop, with the room of the dragged tab left
         // open; the ones that changed places slide from where they were.
         let slides = &self.presentation().slides;
-        let shown: Vec<(usize, &ibis_doc_model::Slide)> = match drag {
+        let shown: Vec<(usize, &xs_doc_model::Slide)> = match drag {
             Some(d) => d.order.iter().filter_map(|id| slides.iter().enumerate().find(|(_, s)| s.id == *id)).collect(),
             None => slides.iter().enumerate().collect(),
         };
@@ -1329,7 +1329,7 @@ impl SlideEditor {
                     .h(px(h))
                     .border_1()
                     .border_color(primary);
-                let handles = ibis_doc_model::ResizeHandle::ALL.map(|handle| {
+                let handles = xs_doc_model::ResizeHandle::ALL.map(|handle| {
                     let (ax, ay) = handle.anchor();
                     let hx = base_x + w * ax as f32 / 2.0 - 3.0;
                     let hy = base_y + h * ay as f32 / 2.0 - 3.0;
@@ -1527,8 +1527,8 @@ impl SlideEditor {
             if let Some(d) = drag {
                 // (Where the pointer is, kept within the largest size when it moved: `on_header_move`.)
                 let max_px = match d.axis {
-                    Axis::Rows => super::headers::MAX_ROW_HEIGHT_PT * ibis_doc_model::EMU_PER_POINT as f32 * scale,
-                    Axis::Columns => super::headers::max_column_width_pt(11.0) * ibis_doc_model::EMU_PER_POINT as f32 * scale,
+                    Axis::Rows => super::headers::MAX_ROW_HEIGHT_PT * xs_doc_model::EMU_PER_POINT as f32 * scale,
+                    Axis::Columns => super::headers::max_column_width_pt(11.0) * xs_doc_model::EMU_PER_POINT as f32 * scale,
                 };
                 let at = px(d.current.clamp(d.start, d.start + max_px));
                 let guide = match d.axis {
@@ -1712,7 +1712,7 @@ impl SlideEditor {
             let delta = self.cell_pane_delta(content, e.row, e.column);
             let default_style = self.presentation().workbook.as_ref().and_then(|w| w.default_style.as_ref());
             let style = super::sheet_view::cell_or_default_style(sheet, default_style, e.row, e.column);
-            let px_per_point = ibis_doc_model::EMU_PER_POINT as f32 * scale;
+            let px_per_point = xs_doc_model::EMU_PER_POINT as f32 * scale;
             e.pixels_per_point.set(px_per_point);
             let cell_size = (style.font_size as f32 / 100.0 * px_per_point).max(6.0);
             // The sheet's own coordinates, which the cell's text is placed in when not edited.
@@ -1728,11 +1728,11 @@ impl SlideEditor {
                 .first()
                 .filter(|(r, _)| *r == e.row)
                 .and_then(|(_, pred)| pred.strip_prefix(&e.text).filter(|s| !s.is_empty()).map(|s| s.to_string()))
-                .map(|suffix| (suffix, self.resources.font(&ibis_doc_model::TextStyle { font: Some(effective_font.to_string()), ..Default::default() })));
+                .map(|suffix| (suffix, self.resources.font(&xs_doc_model::TextStyle { font: Some(effective_font.to_string()), ..Default::default() })));
             let selection = e.selection().map(|r| (super::cell_edit::byte_at(&e.text, r.start), super::cell_edit::byte_at(&e.text, r.end)));
             let caret = e.caret_byte();
             let drawn_fill = super::sheet_view::drawn_fill(sheet, default_style, e.row, e.column);
-            let cell_caret = crate::shell::caret::color_over(drawn_fill, ibis_doc_model::Rgb::WHITE);
+            let cell_caret = crate::shell::caret::color_over(drawn_fill, xs_doc_model::Rgb::WHITE);
             let marked_underlines = e.marked_underlines();
             let marked_size_pt = style.font_size as f32 / 100.0;
             // The displayed line the caret is on (where two lines meet, the one it was put on).
@@ -1989,7 +1989,7 @@ impl SlideEditor {
                 let col = self.cell_edit().map_or(0, |e| e.column);
                 let (gx0, gx1, gy0, gy1) = (x(col), x(col + 1), y(r), y(r + 1));
                 let style = sheet.cell(r, col).map(|c| sheet.styles[c.style as usize].clone()).unwrap_or_default();
-                let size = (style.font_size as f32 / 100.0 * ibis_doc_model::EMU_PER_POINT as f32 * scale).max(6.0);
+                let size = (style.font_size as f32 / 100.0 * xs_doc_model::EMU_PER_POINT as f32 * scale).max(6.0);
                 let default_font_name = sheet.styles.first().and_then(|s| s.font.as_deref()).unwrap_or("游ゴシック"); // i18n-ok（既定のフォント名）
                 let effective_font = style.font.as_deref().unwrap_or(default_font_name).to_string();
                 div()
@@ -2689,7 +2689,7 @@ impl SlideEditor {
         let (l, r) = (at(&xs, range.first_column, sheet.default_column), at(&xs, range.last_column + 1, sheet.default_column));
         let (t, b) = (at(&ys, range.first_row, sheet.default_row), at(&ys, range.last_row + 1, sheet.default_row));
         let scale = f32::from(layout.to_px(1_000_000)) / 1_000_000.0;
-        let px_per_point = ibis_doc_model::EMU_PER_POINT as f32 * scale;
+        let px_per_point = xs_doc_model::EMU_PER_POINT as f32 * scale;
         let delta = self.workspace_content().map_or(Point::default(), |c| self.cell_pane_delta(c, e.row, e.column));
         let origin = point(layout.origin.x + delta.x + layout.to_px(shape.frame.x + l), layout.origin.y + delta.y + layout.to_px(shape.frame.y + t));
         let (w, h) = (r - l, b - t);
@@ -2783,7 +2783,7 @@ impl SlideEditor {
         threads.chain(notes).find_map(|(column, row, points)| {
             let last_column = sheet.merges.iter().find(|m| (m.first_column, m.first_row) == (column, row)).map_or(column, |m| m.last_column);
             let (right, top) = (*xs.get(last_column as usize + 1)?, *ys.get(row as usize)?);
-            let size = (points * ibis_doc_model::EMU_PER_POINT as f64) as i64;
+            let size = (points * xs_doc_model::EMU_PER_POINT as f64) as i64;
             ((right - size..=right).contains(&x) && (top..=top + size).contains(&y)).then_some((column, row))
         })
     }
@@ -2848,7 +2848,7 @@ impl SlideEditor {
         #[cfg(all(any(target_os = "macos", target_os = "windows"), feature = "export"))]
         let (print_scale, pages) = crate::export_hooks::preview_pages(self.presentation(), self.slide(), &self.resources);
         #[cfg(not(all(any(target_os = "macos", target_os = "windows"), feature = "export")))]
-        let (print_scale, pages): (f64, Vec<ibis_doc_model::EmuRect>) = (1.0, Vec::new());
+        let (print_scale, pages): (f64, Vec<xs_doc_model::EmuRect>) = (1.0, Vec::new());
         let (xs, ys) = (sheet.column_offsets(), sheet.row_offsets());
         let manual_x: Vec<i64> = sheet.print.column_breaks.iter().filter_map(|b| xs.get(*b as usize)).map(|x| frame.x + x).collect();
         let manual_y: Vec<i64> = sheet.print.row_breaks.iter().filter_map(|b| ys.get(*b as usize)).map(|y| frame.y + y).collect();
@@ -3190,7 +3190,7 @@ impl SlideEditor {
                     let slide = self.current_slide;
                     // A zoom is not a change of the workbook for Excel (its Saved stays true, measured on Windows, #291 W1): the document stays clean.
                     let was_dirty = self.document.is_dirty();
-                    let _ = self.document.execute(vec![ibis_doc_model::Command::Sheet(ibis_doc_model::SheetCommand::SetZoom { sheet: slide, zoom: percent })]);
+                    let _ = self.document.execute(vec![xs_doc_model::Command::Sheet(xs_doc_model::SheetCommand::SetZoom { sheet: slide, zoom: percent })]);
                     if !was_dirty {
                         self.document.mark_clean();
                     }
@@ -3241,7 +3241,7 @@ impl SlideEditor {
         // Available area inside workspace (excluding row/column headers and margins)
         let avail_w = self.workspace_bounds.map_or(800.0, |ws| f32::from(ws.size.width) - 60.0).max(100.0);
         let avail_h = self.workspace_bounds.map_or(600.0, |ws| f32::from(ws.size.height) - 50.0).max(100.0);
-        let scale_100 = self.px_per_inch_at_100() / ibis_doc_model::EMU_PER_INCH as f32;
+        let scale_100 = self.px_per_inch_at_100() / xs_doc_model::EMU_PER_INCH as f32;
         let px_at_100_w = width_emu as f32 * scale_100;
         let px_at_100_h = height_emu as f32 * scale_100;
         let zoom_w = avail_w / px_at_100_w;
@@ -3787,7 +3787,7 @@ enum Jump {
     Last,
 }
 
-#[ibis_office_macros::editor_ext(SheetUi2)]
+#[xs_office_macros::editor_ext(SheetUi2)]
 impl SlideEditor {
     /// The bindings of the keys that move about the cells and open ジャンプ.
     pub(crate) fn cell_jump_actions(d: Stateful<Div>, cx: &mut Context<Self>) -> Stateful<Div> {
@@ -3831,15 +3831,15 @@ impl SlideEditor {
             }))
             .on_action(cx.listener(|this, _: &CellBold, _, cx| {
                 let on = !this.current_style_bold();
-                this.format_cells(ibis_doc_model::StyleChange::Bold(on), cx)
+                this.format_cells(xs_doc_model::StyleChange::Bold(on), cx)
             }))
             .on_action(cx.listener(|this, _: &CellItalic, _, cx| {
                 let on = !this.current_style_italic();
-                this.format_cells(ibis_doc_model::StyleChange::Italic(on), cx)
+                this.format_cells(xs_doc_model::StyleChange::Italic(on), cx)
             }))
             .on_action(cx.listener(|this, _: &CellUnderline, _, cx| {
                 let on = !this.current_style_underline();
-                this.format_cells(ibis_doc_model::StyleChange::Underline(on), cx)
+                this.format_cells(xs_doc_model::StyleChange::Underline(on), cx)
             }))
             // While typing into a cell, copy, cut and paste work on the text being typed.
             .on_action(cx.listener(|this, _: &CellCopy, _, cx| if this.cell_edit().is_some() { this.edit_copy(false, cx) } else { this.copy_cells(false, cx) }))
@@ -3885,11 +3885,11 @@ impl SlideEditor {
             .on_action(cx.listener(|this, _: &UnhideRows, _, cx| this.hide_lines(Axis::Rows, false, cx)))
             .on_action(cx.listener(|this, _: &UnhideColumns, _, cx| this.hide_lines(Axis::Columns, false, cx)))
             .on_action(cx.listener(|this, _: &CalculateNow, _, cx| {
-                this.run_sheet(vec![ibis_doc_model::Command::Sheet(ibis_doc_model::SheetCommand::CalculateNow)], cx);
+                this.run_sheet(vec![xs_doc_model::Command::Sheet(xs_doc_model::SheetCommand::CalculateNow)], cx);
             }))
             .on_action(cx.listener(|this, _: &CalculateSheet, _, cx| {
                 let slide = this.current_slide;
-                this.run_sheet(vec![ibis_doc_model::Command::Sheet(ibis_doc_model::SheetCommand::CalculateSheet { sheet: slide })], cx);
+                this.run_sheet(vec![xs_doc_model::Command::Sheet(xs_doc_model::SheetCommand::CalculateSheet { sheet: slide })], cx);
             }))
             .on_action(cx.listener(|this, _: &ToggleShowFormulas, _, cx| this.toggle_show_formulas(cx)))
             .on_action(cx.listener(|this, _: &ReapplyFilter, _, cx| this.reapply_auto_filter(cx)))
@@ -4010,7 +4010,7 @@ impl SlideEditor {
     pub(crate) fn defined_name_for_range(&self, slide: SlideId, range: CellRange) -> Option<String> {
         let workbook = self.presentation().workbook.as_ref()?;
         let index = workbook.sheets.iter().position(|s| s.slide == Some(slide));
-        let matches_range = |n: &ibis_doc_model::DefinedName| -> bool {
+        let matches_range = |n: &xs_doc_model::DefinedName| -> bool {
             if n.hidden || n.name.starts_with("_xlnm.") || n.name.is_empty() {
                 return false;
             }
@@ -4423,7 +4423,7 @@ impl SlideEditor {
 #[cfg(test)]
 mod tests {
     use super::{OPEN_END, Reference, Target, column_letters, data_edge, parse_reference, range_name};
-    use ibis_doc_model::CellRange;
+    use xs_doc_model::CellRange;
 
     fn cells(first_column: u32, first_row: u32, last_column: u32, last_row: u32) -> Target {
         Target::Cells(CellRange { first_row, first_column, last_row, last_column })
@@ -4515,7 +4515,7 @@ mod tests {
 
     #[test]
     fn spill_outline_and_ghost_formula_normal_and_blocked() {
-        use ibis_doc_model::{
+        use xs_doc_model::{
             CellEdit, CellInput, CellValue, Command, Document, EmuRect, EmuSize, Presentation, Shape, ShapeKind, Sheet,
             SheetCommand, Slide, Workbook, WorkbookSheet,
         };
@@ -4551,7 +4551,7 @@ mod tests {
         .unwrap();
 
         let expected_range = CellRange { first_row: 0, first_column: 0, last_row: 2, last_column: 2 };
-        let sheet = ibis_doc_model::sheet_calc::sheet_of_slide(doc.presentation().slide(slide_id).unwrap()).unwrap();
+        let sheet = xs_doc_model::sheet_calc::sheet_of_slide(doc.presentation().slide(slide_id).unwrap()).unwrap();
 
         // Anchor cell (0, 0) has its own formula (not a ghost formula), and spilled cells (0..=2, 0..=2) have ghost formula
         assert_eq!(super::spilled_ghost_formula_on(sheet, 0, 0), None);
@@ -4583,8 +4583,8 @@ mod tests {
         })])
         .unwrap();
 
-        let sheet = ibis_doc_model::sheet_calc::sheet_of_slide(doc.presentation().slide(slide_id).unwrap()).unwrap();
-        assert_eq!(sheet.cell(0, 0).unwrap().value, CellValue::Error(ibis_doc_model::CellError::Spill));
+        let sheet = xs_doc_model::sheet_calc::sheet_of_slide(doc.presentation().slide(slide_id).unwrap()).unwrap();
+        assert_eq!(sheet.cell(0, 0).unwrap().value, CellValue::Error(xs_doc_model::CellError::Spill));
         // When blocked, B2 is no longer a spilled ghost cell
         assert_eq!(super::spilled_ghost_formula_on(sheet, 1, 1), None);
         assert_eq!(super::spilled_ghost_formula_on(sheet, 0, 1), None);
@@ -4598,7 +4598,7 @@ mod tests {
 
     #[test]
     fn header_cache_tracks_in_place_sheet_mutations_and_release() {
-        let mut sheet = std::sync::Arc::new(ibis_doc_model::Sheet {
+        let mut sheet = std::sync::Arc::new(xs_doc_model::Sheet {
             columns: vec![914_400, 914_400, 914_400],
             rows: vec![254_000, 254_000],
             ..Default::default()
@@ -4649,7 +4649,7 @@ type HeaderCacheVal = (
 );
 
 thread_local! {
-    static HEADER_CACHE: std::cell::RefCell<Option<(std::sync::Weak<ibis_doc_model::Sheet>, HeaderCacheKey, HeaderCacheVal)>> =
+    static HEADER_CACHE: std::cell::RefCell<Option<(std::sync::Weak<xs_doc_model::Sheet>, HeaderCacheKey, HeaderCacheVal)>> =
         const { std::cell::RefCell::new(None) };
     static HEADER_SHAPES: std::cell::RefCell<std::collections::HashMap<u64, std::rc::Rc<ShapedLine>>> =
         std::cell::RefCell::new(std::collections::HashMap::new());
@@ -4664,7 +4664,7 @@ pub(crate) fn clear_header_cache() {
 
 #[allow(clippy::too_many_arguments)]
 fn cached_sheet_headers(
-    sheet: &std::sync::Arc<ibis_doc_model::Sheet>,
+    sheet: &std::sync::Arc<xs_doc_model::Sheet>,
     scale: f32,
     origin_x: f32,
     origin_y: f32,

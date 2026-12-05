@@ -36,7 +36,7 @@
 use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::component::ActiveTheme as _;
 use gpui_kit::*;
-use ibis_doc_model::{EmuRect, ShapeId};
+use xs_doc_model::{EmuRect, ShapeId};
 
 use super::{clips, interaction};
 use crate::shell::editor::{SlideEditor, SlideLayout};
@@ -183,7 +183,7 @@ pub(crate) struct BarState {
     pub(crate) playing: bool,
 }
 
-#[ibis_office_macros::editor_ext(ClipBar)]
+#[xs_office_macros::editor_ext(ClipBar)]
 impl SlideEditor {
     /// The clips whose bars are shown now: the one the pointer is over and
     /// those that play, on the slide shown.

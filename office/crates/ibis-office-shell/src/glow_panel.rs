@@ -6,7 +6,7 @@ use gpui_kit::component::input::InputState;
 use gpui_kit::component::v_flex;
 use gpui_kit::*;
 use crate::palette::rgb;
-use ibis_doc_model::{Color, Command, Rgb, Shape, ShapeKind, SlideId};
+use xs_doc_model::{Color, Command, Rgb, Shape, ShapeKind, SlideId};
 use crate::chrome::{Shown, ShownNumber, ShownText, SidebarPanel, Typed};
 use crate::editor::SlideEditor;
 use crate::format::with_format;

@@ -8,8 +8,8 @@
 //! resized (a new one a copy of the one it was made like, its text
 //! emptied); a cell's fill.
 
-use ibis_doc_model::{Fill, Table, TableCell, TextBody};
-use ibis_ooxml::{NodeId, XmlDocument};
+use xs_doc_model::{Fill, Table, TableCell, TextBody};
+use xs_ooxml::{NodeId, XmlDocument};
 
 use super::pptx::{ParagraphSource, ShapeSource};
 use crate::Error;
@@ -22,7 +22,7 @@ fn only_text_and_fill_differ(a: &Table, b: &Table) -> bool {
         rows: t
             .rows
             .iter()
-            .map(|r| ibis_doc_model::TableRow {
+            .map(|r| xs_doc_model::TableRow {
                 cells: r
                     .cells
                     .iter()
@@ -79,7 +79,7 @@ fn write_cell_fill(doc: &mut XmlDocument, tc: NodeId, previous: &Fill, fill: &Fi
 
 /// Write the edges of cell `tc` that changed from `old` to `new`
 /// (`a:lnL`, `a:lnR`, `a:lnT`, `a:lnB` of its `a:tcPr`; none is `a:noFill`).
-fn write_cell_borders(doc: &mut XmlDocument, tc: NodeId, old: &ibis_doc_model::CellBorders, new: &ibis_doc_model::CellBorders) -> Result<(), Error> {
+fn write_cell_borders(doc: &mut XmlDocument, tc: NodeId, old: &xs_doc_model::CellBorders, new: &xs_doc_model::CellBorders) -> Result<(), Error> {
     let pr = match doc.child(tc, "tcPr") {
         Some(pr) => pr,
         None => {
@@ -128,7 +128,7 @@ pub(crate) fn only_text_differs(a: &Table, b: &Table) -> bool {
         rows: t
             .rows
             .iter()
-            .map(|r| ibis_doc_model::TableRow { cells: r.cells.iter().map(|c| TableCell { text: TextBody::default(), ..c.clone() }).collect(), ..r.clone() })
+            .map(|r| xs_doc_model::TableRow { cells: r.cells.iter().map(|c| TableCell { text: TextBody::default(), ..c.clone() }).collect(), ..r.clone() })
             .collect(),
         style_options: Default::default(),
         style_id: None,
@@ -200,7 +200,7 @@ fn write_cell_frame(doc: &mut XmlDocument, tc: NodeId, old: &TextBody, new: &Tex
         if a != b { doc.set_attr(pr, name, &b.to_string()); }
     }
     if old.anchor != new.anchor {
-        let value = match new.anchor { ibis_doc_model::VerticalAnchor::Top => "t", ibis_doc_model::VerticalAnchor::Middle => "ctr", ibis_doc_model::VerticalAnchor::Bottom => "b" };
+        let value = match new.anchor { xs_doc_model::VerticalAnchor::Top => "t", xs_doc_model::VerticalAnchor::Middle => "ctr", xs_doc_model::VerticalAnchor::Bottom => "b" };
         doc.set_attr(pr, "anchor", value);
     }
     if (old.vertical, old.vertical_kind, old.sideways) != (new.vertical, new.vertical_kind, new.sideways) {
@@ -235,7 +235,7 @@ pub(crate) fn write_cell_text(doc: &mut XmlDocument, node: NodeId, old: &Table, 
 }
 
 /// Write table style options (`firstRow`, `bandRow`, etc.) into `a:tblPr`.
-fn write_table_style_options(doc: &mut XmlDocument, tbl: NodeId, options: &ibis_doc_model::TableStyleOptions) {
+fn write_table_style_options(doc: &mut XmlDocument, tbl: NodeId, options: &xs_doc_model::TableStyleOptions) {
     let pr = match doc.child(tbl, "tblPr") {
         Some(pr) => pr,
         None => {

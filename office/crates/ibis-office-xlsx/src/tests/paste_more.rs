@@ -11,7 +11,7 @@
 use super::SheetSteps;
 use super::paste_special_matrix::{differences, range, setup_deco, snapshot_all, truth_of};
 use crate::clipboard::{PasteOp, PasteSpecialOptions, PasteType};
-use ibis_doc_model::CellRange;
+use xs_doc_model::CellRange;
 use crate::ext::*;
 
 fn cell_of(name: &str) -> (u32, u32) {
@@ -79,7 +79,7 @@ fn group_of(key: &str) -> &'static str {
 }
 
 fn widths_of(emu: &[i64]) -> Vec<i64> {
-    emu.iter().map(|&w| (w as f64 / ibis_doc_model::EMU_PER_POINT as f64 / 6.4).round() as i64).collect()
+    emu.iter().map(|&w| (w as f64 / xs_doc_model::EMU_PER_POINT as f64 / 6.4).round() as i64).collect()
 }
 
 pub(super) fn more() {

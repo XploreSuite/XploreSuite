@@ -7,8 +7,8 @@
 use super::SheetSteps;
 use crate::shell::scenario::Scenario;
 use crate::clipboard::PasteType;
-use ibis_doc_model::sheet_command::StyleChange;
-use ibis_doc_model::{CellRange, CellValue, Command, Rgb, SheetCommand, sheet_calc::sheet_of_slide};
+use xs_doc_model::sheet_command::StyleChange;
+use xs_doc_model::{CellRange, CellValue, Command, Rgb, SheetCommand, sheet_calc::sheet_of_slide};
 use crate::ext::*;
 
 fn style_of(s: &mut Scenario, row: u32, column: u32) -> (bool, Option<Rgb>, String) {

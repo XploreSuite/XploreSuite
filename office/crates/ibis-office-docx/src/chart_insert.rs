@@ -2,11 +2,11 @@
 // Copyright (c) ibis inc.
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! 挿入 > グラフ in a document: an inline chart (DrawingML `c:chart` in a `w:drawing`) of a kind
-//! the menu offers (the same kinds and sample data as a presentation's, `ibis_formats::NewChartKind`),
+//! the menu offers (the same kinds and sample data as a presentation's, `xs_formats::NewChartKind`),
 //! at the caret, 6 × 3.5 inches as Word makes it. It is drawn as the charts a file has are.
 use gpui_kit::*;
-use ibis_doc_model::{Chart, ChartType, Fill, Stroke, EmuSize, FlowCommand, FlowPos, FlowRunKind, Shape, ShapeId, ShapeKind, SlideId};
-use ibis_formats::NewChartKind;
+use xs_doc_model::{Chart, ChartType, Fill, Stroke, EmuSize, FlowCommand, FlowPos, FlowRunKind, Shape, ShapeId, ShapeKind, SlideId};
+use xs_formats::NewChartKind;
 
 use crate::shell::chart_panel::{ChartPanel, ChartPreset, chart_with_preset, ChartPanelActions, chart_panel_sidebar};
 use crate::shell::chrome::SidebarPanel;
@@ -23,7 +23,7 @@ pub(crate) fn chart_items() -> Vec<crate::shell::chrome::MenuEntry> {
     crate::shell::chart_insert::chart_items_with_thumbs(SlideEditor::doc_insert_chart, Some(SlideEditor::doc_chart_kind_thumbnail))
 }
 
-#[ibis_office_macros::editor_ext(ChartInsert)]
+#[xs_office_macros::editor_ext(ChartInsert)]
 impl SlideEditor {
     /// 挿入 > グラフ: a chart of `kind` at the caret (the selection replaced), selected.
     pub fn doc_insert_chart(&mut self, kind: NewChartKind, _window: &mut Window, cx: &mut Context<Self>) {
@@ -67,7 +67,7 @@ impl SlideEditor {
         if a.para != b.para || b.offset != a.offset + 1 {
             return None;
         }
-        let p = ibis_doc_model::flow_command::paragraph(self.flow()?, a.para)?;
+        let p = xs_doc_model::flow_command::paragraph(self.flow()?, a.para)?;
         let mut at = 0;
         for run in &p.runs {
             if at == a.offset && let FlowRunKind::Shape(shape) = &run.kind && let ShapeKind::Chart(chart) = &shape.kind {
@@ -185,10 +185,10 @@ impl SlideEditor {
 
     /// The chart with shape id `id` of the document: where it is and the chart.
     fn doc_chart_by_id(&self, id: ShapeId) -> Option<(FlowPos, Chart)> {
-        fn find(blocks: &[ibis_doc_model::Block], id: ShapeId) -> Option<(FlowPos, Chart)> {
+        fn find(blocks: &[xs_doc_model::Block], id: ShapeId) -> Option<(FlowPos, Chart)> {
             for block in blocks {
                 match block {
-                    ibis_doc_model::Block::Paragraph(p) => {
+                    xs_doc_model::Block::Paragraph(p) => {
                         let mut at = 0;
                         for run in &p.runs {
                             if let FlowRunKind::Shape(shape) = &run.kind && shape.id == id && let ShapeKind::Chart(chart) = &shape.kind {
@@ -197,7 +197,7 @@ impl SlideEditor {
                             at += run.len();
                         }
                     }
-                    ibis_doc_model::Block::Table(t) => {
+                    xs_doc_model::Block::Table(t) => {
                         if let Some(found) = t.rows.iter().flat_map(|r| &r.cells).find_map(|c| find(&c.blocks, id)) {
                             return Some(found);
                         }
@@ -211,10 +211,10 @@ impl SlideEditor {
 
     /// The data grid of chart `shape` changed (`book` its workbook's model, `data` the workbook as saved and the
     /// ranges): the chart made anew from it, in one step of undo, and the workbook kept for saving.
-    pub(crate) fn apply_doc_chart_data(&mut self, shape: ShapeId, book: &ibis_doc_model::Presentation, data: ibis_formats::ChartData, cx: &mut Context<Self>) {
+    pub(crate) fn apply_doc_chart_data(&mut self, shape: ShapeId, book: &xs_doc_model::Presentation, data: xs_formats::ChartData, cx: &mut Context<Self>) {
         let Some(source) = self.source.clone() else { return };
         let Some((at, chart)) = self.doc_chart_by_id(shape) else { return };
-        let target = ibis_formats::chart_from_data(&chart, book, &data.series);
+        let target = xs_formats::chart_from_data(&chart, book, &data.series);
         source.set_chart_data(shape, target.clone(), data);
         if target != chart {
             self.run_flow(vec![FlowCommand::SetChart { at, chart: Box::new(target) }], cx);

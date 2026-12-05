@@ -8,8 +8,8 @@ use crate::shell::actions::Save;
 use crate::shell::i18n::{self, Language};
 use crate::shell::infobar::InfoBarKind;
 use crate::shell::scenario::Scenario;
-use ibis_formats::ibis_ooxml::signature::{Inspection, Status, inspect};
-use ibis_formats::ibis_ooxml::Package;
+use xs_formats::xs_ooxml::signature::{Inspection, Status, inspect};
+use xs_formats::xs_ooxml::Package;
 
 pub(crate) fn all() -> Vec<(&'static str, fn())> {
     vec![
@@ -37,7 +37,7 @@ fn edit(s: &mut Scenario, path: &str) {
     } else if path.ends_with(".docx") {
         s.type_text("x");
     } else {
-        s.update(|e, _, cx| e.run(vec![ibis_doc_model::Command::SetExtendedFeatures { enabled: true }], cx));
+        s.update(|e, _, cx| e.run(vec![xs_doc_model::Command::SetExtendedFeatures { enabled: true }], cx));
     }
     s.settle();
     assert!(s.with(|e, _| e.is_dirty()), "{path}: edited");
@@ -137,7 +137,7 @@ fn issue232_saving_an_edited_signed_file_asks_and_cancel_writes_nothing() {
         }
         assert!(!s.with(|e, _| e.has_digital_signature()) && s.with(|e, _| e.infobar_kind()) != Some(InfoBarKind::DigitalSignature), "{path}: the bar is gone");
         // The saved file opens again, unsigned, with nothing to ask.
-        let reopened = ibis_formats::open(written.clone()).unwrap_or_else(|e| panic!("{path}: opens again: {e}"));
+        let reopened = xs_formats::open(written.clone()).unwrap_or_else(|e| panic!("{path}: opens again: {e}"));
         assert!(!reopened.source.has_signature(), "{path}: opened again: unsigned");
         // Edited again, saved without the question.
         edit(&mut s, path);

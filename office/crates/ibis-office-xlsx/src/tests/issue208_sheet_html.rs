@@ -5,8 +5,8 @@
 //! menu item.
 
 use crate::shell::scenario::Scenario;
-use ibis_doc_model::sheet_command::StyleChange;
-use ibis_doc_model::{Command, SheetCommand, CellRange, Rgb};
+use xs_doc_model::sheet_command::StyleChange;
+use xs_doc_model::{Command, SheetCommand, CellRange, Rgb};
 
 pub(super) fn run() {
     let mut s = Scenario::open("test/editing/issue100-names-src.xlsx");

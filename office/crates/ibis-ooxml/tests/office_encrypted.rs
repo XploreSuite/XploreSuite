@@ -4,7 +4,7 @@
 //! Files Office itself protected with a password (the password of these test
 //! files is `ibis123`): opened, and what ibisOffice writes is made like them.
 
-use ibis_ooxml::{cfb, encryption, Package};
+use xs_ooxml::{cfb, encryption, Package};
 
 fn file(name: &str) -> Vec<u8> {
     std::fs::read(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test/editing").join(name)).unwrap_or_else(|e| panic!("{name}: {e}"))

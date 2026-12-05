@@ -10,8 +10,8 @@
 
 use std::collections::{HashMap, HashSet};
 
-use ibis_doc_model::{EmuRect, Fill, MediaFormat, MediaId, Presentation, Shape, ShapeId, ShapeKind, Slide, Stroke, TextBody};
-use ibis_ooxml::{NodeId, Package, XmlDocument};
+use xs_doc_model::{EmuRect, Fill, MediaFormat, MediaId, Presentation, Shape, ShapeId, ShapeKind, Slide, Stroke, TextBody};
+use xs_ooxml::{NodeId, Package, XmlDocument};
 
 use super::pptx::{ShapeSource, SourceMap, Target, next_part_name, relative};
 use super::pptx_new::{self as new, Prefixes};
@@ -43,7 +43,7 @@ pub(crate) fn chart_part_at(package: &Package, part: &str, path: &[u32]) -> Resu
 /// Chart part `part` changed from `before` to `after`: with `data` (データ
 /// の編集 in the workbook editor) its series and workbook from that first,
 /// then the rest; else the changes, and the cells changed in its workbook.
-pub(crate) fn write_chart_changes(package: &mut Package, part: &str, before: &ibis_doc_model::Chart, after: &ibis_doc_model::Chart, data: Option<&super::pptx_chart_data::ChartData>) -> Result<(), Error> {
+pub(crate) fn write_chart_changes(package: &mut Package, part: &str, before: &xs_doc_model::Chart, after: &xs_doc_model::Chart, data: Option<&super::pptx_chart_data::ChartData>) -> Result<(), Error> {
     // A chartEx chart: its data (from the workbook), its title and its legend are written; nothing else is yet.
     if super::pptx_chart_ex::is_chart_ex(package, part) {
         if let Some(data) = data {
@@ -587,7 +587,7 @@ fn remove_animations(doc: &mut XmlDocument, root: NodeId, spid: &str) {
 fn write_connector_glue(
     doc: &mut XmlDocument,
     node: NodeId,
-    glue: Option<&ibis_doc_model::Glue>,
+    glue: Option<&xs_doc_model::Glue>,
     id_map: &HashMap<u64, String>,
 ) -> Result<(), Error> {
     let nv_cxn_pr = doc.elements(node).find(|&n| doc.local_name(n) == "nvCxnSpPr");
@@ -789,7 +789,7 @@ pub(super) fn visuals_differ(old: &Shape, new: &Shape) -> bool {
 }
 
 /// Get a direct effect list; reject implicit inheritance before overriding it.
-fn direct_effect_list(doc: &mut XmlDocument, node: NodeId, old: &ibis_doc_model::AutoShape) -> Result<NodeId, Error> {
+fn direct_effect_list(doc: &mut XmlDocument, node: NodeId, old: &xs_doc_model::AutoShape) -> Result<NodeId, Error> {
     let pr = doc.elements(node).find(|&n| matches!(doc.namespace(n), Some(new::NS_P) | Some("http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing")) && doc.local_name(n) == "spPr").ok_or_else(|| unsupported("この図形の効果"))?;
     let list = doc.elements(pr).find(|&n| doc.namespace(n) == Some(new::NS_A) && doc.local_name(n) == "effectLst");
     let list = match list {
@@ -809,7 +809,7 @@ fn direct_effect_list(doc: &mut XmlDocument, node: NodeId, old: &ibis_doc_model:
 }
 
 /// Edit the modelled glow without replacing unrelated effects or extensions.
-fn write_shape_glow(doc: &mut XmlDocument, node: NodeId, old: &ibis_doc_model::AutoShape, new_shape: &ibis_doc_model::AutoShape) -> Result<(), Error> {
+fn write_shape_glow(doc: &mut XmlDocument, node: NodeId, old: &xs_doc_model::AutoShape, new_shape: &xs_doc_model::AutoShape) -> Result<(), Error> {
     let list = direct_effect_list(doc,node,old)?;
     let glows: Vec<_> = doc.elements(list).filter(|&n| doc.namespace(n) == Some(new::NS_A) && doc.local_name(n) == "glow").collect();
     let Some((color,radius)) = new_shape.glow else {
@@ -830,7 +830,7 @@ fn write_shape_glow(doc: &mut XmlDocument, node: NodeId, old: &ibis_doc_model::A
     Ok(())
 }
 
-fn write_effect_color(doc:&mut XmlDocument,node:NodeId,old:Option<ibis_doc_model::Color>,color:ibis_doc_model::Color)->Result<(),Error> {
+fn write_effect_color(doc:&mut XmlDocument,node:NodeId,old:Option<xs_doc_model::Color>,color:xs_doc_model::Color)->Result<(),Error> {
     if old != Some(color) {
         let colors:Vec<_>=doc.elements(node).filter(|&n|doc.namespace(n)==Some(new::NS_A)&&matches!(doc.local_name(n),"srgbClr"|"scrgbClr"|"hslClr"|"sysClr"|"schemeClr"|"prstClr")).collect();
         for n in colors {doc.detach(n);}
@@ -839,7 +839,7 @@ fn write_effect_color(doc:&mut XmlDocument,node:NodeId,old:Option<ibis_doc_model
     Ok(())
 }
 
-fn apply_shadow(doc: &mut XmlDocument, list: NodeId, old_color: Option<ibis_doc_model::Color>, shadow: Option<&ibis_doc_model::Shadow>) -> Result<(), Error> {
+fn apply_shadow(doc: &mut XmlDocument, list: NodeId, old_color: Option<xs_doc_model::Color>, shadow: Option<&xs_doc_model::Shadow>) -> Result<(), Error> {
     let shadows: Vec<_> = doc.elements(list).filter(|&n| doc.namespace(n) == Some(new::NS_A) && doc.local_name(n) == "outerShdw").collect();
     let Some(shadow) = shadow else { for n in shadows { doc.detach(n); } return Ok(()); };
     if !(0..=i32::MAX as i64).contains(&shadow.blur) || !(0..=i32::MAX as i64).contains(&shadow.distance) || !(0..21_600_000).contains(&shadow.direction) { return Err(unsupported("この影の値")); }
@@ -856,17 +856,17 @@ fn apply_shadow(doc: &mut XmlDocument, list: NodeId, old_color: Option<ibis_doc_
     if shadow.sy != 100_000 { doc.set_attr(node, "sy", &shadow.sy.to_string()); } else { doc.remove_attr(node, "sy"); }
     if shadow.kx != 0 { doc.set_attr(node, "kx", &shadow.kx.to_string()); } else { doc.remove_attr(node, "kx"); }
     if shadow.ky != 0 { doc.set_attr(node, "ky", &shadow.ky.to_string()); } else { doc.remove_attr(node, "ky"); }
-    if shadow.align != ibis_doc_model::TileAlign::Bottom {
+    if shadow.align != xs_doc_model::TileAlign::Bottom {
         let algn = match shadow.align {
-            ibis_doc_model::TileAlign::TopLeft => "tl",
-            ibis_doc_model::TileAlign::Top => "t",
-            ibis_doc_model::TileAlign::TopRight => "tr",
-            ibis_doc_model::TileAlign::Left => "l",
-            ibis_doc_model::TileAlign::Center => "ctr",
-            ibis_doc_model::TileAlign::Right => "r",
-            ibis_doc_model::TileAlign::BottomLeft => "bl",
-            ibis_doc_model::TileAlign::Bottom => "b",
-            ibis_doc_model::TileAlign::BottomRight => "br",
+            xs_doc_model::TileAlign::TopLeft => "tl",
+            xs_doc_model::TileAlign::Top => "t",
+            xs_doc_model::TileAlign::TopRight => "tr",
+            xs_doc_model::TileAlign::Left => "l",
+            xs_doc_model::TileAlign::Center => "ctr",
+            xs_doc_model::TileAlign::Right => "r",
+            xs_doc_model::TileAlign::BottomLeft => "bl",
+            xs_doc_model::TileAlign::Bottom => "b",
+            xs_doc_model::TileAlign::BottomRight => "br",
         };
         doc.set_attr(node, "algn", algn);
     } else {
@@ -880,7 +880,7 @@ fn apply_shadow(doc: &mut XmlDocument, list: NodeId, old_color: Option<ibis_doc_
     write_effect_color(doc, node, old_color, shadow.color)
 }
 
-fn apply_reflection(doc: &mut XmlDocument, list: NodeId, reflection: Option<&ibis_doc_model::Reflection>) -> Result<(), Error> {
+fn apply_reflection(doc: &mut XmlDocument, list: NodeId, reflection: Option<&xs_doc_model::Reflection>) -> Result<(), Error> {
     let reflections: Vec<_> = doc.elements(list).filter(|&n| doc.namespace(n) == Some(new::NS_A) && doc.local_name(n) == "reflection").collect();
     let Some(r) = reflection else {
         for n in reflections { doc.detach(n); }
@@ -895,15 +895,15 @@ fn apply_reflection(doc: &mut XmlDocument, list: NodeId, reflection: Option<&ibi
         }
     };
     let algn = match r.align {
-        ibis_doc_model::TileAlign::TopLeft => "tl",
-        ibis_doc_model::TileAlign::Top => "t",
-        ibis_doc_model::TileAlign::TopRight => "tr",
-        ibis_doc_model::TileAlign::Left => "l",
-        ibis_doc_model::TileAlign::Center => "ctr",
-        ibis_doc_model::TileAlign::Right => "r",
-        ibis_doc_model::TileAlign::BottomLeft => "bl",
-        ibis_doc_model::TileAlign::Bottom => "b",
-        ibis_doc_model::TileAlign::BottomRight => "br",
+        xs_doc_model::TileAlign::TopLeft => "tl",
+        xs_doc_model::TileAlign::Top => "t",
+        xs_doc_model::TileAlign::TopRight => "tr",
+        xs_doc_model::TileAlign::Left => "l",
+        xs_doc_model::TileAlign::Center => "ctr",
+        xs_doc_model::TileAlign::Right => "r",
+        xs_doc_model::TileAlign::BottomLeft => "bl",
+        xs_doc_model::TileAlign::Bottom => "b",
+        xs_doc_model::TileAlign::BottomRight => "br",
     };
     doc.set_attr(node, "blurRad", &r.blur.to_string());
     doc.set_attr(node, "stA", &r.start_alpha.to_string());
@@ -941,22 +941,22 @@ fn apply_soft_edge(doc: &mut XmlDocument, list: NodeId, soft_edge: Option<i64>) 
     Ok(())
 }
 
-fn write_shape_shadow(doc: &mut XmlDocument, node: NodeId, old: &ibis_doc_model::AutoShape, new_shape: &ibis_doc_model::AutoShape) -> Result<(), Error> {
+fn write_shape_shadow(doc: &mut XmlDocument, node: NodeId, old: &xs_doc_model::AutoShape, new_shape: &xs_doc_model::AutoShape) -> Result<(), Error> {
     let list = direct_effect_list(doc, node, old)?;
     apply_shadow(doc, list, old.shadow.map(|s| s.color), new_shape.shadow.as_ref())
 }
 
-fn write_shape_reflection(doc: &mut XmlDocument, node: NodeId, old: &ibis_doc_model::AutoShape, new_shape: &ibis_doc_model::AutoShape) -> Result<(), Error> {
+fn write_shape_reflection(doc: &mut XmlDocument, node: NodeId, old: &xs_doc_model::AutoShape, new_shape: &xs_doc_model::AutoShape) -> Result<(), Error> {
     let list = direct_effect_list(doc, node, old)?;
     apply_reflection(doc, list, new_shape.reflection.as_ref())
 }
 
-fn write_shape_soft_edge(doc: &mut XmlDocument, node: NodeId, old: &ibis_doc_model::AutoShape, new_shape: &ibis_doc_model::AutoShape) -> Result<(), Error> {
+fn write_shape_soft_edge(doc: &mut XmlDocument, node: NodeId, old: &xs_doc_model::AutoShape, new_shape: &xs_doc_model::AutoShape) -> Result<(), Error> {
     let list = direct_effect_list(doc, node, old)?;
     apply_soft_edge(doc, list, new_shape.soft_edge)
 }
 
-fn picture_effect_list(doc: &mut XmlDocument, node: NodeId, old: &ibis_doc_model::Picture) -> Result<NodeId, Error> {
+fn picture_effect_list(doc: &mut XmlDocument, node: NodeId, old: &xs_doc_model::Picture) -> Result<NodeId, Error> {
     let pr = doc.elements(node).find(|&n| matches!(doc.namespace(n), Some(new::NS_P) | Some("http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing")) && doc.local_name(n) == "spPr").ok_or_else(|| unsupported("この画像の効果"))?;
     let list = doc.elements(pr).find(|&n| doc.namespace(n) == Some(new::NS_A) && doc.local_name(n) == "effectLst");
     let list = match list {
@@ -974,22 +974,22 @@ fn picture_effect_list(doc: &mut XmlDocument, node: NodeId, old: &ibis_doc_model
     Ok(list)
 }
 
-fn write_picture_shadow(doc: &mut XmlDocument, node: NodeId, old: &ibis_doc_model::Picture, new_picture: &ibis_doc_model::Picture) -> Result<(), Error> {
+fn write_picture_shadow(doc: &mut XmlDocument, node: NodeId, old: &xs_doc_model::Picture, new_picture: &xs_doc_model::Picture) -> Result<(), Error> {
     let list = picture_effect_list(doc, node, old)?;
     apply_shadow(doc, list, old.shadow.map(|s| s.color), new_picture.shadow.as_ref())
 }
 
-fn write_picture_reflection(doc: &mut XmlDocument, node: NodeId, old: &ibis_doc_model::Picture, new_picture: &ibis_doc_model::Picture) -> Result<(), Error> {
+fn write_picture_reflection(doc: &mut XmlDocument, node: NodeId, old: &xs_doc_model::Picture, new_picture: &xs_doc_model::Picture) -> Result<(), Error> {
     let list = picture_effect_list(doc, node, old)?;
     apply_reflection(doc, list, new_picture.reflection.as_ref())
 }
 
-fn write_picture_soft_edge(doc: &mut XmlDocument, node: NodeId, old: &ibis_doc_model::Picture, new_picture: &ibis_doc_model::Picture) -> Result<(), Error> {
+fn write_picture_soft_edge(doc: &mut XmlDocument, node: NodeId, old: &xs_doc_model::Picture, new_picture: &xs_doc_model::Picture) -> Result<(), Error> {
     let list = picture_effect_list(doc, node, old)?;
     apply_soft_edge(doc, list, new_picture.soft_edge)
 }
 
-fn write_shape_bevel(doc: &mut XmlDocument, node: NodeId, _old: &ibis_doc_model::AutoShape, new_shape: &ibis_doc_model::AutoShape) -> Result<(), Error> {
+fn write_shape_bevel(doc: &mut XmlDocument, node: NodeId, _old: &xs_doc_model::AutoShape, new_shape: &xs_doc_model::AutoShape) -> Result<(), Error> {
     let pr = doc.elements(node).find(|&n| matches!(doc.namespace(n), Some(new::NS_P) | Some("http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing")) && doc.local_name(n) == "spPr").ok_or_else(|| unsupported("この図形の効果"))?;
     let sp3d = doc.elements(pr).find(|&n| doc.namespace(n) == Some(new::NS_A) && doc.local_name(n) == "sp3d");
     let Some(ref bevel) = new_shape.bevel else {
@@ -1027,7 +1027,7 @@ fn write_shape_bevel(doc: &mut XmlDocument, node: NodeId, _old: &ibis_doc_model:
     Ok(())
 }
 
-fn write_shape_tilt(doc: &mut XmlDocument, node: NodeId, _old: &ibis_doc_model::AutoShape, new_shape: &ibis_doc_model::AutoShape) -> Result<(), Error> {
+fn write_shape_tilt(doc: &mut XmlDocument, node: NodeId, _old: &xs_doc_model::AutoShape, new_shape: &xs_doc_model::AutoShape) -> Result<(), Error> {
     let pr = doc.elements(node).find(|&n| matches!(doc.namespace(n), Some(new::NS_P) | Some("http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing")) && doc.local_name(n) == "spPr").ok_or_else(|| unsupported("この図形の効果"))?;
     let x = Prefixes::at(doc, pr);
 
@@ -1123,12 +1123,12 @@ fn write_shape_tilt(doc: &mut XmlDocument, node: NodeId, _old: &ibis_doc_model::
 }
 
 /// Keep image relationships, fill options and unknown attributes untouched.
-fn write_picture_crop(doc: &mut XmlDocument, node: NodeId, crop: ibis_doc_model::Crop) -> Result<(), Error> {
+fn write_picture_crop(doc: &mut XmlDocument, node: NodeId, crop: xs_doc_model::Crop) -> Result<(), Error> {
     let fill = doc.child(node, "blipFill").ok_or_else(|| unsupported("この画像のトリミング"))?;
     let rect = match doc.child(fill, "srcRect") {
         Some(rect) => rect,
         None => {
-            if crop == ibis_doc_model::Crop::default() { return Ok(()); }
+            if crop == xs_doc_model::Crop::default() { return Ok(()); }
             let x = Prefixes::at(doc, fill);
             let rect = x.import(doc, &format!("<{}srcRect/>", x.a))?;
             let after = doc.elements(fill).find(|&n| matches!(doc.local_name(n), "tile" | "stretch" | "extLst"));
@@ -1175,7 +1175,7 @@ fn write_picture_corner(doc: &mut XmlDocument, node: NodeId, corner: u32) -> Res
     Ok(())
 }
 
-fn write_picture_duotone(doc: &mut XmlDocument, node: NodeId, duotone: Option<(ibis_doc_model::Rgb, ibis_doc_model::Rgb)>) -> Result<(), Error> {
+fn write_picture_duotone(doc: &mut XmlDocument, node: NodeId, duotone: Option<(xs_doc_model::Rgb, xs_doc_model::Rgb)>) -> Result<(), Error> {
     let blip = doc.path(node, &["blipFill", "blip"]).ok_or_else(|| unsupported("この画像の色効果"))?;
     let existing: Vec<_> = doc.elements(blip).filter(|&n| doc.namespace(n) == Some(new::NS_A) && doc.local_name(n) == "duotone").collect();
     for n in existing {
@@ -1183,15 +1183,15 @@ fn write_picture_duotone(doc: &mut XmlDocument, node: NodeId, duotone: Option<(i
     }
     if let Some((dark, light)) = duotone {
         let x = Prefixes::at(doc, blip);
-        let dark_xml = new::color_xml(&x, ibis_doc_model::Color::opaque(dark));
-        let light_xml = new::color_xml(&x, ibis_doc_model::Color::opaque(light));
+        let dark_xml = new::color_xml(&x, xs_doc_model::Color::opaque(dark));
+        let light_xml = new::color_xml(&x, xs_doc_model::Color::opaque(light));
         let duo = x.import(doc, &format!("<{}duotone>{dark_xml}{light_xml}</{}duotone>", x.a, x.a))?;
         doc.insert(blip, 0, duo);
     }
     Ok(())
 }
 
-fn write_picture_clear(doc: &mut XmlDocument, node: NodeId, clear: Option<ibis_doc_model::Rgb>) -> Result<(), Error> {
+fn write_picture_clear(doc: &mut XmlDocument, node: NodeId, clear: Option<xs_doc_model::Rgb>) -> Result<(), Error> {
     let blip = doc.path(node, &["blipFill", "blip"]).ok_or_else(|| unsupported("この画像の色効果"))?;
     let existing: Vec<_> = doc.elements(blip).filter(|&n| doc.namespace(n) == Some(new::NS_A) && doc.local_name(n) == "clrChange").collect();
     for n in existing {
@@ -1199,8 +1199,8 @@ fn write_picture_clear(doc: &mut XmlDocument, node: NodeId, clear: Option<ibis_d
     }
     if let Some(color) = clear {
         let x = Prefixes::at(doc, blip);
-        let from_xml = new::color_xml(&x, ibis_doc_model::Color::opaque(color));
-        let to_xml = new::color_xml(&x, ibis_doc_model::Color { rgb: color, alpha: 0, theme: None });
+        let from_xml = new::color_xml(&x, xs_doc_model::Color::opaque(color));
+        let to_xml = new::color_xml(&x, xs_doc_model::Color { rgb: color, alpha: 0, theme: None });
         let change = x.import(doc, &format!("<{}clrChange><{}clrFrom>{from_xml}</{}clrFrom><{}clrTo>{to_xml}</{}clrTo></{}clrChange>", x.a, x.a, x.a, x.a, x.a, x.a))?;
         doc.insert(blip, 0, change);
     }
@@ -1231,7 +1231,7 @@ fn write_picture_luminance(doc: &mut XmlDocument, node: NodeId, luminance: Optio
     Ok(())
 }
 
-fn write_picture_artistic_effect(doc: &mut XmlDocument, node: NodeId, artistic_effect: Option<ibis_doc_model::ArtisticEffect>) -> Result<(), Error> {
+fn write_picture_artistic_effect(doc: &mut XmlDocument, node: NodeId, artistic_effect: Option<xs_doc_model::ArtisticEffect>) -> Result<(), Error> {
     let blip = doc.path(node, &["blipFill", "blip"]).ok_or_else(|| unsupported("この画像のアート効果"))?;
     let x = Prefixes::at(doc, blip);
     let ext_lst = doc.elements(blip).find(|&n| doc.local_name(n) == "extLst");
@@ -1287,7 +1287,7 @@ fn write_picture_artistic_effect(doc: &mut XmlDocument, node: NodeId, artistic_e
     Ok(())
 }
 
-fn write_picture_clip(doc: &mut XmlDocument, node: NodeId, clip: Option<ibis_doc_model::Clip>) -> Result<(), Error> {
+fn write_picture_clip(doc: &mut XmlDocument, node: NodeId, clip: Option<xs_doc_model::Clip>) -> Result<(), Error> {
     let Some(clip) = clip else { return Ok(()) };
     let Some(nv_pr) = doc.path(node, &["nvPicPr", "nvPr"]) else { return Ok(()) };
     let media_node = doc.descendants(nv_pr).into_iter().find(|&n| doc.is_element(n) && doc.local_name(n) == "media");
@@ -1533,7 +1533,7 @@ fn write_xfrm(doc: &mut XmlDocument, node: NodeId, source: &ShapeSource, old: &S
 /// A ズーム object is a frame in `mc:Choice` (what PowerPoint draws) and a picture in `mc:Fallback` (what the reader reads and older
 /// versions draw): a picture moved or resized in the fallback moves the frame of the choice too, with the object's own size
 /// (`zmPr/spPr/xfrm`) in it. A summary's cards are one frame; its pictures are not moved by themselves.
-fn mirror_zoom_frame(doc: &mut XmlDocument, node: NodeId, frame: ibis_doc_model::EmuRect) {
+fn mirror_zoom_frame(doc: &mut XmlDocument, node: NodeId, frame: xs_doc_model::EmuRect) {
     if doc.local_name(node) != "pic" {
         return;
     }
@@ -1625,7 +1625,7 @@ pub(super) fn write_fill_properties(doc: &mut XmlDocument, parent: NodeId, old: 
 /// Keep original nodes in place, including foreign attributes and children.
 /// RGB conversion of themed/transformed colours is deliberately refused until
 /// the semantics and retention of those source transforms are covered.
-fn write_pattern_colour(doc: &mut XmlDocument, pattern: NodeId, name: &str, old: ibis_doc_model::Color, new: ibis_doc_model::Color) -> Result<(), Error> {
+fn write_pattern_colour(doc: &mut XmlDocument, pattern: NodeId, name: &str, old: xs_doc_model::Color, new: xs_doc_model::Color) -> Result<(), Error> {
     if old==new {return Ok(());}
     let containers=doc.elements(pattern).filter(|&n|doc.namespace(n)==Some(new::NS_A)&&doc.local_name(n)==name).collect::<Vec<_>>();
     if containers.len()>1 {return Err(unsupported("パターン色の原本構造"));}
@@ -1640,7 +1640,7 @@ fn write_pattern_colour(doc: &mut XmlDocument, pattern: NodeId, name: &str, old:
 
 /// Edit a colour in its original container; preserve foreign siblings and
 /// metadata inside the colour and opacity transforms.
-fn write_fill_colour(doc: &mut XmlDocument, container: NodeId, old: ibis_doc_model::Color, new: ibis_doc_model::Color) -> Result<(), Error> {
+fn write_fill_colour(doc: &mut XmlDocument, container: NodeId, old: xs_doc_model::Color, new: xs_doc_model::Color) -> Result<(), Error> {
     if old==new {return Ok(());}
     let colours=doc.elements(container).filter(|&n|doc.namespace(n)==Some(new::NS_A)&&["srgbClr","sysClr","schemeClr","prstClr","scrgbClr","hslClr"].contains(&doc.local_name(n))).collect::<Vec<_>>();
     if colours.len()>1 {return Err(unsupported("パターン色の原本構造"));}
@@ -1819,11 +1819,11 @@ fn write_stroke(doc: &mut XmlDocument, node: NodeId, old: Option<&Stroke>, new: 
     if old.is_none_or(|o| o.dashed != s.dashed || o.dash != s.dash) {
         replace(doc, &["prstDash", "custDash"], new::dash_name(s).map(|d| format!("<{}prstDash val=\"{d}\"/>", x.a)))?;
     }
-    if old.map_or(s.compound != ibis_doc_model::LineCompound::Single, |o| o.compound != s.compound) {
+    if old.map_or(s.compound != xs_doc_model::LineCompound::Single, |o| o.compound != s.compound) {
         doc.set_attr(ln, "cmpd", s.compound.name());
     }
-    if old.map_or(s.alignment != ibis_doc_model::LineAlignment::Center, |o| o.alignment != s.alignment) {
-        if s.alignment == ibis_doc_model::LineAlignment::Center {
+    if old.map_or(s.alignment != xs_doc_model::LineAlignment::Center, |o| o.alignment != s.alignment) {
+        if s.alignment == xs_doc_model::LineAlignment::Center {
             doc.remove_attr(ln, "algn");
         } else {
             doc.set_attr(ln, "algn", s.alignment.name());
@@ -1855,7 +1855,7 @@ fn runs_only_changed(source: &ShapeSource, old: &TextBody, new: &TextBody) -> bo
                 && a.runs.len() == sources.len()
                 && a.runs.iter().zip(&b.runs).all(|(x, y)| x.style == y.style)
                 && a.runs.iter().zip(&b.runs).zip(sources).all(|((x, y), src)| x.text == y.text || src.is_some() || y.style.field.is_some())
-                && ibis_doc_model::Paragraph { runs: Vec::new(), ..a.clone() } == ibis_doc_model::Paragraph { runs: Vec::new(), ..b.clone() }
+                && xs_doc_model::Paragraph { runs: Vec::new(), ..a.clone() } == xs_doc_model::Paragraph { runs: Vec::new(), ..b.clone() }
         })
         && TextBody { paragraphs: Vec::new(), ..old.clone() } == TextBody { paragraphs: Vec::new(), ..new.clone() }
 }
@@ -1871,7 +1871,7 @@ fn write_text(doc: &mut XmlDocument, source: &ShapeSource, old: &TextBody, new: 
             a.runs.len() == b.runs.len()
                 && a.runs.len() == sources.len()
                 && a.runs.iter().zip(&b.runs).all(|(x, y)| x.style == y.style)
-                && ibis_doc_model::Paragraph { runs: Vec::new(), ..a.clone() } == ibis_doc_model::Paragraph { runs: Vec::new(), ..b.clone() }
+                && xs_doc_model::Paragraph { runs: Vec::new(), ..a.clone() } == xs_doc_model::Paragraph { runs: Vec::new(), ..b.clone() }
         })
         && TextBody { paragraphs: Vec::new(), ..old.clone() } == TextBody { paragraphs: Vec::new(), ..new.clone() };
     if !same_shape {
@@ -1962,7 +1962,7 @@ pub(super) fn media_part(package: &mut Package, current: &Presentation, id: Medi
 }
 
 pub(super) fn add_default_content_type(package: &mut Package, ext: &str, content_type: &str) -> Result<(), Error> {
-    let doc = package.xml_mut(ibis_ooxml::package::CONTENT_TYPES)?;
+    let doc = package.xml_mut(xs_ooxml::package::CONTENT_TYPES)?;
     let root = doc.root_element().ok_or_else(|| Error::new("[Content_Types].xml が空です"))?;
     let prefix = doc.prefix(root).map(|p| format!("{p}:")).unwrap_or_default();
     let first_override = doc.children_named(root, "Override").next();
@@ -1975,18 +1975,18 @@ pub(super) fn add_default_content_type(package: &mut Package, ext: &str, content
 
 /// The preset name of a geometry (`rect`, `roundRect`, `ellipse`, a
 /// formula preset's), `None` for a custom one.
-fn preset_name(geometry: &ibis_doc_model::Geometry) -> Option<&str> {
+fn preset_name(geometry: &xs_doc_model::Geometry) -> Option<&str> {
     match geometry {
-        ibis_doc_model::Geometry::Rect => Some("rect"),
-        ibis_doc_model::Geometry::RoundRect { .. } => Some("roundRect"),
-        ibis_doc_model::Geometry::Ellipse => Some("ellipse"),
-        ibis_doc_model::Geometry::Formula(f) => f.preset.as_deref(),
+        xs_doc_model::Geometry::Rect => Some("rect"),
+        xs_doc_model::Geometry::RoundRect { .. } => Some("roundRect"),
+        xs_doc_model::Geometry::Ellipse => Some("ellipse"),
+        xs_doc_model::Geometry::Formula(f) => f.preset.as_deref(),
     }
 }
 
 /// 図形の変更: the shape's preset geometry (`a:prstGeom`) made `geometry`,
 /// its adjustments (`a:avLst`) the model's.
-fn write_geometry(doc: &mut XmlDocument, node: NodeId, geometry: &ibis_doc_model::Geometry) -> Result<(), Error> {
+fn write_geometry(doc: &mut XmlDocument, node: NodeId, geometry: &xs_doc_model::Geometry) -> Result<(), Error> {
     let props = doc.child(node, "spPr").ok_or_else(|| unsupported("この図形の形の変更"))?;
     // A custom geometry (a freeform), or a preset for a custom one: the element made whole.
     let custom = preset_name(geometry).is_none();
@@ -2013,8 +2013,8 @@ fn write_geometry(doc: &mut XmlDocument, node: NodeId, geometry: &ibis_doc_model
     }
     let guides: Vec<(String, String)> = match geometry {
         // The reader's default radius is the preset's own: nothing written.
-        ibis_doc_model::Geometry::RoundRect { radius } if *radius != 16_667 => vec![("adj".into(), format!("val {radius}"))],
-        ibis_doc_model::Geometry::Formula(f) => f.adjust.iter().map(|g| (g.name.clone(), g.formula.clone())).collect(),
+        xs_doc_model::Geometry::RoundRect { radius } if *radius != 16_667 => vec![("adj".into(), format!("val {radius}"))],
+        xs_doc_model::Geometry::Formula(f) => f.adjust.iter().map(|g| (g.name.clone(), g.formula.clone())).collect(),
         _ => Vec::new(),
     };
     for (n, f) in guides {

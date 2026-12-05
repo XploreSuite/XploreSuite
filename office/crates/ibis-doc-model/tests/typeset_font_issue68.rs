@@ -5,7 +5,7 @@
 //! says `w:hint="eastAsia"`. So are the dashes, quotes and symbols, beside Japanese text too: the font slot is the character's Unicode range and the hint
 //! (Word's PDFs, tasks/doc/m76-word-font-slots.md), not the paragraph's text.
 
-use ibis_doc_model::FlowRunStyle;
+use xs_doc_model::FlowRunStyle;
 
 fn style(hint: bool) -> FlowRunStyle {
     FlowRunStyle { font: Some("Times New Roman".into()), east_asian_font: Some("Yu Gothic".into()), east_asia_hint: hint, ..Default::default() }

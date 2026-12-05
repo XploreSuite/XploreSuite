@@ -14,12 +14,12 @@
 //! `text_bullets_and_runs.rs`）。
 //! 崩れが残っている試験（赤）はここに置いたままにする。
 
-use ibis_doc_model::{Fill, MediaFormat, Presentation, Rgb, Shape, ShapeKind, Slide, TextBody};
+use xs_doc_model::{Fill, MediaFormat, Presentation, Rgb, Shape, ShapeKind, Slide, TextBody};
 
 fn read(name: &str) -> Presentation {
     let path = format!("{}/../../test/corpus-report/pptx/{name}", env!("CARGO_MANIFEST_DIR"));
     let data = std::fs::read(&path).unwrap_or_else(|e| panic!("{path}: {e}"));
-    ibis_formats::read(&data).unwrap_or_else(|e| panic!("{path}: {e}"))
+    xs_formats::read(&data).unwrap_or_else(|e| panic!("{path}: {e}"))
 }
 
 fn named<'s>(slide: &'s Slide, name: &str) -> &'s Shape {
@@ -31,7 +31,7 @@ fn channels(rgb: Rgb) -> (u32, u32, u32) {
     ((rgb.0 >> 16) & 0xff, (rgb.0 >> 8) & 0xff, rgb.0 & 0xff)
 }
 
-fn table_of(slide: &Slide) -> &ibis_doc_model::Table {
+fn table_of(slide: &Slide) -> &xs_doc_model::Table {
     slide.shapes.iter().find_map(|s| match &s.kind {
         ShapeKind::Table(t) => Some(t.as_ref()),
         _ => None,
@@ -235,7 +235,7 @@ fn corpus_report_pptx_cell_range_label_takes_the_cached_text() {
         .filter_map(|s| s.labels.as_ref())
         .flat_map(|l| &l.points)
         .filter_map(|p| p.text.as_ref())
-        .map(|pieces| pieces.iter().map(|piece| if let ibis_doc_model::LabelPiece::Text(t) = piece { t.as_str() } else { "" }).collect::<String>())
+        .map(|pieces| pieces.iter().map(|piece| if let xs_doc_model::LabelPiece::Text(t) = piece { t.as_str() } else { "" }).collect::<String>())
         .collect();
     assert!(!texts.is_empty(), "the five labels carry their own text");
     assert!(texts.iter().all(|t| !t.contains("[CELLRANGE]")), "the placeholder \"[CELLRANGE]\" is not a label's text: {texts:?}");
@@ -244,7 +244,7 @@ fn corpus_report_pptx_cell_range_label_takes_the_cached_text() {
 
 // ---- 第 3 回（corpus-report-3）：束 pptx-C017〜C028 の仮バグと、悪化を検知する緑の試験 ----
 
-fn chart_of(p: &Presentation) -> &ibis_doc_model::Chart {
+fn chart_of(p: &Presentation) -> &xs_doc_model::Chart {
     p.slides.iter().flat_map(|s| &s.shapes).find_map(|s| match &s.kind {
         ShapeKind::Chart(c) => Some(c.as_ref()),
         _ => None,
@@ -280,7 +280,7 @@ fn check_table_text_other_style(align_file: &str, size_file: &str, want_size: u3
     for (r, row) in table_of(&aligned.slides[0]).rows.iter().enumerate() {
         for (c, cell) in row.cells.iter().enumerate() {
             for (i, para) in cell.text.paragraphs.iter().enumerate() {
-                if para.align.unwrap_or(ibis_doc_model::TextAlign::Left) != ibis_doc_model::TextAlign::Left {
+                if para.align.unwrap_or(xs_doc_model::TextAlign::Left) != xs_doc_model::TextAlign::Left {
                     failures.push(format!("pptx-C018-b3: cell ({r},{c}) paragraph {i} has no `algn` and is {:?} (the presentation's defaultTextStyle says algn=\"ctr\"); the master's otherStyle (algn=\"l\") applies: left", para.align));
                 }
             }
@@ -344,10 +344,10 @@ fn corpus_report_pptx_chart_style_mono_uses_the_styles_accent() {
 }
 
 fn check_line_auto_markers(file: &str) {
-    use ibis_doc_model::MarkerSymbol::{Diamond, Square};
+    use xs_doc_model::MarkerSymbol::{Diamond, Square};
     let p = read(file);
     let chart = chart_of(&p);
-    let markers: Vec<Option<ibis_doc_model::MarkerSymbol>> = chart.groups.iter().flat_map(|g| &g.series).map(|s| s.marker.as_ref().map(|m| m.symbol)).collect();
+    let markers: Vec<Option<xs_doc_model::MarkerSymbol>> = chart.groups.iter().flat_map(|g| &g.series).map(|s| s.marker.as_ref().map(|m| m.symbol)).collect();
     assert_eq!(markers, vec![Some(Diamond), Some(Square)], "pptx-C024-b3: the two series of a line chart with `<c:marker val=\"1\"/>` and no marker of their own get PowerPoint's automatic markers (a diamond, then a square)");
 }
 
@@ -412,7 +412,7 @@ fn a_shape_text_without_size_is_18_and_a_table_cell_text_follows_the_other_style
 #[test]
 fn a_symbol_typeface_bullet_keeps_the_typeface_and_its_code() {
     let p = read("wingdings-p-bullet-glyph.pptx");
-    let symbols: Vec<ibis_doc_model::SymbolBullet> = p.slides[0].shapes.iter().filter_map(|s| s.text_body()).flat_map(|b| b.paragraphs.iter()).filter_map(|para| para.bullet.as_ref()?.symbol.clone()).collect();
+    let symbols: Vec<xs_doc_model::SymbolBullet> = p.slides[0].shapes.iter().filter_map(|s| s.text_body()).flat_map(|b| b.paragraphs.iter()).filter_map(|para| para.bullet.as_ref()?.symbol.clone()).collect();
     assert_eq!(symbols.len(), 3, "the three items carry a symbol bullet: {symbols:?}");
     assert!(symbols.iter().all(|s| s.font.contains("Wingdings") && s.stand_in_percent == 75), "{symbols:?}");
     assert!(symbols.iter().any(|s| s.code == "p"), "the code the file writes: {symbols:?}");

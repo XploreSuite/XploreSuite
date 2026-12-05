@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) ibis inc.
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
-//! The app's settings (ツール > 設定…): the store itself is `ibis_office_base::settings` (a few `key=value` lines in the user's
+//! The app's settings (ツール > 設定…): the store itself is `xs_office_base::settings` (a few `key=value` lines in the user's
 //! application data directory; in the browser, its localStorage). What is here is the migration at startup, which needs the
 //! version of this build (`IBIS_VERSION`, set by this crate's build.rs).
 
-pub use ibis_office_base::settings::{get, remove, set};
+pub use xs_office_base::settings::{get, remove, set};
 
 /// Run once at application initialization, before any settings are consumed.
 /// Keep the old version until every migration succeeds.
 pub fn migrate_on_startup() {
-    ibis_office_base::settings::migrate_legacy_keys();
+    xs_office_base::settings::migrate_legacy_keys();
     let previous=get("app.last-started-version");
     let current=env!("IBIS_VERSION");
     migrate(previous.as_deref(),current);

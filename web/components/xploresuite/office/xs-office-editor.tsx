@@ -41,7 +41,7 @@ import {
 } from "./xs-office-jmap";
 import { deleteDraft, getDraft, putDraft, type OfficeDraft } from "./xs-office-drafts";
 import {
-  acquireEditor, blankFromEngine, buildEditorOptions, type ChromeState, type HostFailure, type IbisEvent, type Lease, type SessionHost,
+  acquireEditor, blankFromEngine, buildEditorOptions, type ChromeState, type HostFailure, type XsOfficeEvent, type Lease, type SessionHost,
 } from "./xs-office-frame-pool";
 import { blankTemplate } from "./xs-office-templates";
 import { XsOfficeHeader, type SaveState } from "./xs-office-header";
@@ -358,7 +358,7 @@ export function XsOfficeEditor({ target, client, onBound, onChanged, onClose, sh
         return { ok: true };
       },
     };
-    const onEvent = (event: IbisEvent) => {
+    const onEvent = (event: XsOfficeEvent) => {
       if (cancelled) return;
       if (event.type === "dirty") {
         engineDirtyRef.current = event.dirty;

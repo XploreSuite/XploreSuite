@@ -4,7 +4,7 @@
 //! OFD digital signature verification (SM3 reference digests and SM2withSM3).
 
 use base64::Engine as _;
-use ibis_ooxml::zip::Archive;
+use xs_ooxml::zip::Archive;
 use roxmltree::Document as XmlDoc;
 use sm2::dsa::VerifyingKey;
 use sm2::dsa::signature::Verifier as _;

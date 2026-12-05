@@ -6,6 +6,9 @@ version.workspace = true
 edition.workspace = true
 publish.workspace = true
 
+[lib]
+name = "xs_doc_service"
+
 [dependencies]
 ibis-doc-model.workspace = true
 ibis-formats.workspace = true

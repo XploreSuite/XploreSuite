@@ -5,7 +5,7 @@
 //! of chartEx too: Pareto, sunburst…), drawn with one function.
 use crate::shell::chrome::MenuEntry;
 use crate::shell::chart_insert::{blank_presentation_chart, chart_ex_items_with_thumbs, chart_items_with_thumbs, chart_with_preview_data};
-use ibis_formats::NewChartKind;
+use xs_formats::NewChartKind;
 
 pub(crate) fn all() -> Vec<(&'static str, fn())> {
     vec![

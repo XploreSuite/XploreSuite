@@ -8,7 +8,7 @@
 use super::Scenario;
 use crate::docx::scenarios::DocSteps;
 use crate::shell::chrome::MenuEntry;
-use ibis_doc_model::FlowPos;
+use xs_doc_model::FlowPos;
 
 pub(crate) fn all() -> Vec<(&'static str, fn())> {
     vec![
@@ -82,7 +82,7 @@ fn has_item(entries: &[MenuEntry], id: &str) -> bool {
 /// The pixels (RGB) of the newest picture file in the model that is `W x H`.
 fn made_picture(s: &mut Scenario) -> image::RgbaImage {
     let png = s
-        .with(|e, _| e.presentation().media.iter().rev().filter(|m| m.format == ibis_doc_model::MediaFormat::Png).map(|m| m.data.to_vec()).find(|d| ibis_formats::dicom::png_size(d) == Some((W, H))))
+        .with(|e, _| e.presentation().media.iter().rev().filter(|m| m.format == xs_doc_model::MediaFormat::Png).map(|m| m.data.to_vec()).find(|d| xs_formats::dicom::png_size(d) == Some((W, H))))
         .expect("the made picture is in the file");
     image::load_from_memory(&png).expect("a PNG").to_rgba8()
 }
@@ -147,7 +147,7 @@ fn document_insert() {
     let (id, _) = s.paragraph(0);
     s.click_text(FlowPos::new(id, 0));
     fill_in_the_dialog(&mut s);
-    let pictures = |s: &mut Scenario| s.with(|e, _| e.presentation().flow.as_ref().unwrap().body.iter().filter_map(|b| if let ibis_doc_model::Block::Paragraph(p) = b { Some(p) } else { None }).map(|p| p.runs.iter().filter(|r| matches!(r.kind, ibis_doc_model::FlowRunKind::Picture { .. })).count()).sum::<usize>());
+    let pictures = |s: &mut Scenario| s.with(|e, _| e.presentation().flow.as_ref().unwrap().body.iter().filter_map(|b| if let xs_doc_model::Block::Paragraph(p) = b { Some(p) } else { None }).map(|p| p.runs.iter().filter(|r| matches!(r.kind, xs_doc_model::FlowRunKind::Picture { .. })).count()).sum::<usize>());
     let before = pictures(&mut s);
     let undo_before = s.with(|e, _| e.document.undo_len());
     s.update(|e, w, cx| e.apply_dicom_dialog(w, cx));

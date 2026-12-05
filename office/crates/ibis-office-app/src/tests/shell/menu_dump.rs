@@ -7,7 +7,7 @@
 //! (`menu_bar_all()`), each line with its depth, id, label, shortcut and state. The old tree is what the redesign's tables of moved
 //! and removed commands are checked against (the ids files have no parents). It is written only when `IBIS_DUMP_MENU_IDS` is set.
 //! `<screen>-menu-tree-release.txt` is the same with the planned lines hidden (what is distributed).
-use ibis_doc_model::ShapeKind;
+use xs_doc_model::ShapeKind;
 
 use super::Scenario;
 use crate::docx::scenarios::DocSteps;
@@ -76,7 +76,7 @@ fn dump_trees(suffix: &str) {
     let mut text = String::new();
     state(&mut s, "nothing selected", &mut text);
     let (id, _) = s.paragraph(2);
-    s.click_text(ibis_doc_model::FlowPos::new(id, 0));
+    s.click_text(xs_doc_model::FlowPos::new(id, 0));
     s.update(|e, _, cx| e.insert_table(2, 2, cx));
     s.settle();
     state(&mut s, "the caret in a table", &mut text);

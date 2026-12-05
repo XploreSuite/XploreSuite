@@ -9,7 +9,7 @@
 //! copied in turn. Formats come along. ⌥ held on release copies instead
 //! of making a series (Excel's Ctrl).
 
-use ibis_doc_model::{CellInput, CellRange, CellStyle, CellValue, Command, PutCell, SheetCommand};
+use xs_doc_model::{CellInput, CellRange, CellStyle, CellValue, Command, PutCell, SheetCommand};
 
 use gpui_kit::*;
 
@@ -127,7 +127,7 @@ pub(crate) fn fill_as(sources: &[Source], count: usize, backward: bool, mode: Fi
 /// `base` (a date serial) moved by `k` weekdays, months or years (a month's
 /// day kept, or its last day if it has fewer).
 fn date_step(base: f64, mode: FillMode, k: i64) -> f64 {
-    use ibis_calc::eval::convert::{date_from_serial, days_in_month, serial_from_date, weekday};
+    use xs_calc::eval::convert::{date_from_serial, days_in_month, serial_from_date, weekday};
     let serial = base.floor() as i64;
     let time = base - base.floor();
     let moved = match mode {
@@ -288,7 +288,7 @@ pub(crate) enum FillDirection {
     Left,
 }
 
-#[ibis_office_macros::editor_ext(XlsxFill)]
+#[xs_office_macros::editor_ext(XlsxFill)]
 impl SlideEditor {
     /// オートフィル オプション: the last fill done again as `mode` (in place of it).
     pub(crate) fn refill(&mut self, mode: FillMode, cx: &mut Context<Self>) {
@@ -475,7 +475,7 @@ impl SlideEditor {
 
     /// Determine target row for double-clicking the fill handle based on
     /// adjacent data columns or containing table.
-    pub(crate) fn find_fill_handle_target_row(sheet: &ibis_doc_model::Sheet, source: CellRange) -> Option<u32> {
+    pub(crate) fn find_fill_handle_target_row(sheet: &xs_doc_model::Sheet, source: CellRange) -> Option<u32> {
         let is_empty = |r: u32, c: u32| -> bool {
             match sheet.cell(r, c) {
                 None => true,
@@ -625,7 +625,7 @@ impl SlideEditor {
             return;
         }
         let Some((_, sheet)) = self.current_sheet() else { return };
-        let date = |style: &CellStyle| ibis_calc::numfmt::is_date_format(&style.number_format);
+        let date = |style: &CellStyle| xs_calc::numfmt::is_date_format(&style.number_format);
         let source_at = |r: u32, c: u32| -> (Source, CellStyle) {
             match sheet.cell(r, c) {
                 // A value a copied array formula spilled: the fill leaves it to the formula, which spills again (#176).
@@ -666,7 +666,7 @@ impl SlideEditor {
                     Filled::Clear => CellInput::Clear,
                     Filled::Formula { source, offset } => {
                         let (dr, dc) = if vertical { (offset, 0) } else { (0, offset) };
-                        CellInput::Formula(ibis_calc::formula::shift(&source, dr, dc))
+                        CellInput::Formula(xs_calc::formula::shift(&source, dr, dc))
                     }
                 };
                 let input = if mode == FillMode::FormatsOnly {
@@ -713,7 +713,7 @@ impl SlideEditor {
 #[cfg(test)]
 mod tests {
     use super::{Filled, Source, fill};
-    use ibis_doc_model::CellValue;
+    use xs_doc_model::CellValue;
 
     fn n(v: f64) -> Source {
         Source { value: CellValue::Number(v), formula: None, date: false }
@@ -764,7 +764,7 @@ mod tests {
         // Columns 100 wide, rows 20 high; the source is A1:A2 (corner at 100, 40).
         let xs: Vec<i64> = (0..10).map(|i| i * 100).collect();
         let ys: Vec<i64> = (0..30).map(|i| i * 20).collect();
-        let source = ibis_doc_model::CellRange { first_row: 0, last_row: 1, first_column: 0, last_column: 0 };
+        let source = xs_doc_model::CellRange { first_row: 0, last_row: 1, first_column: 0, last_column: 0 };
         let at = |x: i64, y: i64| {
             let column = xs.partition_point(|o| *o <= x).saturating_sub(1) as u32;
             let row = ys.partition_point(|o| *o <= y).saturating_sub(1) as u32;
@@ -780,7 +780,7 @@ mod tests {
         assert_eq!(at(160, 120), (0, 6), "below the line: down");
         assert_eq!(at(400, 70), (4, 1), "above the line: right");
         // Above a source lower down: up.
-        let lower = ibis_doc_model::CellRange { first_row: 4, last_row: 5, first_column: 0, last_column: 0 };
+        let lower = xs_doc_model::CellRange { first_row: 4, last_row: 5, first_column: 0, last_column: 0 };
         assert_eq!(super::fill_target(lower, (0, 1), (50, 30), &xs, &ys, (100, 20)), (0, 1));
     }
 }

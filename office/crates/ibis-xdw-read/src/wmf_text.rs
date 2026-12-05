@@ -3,7 +3,7 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! WMF text overlays stored as DocuWorks page forms.
 
-use ibis_pdf::DisplayCmd;
+use xs_pdf::DisplayCmd;
 
 use crate::scan::POINTS_PER_UNIT;
 use crate::vector_emf::ansi;

@@ -5,7 +5,7 @@
 //! PowerPoint lists them), the slide show plays them with one click or Space for each group, and the animation pane's
 //! rows slide aside for a dragged row (the table's live reorder, as the chart series list does).
 use crate::shell::scenario::Scenario;
-use ibis_doc_model::{AnimationClass as C, AnimationLook as L, MediaCommand};
+use xs_doc_model::{AnimationClass as C, AnimationLook as L, MediaCommand};
 use crate::ext::*;
 
 pub(crate) fn all() -> Vec<(&'static str, fn())> {

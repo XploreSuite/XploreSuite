@@ -5,8 +5,8 @@
 //! `scripts/gen-signed-fixtures.py` (a throw-away self-signed RSA certificate, the hashed and signed bytes written by hand
 //! from the Canonical XML rules); the changed files here are those with one part changed.
 
-use ibis_ooxml::signature::{Check, Inspection, Malformed, Reason, Status, has_signature, inspect};
-use ibis_ooxml::Package;
+use xs_ooxml::signature::{Check, Inspection, Malformed, Reason, Status, has_signature, inspect};
+use xs_ooxml::Package;
 
 fn open(name: &str) -> Package {
     let path = format!("{}/../../test/{name}", env!("CARGO_MANIFEST_DIR"));
@@ -19,7 +19,7 @@ const SIGNED: [(&str, &str); 3] = [
     ("signature/signed-text-outline-glow.pptx", "ppt/presentation.xml"),
 ];
 
-fn only_report(package: &Package) -> ibis_ooxml::signature::SignatureReport {
+fn only_report(package: &Package) -> xs_ooxml::signature::SignatureReport {
     match inspect(package) {
         Inspection::Signed(mut reports) => {
             assert_eq!(reports.len(), 1);
@@ -196,7 +196,7 @@ fn stripping_takes_the_signatures_out_and_nothing_else() {
             let path = format!("{}/../../test/{name}", env!("CARGO_MANIFEST_DIR"));
             std::fs::read(path).unwrap()
         };
-        let stripped = ibis_ooxml::signature::strip_bytes(&bytes).unwrap().unwrap_or_else(|| panic!("{name}: has signatures"));
+        let stripped = xs_ooxml::signature::strip_bytes(&bytes).unwrap().unwrap_or_else(|| panic!("{name}: has signatures"));
         let package = Package::open(stripped.clone()).unwrap();
         assert_eq!(inspect(&package), Inspection::Unsigned, "{name}");
         assert!(!has_signature(&package), "{name}");
@@ -211,6 +211,6 @@ fn stripping_takes_the_signatures_out_and_nothing_else() {
         }
         assert!(package.contains(main), "{name}");
         // Unsigned: nothing to take out the second time.
-        assert!(ibis_ooxml::signature::strip_bytes(&stripped).unwrap().is_none(), "{name}");
+        assert!(xs_ooxml::signature::strip_bytes(&stripped).unwrap().is_none(), "{name}");
     }
 }

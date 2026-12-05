@@ -144,7 +144,7 @@ pub(crate) fn decompile(rgce: &[u8], rgcb: &[u8], base: (u32, u32), cx: &Context
             }
             0x1F => {
                 let v = f64::from_le_bytes(rgce.get(i..i + 8)?.try_into().ok()?);
-                stack.push(ibis_calc::number_to_xml(v));
+                stack.push(xs_calc::number_to_xml(v));
                 i += 8;
             }
             _ => match base_t {
@@ -164,7 +164,7 @@ pub(crate) fn decompile(rgce: &[u8], rgcb: &[u8], base: (u32, u32), cx: &Context
                             match *rgcb.get(extra)? {
                                 0 => {
                                     let v = f64::from_le_bytes(rgcb.get(extra + 1..extra + 9)?.try_into().ok()?);
-                                    cells.push(ibis_calc::number_to_xml(v));
+                                    cells.push(xs_calc::number_to_xml(v));
                                     extra += 9;
                                 }
                                 1 => {

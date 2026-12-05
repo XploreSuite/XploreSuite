@@ -12,7 +12,7 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use ibis_doc_model::{
+use xs_doc_model::{
     AbstractList, ArtBorder, AutoFit, AutoShape, Block, BorderStyle, CellAnchor, Comment, DropCap, DropCapLocation, EmuRect, EmuSize, Fill, FlowAlign, FlowBorder, FlowCell, FlowDocument, FlowParagraph, FlowRow, FlowRun,
     FlowRunKind, FlowStyle, FlowStyles, FlowTable, FontAlign, Insets, LineCap, LineDash, LineHeight, Link, ListInstance, ListLevel, ListSuffix, MediaFormat, MediaId,
     Note, Numbering, PageSetup, Paragraph, PageColumns, ParaFormat, PartKind, PreferredWidth, Presentation, Revision, RevisionKind, Rgb, RowHeight, Run, RunFormat, RunStyle, SectionBreak,
@@ -56,8 +56,8 @@ fn w14color(node: Node) -> Option<(Rgb, u8)> {
 }
 
 /// A run's `w14:` text effects (outline, glow, shadow, gradient fill), `None` when it has none.
-fn text_effects(rpr: Node) -> Option<ibis_doc_model::TextEffects> {
-    let mut e = ibis_doc_model::TextEffects::default();
+fn text_effects(rpr: Node) -> Option<xs_doc_model::TextEffects> {
+    let mut e = xs_doc_model::TextEffects::default();
     if let Some(o) = child(rpr, "textOutline") {
         if let Some((color, _)) = child(o, "solidFill").and_then(w14color) {
             e.outline = Some((w14attr(o, "w").and_then(|w| w.parse().ok()).unwrap_or(9525), color));
@@ -71,7 +71,7 @@ fn text_effects(rpr: Node) -> Option<ibis_doc_model::TextEffects> {
     if let Some(s) = child(rpr, "shadow") {
         if let Some((color, alpha)) = w14color(s) {
             let num = |n: &str| w14attr(s, n).and_then(|v| v.parse::<i64>().ok()).unwrap_or(0);
-            e.shadow = Some(ibis_doc_model::TextShadow { blur: num("blurRad"), distance: num("dist"), direction: num("dir") as i32, color, alpha });
+            e.shadow = Some(xs_doc_model::TextShadow { blur: num("blurRad"), distance: num("dist"), direction: num("dir") as i32, color, alpha });
         }
     }
     if let Some(grad) = child(rpr, "textFill").and_then(|f| child(f, "gradFill")) {
@@ -80,19 +80,19 @@ fn text_effects(rpr: Node) -> Option<ibis_doc_model::TextEffects> {
             e.gradient = Some((stops, child(grad, "lin").and_then(|l| w14attr(l, "ang")).and_then(|a| a.parse().ok()).unwrap_or(0)));
         }
     }
-    (e != ibis_doc_model::TextEffects::default()).then_some(e)
+    (e != xs_doc_model::TextEffects::default()).then_some(e)
 }
 
 /// A content control's title, tag and lock (`w:alias`, `w:tag`, `w:lock`).
-fn control_info(sdt: Node) -> Option<Box<ibis_doc_model::ControlInfo>> {
+fn control_info(sdt: Node) -> Option<Box<xs_doc_model::ControlInfo>> {
     let pr = child(sdt, "sdtPr")?;
     let title = child(pr, "alias").and_then(|x| wattr(x, "val")).unwrap_or("").to_string();
     let tag = child(pr, "tag").and_then(|x| wattr(x, "val")).unwrap_or("").to_string();
-    let lock = child(pr, "lock").and_then(|x| wattr(x, "val")).map_or(ibis_doc_model::ControlLock::None, ibis_doc_model::ControlLock::from_name);
-    if title.is_empty() && tag.is_empty() && lock == ibis_doc_model::ControlLock::None {
+    let lock = child(pr, "lock").and_then(|x| wattr(x, "val")).map_or(xs_doc_model::ControlLock::None, xs_doc_model::ControlLock::from_name);
+    if title.is_empty() && tag.is_empty() && lock == xs_doc_model::ControlLock::None {
         return None;
     }
-    Some(Box::new(ibis_doc_model::ControlInfo { title, tag, lock }))
+    Some(Box::new(xs_doc_model::ControlInfo { title, tag, lock }))
 }
 
 fn wval<'a>(node: Node<'a, '_>, name: &str) -> Option<&'a str> {
@@ -196,11 +196,11 @@ fn run_format(rpr: Node, theme: &Theme) -> RunFormat {
     f.emboss = toggle(rpr, "emboss");
     f.imprint = toggle(rpr, "imprint");
     f.no_proof = toggle(rpr, "noProof");
-    f.emphasis = wval(rpr, "em").and_then(ibis_doc_model::EmphasisMark::from_name);
+    f.emphasis = wval(rpr, "em").and_then(xs_doc_model::EmphasisMark::from_name);
     // 組み文字と縦中横 (`w:eastAsianLayout`).
     if let Some(layout) = child(rpr, "eastAsianLayout") {
         if wattr(layout, "combine").is_some_and(|v| matches!(v, "1" | "true" | "on")) {
-            f.combine = Some(Some(ibis_doc_model::Combine::from_brackets(wattr(layout, "combineBrackets"))));
+            f.combine = Some(Some(xs_doc_model::Combine::from_brackets(wattr(layout, "combineBrackets"))));
         }
         if wattr(layout, "vert").is_some_and(|v| matches!(v, "1" | "true" | "on" | "")) {
             f.tate_chu_yoko = Some(true);
@@ -214,7 +214,7 @@ fn run_format(rpr: Node, theme: &Theme) -> RunFormat {
         let tint_attr = wattr(c, "themeTint");
         let shade_attr = wattr(c, "themeShade");
         if let Some(t) = theme_color_attr {
-            let tc = ibis_doc_model::FlowThemeColor::new(t, tint_attr, shade_attr);
+            let tc = xs_doc_model::FlowThemeColor::new(t, tint_attr, shade_attr);
             if let Some(rgb) = theme_color(theme, t, tint_attr, shade_attr) {
                 f.color = Some(rgb);
                 f.theme_color = Some(tc);
@@ -265,9 +265,9 @@ fn run_format(rpr: Node, theme: &Theme) -> RunFormat {
     f.border = child(rpr, "bdr").map(|b| border(b, Some(theme)));
     f.kern = wval(rpr, "kern").and_then(|v| v.parse::<u32>().ok());
     // OpenType features (w14:ligatures, w14:numForm, w14:numSpacing, w14:cntxtAlts).
-    f.ligatures = child(rpr, "ligatures").and_then(|l| w14attr(l, "val")).and_then(ibis_doc_model::Ligatures::from_ooxml);
-    f.num_form = child(rpr, "numForm").and_then(|n| w14attr(n, "val")).and_then(ibis_doc_model::NumberForm::from_ooxml);
-    f.num_spacing = child(rpr, "numSpacing").and_then(|n| w14attr(n, "val")).and_then(ibis_doc_model::NumberSpacing::from_ooxml);
+    f.ligatures = child(rpr, "ligatures").and_then(|l| w14attr(l, "val")).and_then(xs_doc_model::Ligatures::from_ooxml);
+    f.num_form = child(rpr, "numForm").and_then(|n| w14attr(n, "val")).and_then(xs_doc_model::NumberForm::from_ooxml);
+    f.num_spacing = child(rpr, "numSpacing").and_then(|n| w14attr(n, "val")).and_then(xs_doc_model::NumberSpacing::from_ooxml);
     if let Some(ca) = child(rpr, "cntxtAlts") {
         f.contextual_alternates = Some(!matches!(w14attr(ca, "val"), Some("0" | "false" | "off")));
     }
@@ -418,7 +418,7 @@ fn para_format(ppr: Node, theme: &Theme) -> ParaFormat {
             let width = twips(frame, "w").filter(|w| *w > 0);
             let placed = ["x", "y", "xAlign", "yAlign", "h"].iter().any(|a| wattr(frame, a).is_some());
             if let Some(width) = width.or(if placed { Some(0) } else { None }) {
-                use ibis_doc_model::{TableAlign, TableAnchor};
+                use xs_doc_model::{TableAlign, TableAnchor};
                 let anchor = |name: &str| match wattr(frame, name) {
                     Some("margin") => TableAnchor::Margin,
                     Some("page") => TableAnchor::Page,
@@ -434,9 +434,9 @@ fn para_format(ppr: Node, theme: &Theme) -> ParaFormat {
                 };
                 let tw = |name: &str| twips(frame, name).unwrap_or(0);
                 let (h_space, v_space) = (tw("hSpace"), tw("vSpace"));
-                f.frame = Some(ibis_doc_model::TextFrame {
+                f.frame = Some(xs_doc_model::TextFrame {
                     width,
-                    float: ibis_doc_model::TableFloat {
+                    float: xs_doc_model::TableFloat {
                         horz_anchor: anchor("hAnchor"),
                         vert_anchor: anchor("vAnchor"),
                         x: tw("x"),
@@ -446,15 +446,15 @@ fn para_format(ppr: Node, theme: &Theme) -> ParaFormat {
                         distance: [h_space, h_space, v_space, v_space],
                     },
                     wrap: match wattr(frame, "wrap") {
-                        Some("notBeside") => ibis_doc_model::FrameWrap::NotBeside,
-                        Some("none") => ibis_doc_model::FrameWrap::None,
-                        _ => ibis_doc_model::FrameWrap::Around,
+                        Some("notBeside") => xs_doc_model::FrameWrap::NotBeside,
+                        Some("none") => xs_doc_model::FrameWrap::None,
+                        _ => xs_doc_model::FrameWrap::Around,
                     },
                     height: twips(frame, "h").filter(|h| *h > 0).unwrap_or(0),
                     height_rule: match (wattr(frame, "hRule"), twips(frame, "h").is_some_and(|h| h > 0)) {
-                        (Some("exact"), _) => ibis_doc_model::FrameHeightRule::Exact,
-                        (Some("auto"), _) | (None, false) => ibis_doc_model::FrameHeightRule::Auto,
-                        _ => ibis_doc_model::FrameHeightRule::AtLeast,
+                        (Some("exact"), _) => xs_doc_model::FrameHeightRule::Exact,
+                        (Some("auto"), _) | (None, false) => xs_doc_model::FrameHeightRule::Auto,
+                        _ => xs_doc_model::FrameHeightRule::AtLeast,
                     },
                 });
             }
@@ -784,7 +784,7 @@ struct Reader<'p, 'd, 'i> {
     /// The tracked change being read in (`w:ins`, `w:del`).
     revision: Option<Revision>,
     /// Grouped shapes (`wpg:wgp`, DOCX-FLOAT-016).
-    shape_groups: Vec<ibis_doc_model::ShapeGroup>,
+    shape_groups: Vec<xs_doc_model::ShapeGroup>,
 }
 
 /// The page setup of a section (`w:sectPr`).
@@ -809,22 +809,22 @@ fn page_setup(sect: Node) -> PageSetup {
         page.endnotes = note_settings(n, page.endnotes);
     }
     page.v_align = match child(sect, "vAlign").and_then(|v| wattr(v, "val")) {
-        Some("center") => ibis_doc_model::PageVAlign::Center,
-        Some("bottom") => ibis_doc_model::PageVAlign::Bottom,
-        Some("both") => ibis_doc_model::PageVAlign::Both,
-        _ => ibis_doc_model::PageVAlign::Top,
+        Some("center") => xs_doc_model::PageVAlign::Center,
+        Some("bottom") => xs_doc_model::PageVAlign::Bottom,
+        Some("both") => xs_doc_model::PageVAlign::Both,
+        _ => xs_doc_model::PageVAlign::Top,
     };
     if let Some(grid) = child(sect, "docGrid") {
         let grid_type = match wattr(grid, "type") {
-            Some("lines") => ibis_doc_model::DocGridType::Lines,
-            Some("linesAndChars") => ibis_doc_model::DocGridType::LinesAndChars,
-            Some("snapToChars") => ibis_doc_model::DocGridType::SnapToChars,
-            Some("default") => ibis_doc_model::DocGridType::Default,
+            Some("lines") => xs_doc_model::DocGridType::Lines,
+            Some("linesAndChars") => xs_doc_model::DocGridType::LinesAndChars,
+            Some("snapToChars") => xs_doc_model::DocGridType::SnapToChars,
+            Some("default") => xs_doc_model::DocGridType::Default,
             // Without a type the grid is the default one (none): Word does not line paragraphs up on its pitch.
-            _ => ibis_doc_model::DocGridType::Default,
+            _ => xs_doc_model::DocGridType::Default,
         };
         page.doc_grid_type = grid_type;
-        if grid_type != ibis_doc_model::DocGridType::Default {
+        if grid_type != xs_doc_model::DocGridType::Default {
             page.line_pitch = twips(grid, "linePitch");
             // In 1/4096 pt.
             page.char_space = wattr(grid, "charSpace").and_then(|v| v.parse::<i64>().ok()).map(|v| v * 12_700 / 4096);
@@ -833,19 +833,19 @@ fn page_setup(sect: Node) -> PageSetup {
     if let Some(start) = child(sect, "pgNumType").and_then(|n| wattr(n, "start")).and_then(|v| v.parse().ok()) {
         page.first_page = start;
     }
-    page.direction = child(sect, "textDirection").and_then(|n| wattr(n, "val")).map_or_default(ibis_doc_model::CellDirection::from_section_name);
+    page.direction = child(sect, "textDirection").and_then(|n| wattr(n, "val")).map_or_default(xs_doc_model::CellDirection::from_section_name);
     // w:countBy 0 (and a missing one, whose default is 0) is no numbering at all: Word (Microsoft 365) shows no line
     // numbers and reports LineNumbering.Active = 0 for both (GitHub issue #140, tasks/doc/issue140-check-20261110/).
     if let Some(n) = child(sect, "lnNumType").filter(|n| wattr(*n, "countBy").and_then(|v| v.parse::<u32>().ok()).is_some_and(|c| c > 0)) {
-        page.line_numbers = Some(ibis_doc_model::LineNumbers {
+        page.line_numbers = Some(xs_doc_model::LineNumbers {
             count_by: wattr(n, "countBy").and_then(|v| v.parse().ok()).unwrap_or(1).max(1),
             // w:start is one less than the first number.
             start: wattr(n, "start").and_then(|v| v.parse::<u32>().ok()).unwrap_or(0) + 1,
             distance: twips(n, "distance").unwrap_or(0),
             restart: match wattr(n, "restart") {
-                Some("newSection") => ibis_doc_model::LineNumberRestart::NewSection,
-                Some("continuous") => ibis_doc_model::LineNumberRestart::Continuous,
-                _ => ibis_doc_model::LineNumberRestart::NewPage,
+                Some("newSection") => xs_doc_model::LineNumberRestart::NewSection,
+                Some("continuous") => xs_doc_model::LineNumberRestart::Continuous,
+                _ => xs_doc_model::LineNumberRestart::NewPage,
             },
         });
     }
@@ -892,8 +892,8 @@ fn page_setup(sect: Node) -> PageSetup {
 }
 
 /// Notes' numbering and place (`w:footnotePr` / `w:endnotePr`), over `base`.
-fn note_settings(n: Node, base: ibis_doc_model::NoteSettings) -> ibis_doc_model::NoteSettings {
-    use ibis_doc_model::{NoteFormat, NotePosition, NoteRestart};
+fn note_settings(n: Node, base: xs_doc_model::NoteSettings) -> xs_doc_model::NoteSettings {
+    use xs_doc_model::{NoteFormat, NotePosition, NoteRestart};
     let mut out = base;
     if let Some(f) = child(n, "numFmt").and_then(|e| wattr(e, "val")).and_then(NoteFormat::from_ooxml) {
         out.format = f;
@@ -1085,7 +1085,7 @@ impl<'p, 'd, 'i> Reader<'p, 'd, 'i> {
                     break;
                 }
             }
-            Some(ibis_doc_model::SubdocumentInfo {
+            Some(xs_doc_model::SubdocumentInfo {
                 target,
                 title,
                 expanded,
@@ -1099,7 +1099,7 @@ impl<'p, 'd, 'i> Reader<'p, 'd, 'i> {
             table_style: table_style.map(str::to_string),
             direct: ppr.map(|p| para_format(p, self.theme)).unwrap_or_default(),
             mark_format: ppr.and_then(|p| child(p, "rPr")).map(|r| run_format(r, self.theme)).unwrap_or_default(),
-            mark_revision: ppr.and_then(|p| child(p, "rPr")).and_then(|r| child(r, "del")).map(|d| ibis_doc_model::flow::Revision { kind: RevisionKind::Delete, author: wattr(d, "author").unwrap_or_default().to_string(), date: wattr(d, "date").unwrap_or_default().to_string() }),
+            mark_revision: ppr.and_then(|p| child(p, "rPr")).and_then(|r| child(r, "del")).map(|d| xs_doc_model::flow::Revision { kind: RevisionKind::Delete, author: wattr(d, "author").unwrap_or_default().to_string(), date: wattr(d, "date").unwrap_or_default().to_string() }),
             runs,
             bookmarks: p.descendants().filter(|n| n.is_element() && n.tag_name().name() == "bookmarkStart").filter_map(|n| wattr(n, "name")).map(str::to_string).collect(),
             bookmark_at: zeros_are_none(p.descendants().filter(|n| n.is_element() && n.tag_name().name() == "bookmarkStart").filter_map(|n| wattr(n, "name")).map(|name| read.bookmark_at.iter().find(|(n, _)| n == name).map_or(0, |(_, at)| *at)).collect::<Vec<usize>>()),
@@ -1212,11 +1212,11 @@ impl<'p, 'd, 'i> Reader<'p, 'd, 'i> {
                         let style = self.styles.run_format(base, None, &direct).style();
                         let shown: String = node.descendants().filter(|n| n.is_element() && n.tag_name().name() == "t").filter_map(|n| n.text()).collect();
                         let field_link = link.clone().or_else(|| {
-                            ibis_doc_model::field_format::parse_hyperlink_field(&instruction).and_then(|info| {
+                            xs_doc_model::field_format::parse_hyperlink_field(&instruction).and_then(|info| {
                                 if !info.target.is_empty() {
-                                    Some(ibis_doc_model::Link::Url(info.target))
+                                    Some(xs_doc_model::Link::Url(info.target))
                                 } else {
-                                    info.sub_address.map(ibis_doc_model::Link::Anchor)
+                                    info.sub_address.map(xs_doc_model::Link::Anchor)
                                 }
                             })
                         });
@@ -1316,8 +1316,8 @@ impl<'p, 'd, 'i> Reader<'p, 'd, 'i> {
                                 .collect()
                         }).unwrap_or_default();
                         let text = if content_text.is_empty() {
-                            if let Some(t) = ibis_doc_model::date_field::parse_iso8601(&full_date) {
-                                ibis_doc_model::date_field::format_picture(&t, &date_format)
+                            if let Some(t) = xs_doc_model::date_field::parse_iso8601(&full_date) {
+                                xs_doc_model::date_field::format_picture(&t, &date_format)
                             } else {
                                 "日付を選択".to_string()
                             }
@@ -1350,7 +1350,7 @@ impl<'p, 'd, 'i> Reader<'p, 'd, 'i> {
                         }).unwrap_or_default();
                         let showing = child(pr, "showingPlcHdr").is_some() || content_text.is_empty();
                         let text = if content_text.is_empty() {
-                            ibis_doc_model::flow::DEFAULT_CONTROL_PROMPT.to_string()
+                            xs_doc_model::flow::DEFAULT_CONTROL_PROMPT.to_string()
                         } else {
                             content_text
                         };
@@ -1381,8 +1381,8 @@ impl<'p, 'd, 'i> Reader<'p, 'd, 'i> {
                                 read.atoms.push(AtomSource::Field { nodes: vec![relative_path(node, read.p)] });
                                 out.push(pic_run);
                             } else if let FlowRunKind::Shape(shape) = pic_run.kind {
-                                if let ibis_doc_model::ShapeKind::Picture(pic) = shape.kind {
-                                    let look = ibis_doc_model::PictureLook {
+                                if let xs_doc_model::ShapeKind::Picture(pic) = shape.kind {
+                                    let look = xs_doc_model::PictureLook {
                                         crop: pic.crop,
                                         stroke: pic.stroke,
                                         luminance: pic.luminance,
@@ -1395,7 +1395,7 @@ impl<'p, 'd, 'i> Reader<'p, 'd, 'i> {
                                         geometry: pic.geometry,
                                         ..Default::default()
                                     };
-                                    let size = ibis_doc_model::EmuSize::new(shape.frame.width, shape.frame.height);
+                                    let size = xs_doc_model::EmuSize::new(shape.frame.width, shape.frame.height);
                                     pic_run.kind = FlowRunKind::PictureControl { media: pic.media, size, look, placeholder: showing };
                                     pic_run.control = control_info(node);
                                     read.atoms.push(AtomSource::Field { nodes: vec![relative_path(node, read.p)] });
@@ -1403,18 +1403,18 @@ impl<'p, 'd, 'i> Reader<'p, 'd, 'i> {
                                 }
                             }
                         } else {
-                            let data = ibis_doc_model::DEFAULT_PICTURE_CONTROL_PLACEHOLDER_PNG.to_vec();
-                            let media = self.presentation.add_media(ibis_doc_model::MediaFormat::Png, data);
-                            let size = ibis_doc_model::EmuSize::new(
-                                ibis_doc_model::DEFAULT_PICTURE_CONTROL_WIDTH_EMU,
-                                ibis_doc_model::DEFAULT_PICTURE_CONTROL_HEIGHT_EMU,
+                            let data = xs_doc_model::DEFAULT_PICTURE_CONTROL_PLACEHOLDER_PNG.to_vec();
+                            let media = self.presentation.add_media(xs_doc_model::MediaFormat::Png, data);
+                            let size = xs_doc_model::EmuSize::new(
+                                xs_doc_model::DEFAULT_PICTURE_CONTROL_WIDTH_EMU,
+                                xs_doc_model::DEFAULT_PICTURE_CONTROL_HEIGHT_EMU,
                             );
                             read.atoms.push(AtomSource::Field { nodes: vec![relative_path(node, read.p)] });
                             out.push(FlowRun {
                                 kind: FlowRunKind::PictureControl {
                                     media,
                                     size,
-                                    look: ibis_doc_model::PictureLook::default(),
+                                    look: xs_doc_model::PictureLook::default(),
                                     placeholder: true,
                                 },
                                 style: self.styles.run_format(base, None, &RunFormat::default()).style(),
@@ -1430,8 +1430,8 @@ impl<'p, 'd, 'i> Reader<'p, 'd, 'i> {
                     } else if let Some(pr) = child(node, "sdtPr")
                         && let Some(dp) = child(pr, "docPartList").or_else(|| child(pr, "docPartObj"))
                     {
-                        let gallery = wval(dp, "docPartGallery").unwrap_or(ibis_doc_model::DEFAULT_BUILDING_BLOCK_GALLERY_NAME).to_string();
-                        let category = wval(dp, "docPartCategory").unwrap_or(ibis_doc_model::DEFAULT_BUILDING_BLOCK_GALLERY_CATEGORY).to_string();
+                        let gallery = wval(dp, "docPartGallery").unwrap_or(xs_doc_model::DEFAULT_BUILDING_BLOCK_GALLERY_NAME).to_string();
+                        let category = wval(dp, "docPartCategory").unwrap_or(xs_doc_model::DEFAULT_BUILDING_BLOCK_GALLERY_CATEGORY).to_string();
                         let content = child(node, "sdtContent");
                         let content_text: String = content.map(|c| {
                             c.descendants()
@@ -1441,7 +1441,7 @@ impl<'p, 'd, 'i> Reader<'p, 'd, 'i> {
                         }).unwrap_or_default();
                         let showing = child(pr, "showingPlcHdr").is_some() || content_text.is_empty();
                         let text = if content_text.is_empty() {
-                            ibis_doc_model::DEFAULT_BUILDING_BLOCK_GALLERY_PROMPT.to_string()
+                            xs_doc_model::DEFAULT_BUILDING_BLOCK_GALLERY_PROMPT.to_string()
                         } else {
                             content_text
                         };
@@ -1465,7 +1465,7 @@ impl<'p, 'd, 'i> Reader<'p, 'd, 'i> {
                     {
                         let section_title = child(rep, "sectionTitle")
                             .and_then(|st| wattr(st, "val").or_else(|| attr(st, "val")))
-                            .unwrap_or(ibis_doc_model::DEFAULT_REPEATING_SECTION_TITLE)
+                            .unwrap_or(xs_doc_model::DEFAULT_REPEATING_SECTION_TITLE)
                             .to_string();
                         let do_not_allow_insert_delete = child(rep, "doNotAllowInsertDelete").is_some();
                         let content = child(node, "sdtContent");
@@ -1496,7 +1496,7 @@ impl<'p, 'd, 'i> Reader<'p, 'd, 'i> {
                             }
                         }
                         if items.is_empty() {
-                            items.push(ibis_doc_model::DEFAULT_REPEATING_SECTION_ITEM_PROMPT.to_string());
+                            items.push(xs_doc_model::DEFAULT_REPEATING_SECTION_ITEM_PROMPT.to_string());
                         }
                         let content_rpr = content.and_then(|c| c.descendants().find(|d| d.is_element() && d.tag_name().name() == "rPr"));
                         let mut format = RunFormat::default();
@@ -1525,7 +1525,7 @@ impl<'p, 'd, 'i> Reader<'p, 'd, 'i> {
                         }).unwrap_or_default();
                         let showing = child(pr, "showingPlcHdr").is_some() || content_text.is_empty();
                         let text = if content_text.is_empty() {
-                            ibis_doc_model::DEFAULT_GROUP_PROMPT.to_string()
+                            xs_doc_model::DEFAULT_GROUP_PROMPT.to_string()
                         } else {
                             content_text
                         };
@@ -1558,7 +1558,7 @@ impl<'p, 'd, 'i> Reader<'p, 'd, 'i> {
                         }).unwrap_or_default();
                         let showing = child(pr, "showingPlcHdr").is_some() || content_text.is_empty();
                         let text = if content_text.is_empty() {
-                            ibis_doc_model::flow::DEFAULT_CONTROL_PROMPT.to_string()
+                            xs_doc_model::flow::DEFAULT_CONTROL_PROMPT.to_string()
                         } else {
                             content_text
                         };
@@ -1599,7 +1599,7 @@ impl<'p, 'd, 'i> Reader<'p, 'd, 'i> {
                         text: text_of(child(node, "rt")),
                         size,
                         raise,
-                        align: ibis_doc_model::RubyAlign::from_name(pr.and_then(|p| wval(p, "rubyAlign")).unwrap_or("center")),
+                        align: xs_doc_model::RubyAlign::from_name(pr.and_then(|p| wval(p, "rubyAlign")).unwrap_or("center")),
                     };
                     read.atoms.push(AtomSource::Field { nodes: vec![relative_path(node, read.p)] });
                     out.push(FlowRun { kind, style, format, char_style, link: link.clone(), revision: self.revision.clone(), show_field_code: false, field_locked: false, control: None });
@@ -1688,16 +1688,16 @@ impl<'p, 'd, 'i> Reader<'p, 'd, 'i> {
                         }
                         if let Some(ff) = frame.form_field.clone() {
                             match ff.kind {
-                                ibis_doc_model::FormFieldKind::CheckBox { .. } | ibis_doc_model::FormFieldKind::DropDown { .. } => {
+                                xs_doc_model::FormFieldKind::CheckBox { .. } | xs_doc_model::FormFieldKind::DropDown { .. } => {
                                     frame.atom = Some(read.atoms.len());
                                     read.atoms.push(AtomSource::Field { nodes: Vec::new() });
                                     let mut run = make(FlowRunKind::FormField(ff));
-                                    run.style.highlight = Some(ibis_doc_model::Rgb(0xd9d9d9));
+                                    run.style.highlight = Some(xs_doc_model::Rgb(0xd9d9d9));
                                     out.push(run);
                                     frame.form_field_emitted = true;
                                     frame.replaced = true;
                                 }
-                                ibis_doc_model::FormFieldKind::TextInput { .. } => {
+                                xs_doc_model::FormFieldKind::TextInput { .. } => {
                                     frame.replaced = true;
                                     frame.form_field_text = true;
                                     frame.atom = Some(read.atoms.len());
@@ -1719,11 +1719,11 @@ impl<'p, 'd, 'i> Reader<'p, 'd, 'i> {
                                 run.format.enclosure_sizes = enclosure_sizes(&frame.instruction, &frame.instr_sizes);
                                 run.style.enclosure_sizes = run.format.enclosure_sizes;
                                 if run.link.is_none() {
-                                    run.link = ibis_doc_model::field_format::parse_hyperlink_field(&frame.instruction).and_then(|info| {
+                                    run.link = xs_doc_model::field_format::parse_hyperlink_field(&frame.instruction).and_then(|info| {
                                         if !info.target.is_empty() {
-                                            Some(ibis_doc_model::Link::Url(info.target))
+                                            Some(xs_doc_model::Link::Url(info.target))
                                         } else {
-                                            info.sub_address.map(ibis_doc_model::Link::Anchor)
+                                            info.sub_address.map(xs_doc_model::Link::Anchor)
                                         }
                                     });
                                 }
@@ -1774,7 +1774,7 @@ impl<'p, 'd, 'i> Reader<'p, 'd, 'i> {
                             }
                             if let Some(mut ff) = frame.form_field {
                                 if !frame.form_field_emitted {
-                                    if let ibis_doc_model::FormFieldKind::TextInput { value, .. } = &mut ff.kind {
+                                    if let xs_doc_model::FormFieldKind::TextInput { value, .. } = &mut ff.kind {
                                         let clean = frame.result_text.trim_matches('\u{a0}').trim().to_string();
                                         if !clean.is_empty() {
                                             *value = clean;
@@ -1792,7 +1792,7 @@ impl<'p, 'd, 'i> Reader<'p, 'd, 'i> {
                                         read.atoms.push(AtomSource::Field { nodes: runs });
                                     }
                                     let mut run = make(FlowRunKind::FormField(ff));
-                                    run.style.highlight = Some(ibis_doc_model::Rgb(0xd9d9d9));
+                                    run.style.highlight = Some(xs_doc_model::Rgb(0xd9d9d9));
                                     out.push(run);
                                 }
                             } else if let Some(i) = frame.atom {
@@ -1815,7 +1815,7 @@ impl<'p, 'd, 'i> Reader<'p, 'd, 'i> {
                                 out.push(run);
                             } else if !frame.showing
                                 && field.frames.iter().all(|f| f.showing)
-                                && (enclosed_field(&frame.instruction).is_some() || ibis_doc_model::field_format::overstrike(&frame.instruction).is_some() || ["XE ", "TC ", "TA "].iter().any(|f| frame.instruction.trim_start().starts_with(f)))
+                                && (enclosed_field(&frame.instruction).is_some() || xs_doc_model::field_format::overstrike(&frame.instruction).is_some() || ["XE ", "TC ", "TA "].iter().any(|f| frame.instruction.trim_start().starts_with(f)))
                             {
                                 // 囲い文字 (EQ \o): a field without a result,
                                 // one position.
@@ -1843,33 +1843,33 @@ impl<'p, 'd, 'i> Reader<'p, 'd, 'i> {
                         if frame.form_field.is_none() {
                             let trimmed = frame.instruction.trim_start();
                             if trimmed.starts_with("FORMCHECKBOX") {
-                                frame.form_field = Some(ibis_doc_model::FormFieldData {
+                                frame.form_field = Some(xs_doc_model::FormFieldData {
                                     name: String::new(),
                                     enabled: true,
                                     calc_on_exit: false,
-                                    kind: ibis_doc_model::FormFieldKind::CheckBox {
+                                    kind: xs_doc_model::FormFieldKind::CheckBox {
                                         checked: false,
                                         default: false,
                                         size_auto: true,
                                     },
                                 });
                             } else if trimmed.starts_with("FORMTEXT") {
-                                frame.form_field = Some(ibis_doc_model::FormFieldData {
+                                frame.form_field = Some(xs_doc_model::FormFieldData {
                                     name: String::new(),
                                     enabled: true,
                                     calc_on_exit: false,
-                                    kind: ibis_doc_model::FormFieldKind::TextInput {
+                                    kind: xs_doc_model::FormFieldKind::TextInput {
                                         value: String::new(),
                                         default: String::new(),
                                         max_length: 0,
                                     },
                                 });
                             } else if trimmed.starts_with("FORMDROPDOWN") {
-                                frame.form_field = Some(ibis_doc_model::FormFieldData {
+                                frame.form_field = Some(xs_doc_model::FormFieldData {
                                     name: String::new(),
                                     enabled: true,
                                     calc_on_exit: false,
-                                    kind: ibis_doc_model::FormFieldKind::DropDown {
+                                    kind: xs_doc_model::FormFieldKind::DropDown {
                                         items: Vec::new(),
                                         selected: 0,
                                         default: 0,
@@ -1948,7 +1948,7 @@ impl<'p, 'd, 'i> Reader<'p, 'd, 'i> {
                 "softHyphen" => {
                     read.in_run(r, node, 1);
                     // Not U+00AD: a U+00AD written in `w:t` is a character of its own that Word draws as a hyphen (the layout does), so the optional hyphen has its own mark.
-                    push_text(out, &ibis_doc_model::OPTIONAL_HYPHEN.to_string());
+                    push_text(out, &xs_doc_model::OPTIONAL_HYPHEN.to_string());
                 }
                 "footnoteReference" | "endnoteReference" => {
                     if let Some(id) = wattr(node, "id").and_then(|v| v.parse::<u32>().ok()) {
@@ -1996,7 +1996,7 @@ impl<'p, 'd, 'i> Reader<'p, 'd, 'i> {
                         text: text_of(child(node, "rt")),
                         size,
                         raise,
-                        align: ibis_doc_model::RubyAlign::from_name(pr.and_then(|p| wval(p, "rubyAlign")).unwrap_or("center")),
+                        align: xs_doc_model::RubyAlign::from_name(pr.and_then(|p| wval(p, "rubyAlign")).unwrap_or("center")),
                     };
                     read.in_run(r, node, 1);
                     // The base's formatting is the run's (styles are
@@ -2115,17 +2115,17 @@ impl<'p, 'd, 'i> Reader<'p, 'd, 'i> {
             return Vec::new();
         }
         // The drawing's shapes lie where the frame does: over it, from its corner, as the frame's anchor places it (an inline graphic: from its paragraph's).
-        let base = anchor.clone().unwrap_or_else(|| ibis_doc_model::FloatingAnchor {
+        let base = anchor.clone().unwrap_or_else(|| xs_doc_model::FloatingAnchor {
             relative_h: "column".to_string(),
             relative_v: "paragraph".to_string(),
             wrap: "none".to_string(),
             allow_overlap: true,
             layout_in_cell: true,
-            relative_height: ibis_doc_model::FloatingAnchor::DEFAULT_RELATIVE_HEIGHT,
+            relative_height: xs_doc_model::FloatingAnchor::DEFAULT_RELATIVE_HEIGHT,
             ..Default::default()
         });
-        let mut runs = vec![FlowRunKind::Shape(Box::new(Shape { id: frame_id, frame: EmuRect::new(x, y, cx, cy), rotation: 0, flip_h: false, flip_v: false, kind: ShapeKind::Placeholder(ibis_doc_model::Placeholder::Diagram), floating: anchor.clone() }))];
-        let mut children = vec![ibis_doc_model::GroupMember::Shape(frame_id)];
+        let mut runs = vec![FlowRunKind::Shape(Box::new(Shape { id: frame_id, frame: EmuRect::new(x, y, cx, cy), rotation: 0, flip_h: false, flip_v: false, kind: ShapeKind::Placeholder(xs_doc_model::Placeholder::Diagram), floating: anchor.clone() }))];
+        let mut children = vec![xs_doc_model::GroupMember::Shape(frame_id)];
         for mut member in members {
             member.id = ShapeId(self.new_id() as u64);
             let mut floating = base.clone();
@@ -2147,10 +2147,10 @@ impl<'p, 'd, 'i> Reader<'p, 'd, 'i> {
             floating.wrap = "none".to_string();
             floating.allow_overlap = true;
             member.floating = Some(floating);
-            children.push(ibis_doc_model::GroupMember::Shape(member.id));
+            children.push(xs_doc_model::GroupMember::Shape(member.id));
             runs.push(FlowRunKind::Shape(Box::new(member)));
         }
-        self.shape_groups.push(ibis_doc_model::ShapeGroup {
+        self.shape_groups.push(xs_doc_model::ShapeGroup {
             has_unmodelled_children: false,
             soft_edge: None,
             native_id: frame_id.0.to_string(),
@@ -2167,13 +2167,13 @@ impl<'p, 'd, 'i> Reader<'p, 'd, 'i> {
         let extent = child(holder, "extent");
         let cx = extent.and_then(|e| e.attribute("cx")).and_then(|v| v.parse().ok()).unwrap_or(0i64);
         let cy = extent.and_then(|e| e.attribute("cy")).and_then(|v| v.parse().ok()).unwrap_or(0i64);
-        let base_floating = Self::parse_floating_anchor(holder).unwrap_or_else(|| ibis_doc_model::FloatingAnchor {
+        let base_floating = Self::parse_floating_anchor(holder).unwrap_or_else(|| xs_doc_model::FloatingAnchor {
             relative_h: "column".to_string(),
             relative_v: "paragraph".to_string(),
             wrap: "none".to_string(),
             allow_overlap: true,
             layout_in_cell: true,
-            relative_height: ibis_doc_model::FloatingAnchor::DEFAULT_RELATIVE_HEIGHT,
+            relative_height: xs_doc_model::FloatingAnchor::DEFAULT_RELATIVE_HEIGHT,
             ..Default::default()
         });
         let doc_pr = child(holder, "docPr");
@@ -2212,7 +2212,7 @@ impl<'p, 'd, 'i> Reader<'p, 'd, 'i> {
             0,
         );
         if !members.is_empty() {
-            self.shape_groups.push(ibis_doc_model::ShapeGroup {
+            self.shape_groups.push(xs_doc_model::ShapeGroup {
                 has_unmodelled_children: false,
                 soft_edge: None,
                 native_id: group_id,
@@ -2233,12 +2233,12 @@ impl<'p, 'd, 'i> Reader<'p, 'd, 'i> {
         group: Node,
         dest: [i64; 4],
         child_space: [i64; 4],
-        base_floating: &ibis_doc_model::FloatingAnchor,
+        base_floating: &xs_doc_model::FloatingAnchor,
         rels: &Rels,
         used_ids: &mut std::collections::HashSet<u64>,
         runs: &mut Vec<FlowRunKind>,
         depth: u32,
-    ) -> Vec<ibis_doc_model::GroupMember> {
+    ) -> Vec<xs_doc_model::GroupMember> {
         let [dest_x, dest_y, dest_cx, dest_cy] = dest;
         let [ch_x, ch_y, ch_cx, ch_cy] = child_space;
         let map = |off: [i64; 2], ext: [i64; 2]| -> [i64; 4] {
@@ -2271,7 +2271,7 @@ impl<'p, 'd, 'i> Reader<'p, 'd, 'i> {
                     child_floating.offset_x = x;
                     child_floating.offset_y = y;
                     let shape = self.shape_from_wsp(node, id, EmuRect::new(x, y, cx, cy), Some(child_floating), rels);
-                    members.push(ibis_doc_model::GroupMember::Shape(id));
+                    members.push(xs_doc_model::GroupMember::Shape(id));
                     runs.push(FlowRunKind::Shape(Box::new(shape)));
                 }
                 // A picture in the group (`pic:pic`): placed by its `pic:spPr/a:xfrm` as a shape is.
@@ -2288,7 +2288,7 @@ impl<'p, 'd, 'i> Reader<'p, 'd, 'i> {
                     let mut look = self.picture_look(node, &colors);
                     let nv = child(node, "nvPicPr").and_then(|n| child(n, "cNvPr"));
                     look.name = nv.and_then(|c| attr(c, "name")).unwrap_or("").to_string();
-                    look.alt_text = ibis_doc_model::AltText {
+                    look.alt_text = xs_doc_model::AltText {
                         title: nv.and_then(|c| attr(c, "title")).unwrap_or("").to_string(),
                         description: nv.and_then(|c| attr(c, "descr")).unwrap_or("").to_string(),
                     };
@@ -2302,7 +2302,7 @@ impl<'p, 'd, 'i> Reader<'p, 'd, 'i> {
                     let mut child_floating = base_floating.clone();
                     child_floating.offset_x = x;
                     child_floating.offset_y = y;
-                    members.push(ibis_doc_model::GroupMember::Shape(id));
+                    members.push(xs_doc_model::GroupMember::Shape(id));
                     runs.push(FlowRunKind::Shape(Box::new(Self::picture_shape(media, &look, id, EmuRect::new(x, y, cx, cy), Some(child_floating)))));
                 }
                 "grpSp" if depth < 16 => {
@@ -2321,7 +2321,7 @@ impl<'p, 'd, 'i> Reader<'p, 'd, 'i> {
                     let inner = self.group_members(node, inner_dest, inner_child, base_floating, rels, used_ids, runs, depth + 1);
                     if !inner.is_empty() {
                         let nv = child(node, "cNvPr");
-                        members.push(ibis_doc_model::GroupMember::Group(Box::new(ibis_doc_model::ShapeGroup {
+                        members.push(xs_doc_model::GroupMember::Group(Box::new(xs_doc_model::ShapeGroup {
                             has_unmodelled_children: false,
                             soft_edge: None,
                             native_id: nv.and_then(|d| attr(d, "id")).map(str::to_string).unwrap_or_else(|| self.new_id().to_string()),
@@ -2364,7 +2364,7 @@ impl<'p, 'd, 'i> Reader<'p, 'd, 'i> {
         Some(FlowRunKind::Shape(Box::new(Shape { id, frame: EmuRect::new(x, y, cx, cy), rotation: 0, flip_h: false, flip_v: false, kind: ShapeKind::Chart(Box::new(chart)), floating })))
     }
 
-fn parse_floating_anchor(holder: Node) -> Option<ibis_doc_model::FloatingAnchor> {
+fn parse_floating_anchor(holder: Node) -> Option<xs_doc_model::FloatingAnchor> {
     if !holder.has_tag_name("anchor") {
         return None;
     }
@@ -2419,20 +2419,20 @@ fn parse_floating_anchor(holder: Node) -> Option<ibis_doc_model::FloatingAnchor>
     let locked = attr(holder, "locked").is_some_and(|v| v == "1" || v == "true");
     let allow_overlap = attr(holder, "allowOverlap").map_or(true, |v| v != "0" && v != "false");
     let layout_in_cell = attr(holder, "layoutInCell").map_or(true, |v| v != "0" && v != "false");
-    let relative_height = attr(holder, "relativeHeight").and_then(|v| v.parse::<u32>().ok()).unwrap_or(ibis_doc_model::FloatingAnchor::DEFAULT_RELATIVE_HEIGHT);
+    let relative_height = attr(holder, "relativeHeight").and_then(|v| v.parse::<u32>().ok()).unwrap_or(xs_doc_model::FloatingAnchor::DEFAULT_RELATIVE_HEIGHT);
     let wrap_polygon = wrap_elem.and_then(|w| child(w, "wrapPolygon")).and_then(|poly| {
         let edited = attr(poly, "edited").is_some_and(|v| v == "1" || v == "true");
         let pt = |n: Node| {
             let x = attr(n, "x").and_then(|v| v.parse::<i64>().ok()).unwrap_or(0);
             let y = attr(n, "y").and_then(|v| v.parse::<i64>().ok()).unwrap_or(0);
-            ibis_doc_model::WrapPoint::new(x, y)
+            xs_doc_model::WrapPoint::new(x, y)
         };
         let start = pt(child(poly, "start")?);
         let line_to: Vec<_> = children(poly, "lineTo").map(pt).collect();
-        Some(ibis_doc_model::WrapPolygon::new(start, line_to, edited))
+        Some(xs_doc_model::WrapPolygon::new(start, line_to, edited))
     });
 
-    Some(ibis_doc_model::FloatingAnchor {
+    Some(xs_doc_model::FloatingAnchor {
         offset_x,
         offset_y,
         align_h,
@@ -2498,7 +2498,7 @@ fn parse_floating_anchor(holder: Node) -> Option<ibis_doc_model::FloatingAnchor>
             .or_else(|| holder.descendants().find(|n| n.is_element() && n.tag_name().name() == "cNvPr").and_then(|c| attr(c, "descr")))
             .unwrap_or("")
             .to_string();
-        look.alt_text = ibis_doc_model::AltText {
+        look.alt_text = xs_doc_model::AltText {
             title: alt_title,
             description: alt_descr,
         };
@@ -2524,8 +2524,8 @@ fn parse_floating_anchor(holder: Node) -> Option<ibis_doc_model::FloatingAnchor>
     }
 
     /// A floating picture of `media` drawn as `look` says in `frame`.
-    fn picture_shape(media: ibis_doc_model::MediaId, look: &ibis_doc_model::PictureLook, id: ShapeId, frame: EmuRect, floating: Option<ibis_doc_model::FloatingAnchor>) -> Shape {
-        let picture = ibis_doc_model::Picture {
+    fn picture_shape(media: xs_doc_model::MediaId, look: &xs_doc_model::PictureLook, id: ShapeId, frame: EmuRect, floating: Option<xs_doc_model::FloatingAnchor>) -> Shape {
+        let picture = xs_doc_model::Picture {
             media,
             crop: look.crop,
             stroke: look.stroke.clone(),
@@ -2551,8 +2551,8 @@ fn parse_floating_anchor(holder: Node) -> Option<ibis_doc_model::FloatingAnchor>
 
     /// How the picture is turned, flipped, cut and outlined: `pic:spPr/a:xfrm`'s rot,
     /// flipH and flipV, `pic:blipFill/a:srcRect` and `pic:spPr/a:ln`.
-    fn picture_look(&self, holder: Node, colors: &crate::theme::Colors) -> ibis_doc_model::PictureLook {
-        let mut look = ibis_doc_model::PictureLook::default();
+    fn picture_look(&self, holder: Node, colors: &crate::theme::Colors) -> xs_doc_model::PictureLook {
+        let mut look = xs_doc_model::PictureLook::default();
         let pic = holder.descendants().find(|n| n.is_element() && n.tag_name().name() == "pic");
         if let Some(pic) = pic {
             let sp_pr = child(pic, "spPr");
@@ -2563,7 +2563,7 @@ fn parse_floating_anchor(holder: Node) -> Option<ibis_doc_model::FloatingAnchor>
             }
             if let Some(src) = child(pic, "blipFill").and_then(|b| child(b, "srcRect")) {
                 let side = |n: &str| src.attribute(n).and_then(|v| v.parse::<i32>().ok()).unwrap_or(0);
-                look.crop = ibis_doc_model::Crop { left: side("l"), top: side("t"), right: side("r"), bottom: side("b") };
+                look.crop = xs_doc_model::Crop { left: side("l"), top: side("t"), right: side("r"), bottom: side("b") };
             }
             if let Some(ln) = sp_pr.and_then(|p| child(p, "ln")) {
                 look.stroke = self.shape_stroke(Some(ln), None, colors);
@@ -2582,7 +2582,7 @@ fn parse_floating_anchor(holder: Node) -> Option<ibis_doc_model::FloatingAnchor>
             let crate::drawing_props::Effects { shadow, reflection, soft_edge, .. } = crate::drawing_props::effects(colors, sp_pr.and_then(|p| crate::reader::drawing_child(p, "effectLst")), None);
             (look.shadow, look.reflection, look.soft_edge) = (shadow, reflection, soft_edge);
             look.clear = blip.and_then(|b| crate::reader::drawing_child(b, "clrChange")).and_then(|c| crate::drawing_props::clear_color(colors, c));
-            look.geometry = sp_pr.and_then(|p| child(p, "prstGeom")).map(|g| crate::geometry::geometry(Some(g))).filter(|g| !matches!(g, ibis_doc_model::Geometry::Rect));
+            look.geometry = sp_pr.and_then(|p| child(p, "prstGeom")).map(|g| crate::geometry::geometry(Some(g))).filter(|g| !matches!(g, xs_doc_model::Geometry::Rect));
         }
         look
     }
@@ -2619,7 +2619,7 @@ fn parse_floating_anchor(holder: Node) -> Option<ibis_doc_model::FloatingAnchor>
         Some(FlowRunKind::Shape(Box::new(shape)))
     }
 
-    fn shape_from_wsp(&mut self, wsp: Node, id: ShapeId, frame: EmuRect, mut floating: Option<ibis_doc_model::FloatingAnchor>, rels: &Rels) -> Shape {
+    fn shape_from_wsp(&mut self, wsp: Node, id: ShapeId, frame: EmuRect, mut floating: Option<xs_doc_model::FloatingAnchor>, rels: &Rels) -> Shape {
         let sp_pr = child(wsp, "spPr");
         let xfrm = sp_pr.and_then(|p| child(p, "xfrm"));
         let rotation = xfrm.and_then(|x| attr(x, "rot")).and_then(|v| v.parse().ok()).unwrap_or(0);
@@ -2643,7 +2643,7 @@ fn parse_floating_anchor(holder: Node) -> Option<ibis_doc_model::FloatingAnchor>
         // A connector's glue: the shapes its ends are attached to (`a:stCxn`, `a:endCxn`).
         if let (Some(f), Some(cnv)) = (floating.as_mut(), child(wsp, "cNvCnPr")) {
             let end_of = |name: &str| child(cnv, name).and_then(|c| Some((attr(c, "id")?.parse::<u64>().ok()?, attr(c, "idx")?.parse::<u32>().ok()?)));
-            f.glue = ibis_doc_model::Glue { start: end_of("stCxn"), end: end_of("endCxn") };
+            f.glue = xs_doc_model::Glue { start: end_of("stCxn"), end: end_of("endCxn") };
         }
         let preset = geometry_node.filter(|g| g.has_tag_name("prstGeom")).and_then(|g| attr(g, "prst"));
         let is_line = matches!(preset, Some("line" | "straightConnector1"))
@@ -2691,7 +2691,7 @@ fn parse_floating_anchor(holder: Node) -> Option<ibis_doc_model::FloatingAnchor>
         let length = |key: &str| style.get(key).and_then(|v| vml_length(v)).filter(|v| *v > 0);
         let size = EmuSize::new(length("width")?, length("height")?);
         let (media, _) = self.media(rels, rattr(data, "id")?)?;
-        Some(FlowRunKind::Picture { media, size, look: ibis_doc_model::PictureLook::default() })
+        Some(FlowRunKind::Picture { media, size, look: xs_doc_model::PictureLook::default() })
     }
 
     fn vml_shape(&mut self, pict: Node) -> Option<FlowRunKind> {
@@ -2736,21 +2736,21 @@ fn parse_floating_anchor(holder: Node) -> Option<ibis_doc_model::FloatingAnchor>
             height = length("height")?;
         }
         let off = |v: &str| matches!(v, "f" | "false" | "0" | "no");
-        let color = |key: &str, default: Option<u32>| vml_attr(key).and_then(vml_color).or(default.map(ibis_doc_model::Rgb));
+        let color = |key: &str, default: Option<u32>| vml_attr(key).and_then(vml_color).or(default.map(xs_doc_model::Rgb));
         // The fill (white unless it is said otherwise) and the outline (black, 0.75 pt).
         let fill_el = child(vml, "fill").or_else(|| shapetype.and_then(|st| child(st, "fill")));
         let filled = !vml_attr("filled").is_some_and(off) && !fill_el.and_then(|f| f.attribute("on")).is_some_and(off);
         let fill = if name == "line" || !filled {
             Fill::None
         } else {
-            let first = color("fillcolor", Some(0xFFFFFF)).unwrap_or(ibis_doc_model::Rgb(0xFFFFFF));
+            let first = color("fillcolor", Some(0xFFFFFF)).unwrap_or(xs_doc_model::Rgb(0xFFFFFF));
             let second = fill_el.and_then(|f| f.attribute("color2")).and_then(vml_color);
             let kind = fill_el.and_then(|f| f.attribute("type")).unwrap_or("");
             let alpha = fill_el.and_then(|f| f.attribute("opacity")).map_or(255, vml_opacity);
-            let with = |rgb: ibis_doc_model::Rgb| ibis_doc_model::Color { rgb, alpha, theme: None };
-            let stop = |position: u32, rgb| ibis_doc_model::GradientStop { position, color: with(rgb) };
+            let with = |rgb: xs_doc_model::Rgb| xs_doc_model::Color { rgb, alpha, theme: None };
+            let stop = |position: u32, rgb| xs_doc_model::GradientStop { position, color: with(rgb) };
             match (kind.starts_with("gradient"), second) {
-                (true, Some(second)) if kind == "gradientRadial" => Fill::Path { path: ibis_doc_model::GradientPath::Rect, focus: [50_000; 4], stops: vec![stop(0, second), stop(100_000, first)] },
+                (true, Some(second)) if kind == "gradientRadial" => Fill::Path { path: xs_doc_model::GradientPath::Rect, focus: [50_000; 4], stops: vec![stop(0, second), stop(100_000, first)] },
                 (true, Some(second)) => {
                     // VML's angle is clockwise from "up", the first colour at the far end: OOXML's is from the left.
                     let degrees = fill_el.and_then(|f| f.attribute("angle")).and_then(|a| a.parse::<f64>().ok()).unwrap_or(0.0);
@@ -2766,7 +2766,7 @@ fn parse_floating_anchor(holder: Node) -> Option<ibis_doc_model::FloatingAnchor>
         let stroke_el = child(vml, "stroke").or_else(|| shapetype.and_then(|st| child(st, "stroke")));
         let stroked = !vml_attr("stroked").is_some_and(off) && !stroke_el.and_then(|s| s.attribute("on")).is_some_and(off);
         let stroke = stroked.then(|| {
-            let stroke_color = color("strokecolor", Some(0x000000)).unwrap_or(ibis_doc_model::Rgb(0));
+            let stroke_color = color("strokecolor", Some(0x000000)).unwrap_or(xs_doc_model::Rgb(0));
             let weight = vml_attr("strokeweight").and_then(vml_length).or_else(|| stroke_el.and_then(|s| s.attribute("weight")).and_then(vml_length)).unwrap_or(9525);
             let dash = stroke_el.and_then(|s| s.attribute("dashstyle")).map_or(LineDash::Solid, |d| match d {
                 "dot" => LineDash::SysDot,
@@ -2793,14 +2793,14 @@ fn parse_floating_anchor(holder: Node) -> Option<ibis_doc_model::FloatingAnchor>
                     Some("diamond") => "diamond",
                     _ => "",
                 };
-                ibis_doc_model::LineEnd::parse(Some(ooxml), size(stroke_el.and_then(|s| s.attribute(w))), size(stroke_el.and_then(|s| s.attribute(l))))
+                xs_doc_model::LineEnd::parse(Some(ooxml), size(stroke_el.and_then(|s| s.attribute(w))), size(stroke_el.and_then(|s| s.attribute(l))))
             };
             let compound = match stroke_el.and_then(|s| s.attribute("linestyle")) {
-                Some("thinThin") => ibis_doc_model::LineCompound::Double,
-                Some("thinThick") => ibis_doc_model::LineCompound::ThinThick,
-                Some("thickThin") => ibis_doc_model::LineCompound::ThickThin,
-                Some("thickBetweenThin") => ibis_doc_model::LineCompound::Triple,
-                _ => ibis_doc_model::LineCompound::Single,
+                Some("thinThin") => xs_doc_model::LineCompound::Double,
+                Some("thinThick") => xs_doc_model::LineCompound::ThinThick,
+                Some("thickThin") => xs_doc_model::LineCompound::ThickThin,
+                Some("thickBetweenThin") => xs_doc_model::LineCompound::Triple,
+                _ => xs_doc_model::LineCompound::Single,
             };
             let cap = match stroke_el.and_then(|s| s.attribute("endcap")) {
                 Some("round") => LineCap::Round,
@@ -2808,12 +2808,12 @@ fn parse_floating_anchor(holder: Node) -> Option<ibis_doc_model::FloatingAnchor>
                 _ => LineCap::Flat,
             };
             let join = match stroke_el.and_then(|s| s.attribute("joinstyle")) {
-                Some("round") => ibis_doc_model::LineJoin::Round,
-                Some("bevel") => ibis_doc_model::LineJoin::Bevel,
-                _ => ibis_doc_model::LineJoin::Miter,
+                Some("round") => xs_doc_model::LineJoin::Round,
+                Some("bevel") => xs_doc_model::LineJoin::Bevel,
+                _ => xs_doc_model::LineJoin::Miter,
             };
             Stroke {
-                color: ibis_doc_model::Color::opaque(stroke_color),
+                color: xs_doc_model::Color::opaque(stroke_color),
                 width: weight,
                 dashed: dash != LineDash::Solid,
                 head: end("startarrow", "startarrowwidth", "startarrowlength"),
@@ -2822,7 +2822,7 @@ fn parse_floating_anchor(holder: Node) -> Option<ibis_doc_model::FloatingAnchor>
                 cap,
                 join,
                 compound,
-                alignment: ibis_doc_model::LineAlignment::Center,
+                alignment: xs_doc_model::LineAlignment::Center,
                 fill: None,
                 min_drawn_width: 0,
             }
@@ -2857,26 +2857,26 @@ fn parse_floating_anchor(holder: Node) -> Option<ibis_doc_model::FloatingAnchor>
                     let path = vml_path(p);
                     vml_custom_geometry(cw, ch, &path, filled)
                 } else if child(vml, "textbox").is_some() {
-                    ibis_doc_model::Geometry::Rect
+                    xs_doc_model::Geometry::Rect
                 } else {
                     return None;
                 }
             }
             "roundrect" => {
                 let arc = vml.attribute("arcsize").map(|a| a.trim().trim_end_matches('f').parse::<f64>().map(|v| if a.trim().ends_with('f') { v / 65536.0 } else { v }).unwrap_or(0.2)).unwrap_or(0.2);
-                ibis_doc_model::Geometry::RoundRect { radius: (arc.clamp(0.0, 0.5) * 100_000.0).round() as u32 }
+                xs_doc_model::Geometry::RoundRect { radius: (arc.clamp(0.0, 0.5) * 100_000.0).round() as u32 }
             }
-            "oval" => ibis_doc_model::Geometry::Ellipse,
-            _ => ibis_doc_model::Geometry::Rect,
+            "oval" => xs_doc_model::Geometry::Ellipse,
+            _ => xs_doc_model::Geometry::Rect,
         };
         // 影: an offset copy in the shadow's colour.
         let shadow = child(vml, "shadow").filter(|sh| sh.attribute("on").is_some_and(|v| matches!(v, "t" | "true" | "1" | "on"))).and_then(|sh| {
             let (ox, oy) = point(Some(sh.attribute("offset").unwrap_or("2pt,2pt")))?;
-            let rgb = sh.attribute("color").and_then(vml_color).unwrap_or(ibis_doc_model::Rgb(0x808080));
+            let rgb = sh.attribute("color").and_then(vml_color).unwrap_or(xs_doc_model::Rgb(0x808080));
             let alpha = sh.attribute("opacity").map_or(255, vml_opacity);
             let distance = ((ox as f64).hypot(oy as f64)).round() as i64;
             let direction = ((oy as f64).atan2(ox as f64).to_degrees().rem_euclid(360.0) * 60_000.0) as i32;
-            Some(ibis_doc_model::Shadow::simple(ibis_doc_model::Color { rgb, alpha, theme: None }, 0, distance, direction))
+            Some(xs_doc_model::Shadow::simple(xs_doc_model::Color { rgb, alpha, theme: None }, 0, distance, direction))
         });
         let rotation = style.get("rotation").and_then(|r| r.trim().parse::<f64>().ok()).map_or(0, |d| (d.rem_euclid(360.0) * 60_000.0) as i32);
         if let Some(f) = style.get("flip") {
@@ -2898,7 +2898,7 @@ fn parse_floating_anchor(holder: Node) -> Option<ibis_doc_model::FloatingAnchor>
                 Some("vertical") => body.sideways = if flow.get("mso-layout-flow-alt").is_some_and(|a| a == "bottom-to-top") { 16_200_000 } else { 5_400_000 },
                 Some("vertical-ideographic") => {
                     body.vertical = true;
-                    body.vertical_kind = ibis_doc_model::VerticalKind::EastAsian;
+                    body.vertical_kind = xs_doc_model::VerticalKind::EastAsian;
                 }
                 _ => {}
             }
@@ -2909,7 +2909,7 @@ fn parse_floating_anchor(holder: Node) -> Option<ibis_doc_model::FloatingAnchor>
             };
         }
         // Where it is: in the text, or at a place on the page (`position:absolute`).
-        let floating = (style.get("position").map(String::as_str) == Some("absolute")).then(|| ibis_doc_model::FloatingAnchor {
+        let floating = (style.get("position").map(String::as_str) == Some("absolute")).then(|| xs_doc_model::FloatingAnchor {
             offset_x: length("margin-left").unwrap_or(0) + line_origin.0,
             offset_y: length("margin-top").unwrap_or(0) + line_origin.1,
             relative_h: style.get("mso-position-horizontal-relative").cloned().unwrap_or_else(|| "margin".to_string()),
@@ -2955,7 +2955,7 @@ fn parse_floating_anchor(holder: Node) -> Option<ibis_doc_model::FloatingAnchor>
     /// draws a shape that has no `a:ln`).
     fn shape_stroke(&self, ln: Option<Node>, style: Option<Node>, colors: &crate::theme::Colors) -> Option<Stroke> {
         // Word draws no shape outline thinner than 0.14 pt either (`w="0"` too; measured in Word's XPS, issue 189): the floor is taken when the line is drawn.
-        crate::drawing_props::stroke(colors, self.theme_node, ln, style, ibis_doc_model::LineJoin::Miter).map(|s| Stroke { min_drawn_width: Stroke::POWERPOINT_MIN_WIDTH, ..s })
+        crate::drawing_props::stroke(colors, self.theme_node, ln, style, xs_doc_model::LineJoin::Miter).map(|s| Stroke { min_drawn_width: Stroke::POWERPOINT_MIN_WIDTH, ..s })
     }
 
     /// The paragraphs of a text box's content (`w:txbxContent`): each
@@ -3024,8 +3024,8 @@ fn parse_floating_anchor(holder: Node) -> Option<ibis_doc_model::FloatingAnchor>
         });
         let hundredths = |emu: Option<i64>| emu.map_or(0, |e| (e.max(0) / 127) as u32);
         let line_spacing = match para.line {
-            Some(ibis_doc_model::LineHeight::Auto(n)) if n != 240 => Some(ibis_doc_model::LineSpacing::Percent(n * 100_000 / 240)),
-            Some(ibis_doc_model::LineHeight::Exact(e)) => Some(ibis_doc_model::LineSpacing::Points(hundredths(Some(e)))),
+            Some(xs_doc_model::LineHeight::Auto(n)) if n != 240 => Some(xs_doc_model::LineSpacing::Percent(n * 100_000 / 240)),
+            Some(xs_doc_model::LineHeight::Exact(e)) => Some(xs_doc_model::LineSpacing::Points(hundredths(Some(e)))),
             _ => None,
         };
         let style_of = |rpr: Option<Node>, cjk: bool| -> RunStyle {
@@ -3053,12 +3053,12 @@ fn parse_floating_anchor(holder: Node) -> Option<ibis_doc_model::FloatingAnchor>
                 border: f.border.flatten(),
                 // `w:kern` is in half points and kerns text of that size and larger; the renderer's `kern` is in hundredths of a point and
                 // kerns text above it (PowerPoint's rule), so one hundredth less makes a run of exactly that size kerned as Word does.
-                kern: ibis_doc_model::KernMin(f.kern.filter(|k| *k > 0).map(|k| k * 50 - 1)),
+                kern: xs_doc_model::KernMin(f.kern.filter(|k| *k > 0).map(|k| k * 50 - 1)),
                 // Word sets no digits upright of itself: a run is 縦中横 only when it says so (`w:eastAsianLayout w:vert`).
                 tate_chu_yoko: Some(match (f.tate_chu_yoko, f.tate_chu_yoko_fit) {
-                    (Some(true), Some(true)) => ibis_doc_model::TateChuYoko::Fit,
-                    (Some(true), _) => ibis_doc_model::TateChuYoko::Grow,
-                    _ => ibis_doc_model::TateChuYoko::Off,
+                    (Some(true), Some(true)) => xs_doc_model::TateChuYoko::Fit,
+                    (Some(true), _) => xs_doc_model::TateChuYoko::Grow,
+                    _ => xs_doc_model::TateChuYoko::Off,
                 }),
                 char_scale: f.scale.filter(|s| *s != 100),
                 // Word's line-start and line-end rules (禁則) apply to East Asian text whatever language it is marked as; the shape text engine follows the run's
@@ -3068,9 +3068,9 @@ fn parse_floating_anchor(holder: Node) -> Option<ibis_doc_model::FloatingAnchor>
                     f.lang_east_asia.clone().filter(|l| matches!(l.get(..2), Some("ja" | "zh" | "ko"))).or_else(|| f.lang.clone().filter(|l| matches!(l.get(..2), Some("ja" | "zh" | "ko")))).unwrap_or_else(|| "ja-JP".to_string()),
                 ),
                 // Word 2010's text effects (`w14:textOutline`, `w14:shadow`, `w14:glow`).
-                outline: f.effects.as_ref().and_then(|e| e.as_ref()).and_then(|e| e.outline).map(|(w, c)| (ibis_doc_model::Color::opaque(c), w)),
-                shadow: f.effects.as_ref().and_then(|e| e.as_ref()).and_then(|e| e.shadow).map(|s| ibis_doc_model::Shadow::simple(ibis_doc_model::Color { rgb: s.color, alpha: s.alpha, theme: None }, s.blur, s.distance, s.direction)),
-                glow: f.effects.as_ref().and_then(|e| e.as_ref()).and_then(|e| e.glow).map(|(r, c, a)| (ibis_doc_model::Color { rgb: c, alpha: a, theme: None }, r)),
+                outline: f.effects.as_ref().and_then(|e| e.as_ref()).and_then(|e| e.outline).map(|(w, c)| (xs_doc_model::Color::opaque(c), w)),
+                shadow: f.effects.as_ref().and_then(|e| e.as_ref()).and_then(|e| e.shadow).map(|s| xs_doc_model::Shadow::simple(xs_doc_model::Color { rgb: s.color, alpha: s.alpha, theme: None }, s.blur, s.distance, s.direction)),
+                glow: f.effects.as_ref().and_then(|e| e.as_ref()).and_then(|e| e.glow).map(|(r, c, a)| (xs_doc_model::Color { rgb: c, alpha: a, theme: None }, r)),
                 ..Default::default()
             }
         };
@@ -3113,7 +3113,7 @@ fn parse_floating_anchor(holder: Node) -> Option<ibis_doc_model::FloatingAnchor>
                 if !text.is_empty() {
                     let cjk = text.chars().any(|c| c as u32 >= 0x2e80);
                     let mut style = style_of(rpr, cjk);
-                    style.link = link.clone().map(ibis_doc_model::SlideLink::Url);
+                    style.link = link.clone().map(xs_doc_model::SlideLink::Url);
                     current.runs.push(Run { text: std::mem::take(text), style });
                 }
             };
@@ -3235,7 +3235,7 @@ fn parse_floating_anchor(holder: Node) -> Option<ibis_doc_model::FloatingAnchor>
         // The direction of the text (`vert`), its turn, upright and columns, as a presentation's body has them.
         if let Some(pr) = body_pr {
             if let Some(vert) = attr(pr, "vert") {
-                let kind = ibis_doc_model::VerticalKind::parse(vert);
+                let kind = xs_doc_model::VerticalKind::parse(vert);
                 body.vertical = kind.is_some();
                 body.vertical_kind = kind.unwrap_or_default();
                 body.sideways = match vert {
@@ -3251,7 +3251,7 @@ fn parse_floating_anchor(holder: Node) -> Option<ibis_doc_model::FloatingAnchor>
                 body.upright = upright == "1" || upright == "true";
             }
             if child(pr, "spAutoFit").is_some() {
-                body.autofit = ibis_doc_model::TextAutofit::ResizeShape;
+                body.autofit = xs_doc_model::TextAutofit::ResizeShape;
             }
             if let Some(cols) = crate::xml::attr_i64(pr, "numCol") {
                 body.columns = (cols as u32).clamp(1, 16);
@@ -3334,22 +3334,22 @@ fn parse_floating_anchor(holder: Node) -> Option<ibis_doc_model::FloatingAnchor>
         let look = table_look(tbl_pr.and_then(|p| child(p, "tblLook")));
         let band = |name: &str| chain.iter().rev().find_map(|pr| wval(*pr, name)).and_then(|v| v.parse::<usize>().ok()).unwrap_or(1).max(1);
         let (row_band, col_band) = (band("tblStyleRowBandSize"), band("tblStyleColBandSize"));
-        let defines = |region: ibis_doc_model::TableRegion| style_nodes.iter().any(|st| children(*st, "tblStylePr").any(|c| wattr(c, "type").and_then(ibis_doc_model::TableRegion::from_name) == Some(region)));
-        let bands = ibis_doc_model::TableLook {
-            first_row: look.first_row && defines(ibis_doc_model::TableRegion::FirstRow),
-            last_row: look.last_row && defines(ibis_doc_model::TableRegion::LastRow),
-            first_column: look.first_column && defines(ibis_doc_model::TableRegion::FirstCol),
-            last_column: look.last_column && defines(ibis_doc_model::TableRegion::LastCol),
+        let defines = |region: xs_doc_model::TableRegion| style_nodes.iter().any(|st| children(*st, "tblStylePr").any(|c| wattr(c, "type").and_then(xs_doc_model::TableRegion::from_name) == Some(region)));
+        let bands = xs_doc_model::TableLook {
+            first_row: look.first_row && defines(xs_doc_model::TableRegion::FirstRow),
+            last_row: look.last_row && defines(xs_doc_model::TableRegion::LastRow),
+            first_column: look.first_column && defines(xs_doc_model::TableRegion::FirstCol),
+            last_column: look.last_column && defines(xs_doc_model::TableRegion::LastCol),
             ..look
         };
         let row_count = row_nodes.len();
         let column_count = columns.len();
-        let conditional_tc = |regions: &[ibis_doc_model::TableRegion]| -> Vec<Node> {
+        let conditional_tc = |regions: &[xs_doc_model::TableRegion]| -> Vec<Node> {
             let mut out = Vec::new();
             for region in regions {
                 for style in &style_nodes {
                     for c in children(*style, "tblStylePr") {
-                        if wattr(c, "type").and_then(ibis_doc_model::TableRegion::from_name) == Some(*region)
+                        if wattr(c, "type").and_then(xs_doc_model::TableRegion::from_name) == Some(*region)
                             && let Some(tc) = child(c, "tcPr")
                         {
                             out.push(tc);
@@ -3392,9 +3392,9 @@ fn parse_floating_anchor(holder: Node) -> Option<ibis_doc_model::FloatingAnchor>
                 } else {
                     // A cell spanning to the last column is in it.
                     let last = (grid_at + span as usize).min(column_count).max(1) - 1;
-                    let mut r = ibis_doc_model::TableRegion::of_cell(row_index, grid_at, row_count, column_count, look, bands, row_band, col_band);
-                    if last != grid_at && look.last_column && last + 1 == column_count && !r.contains(&ibis_doc_model::TableRegion::LastCol) {
-                        r = ibis_doc_model::TableRegion::of_cell(row_index, last, row_count, column_count, look, bands, row_band, col_band);
+                    let mut r = xs_doc_model::TableRegion::of_cell(row_index, grid_at, row_count, column_count, look, bands, row_band, col_band);
+                    if last != grid_at && look.last_column && last + 1 == column_count && !r.contains(&xs_doc_model::TableRegion::LastCol) {
+                        r = xs_doc_model::TableRegion::of_cell(row_index, last, row_count, column_count, look, bands, row_band, col_band);
                     }
                     r
                 };
@@ -3442,7 +3442,7 @@ fn parse_floating_anchor(holder: Node) -> Option<ibis_doc_model::FloatingAnchor>
                     p
                 });
                 self.blocks(tc, &tc_path, rels, style_id.as_deref(), &mut blocks);
-                cells.push(FlowCell { id: cell_id, own_borders, span, merge, blocks, borders: [None; 4], shading, shading_fill, shading_pattern, shading_color, anchor, margins: cell_margin, diagonals, style_fill: None, direction: tc_pr.and_then(|p| wval(p, "textDirection")).map_or_default(ibis_doc_model::CellDirection::from_name), no_wrap: tc_pr.and_then(|p| toggle(p, "noWrap")).unwrap_or(false) });
+                cells.push(FlowCell { id: cell_id, own_borders, span, merge, blocks, borders: [None; 4], shading, shading_fill, shading_pattern, shading_color, anchor, margins: cell_margin, diagonals, style_fill: None, direction: tc_pr.and_then(|p| wval(p, "textDirection")).map_or_default(xs_doc_model::CellDirection::from_name), no_wrap: tc_pr.and_then(|p| toggle(p, "noWrap")).unwrap_or(false) });
             }
             rows.push(FlowRow { id: row_id, height, header, cant_split, cells, ..FlowRow::default() });
         }
@@ -3532,24 +3532,24 @@ fn parse_floating_anchor(holder: Node) -> Option<ibis_doc_model::FloatingAnchor>
         let autofit = (!fixed && !shifted).then(|| AutoFit { width, cells: preferred, grid_trusted, grid_given });
         // The style's parts (its cells' fills, their paragraphs'
         // formatting) are found from the options (FlowTable::apply_style).
-        let style = style_id.map(|id| ibis_doc_model::TableStyleRef { id, look, row_band: row_band as u32, col_band: col_band as u32 });
+        let style = style_id.map(|id| xs_doc_model::TableStyleRef { id, look, row_band: row_band as u32, col_band: col_band as u32 });
         // 浮動の表 (w:tblpPr).
         let floating = tbl_pr.and_then(|p| child(p, "tblpPr")).map(|f| {
             let anchor = |name: &str| match wattr(f, name) {
-                Some("margin") => ibis_doc_model::TableAnchor::Margin,
-                Some("page") => ibis_doc_model::TableAnchor::Page,
-                _ => ibis_doc_model::TableAnchor::Text,
+                Some("margin") => xs_doc_model::TableAnchor::Margin,
+                Some("page") => xs_doc_model::TableAnchor::Page,
+                _ => xs_doc_model::TableAnchor::Text,
             };
             let spec = |name: &str| match wattr(f, name) {
-                Some("left") | Some("top") => Some(ibis_doc_model::TableAlign::Start),
-                Some("center") => Some(ibis_doc_model::TableAlign::Center),
-                Some("right") | Some("bottom") => Some(ibis_doc_model::TableAlign::End),
-                Some("inside") => Some(ibis_doc_model::TableAlign::Inside),
-                Some("outside") => Some(ibis_doc_model::TableAlign::Outside),
+                Some("left") | Some("top") => Some(xs_doc_model::TableAlign::Start),
+                Some("center") => Some(xs_doc_model::TableAlign::Center),
+                Some("right") | Some("bottom") => Some(xs_doc_model::TableAlign::End),
+                Some("inside") => Some(xs_doc_model::TableAlign::Inside),
+                Some("outside") => Some(xs_doc_model::TableAlign::Outside),
                 _ => None,
             };
             let tw = |name: &str| twips(f, name).unwrap_or(0);
-            ibis_doc_model::TableFloat {
+            xs_doc_model::TableFloat {
                 horz_anchor: anchor("horzAnchor"),
                 vert_anchor: anchor("vertAnchor"),
                 x: tw("tblpX"),
@@ -3570,13 +3570,13 @@ fn parse_floating_anchor(holder: Node) -> Option<ibis_doc_model::FloatingAnchor>
 /// A table's style options (`w:tblLook`): its attributes, or the bits of
 /// its `w:val` (Word 2007's); Word's new tables' (04A0: the heading row,
 /// the first column and the rows' bands) without it.
-fn table_look(look: Option<Node>) -> ibis_doc_model::TableLook {
+fn table_look(look: Option<Node>) -> xs_doc_model::TableLook {
     let bits = look.and_then(|l| wattr(l, "val")).and_then(|v| u32::from_str_radix(v, 16).ok()).unwrap_or(if look.is_some() { 0 } else { 0x04A0 });
     let flag = |name: &str, bit: u32| match look.and_then(|l| wattr(l, name)) {
         Some(v) => matches!(v, "1" | "true" | "on"),
         None => bits & bit != 0,
     };
-    ibis_doc_model::TableLook {
+    xs_doc_model::TableLook {
         first_row: flag("firstRow", 0x20),
         last_row: flag("lastRow", 0x40),
         first_column: flag("firstColumn", 0x80),
@@ -3692,7 +3692,7 @@ fn grid_columns(tbl: Node, tbl_pr: Option<Node>, rows: &[Node]) -> (Vec<i64>, bo
     let unknown = columns.iter().filter(|&&w| w == 0).count() as i64;
     if unknown > 0 {
         let known: i64 = columns.iter().sum();
-        let share = table_width.map(|t| (t - known) / unknown).filter(|&w| w > 0).unwrap_or(ibis_doc_model::EMU_PER_INCH);
+        let share = table_width.map(|t| (t - known) / unknown).filter(|&w| w > 0).unwrap_or(xs_doc_model::EMU_PER_INCH);
         for c in columns.iter_mut().filter(|w| **w == 0) {
             *c = share;
         }
@@ -3732,7 +3732,7 @@ fn margin_width(e: Node) -> Option<i64> {
 /// 囲い文字's parts in an `EQ \o` field's code (`eq \o\ac(○,字)`): the
 /// enclosure and the character (any `\s\up n( )` around them taken off).
 pub fn enclosed_field(instruction: &str) -> Option<(String, String)> {
-    ibis_doc_model::field_format::enclosed(instruction)
+    xs_doc_model::field_format::enclosed(instruction)
 }
 
 /// 囲い文字 (`EQ \o\ac`): the sizes (hundredths of a point) the runs of the field's code give
@@ -3741,8 +3741,8 @@ fn enclosure_sizes(instruction: &str, runs: &[(String, u32)]) -> Option<(u32, u3
     // An `EQ \o(…,…)` with no switch (a stack of two lines): the sizes of its first and its second argument.
     let (enclosure, inner) = match enclosed_field(instruction) {
         Some(parts) => parts,
-        None => match ibis_doc_model::field_format::overstrike(instruction) {
-            Some((ibis_doc_model::field_format::OverstrikeAlign::Center, args)) if args.len() >= 2 => (args[0].0.clone(), args[1].0.clone()),
+        None => match xs_doc_model::field_format::overstrike(instruction) {
+            Some((xs_doc_model::field_format::OverstrikeAlign::Center, args)) if args.len() >= 2 => (args[0].0.clone(), args[1].0.clone()),
             _ => return None,
         },
     };
@@ -3770,7 +3770,7 @@ fn computed_field(instruction: &str) -> bool {
         return true;
     }
     match trimmed.split_whitespace().next() {
-        Some("PAGE") => ibis_doc_model::field_format::format_field_number(1, trimmed).is_some(),
+        Some("PAGE") => xs_doc_model::field_format::format_field_number(1, trimmed).is_some(),
         Some(
             "SEQ" | "LISTNUM" | "AUTONUM" | "AUTONUMLGL" | "AUTONUMOUT" | "FILESIZE" | "DOCVARIABLE" | "USERNAME" | "USERINITIALS" | "USERADDRESS" | "REF" | "NOTEREF" | "STYLEREF" | "NUMPAGES" | "SECTIONPAGES" | "SECTION" | "DATE" | "TIME" | "CREATEDATE" | "SAVEDATE"
             | "PRINTDATE" | "AUTHOR" | "TITLE" | "SUBJECT" | "COMMENTS" | "DOCPROPERTY" | "QUOTE" | "SYMBOL" | "SET" | "IF" | "COMPARE"
@@ -3802,24 +3802,24 @@ struct Frame {
     /// The runs it takes in the paragraph being read, and its position.
     runs: Vec<Vec<u32>>,
     atom: Option<usize>,
-    form_field: Option<ibis_doc_model::FormFieldData>,
+    form_field: Option<xs_doc_model::FormFieldData>,
     form_field_text: bool,
     form_field_emitted: bool,
     result_text: String,
 }
 
-fn parse_ff_data(ff_data: Node) -> Option<ibis_doc_model::FormFieldData> {
+fn parse_ff_data(ff_data: Node) -> Option<xs_doc_model::FormFieldData> {
     let name = child(ff_data, "name").and_then(|n| wattr(n, "val")).unwrap_or("").to_string();
     let enabled = child(ff_data, "enabled").map_or(true, |n| wattr(n, "val").map_or(true, |v| v != "0" && v != "false"));
     let calc_on_exit = child(ff_data, "calcOnExit").map_or(false, |n| wattr(n, "val").map_or(true, |v| v == "1" || v == "true"));
     if let Some(text_input) = child(ff_data, "textInput") {
         let default = child(text_input, "default").and_then(|n| wattr(n, "val")).unwrap_or("").to_string();
         let max_length = child(text_input, "maxLength").and_then(|n| wattr(n, "val")).and_then(|v| v.parse().ok()).unwrap_or(0);
-        return Some(ibis_doc_model::FormFieldData {
+        return Some(xs_doc_model::FormFieldData {
             name,
             enabled,
             calc_on_exit,
-            kind: ibis_doc_model::FormFieldKind::TextInput {
+            kind: xs_doc_model::FormFieldKind::TextInput {
                 value: default.clone(),
                 default,
                 max_length,
@@ -3830,11 +3830,11 @@ fn parse_ff_data(ff_data: Node) -> Option<ibis_doc_model::FormFieldData> {
         let checked = child(check_box, "checked").map_or(false, |n| wattr(n, "val").map_or(true, |v| v == "1" || v == "true"));
         let default = child(check_box, "default").map_or(false, |n| wattr(n, "val").map_or(true, |v| v == "1" || v == "true"));
         let size_auto = child(check_box, "sizeAuto").is_some();
-        return Some(ibis_doc_model::FormFieldData {
+        return Some(xs_doc_model::FormFieldData {
             name,
             enabled,
             calc_on_exit,
-            kind: ibis_doc_model::FormFieldKind::CheckBox {
+            kind: xs_doc_model::FormFieldKind::CheckBox {
                 checked,
                 default,
                 size_auto,
@@ -3845,11 +3845,11 @@ fn parse_ff_data(ff_data: Node) -> Option<ibis_doc_model::FormFieldData> {
         let result = child(dd_list, "result").and_then(|n| wattr(n, "val")).and_then(|v| v.parse().ok()).unwrap_or(0);
         let default = child(dd_list, "default").and_then(|n| wattr(n, "val")).and_then(|v| v.parse().ok()).unwrap_or(0);
         let items: Vec<String> = children(dd_list, "listEntry").filter_map(|n| wattr(n, "val").map(|s| s.to_string())).collect();
-        return Some(ibis_doc_model::FormFieldData {
+        return Some(xs_doc_model::FormFieldData {
             name,
             enabled,
             calc_on_exit,
-            kind: ibis_doc_model::FormFieldKind::DropDown {
+            kind: xs_doc_model::FormFieldKind::DropDown {
                 items,
                 selected: result,
                 default,
@@ -3964,8 +3964,8 @@ pub(crate) fn read_with_sources(data: &[u8]) -> Result<(Presentation, SourceMap)
                     quick: child(style, "qFormat").is_some_and(|e| !matches!(wattr(e, "val"), Some("0" | "false" | "off"))),
                     conditional: children(style, "tblStylePr")
                         .filter_map(|c| {
-                            Some(ibis_doc_model::TableCondition {
-                                region: ibis_doc_model::TableRegion::from_name(wattr(c, "type")?)?,
+                            Some(xs_doc_model::TableCondition {
+                                region: xs_doc_model::TableRegion::from_name(wattr(c, "type")?)?,
                                 para: child(c, "pPr").map(|p| para_format(p, &theme)).unwrap_or_default(),
                                 run: child(c, "rPr").map(|r| run_format(r, &theme)).unwrap_or_default(),
                                 fill: child(c, "tcPr").and_then(|t| child(t, "shd")).and_then(|s| shading(s, &theme)),
@@ -4066,7 +4066,7 @@ pub(crate) fn read_with_sources(data: &[u8]) -> Result<(Presentation, SourceMap)
     }
     // The footnotes and endnotes (not their separators).
     let mut notes: [Vec<Note>; 2] = Default::default();
-    let mut note_separators = [ibis_doc_model::NoteSeparator::Standard; 2];
+    let mut note_separators = [xs_doc_model::NoteSeparator::Standard; 2];
     for (i, (suffix, element)) in [("/footnotes", "footnote"), ("/endnotes", "endnote")].into_iter().enumerate() {
         let Some(part) = rels.values().find(|r| !r.external && r.kind.ends_with(suffix)).map(|r| r.target.clone()) else { continue };
         let Ok(xml) = package.read_xml(&part) else { continue };
@@ -4079,11 +4079,11 @@ pub(crate) fn read_with_sources(data: &[u8]) -> Result<(Presentation, SourceMap)
                 let has = |name: &str| node.descendants().any(|d| d.is_element() && d.tag_name().name() == name);
                 let text = node.descendants().any(|d| d.is_element() && d.tag_name().name() == "t" && d.text().is_some_and(|t| !t.is_empty()));
                 note_separators[i] = if has("continuationSeparator") {
-                    ibis_doc_model::NoteSeparator::Full
+                    xs_doc_model::NoteSeparator::Full
                 } else if has("separator") || text {
-                    ibis_doc_model::NoteSeparator::Standard
+                    xs_doc_model::NoteSeparator::Standard
                 } else {
-                    ibis_doc_model::NoteSeparator::Hidden
+                    xs_doc_model::NoteSeparator::Hidden
                 };
             }
             if node.tag_name().name() != element || wattr(node, "type").is_some_and(|t| t != "normal") {
@@ -4146,12 +4146,12 @@ pub(crate) fn read_with_sources(data: &[u8]) -> Result<(Presentation, SourceMap)
     }
     // The watermarks: each section's default header's (else the previous
     // section's); the document's the first one found.
-    let mut section_watermarks: Vec<(u32, Option<ibis_doc_model::Watermark>)> = Vec::new();
+    let mut section_watermarks: Vec<(u32, Option<xs_doc_model::Watermark>)> = Vec::new();
     {
         let mut ids: Vec<u32> = blocks.iter().filter_map(|b| if let Block::Paragraph(p) = b && p.section.is_some() { Some(p.id) } else { None }).collect();
         ids.push(0);
-        let mut current: Option<ibis_doc_model::Watermark> = None;
-        let mut read: HashMap<String, Option<ibis_doc_model::Watermark>> = HashMap::new();
+        let mut current: Option<xs_doc_model::Watermark> = None;
+        let mut read: HashMap<String, Option<xs_doc_model::Watermark>> = HashMap::new();
         for id in ids {
             if let Some(part) = reader.sources.section_parts.get(&(id, PartKind::Header.index())) {
                 current = read
@@ -4219,15 +4219,15 @@ pub(crate) fn read_with_sources(data: &[u8]) -> Result<(Presentation, SourceMap)
         rest[v..v + rest[v..].find('"')?].parse::<u32>().ok()
     });
     let multiple_pages = if reverse_book_fold {
-        ibis_doc_model::MultiplePages::ReverseBookFold
+        xs_doc_model::MultiplePages::ReverseBookFold
     } else if book_fold {
-        ibis_doc_model::MultiplePages::BookFold
+        xs_doc_model::MultiplePages::BookFold
     } else if two_on_one {
-        ibis_doc_model::MultiplePages::TwoOnOne
+        xs_doc_model::MultiplePages::TwoOnOne
     } else if mirror_margins {
-        ibis_doc_model::MultiplePages::MirrorMargins
+        xs_doc_model::MultiplePages::MirrorMargins
     } else {
-        ibis_doc_model::MultiplePages::Normal
+        xs_doc_model::MultiplePages::Normal
     };
     let read_only_recommended = settings_on("readOnlyRecommended");
     // 書き込みパスワード (`w:writeProtection`): the hash by its number or name, the rounds, the salt and the hash.
@@ -4257,7 +4257,7 @@ pub(crate) fn read_with_sources(data: &[u8]) -> Result<(Presentation, SourceMap)
                 let mapped_name = child(fmd, "mappedName").and_then(|n| wattr(n, "val")).unwrap_or_default().to_string();
                 let column = child(fmd, "column").and_then(|n| wattr(n, "val")).and_then(|v| v.parse().ok()).unwrap_or(0);
                 if !name.is_empty() || !mapped_name.is_empty() {
-                    out.push(ibis_doc_model::merge::FieldMapData { name, mapped_name, column });
+                    out.push(xs_doc_model::merge::FieldMapData { name, mapped_name, column });
                 }
             }
             out
@@ -4295,7 +4295,7 @@ pub(crate) fn read_with_sources(data: &[u8]) -> Result<(Presentation, SourceMap)
     let theme_font_lang = part_of("/settings").and_then(|p| package.read_xml(&p).ok()).and_then(|xml| {
         let doc = roxmltree::Document::parse(&xml).ok()?;
         let node = doc.descendants().find(|n| n.is_element() && n.tag_name().name() == "themeFontLang")?;
-        Some(ibis_doc_model::ThemeFontLang {
+        Some(xs_doc_model::ThemeFontLang {
             val: wattr(node, "val").map(str::to_string),
             east_asia: wattr(node, "eastAsia").map(str::to_string),
             bidi: wattr(node, "bidi").map(str::to_string),
@@ -4352,8 +4352,8 @@ pub(crate) fn read_with_sources(data: &[u8]) -> Result<(Presentation, SourceMap)
     let mut doc_variables = std::collections::BTreeMap::new();
     let mut attached_template = None;
     let mut link_styles = false;
-    let mut view_mode = ibis_doc_model::DocumentViewMode::Print;
-    let mut protection = ibis_doc_model::DocumentProtection::None;
+    let mut view_mode = xs_doc_model::DocumentViewMode::Print;
+    let mut protection = xs_doc_model::DocumentProtection::None;
     let mut formatting_protection = false;
     if let Some(xml) = part_of("/settings").and_then(|p| package.read_xml(&p).ok())
         && let Ok(settings) = roxmltree::Document::parse(&xml)
@@ -4362,24 +4362,24 @@ pub(crate) fn read_with_sources(data: &[u8]) -> Result<(Presentation, SourceMap)
             let enforced = wattr(prot, "enforcement").map_or(true, |v| v != "0" && v != "false");
             if enforced {
                 if let Some(edit) = wattr(prot, "edit") {
-                    protection = ibis_doc_model::DocumentProtection::from_wedit(edit);
+                    protection = xs_doc_model::DocumentProtection::from_wedit(edit);
                 }
                 formatting_protection = wattr(prot, "formatting").is_some_and(|v| v != "0" && v != "false" && v != "off");
             }
         }
         if let Some(v) = child(settings.root_element(), "view").and_then(|v| wattr(v, "val")) {
-            view_mode = ibis_doc_model::DocumentViewMode::from_wval(v);
+            view_mode = xs_doc_model::DocumentViewMode::from_wval(v);
         }
         let own = |name: &str| sect.is_some_and(|s| child(s, name).is_some());
         // The notes' number format and place (`w:numFmt`, `w:pos`) of settings.xml's `w:footnotePr` and `w:endnotePr` are not Word's: its PDFs of a document with them there
         // only (`v-p-kanji-set`, `v-p-beneath-set`, #188) show Arabic numbers at the page's side, as with none; it reads them from the section's properties.
         if let Some(n) = child(settings.root_element(), "footnotePr").filter(|_| !own("footnotePr")) {
             let base = page.footnotes;
-            page.footnotes = ibis_doc_model::NoteSettings { format: base.format, position: base.position, ..note_settings(n, base) };
+            page.footnotes = xs_doc_model::NoteSettings { format: base.format, position: base.position, ..note_settings(n, base) };
         }
         if let Some(n) = child(settings.root_element(), "endnotePr").filter(|_| !own("endnotePr")) {
             let base = page.endnotes;
-            page.endnotes = ibis_doc_model::NoteSettings { format: base.format, position: base.position, ..note_settings(n, base) };
+            page.endnotes = xs_doc_model::NoteSettings { format: base.format, position: base.position, ..note_settings(n, base) };
         }
         if let Some(vars) = child(settings.root_element(), "docVars") {
             for v in children(vars, "docVar") {
@@ -4421,7 +4421,7 @@ pub(crate) fn read_with_sources(data: &[u8]) -> Result<(Presentation, SourceMap)
     }
 
     let properties = crate::package::read_doc_properties(&package);
-    let mark_as_final = properties.custom.iter().any(|p| p.name == "_MarkAsFinal" && matches!(p.value, ibis_doc_model::CustomPropertyValue::Bool(true)));
+    let mark_as_final = properties.custom.iter().any(|p| p.name == "_MarkAsFinal" && matches!(p.value, xs_doc_model::CustomPropertyValue::Bool(true)));
 
     let document = Arc::new(FlowDocument {
         file_name: None,
@@ -4483,12 +4483,12 @@ pub(crate) fn read_with_sources(data: &[u8]) -> Result<(Presentation, SourceMap)
         view_mode,
         protection,
         formatting_protection,
-        interaction_mode: if view_mode == ibis_doc_model::DocumentViewMode::Reading || protection == ibis_doc_model::DocumentProtection::ReadOnly {
-            ibis_doc_model::DocumentInteractionMode::Viewing
+        interaction_mode: if view_mode == xs_doc_model::DocumentViewMode::Reading || protection == xs_doc_model::DocumentProtection::ReadOnly {
+            xs_doc_model::DocumentInteractionMode::Viewing
         } else if track_changes {
-            ibis_doc_model::DocumentInteractionMode::Reviewing
+            xs_doc_model::DocumentInteractionMode::Reviewing
         } else {
-            ibis_doc_model::DocumentInteractionMode::Editing
+            xs_doc_model::DocumentInteractionMode::Editing
         },
         do_not_compress_images,
         default_image_dpi,
@@ -4507,7 +4507,7 @@ pub(crate) fn read_with_sources(data: &[u8]) -> Result<(Presentation, SourceMap)
     let shape = presentation.new_shape_id();
     slide.shapes.push(Shape {
         id: shape,
-        frame: ibis_doc_model::EmuRect::new(0, 0, page.size.width, page.size.height),
+        frame: xs_doc_model::EmuRect::new(0, 0, page.size.width, page.size.height),
         rotation: 0,
         flip_h: false,
         flip_v: false,
@@ -4539,7 +4539,7 @@ pub(crate) fn read_with_sources(data: &[u8]) -> Result<(Presentation, SourceMap)
 
 /// The typefaces of `word/fontTable.xml` and the font files it embeds (`w:embedRegular`, `w:embedBold`, `w:embedItalic`,
 /// `w:embedBoldItalic`: obfuscated `.odttf` parts, ECMA-376 Part 1 §17.8.1).
-fn read_font_table(package: &Package, part: &str) -> (std::collections::BTreeMap<String, ibis_doc_model::FontTableEntry>, Vec<ibis_doc_model::EmbeddedFont>) {
+fn read_font_table(package: &Package, part: &str) -> (std::collections::BTreeMap<String, xs_doc_model::FontTableEntry>, Vec<xs_doc_model::EmbeddedFont>) {
     let mut table = std::collections::BTreeMap::new();
     let mut fonts = Vec::new();
     let Ok(xml) = package.read_xml(part) else { return (table, fonts) };
@@ -4548,7 +4548,7 @@ fn read_font_table(package: &Package, part: &str) -> (std::collections::BTreeMap
     let val = |f: Node, name: &str| f.children().find(|c| c.is_element() && c.tag_name().name() == name).and_then(|c| c.attributes().find(|a| a.name() == "val").map(|a| a.value().to_string()));
     for f in doc.descendants().filter(|n| n.is_element() && n.tag_name().name() == "font") {
         let Some(name) = f.attributes().find(|a| a.name() == "name").map(|a| a.value().to_string()) else { continue };
-        let entry = ibis_doc_model::FontTableEntry {
+        let entry = xs_doc_model::FontTableEntry {
             alt_names: val(f, "altName").map(|v| v.split(',').map(|n| n.trim().to_string()).filter(|n| !n.is_empty()).collect()).unwrap_or_default(),
             charset: val(f, "charset").and_then(|v| u8::from_str_radix(v.trim(), 16).ok()),
             family: val(f, "family").unwrap_or_default(),
@@ -4565,7 +4565,7 @@ fn read_font_table(package: &Package, part: &str) -> (std::collections::BTreeMap
             if !deobfuscate_font(&mut data, key) {
                 continue;
             }
-            fonts.push(ibis_doc_model::EmbeddedFont { typeface: name.clone(), bold, italic, data: data.into() });
+            fonts.push(xs_doc_model::EmbeddedFont { typeface: name.clone(), bold, italic, data: data.into() });
         }
         table.insert(name, entry);
     }
@@ -4600,12 +4600,12 @@ mod namespace_tests {
         // settings part (test/github-issue/54/issue54-symbols.docx) keeps every bracket of （）〔〕 a full em.
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         let source = std::fs::read(root.join("test/editing/docx-report.docx")).unwrap();
-        let mut package = ibis_ooxml::Package::open(source).unwrap();
+        let mut package = xs_ooxml::Package::open(source).unwrap();
         package.set_bytes("word/settings.xml", br#"<w:settings xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:characterSpacingControl w:val="compressPunctuation"/></w:settings>"#.to_vec());
-        let with = package.save(ibis_ooxml::SaveOptions::default()).unwrap();
+        let with = package.save(xs_ooxml::SaveOptions::default()).unwrap();
         assert!(crate::read_docx(&with).unwrap().flow.unwrap().compress_punctuation);
         package.remove("word/settings.xml");
-        let without = package.save(ibis_ooxml::SaveOptions::default()).unwrap();
+        let without = package.save(xs_ooxml::SaveOptions::default()).unwrap();
         assert!(!crate::read_docx(&without).unwrap().flow.unwrap().compress_punctuation);
     }
 
@@ -4615,7 +4615,7 @@ mod namespace_tests {
     fn a_shape_outline_is_drawn_no_thinner_than_014_pt() {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         let source = std::fs::read(root.join("test/editing/docx-report.docx")).unwrap();
-        let mut package = ibis_ooxml::Package::open(source).unwrap();
+        let mut package = xs_ooxml::Package::open(source).unwrap();
         let shape = |id: u32, ln: &str| {
             format!(r#"<w:p><w:r><w:drawing><wp:anchor distT="0" distB="0" distL="0" distR="0" simplePos="0" relativeHeight="{id}" behindDoc="0" locked="0" layoutInCell="1" allowOverlap="1"><wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="page"><wp:posOffset>0</wp:posOffset></wp:positionH><wp:positionV relativeFrom="page"><wp:posOffset>0</wp:posOffset></wp:positionV><wp:extent cx="900000" cy="900000"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:wrapNone/><wp:docPr id="{id}" name="s{id}"/><wp:cNvGraphicFramePr/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"><wps:wsp><wps:cNvSpPr/><wps:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="900000" cy="900000"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/>{ln}</wps:spPr><wps:bodyPr/></wps:wsp></a:graphicData></a:graphic></wp:anchor></w:drawing></w:r></w:p>"#)
         };
@@ -4625,11 +4625,11 @@ mod namespace_tests {
         let at = xml.rfind("<w:sectPr").unwrap();
         let xml = format!("{}{}{}", &xml[..at], paragraphs, &xml[at..]);
         package.set_bytes("word/document.xml", xml.into_bytes());
-        let data = package.save(ibis_ooxml::SaveOptions::default()).unwrap();
+        let data = package.save(xs_ooxml::SaveOptions::default()).unwrap();
         let doc = crate::read_docx(&data).unwrap().flow.unwrap();
         let mut strokes = Vec::new();
         for block in &doc.body {
-            if let ibis_doc_model::Block::Paragraph(p) = block {
+            if let xs_doc_model::Block::Paragraph(p) = block {
                 for run in &p.runs {
                     if let FlowRunKind::Shape(shape) = &run.kind
                         && let ShapeKind::Auto(a) = &shape.kind
@@ -4661,7 +4661,7 @@ mod namespace_tests {
             ("a default table style", styles(&format!("{paragraph}{normal_table}")), 108),
         ];
         for (what, styles, twips) in cases {
-            let mut package = ibis_ooxml::Package::open(source.clone()).unwrap();
+            let mut package = xs_ooxml::Package::open(source.clone()).unwrap();
             match styles {
                 Some(xml) => package.set_bytes("word/styles.xml", xml.into_bytes()),
                 None => package.remove("word/styles.xml"),
@@ -4670,9 +4670,9 @@ mod namespace_tests {
             let xml = String::from_utf8(package.read("word/document.xml").unwrap()).unwrap();
             let at = xml.rfind("<w:sectPr").unwrap();
             package.set_bytes("word/document.xml", format!("{}{}{}", &xml[..at], table, &xml[at..]).into_bytes());
-            let data = package.save(ibis_ooxml::SaveOptions::default()).unwrap();
+            let data = package.save(xs_ooxml::SaveOptions::default()).unwrap();
             let doc = crate::read_docx(&data).unwrap().flow.unwrap();
-            let cell = doc.body.iter().rev().find_map(|b| match b { ibis_doc_model::Block::Table(t) => t.rows.first().and_then(|r| r.cells.first()).cloned(), _ => None }).expect("the table");
+            let cell = doc.body.iter().rev().find_map(|b| match b { xs_doc_model::Block::Table(t) => t.rows.first().and_then(|r| r.cells.first()).cloned(), _ => None }).expect("the table");
             assert_eq!((cell.margins[1], cell.margins[3]), (twips * EMU_PER_TWIP, twips * EMU_PER_TWIP), "{what}");
         }
     }
@@ -5290,7 +5290,7 @@ pub(crate) fn vml_path(value: &str) -> Vec<VmlPath> {
 }
 
 /// A geometry of one path of `steps` in a box `width` × `height` of its own units; not filled when `filled` is off.
-pub(crate) fn vml_custom_geometry(width: i64, height: i64, steps: &[VmlPath], filled: bool) -> ibis_doc_model::Geometry {
+pub(crate) fn vml_custom_geometry(width: i64, height: i64, steps: &[VmlPath], filled: bool) -> xs_doc_model::Geometry {
     let pt = |x: i64, y: i64| format!("<a:pt x=\"{x}\" y=\"{y}\"/>");
     let mut path = String::new();
     for step in steps {
@@ -5305,17 +5305,17 @@ pub(crate) fn vml_custom_geometry(width: i64, height: i64, steps: &[VmlPath], fi
     let xml = format!("<a:custGeom xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><a:avLst/><a:gdLst/><a:ahLst/><a:cxnLst/><a:rect l=\"0\" t=\"0\" r=\"r\" b=\"b\"/><a:pathLst><a:path w=\"{}\" h=\"{}\"{fill}>{path}</a:path></a:pathLst></a:custGeom>", width.max(1), height.max(1));
     match roxmltree::Document::parse(&xml) {
         Ok(doc) => crate::geometry::geometry(Some(doc.root_element())),
-        Err(_) => ibis_doc_model::Geometry::Rect,
+        Err(_) => xs_doc_model::Geometry::Rect,
     }
 }
 
 /// The colour a VML colour (`#rrggbb`, `#rgb` or a name) is.
-pub(crate) fn vml_color(value: &str) -> Option<ibis_doc_model::Rgb> {
+pub(crate) fn vml_color(value: &str) -> Option<xs_doc_model::Rgb> {
     let v = value.trim().split_whitespace().next()?;
     if let Some(hex) = v.strip_prefix('#') {
         let hex: String = if hex.len() == 3 { hex.chars().flat_map(|c| [c, c]).collect() } else { hex.to_string() };
         let n = u32::from_str_radix(hex.get(..6)?, 16).ok()?;
-        return Some(ibis_doc_model::Rgb(n));
+        return Some(xs_doc_model::Rgb(n));
     }
     let n = match v.to_ascii_lowercase().as_str() {
         "black" => 0x000000, "silver" => 0xC0C0C0, "gray" | "grey" => 0x808080, "white" => 0xFFFFFF,
@@ -5324,7 +5324,7 @@ pub(crate) fn vml_color(value: &str) -> Option<ibis_doc_model::Rgb> {
         "navy" => 0x000080, "blue" => 0x0000FF, "teal" => 0x008080, "aqua" => 0x00FFFF,
         _ => return None,
     };
-    Some(ibis_doc_model::Rgb(n))
+    Some(xs_doc_model::Rgb(n))
 }
 
 /// Whether a `w:drawing` is Word's 原稿用紙設定 (a `wp:docPr` named `Genko:…`).
@@ -5333,7 +5333,7 @@ fn is_genko_drawing(drawing: Node) -> bool {
 }
 
 /// Word's 原稿用紙設定 in a header: the drawing named `Genko:<paper>:<chars>:<lines>:<L|P>:<style>::` and its line colour.
-pub(crate) fn genko_in(root: Node) -> Option<ibis_doc_model::GenkoPaper> {
+pub(crate) fn genko_in(root: Node) -> Option<xs_doc_model::GenkoPaper> {
     let drawing = root.descendants().find(|n| n.is_element() && n.tag_name().name() == "drawing" && is_genko_drawing(*n))?;
     let name = drawing.descendants().find(|n| n.is_element() && n.tag_name().name() == "docPr")?.attribute("name")?;
     let color = drawing
@@ -5341,13 +5341,13 @@ pub(crate) fn genko_in(root: Node) -> Option<ibis_doc_model::GenkoPaper> {
         .filter(|n| n.is_element() && n.tag_name().name() == "ln")
         .find_map(|ln| ln.descendants().find(|c| c.is_element() && c.tag_name().name() == "srgbClr").and_then(|c| c.attribute("val")))
         .and_then(|v| u32::from_str_radix(v, 16).ok())
-        .map_or(ibis_doc_model::GenkoPaper::DEFAULT_COLOR, ibis_doc_model::Rgb);
-    ibis_doc_model::GenkoPaper::from_name(name, color)
+        .map_or(xs_doc_model::GenkoPaper::DEFAULT_COLOR, xs_doc_model::Rgb);
+    xs_doc_model::GenkoPaper::from_name(name, color)
 }
 
 /// Word's text watermark in a header (`v:shape` `PowerPlusWaterMarkObject…`
 /// with a `v:textpath`).
-pub(crate) fn watermark_in(root: Node) -> Option<ibis_doc_model::Watermark> {
+pub(crate) fn watermark_in(root: Node) -> Option<xs_doc_model::Watermark> {
     let shape = root.descendants().find(|n| n.is_element() && n.tag_name().name() == "shape" && n.attribute("id").is_some_and(|id| id.starts_with("PowerPlusWaterMarkObject")))?;
     let path = shape.children().find(|n| n.is_element() && n.tag_name().name() == "textpath")?;
     let text = path.attribute("string")?.to_string();
@@ -5358,7 +5358,7 @@ pub(crate) fn watermark_in(root: Node) -> Option<ibis_doc_model::Watermark> {
         })
     };
     let font = path.attribute("style").and_then(|s| style(s, "font-family")).unwrap_or_default();
-    let color = shape.attribute("fillcolor").and_then(vml_color).unwrap_or(ibis_doc_model::Rgb(0xC0C0C0));
+    let color = shape.attribute("fillcolor").and_then(vml_color).unwrap_or(xs_doc_model::Rgb(0xC0C0C0));
     let opacity = shape.children().find(|n| n.is_element() && n.tag_name().name() == "fill").and_then(|f| f.attribute("opacity"));
     let semitransparent = opacity.is_some_and(|o| {
         let o = o.trim();
@@ -5374,7 +5374,7 @@ pub(crate) fn watermark_in(root: Node) -> Option<ibis_doc_model::Watermark> {
         n.trim().parse::<f32>().ok().filter(|x| *x > 0.0).map(|x| (x * k).round() as u32)
     };
     let size = length("width").zip(length("height"));
-    Some(ibis_doc_model::Watermark { text, font, color, semitransparent, rotation, size })
+    Some(xs_doc_model::Watermark { text, font, color, semitransparent, rotation, size })
 }
 
 #[cfg(test)]
@@ -5397,7 +5397,7 @@ mod vml_tests {
         assert!(matches!(path[0], VmlPath::Move(0, 21600)) && matches!(path[2], VmlPath::Line(21600, 21600)) && matches!(path[3], VmlPath::Close));
         let curve = vml_path("m0,10800c5400,0,16200,21600,21600,10800e");
         assert!(matches!(curve[1], VmlPath::Curve([5400, 0, 16200, 21600, 21600, 10800])));
-        assert!(matches!(vml_custom_geometry(21600, 21600, &path, true), ibis_doc_model::Geometry::Formula(_)));
+        assert!(matches!(vml_custom_geometry(21600, 21600, &path, true), xs_doc_model::Geometry::Formula(_)));
     }
 
     #[test]

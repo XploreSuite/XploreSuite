@@ -13,7 +13,7 @@ use crate::shell::chrome::SidebarPanel;
 use crate::shell::editor::SlideEditor;
 use gpui_kit::component::v_flex;
 use gpui_kit::*;
-use ibis_doc_model::{CellRange, CellValue, Sheet, SlideId};
+use xs_doc_model::{CellRange, CellValue, Sheet, SlideId};
 use crate::ext::*;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -183,7 +183,7 @@ pub(crate) fn subtract_ranges(ranges: &[CellRange], b: CellRange) -> Vec<CellRan
     clean
 }
 
-fn cells_equal(a: Option<&ibis_doc_model::SheetCell>, b: Option<&ibis_doc_model::SheetCell>) -> bool {
+fn cells_equal(a: Option<&xs_doc_model::SheetCell>, b: Option<&xs_doc_model::SheetCell>) -> bool {
     let empty_a = a.is_none_or(|c| c.value.is_empty() && c.formula.is_none());
     let empty_b = b.is_none_or(|c| c.value.is_empty() && c.formula.is_none());
     if empty_a && empty_b {
@@ -375,7 +375,7 @@ pub(crate) fn find(
 
             if let Some(c) = sheet.cell(row, col) {
                 if let Some(f) = &c.formula {
-                    if let Ok(expr) = ibis_calc::formula::parse(f.trim_start_matches('=')) {
+                    if let Ok(expr) = xs_calc::formula::parse(f.trim_start_matches('=')) {
                         let mut refs = Vec::new();
                         crate::trace::collect_references(&expr, &mut refs);
                         for r in refs {
@@ -401,7 +401,7 @@ pub(crate) fn find(
             while let Some((q_col, q_row)) = queue.pop_front() {
                 if let Some(c) = sheet.cell(q_row, q_col) {
                     if let Some(f) = &c.formula {
-                        if let Ok(expr) = ibis_calc::formula::parse(f.trim_start_matches('=')) {
+                        if let Ok(expr) = xs_calc::formula::parse(f.trim_start_matches('=')) {
                             let mut refs = Vec::new();
                             crate::trace::collect_references(&expr, &mut refs);
                             for r in refs {
@@ -428,7 +428,7 @@ pub(crate) fn find(
             let mut formula_refs = Vec::new();
             for cell in &sheet.cells {
                 if let Some(f) = &cell.formula {
-                    if let Ok(expr) = ibis_calc::formula::parse(f.trim_start_matches('=')) {
+                    if let Ok(expr) = xs_calc::formula::parse(f.trim_start_matches('=')) {
                         let mut refs = Vec::new();
                         crate::trace::collect_references(&expr, &mut refs);
                         formula_refs.push((cell.column, cell.row, refs));
@@ -487,7 +487,7 @@ pub(crate) fn used_range(sheet: &Sheet) -> CellRange {
     CellRange { first_row: 0, last_row, first_column: 0, last_column }
 }
 
-#[ibis_office_macros::editor_ext(GotoSpecial)]
+#[xs_office_macros::editor_ext(GotoSpecial)]
 impl SlideEditor {
     /// The selected ranges: the selection, and those selected with it by
     /// 条件を選択してジャンプ while it is the same.
@@ -601,22 +601,22 @@ impl SlideEditor {
         self.cancel_cell_edit(cx);
         let (column, row, text) = edit;
         let date1904 = self.presentation().workbook.as_ref().is_some_and(|w| w.date1904);
-        let typed = (!text.is_empty()).then(|| ibis_calc::input::parse_input(&text, date1904));
+        let typed = (!text.is_empty()).then(|| xs_calc::input::parse_input(&text, date1904));
         let mut edits = Vec::new();
         for r in &ranges {
             for to_row in r.first_row..=r.last_row {
                 for to_column in r.first_column..=r.last_column {
                     let input = match &typed {
-                        None => ibis_doc_model::CellInput::Clear,
-                        Some(ibis_calc::input::Typed::Formula(f)) => ibis_doc_model::CellInput::Formula(ibis_calc::formula::shift(f, to_row as i64 - row as i64, to_column as i64 - column as i64)),
-                        Some(ibis_calc::input::Typed::Value(v, _)) => ibis_doc_model::CellInput::Value(v.clone()),
+                        None => xs_doc_model::CellInput::Clear,
+                        Some(xs_calc::input::Typed::Formula(f)) => xs_doc_model::CellInput::Formula(xs_calc::formula::shift(f, to_row as i64 - row as i64, to_column as i64 - column as i64)),
+                        Some(xs_calc::input::Typed::Value(v, _)) => xs_doc_model::CellInput::Value(v.clone()),
                     };
-                    edits.push(ibis_doc_model::CellEdit { row: to_row, column: to_column, input });
+                    edits.push(xs_doc_model::CellEdit { row: to_row, column: to_column, input });
                 }
             }
         }
         let slide = self.current_slide;
-        if let Err(err) = self.document.execute(vec![ibis_doc_model::Command::Sheet(ibis_doc_model::SheetCommand::SetCells { sheet: slide, edits })]) {
+        if let Err(err) = self.document.execute(vec![xs_doc_model::Command::Sheet(xs_doc_model::SheetCommand::SetCells { sheet: slide, edits })]) {
             self.status = Some(crate::shell::i18n::format("edit.refused", &[("error", &err)]).into());
         }
         cx.notify();
@@ -654,8 +654,8 @@ impl SlideEditor {
         let (kind, types, scope, trace_level) = (p.kind, p.types, p.scope, p.trace_level);
 
         if kind == Special::Objects {
-            let object_ids: Vec<ibis_doc_model::ShapeId> = self.slide().shapes.iter()
-                .filter(|s| !matches!(s.kind, ibis_doc_model::ShapeKind::Sheet(_)))
+            let object_ids: Vec<xs_doc_model::ShapeId> = self.slide().shapes.iter()
+                .filter(|s| !matches!(s.kind, xs_doc_model::ShapeKind::Sheet(_)))
                 .map(|s| s.id)
                 .collect();
             if object_ids.is_empty() {
@@ -716,11 +716,11 @@ impl SlideEditor {
     pub(crate) fn select_special_kind(&mut self, kind: Special, cx: &mut Context<Self>) {
         self.commit_cell_edit(cx);
         if kind == Special::Objects {
-            let object_ids: Vec<ibis_doc_model::ShapeId> = self
+            let object_ids: Vec<xs_doc_model::ShapeId> = self
                 .slide()
                 .shapes
                 .iter()
-                .filter(|s| !matches!(s.kind, ibis_doc_model::ShapeKind::Sheet(_)))
+                .filter(|s| !matches!(s.kind, xs_doc_model::ShapeKind::Sheet(_)))
                 .map(|s| s.id)
                 .collect();
             if object_ids.is_empty() {
@@ -968,7 +968,7 @@ impl SlideEditor {
 #[cfg(test)]
 mod tests {
     use super::{find, to_ranges, Scope, Special, TraceLevel, Types};
-    use ibis_doc_model::{CellKind, CellRange, CellValue, Sheet, SheetCell, Validation};
+    use xs_doc_model::{CellKind, CellRange, CellValue, Sheet, SheetCell, Validation};
 
     fn make_cell(row: u32, column: u32, value: CellValue) -> SheetCell {
         SheetCell {

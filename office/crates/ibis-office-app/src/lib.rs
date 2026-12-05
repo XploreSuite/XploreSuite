@@ -13,22 +13,22 @@
 // model (render/), and each format's own editing and views: presentations
 // (pptx/), workbooks (xlsx/) and documents (docx/). A format's code stays in
 // its directory; see shell/format.rs for how the shell hands over to it.
-pub(crate) use ibis_office_base::clock;
+pub(crate) use xs_office_base::clock;
 // The document screen is its own crate (tasks/doc/crate-split-plan.md, 15); the app and the tests name it `crate::docx`.
-pub(crate) use ibis_office_docx as docx;
-pub(crate) use ibis_office_shell::jtd_preview;
+pub(crate) use xs_office_docx as docx;
+pub(crate) use xs_office_shell::jtd_preview;
 #[cfg(windows)]
 mod open_with;
 #[cfg(not(target_family = "wasm"))]
 mod single_instance;
 // The presentation screen is its own crate (tasks/doc/crate-split-plan.md, 14); the app and its tests name it `crate::pptx`.
-pub(crate) use ibis_office_pptx as pptx;
+pub(crate) use xs_office_pptx as pptx;
 mod render;
 mod register_hooks;
 pub use register_hooks::register_hooks;
 mod format_drivers;
 // The shell is its own crate (tasks/doc/crate-split-plan.md, 12); the formats and the tests name it `crate::shell`.
-pub(crate) use ibis_office_shell as shell;
+pub(crate) use xs_office_shell as shell;
 pub(crate) use shell::actions::*;
 pub(crate) use shell::app::*;
 #[cfg(not(target_family = "wasm"))]
@@ -43,7 +43,7 @@ pub(crate) use shell::native_shape_clipboard;
 #[cfg(all(headless_export, any(test, feature = "scenarios")))]
 pub(crate) use shell::pdf_picture;
 // The workbook screen is its own crate (tasks/doc/crate-split-plan.md, 16); the app and the tests name it `crate::xlsx`.
-pub(crate) use ibis_office_xlsx as xlsx;
+pub(crate) use xs_office_xlsx as xlsx;
 #[cfg(any(headless_export, target_family = "wasm"))]
 mod export;
 #[cfg(headless_export)]
@@ -165,7 +165,7 @@ pub fn init(cx: &mut App) {
     #[cfg(not(target_family = "wasm"))]
     shell::read_file::register_query_workbook_loader();
     // The window knows the system's fonts; the words (ibis-office-base) ask it for their English names.
-    ibis_office_base::i18n::set_english_font_name(shell::font_list::english_name);
+    xs_office_base::i18n::set_english_font_name(shell::font_list::english_name);
     gpui_kit::init(cx);
     shell::dialog::init(cx);
     // Questions drawn as ibisOffice's dialogs where the system has none (Linux).
@@ -578,11 +578,11 @@ fn parse_args_from(arguments: impl IntoIterator<Item = String>) -> Result<Args, 
 /// and `--no-handout-number` turn them off.
 #[cfg(any(headless_export, target_family = "wasm"))]
 fn handout_marks(args: &Args, data: &[u8]) -> export_print::HandoutMarks {
-    let flags = ibis_formats::handout_master::header_footer_flags(data).ok();
+    let flags = xs_formats::handout_master::header_footer_flags(data).ok();
     let (date_on, number_on) = flags.map_or((true, true), |f| (f.date, f.number));
     let date = args.handout_date.clone().or_else(|| (date_on && !args.no_handout_date).then(shell::header_footer::today));
     let number = args.handout_number || (number_on && !args.no_handout_number);
-    export_print::HandoutMarks { header: args.handout_header.clone(), date: date.filter(|_| !args.no_handout_date), footer: args.handout_footer.clone(), number, layout: ibis_formats::handout_master::layout(data).ok(), notes: ibis_formats::handout_master::notes_frames(data).ok(), vertical_order: args.handout_order_vertical, slide_numbers: Vec::new(), slide_size_pt: None, on_paper: None }
+    export_print::HandoutMarks { header: args.handout_header.clone(), date: date.filter(|_| !args.no_handout_date), footer: args.handout_footer.clone(), number, layout: xs_formats::handout_master::layout(data).ok(), notes: xs_formats::handout_master::notes_frames(data).ok(), vertical_order: args.handout_order_vertical, slide_numbers: Vec::new(), slide_size_pt: None, on_paper: None }
 }
 
 /// The options of an export from the arguments `--export` takes (`file` the file's bytes, for the notes' formatting and the handout master).
@@ -626,11 +626,11 @@ fn run_export(args: &Args, format: &str) -> Result<(), String> {
         let path = args.path.as_deref().ok_or("name the PDF, XPS or OFD document to export")?;
         let data = std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
         let layout = if args.text_layout_physical == Some(true) {
-            ibis_office_pdf::TextLayout::Physical
+            xs_office_pdf::TextLayout::Physical
         } else {
-            ibis_office_pdf::TextLayout::Reading
+            xs_office_pdf::TextLayout::Reading
         };
-        let text = ibis_office_pdf::text::export(&data, layout)
+        let text = xs_office_pdf::text::export(&data, layout)
             .map_err(|e| format!("{}: {e}", path.display()))?
             .ok_or_else(|| format!("{}: --export txt reads PDF, XPS and OFD documents (use --export md for others)", path.display()))?;
         let out_dir = args.out_dir.clone().unwrap_or_else(|| ".".into());
@@ -648,13 +648,13 @@ fn run_export(args: &Args, format: &str) -> Result<(), String> {
         let raw_data = std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
         // A PDF, XPS or OFD file is written as Markdown with its page graphics as SVG.
         if matches!(format, "md" | "markdown")
-            && let Some(markdown) = ibis_office_pdf::markdown::export_with(
+            && let Some(markdown) = xs_office_pdf::markdown::export_with(
                 &raw_data,
-                ibis_office_pdf::markdown::ExportOptions {
+                xs_office_pdf::markdown::ExportOptions {
                     layout: if args.text_layout_physical == Some(true) {
-                        ibis_office_pdf::TextLayout::Physical
+                        xs_office_pdf::TextLayout::Physical
                     } else {
-                        ibis_office_pdf::TextLayout::Reading
+                        xs_office_pdf::TextLayout::Reading
                     },
                 },
             )
@@ -668,18 +668,18 @@ fn run_export(args: &Args, format: &str) -> Result<(), String> {
             return Err("--text-layout requires a PDF, XPS or OFD document".into());
         }
         // A Law XML or Lawtext file goes through Markdown, as it does when opened.
-        let law_md = ibis_formats::lawtext::path_input_to_markdown(path, &raw_data).map_err(|e| format!("{}: {e}", path.display()))?;
+        let law_md = xs_formats::lawtext::path_input_to_markdown(path, &raw_data).map_err(|e| format!("{}: {e}", path.display()))?;
         let is_text_md = law_md.is_some() || path.extension().and_then(|e| e.to_str()).is_some_and(|e| matches!(e.to_ascii_lowercase().as_str(), "md" | "markdown"));
         let data = law_md.map(String::into_bytes).unwrap_or(raw_data);
         let presentation = if is_text_md {
-            ibis_formats::markdown::open_markdown_with_base_dir(data, path.parent()).map_err(|e| format!("{}: {e}", path.display()))?.presentation
+            xs_formats::markdown::open_markdown_with_base_dir(data, path.parent()).map_err(|e| format!("{}: {e}", path.display()))?.presentation
         } else {
-            ibis_odf::read(&data).map_err(|e| format!("{}: {e}", path.display()))?
+            xs_odf::read(&data).map_err(|e| format!("{}: {e}", path.display()))?
         };
         let (ext, content) = match format {
-            "lawxml" => ("xml", ibis_formats::lawtext::export_presentation_to_law_xml(&presentation)),
-            "lawtext" => ("lawtext", ibis_formats::lawtext::export_presentation_to_lawtext(&presentation)),
-            _ => ("md", ibis_formats::markdown::export_presentation_to_markdown(&presentation)),
+            "lawxml" => ("xml", xs_formats::lawtext::export_presentation_to_law_xml(&presentation)),
+            "lawtext" => ("lawtext", xs_formats::lawtext::export_presentation_to_lawtext(&presentation)),
+            _ => ("md", xs_formats::markdown::export_presentation_to_markdown(&presentation)),
         };
         let content = content.map_err(|e| format!("{}: {e}", path.display()))?;
         let out_path = out_dir.join(format!("{stem}.{ext}"));
@@ -693,7 +693,7 @@ fn run_export(args: &Args, format: &str) -> Result<(), String> {
                 let path = args.path.as_deref().ok_or("name the .xlsx or .xls file")?;
                 // Read as the PDF export reads it, so the rows are the ones its pages are laid out from.
                 let data = std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
-                let presentation = ibis_odf::read(&data).map_err(|e| format!("{}: {e}", path.display()))?;
+                let presentation = xs_odf::read(&data).map_err(|e| format!("{}: {e}", path.display()))?;
                 return export::row_heights(presentation, args.out_file.as_deref());
             }
             "ui" => {
@@ -737,7 +737,7 @@ fn run_export(args: &Args, format: &str) -> Result<(), String> {
         let name = path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_else(|| "slides".into());
         let data = std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
         // Read as the window reads it when the file is opened (a text table .csv/.tsv/.tab, Markdown, a legacy binary file, a fixed layout file...),
-        // not as an OOXML/ODF package only: `ibis_odf::read` alone refused a .csv or .tsv ("not a ZIP file").
+        // not as an OOXML/ODF package only: `xs_odf::read` alone refused a .csv or .tsv ("not a ZIP file").
         let presentation = read_file(path)?.presentation;
         let file_name = path.file_name().map(|s| s.to_string_lossy().into_owned());
         let options = export_options(args, format, out_dir, name, file_name, &data)?;
@@ -753,7 +753,7 @@ fn run_export(args: &Args, format: &str) -> Result<(), String> {
 
 /// The file at `path`, read and parsed, with its name.
 #[cfg(headless_export)]
-fn read_document(path: &std::path::Path) -> Option<(ibis_doc_model::Presentation, SharedString)> {
+fn read_document(path: &std::path::Path) -> Option<(xs_doc_model::Presentation, SharedString)> {
     let name: SharedString = path.file_name()?.to_string_lossy().into_owned().into();
     let loaded = read_file(path).map_err(|e| log::error!("{}: {e}", path.display())).ok()?;
     Some((loaded.presentation, name))
@@ -791,12 +791,12 @@ pub fn run_native() {
     // input and output: `ibisOffice-mcp.exe` is the same server.)
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
     if std::env::args().nth(1).as_deref() == Some("--mcp") {
-        ibis_calc::eval::convert::set_clock(clock::calc_clock);
-        std::process::exit(ibis_mcp::run_from_args(std::env::args().skip(2)));
+        xs_calc::eval::convert::set_clock(clock::calc_clock);
+        std::process::exit(xs_mcp::run_from_args(std::env::args().skip(2)));
     }
     register_hooks();
     // TODAY, NOW and a date typed without its year read the local time.
-    ibis_calc::eval::convert::set_clock(clock::calc_clock);
+    xs_calc::eval::convert::set_clock(clock::calc_clock);
     let args = match parse_args() {
         Ok(args) => args,
         Err(err) => {
@@ -987,7 +987,7 @@ mod web {
         with_app(|cx| crate::shell::host_editor::with_editor(cx, |_, _, _| ()).is_some()).unwrap_or(false)
     }
 
-    /// The host gives a document (`IbisOfficeHandle.load`): shown as the page's document, tied to the host's file when `bound`.
+    /// The host gives a document (`XsOfficeHandle.load`): shown as the page's document, tied to the host's file when `bound`.
     #[wasm_bindgen]
     pub fn host_load(name: String, bytes: Vec<u8>, version: String, folder_id: Option<String>, read_only: bool, read_only_message: Option<String>, bound: bool) -> Result<(), JsValue> {
         let result = with_app(|cx| crate::shell::host_editor::with_editor(cx, |editor, window, cx| editor.host_load(name, bytes, version, folder_id, read_only, read_only_message, bound, window, cx)));
@@ -998,13 +998,13 @@ mod web {
         }
     }
 
-    /// The host switches read-only on or off (`IbisOfficeHandle.setReadOnly`).
+    /// The host switches read-only on or off (`XsOfficeHandle.setReadOnly`).
     #[wasm_bindgen]
     pub fn host_set_read_only(read_only: bool, message: Option<String>) {
         with_app(|cx| crate::shell::host_editor::with_editor(cx, |editor, window, cx| editor.host_set_read_only(read_only, message, window, cx)));
     }
 
-    /// A notice of the host for the information bar (`IbisOfficeHandle.notify`; no `level` clears them).
+    /// A notice of the host for the information bar (`XsOfficeHandle.notify`; no `level` clears them).
     #[wasm_bindgen]
     pub fn host_notify(level: Option<String>, message: Option<String>, id: Option<String>) {
         use crate::shell::host_editor::{HostNotice, HostNoticeLevel};
@@ -1023,7 +1023,7 @@ mod web {
         with_app(|cx| crate::shell::host_editor::with_editor(cx, |editor, _, cx| editor.host_notify(notice, cx)));
     }
 
-    /// The document as a save would write it (`IbisOfficeHandle.snapshot`).
+    /// The document as a save would write it (`XsOfficeHandle.snapshot`).
     #[wasm_bindgen]
     pub fn host_snapshot() -> Result<Vec<u8>, JsValue> {
         match with_app(|cx| crate::shell::host_editor::with_editor(cx, |editor, window, cx| editor.host_bytes(window, cx))).flatten() {
@@ -1033,14 +1033,14 @@ mod web {
         }
     }
 
-    /// XploreSuite: the host's header runs one of the editor's controls (`IbisOfficeHandle.command`; the ids of the `chrome` event).
+    /// XploreSuite: the host's header runs one of the editor's controls (`XsOfficeHandle.command`; the ids of the `chrome` event).
     /// False when the id is unknown or the control is disabled now.
     #[wasm_bindgen]
     pub fn host_command(id: String) -> bool {
         with_app(|cx| crate::shell::host_editor::with_editor(cx, |editor, window, cx| editor.host_command(&id, window, cx))).flatten().unwrap_or(false)
     }
 
-    /// XploreSuite: the host renamed the file (`IbisOfficeHandle.setName`).
+    /// XploreSuite: the host renamed the file (`XsOfficeHandle.setName`).
     #[wasm_bindgen]
     pub fn host_set_name(name: String) {
         with_app(|cx| crate::shell::host_editor::with_editor(cx, |editor, window, cx| editor.host_set_name(&name, window, cx)));
@@ -1069,15 +1069,15 @@ mod web {
     #[wasm_bindgen]
     pub async fn run(asset_base: Option<String>, file_name: Option<String>, file: Option<Vec<u8>>) -> Result<(), JsValue> {
         // XploreSuite: new files, the currency button and typed dates follow the browser's locale (navigator.languages).
-        ibis_calc::regional::set_locale(&ibis_office_base::i18n::user_locales());
+        xs_calc::regional::set_locale(&xs_office_base::i18n::user_locales());
         let mut initial_jtd = None;
         let document = file.and_then(|data| {
             let name = file_name.unwrap_or_default();
-            if name.rsplit_once('.').is_some_and(|(_, ext)| ibis_jtd::is_extension(ext)) || ibis_jtd::is_jtd(&data) {
+            if name.rsplit_once('.').is_some_and(|(_, ext)| xs_jtd::is_extension(ext)) || xs_jtd::is_jtd(&data) {
                 initial_jtd = Some((name, data));
                 return None;
             }
-            match ibis_odf::read(&data) {
+            match xs_odf::read(&data) {
                 Ok(presentation) => Some((presentation, name.into())),
                 Err(err) => {
                     log::error!("{err}");
@@ -1101,7 +1101,7 @@ mod web {
         // time now: the calculator cannot read the clock in the browser, so the
         // editor gives it the browser's (`clock::calc_clock`, in the browser's
         // time zone; see `SlideEditor::new`).
-        ibis_calc::eval::convert::set_clock(crate::clock::calc_clock);
+        xs_calc::eval::convert::set_clock(crate::clock::calc_clock);
         crate::export::set_web_text_system(platform.text_system());
         let http_client = Arc::new(platform.fetch_http_client());
         // The art page borders' pictures are fetched from the same place.
@@ -1154,7 +1154,7 @@ mod android_entry {
         // The safe area and the keyboard's height from one set of insets (`shell::safe_area`; the activity asks for them with `nativeSafeArea`).
         gpui_android::set_safe_area_fn(crate::shell::safe_area::compute);
         super::register_hooks();
-        ibis_calc::eval::convert::set_clock(super::clock::calc_clock);
+        xs_calc::eval::convert::set_clock(super::clock::calc_clock);
 
         let platform = std::rc::Rc::new(gpui_android::AndroidPlatform::new(android_app));
         let app = super::Application::with_platform(platform)
@@ -1249,7 +1249,7 @@ mod ios_entry {
             return;
         };
         super::register_hooks();
-        ibis_calc::eval::convert::set_clock(super::clock::calc_clock);
+        xs_calc::eval::convert::set_clock(super::clock::calc_clock);
 
         let platform = Rc::new(gpui_ios::IosPlatform::new(
             view,

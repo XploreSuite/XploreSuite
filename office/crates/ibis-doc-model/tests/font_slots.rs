@@ -5,7 +5,7 @@
 //! m78-word-fallback-fonts.md (ascii Arial, hAnsi Courier New, eastAsia ＭＳ 明朝; the slot of each character is the typeface Word drew it in, where
 //! that typeface has the character).
 
-use ibis_doc_model::{FlowRunStyle, FlowStyles, RunFormat, flow::{FontSlot, font_slot}};
+use xs_doc_model::{FlowRunStyle, FlowStyles, RunFormat, flow::{FontSlot, font_slot}};
 
 fn style(hint: bool) -> FlowRunStyle {
     FlowRunStyle {
@@ -104,7 +104,7 @@ fn the_hint_of_a_direct_format_reaches_the_style() {
 
 #[test]
 fn fallback_typefaces_of_m85() {
-    use ibis_doc_model::flow::fallback_typeface;
+    use xs_doc_model::flow::fallback_typeface;
     // The characters of #M78, as #M85 gives them (one table for every hAnsi typeface).
     for c in "※ⅠⅡⅰ".chars() {
         assert_eq!(fallback_typeface(c), Some("ＭＳ 明朝"), "{c:?}");

@@ -6,7 +6,7 @@
 //! and before any seen, the shown slide before. 最初から starts with the first shown slide.
 use crate::shell::scenario::Scenario;
 use crate::ext::*;
-use ibis_doc_model::Command;
+use xs_doc_model::Command;
 
 pub(crate) fn all() -> Vec<(&'static str, fn())> {
     vec![
@@ -17,7 +17,7 @@ pub(crate) fn all() -> Vec<(&'static str, fn())> {
 }
 
 /// 8 slides, the 6th and 7th hidden.
-fn eight(s: &mut Scenario) -> Vec<ibis_doc_model::SlideId> {
+fn eight(s: &mut Scenario) -> Vec<xs_doc_model::SlideId> {
     s.update(|e, w, cx| {
         while e.presentation().slides.len() < 8 {
             e.add_slide(w, cx);
@@ -37,7 +37,7 @@ fn start_at(s: &mut Scenario, n: usize) {
     s.settle();
 }
 
-fn at(s: &mut Scenario, ids: &[ibis_doc_model::SlideId]) -> usize {
+fn at(s: &mut Scenario, ids: &[xs_doc_model::SlideId]) -> usize {
     let cur = s.with(|e, _| e.current_slide);
     ids.iter().position(|&i| i == cur).unwrap() + 1
 }

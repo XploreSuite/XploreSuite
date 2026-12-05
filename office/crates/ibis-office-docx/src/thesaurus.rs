@@ -7,7 +7,7 @@ use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::{ActiveTheme as _, Disableable as _, Sizable as _, h_flex, v_flex};
 use gpui_kit::*;
 use crate::shell::palette::rgb;
-use ibis_doc_model::FlowPos;
+use xs_doc_model::FlowPos;
 
 use crate::shell::chrome::SidebarPanel;
 use crate::shell::editor::SlideEditor;
@@ -29,7 +29,7 @@ pub(crate) struct ThesaurusState {
     _subscriptions: Vec<Subscription>,
 }
 
-#[ibis_office_macros::editor_ext(Thesaurus)]
+#[xs_office_macros::editor_ext(Thesaurus)]
 impl SlideEditor {
     /// 校閲 > 類義語辞典 (Shift+F7 / docx.review.thesaurus) を開く
     pub fn open_thesaurus_panel(&mut self, window: &mut Window, cx: &mut Context<Self>) {

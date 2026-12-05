@@ -10,7 +10,7 @@ use crate::shell::chrome::MenuEntry;
 use crate::shell::shape_format_pane::{LAST_BUILT, SHAPE_FORMAT_ITEM};
 use crate::xlsx::ext::*;
 use crate::pptx::ext::*;
-use ibis_doc_model::{Command, EmuRect, Fill, FlowPos, FlowRunKind, Shape, ShapeKind};
+use xs_doc_model::{Command, EmuRect, Fill, FlowPos, FlowRunKind, Shape, ShapeKind};
 
 pub(crate) fn all() -> Vec<(&'static str, fn())> {
     vec![
@@ -34,7 +34,7 @@ fn built() -> Option<(&'static str, usize, bool)> {
     LAST_BUILT.with(|l| l.borrow_mut().take())
 }
 
-fn new_file(kind: ibis_formats::Kind) -> (Scenario, usize) {
+fn new_file(kind: xs_formats::Kind) -> (Scenario, usize) {
     let mut s = Scenario::start_view();
     let index = s.update(|e, w, cx| {
         e.new_file(kind, w, cx);
@@ -43,8 +43,8 @@ fn new_file(kind: ibis_formats::Kind) -> (Scenario, usize) {
         let mut shape = Shape::text_box(e.document.ids().new_shape_id(), EmuRect::new(2000000, 3000000, 2400000, 1200000), "Text");
         // A drawn shape (fill, outline and the decoration tabs), not a bare text box.
         if let ShapeKind::TextBox(body) = shape.kind.clone() {
-            let mut auto = ibis_doc_model::AutoShape::text_box(Fill::None, body);
-            auto.stroke = Some(ibis_doc_model::Stroke::solid(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0)), 12_700));
+            let mut auto = xs_doc_model::AutoShape::text_box(Fill::None, body);
+            auto.stroke = Some(xs_doc_model::Stroke::solid(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0)), 12_700));
             shape.kind = ShapeKind::Auto(auto);
         }
         e.run(vec![Command::InsertShape { slide: e.current_slide, shapes: vec![(index, shape)] }], cx);
@@ -60,20 +60,20 @@ fn fill_of(s: &mut Scenario, index: usize) -> Fill {
         _ => Fill::None,
     })
 }
-fn stroke_of(s: &mut Scenario, index: usize) -> Option<ibis_doc_model::Stroke> {
+fn stroke_of(s: &mut Scenario, index: usize) -> Option<xs_doc_model::Stroke> {
     s.with(|e, _| match &e.slide().shapes[index].kind {
         ShapeKind::Auto(a) => a.stroke.clone(),
         _ => None,
     })
 }
 fn solid(hex: u32) -> Fill {
-    Fill::Solid(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(hex)))
+    Fill::Solid(xs_doc_model::Color::opaque(xs_doc_model::Rgb(hex)))
 }
 
 /// The presentation's sidebar and the sheet's pane are the shared pane (built by `shape_format_panel`, with the three tabs), and a
 /// fill and an outline typed in it are written to the shape.
 fn sheet_and_slide_use_the_shared_pane() {
-    for kind in [ibis_formats::Kind::Workbook, ibis_formats::Kind::Presentation] {
+    for kind in [xs_formats::Kind::Workbook, xs_formats::Kind::Presentation] {
         let (mut s, index) = new_file(kind);
         let id = s.with(|e, _| e.slide().shapes[index].id);
         s.update(|e, _, cx| {
@@ -81,13 +81,13 @@ fn sheet_and_slide_use_the_shared_pane() {
             e.sidebar_open = true;
             cx.notify();
         });
-        if kind == ibis_formats::Kind::Workbook {
+        if kind == xs_formats::Kind::Workbook {
             s.update(|e, w, cx| e.open_sheet_frame_panel(w, cx));
         }
         built();
         s.settle();
         let (prefix, _, tabs) = built().unwrap_or_else(|| panic!("{kind:?}: the shared pane is built"));
-        assert_eq!(prefix, if kind == ibis_formats::Kind::Workbook { "xlsx" } else { "pptx" });
+        assert_eq!(prefix, if kind == xs_formats::Kind::Workbook { "xlsx" } else { "pptx" });
         assert!(tabs, "{kind:?}: with the three tabs");
         assert_eq!(
             crate::shell::chrome::LAST_SIDEBAR_TITLE.with(|t| t.borrow().clone()),
@@ -96,7 +96,7 @@ fn sheet_and_slide_use_the_shared_pane() {
         );
 
         // A fill and an outline colour typed in the pane's fields.
-        if kind == ibis_formats::Kind::Workbook {
+        if kind == xs_formats::Kind::Workbook {
             s.update(|e, w, cx| {
                 let (fill, line) = (e.frame_panel_attr(0).unwrap(), e.frame_panel_attr(1).unwrap());
                 fill.update(cx, |i, cx| i.set_value("FF0000", w, cx));
@@ -119,26 +119,26 @@ fn sheet_and_slide_use_the_shared_pane() {
         assert_eq!(stroke_of(&mut s, index).map(|st| st.color.rgb.0), Some(0x00B050), "{kind:?}: and so is the outline's colour");
 
         // The line style chosen in the shared dropdown.
-        if kind == ibis_formats::Kind::Workbook {
-            s.update(|e, w, cx| e.choose_frame_panel_dash(ibis_doc_model::LineDash::Dash, w, cx));
+        if kind == xs_formats::Kind::Workbook {
+            s.update(|e, w, cx| e.choose_frame_panel_dash(xs_doc_model::LineDash::Dash, w, cx));
         } else {
-            s.update(|e, w, cx| e.choose_sidebar_dash(ibis_doc_model::LineDash::Dash, w, cx));
+            s.update(|e, w, cx| e.choose_sidebar_dash(xs_doc_model::LineDash::Dash, w, cx));
         }
         s.settle();
-        assert_eq!(stroke_of(&mut s, index).map(|st| st.dash), Some(ibis_doc_model::LineDash::Dash), "{kind:?}: the line style is written");
+        assert_eq!(stroke_of(&mut s, index).map(|st| st.dash), Some(xs_doc_model::LineDash::Dash), "{kind:?}: the line style is written");
     }
 }
 
 fn docx_with_text_box() -> (Scenario, FlowPos, (f32, f32, f32, f32)) {
     let mut s = Scenario::start_view();
-    s.update(|e, w, cx| e.new_file(ibis_formats::Kind::Document, w, cx));
+    s.update(|e, w, cx| e.new_file(xs_formats::Kind::Document, w, cx));
     let (p, _) = s.paragraph(0);
     s.update(|e, _, cx| {
         let mut shape = Shape::text_box(e.document.ids().new_shape_id(), EmuRect::new(0, 0, 2000000, 1000000), "Text");
         if let ShapeKind::TextBox(body) = shape.kind.clone() {
-            shape.kind = ShapeKind::Auto(ibis_doc_model::AutoShape::text_box(Fill::None, body));
+            shape.kind = ShapeKind::Auto(xs_doc_model::AutoShape::text_box(Fill::None, body));
         }
-        shape.floating = Some(ibis_doc_model::FloatingAnchor {
+        shape.floating = Some(xs_doc_model::FloatingAnchor {
             offset_x: 1000000,
             offset_y: 2000000,
             relative_h: "page".into(),
@@ -147,7 +147,7 @@ fn docx_with_text_box() -> (Scenario, FlowPos, (f32, f32, f32, f32)) {
             allow_overlap: true,
             ..Default::default()
         });
-        e.run_flow(vec![ibis_doc_model::FlowCommand::InsertField { at: FlowPos::new(p, 0), kind: FlowRunKind::Shape(Box::new(shape)) }], cx);
+        e.run_flow(vec![xs_doc_model::FlowCommand::InsertField { at: FlowPos::new(p, 0), kind: FlowRunKind::Shape(Box::new(shape)) }], cx);
     });
     let frame = s.with(|e, _| {
         let (page, (x, y, w, h), _) = e.floating_text_box_frame_of(FlowPos::new(p, 0)).unwrap();
@@ -188,7 +188,7 @@ fn docx_uses_the_shared_pane() {
 /// A right click on the shape (inside it, and on the hand band of the selected one) on the sheet and the slide: the shape's menu has
 /// 図形の書式設定… first, and choosing it opens the shared pane.
 fn sheet_and_slide_menu() {
-    for kind in [ibis_formats::Kind::Workbook, ibis_formats::Kind::Presentation] {
+    for kind in [xs_formats::Kind::Workbook, xs_formats::Kind::Presentation] {
         let (mut s, index) = new_file(kind);
         let id = s.with(|e, _| e.slide().shapes[index].id);
         for (label, offset) in [("inside", None), ("on the band", Some(-2.0_f32))] {
@@ -208,11 +208,11 @@ fn sheet_and_slide_menu() {
             });
             s.right_click((x, y));
             assert!(s.with(|e, _| e.selected_ids().contains(&id)), "{kind:?} {label}: the shape stays selected");
-            let entries = s.with(|e, _| if kind == ibis_formats::Kind::Workbook { e.shape_menu() } else { e.shape_context_menu_entries() });
+            let entries = s.with(|e, _| if kind == xs_formats::Kind::Workbook { e.shape_menu() } else { e.shape_context_menu_entries() });
             let handler = first_is_shape_format(&entries, &format!("{kind:?} {label}"));
             s.update(|e, w, cx| handler(e, w, cx));
             s.settle();
-            if kind == ibis_formats::Kind::Workbook {
+            if kind == xs_formats::Kind::Workbook {
                 assert!(s.with(|e, _| e.frame_panel_open() && e.sidebar_open), "{kind:?} {label}: the pane opens");
             } else {
                 assert!(s.with(|e, _| e.sidebar_open), "{kind:?} {label}: the pane opens");
@@ -266,19 +266,19 @@ fn docx_menu() {
 
 /// K0057: the 回転 row of the shared pane turns the shape on the sheet and the slide (the same row, in degrees, after the size).
 fn sheet_and_slide_rotation() {
-    for kind in [ibis_formats::Kind::Workbook, ibis_formats::Kind::Presentation] {
+    for kind in [xs_formats::Kind::Workbook, xs_formats::Kind::Presentation] {
         let (mut s, index) = new_file(kind);
         let id = s.with(|e, _| e.slide().shapes[index].id);
         s.update(|e, w, cx| {
             e.set_selection(vec![id]);
             e.sidebar_open = true;
             cx.notify();
-            if kind == ibis_formats::Kind::Workbook {
+            if kind == xs_formats::Kind::Workbook {
                 e.open_sheet_frame_panel(w, cx);
             }
         });
         s.settle();
-        if kind == ibis_formats::Kind::Workbook {
+        if kind == xs_formats::Kind::Workbook {
             s.update(|e, w, cx| {
                 let p = e.sheet_state_mut().unwrap().panels.frame.as_mut().unwrap();
                 p.fields[2].update(cx, |f, cx| f.set_value("45", w, cx));

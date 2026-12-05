@@ -4,7 +4,7 @@
 use crate::shell::scenario::Scenario;
 use crate::xlsx::scenarios::SheetSteps;
 use gpui_kit::*;
-use ibis_doc_model::{CellRange, CellValue, sheet_calc::sheet_of_slide};
+use xs_doc_model::{CellRange, CellValue, sheet_calc::sheet_of_slide};
 use crate::docx::ext::*;
 use crate::xlsx::ext::*;
 
@@ -37,13 +37,13 @@ pub(crate) fn all() -> Vec<(&'static str, fn())> {
 }
 fn new_save_recent() {
     for (kind, ext) in [
-        (ibis_formats::Kind::Document, "docx"),
-        (ibis_formats::Kind::Workbook, "xlsx"),
-        (ibis_formats::Kind::Presentation, "pptx"),
+        (xs_formats::Kind::Document, "docx"),
+        (xs_formats::Kind::Workbook, "xlsx"),
+        (xs_formats::Kind::Presentation, "pptx"),
     ] {
         let mut s = Scenario::start_view();
         s.update(|e, w, cx| e.new_file(kind, w, cx));
-        if kind == ibis_formats::Kind::Workbook {
+        if kind == xs_formats::Kind::Workbook {
             s.click_cell("A1");
             s.enter("Saved history", "enter");
         }
@@ -74,7 +74,7 @@ fn phonetic_reopen() {
         Scenario::open(&fixture.to_string_lossy())
     } else {
         let mut s = Scenario::start_view();
-        s.update(|e, w, cx| e.new_file(ibis_formats::Kind::Workbook, w, cx));
+        s.update(|e, w, cx| e.new_file(xs_formats::Kind::Workbook, w, cx));
         s.click_cell("A2");
         s.enter("アイビス", "enter"); // i18n-ok: Japanese document fixture content and expected values, not UI labels.
         s
@@ -205,7 +205,7 @@ fn chart_settings_switch() {
     let fixture=crate::shell::scenario::repo_root().join("test/private/グラフ確認.xlsx"); // i18n-ok: Private user fixture path, preserving the original Unicode filename.
     let mut s=if fixture.exists(){Scenario::open(&fixture.to_string_lossy())}else{
         let mut s=Scenario::start_view();
-        s.update(|e,w,cx|e.new_file(ibis_formats::Kind::Workbook,w,cx));
+        s.update(|e,w,cx|e.new_file(xs_formats::Kind::Workbook,w,cx));
         for (cell,value) in [("A1","x"),("B1","y"),("A2","1"),("B2","2"),("A3","2"),("B3","4")]{s.click_cell(cell);s.enter(value,"enter");}
         s
     };
@@ -215,7 +215,7 @@ fn chart_settings_switch() {
         e.slide()
             .shapes
             .iter()
-            .find(|s| matches!(s.kind, ibis_doc_model::ShapeKind::Chart(_)))
+            .find(|s| matches!(s.kind, xs_doc_model::ShapeKind::Chart(_)))
             .unwrap()
             .id
     });
@@ -233,7 +233,7 @@ fn chart_settings_switch() {
 
 fn time_shortcut() {
     let mut s = Scenario::start_view();
-    s.update(|e, w, cx| e.new_file(ibis_formats::Kind::Workbook, w, cx));
+    s.update(|e, w, cx| e.new_file(xs_formats::Kind::Workbook, w, cx));
     s.click_cell("A1");
     s.key("ctrl-:");
     assert!(
@@ -242,9 +242,9 @@ fn time_shortcut() {
     );
 }
 fn repeat_edit() {
-    use ibis_doc_model::sheet_command::StyleChange;
+    use xs_doc_model::sheet_command::StyleChange;
     let mut s = Scenario::start_view();
-    s.update(|e, w, cx| e.new_file(ibis_formats::Kind::Workbook, w, cx));
+    s.update(|e, w, cx| e.new_file(xs_formats::Kind::Workbook, w, cx));
     s.click_cell("A1");
     s.toolbar("bold");
     s.click_cell("B1");
@@ -255,13 +255,13 @@ fn repeat_edit() {
     s.update(|e, _, cx| {
         e.format_cells(StyleChange::Bold(true), cx);
         e.format_cells(StyleChange::Italic(true), cx);
-        e.format_cells(StyleChange::Fill(Some(ibis_doc_model::Rgb(0x123456))), cx);
+        e.format_cells(StyleChange::Fill(Some(xs_doc_model::Rgb(0x123456))), cx);
     });
     s.click_cell("B2");
     s.key("f4");
     assert!(s.with(|e, _| {
         let st = e.current_style();
-        st.bold && st.italic && st.fill == Some(ibis_doc_model::Rgb(0x123456))
+        st.bold && st.italic && st.fill == Some(xs_doc_model::Rgb(0x123456))
     }));
     let rows = s.with(|e, _| sheet_of_slide(e.slide()).unwrap().rows.len());
     s.menu("xlsx.insert-row-above");
@@ -270,9 +270,9 @@ fn repeat_edit() {
 }
 fn fit_text_dialog() {
     use crate::docx::scenarios::DocSteps;
-    use ibis_doc_model::{FlowCommand, FlowPos, RunChange};
+    use xs_doc_model::{FlowCommand, FlowPos, RunChange};
     let mut s = Scenario::start_view();
-    s.update(|e, w, cx| e.new_file(ibis_formats::Kind::Document, w, cx));
+    s.update(|e, w, cx| e.new_file(xs_formats::Kind::Document, w, cx));
     s.type_text("あいうえおかき"); // i18n-ok: Japanese document fixture content and expected values, not UI labels.
     let (para, _) = s.paragraph(0);
     s.update(|e, w, cx| {
@@ -320,7 +320,7 @@ fn fit_text_dialog() {
     );
     s.screenshot("fit-text-active-underline");
     s.save_as("fit-text-nine.docx");
-    assert!(s.reopen().flow.as_ref().unwrap().body.iter().any(|b|matches!(b,ibis_doc_model::Block::Paragraph(p)if p.runs.iter().any(|r|r.style.fit_text.is_some_and(|(w,_)|w==2160)))));
+    assert!(s.reopen().flow.as_ref().unwrap().body.iter().any(|b|matches!(b,xs_doc_model::Block::Paragraph(p)if p.runs.iter().any(|r|r.style.fit_text.is_some_and(|(w,_)|w==2160)))));
     s.update(|e, w, cx| e.open_fit_text(w, cx));
     s.update(|e, w, cx| {
         let field = e
@@ -348,11 +348,11 @@ fn fit_text_dialog() {
 }
 
 fn native_shape_clipboard() {
-    use ibis_doc_model::{EmuRect, FlowRunKind, Shape};
+    use xs_doc_model::{EmuRect, FlowRunKind, Shape};
     for kind in [
-        ibis_formats::Kind::Presentation,
-        ibis_formats::Kind::Workbook,
-        ibis_formats::Kind::Document,
+        xs_formats::Kind::Presentation,
+        xs_formats::Kind::Workbook,
+        xs_formats::Kind::Document,
     ] {
         let mut s = Scenario::start_view();
         s.update(|e, w, cx| e.new_file(kind, w, cx));
@@ -364,13 +364,13 @@ fn native_shape_clipboard() {
                 EmuRect::new(0, 0, 3000000, 1000000),
                 "Office vector text",
             );
-            ibis_formats::shape_clipboard::write_gvml(&p, &[shape]).unwrap()
+            xs_formats::shape_clipboard::write_gvml(&p, &[shape]).unwrap()
         });
         crate::native_shape_clipboard::simulate(Some(native));
         assert!(s.update(|e, _, cx| e.paste_office_shapes(cx)));
         let shapes = s.with(|e, _| {
-            if kind == ibis_formats::Kind::Document {
-                let ibis_doc_model::Block::Paragraph(p) = &e.flow().unwrap().body[0] else {
+            if kind == xs_formats::Kind::Document {
+                let xs_doc_model::Block::Paragraph(p) = &e.flow().unwrap().body[0] else {
                     panic!()
                 };
                 p.runs
@@ -417,7 +417,7 @@ fn native_shape_clipboard() {
 
 fn formula_references() {
     let mut s = Scenario::start_view();
-    s.update(|e, w, cx| e.new_file(ibis_formats::Kind::Workbook, w, cx));
+    s.update(|e, w, cx| e.new_file(xs_formats::Kind::Workbook, w, cx));
     for (cell, value) in [("A1", "1"), ("B1", "2"), ("C1", "3")] {
         s.click_cell(cell);
         s.enter(value, "enter");
@@ -480,7 +480,7 @@ fn formula_references() {
 // F2 / a double-click (Edit mode) moves the caret instead; F2 again goes back to Enter mode.
 fn formula_edit_mode_arrows() {
     let mut s = Scenario::start_view();
-    s.update(|e, w, cx| e.new_file(ibis_formats::Kind::Workbook, w, cx));
+    s.update(|e, w, cx| e.new_file(xs_formats::Kind::Workbook, w, cx));
     let text = |s: &mut Scenario| s.with(|e, _| e.cell_edit().unwrap().text.clone());
     s.click_cell("A1");
     s.enter("=1+1", "enter");
@@ -510,10 +510,10 @@ fn formula_edit_mode_arrows() {
 }
 fn series_headers() {
     let mut s = Scenario::start_view();
-    s.update(|e, w, cx| e.new_file(ibis_formats::Kind::Workbook, w, cx));
+    s.update(|e, w, cx| e.new_file(xs_formats::Kind::Workbook, w, cx));
     s.update(|e, _, cx| {
         let slide=e.current_slide;
-        e.run_sheet(vec![ibis_doc_model::Command::Sheet(ibis_doc_model::SheetCommand::RenameSheet { sheet: slide, name:"O'Brien 売上".into() })],cx); // i18n-ok: Japanese document fixture content and expected values, not UI labels.
+        e.run_sheet(vec![xs_doc_model::Command::Sheet(xs_doc_model::SheetCommand::RenameSheet { sheet: slide, name:"O'Brien 売上".into() })],cx); // i18n-ok: Japanese document fixture content and expected values, not UI labels.
     });
     for (cell, value) in [
         ("A1", "項目"), // i18n-ok: Japanese document fixture content and expected values, not UI labels.
@@ -555,7 +555,7 @@ fn series_headers() {
 
 fn far_grid_alignment() {
     let mut s = Scenario::start_view();
-    s.update(|e, w, cx| e.new_file(ibis_formats::Kind::Workbook, w, cx));
+    s.update(|e, w, cx| e.new_file(xs_formats::Kind::Workbook, w, cx));
     s.update(|e, w, cx| {
         e.set_zoom(Some(2.83), w, cx);
         e.go_to_reference("AOU18823", w, cx);
@@ -584,9 +584,9 @@ fn far_grid_alignment() {
     s.screenshot("far-grid-283-percent");
 }
 fn rotated_lines() {
-    use ibis_doc_model::{EmuRect, Shape};
+    use xs_doc_model::{EmuRect, Shape};
     let mut s = Scenario::start_view();
-    s.update(|e, w, cx| e.new_file(ibis_formats::Kind::Presentation, w, cx));
+    s.update(|e, w, cx| e.new_file(xs_formats::Kind::Presentation, w, cx));
     let mut widths = Vec::new();
     for angle in [0, 90, 180, 270] {
         let image = s.with(|e, _| {
@@ -636,7 +636,7 @@ fn rotated_lines() {
 fn vertical_composition() {
     use crate::docx::scenarios::DocSteps;
     let mut s = Scenario::start_view();
-    s.update(|e, w, cx| e.new_file(ibis_formats::Kind::Document, w, cx));
+    s.update(|e, w, cx| e.new_file(xs_formats::Kind::Document, w, cx));
     s.type_text("日本語。文章（縦書き）"); // i18n-ok: Japanese document fixture content and expected values, not UI labels.
     s.menu("docx.page.direction.vertical");
     s.update(|e, w, cx| {
@@ -649,11 +649,11 @@ fn vertical_composition() {
     let (para, _) = s.paragraph(0);
     let lines = s.with(|e, _| e.flow_lines());
     let before = s.with(|e, _| {
-        e.caret_box(&lines, ibis_doc_model::FlowPos::new(para, 3))
+        e.caret_box(&lines, xs_doc_model::FlowPos::new(para, 3))
             .unwrap()
     });
     let after = s.with(|e, _| {
-        e.caret_box(&lines, ibis_doc_model::FlowPos::new(para, 4))
+        e.caret_box(&lines, xs_doc_model::FlowPos::new(para, 4))
             .unwrap()
     });
     assert!(
@@ -664,7 +664,7 @@ fn vertical_composition() {
 fn crop_resolution() {
     use std::io::Cursor;
     let mut s = Scenario::start_view();
-    s.update(|e, w, cx| e.new_file(ibis_formats::Kind::Presentation, w, cx));
+    s.update(|e, w, cx| e.new_file(xs_formats::Kind::Presentation, w, cx));
     let pixels = image::RgbaImage::from_fn(2880, 1920, |_, y| {
         if y % 4 < 2 {
             image::Rgba([0, 0, 0, 255])
@@ -675,10 +675,10 @@ fn crop_resolution() {
     let mut data = Cursor::new(Vec::new());
     pixels.write_to(&mut data, image::ImageFormat::Png).unwrap();
     let mut p = s.with(|e, _| e.presentation().clone());
-    let media = p.add_media(ibis_doc_model::MediaFormat::Png, data.into_inner());
+    let media = p.add_media(xs_doc_model::MediaFormat::Png, data.into_inner());
     let resources = s.with(|_, cx| crate::render::shape_view::Resources::new(&p, cx));
     resources.preload.wait_all();
-    let crop = ibis_doc_model::Crop {
+    let crop = xs_doc_model::Crop {
         left: 9576,
         top: 29480,
         right: 31340,
@@ -699,9 +699,9 @@ fn crop_resolution() {
 
 fn large_font_multiple_spacing() {
     use crate::docx::scenarios::DocSteps;
-    use ibis_doc_model::{FlowCommand, FlowPos, LineHeight, ParaChange, RunChange};
+    use xs_doc_model::{FlowCommand, FlowPos, LineHeight, ParaChange, RunChange};
     let mut s = Scenario::start_view();
-    s.update(|e, w, cx| e.new_file(ibis_formats::Kind::Document, w, cx));
+    s.update(|e, w, cx| e.new_file(xs_formats::Kind::Document, w, cx));
     s.type_text("大きい文字の行間"); // i18n-ok: Japanese document fixture content and expected values, not UI labels.
     let (id, _) = s.paragraph(0);
     s.update(|e, _, cx| {

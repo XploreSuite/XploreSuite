@@ -14,7 +14,7 @@ fn laid_out(file: &str) -> Arc<Pagination> {
     // (An absolute path is read as it is: the tool below reads the samples Windows' Word was measured with.)
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test/editing").join(file);
     let path = if std::path::Path::new(file).is_absolute() { std::path::PathBuf::from(file) } else { path };
-    let mut presentation = ibis_formats::read(&std::fs::read(path).expect("the file")).expect("a document");
+    let mut presentation = xs_formats::read(&std::fs::read(path).expect("the file")).expect("a document");
     let (_platform, mut cx) = crate::export::headless_app();
     cx.allow_parking();
     let resources = cx.update(|app| {

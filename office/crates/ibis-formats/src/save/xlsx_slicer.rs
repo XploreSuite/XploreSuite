@@ -9,13 +9,13 @@
 
 use std::collections::HashMap;
 
-use ibis_doc_model::slicer::{Slicer, SlicerSource};
-use ibis_doc_model::{Presentation, ShapeKind};
-use ibis_ooxml::Package;
+use xs_doc_model::slicer::{Slicer, SlicerSource};
+use xs_doc_model::{Presentation, ShapeKind};
+use xs_ooxml::Package;
 
 use crate::Error;
 
-fn slicers_of(p: &Presentation) -> HashMap<(ibis_doc_model::SlideId, ibis_doc_model::ShapeId), Slicer> {
+fn slicers_of(p: &Presentation) -> HashMap<(xs_doc_model::SlideId, xs_doc_model::ShapeId), Slicer> {
     p.slides.iter().flat_map(|sl| sl.shapes.iter().filter_map(move |sh| match &sh.kind {
         ShapeKind::Slicer(s) => Some(((sl.id, sh.id), (**s).clone())),
         _ => None,
@@ -25,8 +25,8 @@ fn slicers_of(p: &Presentation) -> HashMap<(ibis_doc_model::SlideId, ibis_doc_mo
 /// The shared-item index (`x`) of each of the slicer's items, in order.
 fn shared_indexes(current: &Presentation, slicer: &Slicer) -> Option<Vec<u32>> {
     let SlicerSource::Pivot { field, pivots } = &slicer.source else { return None };
-    let (slide, index) = pivots.iter().find_map(|n| ibis_doc_model::slicer::locate_pivot(current, n))?;
-    let sheet = current.slide(slide).and_then(ibis_doc_model::sheet_calc::sheet_of_slide)?;
+    let (slide, index) = pivots.iter().find_map(|n| xs_doc_model::slicer::locate_pivot(current, n))?;
+    let sheet = current.slide(slide).and_then(xs_doc_model::sheet_calc::sheet_of_slide)?;
     let f = sheet.pivots.get(index)?.fields.iter().find(|f| &f.name == field)?;
     let mut indexes: Vec<u32> = f.items.iter().filter(|it| it.kind.is_none()).filter_map(|it| it.x).collect();
     if slicer.descending {
@@ -76,8 +76,8 @@ pub(super) fn write_slicer_selection(package: &mut Package, workbook_part: &str,
 }
 
 /// A moved or resized slicer: its anchor in the sheet's drawing set anew.
-pub(super) fn write_slicer_frames(package: &mut Package, sheet_part: &str, sheet: &ibis_doc_model::Sheet, old: &[ibis_doc_model::Shape], new: &[ibis_doc_model::Shape]) -> Result<(), Error> {
-    let moved: Vec<(&str, ibis_doc_model::EmuRect)> = new
+pub(super) fn write_slicer_frames(package: &mut Package, sheet_part: &str, sheet: &xs_doc_model::Sheet, old: &[xs_doc_model::Shape], new: &[xs_doc_model::Shape]) -> Result<(), Error> {
+    let moved: Vec<(&str, xs_doc_model::EmuRect)> = new
         .iter()
         .filter_map(|n| match &n.kind {
             ShapeKind::Slicer(s) => old.iter().find(|o| o.id == n.id).filter(|o| o.frame != n.frame).map(|o| {
@@ -283,8 +283,8 @@ fn escape(s: &str) -> String {
 }
 
 /// A fragment of XML read as a document, to be imported into another.
-fn fragment(xml: &str) -> Result<ibis_ooxml::XmlDocument, Error> {
-    ibis_ooxml::XmlDocument::parse(xml.as_bytes()).map_err(|e| Error::new(format!("XML の断片: {e:?}")))
+fn fragment(xml: &str) -> Result<xs_ooxml::XmlDocument, Error> {
+    xs_ooxml::XmlDocument::parse(xml.as_bytes()).map_err(|e| Error::new(format!("XML の断片: {e:?}")))
 }
 
 fn next_part(package: &Package, directory: &str, stem: &str) -> String {
@@ -296,7 +296,7 @@ fn relative_to(from: &str, to: &str) -> String {
 }
 
 /// The `ext` of `list` (an `extLst`) with `uri`, made if it is not there.
-fn ext_with_uri(doc: &mut ibis_ooxml::XmlDocument, list: ibis_ooxml::NodeId, uri: &str, namespace_prefix: &str, namespace: &str) -> ibis_ooxml::NodeId {
+fn ext_with_uri(doc: &mut xs_ooxml::XmlDocument, list: xs_ooxml::NodeId, uri: &str, namespace_prefix: &str, namespace: &str) -> xs_ooxml::NodeId {
     if let Some(e) = doc.children_named(list, "ext").find(|&e| doc.attr(e, "uri") == Some(uri)) {
         return e;
     }
@@ -307,14 +307,14 @@ fn ext_with_uri(doc: &mut ibis_ooxml::XmlDocument, list: ibis_ooxml::NodeId, uri
 }
 
 /// The root's `extLst`, made (last) if it is not there.
-fn ext_list(doc: &mut ibis_ooxml::XmlDocument, root: ibis_ooxml::NodeId) -> ibis_ooxml::NodeId {
+fn ext_list(doc: &mut xs_ooxml::XmlDocument, root: xs_ooxml::NodeId) -> xs_ooxml::NodeId {
     match doc.child(root, "extLst") {
         Some(l) => l,
         None => doc.append_element(root, "extLst"),
     }
 }
 
-fn r_prefix(doc: &mut ibis_ooxml::XmlDocument, root: ibis_ooxml::NodeId) -> String {
+fn r_prefix(doc: &mut xs_ooxml::XmlDocument, root: xs_ooxml::NodeId) -> String {
     if doc.lookup_prefix(root, REL_NS).is_none() {
         doc.set_attr(root, "xmlns:r", REL_NS);
     }
@@ -324,7 +324,7 @@ fn r_prefix(doc: &mut ibis_ooxml::XmlDocument, root: ibis_ooxml::NodeId) -> Stri
 /// Add a slicer shape the app made: its anchor in the sheet's drawing, its
 /// entry in the sheet's slicers part, and its cache (with the workbook's
 /// reference to it).
-pub(super) fn add_slicer(package: &mut Package, map: &super::SourceMap, sheet_part: &str, sheet: &ibis_doc_model::Sheet, shape: &ibis_doc_model::Shape, slicer: &Slicer, current: &Presentation) -> Result<(), Error> {
+pub(super) fn add_slicer(package: &mut Package, map: &super::SourceMap, sheet_part: &str, sheet: &xs_doc_model::Sheet, shape: &xs_doc_model::Shape, slicer: &Slicer, current: &Presentation) -> Result<(), Error> {
     let table = matches!(slicer.source, SlicerSource::Table { .. });
     let drawing = match package.relationships(sheet_part)?.into_iter().find(|r| r.kind.ends_with("/drawing") && !r.external) {
         Some(rel) => rel.target_part(sheet_part).ok_or_else(|| Error::new("シートの描画パートが見つかりません"))?,
@@ -336,7 +336,7 @@ pub(super) fn add_slicer(package: &mut Package, map: &super::SourceMap, sheet_pa
     Ok(())
 }
 
-fn add_slicer_anchor(package: &mut Package, drawing: &str, sheet: &ibis_doc_model::Sheet, shape: &ibis_doc_model::Shape, slicer: &Slicer, table: bool) -> Result<(), Error> {
+fn add_slicer_anchor(package: &mut Package, drawing: &str, sheet: &xs_doc_model::Sheet, shape: &xs_doc_model::Shape, slicer: &Slicer, table: bool) -> Result<(), Error> {
     let (xs, ys) = (sheet.column_offsets(), sheet.row_offsets());
     let cell = |offsets: &[i64], v: i64| -> (usize, i64) {
         let i = offsets.partition_point(|&o| o <= v).saturating_sub(1).min(offsets.len().saturating_sub(2));
@@ -520,7 +520,7 @@ fn add_slicer_cache(package: &mut Package, map: &super::SourceMap, current: &Pre
             let pivot = pivots.first().ok_or_else(|| Error::new("スライサーのピボットテーブルがありません"))?;
             let cache_id = pivot_cache_id(package, pivot)?.ok_or_else(|| Error::new("ピボット テーブルのキャッシュが見つかりません"))?;
             let tab_of = |name: &str| -> Result<u32, Error> {
-                let (slide, _) = ibis_doc_model::slicer::locate_pivot(current, name).ok_or_else(|| Error::new("ピボット テーブルが見つかりません"))?;
+                let (slide, _) = xs_doc_model::slicer::locate_pivot(current, name).ok_or_else(|| Error::new("ピボット テーブルが見つかりません"))?;
                 current.workbook.as_deref().and_then(|w| w.sheets.iter().position(|s| s.slide == Some(slide))).and_then(|i| map.sheet_ids.get(i).copied()).ok_or_else(|| Error::new("ピボット テーブルのシートが見つかりません"))
             };
             let indexes = shared_indexes(current, slicer).unwrap_or_default();
@@ -652,7 +652,7 @@ pub(super) fn write_slicer_settings(package: &mut Package, map: &super::SourceMa
             continue;
         }
         let tab_of = |name: &str| -> Option<u32> {
-            let (slide, _) = ibis_doc_model::slicer::locate_pivot(current, name)?;
+            let (slide, _) = xs_doc_model::slicer::locate_pivot(current, name)?;
             let i = current.workbook.as_deref()?.sheets.iter().position(|w| w.slide == Some(slide))?;
             map.sheet_ids.get(i).copied()
         };
@@ -684,7 +684,7 @@ const REL_TIMELINE_CACHE: &str = "http://schemas.microsoft.com/office/2011/relat
 const SHEET_EXT_TIMELINE: &str = "{7E03D99C-DC04-49d9-9315-930204A7B6E9}";
 const BOOK_EXT_TIMELINE: &str = "{7F5E0A19-D2C0-4B19-A40A-B593EB0098A9}";
 
-fn timelines_of(p: &Presentation) -> HashMap<(ibis_doc_model::SlideId, ibis_doc_model::ShapeId), ibis_doc_model::timeline::Timeline> {
+fn timelines_of(p: &Presentation) -> HashMap<(xs_doc_model::SlideId, xs_doc_model::ShapeId), xs_doc_model::timeline::Timeline> {
     p.slides.iter().flat_map(|sl| sl.shapes.iter().filter_map(move |sh| match &sh.kind {
         ShapeKind::Timeline(t) => Some(((sl.id, sh.id), (**t).clone())),
         _ => None,
@@ -692,13 +692,13 @@ fn timelines_of(p: &Presentation) -> HashMap<(ibis_doc_model::SlideId, ibis_doc_
 }
 
 fn timeline_date(serial: i64) -> String {
-    let (y, m, d) = ibis_calc::eval::convert::civil_from_days(serial - 25_569);
+    let (y, m, d) = xs_calc::eval::convert::civil_from_days(serial - 25_569);
     format!("{y:04}-{m:02}-{d:02}T00:00:00")
 }
 
 /// Update the drawing anchor when a timeline shape is moved or resized.
-pub(super) fn write_timeline_frames(package: &mut Package, sheet_part: &str, sheet: &ibis_doc_model::Sheet, old: &[ibis_doc_model::Shape], new: &[ibis_doc_model::Shape]) -> Result<(), Error> {
-    let moved: Vec<(&str, ibis_doc_model::EmuRect)> = new
+pub(super) fn write_timeline_frames(package: &mut Package, sheet_part: &str, sheet: &xs_doc_model::Sheet, old: &[xs_doc_model::Shape], new: &[xs_doc_model::Shape]) -> Result<(), Error> {
+    let moved: Vec<(&str, xs_doc_model::EmuRect)> = new
         .iter()
         .filter_map(|n| match &n.kind {
             ShapeKind::Timeline(t) => old.iter().find(|o| o.id == n.id).filter(|o| o.frame != n.frame).map(|o| {
@@ -778,8 +778,8 @@ pub(super) fn write_timeline_removals(
     package: &mut Package,
     sheet_part: &str,
     workbook_part: &str,
-    removed: &[ibis_doc_model::timeline::Timeline],
-    remaining: &[ibis_doc_model::timeline::Timeline],
+    removed: &[xs_doc_model::timeline::Timeline],
+    remaining: &[xs_doc_model::timeline::Timeline],
 ) -> Result<(), Error> {
     if removed.is_empty() {
         return Ok(());
@@ -879,9 +879,9 @@ pub(super) fn add_timeline(
     package: &mut Package,
     map: &super::SourceMap,
     sheet_part: &str,
-    sheet: &ibis_doc_model::Sheet,
-    shape: &ibis_doc_model::Shape,
-    timeline: &ibis_doc_model::timeline::Timeline,
+    sheet: &xs_doc_model::Sheet,
+    shape: &xs_doc_model::Shape,
+    timeline: &xs_doc_model::timeline::Timeline,
     current: &Presentation,
 ) -> Result<(), Error> {
     let drawing = match package.relationships(sheet_part)?.into_iter().find(|r| r.kind.ends_with("/drawing") && !r.external) {
@@ -897,9 +897,9 @@ pub(super) fn add_timeline(
 fn add_timeline_anchor(
     package: &mut Package,
     drawing: &str,
-    sheet: &ibis_doc_model::Sheet,
-    shape: &ibis_doc_model::Shape,
-    timeline: &ibis_doc_model::timeline::Timeline,
+    sheet: &xs_doc_model::Sheet,
+    shape: &xs_doc_model::Shape,
+    timeline: &xs_doc_model::timeline::Timeline,
 ) -> Result<(), Error> {
     let (xs, ys) = (sheet.column_offsets(), sheet.row_offsets());
     let cell = |offsets: &[i64], v: i64| -> (usize, i64) {
@@ -937,7 +937,7 @@ fn add_timeline_anchor(
     Ok(())
 }
 
-fn add_timeline_entry(package: &mut Package, sheet_part: &str, timeline: &ibis_doc_model::timeline::Timeline) -> Result<(), Error> {
+fn add_timeline_entry(package: &mut Package, sheet_part: &str, timeline: &xs_doc_model::timeline::Timeline) -> Result<(), Error> {
     let mut attributes = format!(
         "name=\"{}\" cache=\"{}\" caption=\"{}\" level=\"{}\" selectionLevel=\"{}\" scrollPosition=\"{}\"",
         escape(&timeline.name),
@@ -1012,14 +1012,14 @@ fn add_timeline_cache(
     package: &mut Package,
     map: &super::SourceMap,
     current: &Presentation,
-    timeline: &ibis_doc_model::timeline::Timeline,
+    timeline: &xs_doc_model::timeline::Timeline,
 ) -> Result<(), Error> {
     let part = next_part(package, "xl/timelineCaches", "timelineCache");
     let pivots_xml: String = timeline
         .pivots
         .iter()
         .filter_map(|p| {
-            let (slide, _) = ibis_doc_model::slicer::locate_pivot(current, p)?;
+            let (slide, _) = xs_doc_model::slicer::locate_pivot(current, p)?;
             let tab = current.workbook.as_deref()?.sheets.iter().position(|s| s.slide == Some(slide)).and_then(|i| map.sheet_ids.get(i).copied())?;
             Some(format!("<pivotTable tabId=\"{tab}\" name=\"{}\"/>", escape(p)))
         })
@@ -1122,7 +1122,7 @@ pub(super) fn write_timeline_settings_and_state(
         }
         if o.selection != t.selection || o.pivots != t.pivots {
             let tab_of = |name: &str| -> Option<u32> {
-                let (slide, _) = ibis_doc_model::slicer::locate_pivot(current, name)?;
+                let (slide, _) = xs_doc_model::slicer::locate_pivot(current, name)?;
                 let i = current.workbook.as_deref()?.sheets.iter().position(|w| w.slide == Some(slide))?;
                 map.sheet_ids.get(i).copied()
             };

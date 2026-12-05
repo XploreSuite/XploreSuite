@@ -16,9 +16,9 @@ const REL: &str = "http://schemas.openxmlformats.org/officeDocument/2006/relatio
 pub fn blank_file(kind: Kind) -> Result<Vec<u8>, Error> {
     match kind {
         Kind::Document => zip(&blank_docx_parts()),
-        // XploreSuite: new sheets are in the locale's font (`ibis_calc::regional`): the brand's document font (Inter) 11 pt, 游ゴシック in Japanese.
+        // XploreSuite: new sheets are in the locale's font (`xs_calc::regional`): the brand's document font (Inter) 11 pt, 游ゴシック in Japanese.
         Kind::Workbook => {
-            let r = ibis_calc::regional::current();
+            let r = xs_calc::regional::current();
             let font = if r.japanese { r.east_asian_font } else { r.body_font };
             crate::csv::workbook_from_with_font("", "Sheet1", ',', Some(&crate::csv::CsvFont { name: font.into(), size_pt: 11.0 }))
         }
@@ -30,10 +30,10 @@ pub fn blank_file(kind: Kind) -> Result<Vec<u8>, Error> {
 /// The parts of an empty Word document: one empty paragraph on an A4 page
 /// with Word's Japanese defaults (margins 35 mm top and 30 mm elsewhere, a
 /// line grid of 18 pt, 10.5 pt text in 游明朝).
-/// XploreSuite: that is the Japanese locale's (and nothing set's); another locale (`ibis_calc::regional`) gets Word's defaults
+/// XploreSuite: that is the Japanese locale's (and nothing set's); another locale (`xs_calc::regional`) gets Word's defaults
 /// for it: Letter or A4 with 1-inch margins, 11 pt text in the bundled font, the locale's language.
 fn blank_docx_parts() -> Vec<(&'static str, String)> {
-    let r = ibis_calc::regional::current();
+    let r = xs_calc::regional::current();
     if !r.japanese {
         return regional_docx_parts(r);
     }
@@ -64,7 +64,7 @@ fn blank_docx_parts() -> Vec<(&'static str, String)> {
 }
 
 /// XploreSuite: an empty Word document with the defaults of a locale that is not Japanese.
-fn regional_docx_parts(r: &ibis_calc::regional::Regional) -> Vec<(&'static str, String)> {
+fn regional_docx_parts(r: &xs_calc::regional::Regional) -> Vec<(&'static str, String)> {
     let mut parts = {
         // The package structure is the same as the Japanese one: only its document, styles and settings change.
         let mut ja = Vec::new();
@@ -108,7 +108,7 @@ fn xml_attr(text: &str) -> String {
 /// from): this engine's empty files in [`TEMPLATE_LOCALE`]'s defaults, the brand's document font (Inter), A4. They are committed under
 /// office/asset/templates/ (tools/build-office-wasm.sh copies them into the bundle) and a test checks they are what this writes.
 pub fn templates() -> Result<Vec<(&'static str, Vec<u8>)>, Error> {
-    let mut made = ibis_calc::regional::with_locale(TEMPLATE_LOCALE, || -> Result<Vec<(&'static str, Vec<u8>)>, Error> {
+    let mut made = xs_calc::regional::with_locale(TEMPLATE_LOCALE, || -> Result<Vec<(&'static str, Vec<u8>)>, Error> {
         Ok(vec![
             ("blank.docx", blank_file(Kind::Document)?),
             ("blank.xlsx", blank_file(Kind::Workbook)?),
@@ -117,7 +117,7 @@ pub fn templates() -> Result<Vec<(&'static str, Vec<u8>)>, Error> {
     })?;
     // Regions that use US Letter (`Regional::letter_paper`: US, CA, MX, PH ...) get a document on Letter; a sheet and a presentation
     // have no paper of their own, so they are the same everywhere.
-    made.push(("blank-letter.docx", ibis_calc::regional::with_locale(LETTER_TEMPLATE_LOCALE, || blank_file(Kind::Document))?));
+    made.push(("blank-letter.docx", xs_calc::regional::with_locale(LETTER_TEMPLATE_LOCALE, || blank_file(Kind::Document))?));
     Ok(made)
 }
 
@@ -128,9 +128,9 @@ pub const LETTER_TEMPLATE_LOCALE: &str = "en-US";
 pub const TEMPLATE_LOCALE: &str = "en-GB";
 
 fn zip(parts: &[(&str, String)]) -> Result<Vec<u8>, Error> {
-    let mut writer = ibis_ooxml::zip::Writer::new();
+    let mut writer = xs_ooxml::zip::Writer::new();
     for (name, xml) in parts {
-        writer.add(name, ibis_ooxml::zip::EntryMeta::default(), xml.as_bytes()).map_err(|e| Error::new(format!("{e}")))?;
+        writer.add(name, xs_ooxml::zip::EntryMeta::default(), xml.as_bytes()).map_err(|e| Error::new(format!("{e}")))?;
     }
     writer.finish().map_err(|e| Error::new(format!("{e}")))
 }
@@ -167,20 +167,20 @@ mod tests {
         let letter = crate::open(made.iter().find(|(n, _)| *n == "blank-letter.docx").unwrap().1.clone()).unwrap();
         let flow = letter.presentation.flow.as_deref().unwrap();
         assert_eq!((flow.page.size.width, flow.page.size.height), (12240 * 635, 15840 * 635));
-        ibis_calc::regional::with_locale(TEMPLATE_LOCALE, || {
+        xs_calc::regional::with_locale(TEMPLATE_LOCALE, || {
             let parts = blank_docx_parts();
             let styles = &parts.iter().find(|(n, _)| *n == "word/styles.xml").unwrap().1;
-            assert!(styles.contains(&format!("w:ascii=\"{}\"", ibis_calc::xploresuite_brand::DOCUMENT_FONT)), "{styles}");
+            assert!(styles.contains(&format!("w:ascii=\"{}\"", xs_calc::xploresuite_brand::DOCUMENT_FONT)), "{styles}");
         });
         // The app's defaults were not changed by making them.
-        assert!(ibis_calc::regional::current().japanese || ibis_calc::regional::current().tag != TEMPLATE_LOCALE);
+        assert!(xs_calc::regional::current().japanese || xs_calc::regional::current().tag != TEMPLATE_LOCALE);
     }
 
     /// A new document opens as a Word document of one empty A4 page, and
     /// typing into it saves and reads back.
     #[test]
     fn blank_document_opens_and_saves() {
-        use ibis_doc_model::{Block, Command, Document, FlowCommand, FlowPos};
+        use xs_doc_model::{Block, Command, Document, FlowCommand, FlowPos};
         let data = blank_file(Kind::Document).unwrap();
         let opened = crate::open(data.clone()).unwrap();
         let flow = opened.presentation.flow.as_deref().expect("a flow document");
@@ -202,9 +202,9 @@ mod tests {
     /// (`<Application>`); saved unchanged, the file stays the very file (no stamp). Run by tests/ibis-branding-check.sh.
     #[test]
     fn xploresuite_saved_files_name_the_product() {
-        let app = ibis_doc_model::xploresuite_brand::APP_NAME;
+        let app = xs_doc_model::xploresuite_brand::APP_NAME;
         let application = |bytes: &[u8]| -> String {
-            let package = ibis_ooxml::Package::open(bytes.to_vec()).unwrap();
+            let package = xs_ooxml::Package::open(bytes.to_vec()).unwrap();
             let xml = String::from_utf8(package.read("docProps/app.xml").expect("docProps/app.xml")).unwrap();
             let start = xml.find("<Application>").expect("an Application element") + "<Application>".len();
             xml[start..start + xml[start..].find("</Application>").unwrap()].to_string()

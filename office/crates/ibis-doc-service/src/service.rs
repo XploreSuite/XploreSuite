@@ -7,8 +7,8 @@ use std::collections::BTreeMap;
 use std::hash::{BuildHasher, Hasher};
 use std::path::PathBuf;
 
-use ibis_doc_model::Document;
-use ibis_formats::{Kind, Source};
+use xs_doc_model::Document;
+use xs_formats::{Kind, Source};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 

@@ -8,8 +8,8 @@
 
 use std::collections::{HashMap, HashSet};
 
-use ibis_doc_model::{MediaFormat, MediaId, Presentation, Shape, ShapeId, ShapeKind};
-use ibis_ooxml::{NodeId, Package};
+use xs_doc_model::{MediaFormat, MediaId, Presentation, Shape, ShapeId, ShapeKind};
+use xs_ooxml::{NodeId, Package};
 
 use super::{SourceMap, create_drawing, sheet_of, unsupported};
 use crate::Error;
@@ -84,9 +84,9 @@ pub(super) fn write_shape_edits(package: &mut Package, map: &SourceMap, baseline
             };
             let formula = new_slide.shape_formulas.get(&shape.id).map(String::as_str);
             let placement = new_slide.shape_placements.get(&shape.id).copied().unwrap_or(if matches!(shape.kind, ShapeKind::Picture(_)) {
-                ibis_doc_model::ObjectPlacement::MoveOnly
+                xs_doc_model::ObjectPlacement::MoveOnly
             } else {
-                ibis_doc_model::ObjectPlacement::MoveAndSize
+                xs_doc_model::ObjectPlacement::MoveAndSize
             });
             add_shape(package, &drawing, new_sheet, shape, current, &mut media, new_charts, chart_data, formula, placement, new_slide.shape_names.get(&shape.id).map(String::as_str))?;
             handled.insert(shape.id);
@@ -122,8 +122,8 @@ fn remove_chart_parts(package: &mut Package, drawing: &str, chart: &str) -> Resu
             package.relationships(&source).map(|v| v.iter().any(|r| r.target_part(&source).as_deref() == Some(part))).unwrap_or(false)
         })
     };
-    let chart_rels = ibis_ooxml::package::relationships_part(chart);
-    if used_elsewhere(package, chart, &ibis_ooxml::package::relationships_part(drawing)) {
+    let chart_rels = xs_ooxml::package::relationships_part(chart);
+    if used_elsewhere(package, chart, &xs_ooxml::package::relationships_part(drawing)) {
         return Ok(());
     }
     for rel in package.relationships(drawing)?.into_iter().filter(|r| !r.external && r.target_part(drawing).as_deref() == Some(chart)) {
@@ -143,7 +143,7 @@ fn remove_chart_parts(package: &mut Package, drawing: &str, chart: &str) -> Resu
     Ok(())
 }
 
-fn add_shape(package: &mut Package, drawing: &str, sheet: &ibis_doc_model::Sheet, shape: &Shape, current: &Presentation, media: &mut HashMap<MediaId, String>, new_charts: &HashMap<ShapeId, super::super::NewChartEntry>, chart_data: &super::super::pptx_chart_data::ChartDataEdits, formula: Option<&str>, placement: ibis_doc_model::ObjectPlacement, name: Option<&str>) -> Result<(), Error> {
+fn add_shape(package: &mut Package, drawing: &str, sheet: &xs_doc_model::Sheet, shape: &Shape, current: &Presentation, media: &mut HashMap<MediaId, String>, new_charts: &HashMap<ShapeId, super::super::NewChartEntry>, chart_data: &super::super::pptx_chart_data::ChartDataEdits, formula: Option<&str>, placement: xs_doc_model::ObjectPlacement, name: Option<&str>) -> Result<(), Error> {
     // The relationship of a picture's image, or of a chart's part.
     let rel = match &shape.kind {
         ShapeKind::Chart(after) => {
@@ -170,7 +170,7 @@ fn add_shape(package: &mut Package, drawing: &str, sheet: &ibis_doc_model::Sheet
                         .groups
                         .iter()
                         .zip(&after.groups)
-                        .map(|(t_g, a_g)| ibis_doc_model::ChartGroup {
+                        .map(|(t_g, a_g)| xs_doc_model::ChartGroup {
                             kind: t_g.kind,
                             three_d: t_g.three_d,
                             grouping: t_g.grouping,
@@ -179,7 +179,7 @@ fn add_shape(package: &mut Package, drawing: &str, sheet: &ibis_doc_model::Sheet
                             series: a_g.series.clone(),
                         })
                         .collect();
-                    let base = ibis_doc_model::Chart {
+                    let base = xs_doc_model::Chart {
                         groups: if base_groups.len() == after.groups.len() { base_groups } else { template.groups.clone() },
                         ..template.clone()
                     };
@@ -195,20 +195,20 @@ fn add_shape(package: &mut Package, drawing: &str, sheet: &ibis_doc_model::Sheet
                 base.style = None;
                 base.pivot_source = None;
                 base.title = None;
-                base.legend = Some(ibis_doc_model::Legend {
-                    side: ibis_doc_model::Side::Bottom,
-                    source_position: Some(ibis_doc_model::LegendPosition::Bottom),
+                base.legend = Some(xs_doc_model::Legend {
+                    side: xs_doc_model::Side::Bottom,
+                    source_position: Some(xs_doc_model::LegendPosition::Bottom),
                     overlay: Some(false),
                     layout: None,
                     text: after.legend.as_ref().map(|l| l.text.clone()).unwrap_or_default(),
                     hidden: Vec::new(),
                 });
                 for g in &mut base.groups {
-                    g.kind = ibis_doc_model::ChartType::Bar { horizontal: false, gap_width: 219, overlap: -27 };
-                    g.grouping = ibis_doc_model::Grouping::Standard;
+                    g.kind = xs_doc_model::ChartType::Bar { horizontal: false, gap_width: 219, overlap: -27 };
+                    g.grouping = xs_doc_model::Grouping::Standard;
                     g.three_d = None;
                     for s in &mut g.series {
-                        s.fill = ibis_doc_model::Fill::None;
+                        s.fill = xs_doc_model::Fill::None;
                         s.stroke = None;
                         s.labels = None;
                         s.marker = None;
@@ -243,7 +243,7 @@ fn add_shape(package: &mut Package, drawing: &str, sheet: &ibis_doc_model::Sheet
 
 /// The cells a new chartEx chart reads: the first series' name, categories and values as the sheet holds them now.
 fn ex_cells(current: &Presentation, refs: &[super::super::pptx_chart_data::SeriesRefs], kind: super::super::NewChartKind) -> Option<super::super::pptx_new_chart::ExCells> {
-    use ibis_doc_model::CellValue;
+    use xs_doc_model::CellValue;
     let Some(first) = refs.first() else {
         let categories = if kind == super::super::NewChartKind::Histogram {
             None
@@ -271,7 +271,7 @@ fn ex_cells(current: &Presentation, refs: &[super::super::pptx_chart_data::Serie
     let (values_ref, values) = read(first.values.as_deref()?)?;
     let text = |v: &CellValue| match v {
         CellValue::Text(t) => t.clone(),
-        CellValue::Number(n) => ibis_calc::number_to_xml(*n),
+        CellValue::Number(n) => xs_calc::number_to_xml(*n),
         CellValue::Bool(b) => if *b { "TRUE".into() } else { "FALSE".into() },
         _ => String::new(),
     };
@@ -302,7 +302,7 @@ fn ex_cells(current: &Presentation, refs: &[super::super::pptx_chart_data::Serie
 
 /// A new shape's anchor in the sheet's drawing, at its frame: a chart (`ex`: a chartEx one, in its alternate-content
 /// wrapper) or a picture or another shape, with the relationship `rel` it shows.
-fn add_anchor(package: &mut Package, drawing: &str, sheet: &ibis_doc_model::Sheet, shape: &Shape, rel: Option<String>, ex: bool, formula: Option<&str>, placement: ibis_doc_model::ObjectPlacement, name: Option<&str>) -> Result<(), Error> {
+fn add_anchor(package: &mut Package, drawing: &str, sheet: &xs_doc_model::Sheet, shape: &Shape, rel: Option<String>, ex: bool, formula: Option<&str>, placement: xs_doc_model::ObjectPlacement, name: Option<&str>) -> Result<(), Error> {
     let (xs, ys) = (sheet.column_offsets(), sheet.row_offsets());
     let cell = |offsets: &[i64], v: i64| -> (usize, i64) {
         let i = offsets.partition_point(|&o| o <= v).saturating_sub(1).min(offsets.len().saturating_sub(2));
@@ -335,16 +335,16 @@ fn add_anchor(package: &mut Package, drawing: &str, sheet: &ibis_doc_model::Shee
     let ((c1, co1), (r1, ro1)) = (cell(&xs, frame.x + frame.width), cell(&ys, frame.y + frame.height));
     let corner = |name: &str, c: usize, co: i64, r: usize, ro: i64| format!("<{xdr}{name}><{xdr}col>{c}</{xdr}col><{xdr}colOff>{co}</{xdr}colOff><{xdr}row>{r}</{xdr}row><{xdr}rowOff>{ro}</{xdr}rowOff></{xdr}{name}>");
     let anchor = match placement {
-        ibis_doc_model::ObjectPlacement::MoveOnly if matches!(shape.kind, ShapeKind::Picture(_)) => {
+        xs_doc_model::ObjectPlacement::MoveOnly if matches!(shape.kind, ShapeKind::Picture(_)) => {
             format!("<{xdr}oneCellAnchor>{}<{xdr}ext cx=\"{}\" cy=\"{}\"/>{body}<{xdr}clientData/></{xdr}oneCellAnchor>", corner("from", c0, co0, r0, ro0), frame.width, frame.height)
         }
-        ibis_doc_model::ObjectPlacement::MoveOnly => {
+        xs_doc_model::ObjectPlacement::MoveOnly => {
             format!("<{xdr}twoCellAnchor editAs=\"oneCell\">{}{}{body}<{xdr}clientData/></{xdr}twoCellAnchor>", corner("from", c0, co0, r0, ro0), corner("to", c1, co1, r1, ro1))
         }
-        ibis_doc_model::ObjectPlacement::Free => {
+        xs_doc_model::ObjectPlacement::Free => {
             format!("<{xdr}twoCellAnchor editAs=\"absolute\">{}{}{body}<{xdr}clientData/></{xdr}twoCellAnchor>", corner("from", c0, co0, r0, ro0), corner("to", c1, co1, r1, ro1))
         }
-        ibis_doc_model::ObjectPlacement::MoveAndSize => {
+        xs_doc_model::ObjectPlacement::MoveAndSize => {
             format!("<{xdr}twoCellAnchor editAs=\"twoCell\">{}{}{body}<{xdr}clientData/></{xdr}twoCellAnchor>", corner("from", c0, co0, r0, ro0), corner("to", c1, co1, r1, ro1))
         }
     };

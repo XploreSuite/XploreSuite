@@ -8,8 +8,8 @@
 
 use gpui_kit::component::menu::PopupMenu;
 use gpui_kit::*;
-use ibis_doc_model::form_control::{ControlHit, radio_group, resolve};
-use ibis_doc_model::{CellEdit, CellInput, CellValue, Command, ControlKind, FormControl, ShapeId, ShapeKind, SheetCommand, SlideId};
+use xs_doc_model::form_control::{ControlHit, radio_group, resolve};
+use xs_doc_model::{CellEdit, CellInput, CellValue, Command, ControlKind, FormControl, ShapeId, ShapeKind, SheetCommand, SlideId};
 
 use crate::shell::chrome::{MenuEntry, MenuItem, fill_menu};
 use crate::shell::editor::SlideEditor;
@@ -21,7 +21,7 @@ pub(crate) struct ControlThumbDrag {
     pub(crate) grab_offset: i64,
 }
 
-#[ibis_office_macros::editor_ext(ControlExt)]
+#[xs_office_macros::editor_ext(ControlExt)]
 impl SlideEditor {
     /// A press on a control shape: operates it unless design mode or a selection modifier is active.
     pub(crate) fn control_press(&mut self, shape: ShapeId, event: &MouseDownEvent, window: &mut Window, cx: &mut Context<Self>) -> bool {
@@ -34,7 +34,7 @@ impl SlideEditor {
         let control = (**control).clone();
         let frame = sh.frame;
         let p = layout.to_emu(event.position);
-        let Some(hit) = ibis_doc_model::form_control::hit(&control, frame.width, frame.height, p.x - frame.x, p.y - frame.y) else { return true };
+        let Some(hit) = xs_doc_model::form_control::hit(&control, frame.width, frame.height, p.x - frame.x, p.y - frame.y) else { return true };
         let slide = self.current_slide;
         let mut next = control.clone();
         match (control.kind, hit) {
@@ -46,7 +46,7 @@ impl SlideEditor {
                 let along = if control.horizontal { p.x - frame.x } else { p.y - frame.y };
                 let (length, across) = if control.horizontal { (frame.width, frame.height) } else { (frame.height, frame.width) };
                 let square = across.min(length / 2).max(1);
-                let (at, _size) = ibis_doc_model::form_control::thumb(&control, length, square);
+                let (at, _size) = xs_doc_model::form_control::thumb(&control, length, square);
                 if let Some(state) = self.sheet_state_mut() {
                     state.control_drag = Some(ControlThumbDrag {
                         shape,
@@ -58,7 +58,7 @@ impl SlideEditor {
             (ControlKind::List, ControlHit::Item(i)) => next.value = i as i64 + 1,
             (ControlKind::Drop, _) => {
                 // The ▼ button is the square at the right end of the control: the list hangs from its lower left corner.
-                let button = (frame.height).min(16 * ibis_doc_model::EMU_PER_POINT);
+                let button = (frame.height).min(16 * xs_doc_model::EMU_PER_POINT);
                 let origin = |x: i64, y: i64| point(layout.origin.x + layout.to_px(x), layout.origin.y + layout.to_px(y));
                 let bounds = Bounds::from_corners(origin(frame.x + frame.width - button, frame.y), origin(frame.x + frame.width, frame.y + frame.height));
                 // The list is as wide as the control (a list that does not fit the window's right side hangs from the button's right edge).
@@ -85,7 +85,7 @@ impl SlideEditor {
         let along = if control.horizontal { p.x - frame.x } else { p.y - frame.y };
         let (length, across) = if control.horizontal { (frame.width, frame.height) } else { (frame.height, frame.width) };
         let square = across.min(length / 2).max(1);
-        let value = ibis_doc_model::form_control::thumb_value(&control, length, square, along, drag.grab_offset);
+        let value = xs_doc_model::form_control::thumb_value(&control, length, square, along, drag.grab_offset);
         if value != control.value {
             let mut next = control;
             next.value = value;

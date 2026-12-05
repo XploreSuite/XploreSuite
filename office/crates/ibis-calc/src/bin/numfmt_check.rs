@@ -17,8 +17,8 @@
 use std::collections::BTreeMap;
 use std::io::Write;
 
-use ibis_calc::numfmt::{builtin, format};
-use ibis_calc::{CellError, CellValue};
+use xs_calc::numfmt::{builtin, format};
+use xs_calc::{CellError, CellValue};
 
 fn unescape(s: &str) -> String {
     let mut out = String::new();

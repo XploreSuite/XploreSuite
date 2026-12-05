@@ -8,7 +8,7 @@
 use crate::ext::*;
 use crate::page_setup::{count_in, grid_area};
 use crate::shell::scenario::Scenario;
-use ibis_doc_model::{CellDirection, DocGridType, EMU_PER_POINT};
+use xs_doc_model::{CellDirection, DocGridType, EMU_PER_POINT};
 
 pub(crate) fn all() -> Vec<(&'static str, fn())> {
     vec![
@@ -64,7 +64,7 @@ fn field(s: &mut Scenario, which: &str) -> String {
     })
 }
 
-fn page(s: &mut Scenario) -> ibis_doc_model::PageSetup {
+fn page(s: &mut Scenario) -> xs_doc_model::PageSetup {
     s.with(|e, _| e.caret_page().expect("a page"))
 }
 
@@ -73,7 +73,7 @@ fn base_pitch(s: &mut Scenario) -> i64 {
 }
 
 /// The number of characters per line and of lines a page makes.
-fn counts(page: &ibis_doc_model::PageSetup, base: i64) -> (i64, i64) {
+fn counts(page: &xs_doc_model::PageSetup, base: i64) -> (i64, i64) {
     let (along, across) = grid_area(page.size.width, page.size.height, page.top, page.bottom, page.left, page.right, page.gutter, page.gutter_at_top, page.direction == CellDirection::TbRl);
     (count_in(along, base + page.char_space.unwrap_or(0)), count_in(across, page.line_pitch.unwrap_or(18 * EMU_PER_POINT)))
 }
@@ -152,7 +152,7 @@ fn counts_and_pitches_follow() {
 }
 
 fn make(name: &str, sect: &str) -> String {
-    use ibis_formats::ibis_ooxml::zip::{EntryMeta, Writer};
+    use xs_formats::xs_ooxml::zip::{EntryMeta, Writer};
     let ct = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>"#;
     let rels = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -209,7 +209,7 @@ fn sectpr_roundtrip() {
 /// `snapToChars` grid with Word's pitches (`linePitch` = the whole twips of the text area's share, `charSpace` the share less the characters'
 /// size), 縦書き across the paper; one step of undo; saved with the drawing in the header and read back.
 fn genko_paper() {
-    use ibis_doc_model::GenkoStyle;
+    use xs_doc_model::GenkoStyle;
     let mut s = Scenario::open(REPORT);
     s.size(1200.0, 1000.0);
     let before = page(&mut s);
@@ -229,7 +229,7 @@ fn genko_paper() {
     let units = ((along as f64 / 20.0 - base as f64) * 4096.0 / EMU_PER_POINT as f64).round() as i64;
     assert_eq!(after.char_space, Some(units * EMU_PER_POINT / 4096));
     let genko = s.with(|e, _| e.flow().unwrap().genko.clone()).expect("the 原稿用紙");
-    assert_eq!((genko.style, genko.chars, genko.lines, genko.color), (GenkoStyle::Grid, 20, 20, ibis_doc_model::Rgb(0xFF0000)));
+    assert_eq!((genko.style, genko.chars, genko.lines, genko.color), (GenkoStyle::Grid, 20, 20, xs_doc_model::Rgb(0xFF0000)));
     // One step of undo.
     s.update(|e, window, cx| e.undo(&crate::Undo, window, cx));
     assert!(s.with(|e, _| e.flow().unwrap().genko.is_none()));

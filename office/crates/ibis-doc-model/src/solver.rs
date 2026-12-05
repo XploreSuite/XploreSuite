@@ -1374,9 +1374,9 @@ pub fn parse_cells(text: &str) -> Option<Vec<(u32, u32)>> {
         let area = area.trim();
         let area = area.rsplit_once('!').map_or(area, |(_, a)| a);
         let mut ends = area.split(':');
-        let a = ibis_calc::formula::parser::parse_cell(ends.next()?.trim())?;
+        let a = xs_calc::formula::parser::parse_cell(ends.next()?.trim())?;
         let b = match ends.next() {
-            Some(e) => ibis_calc::formula::parser::parse_cell(e.trim())?,
+            Some(e) => xs_calc::formula::parser::parse_cell(e.trim())?,
             None => a.clone(),
         };
         if ends.next().is_some() || cells.len() > 100_000 {
@@ -1393,7 +1393,7 @@ pub fn parse_cells(text: &str) -> Option<Vec<(u32, u32)>> {
 
 fn absolute(sheet: &str, text: &str) -> String {
     // Each area as `Sheet!$A$1:$B$2`.
-    let quoted = ibis_calc::formula::quote_sheet(sheet);
+    let quoted = xs_calc::formula::quote_sheet(sheet);
     text.split(',')
         .map(|area| {
             let area = area.trim();
@@ -1449,7 +1449,7 @@ impl Description {
 
     /// The hidden names Excel keeps the model in, for the sheet called `sheet`.
     pub fn to_names(&self, sheet: &str) -> Vec<(String, String)> {
-        let n = |v: f64| ibis_calc::number_to_xml(v);
+        let n = |v: f64| xs_calc::number_to_xml(v);
         let mut names = vec![
             ("solver_opt".to_string(), absolute(sheet, &self.objective)),
             ("solver_adj".to_string(), absolute(sheet, &self.variables)),

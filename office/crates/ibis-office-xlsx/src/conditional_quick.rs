@@ -6,7 +6,7 @@
 //! カラー スケール, アイコン セット, the rules cleared, and ルールの管理 (the
 //! panel of `conditional_edit.rs`). The colours are Excel's defaults.
 
-use ibis_doc_model::{CfKind, CfRule, CfStyle, CfValue, Command, ConditionalFormat, Rgb, SheetCommand};
+use xs_doc_model::{CfKind, CfRule, CfStyle, CfValue, Command, ConditionalFormat, Rgb, SheetCommand};
 
 use crate::shell::chrome::{MenuEntry, MenuItem, Submenu};
 use crate::shell::editor::SlideEditor;
@@ -62,7 +62,7 @@ const ICONS: [(&str, &str, u32); 18] = [
     ("_xlsx.5-boxes", "5Boxes", 5),
 ];
 
-#[ibis_office_macros::editor_ext(ConditionalQuick)]
+#[xs_office_macros::editor_ext(ConditionalQuick)]
 impl SlideEditor {
     /// A rule over the selected range (one step to undo).
     pub(crate) fn add_quick_rule(&mut self, kind: CfKind, style: Option<CfStyle>, cx: &mut gpui_kit::Context<Self>) {
@@ -80,7 +80,7 @@ impl SlideEditor {
     pub(crate) fn add_quick_date_rule(&mut self, period: &'static str, cx: &mut gpui_kit::Context<Self>) {
         self.commit_cell_edit(cx);
         let Some(range) = self.selected_range() else { return };
-        let at = ibis_doc_model::cell_name(range.first_column, range.first_row);
+        let at = xs_doc_model::cell_name(range.first_column, range.first_row);
         let formula = match period {
             "yesterday" => format!("FLOOR({at},1)=TODAY()-1"),
             "today" => format!("FLOOR({at},1)=TODAY()"),
@@ -131,7 +131,7 @@ pub(crate) fn menu() -> MenuEntry {
         compare("xlsx.cf-equal", "_xlsx.equals-2", 2),
         MenuItem::new("xlsx.cf-text", t("docx.conditional-quick.text-contains"))
             .on(|this, window, cx| {
-                let at = this.selected_range().map(|r| ibis_doc_model::cell_name(r.first_column, r.first_row)).unwrap_or_else(|| "A1".into());
+                let at = this.selected_range().map(|r| xs_doc_model::cell_name(r.first_column, r.first_row)).unwrap_or_else(|| "A1".into());
                 this.open_quick_comparison(None, Some(format!("NOT(ISERROR(SEARCH(\"\",{at})))")), window, cx);
             })
             .into(),

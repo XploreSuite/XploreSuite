@@ -4,7 +4,7 @@
 //! 2026-11-14 (cmyk-redesign): the CMYK mode of a file. The colour window is RGB only; the mode is set in the print settings;
 //! the screen shows the page as the press would print it (a soft proof); the PDF stays sRGB (the printer driver converts).
 use crate::shell::scenario::{button_probe, Scenario};
-use ibis_doc_model::Rgb;
+use xs_doc_model::Rgb;
 use std::rc::Rc;
 
 pub(crate) fn all() -> Vec<(&'static str, fn())> {
@@ -67,7 +67,7 @@ fn white_page() {
         let pdf = std::fs::read(dir.join("white.pdf")).unwrap();
         assert_eq!(device_cmyk_ops(&pdf), 0, "the PDF is sRGB: no DeviceCMYK colours");
     }
-    crate::shell::cmyk::set_converter(std::sync::Arc::new(ibis_doc_model::OpenCmykConverter));
+    crate::shell::cmyk::set_converter(std::sync::Arc::new(xs_doc_model::OpenCmykConverter));
 }
 
 /// How many `c m y k k` colour operators the PDF's content streams have.
@@ -138,7 +138,7 @@ fn picker_is_rgb_only() {
 /// The 印刷 panel of every screen has the file's CMYK setting and 印刷 / 設定を保存 / キャンセル in this order; the mode is set
 /// there (asking first), kept by 設定を保存 and shown again when the panel is reopened.
 fn print_settings_set_cmyk() {
-    for (kind, prefix, name) in [(ibis_formats::Kind::Presentation, "pptx-print", "pptx"), (ibis_formats::Kind::Document, "docx-print", "docx"), (ibis_formats::Kind::Workbook, "xlsx-print", "xlsx")] {
+    for (kind, prefix, name) in [(xs_formats::Kind::Presentation, "pptx-print", "pptx"), (xs_formats::Kind::Document, "docx-print", "docx"), (xs_formats::Kind::Workbook, "xlsx-print", "xlsx")] {
         let mut s = Scenario::start_view();
         s.update(|e, w, cx| e.new_file(kind, w, cx));
         s.settle();
@@ -196,11 +196,11 @@ fn soft_proof() {
             turn_mode_on(&mut s);
         }
         let (slide, shape) = s.with(|e, _| (e.slide().id, e.slide().shapes[0].id));
-        s.update(|e, _, cx| e.run(vec![ibis_doc_model::Command::SetFill { slide, shape, fill: ibis_doc_model::Fill::Solid(ibis_doc_model::Color::opaque(green)) }], cx));
+        s.update(|e, _, cx| e.run(vec![xs_doc_model::Command::SetFill { slide, shape, fill: xs_doc_model::Fill::Solid(xs_doc_model::Color::opaque(green)) }], cx));
         s.settle();
         s.screenshot(&format!("soft-proof-{on}"));
         results.push((count(&mut s, green), count(&mut s, printed)));
-        let kept = s.with(|e, _| matches!(&e.slide().shapes[0].kind, ibis_doc_model::ShapeKind::Auto(a) if matches!(&a.fill, ibis_doc_model::Fill::Solid(c) if c.rgb == green)));
+        let kept = s.with(|e, _| matches!(&e.slide().shapes[0].kind, xs_doc_model::ShapeKind::Auto(a) if matches!(&a.fill, xs_doc_model::Fill::Solid(c) if c.rgb == green)));
         assert!(kept, "the file keeps the sRGB value");
     }
     assert!(results[0].0 > 500 && results[0].1 == 0, "mode off: the shape is its own green {results:?}");
@@ -209,7 +209,7 @@ fn soft_proof() {
 
 /// With the mode on, the page of a new file of each screen is white (the screenshot has a large white area, no black one).
 fn pages_white_on_three_screens() {
-    for (kind, name) in [(ibis_formats::Kind::Presentation, "pptx"), (ibis_formats::Kind::Document, "docx"), (ibis_formats::Kind::Workbook, "xlsx")] {
+    for (kind, name) in [(xs_formats::Kind::Presentation, "pptx"), (xs_formats::Kind::Document, "docx"), (xs_formats::Kind::Workbook, "xlsx")] {
         let mut counts = Vec::new();
         for on in [false, true] {
             let mut s = Scenario::start_view();
@@ -245,7 +245,7 @@ fn view_menu_soft_proof() {
     assert!(!off.enabled(), "no mode, nothing to switch");
     turn_mode_on(&mut s);
     let (slide, shape) = s.with(|e, _| (e.slide().id, e.slide().shapes[0].id));
-    s.update(|e, _, cx| e.run(vec![ibis_doc_model::Command::SetFill { slide, shape, fill: ibis_doc_model::Fill::Solid(ibis_doc_model::Color::opaque(green)) }], cx));
+    s.update(|e, _, cx| e.run(vec![xs_doc_model::Command::SetFill { slide, shape, fill: xs_doc_model::Fill::Solid(xs_doc_model::Color::opaque(green)) }], cx));
     s.settle();
     let item = view_item(&mut s);
     assert!(item.enabled() && item.checked, "on by default with the mode on");
@@ -260,7 +260,7 @@ fn view_menu_soft_proof() {
     s.settle();
     assert!(count(&mut s, printed) > 500, "and on again");
     drop(s);
-    for kind in [ibis_formats::Kind::Document, ibis_formats::Kind::Workbook] {
+    for kind in [xs_formats::Kind::Document, xs_formats::Kind::Workbook] {
         let mut s = Scenario::start_view();
         s.update(|e, w, cx| e.new_file(kind, w, cx));
         s.settle();
@@ -272,7 +272,7 @@ fn view_menu_soft_proof() {
 
 /// キャンセル of the print panel puts the CMYK setting back (also the × of the panel); 設定を保存 keeps it.
 fn cancel_puts_it_back() {
-    for (kind, prefix, name) in [(ibis_formats::Kind::Presentation, "pptx-print", "pptx"), (ibis_formats::Kind::Document, "docx-print", "docx"), (ibis_formats::Kind::Workbook, "xlsx-print", "xlsx")] {
+    for (kind, prefix, name) in [(xs_formats::Kind::Presentation, "pptx-print", "pptx"), (xs_formats::Kind::Document, "docx-print", "docx"), (xs_formats::Kind::Workbook, "xlsx-print", "xlsx")] {
         let mut s = Scenario::start_view();
         s.update(|e, w, cx| e.new_file(kind, w, cx));
         s.settle();
@@ -323,7 +323,7 @@ fn cancel_puts_it_back() {
 
 /// The file as the window would save it, opened again: the mode and the profile name are still there (all three formats).
 fn saved_and_reopened() {
-    for (kind, name) in [(ibis_formats::Kind::Presentation, "pptx"), (ibis_formats::Kind::Document, "docx"), (ibis_formats::Kind::Workbook, "xlsx")] {
+    for (kind, name) in [(xs_formats::Kind::Presentation, "pptx"), (xs_formats::Kind::Document, "docx"), (xs_formats::Kind::Workbook, "xlsx")] {
         let mut s = Scenario::start_view();
         s.update(|e, w, cx| e.new_file(kind, w, cx));
         s.settle();
@@ -331,10 +331,10 @@ fn saved_and_reopened() {
         s.update(|e, _, cx| {
             let mut mode = e.presentation().cmyk.clone();
             mode.profile = Some("Test Press|0123".into());
-            e.run(vec![ibis_doc_model::Command::SetCmykMode { cmyk: mode }], cx);
+            e.run(vec![xs_doc_model::Command::SetCmykMode { cmyk: mode }], cx);
         });
         let bytes = s.with(|e, _| e.current_bytes()).unwrap_or_else(|_| panic!("{name}: the file as saved"));
-        let opened = ibis_formats::open(bytes).unwrap_or_else(|e| panic!("{name}: reopen {e:?}"));
+        let opened = xs_formats::open(bytes).unwrap_or_else(|e| panic!("{name}: reopen {e:?}"));
         assert!(opened.presentation.cmyk.enabled, "{name}: the mode is on after saving and opening");
         assert_eq!(opened.presentation.cmyk.profile.as_deref(), Some("Test Press|0123"), "{name}");
     }
@@ -377,7 +377,7 @@ fn real_profiles() {
             checked += 1;
         }
     }
-    crate::shell::cmyk::set_converter(std::sync::Arc::new(ibis_doc_model::OpenCmykConverter));
+    crate::shell::cmyk::set_converter(std::sync::Arc::new(xs_doc_model::OpenCmykConverter));
     eprintln!("PROFILE checked {checked}");
 }
 

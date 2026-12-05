@@ -11,9 +11,9 @@
 //! `tests/data/lambda_refs_excel.tsv`, `formula<TAB>rows~joined~by~tilde`, cells
 //! joined by `|`). Data: A1:A3 = 10,20,30; B1:B3 = a,b,c; C1:C3 = 1,2,3;
 //! A5 `=1+1`; A6 `=3*2`.
-use ibis_calc::eval::Book;
-use ibis_calc::recalc::recalculate;
-use ibis_calc::CellValue;
+use xs_calc::eval::Book;
+use xs_calc::recalc::recalculate;
+use xs_calc::CellValue;
 use std::collections::HashMap;
 
 struct Sheet {
@@ -60,7 +60,7 @@ fn show(v: &CellValue) -> String {
         CellValue::Empty => String::new(),
         // Excel's text of a cell in a narrow column: 8 decimals at most.
         CellValue::Number(n) if n.fract() != 0.0 => format!("{n:.8}").trim_end_matches('0').to_string(),
-        CellValue::Number(n) => ibis_calc::number_to_xml(*n),
+        CellValue::Number(n) => xs_calc::number_to_xml(*n),
         CellValue::Text(t) => t.clone(),
         CellValue::Bool(b) => if *b { "TRUE" } else { "FALSE" }.into(),
         CellValue::Error(e) => e.as_str().to_string(),
@@ -77,9 +77,9 @@ fn book(formula: &str) -> Sheet {
         values.insert((i as u32, 1), CellValue::Text(t.into()));
     }
     // F1:F3 hold errors (`=NA()`, `=1/0`, `=VALUE("x")`).
-    values.insert((0, 5), CellValue::Error(ibis_calc::CellError::NA));
-    values.insert((1, 5), CellValue::Error(ibis_calc::CellError::Div0));
-    values.insert((2, 5), CellValue::Error(ibis_calc::CellError::Value));
+    values.insert((0, 5), CellValue::Error(xs_calc::CellError::NA));
+    values.insert((1, 5), CellValue::Error(xs_calc::CellError::Div0));
+    values.insert((2, 5), CellValue::Error(xs_calc::CellError::Value));
     values.insert((4, 0), CellValue::Number(2.0));
     values.insert((5, 0), CellValue::Number(6.0));
     let mut formulas = HashMap::new();

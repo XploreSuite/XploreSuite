@@ -3,11 +3,11 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! A CSV or TSV file read into a query table (the data side of `import_text.rs`: no field of a panel is read here).
 use crate::import_text::ENCODINGS;
-use ibis_doc_model::CellValue;
-use ibis_formats::csv::ImportOptions;
+use xs_doc_model::CellValue;
+use xs_formats::csv::ImportOptions;
 
 #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
-pub(crate) fn read_delimited_query(path: &std::path::Path, encoding: &str, delimiter: Option<char>, start_row: usize, headers: bool) -> Result<ibis_doc_model::query::QTable, String> {
+pub(crate) fn read_delimited_query(path: &std::path::Path, encoding: &str, delimiter: Option<char>, start_row: usize, headers: bool) -> Result<xs_doc_model::query::QTable, String> {
     let encoding = ENCODINGS.iter().find(|(_, id)| *id == encoding)
         .map(|(encoding, _)| *encoding).ok_or("Unsupported text encoding")?;
     let data = read_delimited_bytes(path)?;
@@ -29,12 +29,12 @@ pub(crate) fn read_delimited_bytes(path: &std::path::Path) -> Result<Vec<u8>, St
 }
 
 #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
-pub(crate) fn delimited_table(data: &[u8], options: &ImportOptions, headers: bool) -> Result<ibis_doc_model::query::QTable, String> {
-    use ibis_doc_model::query::{QType, table_of_cells};
+pub(crate) fn delimited_table(data: &[u8], options: &ImportOptions, headers: bool) -> Result<xs_doc_model::query::QTable, String> {
+    use xs_doc_model::query::{QType, table_of_cells};
     if data.len() > 64 * 1024 * 1024 {
         return Err("Delimited source exceeds the 64 MiB limit".into());
     }
-    let text = ibis_formats::csv::decode_as(data, options.encoding).map_err(|error| error.to_string())?;
+    let text = xs_formats::csv::decode_as(data, options.encoding).map_err(|error| error.to_string())?;
     let mut records = delimited_records(&text, options);
     let headings = headers.then(|| records.next()).flatten();
     let mut width = headings.as_ref().map_or(0, Vec::len);
@@ -84,8 +84,8 @@ pub(crate) fn delimited_table(data: &[u8], options: &ImportOptions, headers: boo
 }
 
 pub(crate) fn delimited_records<'a>(text: &'a str, options: &ImportOptions) -> impl Iterator<Item = Vec<String>> + 'a {
-    let delimiter = options.delimiter.unwrap_or_else(|| ibis_formats::csv::detect_delimiter(text));
-    ibis_formats::csv::CsvRecordIter::new(text, delimiter).skip(options.start_row.max(1) - 1)
+    let delimiter = options.delimiter.unwrap_or_else(|| xs_formats::csv::detect_delimiter(text));
+    xs_formats::csv::CsvRecordIter::new(text, delimiter).skip(options.start_row.max(1) - 1)
 }
 
 #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]

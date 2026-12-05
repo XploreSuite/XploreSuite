@@ -8,7 +8,7 @@ use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::{Sizable as _, h_flex, v_flex};
 use gpui_kit::component::ActiveTheme as _;
 use gpui_kit::*;
-use ibis_doc_model::{FlowCommand, FlowDocument, flow_command};
+use xs_doc_model::{FlowCommand, FlowDocument, flow_command};
 
 use crate::shell::chrome::{SidebarPanel, text_secondary};
 use crate::shell::editor::SlideEditor;
@@ -321,7 +321,7 @@ pub(crate) struct QuickPartsState {
     _subscriptions: Vec<Subscription>,
 }
 
-#[ibis_office_macros::editor_ext(QuickPartsExt)]
+#[xs_office_macros::editor_ext(QuickPartsExt)]
 impl SlideEditor {
     /// クイックパーツ（フィールド・文書プロパティ・文書パーツ）パネルを開く。
     pub fn open_quick_parts_panel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -954,7 +954,7 @@ mod tests {
         decode_building_blocks, default_building_blocks, encode_building_blocks,
         load_document_building_blocks, save_document_building_blocks_command,
     };
-    use ibis_doc_model::{FlowCommand, FlowDocument};
+    use xs_doc_model::{FlowCommand, FlowDocument};
 
     #[test]
     fn test_building_block_encode_decode() {

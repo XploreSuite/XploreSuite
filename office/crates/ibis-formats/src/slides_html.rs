@@ -11,11 +11,11 @@
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
-use ibis_doc_model::{
+use xs_doc_model::{
     Color, Fill, Geometry, LineDash, LineSpacing, MediaFormat, MediaId, Paragraph, Placeholder, Presentation, RunStyle, Shape, ShapeKind, Slide, SlideLink,
     Stroke, TextAlign, TextBody, VerticalAnchor,
 };
-use ibis_doc_model::shape_geometry::PathFill;
+use xs_doc_model::shape_geometry::PathFill;
 
 /// The words the page writes itself (the label of an object it cannot draw, the title of a slide), in the language of the UI.
 #[derive(Clone, Debug)]
@@ -46,11 +46,11 @@ pub enum SlidesHtmlError {
 }
 
 /// What draws a shape the page cannot (a chart, SmartArt, the other objects) as a picture, with the shapes attached to it (a SmartArt graphic's shapes are its members, drawn in
-/// its picture and left out of the page: [`ibis_doc_model::Slide::attached_to`]; the shapes over a chart stay on the page, over its picture): PNG bytes, or `None` where the shape cannot be drawn (the page keeps its dashed frame and label then).
+/// its picture and left out of the page: [`xs_doc_model::Slide::attached_to`]; the shapes over a chart stay on the page, over its picture): PNG bytes, or `None` where the shape cannot be drawn (the page keeps its dashed frame and label then).
 pub type Raster<'a> = &'a dyn Fn(&Shape, &[Shape]) -> Option<Vec<u8>>;
 
 /// The shapes the page cannot draw itself: the ones [`slides_to_html_with`] asks its [`Raster`] for. Of the slides that are shown, in order.
-pub fn shapes_needing_pictures(presentation: &Presentation) -> Vec<(ibis_doc_model::SlideId, ibis_doc_model::ShapeId)> {
+pub fn shapes_needing_pictures(presentation: &Presentation) -> Vec<(xs_doc_model::SlideId, xs_doc_model::ShapeId)> {
     let mut out = Vec::new();
     for slide in presentation.slides.iter().filter(|s| !s.hidden) {
         for shape in &slide.shapes {
@@ -212,7 +212,7 @@ struct Page<'a> {
     defs: usize,
     raster: Raster<'a>,
     /// The shapes of the slide being written that a SmartArt picture already holds.
-    skip: std::collections::HashSet<ibis_doc_model::ShapeId>,
+    skip: std::collections::HashSet<xs_doc_model::ShapeId>,
 }
 
 /// A slide's size in EMU, to turn lengths into percentages of it.
@@ -605,7 +605,7 @@ impl Page<'_> {
             if rs.underline {
                 decoration.push("underline");
             }
-            if !matches!(rs.strike, ibis_doc_model::Strike::None) {
+            if !matches!(rs.strike, xs_doc_model::Strike::None) {
                 decoration.push("line-through");
             }
             if !decoration.is_empty() {
@@ -618,9 +618,9 @@ impl Page<'_> {
                 let _ = write!(s, ";letter-spacing:{}", scale.pt(rs.spacing as f64));
             }
             match rs.caps {
-                ibis_doc_model::Caps::None => {}
-                ibis_doc_model::Caps::All => s.push_str(";text-transform:uppercase"),
-                ibis_doc_model::Caps::Small => s.push_str(";font-variant:small-caps"),
+                xs_doc_model::Caps::None => {}
+                xs_doc_model::Caps::All => s.push_str(";text-transform:uppercase"),
+                xs_doc_model::Caps::Small => s.push_str(";font-variant:small-caps"),
             }
             if let Some(family) = self.font_family(rs, body) {
                 let _ = write!(s, ";font-family:{family}");
@@ -677,7 +677,7 @@ impl Page<'_> {
         }
     }
 
-    fn table(&mut self, out: &mut String, table: &ibis_doc_model::Table, scale: Scale, frame_height: i64) {
+    fn table(&mut self, out: &mut String, table: &xs_doc_model::Table, scale: Scale, frame_height: i64) {
         let total: i64 = table.columns.iter().sum::<i64>().max(1);
         let _ = write!(out, "<table class=\"tb\" style=\"height:{}%\"><colgroup>", num(table.rows.iter().map(|r| r.height).sum::<i64>() as f64 * 100.0 / frame_height.max(1) as f64));
         for c in &table.columns {
@@ -758,13 +758,13 @@ fn svg_stroke(stroke: &Stroke) -> String {
         let _ = write!(s, " stroke-dasharray=\"{}\"", list.join(" "));
     }
     match stroke.cap {
-        ibis_doc_model::LineCap::Round => s.push_str(" stroke-linecap=\"round\""),
-        ibis_doc_model::LineCap::Square => s.push_str(" stroke-linecap=\"square\""),
+        xs_doc_model::LineCap::Round => s.push_str(" stroke-linecap=\"round\""),
+        xs_doc_model::LineCap::Square => s.push_str(" stroke-linecap=\"square\""),
         _ => {}
     }
     match stroke.join {
-        ibis_doc_model::LineJoin::Round => s.push_str(" stroke-linejoin=\"round\""),
-        ibis_doc_model::LineJoin::Bevel => s.push_str(" stroke-linejoin=\"bevel\""),
+        xs_doc_model::LineJoin::Round => s.push_str(" stroke-linejoin=\"round\""),
+        xs_doc_model::LineJoin::Bevel => s.push_str(" stroke-linejoin=\"bevel\""),
         _ => {}
     }
     s
@@ -845,7 +845,7 @@ fn base64(data: &[u8], out: &mut String) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ibis_doc_model::{AutoShape, Color, EmuRect, Rgb, Run, ShapeId, TextStyle};
+    use xs_doc_model::{AutoShape, Color, EmuRect, Rgb, Run, ShapeId, TextStyle};
 
     fn presentation() -> Presentation {
         Presentation::new()
@@ -859,7 +859,7 @@ mod tests {
     fn one_section_per_shown_slide_keeps_the_proportions() {
         let mut p = presentation();
         let mut hidden = p.slides[0].clone();
-        hidden.id = ibis_doc_model::SlideId(9_999);
+        hidden.id = xs_doc_model::SlideId(9_999);
         hidden.hidden = true;
         p.slides.push(hidden);
         p.slides[0].shapes.clear();
@@ -903,7 +903,7 @@ mod tests {
                 Run { text: "Link".into(), style: RunStyle { underline: true, link: Some(SlideLink::Url("https://example.com/?a=1&b=2".into())), ..Default::default() } },
                 Run { text: "Evil".into(), style: RunStyle { link: Some(SlideLink::Url("javascript:alert(1)".into())), ..Default::default() } },
             ],
-            bullet: Some(ibis_doc_model::text::Bullet { text: "\u{2022}".into(), picture: None, size: 100_000, color: None, color_theme: None, auto: None, symbol: None, font: None }),
+            bullet: Some(xs_doc_model::text::Bullet { text: "\u{2022}".into(), picture: None, size: 100_000, color: None, color_theme: None, auto: None, symbol: None, font: None }),
             ..Default::default()
         }];
         p.slides[0].shapes.push(Shape::new(ShapeId(1), EmuRect::new(0, 0, 3_000_000, 1_000_000), ShapeKind::TextBox(body)));
@@ -933,7 +933,7 @@ mod tests {
         let mut p = presentation();
         let media = p.add_media(MediaFormat::Png, vec![0x89u8, b'P', b'N', b'G', 1, 2, 3]);
         for id in [1, 2] {
-            let picture = ibis_doc_model::Picture::new(media);
+            let picture = xs_doc_model::Picture::new(media);
             p.slides[0].shapes.push(Shape::new(ShapeId(id), EmuRect::new(0, 0, 1_000_000, 1_000_000), ShapeKind::Picture(picture)));
         }
         let html = slides_to_html(&p, "t", "en", &Labels::default()).unwrap();

@@ -9,12 +9,12 @@
 //! template's layout and styling are transferred while preserving the target chart's
 //! data ranges and series values.
 
-use ibis_doc_model::chart::{
+use xs_doc_model::chart::{
     AxisKind, Chart, ChartType, DispBlanksAs, Grouping, LabelPosition, LegendPosition,
     MarkerSymbol, Number, OfPieKind, OfPieSplit, RadarStyle, Side,
 };
-use ibis_doc_model::{Color, Fill, Stroke};
-use ibis_ooxml::zip::{Archive, EntryMeta, Writer};
+use xs_doc_model::{Color, Fill, Stroke};
+use xs_ooxml::zip::{Archive, EntryMeta, Writer};
 use std::sync::Arc;
 
 use crate::Error;

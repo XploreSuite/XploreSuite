@@ -7,7 +7,7 @@
 //! The editing itself is the model's commands (`sheet_command.rs`).
 
 use gpui_kit::*;
-use ibis_doc_model::{
+use xs_doc_model::{
     Border, BorderLine, CellAlign, CellRange, CellStyle, CellVerticalAlign, Command, Edge, Rgb, SheetCommand, SlideId, StyleChange, sheet_command::Axis,
 };
 
@@ -51,9 +51,9 @@ const THEME_NAMES: [&str; 10] = ["_xlsx.background-1", "_xlsx.text-1", "_xlsx.ba
 pub(super) const FILLS: &[(&str, u32)] = &[("_xlsx.light-yellow", 0xfff2cc), ("_shell.light-green", 0xe2efda), ("_shell.light-blue", 0xddebf7), ("_xlsx.light-orange", 0xfce4d6), ("_xlsx.light-gray", 0xededed), ("_shell.yellow", 0xffff00), ("_shell.green", 0x92d050), ("_shell.blue", 0x9bc2e6), ("_shell.gray", 0xbfbfbf), ("_xlsx.black", 0x000000)];
 pub(super) const COLORS: &[(&str, u32)] = &[("_xlsx.black", 0x000000), ("_shell.dark-red", 0xc00000), ("_shell.red", 0xff0000), ("_shell.orange", 0xffc000), ("_shell.yellow", 0xffff00), ("_shell.light-green", 0x92d050), ("_shell.green", 0x00b050), ("_shell.light-blue", 0x00b0f0), ("_shell.blue", 0x0070c0), ("_shell.dark-blue", 0x002060), ("_shell.purple", 0x7030a0), ("_shell.white", 0xffffff)];
 /// Number formats of 表示形式の詳細 (123 ▼). XploreSuite: the currency, accounting and date codes are the user's locale's
-/// (`ibis_calc::regional`; nothing set, the upstream ¥ and year/month/day ones).
+/// (`xs_calc::regional`; nothing set, the upstream ¥ and year/month/day ones).
 pub(crate) fn number_formats() -> [(&'static str, &'static str); 12] {
-    let r = ibis_calc::regional::current();
+    let r = xs_calc::regional::current();
     [
         ("_xlsx.general", "General"),
         ("_xlsx.number", "#,##0"),
@@ -73,7 +73,7 @@ pub(crate) fn number_formats() -> [(&'static str, &'static str); 12] {
 /// The Material icon of a number format of [`NUMBER_FORMATS`] (shown in the toolbar's 123 menu and in the format pane's 表示形式
 /// drop-down); a code that is not in the list is the user-defined one.
 pub(crate) fn number_format_icon(code: &str) -> &'static str {
-    let r = ibis_calc::regional::current();
+    let r = xs_calc::regional::current();
     match code {
         c if c == r.currency_format => "payments",
         c if c == r.accounting_format => "account_balance",
@@ -95,7 +95,7 @@ pub(crate) fn number_format_icon(code: &str) -> &'static str {
     }
 }
 
-#[ibis_office_macros::editor_ext(Toolbar)]
+#[xs_office_macros::editor_ext(Toolbar)]
 impl SlideEditor {
     /// The selected cell's format (reflecting pending or run styles when editing a cell or worksheet shape).
     pub fn current_style(&self) -> CellStyle {
@@ -132,26 +132,26 @@ impl SlideEditor {
             style.italic = found_run.and_then(|s| s.italic).unwrap_or(body.style.italic);
             style.underline = match found_run {
                 Some(s) if s.underline => match s.underline_kind {
-                    ibis_doc_model::Underline::Double | ibis_doc_model::Underline::WavyDouble => ibis_doc_model::CellUnderline::Double,
-                    _ => ibis_doc_model::CellUnderline::Single,
+                    xs_doc_model::Underline::Double | xs_doc_model::Underline::WavyDouble => xs_doc_model::CellUnderline::Double,
+                    _ => xs_doc_model::CellUnderline::Single,
                 },
-                _ => ibis_doc_model::CellUnderline::None,
+                _ => xs_doc_model::CellUnderline::None,
             };
-            style.strike = found_run.is_some_and(|s| s.strike != ibis_doc_model::Strike::None);
+            style.strike = found_run.is_some_and(|s| s.strike != xs_doc_model::Strike::None);
             style.font_size = found_run.and_then(|s| s.font_size).unwrap_or(body.style.font_size);
             style.color = found_run.and_then(|s| s.color).unwrap_or(body.style.color);
             style.font = found_run.and_then(|s| s.font.clone()).or_else(|| body.style.font.clone());
             style.align = match found_para_align.unwrap_or(body.style.align) {
-                ibis_doc_model::TextAlign::Left => CellAlign::Left,
-                ibis_doc_model::TextAlign::Center => CellAlign::Center,
-                ibis_doc_model::TextAlign::Right => CellAlign::Right,
-                ibis_doc_model::TextAlign::Justify => CellAlign::Justify,
-                ibis_doc_model::TextAlign::Distributed => CellAlign::Distributed,
+                xs_doc_model::TextAlign::Left => CellAlign::Left,
+                xs_doc_model::TextAlign::Center => CellAlign::Center,
+                xs_doc_model::TextAlign::Right => CellAlign::Right,
+                xs_doc_model::TextAlign::Justify => CellAlign::Justify,
+                xs_doc_model::TextAlign::Distributed => CellAlign::Distributed,
             };
             style.vertical = match body.anchor {
-                ibis_doc_model::VerticalAnchor::Top => CellVerticalAlign::Top,
-                ibis_doc_model::VerticalAnchor::Middle => CellVerticalAlign::Center,
-                ibis_doc_model::VerticalAnchor::Bottom => CellVerticalAlign::Bottom,
+                xs_doc_model::VerticalAnchor::Top => CellVerticalAlign::Top,
+                xs_doc_model::VerticalAnchor::Middle => CellVerticalAlign::Center,
+                xs_doc_model::VerticalAnchor::Bottom => CellVerticalAlign::Bottom,
             };
             style.wrap = body.wrap;
             return style;
@@ -162,7 +162,7 @@ impl SlideEditor {
             .or_else(|| self.selected_sheet_text_shape_ids().first().copied());
         if let Some(shape_id) = primary_text_shape
             && let Some(shape) = self.slide().shape(shape_id)
-            && matches!(shape.kind, ibis_doc_model::ShapeKind::Auto(_) | ibis_doc_model::ShapeKind::TextBox(_))
+            && matches!(shape.kind, xs_doc_model::ShapeKind::Auto(_) | xs_doc_model::ShapeKind::TextBox(_))
         {
             if let Some(body) = shape.text_body() {
                 let found_run = body.paragraphs.iter().flat_map(|p| &p.runs).find(|r| !r.text.is_empty()).or_else(|| body.paragraphs.first().and_then(|p| p.runs.first())).map(|r| &r.style);
@@ -171,33 +171,33 @@ impl SlideEditor {
                 style.italic = found_run.and_then(|s| s.italic).unwrap_or(body.style.italic);
                 style.underline = match found_run {
                     Some(s) if s.underline => match s.underline_kind {
-                        ibis_doc_model::Underline::Double | ibis_doc_model::Underline::WavyDouble => ibis_doc_model::CellUnderline::Double,
-                        _ => ibis_doc_model::CellUnderline::Single,
+                        xs_doc_model::Underline::Double | xs_doc_model::Underline::WavyDouble => xs_doc_model::CellUnderline::Double,
+                        _ => xs_doc_model::CellUnderline::Single,
                     },
-                    _ => ibis_doc_model::CellUnderline::None,
+                    _ => xs_doc_model::CellUnderline::None,
                 };
-                style.strike = found_run.is_some_and(|s| s.strike != ibis_doc_model::Strike::None);
+                style.strike = found_run.is_some_and(|s| s.strike != xs_doc_model::Strike::None);
                 style.font_size = found_run.and_then(|s| s.font_size).unwrap_or(body.style.font_size);
                 style.color = found_run.and_then(|s| s.color).unwrap_or(body.style.color);
                 style.font = found_run.and_then(|s| s.font.clone()).or_else(|| body.style.font.clone());
                 style.align = match found_para_align.unwrap_or(body.style.align) {
-                    ibis_doc_model::TextAlign::Left => CellAlign::Left,
-                    ibis_doc_model::TextAlign::Center => CellAlign::Center,
-                    ibis_doc_model::TextAlign::Right => CellAlign::Right,
-                    ibis_doc_model::TextAlign::Justify => CellAlign::Justify,
-                    ibis_doc_model::TextAlign::Distributed => CellAlign::Distributed,
+                    xs_doc_model::TextAlign::Left => CellAlign::Left,
+                    xs_doc_model::TextAlign::Center => CellAlign::Center,
+                    xs_doc_model::TextAlign::Right => CellAlign::Right,
+                    xs_doc_model::TextAlign::Justify => CellAlign::Justify,
+                    xs_doc_model::TextAlign::Distributed => CellAlign::Distributed,
                 };
                 style.vertical = match body.anchor {
-                    ibis_doc_model::VerticalAnchor::Top => CellVerticalAlign::Top,
-                    ibis_doc_model::VerticalAnchor::Middle => CellVerticalAlign::Center,
-                    ibis_doc_model::VerticalAnchor::Bottom => CellVerticalAlign::Bottom,
+                    xs_doc_model::VerticalAnchor::Top => CellVerticalAlign::Top,
+                    xs_doc_model::VerticalAnchor::Middle => CellVerticalAlign::Center,
+                    xs_doc_model::VerticalAnchor::Bottom => CellVerticalAlign::Bottom,
                 };
                 style.wrap = body.wrap;
             } else {
                 let ts = crate::shape_edit::sheet_text_style();
                 style.bold = ts.bold;
                 style.italic = ts.italic;
-                style.underline = ibis_doc_model::CellUnderline::None;
+                style.underline = xs_doc_model::CellUnderline::None;
                 style.strike = false;
                 style.font_size = ts.font_size;
                 style.color = ts.color;
@@ -321,7 +321,7 @@ impl SlideEditor {
                 } else if self
                     .slide()
                     .shape(shape_id)
-                    .is_some_and(|s| matches!(s.kind, ibis_doc_model::ShapeKind::Auto(_)))
+                    .is_some_and(|s| matches!(s.kind, xs_doc_model::ShapeKind::Auto(_)))
                 {
                     any_body = true;
                     let ts = crate::shape_edit::sheet_text_style();
@@ -427,7 +427,7 @@ impl SlideEditor {
                 let b1 = super::cell_edit::byte_at(&edit.text, sel.end);
                 if b0 < b1 {
                     let runs = edit.runs.take().unwrap_or_else(|| {
-                        vec![ibis_doc_model::CellRun {
+                        vec![xs_doc_model::CellRun {
                             text: edit.text.clone(),
                             font: None,
                             size: Some(cell_style.font_size),
@@ -438,7 +438,7 @@ impl SlideEditor {
                             color: Some(cell_style.color),
                         }]
                     });
-                    let mut split: Vec<ibis_doc_model::CellRun> = Vec::new();
+                    let mut split: Vec<xs_doc_model::CellRun> = Vec::new();
                     let mut at = 0usize;
                     for run in runs {
                         let (start, end) = (at, at + run.text.len());
@@ -447,7 +447,7 @@ impl SlideEditor {
                         cuts.extend([b0, b1].into_iter().filter(|&b| b > start && b < end));
                         cuts.push(end);
                         for w in cuts.windows(2) {
-                            split.push(ibis_doc_model::CellRun {
+                            split.push(xs_doc_model::CellRun {
                                 text: run.text[w[0] - start..w[1] - start].to_string(),
                                 ..run.clone()
                             });
@@ -458,7 +458,7 @@ impl SlideEditor {
                         let end = pos + run.text.len();
                         if pos >= b0 && end <= b1 {
                             let cur = run.size.unwrap_or(cell_style.font_size);
-                            run.size = Some(ibis_doc_model::step_font_size(cur, larger));
+                            run.size = Some(xs_doc_model::step_font_size(cur, larger));
                         }
                         pos = end;
                     }
@@ -512,7 +512,7 @@ impl SlideEditor {
                             for col in r.first_column..=r.last_column {
                                 let cell = sheet.cell(row, col);
                                 let st = cell.map(|c| &sheet.styles[c.style as usize]).unwrap_or(&wb_default);
-                                let next_cell_sz = ibis_doc_model::step_font_size(st.font_size, larger);
+                                let next_cell_sz = xs_doc_model::step_font_size(st.font_size, larger);
                                 let cell_range = CellRange { first_row: row, first_column: col, last_row: row, last_column: col };
                                 commands.push(Command::Sheet(SheetCommand::SetFormat {
                                     sheet: slide,
@@ -520,12 +520,12 @@ impl SlideEditor {
                                     change: StyleChange::FontSize(next_cell_sz),
                                 }));
                                 if let Some(runs) = cell.and_then(|c| c.runs.as_ref()).filter(|runs| !runs.is_empty()) {
-                                    let new_runs: Vec<ibis_doc_model::CellRun> = runs
+                                    let new_runs: Vec<xs_doc_model::CellRun> = runs
                                         .iter()
                                         .map(|run| {
                                             let cur = run.size.unwrap_or(st.font_size);
-                                            ibis_doc_model::CellRun {
-                                                size: Some(ibis_doc_model::step_font_size(cur, larger)),
+                                            xs_doc_model::CellRun {
+                                                size: Some(xs_doc_model::step_font_size(cur, larger)),
                                                 ..run.clone()
                                             }
                                         })
@@ -548,7 +548,7 @@ impl SlideEditor {
             }
         }
         let size = self.current_style().font_size;
-        self.format_cells(StyleChange::FontSize(ibis_doc_model::step_font_size(size, larger)), cx);
+        self.format_cells(StyleChange::FontSize(xs_doc_model::step_font_size(size, larger)), cx);
     }
 
     pub fn step_sheet_indent(&mut self, more: bool, cx: &mut Context<Self>) {
@@ -610,15 +610,15 @@ impl SlideEditor {
             let view_only = commands.iter().all(|c| match c {
                 Command::Sheet(sc) => matches!(
                     sc,
-                    ibis_doc_model::SheetCommand::SetZoom { .. }
-                        | ibis_doc_model::SheetCommand::SetGridLines { .. }
-                        | ibis_doc_model::SheetCommand::SetHeadings { .. }
-                        | ibis_doc_model::SheetCommand::SetPageBreakPreview { .. }
-                        | ibis_doc_model::SheetCommand::SetPageLayout { .. }
-                        | ibis_doc_model::SheetCommand::SetShowRuler { .. }
-                        | ibis_doc_model::SheetCommand::SetHideInk { .. }
-                        | ibis_doc_model::SheetCommand::Freeze { .. }
-                        | ibis_doc_model::SheetCommand::Split { .. }
+                    xs_doc_model::SheetCommand::SetZoom { .. }
+                        | xs_doc_model::SheetCommand::SetGridLines { .. }
+                        | xs_doc_model::SheetCommand::SetHeadings { .. }
+                        | xs_doc_model::SheetCommand::SetPageBreakPreview { .. }
+                        | xs_doc_model::SheetCommand::SetPageLayout { .. }
+                        | xs_doc_model::SheetCommand::SetShowRuler { .. }
+                        | xs_doc_model::SheetCommand::SetHideInk { .. }
+                        | xs_doc_model::SheetCommand::Freeze { .. }
+                        | xs_doc_model::SheetCommand::Split { .. }
                 ),
                 _ => false,
             });
@@ -762,7 +762,7 @@ impl SlideEditor {
         }
         // Over all the ranges selected (⌘-click), each cell once (not
         // measured against Excel for overlapping ranges).
-        let inside = |c: &ibis_doc_model::SheetCell| ranges.iter().any(|r| (r.first_row..=r.last_row).contains(&c.row) && (r.first_column..=r.last_column).contains(&c.column));
+        let inside = |c: &xs_doc_model::SheetCell| ranges.iter().any(|r| (r.first_row..=r.last_row).contains(&c.row) && (r.first_column..=r.last_column).contains(&c.column));
         let (mut count, mut numbers, mut sum) = (0usize, 0usize, 0.0f64);
         let (mut min_val, mut max_val): (Option<f64>, Option<f64>) = (None, None);
         for c in &sheet.cells {
@@ -773,7 +773,7 @@ impl SlideEditor {
                 continue;
             }
             count += 1;
-            if let ibis_doc_model::CellValue::Number(n) = c.value {
+            if let xs_doc_model::CellValue::Number(n) = c.value {
                 numbers += 1;
                 sum += n;
                 min_val = Some(min_val.map_or(n, |m| m.min(n)));
@@ -786,7 +786,7 @@ impl SlideEditor {
         }
         let code = self.current_style().number_format;
         let date1904 = self.presentation().workbook.as_ref().is_some_and(|w| w.date1904);
-        let show = |v: f64| ibis_calc::numfmt::format(&ibis_doc_model::CellValue::Number(v), &code, date1904).text;
+        let show = |v: f64| xs_calc::numfmt::format(&xs_doc_model::CellValue::Number(v), &code, date1904).text;
         if mask == super::STATUS_SUMMARY_DEFAULT {
             return Some(if numbers == 0 {
                 crate::shell::i18n::format("_xlsx.count-count", &[("count", &count)])
@@ -841,12 +841,12 @@ impl SlideEditor {
     pub(crate) fn clear_all_cells(&mut self, cx: &mut Context<Self>) {
         self.commit_cell_edit(cx);
         let (Some(range), Some((_, sheet))) = (self.selected_range(), self.current_sheet()) else { return };
-        let edits: Vec<ibis_doc_model::CellEdit> = sheet
+        let edits: Vec<xs_doc_model::CellEdit> = sheet
             .cells
             .iter()
             .filter(|c| (range.first_row..=range.last_row).contains(&c.row) && (range.first_column..=range.last_column).contains(&c.column))
             .filter(|c| !c.value.is_empty() || c.formula.is_some())
-            .map(|c| ibis_doc_model::CellEdit { row: c.row, column: c.column, input: ibis_doc_model::CellInput::Clear })
+            .map(|c| xs_doc_model::CellEdit { row: c.row, column: c.column, input: xs_doc_model::CellInput::Clear })
             .collect();
         let slide = self.current_slide;
         let mut commands = Vec::new();
@@ -928,7 +928,7 @@ impl SlideEditor {
         let mut n = wb.sheets.len() + 1;
         let name = loop {
             let name = format!("Sheet{n}");
-            if ibis_doc_model::sheet_ops::valid_sheet_name(self.presentation(), &name, None) {
+            if xs_doc_model::sheet_ops::valid_sheet_name(self.presentation(), &name, None) {
                 break name;
             }
             n += 1;
@@ -1050,7 +1050,7 @@ impl SlideEditor {
     /// The sheet shown, as CSV, to `path`.
     pub fn write_csv(&self, path: &std::path::Path) -> std::io::Result<()> {
         let index = self.presentation().slide_index(self.current_slide).unwrap_or(0);
-        std::fs::write(path, ibis_formats::csv::sheet_to_csv(self.presentation(), index))
+        std::fs::write(path, xs_formats::csv::sheet_to_csv(self.presentation(), index))
     }
 
     /// Ask where, and write the sheet shown there as Shift_JIS CSV.
@@ -1175,8 +1175,8 @@ impl SlideEditor {
     /// The whole workbook, as an OpenDocument spreadsheet, to `path`.
     pub(crate) fn write_ods(&self, path: &std::path::Path) -> std::io::Result<()> {
         let bytes = match self.source.as_deref() {
-            Some(source) => ibis_odf::write_ods_with_source(self.presentation(), source),
-            None => ibis_odf::write_ods(self.presentation()),
+            Some(source) => xs_odf::write_ods_with_source(self.presentation(), source),
+            None => xs_odf::write_ods(self.presentation()),
         }
         .map_err(|e| std::io::Error::other(e.to_string()))?;
         std::fs::write(path, bytes)
@@ -1184,7 +1184,7 @@ impl SlideEditor {
 
     /// The whole workbook, as an old Excel file, to `path`; what was left out.
     pub(crate) fn write_xls(&self, path: &std::path::Path) -> std::io::Result<Option<SharedString>> {
-        let (bytes, report) = ibis_formats::write_xls_report(self.presentation()).map_err(|e| std::io::Error::other(e.to_string()))?;
+        let (bytes, report) = xs_formats::write_xls_report(self.presentation()).map_err(|e| std::io::Error::other(e.to_string()))?;
         std::fs::write(path, bytes)?;
         Ok(super::export_xls::note(&report))
     }
@@ -1255,13 +1255,13 @@ impl SlideEditor {
     /// The sheet shown, as Shift_JIS CSV, to `path`.
     pub fn write_csv_sjis(&self, path: &std::path::Path) -> std::io::Result<()> {
         let index = self.presentation().slide_index(self.current_slide).unwrap_or(0);
-        std::fs::write(path, ibis_formats::csv::sheet_to_csv_sjis(self.presentation(), index))
+        std::fs::write(path, xs_formats::csv::sheet_to_csv_sjis(self.presentation(), index))
     }
 
     /// The sheet shown, as TSV, to `path`.
     pub fn write_tsv(&self, path: &std::path::Path) -> std::io::Result<()> {
         let index = self.presentation().slide_index(self.current_slide).unwrap_or(0);
-        std::fs::write(path, ibis_formats::csv::sheet_to_tsv(self.presentation(), index))
+        std::fs::write(path, xs_formats::csv::sheet_to_tsv(self.presentation(), index))
     }
 
     /// The axis an outline acts on: columns when whole columns are selected, else rows.
@@ -1326,7 +1326,7 @@ impl SlideEditor {
         self.commit_cell_edit(cx);
         let slide = self.current_slide;
         let Some(base) = self.slide().name.clone() else { return };
-        let name = ibis_doc_model::sheet_ops::copy_sheet_name(self.presentation(), &base);
+        let name = xs_doc_model::sheet_ops::copy_sheet_name(self.presentation(), &base);
         let (new_slide, shape) = (self.document.ids().new_slide_id(), self.document.ids().new_shape_id());
         self.run_sheet(vec![Command::Sheet(SheetCommand::CopySheet { sheet: slide, name, new_slide, shape })], cx);
         if self.presentation().slide(new_slide).is_some() {
@@ -1370,7 +1370,7 @@ impl SlideEditor {
         let below = |c: u32| sheet.cell(range.first_row + 1, c);
         let header = (range.first_column..=range.last_column).any(|c| {
             let t = top(c);
-            t.is_some_and(|x| sheet.styles[x.style as usize].bold) || (matches!(t.map(|x| &x.value), Some(ibis_doc_model::CellValue::Text(_))) && matches!(below(c).map(|x| &x.value), Some(ibis_doc_model::CellValue::Number(_))))
+            t.is_some_and(|x| sheet.styles[x.style as usize].bold) || (matches!(t.map(|x| &x.value), Some(xs_doc_model::CellValue::Text(_))) && matches!(below(c).map(|x| &x.value), Some(xs_doc_model::CellValue::Number(_))))
         });
         Some((range, column, header))
     }
@@ -1513,7 +1513,7 @@ impl SlideEditor {
             return self.end_sheet_rename(window, cx);
         }
         let index = self.presentation().workbook.as_ref().and_then(|w| w.sheets.iter().position(|s| s.slide == Some(slide)));
-        if !ibis_doc_model::sheet_ops::valid_sheet_name(self.presentation(), &name, index) {
+        if !xs_doc_model::sheet_ops::valid_sheet_name(self.presentation(), &name, index) {
             self.status = Some(format!("{}: {name}", crate::shell::i18n::text("_xlsx.this-name-cannot-be-used-as-a-sheet-name")).into());
             cx.notify();
             return;
@@ -1602,8 +1602,8 @@ pub(crate) fn cell_color_menu(editor: &SlideEditor, fill: bool) -> Vec<MenuEntry
             (0..10)
                 .map(|i| {
                     let tint = THEME_TINTS[i][row];
-                    let theme = ibis_doc_model::ThemeColor { index: i as u8, tint };
-                    let rgb = ibis_formats::tinted(colors[i], tint);
+                    let theme = xs_doc_model::ThemeColor { index: i as u8, tint };
+                    let rgb = xs_formats::tinted(colors[i], tint);
                     let name = crate::shell::i18n::text(THEME_NAMES[i]);
                     let label = match tint {
                         0 => name.to_string(),
@@ -1660,7 +1660,7 @@ pub fn toolbar_border_color_menu(editor: &SlideEditor) -> Vec<MenuEntry> {
         Some(editor.wb().border_color),
         std::rc::Rc::new(|this, c, _, cx| {
             if !this.selected_ids().is_empty() || this.selected_sheet_shape().is_some() {
-                this.stroke_sheet_shape_color(c.map(ibis_doc_model::Color::opaque), cx);
+                this.stroke_sheet_shape_color(c.map(xs_doc_model::Color::opaque), cx);
             } else if let Some(rgb) = c {
                 this.wb_mut().border_color = rgb;
                 let edges = ["top", "bottom", "left", "right", "inside-h", "inside-v", "diagonal-up", "diagonal-down"];
@@ -1704,7 +1704,7 @@ pub(crate) fn palette_menu_with_ids(
             theme.push(
                 (0..10)
                     .map(|i| {
-                        let rgb = ibis_formats::tinted(base[i], THEME_TINTS[i][row]);
+                        let rgb = xs_formats::tinted(base[i], THEME_TINTS[i][row]);
                         let mut sw = Swatch::new(rgb, format!("#{:06X}", rgb.0), false, &pick);
                         sw.item.disabled = disabled;
                         sw
@@ -1752,8 +1752,8 @@ pub(crate) fn border_style_items(editor: &SlideEditor) -> Vec<MenuEntry> {
 
 /// The 17 DrawingML underline styles (`a:TextUnderlineType`) for worksheet shapes/textboxes (#156).
 /// Excludes cell-only `SingleAccounting` and `DoubleAccounting`.
-pub fn shape_underline_kind_items(now: Option<ibis_doc_model::Underline>) -> Vec<MenuEntry> {
-    use ibis_doc_model::Underline as U;
+pub fn shape_underline_kind_items(now: Option<xs_doc_model::Underline>) -> Vec<MenuEntry> {
+    use xs_doc_model::Underline as U;
     const KINDS: [(&str, &str, U); 17] = [
         ("pptx.underline.sng", "docx.paragraph-decorations.single", U::Single),
         ("pptx.underline.words", "docx.toolbar.words-only", U::Words),
@@ -1833,11 +1833,11 @@ pub fn toolbar_right(editor: &SlideEditor) -> Vec<ToolItem> {
     let border_styles = border_style_items(editor);
     let border_colors = border_color_menu(editor);
     let current_text_align = match style.align {
-        CellAlign::Left => Some(ibis_doc_model::TextAlign::Left),
-        CellAlign::Center | CellAlign::CenterAcross => Some(ibis_doc_model::TextAlign::Center),
-        CellAlign::Right => Some(ibis_doc_model::TextAlign::Right),
-        CellAlign::Justify => Some(ibis_doc_model::TextAlign::Justify),
-        CellAlign::Distributed => Some(ibis_doc_model::TextAlign::Distributed),
+        CellAlign::Left => Some(xs_doc_model::TextAlign::Left),
+        CellAlign::Center | CellAlign::CenterAcross => Some(xs_doc_model::TextAlign::Center),
+        CellAlign::Right => Some(xs_doc_model::TextAlign::Right),
+        CellAlign::Justify => Some(xs_doc_model::TextAlign::Justify),
+        CellAlign::Distributed => Some(xs_doc_model::TextAlign::Distributed),
         CellAlign::General | CellAlign::Fill => None,
     };
     let [align_l, align_c, align_r, align_drop] = crate::shell::chrome::align_h_toolbar_items_with_id(
@@ -1861,9 +1861,9 @@ pub fn toolbar_right(editor: &SlideEditor) -> Vec<ToolItem> {
         ],
     );
     let current_valign = match style.vertical {
-        CellVerticalAlign::Top => Some(ibis_doc_model::VerticalAnchor::Top),
-        CellVerticalAlign::Center => Some(ibis_doc_model::VerticalAnchor::Middle),
-        CellVerticalAlign::Bottom => Some(ibis_doc_model::VerticalAnchor::Bottom),
+        CellVerticalAlign::Top => Some(xs_doc_model::VerticalAnchor::Top),
+        CellVerticalAlign::Center => Some(xs_doc_model::VerticalAnchor::Middle),
+        CellVerticalAlign::Bottom => Some(xs_doc_model::VerticalAnchor::Bottom),
         CellVerticalAlign::Justify | CellVerticalAlign::Distributed => None,
     };
     let [valign_t, valign_m, valign_b, valign_drop] = crate::shell::chrome::align_v_toolbar_items_with_id(
@@ -1889,9 +1889,9 @@ pub fn toolbar_right(editor: &SlideEditor) -> Vec<ToolItem> {
     vec![
         // A split button as Excel's: the left half is the accounting format of the currency last chosen (¥ at first),
         // the ▼ has the currencies and その他の会計表示形式….
-        // XploreSuite: the button's symbol and the default line are the locale's currency (`ibis_calc::regional`); a currency the list
+        // XploreSuite: the button's symbol and the default line are the locale's currency (`xs_calc::regional`); a currency the list
         // has no line for gets one of its own at the top.
-        ToolButton::text("currency", ibis_calc::regional::current().currency_symbol, "_shell.accounting-number-format")
+        ToolButton::text("currency", xs_calc::regional::current().currency_symbol, "_shell.accounting-number-format")
             .menu(regional_currency_line(&style.number_format).into_iter().chain([
                 currency_item("xlsx.currency.jpy", "¥", 0, &style.number_format),
                 currency_item("xlsx.currency.usd", "$", 2, &style.number_format),
@@ -1934,12 +1934,12 @@ pub fn toolbar_right(editor: &SlideEditor) -> Vec<ToolItem> {
         } else {
             ToolButton::new("underline", "format_underlined", "_shell.underline-u").on(style.underline.enabled()).click(format(StyleChange::Underline(!style.underline.enabled())))
                 // A split button as Excel's: the left half underlines in the kind last chosen (single at first) or takes the underline off.
-                .menu(ibis_doc_model::CellUnderline::ALL.into_iter().map(|u| {
-                let label = match u { ibis_doc_model::CellUnderline::None => crate::shell::i18n::text("_xlsx.no-underline"), ibis_doc_model::CellUnderline::Single => crate::shell::i18n::text("_xlsx.single-underline"), ibis_doc_model::CellUnderline::Double => crate::shell::i18n::text("_xlsx.double-underline"), ibis_doc_model::CellUnderline::SingleAccounting => crate::shell::i18n::text("_xlsx.single-accounting"), ibis_doc_model::CellUnderline::DoubleAccounting => crate::shell::i18n::text("_xlsx.double-accounting") };
+                .menu(xs_doc_model::CellUnderline::ALL.into_iter().map(|u| {
+                let label = match u { xs_doc_model::CellUnderline::None => crate::shell::i18n::text("_xlsx.no-underline"), xs_doc_model::CellUnderline::Single => crate::shell::i18n::text("_xlsx.single-underline"), xs_doc_model::CellUnderline::Double => crate::shell::i18n::text("_xlsx.double-underline"), xs_doc_model::CellUnderline::SingleAccounting => crate::shell::i18n::text("_xlsx.single-accounting"), xs_doc_model::CellUnderline::DoubleAccounting => crate::shell::i18n::text("_xlsx.double-accounting") };
                 MenuItem::new(u.ooxml(), label).checked(style.underline == u).on(format(StyleChange::UnderlineKind(u))).into()
             }).collect())
                 .last_used(editor, "underline", |i| i.id != "none", |i| i.id == "single", false)
-                .quick_off(style.underline.enabled(), format(StyleChange::UnderlineKind(ibis_doc_model::CellUnderline::None)))
+                .quick_off(style.underline.enabled(), format(StyleChange::UnderlineKind(xs_doc_model::CellUnderline::None)))
                 .into()
         },
         ToolButton::new("strikethrough", "format_strikethrough", "pptx.chrome.strikethrough")
@@ -1998,32 +1998,32 @@ pub fn toolbar_right(editor: &SlideEditor) -> Vec<ToolItem> {
         ToolButton::new("wrap", "wrap_text", "_shell.wrap-text").on(style.wrap).click(format(StyleChange::WrapText(!style.wrap))).into(),
         {
             let cur_list = editor.selected_sheet_shape_list();
-            let bullets_on = matches!(cur_list, Some(ibis_doc_model::ListKind::Bullet))
-                || matches!(cur_list, Some(ibis_doc_model::ListKind::Symbol(c)) if c != '☐' && c != '☑');
+            let bullets_on = matches!(cur_list, Some(xs_doc_model::ListKind::Bullet))
+                || matches!(cur_list, Some(xs_doc_model::ListKind::Symbol(c)) if c != '☐' && c != '☑');
             ToolButton::new("bullets", "format_list_bulleted", "_shell.bullets")
                 .on(bullets_on)
                 .click(|this, _, cx| {
-                    this.toggle_sheet_shape_list(ibis_doc_model::ListKind::Bullet, cx);
+                    this.toggle_sheet_shape_list(xs_doc_model::ListKind::Bullet, cx);
                 })
                 .into()
         },
         {
             let cur_list = editor.selected_sheet_shape_list();
-            let numbered_on = matches!(cur_list, Some(ibis_doc_model::ListKind::Numbered | ibis_doc_model::ListKind::Scheme(_)));
+            let numbered_on = matches!(cur_list, Some(xs_doc_model::ListKind::Numbered | xs_doc_model::ListKind::Scheme(_)));
             ToolButton::new("numbered", "format_list_numbered", "_shell.numbering")
                 .on(numbered_on)
                 .click(|this, _, cx| {
-                    this.toggle_sheet_shape_list(ibis_doc_model::ListKind::Numbered, cx);
+                    this.toggle_sheet_shape_list(xs_doc_model::ListKind::Numbered, cx);
                 })
                 .into()
         },
         {
             let cur_list = editor.selected_sheet_shape_list();
-            let checklist_on = matches!(cur_list, Some(ibis_doc_model::ListKind::Symbol('☐' | '☑')));
+            let checklist_on = matches!(cur_list, Some(xs_doc_model::ListKind::Symbol('☐' | '☑')));
             ToolButton::new("checklist", "checklist", "checklist")
                 .on(checklist_on)
                 .click(|this, _, cx| {
-                    this.toggle_sheet_shape_list(ibis_doc_model::ListKind::Symbol('☐'), cx);
+                    this.toggle_sheet_shape_list(xs_doc_model::ListKind::Symbol('☐'), cx);
                 })
                 .into()
         },
@@ -2120,7 +2120,7 @@ fn wordart_insert_items() -> Vec<MenuEntry> {
 }
 
 fn wordart_style_items(editor: &SlideEditor) -> Vec<MenuEntry> {
-    let has_text = editor.edited_body().is_some() || editor.selected_sheet_shape().and_then(|id| editor.slide().shape(id)).is_some_and(|s| s.text_body().is_some() || matches!(s.kind, ibis_doc_model::ShapeKind::TextBox(_) | ibis_doc_model::ShapeKind::Auto(_)));
+    let has_text = editor.edited_body().is_some() || editor.selected_sheet_shape().and_then(|id| editor.slide().shape(id)).is_some_and(|s| s.text_body().is_some() || matches!(s.kind, xs_doc_model::ShapeKind::TextBox(_) | xs_doc_model::ShapeKind::Auto(_)));
     XLSX_WORDART_STYLES.iter().enumerate().map(|(idx, &(name_id, _, apply_id))| {
         MenuItem::new(apply_id, crate::shell::i18n::text(name_id)).disabled(!has_text).on(move |e, w, cx| {
             e.set_selected_sheet_wordart_style(idx, w, cx);
@@ -2130,7 +2130,7 @@ fn wordart_style_items(editor: &SlideEditor) -> Vec<MenuEntry> {
 
 fn text_warp_items(editor: &SlideEditor) -> Vec<MenuEntry> {
     let current_warp = editor.selected_sheet_text_warp();
-    let has_text = editor.edited_body().is_some() || editor.selected_sheet_shape().and_then(|id| editor.slide().shape(id)).is_some_and(|s| s.text_body().is_some() || matches!(s.kind, ibis_doc_model::ShapeKind::TextBox(_) | ibis_doc_model::ShapeKind::Auto(_)));
+    let has_text = editor.edited_body().is_some() || editor.selected_sheet_shape().and_then(|id| editor.slide().shape(id)).is_some_and(|s| s.text_body().is_some() || matches!(s.kind, xs_doc_model::ShapeKind::TextBox(_) | xs_doc_model::ShapeKind::Auto(_)));
     let mut items: Vec<MenuEntry> = Vec::new();
     items.push(MenuItem::tr("xlsx.text.warp.none").disabled(!has_text).checked(current_warp.is_none()).on(|e, _, cx| e.set_sheet_text_warp(None, cx)).into());
     items.push(MenuEntry::Separator);
@@ -2167,13 +2167,13 @@ fn menus_of_sheet(editor: &SlideEditor, menus: &mut Menus) {
         MenuItem::tr("xlsx.underline-single")
             .icon("format_underlined")
             .shortcut("⌘U")
-            .checked(style.underline == ibis_doc_model::CellUnderline::Single)
-            .on(|this, _, cx| this.format_cells(ibis_doc_model::StyleChange::UnderlineKind(ibis_doc_model::CellUnderline::Single), cx))
+            .checked(style.underline == xs_doc_model::CellUnderline::Single)
+            .on(|this, _, cx| this.format_cells(xs_doc_model::StyleChange::UnderlineKind(xs_doc_model::CellUnderline::Single), cx))
             .into(),
         MenuItem::tr("xlsx.underline-double")
             .icon("format_underlined")
-            .checked(style.underline == ibis_doc_model::CellUnderline::Double)
-            .on(|this, _, cx| this.format_cells(ibis_doc_model::StyleChange::UnderlineKind(ibis_doc_model::CellUnderline::Double), cx))
+            .checked(style.underline == xs_doc_model::CellUnderline::Double)
+            .on(|this, _, cx| this.format_cells(xs_doc_model::StyleChange::UnderlineKind(xs_doc_model::CellUnderline::Double), cx))
             .into(),
     ];
     fill_submenu(
@@ -2456,12 +2456,12 @@ fn menus_of_sheet(editor: &SlideEditor, menus: &mut Menus) {
         }
     }
 
-    let current_paper = editor.current_print().map(|p| p.paper).unwrap_or(ibis_doc_model::SheetPrint::A4);
+    let current_paper = editor.current_print().map(|p| p.paper).unwrap_or(xs_doc_model::SheetPrint::A4);
     let paper_items = vec![
         MenuItem::tr("page.paper-a4")
-            .checked(current_paper == ibis_doc_model::SheetPrint::A4)
+            .checked(current_paper == xs_doc_model::SheetPrint::A4)
             .on(|this, _, cx| {
-                this.set_print(|p| p.paper = ibis_doc_model::SheetPrint::A4, None, cx);
+                this.set_print(|p| p.paper = xs_doc_model::SheetPrint::A4, None, cx);
             })
             .into(),
         MenuItem::tr("page.paper-a3")
@@ -2593,11 +2593,11 @@ fn menus_of_sheet(editor: &SlideEditor, menus: &mut Menus) {
     let style = editor.current_style();
     menus.items_mut(crate::shell::chrome::MenuId::Format).push(MenuItem::tr("xlsx.lock-cells").checked(!style.unlocked).on(|this, _, cx| this.toggle_cell_protection(false, cx)).into());
     menus.items_mut(crate::shell::chrome::MenuId::Format).push(MenuItem::tr("xlsx.hide-formulas").checked(style.formula_hidden).on(|this, _, cx| this.toggle_cell_protection(true, cx)).into());
-    menus.items_mut(crate::shell::chrome::MenuId::Format).push(MenuItem::tr("xlsx.comma-style").checked(style.number_format == "#,##0").on(|this, _, cx| this.format_cells(ibis_doc_model::StyleChange::NumberFormat("#,##0".into()), cx)).into());
+    menus.items_mut(crate::shell::chrome::MenuId::Format).push(MenuItem::tr("xlsx.comma-style").checked(style.number_format == "#,##0").on(|this, _, cx| this.format_cells(xs_doc_model::StyleChange::NumberFormat("#,##0".into()), cx)).into());
     let show_phonetic = editor
         .presentation()
         .slide(editor.current_slide)
-        .and_then(ibis_doc_model::sheet_calc::sheet_of_slide)
+        .and_then(xs_doc_model::sheet_calc::sheet_of_slide)
         .map(|s| s.show_phonetic)
         .unwrap_or(false);
     menus.items_mut(crate::shell::chrome::MenuId::Format).push(
@@ -3079,10 +3079,10 @@ fn menus_of_sheet(editor: &SlideEditor, menus: &mut Menus) {
     data.push(MenuItem::tr("xlsx.data-table").on(|this, window, cx| this.open_data_table(window, cx)).into());
     data.push(MenuItem::tr("xlsx.scenario-manager").on(|this, window, cx| this.open_scenario_manager(window, cx)).into());
     let selected_version = editor.presentation().workbook.as_deref().and_then(|w| w.compatibility_version).unwrap_or(1);
-    let versions = ibis_doc_model::CalculationCompatibilityVersion::ALL.into_iter().map(|version| {
+    let versions = xs_doc_model::CalculationCompatibilityVersion::ALL.into_iter().map(|version| {
         let (id, label) = match version {
-            ibis_doc_model::CalculationCompatibilityVersion::V1 => ("xlsx.compatibility-v1", crate::shell::i18n::text("_xlsx.version-1")),
-            ibis_doc_model::CalculationCompatibilityVersion::V2 => ("xlsx.compatibility-v2", crate::shell::i18n::text("_xlsx.version-2")),
+            xs_doc_model::CalculationCompatibilityVersion::V1 => ("xlsx.compatibility-v1", crate::shell::i18n::text("_xlsx.version-1")),
+            xs_doc_model::CalculationCompatibilityVersion::V2 => ("xlsx.compatibility-v2", crate::shell::i18n::text("_xlsx.version-2")),
         };
         MenuItem::new(id, label).checked(selected_version == version.number()).disabled(selected_version == version.number()).on(move |this, _, cx| {
             this.run_sheet(vec![Command::Sheet(SheetCommand::SetCalculationCompatibilityVersion { version })], cx);
@@ -3091,9 +3091,9 @@ fn menus_of_sheet(editor: &SlideEditor, menus: &mut Menus) {
     data.push(crate::shell::chrome::Submenu::tr("xlsx.compatibility-version", "functions", versions).into());
     let calc_mode = editor.presentation().workbook.as_deref().map(|w| w.calc_mode).unwrap_or_default();
     let modes = [
-        (ibis_doc_model::CalcMode::Auto, "xlsx.calculate-auto"),
-        (ibis_doc_model::CalcMode::AutoNoTable, "xlsx.calculate-auto-no-table"),
-        (ibis_doc_model::CalcMode::Manual, "xlsx.calculate-manual"),
+        (xs_doc_model::CalcMode::Auto, "xlsx.calculate-auto"),
+        (xs_doc_model::CalcMode::AutoNoTable, "xlsx.calculate-auto-no-table"),
+        (xs_doc_model::CalcMode::Manual, "xlsx.calculate-manual"),
     ].into_iter().map(|(mode, key)| {
         MenuItem::tr(key).checked(calc_mode == mode).disabled(calc_mode == mode).on(move |this, _, cx| {
             this.run_sheet(vec![Command::Sheet(SheetCommand::SetCalculationMode { mode })], cx);
@@ -3337,12 +3337,12 @@ fn menus_of_sheet(editor: &SlideEditor, menus: &mut Menus) {
         MenuItem::tr("xlsx.sparkline-show-axis").on(|this, _, cx| this.toggle_selected_sparklines_display_x_axis(cx)).into(),
         MenuItem::tr("xlsx.sparkline-right-to-left").on(|this, _, cx| this.toggle_selected_sparklines_right_to_left(cx)).into(),
         MenuEntry::Separator,
-        MenuItem::tr("xlsx.sparkline-min-individual").on(|this, _, cx| this.set_selected_sparklines_min_axis(ibis_doc_model::SparklineAxis::Individual, cx)).into(),
-        MenuItem::tr("xlsx.sparkline-min-group").on(|this, _, cx| this.set_selected_sparklines_min_axis(ibis_doc_model::SparklineAxis::Group, cx)).into(),
+        MenuItem::tr("xlsx.sparkline-min-individual").on(|this, _, cx| this.set_selected_sparklines_min_axis(xs_doc_model::SparklineAxis::Individual, cx)).into(),
+        MenuItem::tr("xlsx.sparkline-min-group").on(|this, _, cx| this.set_selected_sparklines_min_axis(xs_doc_model::SparklineAxis::Group, cx)).into(),
         MenuItem::tr("xlsx.sparkline-min-custom").on(|this, window, cx| this.open_sparkline_panel(None, window, cx)).into(),
         MenuEntry::Separator,
-        MenuItem::tr("xlsx.sparkline-max-individual").on(|this, _, cx| this.set_selected_sparklines_max_axis(ibis_doc_model::SparklineAxis::Individual, cx)).into(),
-        MenuItem::tr("xlsx.sparkline-max-group").on(|this, _, cx| this.set_selected_sparklines_max_axis(ibis_doc_model::SparklineAxis::Group, cx)).into(),
+        MenuItem::tr("xlsx.sparkline-max-individual").on(|this, _, cx| this.set_selected_sparklines_max_axis(xs_doc_model::SparklineAxis::Individual, cx)).into(),
+        MenuItem::tr("xlsx.sparkline-max-group").on(|this, _, cx| this.set_selected_sparklines_max_axis(xs_doc_model::SparklineAxis::Group, cx)).into(),
         MenuItem::tr("xlsx.sparkline-max-custom").on(|this, window, cx| this.open_sparkline_panel(None, window, cx)).into(),
     ];
     use crate::sparkline_dialog::SparklinePointKind as SPK;
@@ -3475,14 +3475,14 @@ fn menus_of_sheet(editor: &SlideEditor, menus: &mut Menus) {
         MenuItem::new("xlsx.sparkline-weight-225", "2.25 pt").on(|this, _, cx| this.set_selected_sparklines_line_weight(225, cx)).into(),
     ];
     let spark_empty_items: Vec<MenuEntry> = vec![
-        MenuItem::new("xlsx.sparkline-empty-gap", "_xlsx.gaps").on(|this, _, cx| this.set_selected_sparklines_empty(ibis_doc_model::SparklineEmpty::Gap, cx)).into(),
-        MenuItem::new("xlsx.sparkline-empty-zero", "_xlsx.zeros").on(|this, _, cx| this.set_selected_sparklines_empty(ibis_doc_model::SparklineEmpty::Zero, cx)).into(),
-        MenuItem::new("xlsx.sparkline-empty-span", "_xlsx.connect-data-points-with-line").on(|this, _, cx| this.set_selected_sparklines_empty(ibis_doc_model::SparklineEmpty::Span, cx)).into(),
+        MenuItem::new("xlsx.sparkline-empty-gap", "_xlsx.gaps").on(|this, _, cx| this.set_selected_sparklines_empty(xs_doc_model::SparklineEmpty::Gap, cx)).into(),
+        MenuItem::new("xlsx.sparkline-empty-zero", "_xlsx.zeros").on(|this, _, cx| this.set_selected_sparklines_empty(xs_doc_model::SparklineEmpty::Zero, cx)).into(),
+        MenuItem::new("xlsx.sparkline-empty-span", "_xlsx.connect-data-points-with-line").on(|this, _, cx| this.set_selected_sparklines_empty(xs_doc_model::SparklineEmpty::Span, cx)).into(),
     ];
     let spark_items = vec![
-        MenuItem::tr("xlsx.sparkline-line").on(|this, window, cx| this.open_sparkline_panel(Some(ibis_doc_model::SparklineKind::Line), window, cx)).into(),
-        MenuItem::tr("xlsx.sparkline-column").on(|this, window, cx| this.open_sparkline_panel(Some(ibis_doc_model::SparklineKind::Column), window, cx)).into(),
-        MenuItem::tr("xlsx.sparkline-winloss").on(|this, window, cx| this.open_sparkline_panel(Some(ibis_doc_model::SparklineKind::WinLoss), window, cx)).into(),
+        MenuItem::tr("xlsx.sparkline-line").on(|this, window, cx| this.open_sparkline_panel(Some(xs_doc_model::SparklineKind::Line), window, cx)).into(),
+        MenuItem::tr("xlsx.sparkline-column").on(|this, window, cx| this.open_sparkline_panel(Some(xs_doc_model::SparklineKind::Column), window, cx)).into(),
+        MenuItem::tr("xlsx.sparkline-winloss").on(|this, window, cx| this.open_sparkline_panel(Some(xs_doc_model::SparklineKind::WinLoss), window, cx)).into(),
         MenuEntry::Separator,
         crate::shell::chrome::Submenu::tr("xlsx.sparkline-styles", "palette", spark_style_items).into(),
         crate::shell::chrome::Submenu::tr("xlsx.sparkline-colors", "format_color_text", spark_color_items).into(),
@@ -3586,7 +3586,7 @@ fn menus_of_sheet(editor: &SlideEditor, menus: &mut Menus) {
     menus.connect("xlsx.orientation-portrait", |this, _, cx| this.set_print(|p| p.landscape = false, None, cx));
     menus.connect("xlsx.orientation-landscape", |this, _, cx| this.set_print(|p| p.landscape = true, None, cx));
     menus.connect("xlsx.paper-size", |this, _, cx| this.open_page_setup(cx));
-    menus.connect("page.paper-a4", |this, _, cx| this.set_print(|p| p.paper = ibis_doc_model::SheetPrint::A4, None, cx));
+    menus.connect("page.paper-a4", |this, _, cx| this.set_print(|p| p.paper = xs_doc_model::SheetPrint::A4, None, cx));
     menus.connect("page.paper-a3", |this, _, cx| this.set_print(|p| p.paper = (297 * 36_000, 420 * 36_000), None, cx));
     menus.connect("page.paper-b5", |this, _, cx| this.set_print(|p| p.paper = (182 * 36_000, 257 * 36_000), None, cx));
     menus.connect("page.paper-letter", |this, _, cx| this.set_print(|p| p.paper = (7_772_400, 10_058_400), None, cx));
@@ -3722,16 +3722,16 @@ fn menus_of_sheet(editor: &SlideEditor, menus: &mut Menus) {
     menus.connect("xlsx.query-blank", |this, window, cx| this.open_blank_query(window, cx));
     menus.connect("xlsx.queries", |this, _, cx| this.open_queries_panel(cx));
     menus.connect("xlsx.control-properties", |this, window, cx| this.open_control_properties_panel(window, cx));
-    menus.connect("xlsx.insert-control", |this, _, cx| this.insert_form_control(ibis_doc_model::ControlKind::Button, cx));
-    menus.connect("xlsx.insert-control.button", |this, _, cx| this.insert_form_control(ibis_doc_model::ControlKind::Button, cx));
-    menus.connect("xlsx.insert-control.checkbox", |this, _, cx| this.insert_form_control(ibis_doc_model::ControlKind::CheckBox, cx));
-    menus.connect("xlsx.insert-control.radio", |this, _, cx| this.insert_form_control(ibis_doc_model::ControlKind::Radio, cx));
-    menus.connect("xlsx.insert-control.dropdown", |this, _, cx| this.insert_form_control(ibis_doc_model::ControlKind::Drop, cx));
-    menus.connect("xlsx.insert-control.list", |this, _, cx| this.insert_form_control(ibis_doc_model::ControlKind::List, cx));
-    menus.connect("xlsx.insert-control.spin", |this, _, cx| this.insert_form_control(ibis_doc_model::ControlKind::Spin, cx));
-    menus.connect("xlsx.insert-control.scroll", |this, _, cx| this.insert_form_control(ibis_doc_model::ControlKind::Scroll, cx));
-    menus.connect("xlsx.insert-control.groupbox", |this, _, cx| this.insert_form_control(ibis_doc_model::ControlKind::GroupBox, cx));
-    menus.connect("xlsx.insert-control.label", |this, _, cx| this.insert_form_control(ibis_doc_model::ControlKind::Label, cx));
+    menus.connect("xlsx.insert-control", |this, _, cx| this.insert_form_control(xs_doc_model::ControlKind::Button, cx));
+    menus.connect("xlsx.insert-control.button", |this, _, cx| this.insert_form_control(xs_doc_model::ControlKind::Button, cx));
+    menus.connect("xlsx.insert-control.checkbox", |this, _, cx| this.insert_form_control(xs_doc_model::ControlKind::CheckBox, cx));
+    menus.connect("xlsx.insert-control.radio", |this, _, cx| this.insert_form_control(xs_doc_model::ControlKind::Radio, cx));
+    menus.connect("xlsx.insert-control.dropdown", |this, _, cx| this.insert_form_control(xs_doc_model::ControlKind::Drop, cx));
+    menus.connect("xlsx.insert-control.list", |this, _, cx| this.insert_form_control(xs_doc_model::ControlKind::List, cx));
+    menus.connect("xlsx.insert-control.spin", |this, _, cx| this.insert_form_control(xs_doc_model::ControlKind::Spin, cx));
+    menus.connect("xlsx.insert-control.scroll", |this, _, cx| this.insert_form_control(xs_doc_model::ControlKind::Scroll, cx));
+    menus.connect("xlsx.insert-control.groupbox", |this, _, cx| this.insert_form_control(xs_doc_model::ControlKind::GroupBox, cx));
+    menus.connect("xlsx.insert-control.label", |this, _, cx| this.insert_form_control(xs_doc_model::ControlKind::Label, cx));
     menus.connect("xlsx.design-mode", |this, _, cx| this.toggle_design_mode(cx));
     menus.connect("xlsx.view-code", |this, _, cx| this.view_code(cx));
     menus.connect("xlsx.xml-source", |this, window, cx| this.open_xml_source(window, cx));
@@ -3901,7 +3901,7 @@ fn menus_of_sheet(editor: &SlideEditor, menus: &mut Menus) {
     menus.items_mut(crate::shell::chrome::MenuId::Format).push(
         Submenu::tr("xlsx.theme-fonts", "font_download", theme_fonts_items).into(),
     );
-    let theme_effects_items: Vec<MenuEntry> = ibis_formats::theme_effects::THEME_EFFECTS
+    let theme_effects_items: Vec<MenuEntry> = xs_formats::theme_effects::THEME_EFFECTS
         .iter()
         .map(|preset| {
             let pid = preset.id;
@@ -4027,7 +4027,7 @@ fn menus_of_sheet(editor: &SlideEditor, menus: &mut Menus) {
     menus.connect("xlsx.theme-font.meiryo", |this, _, cx| this.apply_xlsx_theme_fonts("meiryo", cx));
     menus.connect("xlsx.theme-font.yu-gothic", |this, _, cx| this.apply_xlsx_theme_fonts("yu-gothic", cx));
     menus.connect("xlsx.theme-effects", |this, _, cx| this.apply_xlsx_theme_effects("office", cx));
-    for preset in &ibis_formats::theme_effects::THEME_EFFECTS {
+    for preset in &xs_formats::theme_effects::THEME_EFFECTS {
         let pid = preset.id;
         menus.connect(super::theme_panel::theme_effect_action_id(pid), move |this, _, cx| this.apply_xlsx_theme_effects(pid, cx));
     }
@@ -4188,7 +4188,7 @@ fn menus_of_sheet(editor: &SlideEditor, menus: &mut Menus) {
     );
 
     // 画像のトリミング (xlsx.crop)
-    let is_picture = editor.selected_shapes().iter().any(|s| matches!(s.kind, ibis_doc_model::ShapeKind::Picture(_)));
+    let is_picture = editor.selected_shapes().iter().any(|s| matches!(s.kind, xs_doc_model::ShapeKind::Picture(_)));
     let can_crop_mode = editor.can_crop_mode();
     let crop_items: Vec<MenuEntry> = vec![
         MenuItem::new("xlsx.crop.mode", "_shell.crop-mode")
@@ -4199,28 +4199,28 @@ fn menus_of_sheet(editor: &SlideEditor, menus: &mut Menus) {
         MenuEntry::Separator,
         MenuItem::tr("xlsx.crop.left")
             .disabled(!is_picture)
-            .on(|this, _, cx| this.crop_selected_pictures(ibis_doc_model::Crop { left: 10_000, ..Default::default() }, cx))
+            .on(|this, _, cx| this.crop_selected_pictures(xs_doc_model::Crop { left: 10_000, ..Default::default() }, cx))
             .into(),
         MenuItem::tr("xlsx.crop.right")
             .disabled(!is_picture)
-            .on(|this, _, cx| this.crop_selected_pictures(ibis_doc_model::Crop { right: 10_000, ..Default::default() }, cx))
+            .on(|this, _, cx| this.crop_selected_pictures(xs_doc_model::Crop { right: 10_000, ..Default::default() }, cx))
             .into(),
         MenuItem::tr("xlsx.crop.top")
             .disabled(!is_picture)
-            .on(|this, _, cx| this.crop_selected_pictures(ibis_doc_model::Crop { top: 10_000, ..Default::default() }, cx))
+            .on(|this, _, cx| this.crop_selected_pictures(xs_doc_model::Crop { top: 10_000, ..Default::default() }, cx))
             .into(),
         MenuItem::tr("xlsx.crop.bottom")
             .disabled(!is_picture)
-            .on(|this, _, cx| this.crop_selected_pictures(ibis_doc_model::Crop { bottom: 10_000, ..Default::default() }, cx))
+            .on(|this, _, cx| this.crop_selected_pictures(xs_doc_model::Crop { bottom: 10_000, ..Default::default() }, cx))
             .into(),
         MenuItem::tr("xlsx.crop.center")
             .disabled(!is_picture)
-            .on(|this, _, cx| this.crop_selected_pictures(ibis_doc_model::Crop { left: 10_000, top: 10_000, right: 10_000, bottom: 10_000 }, cx))
+            .on(|this, _, cx| this.crop_selected_pictures(xs_doc_model::Crop { left: 10_000, top: 10_000, right: 10_000, bottom: 10_000 }, cx))
             .into(),
         MenuEntry::Separator,
         MenuItem::tr("xlsx.crop.reset")
             .disabled(!is_picture)
-            .on(|this, _, cx| this.crop_selected_pictures(ibis_doc_model::Crop::default(), cx))
+            .on(|this, _, cx| this.crop_selected_pictures(xs_doc_model::Crop::default(), cx))
             .into(),
     ];
     menus.items_mut(crate::shell::chrome::MenuId::Format).push(
@@ -4235,40 +4235,40 @@ fn menus_of_sheet(editor: &SlideEditor, menus: &mut Menus) {
             .into(),
         MenuItem::tr("xlsx.picture.color.grayscale")
             .disabled(!is_picture)
-            .on(|this, _, cx| this.set_selected_pictures_duotone(Some((ibis_doc_model::Rgb(0x000000), ibis_doc_model::Rgb(0xffffff))), cx))
+            .on(|this, _, cx| this.set_selected_pictures_duotone(Some((xs_doc_model::Rgb(0x000000), xs_doc_model::Rgb(0xffffff))), cx))
             .into(),
         MenuItem::tr("xlsx.picture.color.sepia")
             .disabled(!is_picture)
-            .on(|this, _, cx| this.set_selected_pictures_duotone(Some((ibis_doc_model::Rgb(0x402000), ibis_doc_model::Rgb(0xffe0c0))), cx))
+            .on(|this, _, cx| this.set_selected_pictures_duotone(Some((xs_doc_model::Rgb(0x402000), xs_doc_model::Rgb(0xffe0c0))), cx))
             .into(),
         MenuItem::tr("xlsx.picture.color.blue")
             .disabled(!is_picture)
-            .on(|this, _, cx| this.set_selected_pictures_duotone(Some((ibis_doc_model::Rgb(0x002060), ibis_doc_model::Rgb(0xd9e1f2))), cx))
+            .on(|this, _, cx| this.set_selected_pictures_duotone(Some((xs_doc_model::Rgb(0x002060), xs_doc_model::Rgb(0xd9e1f2))), cx))
             .into(),
         MenuItem::tr("xlsx.picture.color.green")
             .disabled(!is_picture)
-            .on(|this, _, cx| this.set_selected_pictures_duotone(Some((ibis_doc_model::Rgb(0x004010), ibis_doc_model::Rgb(0xe2efda))), cx))
+            .on(|this, _, cx| this.set_selected_pictures_duotone(Some((xs_doc_model::Rgb(0x004010), xs_doc_model::Rgb(0xe2efda))), cx))
             .into(),
         MenuItem::tr("xlsx.picture.color.red")
             .disabled(!is_picture)
-            .on(|this, _, cx| this.set_selected_pictures_duotone(Some((ibis_doc_model::Rgb(0x600000), ibis_doc_model::Rgb(0xfce4d6))), cx))
+            .on(|this, _, cx| this.set_selected_pictures_duotone(Some((xs_doc_model::Rgb(0x600000), xs_doc_model::Rgb(0xfce4d6))), cx))
             .into(),
         MenuItem::tr("xlsx.picture.color.orange")
             .disabled(!is_picture)
-            .on(|this, _, cx| this.set_selected_pictures_duotone(Some((ibis_doc_model::Rgb(0x803000), ibis_doc_model::Rgb(0xffe6cc))), cx))
+            .on(|this, _, cx| this.set_selected_pictures_duotone(Some((xs_doc_model::Rgb(0x803000), xs_doc_model::Rgb(0xffe6cc))), cx))
             .into(),
         MenuItem::tr("xlsx.picture.color.purple")
             .disabled(!is_picture)
-            .on(|this, _, cx| this.set_selected_pictures_duotone(Some((ibis_doc_model::Rgb(0x400060), ibis_doc_model::Rgb(0xf2e6ff))), cx))
+            .on(|this, _, cx| this.set_selected_pictures_duotone(Some((xs_doc_model::Rgb(0x400060), xs_doc_model::Rgb(0xf2e6ff))), cx))
             .into(),
         MenuEntry::Separator,
         MenuItem::tr("xlsx.picture.color.transparent-white")
             .disabled(!is_picture)
-            .on(|this, _, cx| this.set_selected_pictures_clear(Some(ibis_doc_model::Rgb(0xffffff)), cx))
+            .on(|this, _, cx| this.set_selected_pictures_clear(Some(xs_doc_model::Rgb(0xffffff)), cx))
             .into(),
         MenuItem::tr("xlsx.picture.color.transparent-black")
             .disabled(!is_picture)
-            .on(|this, _, cx| this.set_selected_pictures_clear(Some(ibis_doc_model::Rgb(0x000000)), cx))
+            .on(|this, _, cx| this.set_selected_pictures_clear(Some(xs_doc_model::Rgb(0x000000)), cx))
             .into(),
         MenuItem::tr("xlsx.picture.color.transparent-clear")
             .disabled(!is_picture)
@@ -4284,7 +4284,7 @@ fn menus_of_sheet(editor: &SlideEditor, menus: &mut Menus) {
         MenuItem::tr("xlsx.picture.remove-background")
             .icon("auto_fix_high")
             .disabled(!is_picture)
-            .on(|this, _, cx| this.set_selected_pictures_clear(Some(ibis_doc_model::Rgb(0xffffff)), cx))
+            .on(|this, _, cx| this.set_selected_pictures_clear(Some(xs_doc_model::Rgb(0xffffff)), cx))
             .into(),
     );
 
@@ -4411,7 +4411,7 @@ fn menus_of_sheet(editor: &SlideEditor, menus: &mut Menus) {
     );
 
     // 図形の変更 (xlsx.change-shape)
-    let is_auto_or_textbox = editor.selected_sheet_shape().and_then(|id| editor.slide().shape(id)).is_some_and(|s| matches!(s.kind, ibis_doc_model::ShapeKind::Auto(_) | ibis_doc_model::ShapeKind::TextBox(_)));
+    let is_auto_or_textbox = editor.selected_sheet_shape().and_then(|id| editor.slide().shape(id)).is_some_and(|s| matches!(s.kind, xs_doc_model::ShapeKind::Auto(_) | xs_doc_model::ShapeKind::TextBox(_)));
     let change_shape_items: Vec<MenuEntry> = super::shape_edit::CHANGE_SHAPES
         .iter()
         .map(|&(preset, item_id, _, icon)| {
@@ -4460,7 +4460,7 @@ fn menus_of_sheet(editor: &SlideEditor, menus: &mut Menus) {
     let fill_none = MenuItem::tr("xlsx.shape-fill.none")
         .icon("format_color_reset")
         .disabled(!has_shape)
-        .on(|this, _, cx| this.fill_sheet_shape(ibis_doc_model::Fill::None, cx));
+        .on(|this, _, cx| this.fill_sheet_shape(xs_doc_model::Fill::None, cx));
     let fill_color_items: Vec<MenuEntry> = palette_menu_with_ids(
         editor,
         Some(fill_none),
@@ -4468,8 +4468,8 @@ fn menus_of_sheet(editor: &SlideEditor, menus: &mut Menus) {
         !has_shape,
         std::rc::Rc::new(|this, c, _, cx| {
             let fill = match c {
-                Some(rgb) => ibis_doc_model::Fill::Solid(ibis_doc_model::Color::opaque(rgb)),
-                None => ibis_doc_model::Fill::None,
+                Some(rgb) => xs_doc_model::Fill::Solid(xs_doc_model::Color::opaque(rgb)),
+                None => xs_doc_model::Fill::None,
             };
             this.fill_sheet_shape(fill, cx);
         }),
@@ -4512,19 +4512,19 @@ fn menus_of_sheet(editor: &SlideEditor, menus: &mut Menus) {
     let dash_items: Vec<MenuEntry> = vec![
         MenuItem::tr("xlsx.shape-stroke.dash-solid")
             .disabled(!has_shape)
-            .on(|this, _, cx| this.stroke_sheet_shape_dash(ibis_doc_model::LineDash::Solid, cx))
+            .on(|this, _, cx| this.stroke_sheet_shape_dash(xs_doc_model::LineDash::Solid, cx))
             .into(),
         MenuItem::tr("xlsx.shape-stroke.dash-dash")
             .disabled(!has_shape)
-            .on(|this, _, cx| this.stroke_sheet_shape_dash(ibis_doc_model::LineDash::Dash, cx))
+            .on(|this, _, cx| this.stroke_sheet_shape_dash(xs_doc_model::LineDash::Dash, cx))
             .into(),
         MenuItem::tr("xlsx.shape-stroke.dash-dot")
             .disabled(!has_shape)
-            .on(|this, _, cx| this.stroke_sheet_shape_dash(ibis_doc_model::LineDash::Dot, cx))
+            .on(|this, _, cx| this.stroke_sheet_shape_dash(xs_doc_model::LineDash::Dot, cx))
             .into(),
         MenuItem::tr("xlsx.shape-stroke.dash-dash-dot")
             .disabled(!has_shape)
-            .on(|this, _, cx| this.stroke_sheet_shape_dash(ibis_doc_model::LineDash::DashDot, cx))
+            .on(|this, _, cx| this.stroke_sheet_shape_dash(xs_doc_model::LineDash::DashDot, cx))
             .into(),
     ];
     const SHAPE_STROKE_SWATCHES: [(&str, &str, u32); 10] = [
@@ -4549,7 +4549,7 @@ fn menus_of_sheet(editor: &SlideEditor, menus: &mut Menus) {
         &SHAPE_STROKE_SWATCHES,
         !has_shape,
         std::rc::Rc::new(|this, c, _, cx| {
-            this.stroke_sheet_shape_color(c.map(ibis_doc_model::Color::opaque), cx);
+            this.stroke_sheet_shape_color(c.map(xs_doc_model::Color::opaque), cx);
         }),
     );
     stroke_items.push(MenuEntry::Separator);
@@ -4568,8 +4568,8 @@ fn menus_of_sheet(editor: &SlideEditor, menus: &mut Menus) {
         MenuItem::tr("xlsx.shape-effect.shadow-bottom-right")
             .disabled(!has_shape)
             .on(|this, _, cx| {
-                let shadow = ibis_doc_model::Shadow::simple(
-                    ibis_doc_model::Color { rgb: ibis_doc_model::Rgb(0), alpha: 128, theme: None },
+                let shadow = xs_doc_model::Shadow::simple(
+                    xs_doc_model::Color { rgb: xs_doc_model::Rgb(0), alpha: 128, theme: None },
                     0,
                     50_800,
                     2_700_000,
@@ -4580,8 +4580,8 @@ fn menus_of_sheet(editor: &SlideEditor, menus: &mut Menus) {
         MenuItem::tr("xlsx.shape-effect.shadow-right")
             .disabled(!has_shape)
             .on(|this, _, cx| {
-                let shadow = ibis_doc_model::Shadow::simple(
-                    ibis_doc_model::Color { rgb: ibis_doc_model::Rgb(0), alpha: 128, theme: None },
+                let shadow = xs_doc_model::Shadow::simple(
+                    xs_doc_model::Color { rgb: xs_doc_model::Rgb(0), alpha: 128, theme: None },
                     0,
                     50_800,
                     0,
@@ -4592,8 +4592,8 @@ fn menus_of_sheet(editor: &SlideEditor, menus: &mut Menus) {
         MenuItem::tr("xlsx.shape-effect.shadow-soft")
             .disabled(!has_shape)
             .on(|this, _, cx| {
-                let shadow = ibis_doc_model::Shadow::simple(
-                    ibis_doc_model::Color { rgb: ibis_doc_model::Rgb(0), alpha: 128, theme: None },
+                let shadow = xs_doc_model::Shadow::simple(
+                    xs_doc_model::Color { rgb: xs_doc_model::Rgb(0), alpha: 128, theme: None },
                     50_800,
                     50_800,
                     2_700_000,
@@ -4666,19 +4666,19 @@ fn menus_of_sheet(editor: &SlideEditor, menus: &mut Menus) {
     );
 
     let text_align_items: Vec<MenuEntry> = vec![
-        MenuItem::tr("align.left").icon("format_align_left").disabled(!has_text).on(|this, w, cx| this.format_sheet_text_align(ibis_doc_model::TextAlign::Left, w, cx)).into(),
-        MenuItem::tr("align.center").icon("format_align_center").disabled(!has_text).on(|this, w, cx| this.format_sheet_text_align(ibis_doc_model::TextAlign::Center, w, cx)).into(),
-        MenuItem::tr("align.right").icon("format_align_right").disabled(!has_text).on(|this, w, cx| this.format_sheet_text_align(ibis_doc_model::TextAlign::Right, w, cx)).into(),
-        MenuItem::tr("align.justify").icon("format_align_justify").disabled(!has_text).on(|this, w, cx| this.format_sheet_text_align(ibis_doc_model::TextAlign::Justify, w, cx)).into(),
+        MenuItem::tr("align.left").icon("format_align_left").disabled(!has_text).on(|this, w, cx| this.format_sheet_text_align(xs_doc_model::TextAlign::Left, w, cx)).into(),
+        MenuItem::tr("align.center").icon("format_align_center").disabled(!has_text).on(|this, w, cx| this.format_sheet_text_align(xs_doc_model::TextAlign::Center, w, cx)).into(),
+        MenuItem::tr("align.right").icon("format_align_right").disabled(!has_text).on(|this, w, cx| this.format_sheet_text_align(xs_doc_model::TextAlign::Right, w, cx)).into(),
+        MenuItem::tr("align.justify").icon("format_align_justify").disabled(!has_text).on(|this, w, cx| this.format_sheet_text_align(xs_doc_model::TextAlign::Justify, w, cx)).into(),
     ];
     menus.items_mut(crate::shell::chrome::MenuId::Format).push(
         crate::shell::chrome::Submenu::tr("xlsx.text-align", "format_align_left", text_align_items).into(),
     );
 
     let vertical_items: Vec<MenuEntry> = vec![
-        MenuItem::tr("xlsx.text-vertical.top").icon("vertical_align_top").disabled(!has_text).on(|this, _, cx| this.format_sheet_text_vertical(ibis_doc_model::VerticalAnchor::Top, cx)).into(),
-        MenuItem::tr("xlsx.text-vertical.middle").icon("vertical_align_center").disabled(!has_text).on(|this, _, cx| this.format_sheet_text_vertical(ibis_doc_model::VerticalAnchor::Middle, cx)).into(),
-        MenuItem::tr("xlsx.text-vertical.bottom").icon("vertical_align_bottom").disabled(!has_text).on(|this, _, cx| this.format_sheet_text_vertical(ibis_doc_model::VerticalAnchor::Bottom, cx)).into(),
+        MenuItem::tr("xlsx.text-vertical.top").icon("vertical_align_top").disabled(!has_text).on(|this, _, cx| this.format_sheet_text_vertical(xs_doc_model::VerticalAnchor::Top, cx)).into(),
+        MenuItem::tr("xlsx.text-vertical.middle").icon("vertical_align_center").disabled(!has_text).on(|this, _, cx| this.format_sheet_text_vertical(xs_doc_model::VerticalAnchor::Middle, cx)).into(),
+        MenuItem::tr("xlsx.text-vertical.bottom").icon("vertical_align_bottom").disabled(!has_text).on(|this, _, cx| this.format_sheet_text_vertical(xs_doc_model::VerticalAnchor::Bottom, cx)).into(),
     ];
     let direction_items: Vec<MenuEntry> = vec![
         MenuItem::tr("xlsx.text-direction.horizontal").icon("format_textdirection_l_to_r").disabled(!has_text).on(|this, _, cx| this.format_sheet_text_direction(false, 0, cx)).into(),
@@ -4687,9 +4687,9 @@ fn menus_of_sheet(editor: &SlideEditor, menus: &mut Menus) {
         MenuItem::tr("xlsx.text-direction.rotate-270").icon("rotate_90_degrees_ccw").disabled(!has_text).on(|this, _, cx| this.format_sheet_text_direction(false, 16_200_000, cx)).into(),
     ];
     let insets_items: Vec<MenuEntry> = vec![
-        MenuItem::tr("xlsx.text-insets.none").disabled(!has_text).on(|this, _, cx| this.format_sheet_text_insets(ibis_doc_model::Insets { left: 0, top: 0, right: 0, bottom: 0 }, cx)).into(),
-        MenuItem::tr("xlsx.text-insets.normal").disabled(!has_text).on(|this, _, cx| this.format_sheet_text_insets(ibis_doc_model::Insets::default(), cx)).into(),
-        MenuItem::tr("xlsx.text-insets.wide").disabled(!has_text).on(|this, _, cx| this.format_sheet_text_insets(ibis_doc_model::Insets { left: 182_880, top: 91_440, right: 182_880, bottom: 91_440 }, cx)).into(),
+        MenuItem::tr("xlsx.text-insets.none").disabled(!has_text).on(|this, _, cx| this.format_sheet_text_insets(xs_doc_model::Insets { left: 0, top: 0, right: 0, bottom: 0 }, cx)).into(),
+        MenuItem::tr("xlsx.text-insets.normal").disabled(!has_text).on(|this, _, cx| this.format_sheet_text_insets(xs_doc_model::Insets::default(), cx)).into(),
+        MenuItem::tr("xlsx.text-insets.wide").disabled(!has_text).on(|this, _, cx| this.format_sheet_text_insets(xs_doc_model::Insets { left: 182_880, top: 91_440, right: 182_880, bottom: 91_440 }, cx)).into(),
     ];
 
     let text_box_items: Vec<MenuEntry> = vec![
@@ -4715,18 +4715,18 @@ fn menus_of_sheet(editor: &SlideEditor, menus: &mut Menus) {
     let placement_items: Vec<MenuEntry> = vec![
         MenuItem::tr("xlsx.placement.move-and-size")
             .disabled(!has_shape)
-            .checked(has_shape && shape_placement == ibis_doc_model::ObjectPlacement::MoveAndSize)
-            .on(|this, _, cx| this.set_sheet_shape_placement(ibis_doc_model::ObjectPlacement::MoveAndSize, cx))
+            .checked(has_shape && shape_placement == xs_doc_model::ObjectPlacement::MoveAndSize)
+            .on(|this, _, cx| this.set_sheet_shape_placement(xs_doc_model::ObjectPlacement::MoveAndSize, cx))
             .into(),
         MenuItem::tr("xlsx.placement.move-only")
             .disabled(!has_shape)
-            .checked(has_shape && shape_placement == ibis_doc_model::ObjectPlacement::MoveOnly)
-            .on(|this, _, cx| this.set_sheet_shape_placement(ibis_doc_model::ObjectPlacement::MoveOnly, cx))
+            .checked(has_shape && shape_placement == xs_doc_model::ObjectPlacement::MoveOnly)
+            .on(|this, _, cx| this.set_sheet_shape_placement(xs_doc_model::ObjectPlacement::MoveOnly, cx))
             .into(),
         MenuItem::tr("xlsx.placement.free")
             .disabled(!has_shape)
-            .checked(has_shape && shape_placement == ibis_doc_model::ObjectPlacement::Free)
-            .on(|this, _, cx| this.set_sheet_shape_placement(ibis_doc_model::ObjectPlacement::Free, cx))
+            .checked(has_shape && shape_placement == xs_doc_model::ObjectPlacement::Free)
+            .on(|this, _, cx| this.set_sheet_shape_placement(xs_doc_model::ObjectPlacement::Free, cx))
             .into(),
         MenuEntry::Separator,
         MenuItem::tr("xlsx.placement.print")
@@ -4923,9 +4923,9 @@ fn menus_of_sheet(editor: &SlideEditor, menus: &mut Menus) {
     menus.connect("xlsx.chart-alt-text", |this, window, cx| this.open_sheet_alt_text_panel(window, cx));
     menus.connect("xlsx.delete-sheet", |this, _, cx| this.delete_sheet(cx));
     menus.connect("xlsx.rename-sheet", |this, window, cx| this.begin_sheet_rename(this.current_slide, window, cx));
-    menus.connect("xlsx.sparkline-line", |this, window, cx| this.open_sparkline_panel(Some(ibis_doc_model::SparklineKind::Line), window, cx));
-    menus.connect("xlsx.sparkline-column", |this, window, cx| this.open_sparkline_panel(Some(ibis_doc_model::SparklineKind::Column), window, cx));
-    menus.connect("xlsx.sparkline-winloss", |this, window, cx| this.open_sparkline_panel(Some(ibis_doc_model::SparklineKind::WinLoss), window, cx));
+    menus.connect("xlsx.sparkline-line", |this, window, cx| this.open_sparkline_panel(Some(xs_doc_model::SparklineKind::Line), window, cx));
+    menus.connect("xlsx.sparkline-column", |this, window, cx| this.open_sparkline_panel(Some(xs_doc_model::SparklineKind::Column), window, cx));
+    menus.connect("xlsx.sparkline-winloss", |this, window, cx| this.open_sparkline_panel(Some(xs_doc_model::SparklineKind::WinLoss), window, cx));
     menus.connect("xlsx.sparkline-clear-selected", |this, _, cx| this.clear_sparklines_action(false, cx));
     menus.connect("xlsx.sparkline-clear-group", |this, _, cx| this.clear_sparklines_action(true, cx));
     menus.connect("xlsx.sparkline-group", |this, _, cx| this.group_selected_sparklines(cx));
@@ -4936,21 +4936,21 @@ fn menus_of_sheet(editor: &SlideEditor, menus: &mut Menus) {
     menus.connect("xlsx.sparkline-style-4", |this, _, cx| this.set_selected_sparklines_style(3, cx));
     menus.connect("xlsx.sparkline-style-5", |this, _, cx| this.set_selected_sparklines_style(4, cx));
     menus.connect("xlsx.sparkline-style-6", |this, _, cx| this.set_selected_sparklines_style(5, cx));
-    menus.connect("xlsx.sparkline-color-blue", |this, _, cx| this.set_selected_sparklines_series_color(Some(ibis_doc_model::Rgb(0x376092)), cx));
-    menus.connect("xlsx.sparkline-color-red", |this, _, cx| this.set_selected_sparklines_series_color(Some(ibis_doc_model::Rgb(0xC00000)), cx));
-    menus.connect("xlsx.sparkline-color-green", |this, _, cx| this.set_selected_sparklines_series_color(Some(ibis_doc_model::Rgb(0x70AD47)), cx));
-    menus.connect("xlsx.sparkline-color-purple", |this, _, cx| this.set_selected_sparklines_series_color(Some(ibis_doc_model::Rgb(0x7030A0)), cx));
-    menus.connect("xlsx.sparkline-color-cyan", |this, _, cx| this.set_selected_sparklines_series_color(Some(ibis_doc_model::Rgb(0x4BACC6)), cx));
-    menus.connect("xlsx.sparkline-color-orange", |this, _, cx| this.set_selected_sparklines_series_color(Some(ibis_doc_model::Rgb(0xED7D31)), cx));
-    menus.connect("xlsx.sparkline-color-gray", |this, _, cx| this.set_selected_sparklines_series_color(Some(ibis_doc_model::Rgb(0x7F7F7F)), cx));
-    menus.connect("xlsx.sparkline-color-black", |this, _, cx| this.set_selected_sparklines_series_color(Some(ibis_doc_model::Rgb(0x000000)), cx));
+    menus.connect("xlsx.sparkline-color-blue", |this, _, cx| this.set_selected_sparklines_series_color(Some(xs_doc_model::Rgb(0x376092)), cx));
+    menus.connect("xlsx.sparkline-color-red", |this, _, cx| this.set_selected_sparklines_series_color(Some(xs_doc_model::Rgb(0xC00000)), cx));
+    menus.connect("xlsx.sparkline-color-green", |this, _, cx| this.set_selected_sparklines_series_color(Some(xs_doc_model::Rgb(0x70AD47)), cx));
+    menus.connect("xlsx.sparkline-color-purple", |this, _, cx| this.set_selected_sparklines_series_color(Some(xs_doc_model::Rgb(0x7030A0)), cx));
+    menus.connect("xlsx.sparkline-color-cyan", |this, _, cx| this.set_selected_sparklines_series_color(Some(xs_doc_model::Rgb(0x4BACC6)), cx));
+    menus.connect("xlsx.sparkline-color-orange", |this, _, cx| this.set_selected_sparklines_series_color(Some(xs_doc_model::Rgb(0xED7D31)), cx));
+    menus.connect("xlsx.sparkline-color-gray", |this, _, cx| this.set_selected_sparklines_series_color(Some(xs_doc_model::Rgb(0x7F7F7F)), cx));
+    menus.connect("xlsx.sparkline-color-black", |this, _, cx| this.set_selected_sparklines_series_color(Some(xs_doc_model::Rgb(0x000000)), cx));
     menus.connect("xlsx.sparkline-display-hidden-on", |this, _, cx| this.set_selected_sparklines_display_hidden(true, cx));
     menus.connect("xlsx.sparkline-display-hidden-off", |this, _, cx| this.set_selected_sparklines_display_hidden(false, cx));
     menus.connect("xlsx.sparkline-date-axis-on", |this, _, cx| this.set_selected_sparklines_date_axis(true, cx));
     menus.connect("xlsx.sparkline-date-axis-off", |this, _, cx| this.set_selected_sparklines_date_axis(false, cx));
-    menus.connect("xlsx.sparkline-empty-gap", |this, _, cx| this.set_selected_sparklines_empty(ibis_doc_model::SparklineEmpty::Gap, cx));
-    menus.connect("xlsx.sparkline-empty-zero", |this, _, cx| this.set_selected_sparklines_empty(ibis_doc_model::SparklineEmpty::Zero, cx));
-    menus.connect("xlsx.sparkline-empty-span", |this, _, cx| this.set_selected_sparklines_empty(ibis_doc_model::SparklineEmpty::Span, cx));
+    menus.connect("xlsx.sparkline-empty-gap", |this, _, cx| this.set_selected_sparklines_empty(xs_doc_model::SparklineEmpty::Gap, cx));
+    menus.connect("xlsx.sparkline-empty-zero", |this, _, cx| this.set_selected_sparklines_empty(xs_doc_model::SparklineEmpty::Zero, cx));
+    menus.connect("xlsx.sparkline-empty-span", |this, _, cx| this.set_selected_sparklines_empty(xs_doc_model::SparklineEmpty::Span, cx));
     menus.connect("xlsx.sparkline-high-point", |this, _, cx| this.toggle_selected_sparklines_point(crate::sparkline_dialog::SparklinePointKind::High, cx));
     menus.connect("xlsx.sparkline-low-point", |this, _, cx| this.toggle_selected_sparklines_point(crate::sparkline_dialog::SparklinePointKind::Low, cx));
     menus.connect("xlsx.sparkline-negative-points", |this, _, cx| this.toggle_selected_sparklines_point(crate::sparkline_dialog::SparklinePointKind::Negative, cx));
@@ -4963,16 +4963,16 @@ fn menus_of_sheet(editor: &SlideEditor, menus: &mut Menus) {
     menus.connect("xlsx.sparkline-weight-225", |this, _, cx| this.set_selected_sparklines_line_weight(225, cx));
     menus.connect("xlsx.sparkline-show-axis", |this, _, cx| this.toggle_selected_sparklines_display_x_axis(cx));
     menus.connect("xlsx.sparkline-right-to-left", |this, _, cx| this.toggle_selected_sparklines_right_to_left(cx));
-    menus.connect("xlsx.sparkline-min-individual", |this, _, cx| this.set_selected_sparklines_min_axis(ibis_doc_model::SparklineAxis::Individual, cx));
-    menus.connect("xlsx.sparkline-min-group", |this, _, cx| this.set_selected_sparklines_min_axis(ibis_doc_model::SparklineAxis::Group, cx));
+    menus.connect("xlsx.sparkline-min-individual", |this, _, cx| this.set_selected_sparklines_min_axis(xs_doc_model::SparklineAxis::Individual, cx));
+    menus.connect("xlsx.sparkline-min-group", |this, _, cx| this.set_selected_sparklines_min_axis(xs_doc_model::SparklineAxis::Group, cx));
     menus.connect("xlsx.sparkline-min-custom", |this, window, cx| this.open_sparkline_panel(None, window, cx));
-    menus.connect("xlsx.sparkline-max-individual", |this, _, cx| this.set_selected_sparklines_max_axis(ibis_doc_model::SparklineAxis::Individual, cx));
-    menus.connect("xlsx.sparkline-max-group", |this, _, cx| this.set_selected_sparklines_max_axis(ibis_doc_model::SparklineAxis::Group, cx));
+    menus.connect("xlsx.sparkline-max-individual", |this, _, cx| this.set_selected_sparklines_max_axis(xs_doc_model::SparklineAxis::Individual, cx));
+    menus.connect("xlsx.sparkline-max-group", |this, _, cx| this.set_selected_sparklines_max_axis(xs_doc_model::SparklineAxis::Group, cx));
     menus.connect("xlsx.sparkline-max-custom", |this, window, cx| this.open_sparkline_panel(None, window, cx));
     for (_, _, pt, palette) in MARKER_COLOR_MENUS {
         for (item_id, _, hex) in palette {
             menus.connect(item_id, move |this, _, cx| {
-                this.set_selected_sparklines_point_color(pt, Some(ibis_doc_model::Rgb(hex)), cx);
+                this.set_selected_sparklines_point_color(pt, Some(xs_doc_model::Rgb(hex)), cx);
             });
         }
     }
@@ -5051,11 +5051,11 @@ fn menus_of_sheet(editor: &SlideEditor, menus: &mut Menus) {
     menus.connect("xlsx.fill-right", |this, _, cx| this.fill_selection_edge(crate::fill::FillDirection::Right, cx));
     menus.connect("xlsx.fill-up", |this, _, cx| this.fill_selection_edge(crate::fill::FillDirection::Up, cx));
     menus.connect("xlsx.fill-left", |this, _, cx| this.fill_selection_edge(crate::fill::FillDirection::Left, cx));
-    menus.connect("xlsx.underline-single", |this, _, cx| this.format_cells(ibis_doc_model::StyleChange::UnderlineKind(ibis_doc_model::CellUnderline::Single), cx));
-    menus.connect("xlsx.underline-double", |this, _, cx| this.format_cells(ibis_doc_model::StyleChange::UnderlineKind(ibis_doc_model::CellUnderline::Double), cx));
-    menus.connect("xlsx.comma-style", |this, _, cx| this.format_cells(ibis_doc_model::StyleChange::NumberFormat("#,##0".into()), cx));
-    menus.connect("_shell.comma-style", |this, _, cx| this.format_cells(ibis_doc_model::StyleChange::NumberFormat("#,##0".into()), cx));
-    menus.connect("xlsx.percent-style", |this, _, cx| this.format_cells(ibis_doc_model::StyleChange::NumberFormat("0%".into()), cx));
+    menus.connect("xlsx.underline-single", |this, _, cx| this.format_cells(xs_doc_model::StyleChange::UnderlineKind(xs_doc_model::CellUnderline::Single), cx));
+    menus.connect("xlsx.underline-double", |this, _, cx| this.format_cells(xs_doc_model::StyleChange::UnderlineKind(xs_doc_model::CellUnderline::Double), cx));
+    menus.connect("xlsx.comma-style", |this, _, cx| this.format_cells(xs_doc_model::StyleChange::NumberFormat("#,##0".into()), cx));
+    menus.connect("_shell.comma-style", |this, _, cx| this.format_cells(xs_doc_model::StyleChange::NumberFormat("#,##0".into()), cx));
+    menus.connect("xlsx.percent-style", |this, _, cx| this.format_cells(xs_doc_model::StyleChange::NumberFormat("0%".into()), cx));
     menus.connect("xlsx.decrease-decimal", |this, _, cx| this.step_decimals(false, cx));
     menus.connect("xlsx.increase-decimal", |this, _, cx| this.step_decimals(true, cx));
     menus.connect("xlsx.merge-center", |this, _, cx| this.merge_cells(true, cx));
@@ -5064,15 +5064,15 @@ fn menus_of_sheet(editor: &SlideEditor, menus: &mut Menus) {
     menus.connect("xlsx.unmerge", |this, _, cx| this.unmerge_cells(cx));
     menus.connect("xlsx.wrap-text", |this, _, cx| {
         let wrap = this.current_style().wrap;
-        this.format_cells(ibis_doc_model::StyleChange::WrapText(!wrap), cx);
+        this.format_cells(xs_doc_model::StyleChange::WrapText(!wrap), cx);
     });
     menus.connect("xlsx.decrease-indent", |this, _, cx| {
         let indent = this.current_style().indent.saturating_sub(1);
-        this.format_cells(ibis_doc_model::StyleChange::IndentLevel(indent), cx);
+        this.format_cells(xs_doc_model::StyleChange::IndentLevel(indent), cx);
     });
     menus.connect("xlsx.increase-indent", |this, _, cx| {
         let indent = this.current_style().indent + 1;
-        this.format_cells(ibis_doc_model::StyleChange::IndentLevel(indent), cx);
+        this.format_cells(xs_doc_model::StyleChange::IndentLevel(indent), cx);
     });
     menus.connect("xlsx.format-cells", |this, window, cx| this.open_custom_format(window, cx));
     menus.connect("xlsx.cell-format", |this, window, cx| this.open_custom_format(window, cx));
@@ -5133,29 +5133,29 @@ fn menus_of_sheet(editor: &SlideEditor, menus: &mut Menus) {
     menus.connect("xlsx.frame-settings", |this, window, cx| { this.open_sheet_frame_panel(window, cx); });
     menus.connect("xlsx.selection-pane", |this, window, cx| { this.toggle_xlsx_selection_pane(window, cx); });
 
-    menus.connect("xlsx.shape-fill.none", |this, _, cx| { this.fill_sheet_shape(ibis_doc_model::Fill::None, cx); });
-    menus.connect("xlsx.shape-fill.black", |this, _, cx| { this.fill_sheet_shape(ibis_doc_model::Fill::Solid(ibis_doc_model::Color::BLACK), cx); });
-    menus.connect("xlsx.shape-fill.white", |this, _, cx| { this.fill_sheet_shape(ibis_doc_model::Fill::Solid(ibis_doc_model::Color::WHITE), cx); });
-    menus.connect("xlsx.shape-fill.blue", |this, _, cx| { this.fill_sheet_shape(ibis_doc_model::Fill::Solid(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0x2b579a))), cx); });
-    menus.connect("xlsx.shape-fill.cyan", |this, _, cx| { this.fill_sheet_shape(ibis_doc_model::Fill::Solid(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0x17a2b8))), cx); });
-    menus.connect("xlsx.shape-fill.green", |this, _, cx| { this.fill_sheet_shape(ibis_doc_model::Fill::Solid(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0x107c41))), cx); });
-    menus.connect("xlsx.shape-fill.yellow", |this, _, cx| { this.fill_sheet_shape(ibis_doc_model::Fill::Solid(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0xffc000))), cx); });
-    menus.connect("xlsx.shape-fill.orange", |this, _, cx| { this.fill_sheet_shape(ibis_doc_model::Fill::Solid(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0xed7d31))), cx); });
-    menus.connect("xlsx.shape-fill.red", |this, _, cx| { this.fill_sheet_shape(ibis_doc_model::Fill::Solid(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0xc00000))), cx); });
-    menus.connect("xlsx.shape-fill.purple", |this, _, cx| { this.fill_sheet_shape(ibis_doc_model::Fill::Solid(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0x7030a0))), cx); });
-    menus.connect("xlsx.shape-fill.gray", |this, _, cx| { this.fill_sheet_shape(ibis_doc_model::Fill::Solid(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0x7f7f7f))), cx); });
+    menus.connect("xlsx.shape-fill.none", |this, _, cx| { this.fill_sheet_shape(xs_doc_model::Fill::None, cx); });
+    menus.connect("xlsx.shape-fill.black", |this, _, cx| { this.fill_sheet_shape(xs_doc_model::Fill::Solid(xs_doc_model::Color::BLACK), cx); });
+    menus.connect("xlsx.shape-fill.white", |this, _, cx| { this.fill_sheet_shape(xs_doc_model::Fill::Solid(xs_doc_model::Color::WHITE), cx); });
+    menus.connect("xlsx.shape-fill.blue", |this, _, cx| { this.fill_sheet_shape(xs_doc_model::Fill::Solid(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0x2b579a))), cx); });
+    menus.connect("xlsx.shape-fill.cyan", |this, _, cx| { this.fill_sheet_shape(xs_doc_model::Fill::Solid(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0x17a2b8))), cx); });
+    menus.connect("xlsx.shape-fill.green", |this, _, cx| { this.fill_sheet_shape(xs_doc_model::Fill::Solid(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0x107c41))), cx); });
+    menus.connect("xlsx.shape-fill.yellow", |this, _, cx| { this.fill_sheet_shape(xs_doc_model::Fill::Solid(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0xffc000))), cx); });
+    menus.connect("xlsx.shape-fill.orange", |this, _, cx| { this.fill_sheet_shape(xs_doc_model::Fill::Solid(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0xed7d31))), cx); });
+    menus.connect("xlsx.shape-fill.red", |this, _, cx| { this.fill_sheet_shape(xs_doc_model::Fill::Solid(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0xc00000))), cx); });
+    menus.connect("xlsx.shape-fill.purple", |this, _, cx| { this.fill_sheet_shape(xs_doc_model::Fill::Solid(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0x7030a0))), cx); });
+    menus.connect("xlsx.shape-fill.gray", |this, _, cx| { this.fill_sheet_shape(xs_doc_model::Fill::Solid(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0x7f7f7f))), cx); });
 
     menus.connect("xlsx.shape-stroke.none", |this, _, cx| { this.stroke_sheet_shape_color(None, cx); });
-    menus.connect("xlsx.shape-stroke.black", |this, _, cx| { this.stroke_sheet_shape_color(Some(ibis_doc_model::Color::BLACK), cx); });
-    menus.connect("xlsx.shape-stroke.white", |this, _, cx| { this.stroke_sheet_shape_color(Some(ibis_doc_model::Color::WHITE), cx); });
-    menus.connect("xlsx.shape-stroke.blue", |this, _, cx| { this.stroke_sheet_shape_color(Some(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0x2b579a))), cx); });
-    menus.connect("xlsx.shape-stroke.cyan", |this, _, cx| { this.stroke_sheet_shape_color(Some(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0x17a2b8))), cx); });
-    menus.connect("xlsx.shape-stroke.green", |this, _, cx| { this.stroke_sheet_shape_color(Some(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0x107c41))), cx); });
-    menus.connect("xlsx.shape-stroke.yellow", |this, _, cx| { this.stroke_sheet_shape_color(Some(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0xffc000))), cx); });
-    menus.connect("xlsx.shape-stroke.orange", |this, _, cx| { this.stroke_sheet_shape_color(Some(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0xed7d31))), cx); });
-    menus.connect("xlsx.shape-stroke.red", |this, _, cx| { this.stroke_sheet_shape_color(Some(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0xc00000))), cx); });
-    menus.connect("xlsx.shape-stroke.purple", |this, _, cx| { this.stroke_sheet_shape_color(Some(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0x7030a0))), cx); });
-    menus.connect("xlsx.shape-stroke.gray", |this, _, cx| { this.stroke_sheet_shape_color(Some(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0x7f7f7f))), cx); });
+    menus.connect("xlsx.shape-stroke.black", |this, _, cx| { this.stroke_sheet_shape_color(Some(xs_doc_model::Color::BLACK), cx); });
+    menus.connect("xlsx.shape-stroke.white", |this, _, cx| { this.stroke_sheet_shape_color(Some(xs_doc_model::Color::WHITE), cx); });
+    menus.connect("xlsx.shape-stroke.blue", |this, _, cx| { this.stroke_sheet_shape_color(Some(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0x2b579a))), cx); });
+    menus.connect("xlsx.shape-stroke.cyan", |this, _, cx| { this.stroke_sheet_shape_color(Some(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0x17a2b8))), cx); });
+    menus.connect("xlsx.shape-stroke.green", |this, _, cx| { this.stroke_sheet_shape_color(Some(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0x107c41))), cx); });
+    menus.connect("xlsx.shape-stroke.yellow", |this, _, cx| { this.stroke_sheet_shape_color(Some(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0xffc000))), cx); });
+    menus.connect("xlsx.shape-stroke.orange", |this, _, cx| { this.stroke_sheet_shape_color(Some(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0xed7d31))), cx); });
+    menus.connect("xlsx.shape-stroke.red", |this, _, cx| { this.stroke_sheet_shape_color(Some(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0xc00000))), cx); });
+    menus.connect("xlsx.shape-stroke.purple", |this, _, cx| { this.stroke_sheet_shape_color(Some(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0x7030a0))), cx); });
+    menus.connect("xlsx.shape-stroke.gray", |this, _, cx| { this.stroke_sheet_shape_color(Some(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0x7f7f7f))), cx); });
 
     menus.connect("xlsx.shape-stroke.width-0-5", |this, _, cx| { this.stroke_sheet_shape_width(6_350, cx); });
     menus.connect("xlsx.shape-stroke.width-0-75", |this, _, cx| { this.stroke_sheet_shape_width(9_525, cx); });
@@ -5165,22 +5165,22 @@ fn menus_of_sheet(editor: &SlideEditor, menus: &mut Menus) {
     menus.connect("xlsx.shape-stroke.width-4-5", |this, _, cx| { this.stroke_sheet_shape_width(57_150, cx); });
     menus.connect("xlsx.shape-stroke.width-6", |this, _, cx| { this.stroke_sheet_shape_width(76_200, cx); });
 
-    menus.connect("xlsx.shape-stroke.dash-solid", |this, _, cx| { this.stroke_sheet_shape_dash(ibis_doc_model::LineDash::Solid, cx); });
-    menus.connect("xlsx.shape-stroke.dash-dash", |this, _, cx| { this.stroke_sheet_shape_dash(ibis_doc_model::LineDash::Dash, cx); });
-    menus.connect("xlsx.shape-stroke.dash-dot", |this, _, cx| { this.stroke_sheet_shape_dash(ibis_doc_model::LineDash::Dot, cx); });
-    menus.connect("xlsx.shape-stroke.dash-dash-dot", |this, _, cx| { this.stroke_sheet_shape_dash(ibis_doc_model::LineDash::DashDot, cx); });
+    menus.connect("xlsx.shape-stroke.dash-solid", |this, _, cx| { this.stroke_sheet_shape_dash(xs_doc_model::LineDash::Solid, cx); });
+    menus.connect("xlsx.shape-stroke.dash-dash", |this, _, cx| { this.stroke_sheet_shape_dash(xs_doc_model::LineDash::Dash, cx); });
+    menus.connect("xlsx.shape-stroke.dash-dot", |this, _, cx| { this.stroke_sheet_shape_dash(xs_doc_model::LineDash::Dot, cx); });
+    menus.connect("xlsx.shape-stroke.dash-dash-dot", |this, _, cx| { this.stroke_sheet_shape_dash(xs_doc_model::LineDash::DashDot, cx); });
 
     menus.connect("xlsx.shape-effect.shadow-none", |this, _, cx| { this.shadow_sheet_shape(None, cx); });
     menus.connect("xlsx.shape-effect.shadow-bottom-right", |this, _, cx| {
-        let shadow = ibis_doc_model::Shadow::simple(ibis_doc_model::Color { rgb: ibis_doc_model::Rgb(0), alpha: 128, theme: None }, 0, 50_800, 2_700_000);
+        let shadow = xs_doc_model::Shadow::simple(xs_doc_model::Color { rgb: xs_doc_model::Rgb(0), alpha: 128, theme: None }, 0, 50_800, 2_700_000);
         this.shadow_sheet_shape(Some(shadow), cx);
     });
     menus.connect("xlsx.shape-effect.shadow-right", |this, _, cx| {
-        let shadow = ibis_doc_model::Shadow::simple(ibis_doc_model::Color { rgb: ibis_doc_model::Rgb(0), alpha: 128, theme: None }, 0, 50_800, 0);
+        let shadow = xs_doc_model::Shadow::simple(xs_doc_model::Color { rgb: xs_doc_model::Rgb(0), alpha: 128, theme: None }, 0, 50_800, 0);
         this.shadow_sheet_shape(Some(shadow), cx);
     });
     menus.connect("xlsx.shape-effect.shadow-soft", |this, _, cx| {
-        let shadow = ibis_doc_model::Shadow::simple(ibis_doc_model::Color { rgb: ibis_doc_model::Rgb(0), alpha: 128, theme: None }, 50_800, 50_800, 2_700_000);
+        let shadow = xs_doc_model::Shadow::simple(xs_doc_model::Color { rgb: xs_doc_model::Rgb(0), alpha: 128, theme: None }, 50_800, 50_800, 2_700_000);
         this.shadow_sheet_shape(Some(shadow), cx);
     });
 
@@ -5188,24 +5188,24 @@ fn menus_of_sheet(editor: &SlideEditor, menus: &mut Menus) {
     menus.connect("xlsx.group-shapes.group", |this, _, cx| { this.group_selected(cx); });
     menus.connect("xlsx.group-shapes.ungroup", |this, _, cx| { this.ungroup_selected(cx); });
 
-    menus.connect("xlsx.crop.left", |this, _, cx| { this.crop_selected_pictures(ibis_doc_model::Crop { left: 10_000, ..Default::default() }, cx); });
-    menus.connect("xlsx.crop.right", |this, _, cx| { this.crop_selected_pictures(ibis_doc_model::Crop { right: 10_000, ..Default::default() }, cx); });
-    menus.connect("xlsx.crop.top", |this, _, cx| { this.crop_selected_pictures(ibis_doc_model::Crop { top: 10_000, ..Default::default() }, cx); });
-    menus.connect("xlsx.crop.bottom", |this, _, cx| { this.crop_selected_pictures(ibis_doc_model::Crop { bottom: 10_000, ..Default::default() }, cx); });
-    menus.connect("xlsx.crop.center", |this, _, cx| { this.crop_selected_pictures(ibis_doc_model::Crop { left: 10_000, top: 10_000, right: 10_000, bottom: 10_000 }, cx); });
-    menus.connect("xlsx.crop.reset", |this, _, cx| { this.crop_selected_pictures(ibis_doc_model::Crop::default(), cx); });
+    menus.connect("xlsx.crop.left", |this, _, cx| { this.crop_selected_pictures(xs_doc_model::Crop { left: 10_000, ..Default::default() }, cx); });
+    menus.connect("xlsx.crop.right", |this, _, cx| { this.crop_selected_pictures(xs_doc_model::Crop { right: 10_000, ..Default::default() }, cx); });
+    menus.connect("xlsx.crop.top", |this, _, cx| { this.crop_selected_pictures(xs_doc_model::Crop { top: 10_000, ..Default::default() }, cx); });
+    menus.connect("xlsx.crop.bottom", |this, _, cx| { this.crop_selected_pictures(xs_doc_model::Crop { bottom: 10_000, ..Default::default() }, cx); });
+    menus.connect("xlsx.crop.center", |this, _, cx| { this.crop_selected_pictures(xs_doc_model::Crop { left: 10_000, top: 10_000, right: 10_000, bottom: 10_000 }, cx); });
+    menus.connect("xlsx.crop.reset", |this, _, cx| { this.crop_selected_pictures(xs_doc_model::Crop::default(), cx); });
 
     menus.connect("xlsx.picture.color.none", |this, _, cx| { this.set_selected_pictures_duotone(None, cx); });
-    menus.connect("xlsx.picture.color.grayscale", |this, _, cx| { this.set_selected_pictures_duotone(Some((ibis_doc_model::Rgb(0x000000), ibis_doc_model::Rgb(0xffffff))), cx); });
-    menus.connect("xlsx.picture.color.sepia", |this, _, cx| { this.set_selected_pictures_duotone(Some((ibis_doc_model::Rgb(0x402000), ibis_doc_model::Rgb(0xffe0c0))), cx); });
-    menus.connect("xlsx.picture.color.blue", |this, _, cx| { this.set_selected_pictures_duotone(Some((ibis_doc_model::Rgb(0x002060), ibis_doc_model::Rgb(0xd9e1f2))), cx); });
-    menus.connect("xlsx.picture.color.green", |this, _, cx| { this.set_selected_pictures_duotone(Some((ibis_doc_model::Rgb(0x004010), ibis_doc_model::Rgb(0xe2efda))), cx); });
-    menus.connect("xlsx.picture.color.red", |this, _, cx| { this.set_selected_pictures_duotone(Some((ibis_doc_model::Rgb(0x600000), ibis_doc_model::Rgb(0xfce4d6))), cx); });
-    menus.connect("xlsx.picture.color.orange", |this, _, cx| { this.set_selected_pictures_duotone(Some((ibis_doc_model::Rgb(0x803000), ibis_doc_model::Rgb(0xffe6cc))), cx); });
-    menus.connect("xlsx.picture.color.purple", |this, _, cx| { this.set_selected_pictures_duotone(Some((ibis_doc_model::Rgb(0x400060), ibis_doc_model::Rgb(0xf2e6ff))), cx); });
-    menus.connect("xlsx.picture.remove-background", |this, _, cx| { this.set_selected_pictures_clear(Some(ibis_doc_model::Rgb(0xffffff)), cx); });
-    menus.connect("xlsx.picture.color.transparent-white", |this, _, cx| { this.set_selected_pictures_clear(Some(ibis_doc_model::Rgb(0xffffff)), cx); });
-    menus.connect("xlsx.picture.color.transparent-black", |this, _, cx| { this.set_selected_pictures_clear(Some(ibis_doc_model::Rgb(0x000000)), cx); });
+    menus.connect("xlsx.picture.color.grayscale", |this, _, cx| { this.set_selected_pictures_duotone(Some((xs_doc_model::Rgb(0x000000), xs_doc_model::Rgb(0xffffff))), cx); });
+    menus.connect("xlsx.picture.color.sepia", |this, _, cx| { this.set_selected_pictures_duotone(Some((xs_doc_model::Rgb(0x402000), xs_doc_model::Rgb(0xffe0c0))), cx); });
+    menus.connect("xlsx.picture.color.blue", |this, _, cx| { this.set_selected_pictures_duotone(Some((xs_doc_model::Rgb(0x002060), xs_doc_model::Rgb(0xd9e1f2))), cx); });
+    menus.connect("xlsx.picture.color.green", |this, _, cx| { this.set_selected_pictures_duotone(Some((xs_doc_model::Rgb(0x004010), xs_doc_model::Rgb(0xe2efda))), cx); });
+    menus.connect("xlsx.picture.color.red", |this, _, cx| { this.set_selected_pictures_duotone(Some((xs_doc_model::Rgb(0x600000), xs_doc_model::Rgb(0xfce4d6))), cx); });
+    menus.connect("xlsx.picture.color.orange", |this, _, cx| { this.set_selected_pictures_duotone(Some((xs_doc_model::Rgb(0x803000), xs_doc_model::Rgb(0xffe6cc))), cx); });
+    menus.connect("xlsx.picture.color.purple", |this, _, cx| { this.set_selected_pictures_duotone(Some((xs_doc_model::Rgb(0x400060), xs_doc_model::Rgb(0xf2e6ff))), cx); });
+    menus.connect("xlsx.picture.remove-background", |this, _, cx| { this.set_selected_pictures_clear(Some(xs_doc_model::Rgb(0xffffff)), cx); });
+    menus.connect("xlsx.picture.color.transparent-white", |this, _, cx| { this.set_selected_pictures_clear(Some(xs_doc_model::Rgb(0xffffff)), cx); });
+    menus.connect("xlsx.picture.color.transparent-black", |this, _, cx| { this.set_selected_pictures_clear(Some(xs_doc_model::Rgb(0x000000)), cx); });
     menus.connect("xlsx.picture.color.transparent-clear", |this, _, cx| { this.set_selected_pictures_clear(None, cx); });
 
     menus.connect("xlsx.picture.lum.normal", |this, _, cx| { this.set_selected_pictures_luminance(None, cx); });
@@ -5249,42 +5249,42 @@ fn menus_of_sheet(editor: &SlideEditor, menus: &mut Menus) {
     menus.connect("xlsx.text.underline", |this, window, cx| { this.format_sheet_text_underline(window, cx); });
     menus.connect("xlsx.text.strikethrough", |this, window, cx| { this.format_sheet_text_strikethrough(window, cx); });
 
-    menus.connect("xlsx.text.color-black", |this, w, cx| { this.format_sheet_text_color(ibis_doc_model::Rgb(0x000000), w, cx); });
-    menus.connect("xlsx.text.color-white", |this, w, cx| { this.format_sheet_text_color(ibis_doc_model::Rgb(0xffffff), w, cx); });
-    menus.connect("xlsx.text.color-blue", |this, w, cx| { this.format_sheet_text_color(ibis_doc_model::Rgb(0x2b579a), w, cx); });
-    menus.connect("xlsx.text.color-cyan", |this, w, cx| { this.format_sheet_text_color(ibis_doc_model::Rgb(0x17a2b8), w, cx); });
-    menus.connect("xlsx.text.color-green", |this, w, cx| { this.format_sheet_text_color(ibis_doc_model::Rgb(0x107c41), w, cx); });
-    menus.connect("xlsx.text.color-yellow", |this, w, cx| { this.format_sheet_text_color(ibis_doc_model::Rgb(0xffc000), w, cx); });
-    menus.connect("xlsx.text.color-orange", |this, w, cx| { this.format_sheet_text_color(ibis_doc_model::Rgb(0xed7d31), w, cx); });
-    menus.connect("xlsx.text.color-red", |this, w, cx| { this.format_sheet_text_color(ibis_doc_model::Rgb(0xc00000), w, cx); });
-    menus.connect("xlsx.text.color-purple", |this, w, cx| { this.format_sheet_text_color(ibis_doc_model::Rgb(0x7030a0), w, cx); });
-    menus.connect("xlsx.text.color-gray", |this, w, cx| { this.format_sheet_text_color(ibis_doc_model::Rgb(0x7f7f7f), w, cx); });
+    menus.connect("xlsx.text.color-black", |this, w, cx| { this.format_sheet_text_color(xs_doc_model::Rgb(0x000000), w, cx); });
+    menus.connect("xlsx.text.color-white", |this, w, cx| { this.format_sheet_text_color(xs_doc_model::Rgb(0xffffff), w, cx); });
+    menus.connect("xlsx.text.color-blue", |this, w, cx| { this.format_sheet_text_color(xs_doc_model::Rgb(0x2b579a), w, cx); });
+    menus.connect("xlsx.text.color-cyan", |this, w, cx| { this.format_sheet_text_color(xs_doc_model::Rgb(0x17a2b8), w, cx); });
+    menus.connect("xlsx.text.color-green", |this, w, cx| { this.format_sheet_text_color(xs_doc_model::Rgb(0x107c41), w, cx); });
+    menus.connect("xlsx.text.color-yellow", |this, w, cx| { this.format_sheet_text_color(xs_doc_model::Rgb(0xffc000), w, cx); });
+    menus.connect("xlsx.text.color-orange", |this, w, cx| { this.format_sheet_text_color(xs_doc_model::Rgb(0xed7d31), w, cx); });
+    menus.connect("xlsx.text.color-red", |this, w, cx| { this.format_sheet_text_color(xs_doc_model::Rgb(0xc00000), w, cx); });
+    menus.connect("xlsx.text.color-purple", |this, w, cx| { this.format_sheet_text_color(xs_doc_model::Rgb(0x7030a0), w, cx); });
+    menus.connect("xlsx.text.color-gray", |this, w, cx| { this.format_sheet_text_color(xs_doc_model::Rgb(0x7f7f7f), w, cx); });
 
-    menus.connect("xlsx.text-vertical.top", |this, _, cx| { this.format_sheet_text_vertical(ibis_doc_model::VerticalAnchor::Top, cx); });
-    menus.connect("xlsx.text-vertical.middle", |this, _, cx| { this.format_sheet_text_vertical(ibis_doc_model::VerticalAnchor::Middle, cx); });
-    menus.connect("xlsx.text-vertical.bottom", |this, _, cx| { this.format_sheet_text_vertical(ibis_doc_model::VerticalAnchor::Bottom, cx); });
+    menus.connect("xlsx.text-vertical.top", |this, _, cx| { this.format_sheet_text_vertical(xs_doc_model::VerticalAnchor::Top, cx); });
+    menus.connect("xlsx.text-vertical.middle", |this, _, cx| { this.format_sheet_text_vertical(xs_doc_model::VerticalAnchor::Middle, cx); });
+    menus.connect("xlsx.text-vertical.bottom", |this, _, cx| { this.format_sheet_text_vertical(xs_doc_model::VerticalAnchor::Bottom, cx); });
 
     menus.connect("xlsx.text-direction.horizontal", |this, _, cx| { this.format_sheet_text_direction(false, 0, cx); });
     menus.connect("xlsx.text-direction.vertical", |this, _, cx| { this.format_sheet_text_direction(true, 0, cx); });
     menus.connect("xlsx.text-direction.rotate-90", |this, _, cx| { this.format_sheet_text_direction(false, 5_400_000, cx); });
     menus.connect("xlsx.text-direction.rotate-270", |this, _, cx| { this.format_sheet_text_direction(false, 16_200_000, cx); });
 
-    menus.connect("xlsx.text-insets.none", |this, _, cx| { this.format_sheet_text_insets(ibis_doc_model::Insets { left: 0, top: 0, right: 0, bottom: 0 }, cx); });
-    menus.connect("xlsx.text-insets.normal", |this, _, cx| { this.format_sheet_text_insets(ibis_doc_model::Insets::default(), cx); });
-    menus.connect("xlsx.text-insets.wide", |this, _, cx| { this.format_sheet_text_insets(ibis_doc_model::Insets { left: 182_880, top: 91_440, right: 182_880, bottom: 91_440 }, cx); });
+    menus.connect("xlsx.text-insets.none", |this, _, cx| { this.format_sheet_text_insets(xs_doc_model::Insets { left: 0, top: 0, right: 0, bottom: 0 }, cx); });
+    menus.connect("xlsx.text-insets.normal", |this, _, cx| { this.format_sheet_text_insets(xs_doc_model::Insets::default(), cx); });
+    menus.connect("xlsx.text-insets.wide", |this, _, cx| { this.format_sheet_text_insets(xs_doc_model::Insets { left: 182_880, top: 91_440, right: 182_880, bottom: 91_440 }, cx); });
 
     for &(id, pt) in &TEXT_SIZES {
         menus.connect(id, move |this, w, cx| { this.format_sheet_text_size(pt, w, cx); });
     }
 
-    menus.connect("align.left", |this, w, cx| { this.format_sheet_text_align(ibis_doc_model::TextAlign::Left, w, cx); });
-    menus.connect("align.center", |this, w, cx| { this.format_sheet_text_align(ibis_doc_model::TextAlign::Center, w, cx); });
-    menus.connect("align.right", |this, w, cx| { this.format_sheet_text_align(ibis_doc_model::TextAlign::Right, w, cx); });
-    menus.connect("align.justify", |this, w, cx| { this.format_sheet_text_align(ibis_doc_model::TextAlign::Justify, w, cx); });
+    menus.connect("align.left", |this, w, cx| { this.format_sheet_text_align(xs_doc_model::TextAlign::Left, w, cx); });
+    menus.connect("align.center", |this, w, cx| { this.format_sheet_text_align(xs_doc_model::TextAlign::Center, w, cx); });
+    menus.connect("align.right", |this, w, cx| { this.format_sheet_text_align(xs_doc_model::TextAlign::Right, w, cx); });
+    menus.connect("align.justify", |this, w, cx| { this.format_sheet_text_align(xs_doc_model::TextAlign::Justify, w, cx); });
 
-    menus.connect("xlsx.placement.move-and-size", |this, _, cx| { this.set_sheet_shape_placement(ibis_doc_model::ObjectPlacement::MoveAndSize, cx); });
-    menus.connect("xlsx.placement.move-only", |this, _, cx| { this.set_sheet_shape_placement(ibis_doc_model::ObjectPlacement::MoveOnly, cx); });
-    menus.connect("xlsx.placement.free", |this, _, cx| { this.set_sheet_shape_placement(ibis_doc_model::ObjectPlacement::Free, cx); });
+    menus.connect("xlsx.placement.move-and-size", |this, _, cx| { this.set_sheet_shape_placement(xs_doc_model::ObjectPlacement::MoveAndSize, cx); });
+    menus.connect("xlsx.placement.move-only", |this, _, cx| { this.set_sheet_shape_placement(xs_doc_model::ObjectPlacement::MoveOnly, cx); });
+    menus.connect("xlsx.placement.free", |this, _, cx| { this.set_sheet_shape_placement(xs_doc_model::ObjectPlacement::Free, cx); });
     menus.connect("xlsx.placement.print", |this, _, cx| { this.toggle_sheet_shape_print(cx); });
     menus.connect("xlsx.placement.print-on", |this, _, cx| { this.set_sheet_shape_print(true, cx); });
     menus.connect("xlsx.placement.print-off", |this, _, cx| { this.set_sheet_shape_print(false, cx); });
@@ -5385,7 +5385,7 @@ mod tests {
 
 /// XploreSuite: the currency button's line of the locale's currency: the list's own line for ¥ $ £ € CHF, else this id.
 fn regional_currency_id() -> &'static str {
-    match ibis_calc::regional::current().currency_code {
+    match xs_calc::regional::current().currency_code {
         "JPY" => "xlsx.currency.jpy",
         "USD" => "xlsx.currency.usd",
         "GBP" => "xlsx.currency.gbp",
@@ -5398,11 +5398,11 @@ fn regional_currency_id() -> &'static str {
 
 /// The line of the locale's currency when the list has none (`₹ INR`).
 fn regional_currency_line(current: &str) -> Option<MenuEntry> {
-    let r = ibis_calc::regional::current();
+    let r = xs_calc::regional::current();
     if regional_currency_id() != "xlsx.currency.regional" {
         return None;
     }
-    let code = ibis_calc::regional::accounting_code(r.currency_symbol, r.currency_decimals);
+    let code = xs_calc::regional::accounting_code(r.currency_symbol, r.currency_decimals);
     let label = crate::shell::i18n::format("xlsx.currency.regional", &[("symbol", &r.currency_symbol), ("code", &r.currency_code)]);
     Some(MenuItem::new("xlsx.currency.regional", label).checked(current == code).on(move |this, _, cx| this.format_cells(StyleChange::NumberFormat(code.clone()), cx)).into())
 }
@@ -5416,7 +5416,7 @@ fn currency_item(id: &'static str, symbol: &str, decimals: usize, current: &str)
     MenuItem::tr(id).checked(current == code).on(move |this, _, cx| this.format_cells(StyleChange::NumberFormat(code.clone()), cx)).into()
 }
 
-#[ibis_office_macros::editor_ext(Toolbar2)]
+#[xs_office_macros::editor_ext(Toolbar2)]
 impl SlideEditor {
     pub(crate) fn toggle_show_formulas(&mut self, cx: &mut Context<Self>) {
         let Some((_, sheet)) = self.current_sheet() else { return };

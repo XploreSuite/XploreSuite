@@ -6,7 +6,7 @@
 //! pages and read pictures alike, so these are here and not in `pptx/editing.rs` (which keeps the old names as re-exports).
 
 use crate::chrome::{MenuEntry, MenuItem};
-use ibis_doc_model::{
+use xs_doc_model::{
     AutoShape, Color, EmuRect, Fill, Geometry, Rgb, Shape, ShapeId, ShapeKind, Stroke, TextAlign,
     TextBody, TextStyle, VerticalAnchor,
 };
@@ -114,7 +114,7 @@ pub const WORDART_PRESETS: &[WordArtPreset] = &[
 ];
 
 pub fn new_shape(id: ShapeId, preset: &str, frame: EmuRect) -> Shape {
-    let geometry = ibis_formats::preset_geometry(preset).unwrap_or(Geometry::Rect);
+    let geometry = xs_formats::preset_geometry(preset).unwrap_or(Geometry::Rect);
     let mut auto = AutoShape::new(geometry, Fill::Solid(Color::opaque(Rgb(0x4472c4))), Some(Stroke::solid(Color::opaque(Rgb(0x2f528f)), 12_700)));
     let style = TextStyle { color: Rgb::WHITE, align: TextAlign::Center, ..TextStyle::default() };
     auto.text = Some(TextBody { anchor: VerticalAnchor::Middle, ..TextBody::plain("", style) });
@@ -168,11 +168,11 @@ pub fn new_connector(
     match arrow {
         ArrowKind::None => {}
         ArrowKind::Single => {
-            stroke.tail = ibis_doc_model::LineEnd::Triangle(ibis_doc_model::EndSize { width: 1, length: 1 });
+            stroke.tail = xs_doc_model::LineEnd::Triangle(xs_doc_model::EndSize { width: 1, length: 1 });
         }
         ArrowKind::Double => {
-            stroke.head = ibis_doc_model::LineEnd::Triangle(ibis_doc_model::EndSize { width: 1, length: 1 });
-            stroke.tail = ibis_doc_model::LineEnd::Triangle(ibis_doc_model::EndSize { width: 1, length: 1 });
+            stroke.head = xs_doc_model::LineEnd::Triangle(xs_doc_model::EndSize { width: 1, length: 1 });
+            stroke.tail = xs_doc_model::LineEnd::Triangle(xs_doc_model::EndSize { width: 1, length: 1 });
         }
     }
     match kind {
@@ -183,7 +183,7 @@ pub fn new_connector(
             shape
         }
         LineKind::Bent => {
-            let geom = ibis_formats::preset_geometry("bentConnector3").unwrap_or(Geometry::Rect);
+            let geom = xs_formats::preset_geometry("bentConnector3").unwrap_or(Geometry::Rect);
             let auto = AutoShape::new(geom, Fill::None, Some(stroke));
             let mut shape = Shape::new(id, frame, ShapeKind::Auto(auto));
             shape.flip_h = flip_h;
@@ -191,7 +191,7 @@ pub fn new_connector(
             shape
         }
         LineKind::Curved => {
-            let geom = ibis_formats::preset_geometry("curvedConnector3").unwrap_or(Geometry::Rect);
+            let geom = xs_formats::preset_geometry("curvedConnector3").unwrap_or(Geometry::Rect);
             let auto = AutoShape::new(geom, Fill::None, Some(stroke));
             let mut shape = Shape::new(id, frame, ShapeKind::Auto(auto));
             shape.flip_h = flip_h;
@@ -212,7 +212,7 @@ pub fn new_freehand_shape(
     points: &[(i64, i64)],
     stroke: Option<Stroke>,
 ) -> Shape {
-    use ibis_doc_model::{FormulaGeometry, GeometryDef, GeometryPath, PathFill, PathOp};
+    use xs_doc_model::{FormulaGeometry, GeometryDef, GeometryPath, PathFill, PathOp};
     let stroke = stroke.unwrap_or_else(|| Stroke::solid(Color::opaque(Rgb(0x4472c4)), 12_700));
     let mut ops = Vec::with_capacity(points.len().max(2));
     if let Some(&(x, y)) = points.first() {
@@ -320,8 +320,8 @@ fn is_svg_header(data: &[u8]) -> bool {
 }
 
 /// The pixel size of a PNG, JPEG, GIF, BMP or SVG picture, from its header.
-pub fn validated_picture_size(format: ibis_doc_model::MediaFormat, data: &[u8]) -> Option<(u32, u32)> {
-    use ibis_doc_model::MediaFormat;
+pub fn validated_picture_size(format: xs_doc_model::MediaFormat, data: &[u8]) -> Option<(u32, u32)> {
+    use xs_doc_model::MediaFormat;
     // A metafile is as large as the picture it draws (an EMF or WMF of a freeform pasted from Office).
     if matches!(format, MediaFormat::Emf | MediaFormat::Wmf) {
         return metafile_picture_size(format, data);
@@ -369,13 +369,13 @@ pub fn validated_picture_size(format: ibis_doc_model::MediaFormat, data: &[u8]) 
 }
 
 /// The pixel size (96 dpi) of what an EMF or WMF draws: of its SVG, or of the one bitmap it holds.
-fn metafile_picture_size(format: ibis_doc_model::MediaFormat, data: &[u8]) -> Option<(u32, u32)> {
+fn metafile_picture_size(format: xs_doc_model::MediaFormat, data: &[u8]) -> Option<(u32, u32)> {
     let size = match format {
-        ibis_doc_model::MediaFormat::Emf => match ibis_emf::emf_picture(data)? {
-            ibis_emf::Picture::Svg(svg) => picture_size(svg.as_bytes()),
-            ibis_emf::Picture::Image(_, bytes) => picture_size(&bytes),
+        xs_doc_model::MediaFormat::Emf => match xs_emf::emf_picture(data)? {
+            xs_emf::Picture::Svg(svg) => picture_size(svg.as_bytes()),
+            xs_emf::Picture::Image(_, bytes) => picture_size(&bytes),
         },
-        _ => picture_size(ibis_emf::wmf_to_svg(data)?.as_bytes()),
+        _ => picture_size(xs_emf::wmf_to_svg(data)?.as_bytes()),
     }?;
     (size.0 > 0 && size.1 > 0).then_some(size)
 }
@@ -601,7 +601,7 @@ pub enum ShapeThumb {
 }
 
 /// The picture of a shape in a gallery of the menus (挿入 > 図形 of each screen), `width` pixels wide and 4:3: the shape drawn by the
-/// shapes' own drawing (the preset definitions of ECMA-376, `ibis_formats::preset_geometry`), as it is when inserted (the fill and
+/// shapes' own drawing (the preset definitions of ECMA-376, `xs_formats::preset_geometry`), as it is when inserted (the fill and
 /// outline of a new shape), inside a margin. The three screens' galleries are made of this one part.
 pub fn shape_thumb(editor: &crate::editor::SlideEditor, thumb: ShapeThumb, width: f32) -> gpui_kit::AnyElement {
     use gpui_kit::{div, IntoElement as _, ParentElement as _, Styled as _};
@@ -616,15 +616,15 @@ pub fn shape_thumb(editor: &crate::editor::SlideEditor, thumb: ShapeThumb, width
     let line_color = Color::opaque(Rgb(0x2F528F));
     let kind = match thumb {
         ShapeThumb::Preset(preset) => {
-            let geometry = ibis_formats::preset_geometry(preset).unwrap_or(Geometry::Rect);
+            let geometry = xs_formats::preset_geometry(preset).unwrap_or(Geometry::Rect);
             ShapeKind::Auto(AutoShape::new(geometry, Fill::Solid(fill_color), Some(Stroke::solid(line_color, 12_700))))
         }
         ShapeThumb::Line { preset, arrow } => {
             let mut stroke = Stroke::solid(line_color, 19_050);
             if arrow {
-                stroke.tail = ibis_doc_model::LineEnd::parse(Some("triangle"), None, None);
+                stroke.tail = xs_doc_model::LineEnd::parse(Some("triangle"), None, None);
             }
-            match ibis_formats::preset_geometry(preset).filter(|_| preset != "line") {
+            match xs_formats::preset_geometry(preset).filter(|_| preset != "line") {
                 Some(geometry) => ShapeKind::Auto(AutoShape::new(geometry, Fill::None, Some(stroke))),
                 None => ShapeKind::Line(stroke),
             }
@@ -635,5 +635,5 @@ pub fn shape_thumb(editor: &crate::editor::SlideEditor, thumb: ShapeThumb, width
     if matches!(thumb, ShapeThumb::Line { .. }) {
         shape.flip_v = true;
     }
-    div().size_full().child(ibis_office_render::shape_view::shape_element(&shape, frame, scale, &editor.resources, None)).into_any_element()
+    div().size_full().child(xs_office_render::shape_view::shape_element(&shape, frame, scale, &editor.resources, None)).into_any_element()
 }

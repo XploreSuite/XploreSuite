@@ -3,7 +3,7 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! Bounded decoding of the JTD block store and logical records. Derived from
 //! published format observations, not another project's parser implementation.
-use ibis_formats::Error;
+use xs_formats::Error;
 use std::{
     collections::{BTreeMap, BTreeSet},
     ops::Range,

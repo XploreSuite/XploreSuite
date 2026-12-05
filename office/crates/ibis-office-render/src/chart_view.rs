@@ -9,7 +9,7 @@
 
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
-use ibis_doc_model::{
+use xs_doc_model::{
     Axis, AxisKind, Chart, ChartDataTable, ChartEx, ChartGroup, ChartText, ChartType, DispBlanksAs, EMU_PER_POINT, EmuRect, Fill,
     FractionRect, Grouping, LabelPiece, LabelPosition, MarkerSymbol, OfPieKind, OfPieSplit, Series, Side, Stroke, TextStyle,
     format_number,
@@ -112,7 +112,7 @@ fn erf_approx(x: f32) -> f32 {
 }
 
 /// The key of a line series in a legend: its line across `key_w`, whole or, of a dashed series (`a:prstDash`), in dashes.
-fn key_line(stroke: Option<&ibis_doc_model::Stroke>, key_w: f32, size: f32, thickness: f32, color: Option<Hsla>) -> Vec<Div> {
+fn key_line(stroke: Option<&xs_doc_model::Stroke>, key_w: f32, size: f32, thickness: f32, color: Option<Hsla>) -> Vec<Div> {
     let pattern = stroke.map_or(&[][..], |s| s.dash.pattern());
     let top = size * 0.5 - thickness / 2.0;
     let bar = |left: f32, width: f32| div().absolute().left(px(left)).w(px(width)).top(px(top)).h(px(thickness)).when_some(color, |d, c| d.bg(c));
@@ -134,7 +134,7 @@ fn key_line(stroke: Option<&ibis_doc_model::Stroke>, key_w: f32, size: f32, thic
 
 /// A line as a mark: whole, or, of a dashed stroke (`a:prstDash`), dashed as its pattern says (its lengths in line widths,
 /// ECMA-376 §20.1.10.48; a line thinner than a pixel dashes as one of a pixel).
-fn push_stroke(marks: &mut Vec<Mark>, points: Vec<(f32, f32)>, width: f32, stroke: &ibis_doc_model::Stroke) {
+fn push_stroke(marks: &mut Vec<Mark>, points: Vec<(f32, f32)>, width: f32, stroke: &xs_doc_model::Stroke) {
     let pattern = stroke.dash.pattern();
     if pattern.is_empty() || points.len() < 2 {
         marks.push(Mark::Stroke(points, width, hsla(stroke.color)));
@@ -300,7 +300,7 @@ fn wrap_text_to_width(text: &str, max_width: f32, style: &ChartText, px_per_poin
     if out_lines.is_empty() { text.to_string() } else { out_lines.join("\n") }
 }
 
-fn wrapped_title_text(title: &ibis_doc_model::ChartTitle, w: f32, px_per_point: f32, res: &Resources) -> String {
+fn wrapped_title_text(title: &xs_doc_model::ChartTitle, w: f32, px_per_point: f32, res: &Resources) -> String {
     let max_w = match title.at {
         Some((fx, _)) => w - fx as f32 / 100_000.0 * w - 6.0 * px_per_point,
         None => w - 2.0 * CHART_PADDING_PT * px_per_point,
@@ -513,7 +513,7 @@ fn point_fill(series: &Series, index: usize) -> &Fill {
 
 /// A point's explicit fill wins; otherwise use the marker's own fill.
 /// The series fill belongs to the line/area and can differ from its marker.
-fn marker_fill<'a>(series: &'a Series, index: usize, marker: &'a ibis_doc_model::Marker) -> &'a Fill {
+fn marker_fill<'a>(series: &'a Series, index: usize, marker: &'a xs_doc_model::Marker) -> &'a Fill {
     series.point_fills.iter().find(|(i, _)| *i == index).map(|(_, fill)| fill).unwrap_or(&marker.fill)
 }
 
@@ -561,13 +561,13 @@ fn surface_min_max(group: &ChartGroup) -> (f64, f64) {
 fn surface_band_color(t: f32) -> Hsla {
     let t_clamped = t.clamp(0.0, 1.0);
     if t_clamped < 0.25 {
-        hsla(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0x5B9BD5)))
+        hsla(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0x5B9BD5)))
     } else if t_clamped < 0.50 {
-        hsla(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0xED7D31)))
+        hsla(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0xED7D31)))
     } else if t_clamped < 0.75 {
-        hsla(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0xA5A5A5)))
+        hsla(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0xA5A5A5)))
     } else {
-        hsla(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0xFFC000)))
+        hsla(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0xFFC000)))
     }
 }
 
@@ -588,7 +588,7 @@ fn crossing_adjusted(chart: &Chart) -> Option<Chart> {
             return false;
         }
         let Some(other) = a.cross_axis_id.and_then(|id| chart.axes.iter().find(|b| b.source_id == Some(id) || b.id == id)) else { return false };
-        let far = (a.crosses == Some(ibis_doc_model::AxisCrosses::Maximum)) != other.reversed;
+        let far = (a.crosses == Some(xs_doc_model::AxisCrosses::Maximum)) != other.reversed;
         let declared_far = matches!(a.side, Side::Right | Side::Top);
         far != declared_far
     };
@@ -616,8 +616,8 @@ fn base_value_of(chart: &Chart, group: &ChartGroup, s: &Scale) -> f64 {
     let value = match at {
         Some(a) => match (a.crosses_at, a.crosses) {
             (Some(v), _) => v.0,
-            (None, Some(ibis_doc_model::AxisCrosses::Maximum)) => s.max,
-            (None, Some(ibis_doc_model::AxisCrosses::Minimum)) => s.min,
+            (None, Some(xs_doc_model::AxisCrosses::Maximum)) => s.max,
+            (None, Some(xs_doc_model::AxisCrosses::Minimum)) => s.min,
             _ => 0.0,
         },
         None => 0.0,
@@ -635,7 +635,7 @@ fn percent_format_without_decimals(format: &str) -> bool {
 /// The whole percentages of a pie's values (those over zero) that add up to 100: each share rounded down, then the 1% that are missing given, one each, to the shares with the largest
 /// fractions (the first of equals first). PowerPoint 16.0.20527.20088's PDF of nine pies (`chart-pie-percent-rounding`, labels `0%`): 8.2 3.2 1.4 1.2 0.9 is 55 22 9 8 6 (plain rounding:
 /// 21 for the second, 99 in all) and three equal values are 34 33 33; a share with a decimal format (`0.0%`) is rounded alone (33.3 33.3 33.3).
-fn whole_percentages(values: &[Option<ibis_doc_model::Number>]) -> Option<Vec<Option<i64>>> {
+fn whole_percentages(values: &[Option<xs_doc_model::Number>]) -> Option<Vec<Option<i64>>> {
     let positive: Vec<f64> = values.iter().map(|v| v.map(|n| n.0).filter(|v| *v > 0.0).unwrap_or(0.0)).collect();
     let total: f64 = positive.iter().sum();
     if total <= 0.0 {
@@ -661,7 +661,7 @@ fn whole_percentages(values: &[Option<ibis_doc_model::Number>]) -> Option<Vec<Op
 
 /// Whether a pie's data label, with no `c:separator`, stands on two lines: a category name with the percentage and nothing else (PowerPoint 16.0.20527.20088's PDFs of every
 /// pair and triple of category name, value, percentage and series name, at bestFit, outEnd and ctr: all the others are joined with ", ").
-fn pie_label_on_two_lines(labels: &ibis_doc_model::DataLabels) -> bool {
+fn pie_label_on_two_lines(labels: &xs_doc_model::DataLabels) -> bool {
     labels.separator.is_none() && labels.show_category && labels.show_percent && !labels.show_value && !labels.show_series_name
 }
 
@@ -683,7 +683,7 @@ fn pie_label_on_two_lines(labels: &ibis_doc_model::DataLabels) -> bool {
 ///   0.5 is used;
 /// - the largest box that fits goes in the plot area, centred. (PowerPoint's boxes are about 2pt smaller on each side, 1.6% of the width: the front plane's left
 ///   edge is 1.97pt inside the plot area in all the charts, and 0 to 2.7pt short on the right; nothing about the walls' thickness or lines explains it, so it is left out.)
-fn powerpoint_3d_box(inner: Area, view: &ibis_doc_model::View3D, n_cat: usize, n_ser: usize, gap_width: u32, overlap: i32, px_per_point: f32) -> (Area, f32, f32) {
+fn powerpoint_3d_box(inner: Area, view: &xs_doc_model::View3D, n_cat: usize, n_ser: usize, gap_width: u32, overlap: i32, px_per_point: f32) -> (Area, f32, f32) {
     let _ = px_per_point;
     let (avail_w, avail_h) = (inner.w.max(10.0), inner.h.max(10.0));
     let series = n_ser.max(1) as f32;
@@ -781,22 +781,22 @@ pub fn chart_element(chart: &Chart, frame: EmuRect, scale: f32, res: &Resources)
     }
     let mut marks = Vec::new();
     // The bars with a shadow inside (`a:innerShdw` of the series): their rectangles (x, y, w, h) and the shadow.
-    let mut inner_shadows: Vec<((f32, f32, f32, f32), ibis_doc_model::Shadow)> = Vec::new();
+    let mut inner_shadows: Vec<((f32, f32, f32, f32), xs_doc_model::Shadow)> = Vec::new();
     let mut labels = Vec::new();
     let mut rotated = Vec::new();
     if let Some((dx, dy)) = depth {
         // The floor, the back wall and the left wall.
-        let wall = hsla(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0x868686)));
+        let wall = hsla(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0x868686)));
         let line_w = 0.75 * scale;
         let (l, r, t, b) = (plot.x, plot.right(), plot.y, plot.bottom());
         let floor = vec![(l, b), (r, b), (r + dx, b - dy), (l + dx, b - dy)];
         // (The floor is Excel's light grey on a sheet; in a presentation, with no fill of its own, it is clear: PowerPoint's PDF.)
         if chart.excel_layout {
-            marks.push(Mark::Fill(floor.clone(), hsla(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0xF2F2F2))).into()));
+            marks.push(Mark::Fill(floor.clone(), hsla(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0xF2F2F2))).into()));
         }
         // (Walls with no fill of their own are Excel's grey on a sheet; in a presentation a wall with `a:noFill` is clear and has no outline: PowerPoint's PDF of
         // a chart whose floor and walls are `a:noFill` with no line shows only the bars.)
-        let wall_fill = background(&chart.plot_background).or_else(|| chart.excel_layout.then(|| hsla(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0xC0C0C0))).into()));
+        let wall_fill = background(&chart.plot_background).or_else(|| chart.excel_layout.then(|| hsla(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0xC0C0C0))).into()));
         let walls_shown = wall_fill.is_some();
         if let Some(bg) = wall_fill {
             // The left wall in the same ground as the back wall.
@@ -1022,7 +1022,7 @@ pub fn chart_element(chart: &Chart, frame: EmuRect, scale: f32, res: &Resources)
                 for i in 0..n_cats {
                     let a = angle(i);
                     let pt = (cx + max_r * a.cos(), cy + max_r * a.sin());
-                    marks.push(Mark::Stroke(vec![(cx, cy), pt], 1.0 * scale, hsla(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0xD0D0D0)))));
+                    marks.push(Mark::Stroke(vec![(cx, cy), pt], 1.0 * scale, hsla(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0xD0D0D0)))));
                 }
 
                 // Concentric web / polygon gridlines for ticks.
@@ -1039,7 +1039,7 @@ pub fn chart_element(chart: &Chart, frame: EmuRect, scale: f32, res: &Resources)
                         if let Some(first) = ring.first().copied() {
                             ring.push(first);
                         }
-                        marks.push(Mark::Stroke(ring, 1.0 * scale, hsla(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0xD9D9D9)))));
+                        marks.push(Mark::Stroke(ring, 1.0 * scale, hsla(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0xD9D9D9)))));
 
                         if val_axis.is_none_or(|a| !a.deleted && a.show_labels) {
                             let val_axis_fmt = val_axis.map(|a| a.format.as_str()).unwrap_or("General");
@@ -1087,8 +1087,8 @@ pub fn chart_element(chart: &Chart, frame: EmuRect, scale: f32, res: &Resources)
                         continue;
                     }
 
-                    if style == Some(ibis_doc_model::RadarStyle::Filled) {
-                        let fill_c = series_color(series).unwrap_or_else(|| hsla(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0x4472C4))));
+                    if style == Some(xs_doc_model::RadarStyle::Filled) {
+                        let fill_c = series_color(series).unwrap_or_else(|| hsla(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0x4472C4))));
                         let bg: Background = background(&series.fill).unwrap_or_else(|| {
                             let mut c = fill_c;
                             c.a = 0.35;
@@ -1099,7 +1099,7 @@ pub fn chart_element(chart: &Chart, frame: EmuRect, scale: f32, res: &Resources)
 
                     let stroke_w = series.stroke.as_ref().map_or(2.0 * scale, |st| (st.width as f32 * scale).max(1.0));
                     let stroke_c = series.stroke.as_ref().map_or_else(
-                        || series_color(series).unwrap_or_else(|| hsla(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0x4472C4)))),
+                        || series_color(series).unwrap_or_else(|| hsla(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0x4472C4)))),
                         |st| hsla(st.color),
                     );
                     let mut outline = points.clone();
@@ -1112,7 +1112,7 @@ pub fn chart_element(chart: &Chart, frame: EmuRect, scale: f32, res: &Resources)
                         marks.push(Mark::Stroke(outline, stroke_w, stroke_c));
                     }
 
-                    let has_markers = style == Some(ibis_doc_model::RadarStyle::Marker)
+                    let has_markers = style == Some(xs_doc_model::RadarStyle::Marker)
                         || series.marker.as_ref().is_some_and(|m| m.symbol != MarkerSymbol::None);
                     if has_markers {
                         let symbol = series.marker.as_ref().map_or(MarkerSymbol::Circle, |m| {
@@ -1243,7 +1243,7 @@ pub fn chart_element(chart: &Chart, frame: EmuRect, scale: f32, res: &Resources)
                         } else if styled && series.stroke.is_none() && background(point_fill(series, ci)).is_some() {
                             let mut outline = corners.clone();
                             outline.push(corners[0]);
-                            marks.push(Mark::Stroke(outline, 9_525.0 * scale, hsla(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0xffffff)))));
+                            marks.push(Mark::Stroke(outline, 9_525.0 * scale, hsla(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0xffffff)))));
                         }
                         let default = if stacked { LabelPosition::Center } else { LabelPosition::OutsideEnd };
                         let (mid, end_px, start_px) = ((a + b) / 2.0, v1, v0);
@@ -1306,7 +1306,7 @@ pub fn chart_element(chart: &Chart, frame: EmuRect, scale: f32, res: &Resources)
                 {
                     let ser_stroke = connector
                         .clone()
-                        .unwrap_or_else(|| ibis_doc_model::Stroke::solid(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0x595959)), 9_525));
+                        .unwrap_or_else(|| xs_doc_model::Stroke::solid(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0x595959)), 9_525));
                     let stroke_w = ser_stroke.width as f32 * scale;
                     for si in 0..group.series.len() {
                         for ci in 0..categories.saturating_sub(1) {
@@ -1582,7 +1582,7 @@ pub fn chart_element(chart: &Chart, frame: EmuRect, scale: f32, res: &Resources)
                         draw_trendline(&mut marks, &mut labels, tl, series, &raw_points, plot, scale);
                     }
                     if let Some(eb) = &series.error_bars {
-                        let is_x = eb.direction == ibis_doc_model::ErrorBarDirection::X;
+                        let is_x = eb.direction == xs_doc_model::ErrorBarDirection::X;
                         let pts: Vec<(usize, f64, f32, f32)> = points.iter().map(|&(i, x, y, val)| {
                             let data_v = if is_x { x_value(series, i) } else { val };
                             (i, data_v, x, y)
@@ -1921,11 +1921,11 @@ pub fn chart_element(chart: &Chart, frame: EmuRect, scale: f32, res: &Resources)
                     marks.push(Mark::Fill(outline.clone(), comp_bg.into()));
                     let mut closed = outline.clone();
                     closed.push(outline[0]);
-                    marks.push(Mark::Stroke(closed, 1.0 * scale, hsla(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0xFFFFFF)))));
+                    marks.push(Mark::Stroke(closed, 1.0 * scale, hsla(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0xFFFFFF)))));
 
                     let lx = cx1 + (r1 * 0.65);
                     let ly = cy;
-                    let other_text = ibis_office_base::i18n::text("_shell.more").to_string();
+                    let other_text = xs_office_base::i18n::text("_shell.more").to_string();
                     labels.push(Label::plain(
                         lx,
                         ly,
@@ -1959,7 +1959,7 @@ pub fn chart_element(chart: &Chart, frame: EmuRect, scale: f32, res: &Resources)
                     } else {
                         let mut closed = outline.clone();
                         closed.push(outline[0]);
-                        marks.push(Mark::Stroke(closed, 1.0 * scale, hsla(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0xFFFFFF)))));
+                        marks.push(Mark::Stroke(closed, 1.0 * scale, hsla(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0xFFFFFF)))));
                     }
                     let mid = (a0 + a1) / 2.0;
                     let place = move |_pos: LabelPosition, _: f32, _: f32| -> (f32, f32, Anchor) {
@@ -1992,7 +1992,7 @@ pub fn chart_element(chart: &Chart, frame: EmuRect, scale: f32, res: &Resources)
                         } else {
                             let mut closed = rect_pts.clone();
                             closed.push(rect_pts[0]);
-                            marks.push(Mark::Stroke(closed, 1.0 * scale, hsla(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0xFFFFFF)))));
+                            marks.push(Mark::Stroke(closed, 1.0 * scale, hsla(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0xFFFFFF)))));
                         }
                         let place = move |_pos: LabelPosition, _: f32, _: f32| -> (f32, f32, Anchor) {
                             (bar_x + bar_w / 2.0, seg_y + seg_h / 2.0, Anchor::Center)
@@ -2024,7 +2024,7 @@ pub fn chart_element(chart: &Chart, frame: EmuRect, scale: f32, res: &Resources)
                         } else {
                             let mut closed = outline.clone();
                             closed.push(outline[0]);
-                            marks.push(Mark::Stroke(closed, 1.0 * scale, hsla(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0xFFFFFF)))));
+                            marks.push(Mark::Stroke(closed, 1.0 * scale, hsla(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0xFFFFFF)))));
                         }
                         let mid = (a0 + a1) / 2.0;
                         let place = move |_pos: LabelPosition, _: f32, _: f32| -> (f32, f32, Anchor) {
@@ -2074,7 +2074,7 @@ pub fn chart_element(chart: &Chart, frame: EmuRect, scale: f32, res: &Resources)
                             let y_low = value_px(&s, v);
                             let y_base = if horizontal { plot.x } else { plot.bottom() };
                             let pts = if horizontal { vec![(y_low, cx), (y_base, cx)] } else { vec![(cx, y_low), (cx, y_base)] };
-                            marks.push(Mark::Stroke(pts, 1.0 * scale, hsla(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0x808080)))));
+                            marks.push(Mark::Stroke(pts, 1.0 * scale, hsla(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0x808080)))));
                         }
                     }
 
@@ -2084,7 +2084,7 @@ pub fn chart_element(chart: &Chart, frame: EmuRect, scale: f32, res: &Resources)
                             let y_high = value_px(&s, h);
                             let y_low = value_px(&s, l);
                             let stroke_color = high_series.and_then(|ser| ser.stroke.as_ref()).map(|st| hsla(st.color))
-                                .unwrap_or_else(|| hsla(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0x000000))));
+                                .unwrap_or_else(|| hsla(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0x000000))));
                             let stroke_width = high_series.and_then(|ser| ser.stroke.as_ref()).map(|st| st.width as f32 * scale).unwrap_or(1.0 * px_per_point);
                             let pts = if horizontal { vec![(y_low, cx), (y_high, cx)] } else { vec![(cx, y_high), (cx, y_low)] };
                             marks.push(Mark::Stroke(pts, stroke_width, stroke_color));
@@ -2100,11 +2100,11 @@ pub fn chart_element(chart: &Chart, frame: EmuRect, scale: f32, res: &Resources)
                         let (y_top, y_bot) = if y_o < y_c { (y_o, y_c) } else { (y_c, y_o) };
                         let is_up = c >= o;
                         let (bg, border_color) = if is_up {
-                            (background(&ibis_doc_model::Fill::Solid(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0xFFFFFF)))),
-                             hsla(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0x000000))))
+                            (background(&xs_doc_model::Fill::Solid(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0xFFFFFF)))),
+                             hsla(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0x000000))))
                         } else {
-                            (background(&ibis_doc_model::Fill::Solid(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0x000000)))),
-                             hsla(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0x000000))))
+                            (background(&xs_doc_model::Fill::Solid(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0x000000)))),
+                             hsla(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0x000000))))
                         };
                         let rect_pts = if horizontal {
                             vec![(y_top, cx - half_bar_w), (y_bot, cx - half_bar_w), (y_bot, cx + half_bar_w), (y_top, cx + half_bar_w)]
@@ -2122,12 +2122,12 @@ pub fn chart_element(chart: &Chart, frame: EmuRect, scale: f32, res: &Resources)
                         if let Some(c) = close_val {
                             let y_close = value_px(&s, c);
                             let pts = if horizontal { vec![(y_close, cx), (y_close, cx + half_bar_w)] } else { vec![(cx, y_close), (cx + half_bar_w, y_close)] };
-                            marks.push(Mark::Stroke(pts, 1.0 * scale, hsla(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0x000000)))));
+                            marks.push(Mark::Stroke(pts, 1.0 * scale, hsla(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0x000000)))));
                         }
                         if let Some(o) = open_val {
                             let y_open = value_px(&s, o);
                             let pts = if horizontal { vec![(y_open, cx - half_bar_w), (y_open, cx)] } else { vec![(cx - half_bar_w, y_open), (cx, y_open)] };
-                            marks.push(Mark::Stroke(pts, 1.0 * scale, hsla(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0x000000)))));
+                            marks.push(Mark::Stroke(pts, 1.0 * scale, hsla(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0x000000)))));
                         }
                     }
 
@@ -2218,12 +2218,12 @@ pub fn chart_element(chart: &Chart, frame: EmuRect, scale: f32, res: &Resources)
                                         2 => 0xA5A5A5,
                                         _ => 0xFFC000,
                                     };
-                                    let fill_bg = background(&ibis_doc_model::Fill::Solid(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(rgb_val))));
+                                    let fill_bg = background(&xs_doc_model::Fill::Solid(xs_doc_model::Color::opaque(xs_doc_model::Rgb(rgb_val))));
                                     if let Some(bg) = fill_bg {
                                         marks.push(Mark::Fill(fill_pts, bg));
                                     }
                                     let stroke_pts = vec![p00, p01, p11, p10, p00];
-                                    marks.push(Mark::Stroke(stroke_pts, 0.75 * scale, hsla(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0x595959)))));
+                                    marks.push(Mark::Stroke(stroke_pts, 0.75 * scale, hsla(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0x595959)))));
                                 } else {
                                     let stroke_pts = vec![p00, p01, p11, p10, p00];
                                     marks.push(Mark::Stroke(stroke_pts, 1.0 * scale, color));
@@ -2284,12 +2284,12 @@ pub fn chart_element(chart: &Chart, frame: EmuRect, scale: f32, res: &Resources)
                                             2 => 0xA5A5A5,
                                             _ => 0xFFC000,
                                         };
-                                        let fill_bg = background(&ibis_doc_model::Fill::Solid(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(rgb_val))));
+                                        let fill_bg = background(&xs_doc_model::Fill::Solid(xs_doc_model::Color::opaque(xs_doc_model::Rgb(rgb_val))));
                                         if let Some(bg) = fill_bg {
                                             marks.push(Mark::Fill(fill_pts, bg));
                                         }
                                         let stroke_pts = vec![p00, p01, p11, p10, p00];
-                                        marks.push(Mark::Stroke(stroke_pts, 0.75 * scale, hsla(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0x8C8C8C)))));
+                                        marks.push(Mark::Stroke(stroke_pts, 0.75 * scale, hsla(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0x8C8C8C)))));
                                     } else {
                                         let stroke_pts = vec![p00, p01, p11, p10, p00];
                                         marks.push(Mark::Stroke(stroke_pts, 1.0 * scale, color));
@@ -2320,7 +2320,7 @@ pub fn chart_element(chart: &Chart, frame: EmuRect, scale: f32, res: &Resources)
                     _ => 1.0,
                 };
                 let half = band_len / (1.0 + gap) / 2.0;
-                let color = background_color(fill).unwrap_or_else(|| hsla(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0x4472C4))));
+                let color = background_color(fill).unwrap_or_else(|| hsla(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0x4472C4))));
                 for (i, b) in boxes.iter().enumerate() {
                     let (start, len) = band(i);
                     let cx = start + len / 2.0;
@@ -2330,7 +2330,7 @@ pub fn chart_element(chart: &Chart, frame: EmuRect, scale: f32, res: &Resources)
                     let whisker = {
                         let rgb = match fill { Fill::Solid(c) => c.rgb.0, _ => 0x156082 };
                         let dark = |v: u32| ((v as f32) * 0.8).round() as u32;
-                        hsla(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb((dark((rgb >> 16) & 0xff) << 16) | (dark((rgb >> 8) & 0xff) << 8) | dark(rgb & 0xff))))
+                        hsla(xs_doc_model::Color::opaque(xs_doc_model::Rgb((dark((rgb >> 16) & 0xff) << 16) | (dark((rgb >> 8) & 0xff) << 8) | dark(rgb & 0xff))))
                     };
                     let thin = 1.0 * px_per_point * 0.75;
                     marks.push(Mark::Stroke(vec![(cx, q3), (cx, y(b.whisker_high.0))], thin, whisker));
@@ -2375,7 +2375,7 @@ pub fn chart_element(chart: &Chart, frame: EmuRect, scale: f32, res: &Resources)
                     _ => 1.0,
                 };
                 let half = band_len / (1.0 + gap) / 2.0;
-                let line = hsla(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0xD9D9D9)));
+                let line = hsla(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0xD9D9D9)));
                 for (from, from_level, to, to_level) in links {
                     let ((a, alen), (b, blen)) = (band(*from), band(*to));
                     let (x0, x1) = (a + alen / 2.0 + half, b + blen / 2.0 - half);
@@ -2468,9 +2468,9 @@ pub fn chart_element(chart: &Chart, frame: EmuRect, scale: f32, res: &Resources)
                         Some((n, u)) => {
                             let per = match (t.base, u) {
                                 (b, u) if b == u => 1.0,
-                                (ibis_doc_model::TimeUnit::Days, ibis_doc_model::TimeUnit::Months) => 30.44,
-                                (ibis_doc_model::TimeUnit::Days, ibis_doc_model::TimeUnit::Years) => 365.25,
-                                (ibis_doc_model::TimeUnit::Months, ibis_doc_model::TimeUnit::Years) => 12.0,
+                                (xs_doc_model::TimeUnit::Days, xs_doc_model::TimeUnit::Months) => 30.44,
+                                (xs_doc_model::TimeUnit::Days, xs_doc_model::TimeUnit::Years) => 365.25,
+                                (xs_doc_model::TimeUnit::Months, xs_doc_model::TimeUnit::Years) => 12.0,
                                 _ => 1.0,
                             };
                             let spacing = band_len * n.0 as f32 * per;
@@ -2498,7 +2498,7 @@ pub fn chart_element(chart: &Chart, frame: EmuRect, scale: f32, res: &Resources)
                             break;
                         }
                         if u >= *lo - 1e-9 {
-                            out.push((time_x(u) + band_len / 2.0, ibis_doc_model::format_number(date, &axis.format)));
+                            out.push((time_x(u) + band_len / 2.0, xs_doc_model::format_number(date, &axis.format)));
                         }
                         n += 1.0;
                     }
@@ -2581,7 +2581,7 @@ pub fn chart_element(chart: &Chart, frame: EmuRect, scale: f32, res: &Resources)
                     let row = level_row_height(axis, px_per_point);
                     let inner_lines = names.iter().map(|(_, n)| wrap_category_label(n, band_len * skip as f32, &axis.text, px_per_point).lines().count().max(1)).max().unwrap_or(1) as f32;
                     let inner_row = (inner_lines - 1.0) * text_height(&axis.text, px_per_point) + row;
-                    let (line_w, line_c) = axis.line.as_ref().map_or((0.75 * px_per_point, ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0x000000))), |l| (l.width as f32 * scale, l.color));
+                    let (line_w, line_c) = axis.line.as_ref().map_or((0.75 * px_per_point, xs_doc_model::Color::opaque(xs_doc_model::Rgb(0x000000))), |l| (l.width as f32 * scale, l.color));
                     let edge = |i: usize| if i >= categories { let (a, l) = band(categories - 1); a + l } else { band(i).0 };
                     for i in 0..=categories {
                         marks.push(Mark::Stroke(vec![(edge(i), plot.bottom()), (edge(i), plot.bottom() + inner_row)], line_w, hsla(line_c)));
@@ -3010,8 +3010,8 @@ fn fit_substitutes(chart: &Chart, res: &Resources) -> Option<Chart> {
 
 /// A spreadsheet date (days since 1899-12-30) counted in `unit`s: the day
 /// itself, or the month or year it falls in.
-fn time_index(serial: f64, unit: ibis_doc_model::TimeUnit) -> f64 {
-    use ibis_doc_model::TimeUnit;
+fn time_index(serial: f64, unit: xs_doc_model::TimeUnit) -> f64 {
+    use xs_doc_model::TimeUnit;
     match unit {
         TimeUnit::Days => serial.floor(),
         TimeUnit::Months => {
@@ -3025,9 +3025,9 @@ fn time_index(serial: f64, unit: ibis_doc_model::TimeUnit) -> f64 {
 /// How far apart a date axis's labels are, in pixels: its major unit in
 /// base units times a base unit's width (or a line and a quarter apart when
 /// automatic).
-fn time_labels_spacing(time: Option<&(&ibis_doc_model::TimeScale, Vec<Option<f64>>, f64, f64)>, _axis: &Axis, band_len: f32, line: f32) -> f32 {
+fn time_labels_spacing(time: Option<&(&xs_doc_model::TimeScale, Vec<Option<f64>>, f64, f64)>, _axis: &Axis, band_len: f32, line: f32) -> f32 {
     let Some((t, ..)) = time else { return band_len };
-    use ibis_doc_model::TimeUnit;
+    use xs_doc_model::TimeUnit;
     match t.major {
         Some((n, unit)) => {
             let per = match (t.base, unit) {
@@ -3051,8 +3051,8 @@ fn time_labels_spacing(time: Option<&(&ibis_doc_model::TimeScale, Vec<Option<f64
 /// upright over two and a half years became months slanted in Excel: the
 /// a daily chart of a user's private workbook; months upright stayed so:
 /// a monthly chart of another.)
-fn auto_time_step(t: &ibis_doc_model::TimeScale, band_len: f32, widest: f32, line: f32) -> (f64, ibis_doc_model::TimeUnit, i32) {
-    use ibis_doc_model::TimeUnit;
+fn auto_time_step(t: &xs_doc_model::TimeScale, band_len: f32, widest: f32, line: f32) -> (f64, xs_doc_model::TimeUnit, i32) {
+    use xs_doc_model::TimeUnit;
     let per = |unit: TimeUnit| match (t.base, unit) {
         (b, u) if b == u => 1.0,
         (TimeUnit::Days, TimeUnit::Months) => 30.44,
@@ -3095,19 +3095,19 @@ fn auto_time_step(t: &ibis_doc_model::TimeScale, band_len: f32, widest: f32, lin
 }
 
 /// The widest date label of a date axis, in pixels.
-fn time_scale_label_widest(t: &ibis_doc_model::TimeScale, axis: &Axis, px_per_point: f32) -> f32 {
-    t.dates.iter().flatten().take(64).map(|d| text_width(&ibis_doc_model::format_number(d.0, &axis.format), &axis.text, px_per_point)).fold(0.0, f32::max)
+fn time_scale_label_widest(t: &xs_doc_model::TimeScale, axis: &Axis, px_per_point: f32) -> f32 {
+    t.dates.iter().flatten().take(64).map(|d| text_width(&xs_doc_model::format_number(d.0, &axis.format), &axis.text, px_per_point)).fold(0.0, f32::max)
 }
 
 /// The widest date label of a date axis, in pixels.
-fn time_label_widest(time: Option<&(&ibis_doc_model::TimeScale, Vec<Option<f64>>, f64, f64)>, axis: &Axis, px_per_point: f32) -> f32 {
+fn time_label_widest(time: Option<&(&xs_doc_model::TimeScale, Vec<Option<f64>>, f64, f64)>, axis: &Axis, px_per_point: f32) -> f32 {
     let Some((t, ..)) = time else { return 0.0 };
     time_scale_label_widest(t, axis, px_per_point)
 }
 
 /// The first day of the unit the date `serial` falls in.
-fn unit_start(serial: f64, unit: ibis_doc_model::TimeUnit) -> f64 {
-    use ibis_doc_model::TimeUnit;
+fn unit_start(serial: f64, unit: xs_doc_model::TimeUnit) -> f64 {
+    use xs_doc_model::TimeUnit;
     let (y, m, _) = civil(serial);
     match unit {
         TimeUnit::Days => serial.floor(),
@@ -3118,8 +3118,8 @@ fn unit_start(serial: f64, unit: ibis_doc_model::TimeUnit) -> f64 {
 
 /// `count` `unit`s after the date `serial` (months and years keep the day
 /// of the month, as far as the month has it).
-fn add_time(serial: f64, count: f64, unit: ibis_doc_model::TimeUnit) -> f64 {
-    use ibis_doc_model::TimeUnit;
+fn add_time(serial: f64, count: f64, unit: xs_doc_model::TimeUnit) -> f64 {
+    use xs_doc_model::TimeUnit;
     let months = match unit {
         TimeUnit::Days => return serial + count,
         TimeUnit::Months => count as i64,
@@ -3344,7 +3344,7 @@ fn automatic_plot(chart: &Chart, w: f32, h: f32, px_per_point: f32, res: &Resour
         // Limited font-advance probe: keep the preliminary tick set and gap.
         let axes: Vec<&Axis> = chart.axes.iter().filter(|a| a.kind == AxisKind::Value && !a.deleted).collect();
         if chart.legend.as_ref().is_some_and(|l| l.layout.is_none()
-            && l.source_position == Some(ibis_doc_model::LegendPosition::TopRight)
+            && l.source_position == Some(xs_doc_model::LegendPosition::TopRight)
             && l.overlay == Some(true))
             && axes.len() == 1
             && axes[0].side == Side::Left && !axes[0].labels_high && axes[0].show_labels
@@ -3772,7 +3772,7 @@ fn value_range(chart: &Chart, id: u32) -> (f64, f64) {
                         low = low.min(v.0);
                         high = high.max(v.0);
                         if let Some(eb) = &s.error_bars {
-                            use ibis_doc_model::{ErrorBarType, ErrorBarValueType};
+                            use xs_doc_model::{ErrorBarType, ErrorBarValueType};
                             let (p, m) = match eb.val_type {
                                 ErrorBarValueType::FixedValue => {
                                     let d = eb.value.map(|n| n.0).unwrap_or(1.0);
@@ -3835,11 +3835,11 @@ fn smooth_curve(points: &[(f32, f32)]) -> Vec<(f32, f32)> {
 /// dash and a dot are drawn as Office does (thin strokes of the marker's colour, and two small bars); the
 /// automatic one takes the series' turn in Office's order (a diamond, a square, a triangle, an x, a star, a
 /// circle, a plus, a dash); the others are the filled shapes of [`marker_shape`].
-fn marker_marks(m: &ibis_doc_model::Marker, series_index: usize, x: f32, y: f32, r: f32, color: Hsla, other: Option<Background>, px_per_point: f32) -> Vec<Mark> {
+fn marker_marks(m: &xs_doc_model::Marker, series_index: usize, x: f32, y: f32, r: f32, color: Hsla, other: Option<Background>, px_per_point: f32) -> Vec<Mark> {
     let mut marks = marker_fills(m, series_index, x, y, r, color, other, px_per_point);
     // The marker's own line round each shape it fills.
     if let Some(edge) = &m.edge {
-        let width = edge.width as f32 / ibis_doc_model::EMU_PER_POINT as f32 * px_per_point;
+        let width = edge.width as f32 / xs_doc_model::EMU_PER_POINT as f32 * px_per_point;
         let outlines: Vec<Mark> = marks
             .iter()
             .filter_map(|mark| match mark {
@@ -3852,8 +3852,8 @@ fn marker_marks(m: &ibis_doc_model::Marker, series_index: usize, x: f32, y: f32,
     marks
 }
 
-fn marker_fills(m: &ibis_doc_model::Marker, series_index: usize, x: f32, y: f32, r: f32, color: Hsla, other: Option<Background>, px_per_point: f32) -> Vec<Mark> {
-    use ibis_doc_model::MarkerSourceSymbol as S;
+fn marker_fills(m: &xs_doc_model::Marker, series_index: usize, x: f32, y: f32, r: f32, color: Hsla, other: Option<Background>, px_per_point: f32) -> Vec<Mark> {
+    use xs_doc_model::MarkerSourceSymbol as S;
     const AUTO: [S; 8] = [S::Diamond, S::Square, S::Triangle, S::Cross, S::Star, S::Circle, S::Plus, S::Dash];
     let named = m.source.as_ref().and_then(|s| s.symbol);
     let named = match named {
@@ -4167,7 +4167,7 @@ fn axis_title_rotated(chart: &Chart, plot: Area, px_per_point: f32, res: &Resour
             continue;
         }
         let line_h = label_line(&title.text, &title.style, px_per_point, res);
-        let color = title.style.color.unwrap_or(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb::BLACK));
+        let color = title.style.color.unwrap_or(xs_doc_model::Color::opaque(xs_doc_model::Rgb::BLACK));
         let font = chart_font(&title.style, &title.text, res);
         let size = px(title.style.size as f32 / 100.0 * px_per_point);
         let at = match axis.side {
@@ -4202,8 +4202,8 @@ fn axis_title_rotated(chart: &Chart, plot: Area, px_per_point: f32, res: &Resour
 }
 
 /// The legend's entry for a series' trendline, as Office names it: the kind and the series (`線形 (S1)`).
-fn trendline_legend_name(series: &Series, trendline: &ibis_doc_model::Trendline) -> String {
-    use ibis_doc_model::TrendlineType as T;
+fn trendline_legend_name(series: &Series, trendline: &xs_doc_model::Trendline) -> String {
+    use xs_doc_model::TrendlineType as T;
     let id = match trendline.kind {
         T::Linear => "pptx.chart.legend.trendline.linear",
         T::Exponential => "pptx.chart.legend.trendline.exp",
@@ -4212,7 +4212,7 @@ fn trendline_legend_name(series: &Series, trendline: &ibis_doc_model::Trendline)
         T::Power => "pptx.chart.legend.trendline.power",
         T::MovingAverage => "pptx.chart.legend.trendline.moving-avg",
     };
-    ibis_office_base::i18n::format(id, &[("series", &series.name), ("period", &trendline.period)])
+    xs_office_base::i18n::format(id, &[("series", &series.name), ("period", &trendline.period)])
 }
 
 /// Whether a series has a legend entry: some data, or a range of cells
@@ -4222,7 +4222,7 @@ fn listed(series: &Series) -> bool {
 }
 
 /// The names a legend lists (not counting hidden entries).
-fn legend_names(chart: &Chart, legend: &ibis_doc_model::Legend) -> Vec<String> {
+fn legend_names(chart: &Chart, legend: &xs_doc_model::Legend) -> Vec<String> {
     if let Some(surf) = chart.groups.iter().find(|g| is_surface(g)) {
         let (min_val, max_val) = surface_min_max(surf);
         let count = 4;
@@ -4253,22 +4253,22 @@ fn legend_names(chart: &Chart, legend: &ibis_doc_model::Legend) -> Vec<String> {
 /// The rows an automatic legend above or below the plot wraps into (one
 /// when its entries fit a row; else a grid of as many columns as fit).
 /// Whether this legend wraps by the chart's padding: one of a PowerPoint chart, above or below the plot, laid out automatically.
-fn power_point_legend_wraps(chart: &Chart, legend: &ibis_doc_model::Legend) -> bool {
+fn power_point_legend_wraps(chart: &Chart, legend: &xs_doc_model::Legend) -> bool {
     !chart.excel_layout && legend.layout.is_none() && matches!(legend.side, Side::Bottom | Side::Top)
 }
 
-fn legend_rows(chart: &Chart, legend: &ibis_doc_model::Legend, w: f32, px_per_point: f32, res: &Resources) -> usize {
+fn legend_rows(chart: &Chart, legend: &xs_doc_model::Legend, w: f32, px_per_point: f32, res: &Resources) -> usize {
     legend_layout(chart, legend, w, px_per_point, res).0
 }
 
 /// The height of a legend's rows in lines of one and a half of its text: a column stands wider apart (`LEGEND_ENTRY_PITCH`).
-fn legend_lines(chart: &Chart, legend: &ibis_doc_model::Legend, w: f32, px_per_point: f32, res: &Resources) -> f32 {
+fn legend_lines(chart: &Chart, legend: &xs_doc_model::Legend, w: f32, px_per_point: f32, res: &Resources) -> f32 {
     let (rows, column) = legend_layout(chart, legend, w, px_per_point, res);
     rows as f32 * if column { LEGEND_ENTRY_PITCH / 1.5 } else { 1.0 }
 }
 
 /// How many rows an automatic legend above or below stands in, and whether they are one column.
-fn legend_layout(chart: &Chart, legend: &ibis_doc_model::Legend, w: f32, px_per_point: f32, res: &Resources) -> (usize, bool) {
+fn legend_layout(chart: &Chart, legend: &xs_doc_model::Legend, w: f32, px_per_point: f32, res: &Resources) -> (usize, bool) {
     let names = legend_names(chart, legend);
     if names.len() <= 1 {
         return (1, false);
@@ -4309,12 +4309,12 @@ const LEGEND_ENTRY_PITCH: f32 = 1.85;
 /// The box of a legend at a side that is laid out automatically: as wide as
 /// its widest entry, its entries a line apart, centred down the chart
 /// inside its padding (as Excel lays it out).
-fn side_legend_area(chart: &Chart, legend: &ibis_doc_model::Legend, w: f32, h: f32, px_per_point: f32, res: &Resources) -> Area {
+fn side_legend_area(chart: &Chart, legend: &xs_doc_model::Legend, w: f32, h: f32, px_per_point: f32, res: &Resources) -> Area {
     let size = legend.text.size as f32 / 100.0 * px_per_point;
     let names = legend_names(chart, legend);
     let has_line = chart.groups.iter().any(|g| {
         g.kind == ChartType::Line
-            || matches!(g.kind, ChartType::Radar { style: None | Some(ibis_doc_model::RadarStyle::Standard | ibis_doc_model::RadarStyle::Marker) })
+            || matches!(g.kind, ChartType::Radar { style: None | Some(xs_doc_model::RadarStyle::Standard | xs_doc_model::RadarStyle::Marker) })
     });
     let key_w = size * if has_line { 2.44 } else { 0.56 };
     let widest = names.iter().map(|n| key_w + size * 0.37 + res.text_width(n, &chart_font(&legend.text, n, res), size)).fold(0.0, f32::max);
@@ -4325,7 +4325,7 @@ fn side_legend_area(chart: &Chart, legend: &ibis_doc_model::Legend, w: f32, h: f
     Area { x, y: (h - lh) / 2.0, w: lw, h: lh }
 }
 
-fn legend_element(chart: &Chart, legend: &ibis_doc_model::Legend, w: f32, h: f32, px_per_point: f32, res: &Resources) -> Div {
+fn legend_element(chart: &Chart, legend: &xs_doc_model::Legend, w: f32, h: f32, px_per_point: f32, res: &Resources) -> Div {
     // Pies list their slices; other charts their series.
     let round = chart.groups.iter().find(|g| is_round(g));
     let surface = chart.groups.iter().find(|g| is_surface(g));
@@ -4368,8 +4368,8 @@ fn legend_element(chart: &Chart, legend: &ibis_doc_model::Legend, w: f32, h: f32
                 // A series without any data has no entry (PowerPoint), unless
                 // it has cells, all empty (Excel lists those).
                 .flat_map(|g| {
-                    let is_radar_line = matches!(g.kind, ChartType::Radar { style: None | Some(ibis_doc_model::RadarStyle::Standard | ibis_doc_model::RadarStyle::Marker) });
-                    let is_radar_marker = matches!(g.kind, ChartType::Radar { style: Some(ibis_doc_model::RadarStyle::Marker) });
+                    let is_radar_line = matches!(g.kind, ChartType::Radar { style: None | Some(xs_doc_model::RadarStyle::Standard | xs_doc_model::RadarStyle::Marker) });
+                    let is_radar_marker = matches!(g.kind, ChartType::Radar { style: Some(xs_doc_model::RadarStyle::Marker) });
                     g.series.iter().filter(|s| listed(s)).map(move |s| {
                         let has_marker = s.marker.as_ref().is_some_and(|m| m.symbol != MarkerSymbol::None);
                         let line = g.kind == ChartType::Line || (matches!(g.kind, ChartType::Scatter { .. }) && (s.stroke.is_some() || has_marker)) || is_radar_line;
@@ -4518,7 +4518,7 @@ fn legend_element(chart: &Chart, legend: &ibis_doc_model::Legend, w: f32, h: f32
                     let fill = series.marker.as_ref().and_then(|m| background_color(&m.fill)).or(color);
                     // The shapes a box cannot show (a diamond, a triangle, strokes) are painted.
                     let plain = series.marker.as_ref().is_none_or(|m| {
-                        matches!(m.source.as_ref().and_then(|s| s.symbol), None | Some(ibis_doc_model::MarkerSourceSymbol::Circle | ibis_doc_model::MarkerSourceSymbol::Square))
+                        matches!(m.source.as_ref().and_then(|s| s.symbol), None | Some(xs_doc_model::MarkerSourceSymbol::Circle | xs_doc_model::MarkerSourceSymbol::Square))
                             && matches!(m.symbol, MarkerSymbol::Circle | MarkerSymbol::Square | MarkerSymbol::None)
                     });
                     if plain {
@@ -4532,7 +4532,7 @@ fn legend_element(chart: &Chart, legend: &ibis_doc_model::Legend, w: f32, h: f32
                                 .when_some(fill, |d, c| d.bg(c)),
                         )
                     } else {
-                        let marker = series.marker.clone().unwrap_or(ibis_doc_model::Marker { source: None, symbol: MarkerSymbol::Circle, size: 5, fill: Fill::None, edge: None });
+                        let marker = series.marker.clone().unwrap_or(xs_doc_model::Marker { source: None, symbol: MarkerSymbol::Circle, size: 5, fill: Fill::None, edge: None });
                         let marks = match fill {
                             Some(c) => marker_marks(&marker, index, d / 2.0, d / 2.0, d / 2.0, c, Some(c.into()), px_per_point),
                             None => Vec::new(),
@@ -4613,7 +4613,7 @@ fn tree_plot(chart: &Chart, w: f32, h: f32, px_per_point: f32, res: &Resources) 
 }
 
 fn tree_text(color: u32, bold: bool, size_pt: f32) -> ChartText {
-    ChartText { size: (size_pt * 100.0) as u32, bold, color: Some(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(color))), ..ChartText::default() }
+    ChartText { size: (size_pt * 100.0) as u32, bold, color: Some(xs_doc_model::Color::opaque(xs_doc_model::Rgb(color))), ..ChartText::default() }
 }
 
 /// The rectangles for `values` (largest first) filling (x, y, w, h), as Excel lays a treemap out: the list is cut
@@ -4648,15 +4648,15 @@ fn split_tree(values: &[f64], x: f32, y: f32, w: f32, h: f32) -> Vec<(f32, f32, 
     out
 }
 
-fn draw_treemap(nodes: &[ibis_doc_model::TreeNode], (overlapping, values, at_end): (bool, bool, bool), area: Area, px_per_point: f32, res: &Resources, marks: &mut Vec<Mark>, labels: &mut Vec<Label>) {
+fn draw_treemap(nodes: &[xs_doc_model::TreeNode], (overlapping, values, at_end): (bool, bool, bool), area: Area, px_per_point: f32, res: &Resources, marks: &mut Vec<Mark>, labels: &mut Vec<Label>) {
     #[allow(clippy::too_many_arguments)]
-    fn place(nodes: &[ibis_doc_model::TreeNode], area: (f32, f32, f32, f32), opts: (bool, bool, bool), px_per_point: f32, res: &Resources, marks: &mut Vec<Mark>, labels: &mut Vec<Label>) {
+    fn place(nodes: &[xs_doc_model::TreeNode], area: (f32, f32, f32, f32), opts: (bool, bool, bool), px_per_point: f32, res: &Resources, marks: &mut Vec<Mark>, labels: &mut Vec<Label>) {
         let (overlapping, values, at_end) = opts;
-        let mut order: Vec<&ibis_doc_model::TreeNode> = nodes.iter().collect();
+        let mut order: Vec<&xs_doc_model::TreeNode> = nodes.iter().collect();
         order.sort_by(|a, b| b.value.0.partial_cmp(&a.value.0).unwrap_or(std::cmp::Ordering::Equal));
         let sizes: Vec<f64> = order.iter().map(|n| n.value.0).collect();
         let rects = split_tree(&sizes, area.0, area.1, area.2, area.3);
-        let white = hsla(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0xFFFFFF)));
+        let white = hsla(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0xFFFFFF)));
         let style = tree_text(0xFFFFFF, false, 9.0);
         for (node, (x, y, w, h)) in order.iter().zip(rects) {
             let color = hsla(node.color);
@@ -4686,8 +4686,8 @@ fn general_number(v: f64) -> String {
     format_number(v, "General")
 }
 
-fn draw_sunburst(nodes: &[ibis_doc_model::TreeNode], area: Area, px_per_point: f32, _res: &Resources, marks: &mut Vec<Mark>, labels: &mut Vec<Label>) {
-    fn depth(nodes: &[ibis_doc_model::TreeNode]) -> usize {
+fn draw_sunburst(nodes: &[xs_doc_model::TreeNode], area: Area, px_per_point: f32, _res: &Resources, marks: &mut Vec<Mark>, labels: &mut Vec<Label>) {
+    fn depth(nodes: &[xs_doc_model::TreeNode]) -> usize {
         nodes.iter().map(|n| 1 + depth(&n.children)).max().unwrap_or(0)
     }
     let levels = depth(nodes).max(1);
@@ -4696,16 +4696,16 @@ fn draw_sunburst(nodes: &[ibis_doc_model::TreeNode], area: Area, px_per_point: f
     // Excel leaves a hole in the middle (about a sixth of the radius).
     let hole = radius / 6.0;
     let ring = (radius - hole) / levels as f32;
-    let white = hsla(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0xFFFFFF)));
+    let white = hsla(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0xFFFFFF)));
     let style = tree_text(0xFFFFFF, false, 8.0);
     #[allow(clippy::too_many_arguments)]
-    fn arcs(nodes: &[ibis_doc_model::TreeNode], from: f32, span: f32, level: usize, c: (f32, f32), (ring, hole): (f32, f32), px_per_point: f32, white: Hsla, style: &ChartText, marks: &mut Vec<Mark>, labels: &mut Vec<Label>) {
+    fn arcs(nodes: &[xs_doc_model::TreeNode], from: f32, span: f32, level: usize, c: (f32, f32), (ring, hole): (f32, f32), px_per_point: f32, white: Hsla, style: &ChartText, marks: &mut Vec<Mark>, labels: &mut Vec<Label>) {
         let total: f64 = nodes.iter().map(|n| n.value.0).sum();
         if total <= 0.0 {
             return;
         }
         // The largest first, clockwise from the top.
-        let mut order: Vec<&ibis_doc_model::TreeNode> = nodes.iter().collect();
+        let mut order: Vec<&xs_doc_model::TreeNode> = nodes.iter().collect();
         order.sort_by(|a, b| b.value.0.partial_cmp(&a.value.0).unwrap_or(std::cmp::Ordering::Equal));
         let mut start = from;
         for node in order {
@@ -4787,7 +4787,7 @@ fn draw_data_table(
     let col_w = data_w / categories as f32;
     let sep_x = table_left + name_col_w;
 
-    let border_color = hsla(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0xbfbfbf)));
+    let border_color = hsla(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0xbfbfbf)));
     let border_stroke = 1.0;
 
     // 1. 水平罫線 (show_horz_border)
@@ -4838,7 +4838,7 @@ fn draw_data_table(
     let text_style = ChartText {
         size: cat_text.map_or(900, |t| t.size),
         bold: false,
-        color: cat_text.and_then(|t| t.color).or(Some(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0x333333)))),
+        color: cat_text.and_then(|t| t.color).or(Some(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0x333333)))),
         font: cat_text.and_then(|t| t.font.clone()),
         east_asian_font: cat_text.and_then(|t| t.east_asian_font.clone()),
         spacing: cat_text.map_or(0, |t| t.spacing),
@@ -4856,7 +4856,7 @@ fn draw_data_table(
             let key_h = 7.0 * px_per_point;
             let key_x = name_x;
             let key_y = row_y + (row_h - key_h) * 0.5;
-            let fill_bg = background(&series.fill).unwrap_or_else(|| hsla(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0x4472c4))).into());
+            let fill_bg = background(&series.fill).unwrap_or_else(|| hsla(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0x4472c4))).into());
             marks.push(Mark::Fill(
                 vec![
                     (key_x, key_y),
@@ -4954,8 +4954,8 @@ fn dashed_line(points: &[(f32, f32)], dash_len: f32, gap_len: f32) -> Vec<Vec<(f
 /// Draw error bars for a series if configured.
 fn draw_error_bars(
     marks: &mut Vec<Mark>,
-    eb: &ibis_doc_model::ErrorBars,
-    _series: &ibis_doc_model::Series,
+    eb: &xs_doc_model::ErrorBars,
+    _series: &xs_doc_model::Series,
     // (point_index, data_value, screen_x, screen_y)
     points: &[(usize, f64, f32, f32)],
     plot: Area,
@@ -4967,7 +4967,7 @@ fn draw_error_bars(
         return;
     }
 
-    use ibis_doc_model::{ErrorBarType, ErrorBarValueType};
+    use xs_doc_model::{ErrorBarType, ErrorBarValueType};
 
     let valid_vals: Vec<f64> = points.iter().map(|p| p.1).collect();
     let n = valid_vals.len();
@@ -4981,7 +4981,7 @@ fn draw_error_bars(
     let std_err = if n > 0 { std_dev / (n as f64).sqrt() } else { 0.0 };
 
     let stroke_color = eb.stroke.as_ref().map(|s| hsla(s.color)).unwrap_or_else(|| {
-        hsla(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0x434343)))
+        hsla(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0x434343)))
     });
     let stroke_width = eb.stroke.as_ref().map(|s| s.width as f32 * scale).unwrap_or(1.0 * scale).max(1.0);
     let cap_w = 3.5 * scale;
@@ -5074,8 +5074,8 @@ fn draw_error_bars(
 fn draw_trendline(
     marks: &mut Vec<Mark>,
     labels: &mut Vec<Label>,
-    trendline: &ibis_doc_model::Trendline,
-    series: &ibis_doc_model::Series,
+    trendline: &xs_doc_model::Trendline,
+    series: &xs_doc_model::Series,
     // (x_value, y_value, screen_x, screen_y)
     raw_points: &[(f64, f64, f32, f32)],
     plot: Area,
@@ -5085,7 +5085,7 @@ fn draw_trendline(
         return;
     }
 
-    use ibis_doc_model::TrendlineType;
+    use xs_doc_model::TrendlineType;
 
     let valid_points: Vec<(f64, f64, f32, f32)> = raw_points
         .iter()
@@ -5110,8 +5110,8 @@ fn draw_trendline(
     let default_color = match &series.stroke {
         Some(s) => s.color,
         None => match &series.fill {
-            ibis_doc_model::Fill::Solid(c) => *c,
-            _ => ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0x4472c4)),
+            xs_doc_model::Fill::Solid(c) => *c,
+            _ => xs_doc_model::Color::opaque(xs_doc_model::Rgb(0x4472c4)),
         },
     };
     let stroke_color = trendline.stroke.as_ref().map(|s| s.color).unwrap_or(default_color);
@@ -5365,7 +5365,7 @@ fn draw_trendline(
         }
         TrendlineType::MovingAverage => {
             let period = (trendline.period as usize).clamp(2, valid_points.len());
-            equation_text = ibis_office_base::i18n::format("_render.period-point-moving-average", &[("period", &period)]);
+            equation_text = xs_office_base::i18n::format("_render.period-point-moving-average", &[("period", &period)]);
             if valid_points.len() >= period {
                 for i in (period - 1)..valid_points.len() {
                     let avg_y: f64 = valid_points[(i + 1 - period)..=i].iter().map(|p| p.1).sum::<f64>() / period as f64;
@@ -5400,10 +5400,10 @@ fn draw_trendline(
         let min_y = plot.y;
         let max_y = plot.bottom().max(min_y);
         let label_y = (last_pt.1 - 15.0).clamp(min_y, max_y);
-        let style = ibis_doc_model::ChartText {
+        let style = xs_doc_model::ChartText {
             size: 900,
             bold: true,
-            color: Some(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0x333333))),
+            color: Some(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0x333333))),
             font: None,
             east_asian_font: None,
             spacing: 0,
@@ -5457,9 +5457,9 @@ mod time_tests {
         // 2016-05-20 is 42510; 2022-01-31 is 44592.
         assert_eq!(civil(42510.0), (2016, 5, 20));
         assert_eq!(serial_of(2022, 1, 31), 44592.0);
-        assert_eq!(add_time(42510.0, 2.0, ibis_doc_model::TimeUnit::Months), serial_of(2016, 7, 20));
-        assert_eq!(add_time(serial_of(2021, 1, 31), 1.0, ibis_doc_model::TimeUnit::Months), serial_of(2021, 2, 28));
-        assert_eq!(ibis_doc_model::format_number(serial_of(2022, 1, 1), "yyyy/mm/dd"), "2022/01/01");
+        assert_eq!(add_time(42510.0, 2.0, xs_doc_model::TimeUnit::Months), serial_of(2016, 7, 20));
+        assert_eq!(add_time(serial_of(2021, 1, 31), 1.0, xs_doc_model::TimeUnit::Months), serial_of(2021, 2, 28));
+        assert_eq!(xs_doc_model::format_number(serial_of(2022, 1, 1), "yyyy/mm/dd"), "2022/01/01");
     }
 }
 
@@ -5490,7 +5490,7 @@ mod scale_tests {
 #[cfg(test)]
 mod marker_tests {
     use super::marker_fill;
-    use ibis_doc_model::{Color, Fill, Marker, MarkerSymbol, Rgb, Series};
+    use xs_doc_model::{Color, Fill, Marker, MarkerSymbol, Rgb, Series};
 
     #[test]
     fn marker_keeps_its_fill_and_point_overrides() {
@@ -5516,12 +5516,12 @@ mod marker_tests {
     #[test]
     fn a_marker_has_its_edge_and_the_legend_key_follows_the_series_fill() {
         use super::{Mark, marker_marks, series_color};
-        let marker = Marker { source: None, symbol: MarkerSymbol::Square, size: 5, fill: Fill::Solid(Color::BLACK), edge: Some(ibis_doc_model::Stroke::solid(Color::BLACK, 7_620)) };
+        let marker = Marker { source: None, symbol: MarkerSymbol::Square, size: 5, fill: Fill::Solid(Color::BLACK), edge: Some(xs_doc_model::Stroke::solid(Color::BLACK, 7_620)) };
         let marks = marker_marks(&marker, 0, 10.0, 10.0, 5.0, gpui_kit::hsla(0.0, 0.0, 0.0, 1.0), Some(gpui_kit::hsla(0.0, 0.0, 0.0, 1.0).into()), 1.0);
         assert!(marks.iter().any(|m| matches!(m, Mark::Fill(..))) && marks.iter().any(|m| matches!(m, Mark::Stroke(p, w, _) if p.first() == p.last() && (*w - 0.6).abs() < 1e-3)));
         let mut series = Series {
             name: "S".into(), categories: vec![], values: vec![], format: "General".into(),
-            fill: Fill::Solid(Color::BLACK), stroke: Some(ibis_doc_model::Stroke::solid(Color::BLACK, 7_620)), point_fills: vec![],
+            fill: Fill::Solid(Color::BLACK), stroke: Some(xs_doc_model::Stroke::solid(Color::BLACK, 7_620)), point_fills: vec![],
             point_strokes: vec![], explosion: 0, point_explosions: vec![], marker: None, labels: None, trendline: None, error_bars: None, x_values: vec![], bubble_sizes: vec![], bubble_3d: false, has_format: false, has_outline: false,
             inner_shadow: None,
         };
@@ -5559,7 +5559,7 @@ mod shadow_tests {
 #[cfg(test)]
 mod dash_line_tests {
     use super::{Mark, push_stroke};
-    use ibis_doc_model::{Color, LineDash, Rgb, Stroke};
+    use xs_doc_model::{Color, LineDash, Rgb, Stroke};
 
     const ALL: [LineDash; 10] = [
         LineDash::Dot, LineDash::Dash, LineDash::LgDash, LineDash::DashDot, LineDash::LgDashDot, LineDash::LgDashDotDot,
@@ -5615,7 +5615,7 @@ mod dash_line_tests {
 #[cfg(test)]
 mod powerpoint_chart_tests {
     use super::{Area, nice_step, percent_format_without_decimals, pie_label_on_two_lines, powerpoint_3d_box, tick_intervals, whole_percentages};
-    use ibis_doc_model::View3D;
+    use xs_doc_model::View3D;
 
     /// PowerPoint's automatic value axis (0..20, 10pt text): the most intervals that fit a plot of each height are `floor(height / (1.2 x size) - 0.5)`, at most
     /// ten, and the step is the smallest 1, 2 or 5 times a power of ten with so few intervals: in PowerPoint's PDFs the plots 20.4, 44.0, 67.6, 91.3, 122.8 and
@@ -5639,19 +5639,19 @@ mod powerpoint_chart_tests {
     /// combinations on one line with commas (`Echo, 0.9`; `8.2, 55%`; `Alpha, 8.2, 55%`; `Series, 8.2`; `Series, Alpha, 8.2`).
     #[test]
     fn a_pie_label_is_on_two_lines_only_for_the_category_and_the_percentage() {
-        let labels = |cat: bool, val: bool, pct: bool, ser: bool| ibis_doc_model::DataLabels { show_category: cat, show_value: val, show_percent: pct, show_series_name: ser, ..Default::default() };
+        let labels = |cat: bool, val: bool, pct: bool, ser: bool| xs_doc_model::DataLabels { show_category: cat, show_value: val, show_percent: pct, show_series_name: ser, ..Default::default() };
         assert!(pie_label_on_two_lines(&labels(true, false, true, false)));
         for (cat, val, pct, ser) in [(true, true, false, false), (false, true, true, false), (true, true, true, false), (false, true, false, true), (true, true, false, true)] {
             assert!(!pie_label_on_two_lines(&labels(cat, val, pct, ser)), "{cat} {val} {pct} {ser}");
         }
-        let named = ibis_doc_model::DataLabels { separator: Some("; ".into()), ..labels(true, false, true, false) };
+        let named = xs_doc_model::DataLabels { separator: Some("; ".into()), ..labels(true, false, true, false) };
         assert!(!pie_label_on_two_lines(&named), "a separator the file names is used as it is");
     }
 
     /// PowerPoint's PDF `chart-pie-percent-rounding` (labels `0%`): the whole percentages add up to 100 (the largest fractions get the missing ones, the first of equals first).
     #[test]
     fn whole_percentages_add_up_to_one_hundred() {
-        let n = |v: &[f64]| v.iter().map(|x| Some(ibis_doc_model::Number(*x))).collect::<Vec<_>>();
+        let n = |v: &[f64]| v.iter().map(|x| Some(xs_doc_model::Number(*x))).collect::<Vec<_>>();
         let whole = |v: &[f64]| whole_percentages(&n(v)).unwrap().into_iter().flatten().collect::<Vec<_>>();
         assert_eq!(whole(&[8.2, 3.2, 1.4, 1.2, 0.9]), [55, 22, 9, 8, 6]);
         assert_eq!(whole(&[1.0, 1.0, 1.0]), [34, 33, 33]);

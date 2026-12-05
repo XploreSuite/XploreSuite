@@ -6,8 +6,8 @@
 
 use gpui_kit::component::{ActiveTheme as _, Sizable as _, h_flex, v_flex};
 use gpui_kit::*;
-use ibis_doc_model::flow::{DocProperties, FlowDocument};
-use ibis_doc_model::flow_command;
+use xs_doc_model::flow::{DocProperties, FlowDocument};
+use xs_doc_model::flow_command;
 
 use crate::shell::chrome::SidebarPanel;
 use crate::shell::editor::SlideEditor;
@@ -94,7 +94,7 @@ pub(crate) fn inspect_document(doc: &FlowDocument) -> DocumentInspection {
         }
     }
     for b in &doc.body {
-        if let ibis_doc_model::Block::Paragraph(p) = b && let Some(sec) = &p.section {
+        if let xs_doc_model::Block::Paragraph(p) = b && let Some(sec) = &p.section {
             for part in &sec.parts {
                 if let Some(blocks) = part && !blocks.is_empty() {
                     header_footer_count += blocks.len();
@@ -126,7 +126,7 @@ pub(crate) struct DocInspectState {
     pub(crate) message: String,
 }
 
-#[ibis_office_macros::editor_ext(InspectPanel)]
+#[xs_office_macros::editor_ext(InspectPanel)]
 impl SlideEditor {
     /// ドキュメント検査パネルを開く
     pub fn open_doc_inspect_panel(&mut self, _window: &mut Window, cx: &mut Context<Self>) {
@@ -186,7 +186,7 @@ impl SlideEditor {
     /// ドキュメントのプロパティと個人情報をすべて削除
     pub(crate) fn doc_inspect_remove_all_properties(&mut self, cx: &mut Context<Self>) {
         let empty_props = DocProperties::default();
-        self.run_flow(vec![ibis_doc_model::FlowCommand::SetDocumentProperties(empty_props)], cx);
+        self.run_flow(vec![xs_doc_model::FlowCommand::SetDocumentProperties(empty_props)], cx);
         if let Some(doc) = self.flow() {
             let inspection = inspect_document(doc);
             if let Some(p) = self.doc_state_mut().and_then(|s| s.inspect_panel.as_mut()) {

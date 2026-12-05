@@ -4,7 +4,7 @@
 //! The sheet parts beyond the cells in an `.ods`: conditional formats (as `calcext:conditional-formats`, the
 //! extension LibreOffice Calc reads and writes), data validations, notes. Written from the OpenDocument specification.
 
-use ibis_doc_model::{CellUnderline, CfKind, CfStyle, CfValue, DataBarAxisPosition, Sheet};
+use xs_doc_model::{CellUnderline, CfKind, CfStyle, CfValue, DataBarAxisPosition, Sheet};
 
 use super::{esc, formula_to_odf};
 
@@ -22,7 +22,7 @@ fn odf(formula: &str) -> String {
     formula_to_odf(formula).strip_prefix("of:=").unwrap_or(formula).to_string()
 }
 
-fn hex(rgb: ibis_doc_model::Rgb) -> String {
+fn hex(rgb: xs_doc_model::Rgb) -> String {
     format!("#{:06x}", rgb.0)
 }
 
@@ -66,7 +66,7 @@ fn entry_type(kind: &str) -> &'static str {
     }
 }
 
-fn entry(tag: &str, v: &CfValue, color: Option<ibis_doc_model::Rgb>) -> String {
+fn entry(tag: &str, v: &CfValue, color: Option<xs_doc_model::Rgb>) -> String {
     let value = if v.kind == "formula" { odf(v.value.as_deref().unwrap_or("0")) } else { v.value.clone().unwrap_or_else(|| "0".into()) };
     let color = color.map(|c| format!(" calcext:color=\"{}\"", hex(c))).unwrap_or_default();
     format!("<calcext:{tag} calcext:value=\"{}\" calcext:type=\"{}\"{color}/>", esc(&value), entry_type(&v.kind))
@@ -132,9 +132,9 @@ pub(super) fn conditional(sheet: &Sheet, name: &str, next_style: &mut u32, style
                         "<calcext:data-bar calcext:min-length=\"{}\" calcext:max-length=\"{}\" calcext:negative-color=\"{}\" calcext:axis-position=\"{axis}\" calcext:positive-color=\"{}\" calcext:axis-color=\"{}\"{}>{}{}</calcext:data-bar>",
                         min_length.unwrap_or(10),
                         max_length.unwrap_or(90),
-                        hex(negative_color.unwrap_or(ibis_doc_model::Rgb(0xFF0000))),
+                        hex(negative_color.unwrap_or(xs_doc_model::Rgb(0xFF0000))),
                         hex(*color),
-                        hex(axis_color.unwrap_or(ibis_doc_model::Rgb(0))),
+                        hex(axis_color.unwrap_or(xs_doc_model::Rgb(0))),
                         if *gradient { "" } else { " calcext:gradient=\"false\"" },
                         entry("formatting-entry", min, None),
                         entry("formatting-entry", max, None)
@@ -160,7 +160,7 @@ pub(super) fn conditional(sheet: &Sheet, name: &str, next_style: &mut u32, style
 // ---------------------------------------------------------------- validations
 
 /// The condition text of a validation (`of:cell-content-is-whole-number() and cell-content-is-between(1,10)`).
-fn validation_condition(v: &ibis_doc_model::Validation) -> Option<String> {
+fn validation_condition(v: &xs_doc_model::Validation) -> Option<String> {
     let f1 = v.formula1.as_deref().map(odf);
     let f2 = v.formula2.as_deref().map(odf);
     let a = f1.clone().unwrap_or_default();

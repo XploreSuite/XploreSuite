@@ -39,7 +39,7 @@ pub struct HelpPanels {
     pub(crate) go_to: Option<super::goto::GoToPanel>,
     pub(crate) spelling: Option<super::spelling_panel::SpellPanel>,
     /// データの編集 of a chart inserted in the document: the panel and where the chart is.
-    pub(crate) chart: Option<(crate::shell::chart_panel::ChartPanel, ibis_doc_model::FlowPos)>,
+    pub(crate) chart: Option<(crate::shell::chart_panel::ChartPanel, xs_doc_model::FlowPos)>,
     /// The grid of that chart's data (the spreadsheet screen's editor, grid only).
     pub(crate) chart_data: Option<crate::shell::chart_data::DataWindow>,
 }
@@ -65,7 +65,7 @@ pub struct CaptionPanel {
     pub(crate) custom_label: bool,
     pub label: Entity<InputState>,
     pub text: Entity<InputState>,
-    pub format: ibis_doc_model::CaptionNumberFormat,
+    pub format: xs_doc_model::CaptionNumberFormat,
     pub exclude_label: bool,
     /// 章番号を含める: the heading level and the separator (an index of [`CAPTION_SEPARATORS`]).
     pub(crate) chapter: Option<(u32, usize)>,
@@ -77,12 +77,12 @@ pub struct CaptionPanel {
 /// The separators after the chapter number: Word's ハイフン・ピリオド・コロン・長いダッシュ・短いダッシュ.
 pub(crate) const CAPTION_SEPARATORS: [(&str, &str); 5] = [("_docx.hyphen", "-"), ("_docx.period", "."), ("_docx.colon", ":"), ("_docx.em-dash", "\u{2014}"), ("_docx.en-dash", "\u{2013}")];
 
-pub(crate) const CAPTION_FORMATS: [(ibis_doc_model::CaptionNumberFormat, &str); 5] = [
-    (ibis_doc_model::CaptionNumberFormat::Arabic, "1, 2, 3, …"),
-    (ibis_doc_model::CaptionNumberFormat::UpperRoman, "I, II, III, …"),
-    (ibis_doc_model::CaptionNumberFormat::LowerRoman, "i, ii, iii, …"),
-    (ibis_doc_model::CaptionNumberFormat::UpperLetter, "A, B, C, …"),
-    (ibis_doc_model::CaptionNumberFormat::LowerLetter, "a, b, c, …"),
+pub(crate) const CAPTION_FORMATS: [(xs_doc_model::CaptionNumberFormat, &str); 5] = [
+    (xs_doc_model::CaptionNumberFormat::Arabic, "1, 2, 3, …"),
+    (xs_doc_model::CaptionNumberFormat::UpperRoman, "I, II, III, …"),
+    (xs_doc_model::CaptionNumberFormat::LowerRoman, "i, ii, iii, …"),
+    (xs_doc_model::CaptionNumberFormat::UpperLetter, "A, B, C, …"),
+    (xs_doc_model::CaptionNumberFormat::LowerLetter, "a, b, c, …"),
 ];
 
 /// 挿入 > フィールド… / フィールドの編集… (Word's フィールド dialog):
@@ -93,7 +93,7 @@ pub struct FieldPanel {
     _query_subscription: Subscription,
     pub code: Entity<InputState>,
     pub is_edit: bool,
-    pub(crate) target_pos: ibis_doc_model::FlowPos,
+    pub(crate) target_pos: xs_doc_model::FlowPos,
     pub(crate) message: String,
     pub(crate) ui: std::rc::Rc<std::cell::RefCell<std::collections::BTreeMap<String, Bounds<Pixels>>>>,
 }
@@ -175,12 +175,12 @@ pub(crate) fn bookmark_name_ok(name: &str) -> bool {
 }
 
 /// The document's bookmarks: (name, paragraph), in the order of the body.
-fn bookmarks(doc: &ibis_doc_model::FlowDocument) -> Vec<(String, u32)> {
-    fn walk(blocks: &[ibis_doc_model::Block], out: &mut Vec<(String, u32)>) {
+fn bookmarks(doc: &xs_doc_model::FlowDocument) -> Vec<(String, u32)> {
+    fn walk(blocks: &[xs_doc_model::Block], out: &mut Vec<(String, u32)>) {
         for b in blocks {
             match b {
-                ibis_doc_model::Block::Paragraph(p) => out.extend(p.bookmarks.iter().map(|n| (n.clone(), p.id))),
-                ibis_doc_model::Block::Table(t) => t.rows.iter().flat_map(|r| &r.cells).for_each(|c| walk(&c.blocks, out)),
+                xs_doc_model::Block::Paragraph(p) => out.extend(p.bookmarks.iter().map(|n| (n.clone(), p.id))),
+                xs_doc_model::Block::Table(t) => t.rows.iter().flat_map(|r| &r.cells).for_each(|c| walk(&c.blocks, out)),
             }
         }
     }
@@ -193,8 +193,8 @@ fn bookmarks(doc: &ibis_doc_model::FlowDocument) -> Vec<(String, u32)> {
 /// the first number and when they start again; for the whole document.
 pub(crate) struct NotesPanel {
     pub(crate) endnotes: bool,
-    pub(crate) footnotes: ibis_doc_model::NoteSettings,
-    pub(crate) endnote_settings: ibis_doc_model::NoteSettings,
+    pub(crate) footnotes: xs_doc_model::NoteSettings,
+    pub(crate) endnote_settings: xs_doc_model::NoteSettings,
     pub(crate) start: Entity<InputState>,
     pub(crate) message: String,
     pub(crate) ui: std::rc::Rc<std::cell::RefCell<std::collections::BTreeMap<String, Bounds<Pixels>>>>,
@@ -203,7 +203,7 @@ pub(crate) struct NotesPanel {
 const FORMAT_NAMES: [&str; 8] = ["1, 2, 3, …", "I, II, III, …", "i, ii, iii, …", "A, B, C, …", "a, b, c, …", "*, †, ‡, §, …", "①, ②, ③, …", "１, ２, ３, …"]; // i18n-ok（番号書式の見本（全角数字の見本）。迷った：英語の画面でも同じ見本のまま。訳さない）
 
 
-#[ibis_office_macros::editor_ext(HelpPanelsExt2)]
+#[xs_office_macros::editor_ext(HelpPanelsExt2)]
 impl SlideEditor {
     pub fn open_notes_panel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if let Some(s)=self.doc_state_mut(){s.tab_edit=None;}
@@ -233,7 +233,7 @@ impl SlideEditor {
     }
 
     /// The panel's settings for the kind shown, set by `edit`.
-    pub(crate) fn edit_notes_panel(&mut self, edit: impl FnOnce(&mut ibis_doc_model::NoteSettings), window: &mut Window, cx: &mut Context<Self>) {
+    pub(crate) fn edit_notes_panel(&mut self, edit: impl FnOnce(&mut xs_doc_model::NoteSettings), window: &mut Window, cx: &mut Context<Self>) {
         if let Some(p) = self.doc_state_mut().and_then(|s| s.helper.notes.as_mut()) {
             let set = if p.endnotes { &mut p.endnote_settings } else { &mut p.footnotes };
             edit(set);
@@ -269,7 +269,7 @@ impl SlideEditor {
             foot.start = start;
         }
         let Some(doc) = self.flow() else { return };
-        let mut state = ibis_doc_model::flow_command::section_state(doc, &ibis_doc_model::flow_command::section_paragraphs(doc));
+        let mut state = xs_doc_model::flow_command::section_state(doc, &xs_doc_model::flow_command::section_paragraphs(doc));
         state.page.footnotes = foot;
         state.page.endnotes = end;
         for (_, _, setup) in state.breaks.iter_mut() {
@@ -279,7 +279,7 @@ impl SlideEditor {
                 setup.page.endnotes = end;
             }
         }
-        self.run_flow(vec![ibis_doc_model::FlowCommand::SetSections { state: Box::new(state) }], cx);
+        self.run_flow(vec![xs_doc_model::FlowCommand::SetSections { state: Box::new(state) }], cx);
         self.notes_message(text("fix.help-panels.footnote-endnote-settings-changed"), cx);
     }
 
@@ -291,7 +291,7 @@ impl SlideEditor {
     }
 
     pub fn notes_panel(&mut self, cx: &mut Context<Self>) -> Option<SidebarPanel> {
-        use ibis_doc_model::{NoteFormat, NotePosition, NoteRestart};
+        use xs_doc_model::{NoteFormat, NotePosition, NoteRestart};
         let p = self.doc_state()?.helper.notes.as_ref()?;
         let set = if p.endnotes { p.endnote_settings } else { p.footnotes };
         let mark = |id: &str, child: AnyElement| {
@@ -365,7 +365,7 @@ impl SlideEditor {
     }
 }
 
-#[ibis_office_macros::editor_ext(HelpPanelsExt3)]
+#[xs_office_macros::editor_ext(HelpPanelsExt3)]
 impl SlideEditor {
     pub fn open_bookmark_panel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if let Some(s)=self.doc_state_mut(){s.tab_edit=None;}
@@ -410,10 +410,10 @@ impl SlideEditor {
         let mut commands = Vec::new();
         for (n, para) in bookmarks(doc) {
             if n == name && para != start.para {
-                commands.push(ibis_doc_model::FlowCommand::SetParagraphFormat { first: para, last: para, change: ibis_doc_model::ParaChange::DeleteBookmark(name.clone()) });
+                commands.push(xs_doc_model::FlowCommand::SetParagraphFormat { first: para, last: para, change: xs_doc_model::ParaChange::DeleteBookmark(name.clone()) });
             }
         }
-        commands.push(ibis_doc_model::FlowCommand::SetParagraphFormat { first: start.para, last: start.para, change: ibis_doc_model::ParaChange::AddBookmark(name.clone()) });
+        commands.push(xs_doc_model::FlowCommand::SetParagraphFormat { first: start.para, last: start.para, change: xs_doc_model::ParaChange::AddBookmark(name.clone()) });
         self.run_flow(commands, cx);
         if let Some(p) = self.doc_state_mut().and_then(|s| s.helper.bookmarks.as_mut()) {
             p.chosen = Some(name);
@@ -425,7 +425,7 @@ impl SlideEditor {
     pub(crate) fn delete_bookmark(&mut self, cx: &mut Context<Self>) {
         let Some(name) = self.doc_state().and_then(|s| s.helper.bookmarks.as_ref()).and_then(|p| p.chosen.clone()) else { return };
         let Some(doc) = self.flow() else { return };
-        let commands: Vec<_> = bookmarks(doc).into_iter().filter(|(n, _)| *n == name).map(|(_, para)| ibis_doc_model::FlowCommand::SetParagraphFormat { first: para, last: para, change: ibis_doc_model::ParaChange::DeleteBookmark(name.clone()) }).collect();
+        let commands: Vec<_> = bookmarks(doc).into_iter().filter(|(n, _)| *n == name).map(|(_, para)| xs_doc_model::FlowCommand::SetParagraphFormat { first: para, last: para, change: xs_doc_model::ParaChange::DeleteBookmark(name.clone()) }).collect();
         if commands.is_empty() {
             return;
         }
@@ -440,7 +440,7 @@ impl SlideEditor {
     pub(crate) fn jump_to_bookmark(&mut self, cx: &mut Context<Self>) {
         let Some(name) = self.doc_state().and_then(|s| s.helper.bookmarks.as_ref()).and_then(|p| p.chosen.clone()) else { return };
         let Some(para) = self.flow().and_then(|d| bookmarks(d).into_iter().find(|(n, _)| *n == name).map(|(_, p)| p)) else { return };
-        self.set_caret(ibis_doc_model::FlowPos::new(para, 0), false, cx);
+        self.set_caret(xs_doc_model::FlowPos::new(para, 0), false, cx);
         self.scroll_to_caret(cx);
         cx.notify();
     }
@@ -515,7 +515,7 @@ impl SlideEditor {
     }
 }
 
-#[ibis_office_macros::editor_ext(HelpPanelsExt4)]
+#[xs_office_macros::editor_ext(HelpPanelsExt4)]
 impl SlideEditor {
     pub fn open_watermark_panel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if let Some(s)=self.doc_state_mut(){s.tab_edit=None;}
@@ -568,23 +568,23 @@ impl SlideEditor {
         if words.is_empty() {
             return self.remove_watermark(cx);
         }
-        let watermark = ibis_doc_model::Watermark { text: words, font: p.font.read(cx).value().trim().to_string(), color: ibis_doc_model::Rgb(p.color), semitransparent: p.semitransparent, rotation: if p.diagonal { 315 } else { 0 }, size: None };
+        let watermark = xs_doc_model::Watermark { text: words, font: p.font.read(cx).value().trim().to_string(), color: xs_doc_model::Rgb(p.color), semitransparent: p.semitransparent, rotation: if p.diagonal { 315 } else { 0 }, size: None };
         let Some(doc) = self.flow() else { return };
         if doc.watermark.as_ref() == Some(&watermark) && doc.section_watermarks.is_empty() {
             return;
         }
         let mut commands = Vec::new();
-        if doc.header.is_empty() && ibis_doc_model::flow_command::resolved_part(doc, 0, ibis_doc_model::PartKind::Header).is_empty() {
+        if doc.header.is_empty() && xs_doc_model::flow_command::resolved_part(doc, 0, xs_doc_model::PartKind::Header).is_empty() {
             commands.extend(self.add_header_commands(false));
         }
-        commands.push(ibis_doc_model::FlowCommand::SetWatermark { watermark: Some(watermark), sections: Vec::new() });
+        commands.push(xs_doc_model::FlowCommand::SetWatermark { watermark: Some(watermark), sections: Vec::new() });
         self.run_flow(commands, cx);
     }
 
     /// 透かしの削除 (Word's 透かしなし).
     pub(crate) fn remove_watermark(&mut self, cx: &mut Context<Self>) {
         if self.flow().is_some_and(|d| d.watermark.is_some() || d.section_watermarks.iter().any(|(_, w)| w.is_some())) {
-            self.run_flow(vec![ibis_doc_model::FlowCommand::SetWatermark { watermark: None, sections: Vec::new() }], cx);
+            self.run_flow(vec![xs_doc_model::FlowCommand::SetWatermark { watermark: None, sections: Vec::new() }], cx);
         }
     }
 
@@ -688,7 +688,7 @@ use crate::shell::word_count::{count_paragraph, ParagraphCounts};
 
 /// 文字数 (スペースを含めない) of the whole document as the 文字カウント panel gives it with its box checked: the body, the text boxes, the footnotes and the endnotes
 /// (Word's status bar counts them too: measured on Windows, `tasks/doc/requests/2026-11-25-295-word-count-w7w8-result.md`).
-pub(crate) fn characters_no_spaces(doc: &ibis_doc_model::FlowDocument) -> usize {
+pub(crate) fn characters_no_spaces(doc: &xs_doc_model::FlowDocument) -> usize {
     let mut total = ParagraphCounts::default();
     let mut add = |text: &str| total.add(count_paragraph(text));
     let mut walk = WordCountWalk::default();
@@ -714,19 +714,19 @@ struct WordCountWalk {
 
 /// Hand each paragraph of `blocks` (the cells' too; the text boxes' when `include_text_boxes`) to `add` as Word counts its text, and gather the rest in `walk`.
 /// A text box's paragraph that `line_break` marks is the line after a line break of the one before: it is that one's text after a line break (U+000B).
-fn walk_word_count_blocks(blocks: &[ibis_doc_model::Block], include_text_boxes: bool, add: &mut dyn FnMut(&str), walk: &mut WordCountWalk) {
+fn walk_word_count_blocks(blocks: &[xs_doc_model::Block], include_text_boxes: bool, add: &mut dyn FnMut(&str), walk: &mut WordCountWalk) {
     for b in blocks {
         match b {
-            ibis_doc_model::Block::Paragraph(p) => {
+            xs_doc_model::Block::Paragraph(p) => {
                 walk.para_ids.push(p.id);
-                if p.section_break != ibis_doc_model::SectionBreak::None {
+                if p.section_break != xs_doc_model::SectionBreak::None {
                     walk.section_breaks += 1;
                 }
                 walk.last_text = p.text();
                 add(&p.text_with_note_marks(true));
                 if include_text_boxes {
                     for run in &p.runs {
-                        if let ibis_doc_model::FlowRunKind::Shape(shape) = &run.kind {
+                        if let xs_doc_model::FlowRunKind::Shape(shape) = &run.kind {
                             if let Some(body) = shape.text_body() {
                                 let mut joined: Vec<String> = Vec::new();
                                 for tp in &body.paragraphs {
@@ -747,7 +747,7 @@ fn walk_word_count_blocks(blocks: &[ibis_doc_model::Block], include_text_boxes: 
                     }
                 }
             }
-            ibis_doc_model::Block::Table(t) => {
+            xs_doc_model::Block::Table(t) => {
                 for r in &t.rows {
                     for c in &r.cells {
                         walk_word_count_blocks(&c.blocks, include_text_boxes, add, walk);
@@ -766,7 +766,7 @@ pub struct WordCountPanel {
     pub(crate) ui: std::rc::Rc<std::cell::RefCell<std::collections::BTreeMap<String, Bounds<Pixels>>>>,
 }
 
-#[ibis_office_macros::editor_ext(HelpPanelsExt5)]
+#[xs_office_macros::editor_ext(HelpPanelsExt5)]
 impl SlideEditor {
     /// Calculate document or selection statistics (pages, words, characters, paragraphs, lines).
     pub fn document_statistics(&self) -> DocStatistics {
@@ -983,9 +983,9 @@ impl SlideEditor {
 
     pub fn open_field_panel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if let Some(s)=self.doc_state_mut(){s.tab_edit=None;}
-        let caret = self.doc_state().and_then(|s| s.caret).unwrap_or(ibis_doc_model::FlowPos::new(0, 0));
+        let caret = self.doc_state().and_then(|s| s.caret).unwrap_or(xs_doc_model::FlowPos::new(0, 0));
         let (existing_code, is_edit) = if let Some(doc) = self.flow() {
-            if let Some(code) = ibis_doc_model::get_field_at(doc, caret) {
+            if let Some(code) = xs_doc_model::get_field_at(doc, caret) {
                 (code, true)
             } else {
                 let sel_text = self.selected_text();
@@ -1045,14 +1045,14 @@ impl SlideEditor {
 
         if is_edit {
             if let Some(doc) = self.flow() {
-                if let Some(cmds) = ibis_doc_model::edit_field_at(doc, pos, &code_str) {
+                if let Some(cmds) = xs_doc_model::edit_field_at(doc, pos, &code_str) {
                     self.run_flow(cmds, cx);
                 }
             }
         } else {
             let range = self.ordered_selection();
             if let Some(doc) = self.flow() {
-                if let Some((cmds, new_pos)) = ibis_doc_model::insert_field_at_range(doc, range, &code_str, false) {
+                if let Some((cmds, new_pos)) = xs_doc_model::insert_field_at_range(doc, range, &code_str, false) {
                     if self.run_flow(cmds, cx) {
                         self.set_caret(new_pos, false, cx);
                     }
@@ -1163,7 +1163,7 @@ impl SlideEditor {
             vec![crate::shell::i18n::text("docx.common.figure").to_string(), crate::shell::i18n::text("insert.table").to_string(), crate::shell::i18n::text("insert.equation").to_string()]
         };
         if let Some(doc) = self.flow() {
-            for l in ibis_doc_model::caption_labels(doc) {
+            for l in xs_doc_model::caption_labels(doc) {
                 if !presets.contains(&l) {
                     presets.push(l);
                 }
@@ -1178,7 +1178,7 @@ impl SlideEditor {
             custom_label:false,
             label,
             text: text_in,
-            format: ibis_doc_model::CaptionNumberFormat::Arabic,
+            format: xs_doc_model::CaptionNumberFormat::Arabic,
             exclude_label: false,
             chapter: None,
             presets,
@@ -1386,7 +1386,7 @@ pub(crate) struct DocPropertiesPanel {
     pub(crate) category: Entity<InputState>,
     pub(crate) manager: Entity<InputState>,
     pub(crate) company: Entity<InputState>,
-    pub(crate) custom_properties: Vec<ibis_doc_model::CustomProperty>,
+    pub(crate) custom_properties: Vec<xs_doc_model::CustomProperty>,
     pub(crate) new_custom_name: Entity<InputState>,
     pub(crate) new_custom_val: Entity<InputState>,
     pub(crate) embed_true_type_fonts: bool,
@@ -1401,7 +1401,7 @@ pub(crate) struct DocPropertiesPanel {
     pub(crate) ui: std::rc::Rc<std::cell::RefCell<std::collections::BTreeMap<String, Bounds<Pixels>>>>,
 }
 
-#[ibis_office_macros::editor_ext(HelpPanelsExt6)]
+#[xs_office_macros::editor_ext(HelpPanelsExt6)]
 impl SlideEditor {
     /// Open the Document Properties sidebar panel.
     pub fn open_doc_properties_panel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -1520,11 +1520,11 @@ impl SlideEditor {
         }
         let Some(p) = self.doc_state_mut().and_then(|s| s.helper.properties.as_mut()) else { return };
         if let Some(existing) = p.custom_properties.iter_mut().find(|cp| cp.name == name) {
-            existing.value = ibis_doc_model::CustomPropertyValue::Text(val);
+            existing.value = xs_doc_model::CustomPropertyValue::Text(val);
         } else {
-            p.custom_properties.push(ibis_doc_model::CustomProperty {
+            p.custom_properties.push(xs_doc_model::CustomProperty {
                 name,
-                value: ibis_doc_model::CustomPropertyValue::Text(val),
+                value: xs_doc_model::CustomPropertyValue::Text(val),
             });
         }
         p.new_custom_name.update(cx, |input, cx| {
@@ -1581,10 +1581,10 @@ impl SlideEditor {
         new_props.company = opt(company);
         new_props.custom = custom;
 
-        let mut commands = vec![ibis_doc_model::FlowCommand::SetDocumentProperties(new_props)];
+        let mut commands = vec![xs_doc_model::FlowCommand::SetDocumentProperties(new_props)];
         if let Some(doc) = self.flow() {
             if doc.embed_true_type_fonts != embed_tt || doc.embed_system_fonts != embed_sys || doc.save_subset_fonts != save_sub {
-                commands.push(ibis_doc_model::FlowCommand::SetFontEmbedding {
+                commands.push(xs_doc_model::FlowCommand::SetFontEmbedding {
                     embed_true_type_fonts: embed_tt,
                     embed_system_fonts: embed_sys,
                     save_subset_fonts: save_sub,
@@ -1692,10 +1692,10 @@ impl SlideEditor {
         );
         for (ix, prop) in p.custom_properties.iter().enumerate() {
             let val_str = match &prop.value {
-                ibis_doc_model::CustomPropertyValue::Text(s) => s.clone(),
-                ibis_doc_model::CustomPropertyValue::Number(s) => s.clone(),
-                ibis_doc_model::CustomPropertyValue::Bool(b) => (if *b { "true" } else { "false" }).to_string(),
-                ibis_doc_model::CustomPropertyValue::DateTime(s) => crate::clock::format_local_datetime(s),
+                xs_doc_model::CustomPropertyValue::Text(s) => s.clone(),
+                xs_doc_model::CustomPropertyValue::Number(s) => s.clone(),
+                xs_doc_model::CustomPropertyValue::Bool(b) => (if *b { "true" } else { "false" }).to_string(),
+                xs_doc_model::CustomPropertyValue::DateTime(s) => crate::clock::format_local_datetime(s),
             };
             let prop_name = prop.name.clone();
             let row = h_flex()
@@ -1830,24 +1830,24 @@ impl SlideEditor {
 /// 挿入する参照内容（テキスト、ページ番号、段落番号、注番号、番号とラベルのみ）、
 /// 対象項目一覧、ハイパーリンクとして挿入のチェックボックス、挿入ボタン。
 pub(crate) struct CrossReferencePanel {
-    pub(crate) ref_type: ibis_doc_model::CrossReferenceType,
-    pub(crate) ref_kind: ibis_doc_model::CrossReferenceKind,
+    pub(crate) ref_type: xs_doc_model::CrossReferenceType,
+    pub(crate) ref_kind: xs_doc_model::CrossReferenceKind,
     pub(crate) chosen_index: Option<usize>,
     pub(crate) hyperlink: bool,
-    pub(crate) targets: Vec<ibis_doc_model::CrossReferenceTarget>,
+    pub(crate) targets: Vec<xs_doc_model::CrossReferenceTarget>,
     pub(crate) message: String,
     pub(crate) ui: std::rc::Rc<std::cell::RefCell<std::collections::BTreeMap<String, Bounds<Pixels>>>>,
 }
 
-#[ibis_office_macros::editor_ext(HelpPanelsExt7)]
+#[xs_office_macros::editor_ext(HelpPanelsExt7)]
 impl SlideEditor {
     pub fn open_cross_reference_panel(&mut self, _window: &mut Window, cx: &mut Context<Self>) {
         if let Some(s)=self.doc_state_mut(){s.tab_edit=None;}
-        let targets = self.flow().map(|d| ibis_doc_model::cross_reference_targets(d, ibis_doc_model::CrossReferenceType::Heading)).unwrap_or_default();
+        let targets = self.flow().map(|d| xs_doc_model::cross_reference_targets(d, xs_doc_model::CrossReferenceType::Heading)).unwrap_or_default();
         let chosen_index = if targets.is_empty() { None } else { Some(0) };
         let panel = CrossReferencePanel {
-            ref_type: ibis_doc_model::CrossReferenceType::Heading,
-            ref_kind: ibis_doc_model::CrossReferenceKind::Text,
+            ref_type: xs_doc_model::CrossReferenceType::Heading,
+            ref_kind: xs_doc_model::CrossReferenceKind::Text,
             chosen_index,
             hyperlink: true,
             targets,
@@ -1880,13 +1880,13 @@ impl SlideEditor {
         cx.notify();
     }
 
-    pub(crate) fn choose_cross_reference_type(&mut self, ref_type: ibis_doc_model::CrossReferenceType, cx: &mut Context<Self>) {
-        let targets = self.flow().map(|d| ibis_doc_model::cross_reference_targets(d, ref_type)).unwrap_or_default();
+    pub(crate) fn choose_cross_reference_type(&mut self, ref_type: xs_doc_model::CrossReferenceType, cx: &mut Context<Self>) {
+        let targets = self.flow().map(|d| xs_doc_model::cross_reference_targets(d, ref_type)).unwrap_or_default();
         let chosen_index = if targets.is_empty() { None } else { Some(0) };
         let default_kind = match ref_type {
-            ibis_doc_model::CrossReferenceType::Heading | ibis_doc_model::CrossReferenceType::Bookmark => ibis_doc_model::CrossReferenceKind::Text,
-            ibis_doc_model::CrossReferenceType::Footnote | ibis_doc_model::CrossReferenceType::Endnote => ibis_doc_model::CrossReferenceKind::NoteNumber,
-            ibis_doc_model::CrossReferenceType::Caption => ibis_doc_model::CrossReferenceKind::LabelAndNumber,
+            xs_doc_model::CrossReferenceType::Heading | xs_doc_model::CrossReferenceType::Bookmark => xs_doc_model::CrossReferenceKind::Text,
+            xs_doc_model::CrossReferenceType::Footnote | xs_doc_model::CrossReferenceType::Endnote => xs_doc_model::CrossReferenceKind::NoteNumber,
+            xs_doc_model::CrossReferenceType::Caption => xs_doc_model::CrossReferenceKind::LabelAndNumber,
         };
         if let Some(panel) = self.doc_state_mut().and_then(|s| s.helper.cross_reference.as_mut()) {
             panel.ref_type = ref_type;
@@ -1898,7 +1898,7 @@ impl SlideEditor {
         cx.notify();
     }
 
-    pub(crate) fn choose_cross_reference_kind(&mut self, kind: ibis_doc_model::CrossReferenceKind, cx: &mut Context<Self>) {
+    pub(crate) fn choose_cross_reference_kind(&mut self, kind: xs_doc_model::CrossReferenceKind, cx: &mut Context<Self>) {
         if let Some(panel) = self.doc_state_mut().and_then(|s| s.helper.cross_reference.as_mut()) {
             panel.ref_kind = kind;
         }
@@ -1930,9 +1930,9 @@ impl SlideEditor {
         let Some((start, _)) = self.ordered_selection() else { return };
         let Some(doc) = self.flow() else { return };
 
-        let Some(commands) = ibis_doc_model::insert_cross_reference_target(doc, start, &target, ref_type, ref_kind, hyperlink) else { return };
+        let Some(commands) = xs_doc_model::insert_cross_reference_target(doc, start, &target, ref_type, ref_kind, hyperlink) else { return };
         if self.run_flow(commands, cx) {
-            self.set_caret(ibis_doc_model::FlowPos::new(start.para, start.offset + 1), false, cx);
+            self.set_caret(xs_doc_model::FlowPos::new(start.para, start.offset + 1), false, cx);
             if let Some(panel) = self.doc_state_mut().and_then(|s| s.helper.cross_reference.as_mut()) {
                 panel.message = text("docx.cross-reference.inserted").to_string();
             }
@@ -1972,12 +1972,12 @@ impl SlideEditor {
         let mut body = v_flex().gap_3().px(px(14.)).py(px(10.)).p_0();
 
         // 1. 参照する項目（Reference Type）
-        let types: [(ibis_doc_model::CrossReferenceType, &'static str); 5] = [
-            (ibis_doc_model::CrossReferenceType::Heading, "docx.cross-reference.type.heading"),
-            (ibis_doc_model::CrossReferenceType::Bookmark, "docx.cross-reference.type.bookmark"),
-            (ibis_doc_model::CrossReferenceType::Footnote, "docx.cross-reference.type.footnote"),
-            (ibis_doc_model::CrossReferenceType::Endnote, "docx.cross-reference.type.endnote"),
-            (ibis_doc_model::CrossReferenceType::Caption, "docx.cross-reference.type.caption"),
+        let types: [(xs_doc_model::CrossReferenceType, &'static str); 5] = [
+            (xs_doc_model::CrossReferenceType::Heading, "docx.cross-reference.type.heading"),
+            (xs_doc_model::CrossReferenceType::Bookmark, "docx.cross-reference.type.bookmark"),
+            (xs_doc_model::CrossReferenceType::Footnote, "docx.cross-reference.type.footnote"),
+            (xs_doc_model::CrossReferenceType::Endnote, "docx.cross-reference.type.endnote"),
+            (xs_doc_model::CrossReferenceType::Caption, "docx.cross-reference.type.caption"),
         ];
         let mut type_buttons = radio_group().layout(RadioGroupLayout::Flow);
         for (t, label_key) in types {
@@ -1999,29 +1999,29 @@ impl SlideEditor {
         );
 
         // 2. 挿入する参照内容（Reference Content Kind）
-        let available_kinds: Vec<(ibis_doc_model::CrossReferenceKind, &'static str)> = match ref_type {
-            ibis_doc_model::CrossReferenceType::Heading => vec![
-                (ibis_doc_model::CrossReferenceKind::Text, "docx.cross-reference.kind.text"),
-                (ibis_doc_model::CrossReferenceKind::PageNumber, "docx.cross-reference.kind.page"),
-                (ibis_doc_model::CrossReferenceKind::ParagraphNumber, "docx.cross-reference.kind.paragraph"),
-                (ibis_doc_model::CrossReferenceKind::RelativePosition, "docx.cross-reference.kind.relative"),
+        let available_kinds: Vec<(xs_doc_model::CrossReferenceKind, &'static str)> = match ref_type {
+            xs_doc_model::CrossReferenceType::Heading => vec![
+                (xs_doc_model::CrossReferenceKind::Text, "docx.cross-reference.kind.text"),
+                (xs_doc_model::CrossReferenceKind::PageNumber, "docx.cross-reference.kind.page"),
+                (xs_doc_model::CrossReferenceKind::ParagraphNumber, "docx.cross-reference.kind.paragraph"),
+                (xs_doc_model::CrossReferenceKind::RelativePosition, "docx.cross-reference.kind.relative"),
             ],
-            ibis_doc_model::CrossReferenceType::Bookmark => vec![
-                (ibis_doc_model::CrossReferenceKind::Text, "docx.cross-reference.kind.text"),
-                (ibis_doc_model::CrossReferenceKind::PageNumber, "docx.cross-reference.kind.page"),
-                (ibis_doc_model::CrossReferenceKind::RelativePosition, "docx.cross-reference.kind.relative"),
+            xs_doc_model::CrossReferenceType::Bookmark => vec![
+                (xs_doc_model::CrossReferenceKind::Text, "docx.cross-reference.kind.text"),
+                (xs_doc_model::CrossReferenceKind::PageNumber, "docx.cross-reference.kind.page"),
+                (xs_doc_model::CrossReferenceKind::RelativePosition, "docx.cross-reference.kind.relative"),
             ],
-            ibis_doc_model::CrossReferenceType::Footnote | ibis_doc_model::CrossReferenceType::Endnote => vec![
-                (ibis_doc_model::CrossReferenceKind::NoteNumber, "docx.cross-reference.kind.note"),
-                (ibis_doc_model::CrossReferenceKind::PageNumber, "docx.cross-reference.kind.page"),
-                (ibis_doc_model::CrossReferenceKind::RelativePosition, "docx.cross-reference.kind.relative"),
+            xs_doc_model::CrossReferenceType::Footnote | xs_doc_model::CrossReferenceType::Endnote => vec![
+                (xs_doc_model::CrossReferenceKind::NoteNumber, "docx.cross-reference.kind.note"),
+                (xs_doc_model::CrossReferenceKind::PageNumber, "docx.cross-reference.kind.page"),
+                (xs_doc_model::CrossReferenceKind::RelativePosition, "docx.cross-reference.kind.relative"),
             ],
-            ibis_doc_model::CrossReferenceType::Caption => vec![
-                (ibis_doc_model::CrossReferenceKind::LabelAndNumber, "docx.cross-reference.kind.label_number"),
-                (ibis_doc_model::CrossReferenceKind::Text, "docx.cross-reference.kind.entire_caption"),
-                (ibis_doc_model::CrossReferenceKind::CaptionText, "docx.cross-reference.kind.caption_text"),
-                (ibis_doc_model::CrossReferenceKind::PageNumber, "docx.cross-reference.kind.page"),
-                (ibis_doc_model::CrossReferenceKind::RelativePosition, "docx.cross-reference.kind.relative"),
+            xs_doc_model::CrossReferenceType::Caption => vec![
+                (xs_doc_model::CrossReferenceKind::LabelAndNumber, "docx.cross-reference.kind.label_number"),
+                (xs_doc_model::CrossReferenceKind::Text, "docx.cross-reference.kind.entire_caption"),
+                (xs_doc_model::CrossReferenceKind::CaptionText, "docx.cross-reference.kind.caption_text"),
+                (xs_doc_model::CrossReferenceKind::PageNumber, "docx.cross-reference.kind.page"),
+                (xs_doc_model::CrossReferenceKind::RelativePosition, "docx.cross-reference.kind.relative"),
             ],
         };
         let mut kind_buttons = radio_group().layout(RadioGroupLayout::Flow);
@@ -2225,7 +2225,7 @@ pub(crate) struct UserInfoPanel {
     pub(crate) initials_input: Entity<InputState>,
 }
 
-#[ibis_office_macros::editor_ext(HelpPanelsExt8)]
+#[xs_office_macros::editor_ext(HelpPanelsExt8)]
 impl SlideEditor {
     /// Open the User Information sidebar panel.
     pub fn open_user_info_panel(&mut self, window: &mut Window, cx: &mut Context<Self>) {

@@ -2,11 +2,11 @@
 // Copyright (c) ibis inc.
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 use super::check_presentation_compatibility;
-use ibis_doc_model::{Presentation, ShapeId, ShapeKind};
-use ibis_doc_model::{Clip, ClipOptions, EmuRect, MediaFormat, Picture, Shape};
+use xs_doc_model::{Presentation, ShapeId, ShapeKind};
+use xs_doc_model::{Clip, ClipOptions, EmuRect, MediaFormat, Picture, Shape};
 
 fn with_clip(link: Option<&str>) -> Presentation {
-    let mut p = ibis_formats::read(&ibis_formats::blank_file(ibis_formats::Kind::Presentation).unwrap()).unwrap();
+    let mut p = xs_formats::read(&xs_formats::blank_file(xs_formats::Kind::Presentation).unwrap()).unwrap();
     let poster = p.add_media(MediaFormat::Png, vec![0x89, 0x50, 0x4e, 0x47]);
     let file = p.add_media(MediaFormat::Mp4, Vec::new());
     let pic = Picture {

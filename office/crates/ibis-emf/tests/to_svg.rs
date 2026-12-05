@@ -4,7 +4,7 @@
 //! Metafiles played into SVG. The fixtures are a fictitious drawing (shapes.fodg: a rectangle, an ellipse, a triangle,
 //! a rounded rectangle and a text) exported to EMF and WMF.
 
-use ibis_emf::{emf_to_svg, wmf_to_svg};
+use xs_emf::{emf_to_svg, wmf_to_svg};
 
 fn record(kind: u32, body: &[u32]) -> Vec<u8> {
     let mut v = kind.to_le_bytes().to_vec();

@@ -3,9 +3,9 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 use crate::shell::chart_panel::ChartPreset;
 use crate::shell::scenario::Scenario;
-use ibis_doc_model::{Chart, ChartType, ShapeKind};
+use xs_doc_model::{Chart, ChartType, ShapeKind};
 use crate::ext::*;
-fn chart(p: &ibis_doc_model::Presentation) -> &Chart {
+fn chart(p: &xs_doc_model::Presentation) -> &Chart {
     p.slides[0]
         .shapes
         .iter()
@@ -64,9 +64,9 @@ pub(crate) fn mixed_secondary_roundtrip() {
     let axis = after
         .axes
         .iter()
-        .find(|a| line.axes.contains(&a.id) && a.kind == ibis_doc_model::chart::AxisKind::Value)
+        .find(|a| line.axes.contains(&a.id) && a.kind == xs_doc_model::chart::AxisKind::Value)
         .unwrap();
-    assert_eq!(axis.side, ibis_doc_model::chart::Side::Right);
+    assert_eq!(axis.side, xs_doc_model::chart::Side::Right);
     let unchanged = after
         .groups
         .iter()
@@ -88,9 +88,9 @@ pub(crate) fn mixed_secondary_roundtrip() {
     let axis = saved
         .axes
         .iter()
-        .find(|a| line.axes.contains(&a.id) && a.kind == ibis_doc_model::chart::AxisKind::Value)
+        .find(|a| line.axes.contains(&a.id) && a.kind == xs_doc_model::chart::AxisKind::Value)
         .unwrap();
-    assert_eq!(axis.side, ibis_doc_model::chart::Side::Right);
+    assert_eq!(axis.side, xs_doc_model::chart::Side::Right);
     let unchanged = saved
         .groups
         .iter()

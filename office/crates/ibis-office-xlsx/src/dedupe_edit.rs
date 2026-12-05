@@ -11,7 +11,7 @@ use crate::shell::editor::SlideEditor;
 use gpui_kit::component::input::InputState;
 use gpui_kit::component::v_flex;
 use gpui_kit::*;
-use ibis_doc_model::{CellRange, Command, SheetCommand, SlideId};
+use xs_doc_model::{CellRange, Command, SheetCommand, SlideId};
 use crate::ext::*;
 
 pub struct DedupePanel {
@@ -29,9 +29,9 @@ pub struct DedupePanel {
 /// A range typed as `A1:C10` (or one cell).
 pub(crate) fn parse_range(text: &str) -> Option<CellRange> {
     let mut ends = text.trim().split(':');
-    let a = ibis_calc::formula::parser::parse_cell(ends.next()?)?;
+    let a = xs_calc::formula::parser::parse_cell(ends.next()?)?;
     let b = match ends.next() {
-        Some(s) => ibis_calc::formula::parser::parse_cell(s)?,
+        Some(s) => xs_calc::formula::parser::parse_cell(s)?,
         None => a.clone(),
     };
     if ends.next().is_some() || a.row > b.row || a.column > b.column {
@@ -42,18 +42,18 @@ pub(crate) fn parse_range(text: &str) -> Option<CellRange> {
 
 /// A column's letters (`A`, `AB`).
 pub(crate) fn column_name(column: u32) -> String {
-    let name = ibis_doc_model::cell_name(column, 0);
+    let name = xs_doc_model::cell_name(column, 0);
     name.strip_suffix('1').unwrap_or(&name).to_string()
 }
 
-#[ibis_office_macros::editor_ext(DedupeEdit)]
+#[xs_office_macros::editor_ext(DedupeEdit)]
 impl SlideEditor {
     pub fn open_dedupe_panel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.commit_cell_edit(cx);
         let Some((r, _, header)) = self.sort_selection() else { return };
         let input = cx.new(|cx| InputState::new(window, cx).placeholder("A1:C10"));
         input.update(cx, |i, cx| {
-            i.set_value(format!("{}:{}", ibis_doc_model::cell_name(r.first_column, r.first_row), ibis_doc_model::cell_name(r.last_column, r.last_row)), window, cx);
+            i.set_value(format!("{}:{}", xs_doc_model::cell_name(r.first_column, r.first_row), xs_doc_model::cell_name(r.last_column, r.last_row)), window, cx);
         });
         let panel = DedupePanel {
             scroll:ScrollHandle::new(),
@@ -103,8 +103,8 @@ impl SlideEditor {
         let Some((r, _, header)) = self.sort_selection() else { return };
         let range_str = format!(
             "{}:{}",
-            ibis_doc_model::cell_name(r.first_column, r.first_row),
-            ibis_doc_model::cell_name(r.last_column, r.last_row)
+            xs_doc_model::cell_name(r.first_column, r.first_row),
+            xs_doc_model::cell_name(r.last_column, r.last_row)
         );
         let cur_slide = self.current_slide;
         if let Some(p) = self.wb_mut().panels.dedupe.as_mut() {
@@ -140,7 +140,7 @@ impl SlideEditor {
             self.dedupe_message(crate::shell::i18n::text("_xlsx.check-the-range-and-headers").into(), cx);
             return;
         }
-        let gone = ibis_doc_model::sheet_command::duplicate_rows(sheet, r, &columns, header).len();
+        let gone = xs_doc_model::sheet_command::duplicate_rows(sheet, r, &columns, header).len();
         let rows = (r.last_row - r.first_row + 1 - u32::from(header)) as usize;
         if gone > 0
             && let Err(error) = self.document.execute(vec![Command::Sheet(SheetCommand::RemoveDuplicates { sheet: slide, range: r, columns, header })])

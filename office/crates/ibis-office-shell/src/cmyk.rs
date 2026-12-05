@@ -2,9 +2,9 @@
 // Copyright (c) ibis inc.
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! CMYK colours in the editor (ibisOffice's own; PowerPoint has none): the converter in use and the conversions are
-//! `ibis_office_base::cmyk`; what is here is what the window asks of them (a file with the CMYK mode on).
+//! `xs_office_base::cmyk`; what is here is what the window asks of them (a file with the CMYK mode on).
 
-pub use ibis_office_base::cmyk::*;
+pub use xs_office_base::cmyk::*;
 
 use super::editor::SlideEditor;
 

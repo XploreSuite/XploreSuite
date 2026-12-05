@@ -10,8 +10,8 @@ use crate::shell::keyboard_toolbar::{KeyboardKind, SoftKeyboard, Target};
 use crate::shell::scenario::{Scenario, button_probe as buttons};
 use crate::xlsx::scenarios::SheetSteps;
 use gpui_kit::*;
-use ibis_office_xlsx::ext::*;
-use ibis_office_xlsx::sheet_ui::SheetUi;
+use xs_office_xlsx::ext::*;
+use xs_office_xlsx::sheet_ui::SheetUi;
 
 const PHONE_KEYBOARD: SoftKeyboard = SoftKeyboard { height: 300., kind: KeyboardKind::Docked, duration: 0.25 };
 

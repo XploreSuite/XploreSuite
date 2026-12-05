@@ -5,7 +5,7 @@
 //! A new bullet list has Japanese Word 365's default bullets (#142, #M140: tasks/doc/m140/numbering.xml):
 //! Wingdings F06C, F0D8 (the arrowhead of the second level), F0B2 in turn, 440 twips a level.
 
-use ibis_doc_model::Numbering;
+use xs_doc_model::Numbering;
 
 #[test]
 fn a_new_bullet_list_has_words_wingdings_bullets() {

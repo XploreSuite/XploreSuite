@@ -8,7 +8,7 @@ use gpui_kit::component::input::InputState;
 use gpui_kit::component::v_flex;
 use gpui_kit::*;
 use crate::shell::palette::rgb;
-use ibis_doc_model::{EmuSize, ViewGrid};
+use xs_doc_model::{EmuSize, ViewGrid};
 
 use crate::shell::chrome::{ShownNumber, SidebarPanel, SpinnerSpec, Typed};
 use crate::shell::editor::SlideEditor;
@@ -37,7 +37,7 @@ fn spacing_of(number: &ShownNumber, value: &str) -> Option<i64> {
     }
 }
 
-#[ibis_office_macros::editor_ext(GridGuidesPanelExt)]
+#[xs_office_macros::editor_ext(GridGuidesPanelExt)]
 impl SlideEditor {
     /// 表示 > グリッドとガイド…
     pub fn open_grid_guides_panel(&mut self, window: &mut Window, cx: &mut Context<Self>) {

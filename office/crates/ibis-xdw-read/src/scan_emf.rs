@@ -3,7 +3,7 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! The restricted EMF dialect used to place JPEG strips on a scanned page.
 
-use ibis_pdf::{DisplayCmd, PdfRect};
+use xs_pdf::{DisplayCmd, PdfRect};
 
 use crate::scan::{POINTS_PER_UNIT, decode_jpeg};
 use crate::{Document, Error, Page, PageObject, Result, field, number};

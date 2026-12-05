@@ -6,8 +6,8 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use ibis_pdf::scene::{FillRule, PathCmd};
-use ibis_pdf::{DisplayCmd, PdfRect};
+use xs_pdf::scene::{FillRule, PathCmd};
+use xs_pdf::{DisplayCmd, PdfRect};
 
 use crate::scan::POINTS_PER_UNIT;
 use crate::scan_emf::{positive, word};

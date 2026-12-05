@@ -5,7 +5,7 @@
 //! (`w:tblGrid`), or with a short one, the columns take the cells' widths
 //! (`w:tcW`), as Word lays them out.
 
-use ibis_doc_model::{Block, FlowTable};
+use xs_doc_model::{Block, FlowTable};
 
 fn path(name: &str) -> std::path::PathBuf {
     std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test").join(name)
@@ -13,15 +13,15 @@ fn path(name: &str) -> std::path::PathBuf {
 
 /// The report with `table` (the XML of a `w:tbl`) at the end of its body.
 fn with_table(table: &str) -> Vec<u8> {
-    let mut package = ibis_ooxml::Package::open(std::fs::read(path("editing/docx-report.docx")).unwrap()).unwrap();
+    let mut package = xs_ooxml::Package::open(std::fs::read(path("editing/docx-report.docx")).unwrap()).unwrap();
     let xml = String::from_utf8(package.read("word/document.xml").unwrap()).unwrap();
     let at = xml.rfind("<w:sectPr").unwrap();
     package.set_bytes("word/document.xml", format!("{}{}<w:p/>{}", &xml[..at], table, &xml[at..]).into_bytes());
-    package.save(ibis_ooxml::SaveOptions::default()).unwrap()
+    package.save(xs_ooxml::SaveOptions::default()).unwrap()
 }
 
 fn last_table(data: &[u8]) -> FlowTable {
-    let p = ibis_formats::read(data).unwrap();
+    let p = xs_formats::read(data).unwrap();
     p.flow.as_deref().unwrap().body.iter().rev().find_map(|b| if let Block::Table(t) = b { Some(t.clone()) } else { None }).unwrap()
 }
 
@@ -62,7 +62,7 @@ fn a_full_grid_is_kept() {
 /// have no width, the table is in percent or the widths disagree with the grid); a fixed one has none.
 #[test]
 fn autofit_when_the_grid_does_not_say_the_widths() {
-    use ibis_doc_model::PreferredWidth;
+    use xs_doc_model::PreferredWidth;
     let grid = r#"<w:tblGrid><w:gridCol w:w="2000"/><w:gridCol w:w="2000"/></w:tblGrid>"#;
     let row = |w: &str| format!("<w:tr>{}{}</w:tr>", cell(w, 1), cell(w, 1));
     let auto = r#"<w:tcW w:w="0" w:type="auto"/>"#;
@@ -83,7 +83,7 @@ fn autofit_when_the_grid_does_not_say_the_widths() {
 #[test]
 fn table_style_conditional_formatting() {
     let style = r#"<w:style w:type="table" w:styleId="Cond"><w:name w:val="Cond"/><w:tblPr><w:tblStyleRowBandSize w:val="1"/></w:tblPr><w:tblStylePr w:type="firstRow"><w:rPr><w:b/></w:rPr><w:tcPr><w:shd w:val="clear" w:color="auto" w:fill="4472C4"/></w:tcPr></w:tblStylePr><w:tblStylePr w:type="band1Horz"><w:tcPr><w:shd w:val="clear" w:color="auto" w:fill="E2EFDA"/></w:tcPr></w:tblStylePr><w:tblStylePr w:type="firstCol"><w:tcPr><w:shd w:val="clear" w:color="auto" w:fill="FFC000"/></w:tcPr></w:tblStylePr></w:style>"#;
-    let mut package = ibis_ooxml::Package::open(std::fs::read(path("editing/docx-report.docx")).unwrap()).unwrap();
+    let mut package = xs_ooxml::Package::open(std::fs::read(path("editing/docx-report.docx")).unwrap()).unwrap();
     let styles = String::from_utf8(package.read("word/styles.xml").unwrap()).unwrap();
     let at = styles.rfind("</w:styles>").unwrap();
     package.set_bytes("word/styles.xml", format!("{}{style}{}", &styles[..at], &styles[at..]).into_bytes());
@@ -92,13 +92,13 @@ fn table_style_conditional_formatting() {
     let table = format!(r#"<w:tbl><w:tblPr><w:tblStyle w:val="Cond"/><w:tblLook w:firstRow="1" w:lastRow="0" w:firstColumn="1" w:lastColumn="0" w:noHBand="0" w:noVBand="1"/></w:tblPr><w:tblGrid><w:gridCol w:w="1000"/><w:gridCol w:w="1000"/></w:tblGrid>{}{}{}</w:tbl>"#, row(0), row(1), row(2));
     let at = xml.rfind("<w:sectPr").unwrap();
     package.set_bytes("word/document.xml", format!("{}{}<w:p/>{}", &xml[..at], table, &xml[at..]).into_bytes());
-    let t = last_table(&package.save(ibis_ooxml::SaveOptions::default()).unwrap());
+    let t = last_table(&package.save(xs_ooxml::SaveOptions::default()).unwrap());
     let fill = |r: usize, c: usize| t.rows[r].cells[c].shading.or(t.rows[r].cells[c].style_fill).map(|s| s.0);
     assert_eq!(fill(0, 1), Some(0x4472C4), "the heading row");
     assert_eq!(fill(1, 1), Some(0xE2EFDA), "the first band after the heading");
     assert_eq!(fill(2, 1), None, "the second band (none)");
     assert_eq!(fill(1, 0), Some(0xFFC000), "the first column over the band");
-    let bold = |r: usize| match &t.rows[r].cells[1].blocks[0] { ibis_doc_model::Block::Paragraph(p) => p.runs[0].style.bold, _ => false };
+    let bold = |r: usize| match &t.rows[r].cells[1].blocks[0] { xs_doc_model::Block::Paragraph(p) => p.runs[0].style.bold, _ => false };
     assert!(bold(0) && !bold(1), "bold in the heading row only");
 }
 
@@ -108,8 +108,8 @@ fn floating_table_read() {
     let row = format!("<w:tr>{}</w:tr>", cell(r#"<w:tcW w:w="1200" w:type="dxa"/>"#, 1));
     let t = last_table(&with_table(&format!(r#"<w:tbl><w:tblPr><w:tblpPr w:leftFromText="180" w:rightFromText="180" w:topFromText="120" w:bottomFromText="120" w:vertAnchor="margin" w:horzAnchor="page" w:tblpX="1440" w:tblpYSpec="center"/><w:tblW w:w="1200" w:type="dxa"/></w:tblPr><w:tblGrid><w:gridCol w:w="1200"/></w:tblGrid>{row}</w:tbl>"#)));
     let f = t.floating.expect("floating");
-    assert_eq!((f.horz_anchor, f.vert_anchor), (ibis_doc_model::TableAnchor::Page, ibis_doc_model::TableAnchor::Margin));
-    assert_eq!((f.x, f.x_align, f.y_align), (1440 * TWIP, None, Some(ibis_doc_model::TableAlign::Center)));
+    assert_eq!((f.horz_anchor, f.vert_anchor), (xs_doc_model::TableAnchor::Page, xs_doc_model::TableAnchor::Margin));
+    assert_eq!((f.x, f.x_align, f.y_align), (1440 * TWIP, None, Some(xs_doc_model::TableAlign::Center)));
     assert_eq!(f.distance, [180 * TWIP, 180 * TWIP, 120 * TWIP, 120 * TWIP]);
 }
 
@@ -118,56 +118,56 @@ fn floating_table_read() {
 fn floating_table_read_and_save() {
     let row = format!("<w:tr>{}</w:tr>", cell(r#"<w:tcW w:w="1200" w:type="dxa"/>"#, 1));
     let data = with_table(&format!(r#"<w:tbl><w:tblPr><w:tblpPr w:leftFromText="180" w:rightFromText="180" w:topFromText="120" w:bottomFromText="120" w:vertAnchor="margin" w:horzAnchor="page" w:tblpX="1440" w:tblpYSpec="center"/><w:tblW w:w="1200" w:type="dxa"/></w:tblPr><w:tblGrid><w:gridCol w:w="1200"/></w:tblGrid>{row}</w:tbl>"#));
-    let opened = ibis_formats::open(data.clone()).unwrap();
+    let opened = xs_formats::open(data.clone()).unwrap();
     // Saved unchanged
-    assert_eq!(opened.source.save(&opened.presentation, ibis_formats::SaveOptions::default()).unwrap(), data);
+    assert_eq!(opened.source.save(&opened.presentation, xs_formats::SaveOptions::default()).unwrap(), data);
 
     // Modify floating settings and save
     let mut modified = opened.presentation.clone();
     let flow = modified.flow.as_mut().unwrap();
     let arc_flow = std::sync::Arc::make_mut(flow);
-    let tbl = arc_flow.body.iter_mut().rev().find_map(|b| if let ibis_doc_model::Block::Table(t) = b { Some(t) } else { None }).expect("table");
+    let tbl = arc_flow.body.iter_mut().rev().find_map(|b| if let xs_doc_model::Block::Table(t) = b { Some(t) } else { None }).expect("table");
     let mut f = tbl.floating.unwrap();
     f.distance = [240 * TWIP, 240 * TWIP, 60 * TWIP, 60 * TWIP];
-    f.x_align = Some(ibis_doc_model::TableAlign::Start);
+    f.x_align = Some(xs_doc_model::TableAlign::Start);
     tbl.floating = Some(f);
-    let saved_modified = opened.source.save(&modified, ibis_formats::SaveOptions::default()).unwrap();
+    let saved_modified = opened.source.save(&modified, xs_formats::SaveOptions::default()).unwrap();
 
-    let reopened = ibis_formats::open(saved_modified).unwrap();
+    let reopened = xs_formats::open(saved_modified).unwrap();
     let reopened_tbl = last_table_from_pres(&reopened.presentation);
     let reopened_f = reopened_tbl.floating.expect("reopened floating");
     assert_eq!(reopened_f.distance, [240 * TWIP, 240 * TWIP, 60 * TWIP, 60 * TWIP]);
-    assert_eq!(reopened_f.x_align, Some(ibis_doc_model::TableAlign::Start));
+    assert_eq!(reopened_f.x_align, Some(xs_doc_model::TableAlign::Start));
 
     // Remove floating (inline) and save
     let mut inline_pres = reopened.presentation.clone();
     let flow2 = inline_pres.flow.as_mut().unwrap();
     let arc_flow2 = std::sync::Arc::make_mut(flow2);
-    let tbl2 = arc_flow2.body.iter_mut().rev().find_map(|b| if let ibis_doc_model::Block::Table(t) = b { Some(t) } else { None }).expect("table");
+    let tbl2 = arc_flow2.body.iter_mut().rev().find_map(|b| if let xs_doc_model::Block::Table(t) = b { Some(t) } else { None }).expect("table");
     tbl2.floating = None;
-    let saved_inline = reopened.source.save(&inline_pres, ibis_formats::SaveOptions::default()).unwrap();
+    let saved_inline = reopened.source.save(&inline_pres, xs_formats::SaveOptions::default()).unwrap();
 
-    let reopened_inline = ibis_formats::open(saved_inline).unwrap();
+    let reopened_inline = xs_formats::open(saved_inline).unwrap();
     let reopened_inline_tbl = last_table_from_pres(&reopened_inline.presentation);
     assert_eq!(reopened_inline_tbl.floating, None);
 }
 
-fn last_table_from_pres(presentation: &ibis_doc_model::Presentation) -> &ibis_doc_model::FlowTable {
+fn last_table_from_pres(presentation: &xs_doc_model::Presentation) -> &xs_doc_model::FlowTable {
     let flow = presentation.flow.as_ref().unwrap();
-    flow.body.iter().rev().find_map(|b| if let ibis_doc_model::Block::Table(t) = b { Some(t) } else { None }).expect("table")
+    flow.body.iter().rev().find_map(|b| if let xs_doc_model::Block::Table(t) = b { Some(t) } else { None }).expect("table")
 }
 
 /// A cell's text direction (w:textDirection) read; saved unchanged.
 #[test]
 fn cell_text_direction_read() {
-    use ibis_doc_model::CellDirection;
+    use xs_doc_model::CellDirection;
     let cells: String = ["tbRl", "btLr", "lrTbV", "tbLrV", "tbRlV"].iter().map(|d| format!(r#"<w:tc><w:tcPr><w:tcW w:w="1000" w:type="dxa"/><w:textDirection w:val="{d}"/></w:tcPr><w:p><w:r><w:t>縦</w:t></w:r></w:p></w:tc>"#)).collect();
     let data = with_table(&format!(r#"<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="dxa"/></w:tblPr><w:tblGrid>{}</w:tblGrid><w:tr>{cells}</w:tr></w:tbl>"#, r#"<w:gridCol w:w="1000"/>"#.repeat(5)));
     let t = last_table(&data);
     let d: Vec<CellDirection> = t.rows[0].cells.iter().map(|c| c.direction).collect();
     assert_eq!(d, vec![CellDirection::TbRl, CellDirection::BtLr, CellDirection::LrTbV, CellDirection::TbLrV, CellDirection::TbRlV]);
-    let opened = ibis_formats::open(data.clone()).unwrap();
-    assert_eq!(opened.source.save(&opened.presentation, ibis_formats::SaveOptions::default()).unwrap(), data);
+    let opened = xs_formats::open(data.clone()).unwrap();
+    assert_eq!(opened.source.save(&opened.presentation, xs_formats::SaveOptions::default()).unwrap(), data);
 }
 
 /// A table's cell spacing (w:tblCellSpacing) read and saved.
@@ -180,8 +180,8 @@ fn table_cell_spacing_read_and_save() {
     assert_eq!(t.cell_spacing, Some(120 * TWIP));
 
     // Save unchanged -> data preserved
-    let opened = ibis_formats::open(data.clone()).unwrap();
-    let saved = opened.source.save(&opened.presentation, ibis_formats::SaveOptions::default()).unwrap();
+    let opened = xs_formats::open(data.clone()).unwrap();
+    let saved = opened.source.save(&opened.presentation, xs_formats::SaveOptions::default()).unwrap();
     let t2 = last_table(&saved);
     assert_eq!(t2.cell_spacing, Some(120 * TWIP));
 }
@@ -196,8 +196,8 @@ fn cell_no_wrap_read_and_save() {
     assert_eq!(t.rows[0].cells[0].no_wrap, true);
 
     // Save unchanged -> data preserved
-    let opened = ibis_formats::open(data.clone()).unwrap();
-    let saved = opened.source.save(&opened.presentation, ibis_formats::SaveOptions::default()).unwrap();
+    let opened = xs_formats::open(data.clone()).unwrap();
+    let saved = opened.source.save(&opened.presentation, xs_formats::SaveOptions::default()).unwrap();
     let t2 = last_table(&saved);
     assert_eq!(t2.rows[0].cells[0].no_wrap, true);
 }
@@ -210,27 +210,27 @@ fn table_style_apply_and_save() {
     let data = with_table(&xml);
 
     // 1. Initial read: style id is TableGrid
-    let opened = ibis_formats::open(data.clone()).unwrap();
+    let opened = xs_formats::open(data.clone()).unwrap();
     let t = last_table_from_pres(&opened.presentation);
     // Note: If styles.xml does not define TableGrid with tblStylePr, style_id is still preserved in paragraph or table
     let initial_style = t.style.as_ref().map(|s| s.id.as_str());
-    assert!(initial_style == Some("TableGrid") || t.rows[0].cells[0].blocks.iter().any(|b| if let ibis_doc_model::Block::Paragraph(p) = b { p.table_style.as_deref() == Some("TableGrid") } else { false }));
+    assert!(initial_style == Some("TableGrid") || t.rows[0].cells[0].blocks.iter().any(|b| if let xs_doc_model::Block::Paragraph(p) = b { p.table_style.as_deref() == Some("TableGrid") } else { false }));
 
     // 2. Change style to "LightShading"
     let mut pres = opened.presentation.clone();
     let flow = pres.flow.as_mut().unwrap();
     let arc_flow = std::sync::Arc::make_mut(flow);
-    let tbl = arc_flow.body.iter_mut().rev().find_map(|b| if let ibis_doc_model::Block::Table(t) = b { Some(t) } else { None }).expect("table");
-    tbl.style = Some(ibis_doc_model::TableStyleRef {
+    let tbl = arc_flow.body.iter_mut().rev().find_map(|b| if let xs_doc_model::Block::Table(t) = b { Some(t) } else { None }).expect("table");
+    tbl.style = Some(xs_doc_model::TableStyleRef {
         id: "LightShading".to_string(),
-        look: ibis_doc_model::TableLook::default(),
+        look: xs_doc_model::TableLook::default(),
         row_band: 1,
         col_band: 1,
     });
-    let saved_data = opened.source.save(&pres, ibis_formats::SaveOptions::default()).unwrap();
+    let saved_data = opened.source.save(&pres, xs_formats::SaveOptions::default()).unwrap();
 
     // Verify XML contains <w:tblStyle w:val="LightShading"
-    let saved_opened = ibis_formats::open(saved_data.clone()).unwrap();
+    let saved_opened = xs_formats::open(saved_data.clone()).unwrap();
     let saved_t = last_table_from_pres(&saved_opened.presentation);
     assert_eq!(saved_t.style.as_ref().map(|s| s.id.as_str()), Some("LightShading"));
 
@@ -238,11 +238,11 @@ fn table_style_apply_and_save() {
     let mut pres_clear = saved_opened.presentation.clone();
     let flow_clear = pres_clear.flow.as_mut().unwrap();
     let arc_flow_clear = std::sync::Arc::make_mut(flow_clear);
-    let tbl_clear = arc_flow_clear.body.iter_mut().rev().find_map(|b| if let ibis_doc_model::Block::Table(t) = b { Some(t) } else { None }).expect("table");
+    let tbl_clear = arc_flow_clear.body.iter_mut().rev().find_map(|b| if let xs_doc_model::Block::Table(t) = b { Some(t) } else { None }).expect("table");
     tbl_clear.style = None;
-    let cleared_data = saved_opened.source.save(&pres_clear, ibis_formats::SaveOptions::default()).unwrap();
+    let cleared_data = saved_opened.source.save(&pres_clear, xs_formats::SaveOptions::default()).unwrap();
 
-    let reopened_cleared = ibis_formats::open(cleared_data).unwrap();
+    let reopened_cleared = xs_formats::open(cleared_data).unwrap();
     let cleared_t = last_table_from_pres(&reopened_cleared.presentation);
     assert_eq!(cleared_t.style, None);
 }
@@ -282,6 +282,6 @@ fn issue_178_margin_types_fixed_widths_and_nil() {
     // Autofit: a cell of type nil is the grid's width (not the content's), and the grid giving every column is noted.
     let xml = format!(r#"<w:tbl><w:tblPr/><w:tblGrid><w:gridCol w:w="2400"/><w:gridCol w:w="4800"/></w:tblGrid><w:tr>{}{}</w:tr></w:tbl>"#, tc(r#"<w:tcW w:w="0" w:type="nil"/>"#), tc(r#"<w:tcW w:w="4800" w:type="dxa"/>"#));
     let fit = last_table(&with_table(&xml)).autofit.unwrap();
-    assert_eq!(fit.cells[0], vec![ibis_doc_model::PreferredWidth::Nil, ibis_doc_model::PreferredWidth::Fixed(4800 * TWIP)]);
+    assert_eq!(fit.cells[0], vec![xs_doc_model::PreferredWidth::Nil, xs_doc_model::PreferredWidth::Fixed(4800 * TWIP)]);
     assert!(fit.grid_given && fit.grid_trusted);
 }

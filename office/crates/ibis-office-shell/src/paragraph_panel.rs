@@ -6,7 +6,7 @@ use gpui_kit::component::input::InputState;
 use gpui_kit::component::v_flex;
 use gpui_kit::*;
 use crate::palette::rgb;
-use ibis_doc_model::{Command, FontAlign, LineSpacing, ParagraphFormat, ShapeId, ShapeKind, SlideId, TextBody};
+use xs_doc_model::{Command, FontAlign, LineSpacing, ParagraphFormat, ShapeId, ShapeKind, SlideId, TextBody};
 use crate::chrome::SidebarPanel;
 use crate::editor::SlideEditor;
 use crate::format::with_format;

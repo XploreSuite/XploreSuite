@@ -8,8 +8,8 @@
 //! [`write`] makes the table of copied cells; [`read`] reads Excel's (and any other program's) table: the `<style>` block's
 //! rules for `td` and its classes, then the cell's own `style`, then `align`.
 
-use ibis_calc::input::{Typed, parse_imported};
-use ibis_doc_model::{Border, BorderLine, CellAlign, CellInput, CellRange, CellStyle, CellUnderline, CellValue, CellVerticalAlign, Rgb};
+use xs_calc::input::{Typed, parse_imported};
+use xs_doc_model::{Border, BorderLine, CellAlign, CellInput, CellRange, CellStyle, CellUnderline, CellValue, CellVerticalAlign, Rgb};
 
 use super::clipboard::Clip;
 
@@ -149,7 +149,7 @@ pub(crate) fn style_css(style: &CellStyle) -> String {
 }
 
 /// The attribute that tells a cell's kind to Excel, and its formula.
-fn kind_attributes(cell: &ibis_doc_model::SheetCell) -> String {
+fn kind_attributes(cell: &xs_doc_model::SheetCell) -> String {
     let mut out = String::new();
     match &cell.value {
         CellValue::Number(n) => out.push_str(&format!(" x:num=\"{n}\"")),
@@ -178,7 +178,7 @@ pub(crate) fn write(clip: &Clip, merges: &[CellRange]) -> String {
     let mut out = String::new();
     out.push_str(
         &"<html xmlns:o=\"urn:schemas-microsoft-com:office:office\"\nxmlns:x=\"urn:schemas-microsoft-com:office:excel\"\nxmlns=\"http://www.w3.org/TR/REC-html40\">\n\n<head>\n<meta http-equiv=Content-Type content=\"text/html; charset=utf-8\">\n<meta name=ProgId content=Excel.Sheet>\n<meta name=Generator content=\"{APP}\">\n</head>\n\n<body>\n"
-            .replace("{APP}", ibis_doc_model::xploresuite_brand::APP_NAME), // XploreSuite: was "ibisOffice"
+            .replace("{APP}", xs_doc_model::xploresuite_brand::APP_NAME), // XploreSuite: was "ibisOffice"
     );
     out.push_str("<table border=0 cellpadding=0 cellspacing=0 style='border-collapse:collapse'>\n<!--StartFragment-->\n");
     for c in 0..columns {
@@ -572,7 +572,7 @@ fn number_format(value: &str) -> String {
         "Percent" => "0%".into(),
         "Fixed" => "0.00".into(),
         "Standard" => "#,##0.00".into(),
-        "Short Date" => ibis_calc::regional::current().short_date.into(), // XploreSuite: the locale's short date
+        "Short Date" => xs_calc::regional::current().short_date.into(), // XploreSuite: the locale's short date
         "Scientific" => "0.00E+00".into(),
         _ => code,
     }
@@ -708,7 +708,7 @@ fn finish(b: Building, sheet_rules: &[(String, Declarations)], date1904: bool) -
     } else if has("x:bool") {
         Some(CellValue::Bool(!attr("x:bool").unwrap_or("TRUE").eq_ignore_ascii_case("FALSE") && !shown.eq_ignore_ascii_case("FALSE")))
     } else if let Some(e) = attr("x:err").filter(|e| !e.is_empty()) {
-        ibis_calc::value::CellError::parse(e).map(CellValue::Error)
+        xs_calc::value::CellError::parse(e).map(CellValue::Error)
     } else if has("x:str") {
         let text = match attr("x:str") {
             Some(t) if !t.is_empty() => t.strip_prefix('\'').unwrap_or(t).to_string(),
@@ -884,7 +884,7 @@ pub(crate) fn read(html: &str, date1904: bool) -> Option<Vec<HtmlCell>> {
 /// A clip made of a table's cells, for pasting them as copied cells: their formulas keep their references as the table says them
 /// (the cell they came from is not known, so `origin`, where the paste starts, stands for it), and the merged ranges come back
 /// as ranges of the clip's own rows and columns.
-pub(crate) fn clip_of(cells: Vec<HtmlCell>, slide: ibis_doc_model::SlideId, text: &str, origin: (u32, u32)) -> (Clip, Vec<CellRange>) {
+pub(crate) fn clip_of(cells: Vec<HtmlCell>, slide: xs_doc_model::SlideId, text: &str, origin: (u32, u32)) -> (Clip, Vec<CellRange>) {
     let height = cells.iter().map(|c| c.row + c.rows).max().unwrap_or(1);
     let width = cells.iter().map(|c| c.column + c.columns).max().unwrap_or(1);
     let mut merges = Vec::new();
@@ -901,10 +901,10 @@ pub(crate) fn clip_of(cells: Vec<HtmlCell>, slide: ibis_doc_model::SlideId, text
         out.push(super::clipboard::ClipCell {
             row: c.row,
             column: c.column,
-            cell: ibis_doc_model::SheetCell {
+            cell: xs_doc_model::SheetCell {
                 row: c.row,
                 column: c.column,
-                kind: ibis_doc_model::CellKind::of(&value),
+                kind: xs_doc_model::CellKind::of(&value),
                 value,
                 text: c.shown.clone(),
                 formula,

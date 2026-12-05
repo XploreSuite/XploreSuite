@@ -6,7 +6,7 @@
 //! (`[売上.xlsx]Sheet1!A1`) and the values of its cells the link caches
 //! (`sheetDataSet`), which the formulas read while the workbook is not open.
 
-use ibis_doc_model::{CellError, CellValue, ExternalBook, ExternalSheet};
+use xs_doc_model::{CellError, CellValue, ExternalBook, ExternalSheet};
 use roxmltree::Node;
 
 use crate::xml::{attr, child, children};
@@ -99,7 +99,7 @@ pub fn refreshed_sheets(book: &ExternalBook, data: &[u8]) -> Result<Vec<External
         .iter()
         .map(|cached| {
             let found = opened.presentation.slides.iter().find(|s| s.name.as_deref().is_some_and(|n| n.eq_ignore_ascii_case(&cached.name)));
-            let Some(sheet) = found.and_then(ibis_doc_model::sheet_calc::sheet_of_slide) else { return cached.clone() };
+            let Some(sheet) = found.and_then(xs_doc_model::sheet_calc::sheet_of_slide) else { return cached.clone() };
             ExternalSheet { name: cached.name.clone(), cells: cached.cells.keys().map(|&(r, c)| ((r, c), sheet.cell(r, c).map(|x| x.value.clone()).unwrap_or(CellValue::Empty))).collect() }
         })
         .collect())
@@ -120,14 +120,14 @@ pub fn new_external_book(name: &str, data: Option<&[u8]>, formula: &str) -> Exte
     };
     let mut book = ExternalBook { name: name_only.clone(), path, sheets: Vec::new(), broken: false };
     let Some(opened) = data.and_then(|d| crate::open(d.to_vec()).ok()) else { return book };
-    let sheets: Vec<(String, std::sync::Arc<ibis_doc_model::Sheet>)> = opened
+    let sheets: Vec<(String, std::sync::Arc<xs_doc_model::Sheet>)> = opened
         .presentation
         .slides
         .iter()
-        .filter_map(|s| Some((s.name.clone()?, ibis_doc_model::sheet_calc::sheet_of_slide(s)?.clone())))
+        .filter_map(|s| Some((s.name.clone()?, xs_doc_model::sheet_calc::sheet_of_slide(s)?.clone())))
         .collect();
     book.sheets = sheets.iter().map(|(n, _)| ExternalSheet { name: n.clone(), cells: Default::default() }).collect();
-    ibis_calc::formula::rewrite_references(formula, |area| {
+    xs_calc::formula::rewrite_references(formula, |area| {
         let Some(sheet_ref) = area.sheet.as_ref().filter(|s| {
             s.book.as_deref().is_some_and(|b| {
                 b.eq_ignore_ascii_case(name) || b.eq_ignore_ascii_case(&name_only)
@@ -166,7 +166,7 @@ pub fn read_external_book(name: &str, path: &str, data: &[u8]) -> Result<Externa
         broken: false,
     };
     for (i, slide) in opened.presentation.slides.iter().enumerate() {
-        let Some(sheet) = ibis_doc_model::sheet_calc::sheet_of_slide(slide) else { continue };
+        let Some(sheet) = xs_doc_model::sheet_calc::sheet_of_slide(slide) else { continue };
         let sheet_name = slide.name.clone().unwrap_or_else(|| format!("Sheet{}", i + 1));
         let mut cells = std::collections::BTreeMap::new();
         for cell in &sheet.cells {

@@ -27,7 +27,7 @@
 //! pane that lists a diagram's items, is a presentation's: `pptx/smartart_pane.rs`.
 
 use gpui_kit::*;
-use ibis_doc_model::{Command, EmuRect, Fill, Placeholder, Rgb, Shape, ShapeGroup, ShapeId, ShapeKind, Stroke};
+use xs_doc_model::{Command, EmuRect, Fill, Placeholder, Rgb, Shape, ShapeGroup, ShapeId, ShapeKind, Stroke};
 
 use crate::editor::SlideEditor;
 
@@ -206,32 +206,32 @@ fn make_smartart_node(
     text_color: Rgb,
     text: &str,
 ) -> Shape {
-    let geometry = ibis_formats::preset_geometry(geom_preset).unwrap_or(ibis_doc_model::Geometry::Rect);
-    let border = border_rgb.map(|c| ibis_doc_model::Stroke::solid(ibis_doc_model::Color::opaque(c), 12_700));
-    let mut auto = ibis_doc_model::AutoShape::new(
+    let geometry = xs_formats::preset_geometry(geom_preset).unwrap_or(xs_doc_model::Geometry::Rect);
+    let border = border_rgb.map(|c| xs_doc_model::Stroke::solid(xs_doc_model::Color::opaque(c), 12_700));
+    let mut auto = xs_doc_model::AutoShape::new(
         geometry,
-        ibis_doc_model::Fill::Solid(ibis_doc_model::Color::opaque(fill_rgb)),
+        xs_doc_model::Fill::Solid(xs_doc_model::Color::opaque(fill_rgb)),
         border,
     );
-    let style = ibis_doc_model::TextStyle {
+    let style = xs_doc_model::TextStyle {
         color: text_color,
         bold: true,
-        align: ibis_doc_model::TextAlign::Center,
+        align: xs_doc_model::TextAlign::Center,
         font_size: 1600,
-        ..ibis_doc_model::TextStyle::default()
+        ..xs_doc_model::TextStyle::default()
     };
-    auto.text = Some(ibis_doc_model::TextBody {
-        anchor: ibis_doc_model::VerticalAnchor::Middle,
-        ..ibis_doc_model::TextBody::plain(text, style)
+    auto.text = Some(xs_doc_model::TextBody {
+        anchor: xs_doc_model::VerticalAnchor::Middle,
+        ..xs_doc_model::TextBody::plain(text, style)
     });
     Shape::new(id, frame, ShapeKind::Auto(auto))
 }
 
 fn make_smartart_arrow(id: ShapeId, geom_preset: &str, frame: EmuRect, fill_rgb: Rgb) -> Shape {
-    let geometry = ibis_formats::preset_geometry(geom_preset).unwrap_or(ibis_doc_model::Geometry::Rect);
-    let auto = ibis_doc_model::AutoShape::new(
+    let geometry = xs_formats::preset_geometry(geom_preset).unwrap_or(xs_doc_model::Geometry::Rect);
+    let auto = xs_doc_model::AutoShape::new(
         geometry,
-        ibis_doc_model::Fill::Solid(ibis_doc_model::Color::opaque(fill_rgb)),
+        xs_doc_model::Fill::Solid(xs_doc_model::Color::opaque(fill_rgb)),
         None,
     );
     Shape::new(id, frame, ShapeKind::Auto(auto))
@@ -267,7 +267,7 @@ impl SlideEditor {
     /// 図形に変換: the graphic's shapes, as copies of their own (grouped), in the graphic's place.
     pub fn convert_diagram_to_shapes(&mut self, cx: &mut Context<Self>) {
         if let Some((owner, parts)) = self.selected_diagram() {
-            if !parts.iter().all(|s| ibis_formats::save::check_shape_insertion(s).is_ok()) {
+            if !parts.iter().all(|s| xs_formats::save::check_shape_insertion(s).is_ok()) {
                 return self.set_status(crate::i18n::text("pptx.smartart.smartart-has-parts-cannot").to_string(), cx);
             }
             let slide = self.current_slide;
@@ -707,7 +707,7 @@ impl SlideEditor {
             let mut leaves = Vec::new();
             Self::collect_group_leaves(g, &mut leaves);
             if leaves.iter().any(|id| selected_ids.contains(id)) {
-                children.push(ibis_doc_model::GroupMember::Group(Box::new(g.clone())));
+                children.push(xs_doc_model::GroupMember::Group(Box::new(g.clone())));
                 consumed.extend(leaves);
             } else {
                 remaining_groups.push(g.clone());
@@ -715,7 +715,7 @@ impl SlideEditor {
         }
         for shape in &slide.shapes {
             if selected_ids.contains(&shape.id) && !consumed.contains(&shape.id) {
-                children.push(ibis_doc_model::GroupMember::Shape(shape.id));
+                children.push(xs_doc_model::GroupMember::Shape(shape.id));
                 consumed.insert(shape.id);
             }
         }
@@ -740,7 +740,7 @@ impl SlideEditor {
             format!("SmartArt: {} [{}]", kind.label(), style.code())
         };
 
-        let group = ibis_doc_model::ShapeGroup {
+        let group = xs_doc_model::ShapeGroup {
             has_unmodelled_children: false,
             soft_edge: None,
             native_id: next_native_id.to_string(),
@@ -973,7 +973,7 @@ impl SlideEditor {
             id.to_string()
         });
         let name = if style == SmartArtColorStyle::Colorful {format!("SmartArt: {}", kind.label())} else {format!("SmartArt: {} [{}]", kind.label(), style.code())};
-        groups.push(ibis_doc_model::ShapeGroup {has_unmodelled_children:false,soft_edge:None,native_id,name,children:new_ids.iter().copied().map(ibis_doc_model::GroupMember::Shape).collect()});
+        groups.push(xs_doc_model::ShapeGroup {has_unmodelled_children:false,soft_edge:None,native_id,name,children:new_ids.iter().copied().map(xs_doc_model::GroupMember::Shape).collect()});
         commands.push(Command::SetShapeGroups {slide,groups});
         if self.apply_pptx_commands_checked(vec![Command::Batch(commands)], cx) {
             self.set_selection(new_ids.clone());

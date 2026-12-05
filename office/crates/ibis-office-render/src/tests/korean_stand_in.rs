@@ -71,7 +71,7 @@ fn k3_the_installed_family_and_the_documents_own_alternate_come_first() {
     // HCR Batang is not installed: the serif Korean face installed stands in (Batang itself is a Korean serif face).
     assert_eq!(f.family("HCR Batang").0.as_ref(), "Batang");
     f.installed.remove("Batang");
-    f.docx_font_table.as_mut().unwrap().insert("Batang".into(), ibis_doc_model::FontTableEntry { alt_names: vec!["Times New Roman".into()], ..Default::default() });
+    f.docx_font_table.as_mut().unwrap().insert("Batang".into(), xs_doc_model::FontTableEntry { alt_names: vec!["Times New Roman".into()], ..Default::default() });
     assert_eq!(f.family("Batang").0.as_ref(), "Times New Roman");
 }
 

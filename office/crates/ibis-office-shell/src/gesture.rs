@@ -24,7 +24,7 @@
 use std::any::Any;
 
 use gpui_kit::*;
-use ibis_doc_model::{GestureMark, ShapeId, SlideId};
+use xs_doc_model::{GestureMark, ShapeId, SlideId};
 
 use crate::editor::{Drag, SlideEditor, Tool};
 use crate::format::with_format;

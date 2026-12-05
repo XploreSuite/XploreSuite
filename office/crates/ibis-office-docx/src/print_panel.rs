@@ -12,7 +12,7 @@ use crate::shell::chrome::Checkbox;
 use gpui_kit::component::input::InputState;
 use gpui_kit::component::{ActiveTheme as _, h_flex, v_flex};
 use gpui_kit::*;
-use ibis_doc_model::flow::FlowDocument;
+use xs_doc_model::flow::FlowDocument;
 
 use crate::flow_layout;
 use crate::render::shape_view::Resources;
@@ -399,7 +399,7 @@ pub struct DocxPrintPanelState {
     pub(crate) error: Option<String>,
 }
 
-#[ibis_office_macros::editor_ext(PrintPanel)]
+#[xs_office_macros::editor_ext(PrintPanel)]
 impl SlideEditor {
     /// 現在の Word 印刷設定を取得する
     pub fn docx_print_settings(&self) -> DocxPrintSettings {

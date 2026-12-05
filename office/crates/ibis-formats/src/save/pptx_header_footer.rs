@@ -7,8 +7,8 @@
 //! naming the kinds not shown (`hdr="0" dt="0"`; a kind shown is left
 //! unstated, and with every kind shown there is no `p:hf`).
 
-use ibis_doc_model::model::HeaderFooterMarks;
-use ibis_ooxml::Package;
+use xs_doc_model::model::HeaderFooterMarks;
+use xs_ooxml::Package;
 
 use super::pptx_new::Prefixes;
 use crate::Error;

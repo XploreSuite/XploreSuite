@@ -7,8 +7,8 @@ use std::io::Write;
 
 use sha2::{Digest, Sha256};
 
-use ibis_doc_model::Document;
-use ibis_formats::Kind;
+use xs_doc_model::Document;
+use xs_formats::Kind;
 use serde_json::{Value, json};
 
 use crate::catalog::{Access, Tool, boolean, document_id, object, string};
@@ -131,8 +131,8 @@ fn describe(id: &str, open: &Open) -> Value {
     match open.kind {
         Kind::Document => {
             if let Some(flow) = presentation.flow.as_ref() {
-                info["paragraphs"] = json!(flow.body.iter().filter(|b| matches!(b, ibis_doc_model::flow::Block::Paragraph(_))).count());
-                info["tables"] = json!(flow.body.iter().filter(|b| matches!(b, ibis_doc_model::flow::Block::Table(_))).count());
+                info["paragraphs"] = json!(flow.body.iter().filter(|b| matches!(b, xs_doc_model::flow::Block::Paragraph(_))).count());
+                info["tables"] = json!(flow.body.iter().filter(|b| matches!(b, xs_doc_model::flow::Block::Table(_))).count());
                 info["properties"] = crate::tools_xlsx_read::properties_json(&flow.properties);
                 info["tracking_changes"] = json!(flow.track_changes);
             }
@@ -140,7 +140,7 @@ fn describe(id: &str, open: &Open) -> Value {
         Kind::Workbook => {
             info["sheets"] = json!(presentation.slides.len());
             if let Some(w) = presentation.workbook.as_ref() {
-                info["calculation"] = json!({ "mode": match w.calc_mode { ibis_doc_model::sheet::CalcMode::Manual => "manual", ibis_doc_model::sheet::CalcMode::AutoNoTable => "automatic_except_tables", _ => "automatic" }, "iterative": w.iterate, "max_iterations": w.max_iterations, "max_change": w.max_change.0 });
+                info["calculation"] = json!({ "mode": match w.calc_mode { xs_doc_model::sheet::CalcMode::Manual => "manual", xs_doc_model::sheet::CalcMode::AutoNoTable => "automatic_except_tables", _ => "automatic" }, "iterative": w.iterate, "max_iterations": w.max_iterations, "max_change": w.max_change.0 });
                 info["properties"] = crate::tools_xlsx_read::properties_json(&w.properties);
             }
         }
@@ -248,7 +248,7 @@ fn open_data(service: &mut Service, data: Vec<u8>, path: PathBuf, revision: Revi
     }
     let fingerprint = Fingerprint::of_file(&path, &data);
     let has_macros = Kind::has_macros(path.extension().and_then(|e| e.to_str()).unwrap_or(""));
-    let opened = ibis_odf::open(data).map_err(|e| {
+    let opened = xs_odf::open(data).map_err(|e| {
         let message = e.to_string();
         if message.contains("パスワード") || message.contains("暗号") || message.to_ascii_lowercase().contains("password") {
             ToolError::new("needs_password", "the file is encrypted")
@@ -335,7 +335,7 @@ fn save_document(service: &mut Service, args: &Value) -> Result<Value, ToolError
             return Err(ToolError::new("file_changed_on_disk", "the file changed on disk after it was opened: pass overwrite: \"force\" to replace it anyway"));
         }
     }
-    let bytes = open.source.save(open.document.presentation(), ibis_formats::SaveOptions::default()).map_err(|e| ToolError::new("internal", e.to_string()))?;
+    let bytes = open.source.save(open.document.presentation(), xs_formats::SaveOptions::default()).map_err(|e| ToolError::new("internal", e.to_string()))?;
     write_replacing(&target, &bytes)?;
     open.document.mark_clean();
     if same_file {
@@ -403,7 +403,7 @@ fn export_document(service: &mut Service, args: &Value) -> Result<Value, ToolErr
     let exporter = service.exporter.clone().ok_or_else(|| ToolError::new("unsupported_operation", "this server has no ibisOffice program to export with"))?;
     let stem = target.file_stem().and_then(|s| s.to_str()).unwrap_or("document").to_string();
     let open = service.open_document(id)?;
-    let bytes = open.source.save(open.document.presentation(), ibis_formats::SaveOptions::default()).map_err(|e| ToolError::new("internal", e.to_string()))?;
+    let bytes = open.source.save(open.document.presentation(), xs_formats::SaveOptions::default()).map_err(|e| ToolError::new("internal", e.to_string()))?;
     let extension = open.path.extension().and_then(|e| e.to_str()).unwrap_or("docx").to_string();
     if paper.is_some() && !matches!(extension.as_str(), "pptx" | "ppt" | "odp") {
         return Err(ToolError::new("unsupported_operation", "paper is for a presentation: the page of a document or a sheet is its own page setup's"));

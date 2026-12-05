@@ -2,8 +2,8 @@
 // Copyright (c) ibis inc. and masanork (contributed under the ibisOffice CLA, https://github.com/ibisjp/ibis-office/issues/249)
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
-use ibis_doc_model::{CellValue, Presentation, sheet_calc::sheet_of_slide};
-use ibis_ooxml::zip::{EntryMeta, STORED, Writer, crc32};
+use xs_doc_model::{CellValue, Presentation, sheet_calc::sheet_of_slide};
+use xs_ooxml::zip::{EntryMeta, STORED, Writer, crc32};
 
 fn package(mime: &str, body: &str, styles: &str) -> Vec<u8> {
     let content = format!(
@@ -37,14 +37,14 @@ fn package(mime: &str, body: &str, styles: &str) -> Vec<u8> {
 }
 
 fn check_import_and_ooxml_save(data: Vec<u8>, check: impl Fn(&Presentation)) {
-    check(&ibis_odf::read(&data).unwrap());
-    let opened = ibis_odf::open(data).unwrap();
+    check(&xs_odf::read(&data).unwrap());
+    let opened = xs_odf::open(data).unwrap();
     check(&opened.presentation);
     let saved = opened
         .source
         .save(&opened.presentation, Default::default())
         .unwrap();
-    check(&ibis_odf::read(&saved).unwrap());
+    check(&xs_odf::read(&saved).unwrap());
 }
 
 #[test]
@@ -167,7 +167,7 @@ fn odp_table_with_grouped_columns_keeps_the_table() {
         let table = shapes
             .iter()
             .find_map(|shape| match &shape.kind {
-                ibis_doc_model::ShapeKind::Table(table) => Some(table),
+                xs_doc_model::ShapeKind::Table(table) => Some(table),
                 _ => None,
             })
             .expect("expected an editable table");
@@ -183,7 +183,7 @@ fn odp_table_with_grouped_columns_keeps_the_table() {
 
 #[test]
 fn ods_local_named_ranges_recalculate_in_their_own_sheets() {
-    use ibis_doc_model::{
+    use xs_doc_model::{
         Command, Document, SheetCommand,
         sheet_command::{CellEdit, CellInput},
     };

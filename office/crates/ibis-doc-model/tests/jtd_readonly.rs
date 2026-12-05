@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) ibis inc. and masanork (contributed under the ibisOffice CLA, https://github.com/ibisjp/ibis-office/issues/80#issuecomment-6868471583)
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
-use ibis_doc_model::{Command, Document, EditError, Presentation};
+use xs_doc_model::{Command, Document, EditError, Presentation};
 
 #[test]
 fn readonly_document_rejects_changes_and_new_document_is_editable() {

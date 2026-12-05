@@ -10,7 +10,7 @@ use crate::shell::editor::SlideEditor;
 use crate::shell::infobar::InfoBarKind;
 use crate::ext::*;
 
-#[ibis_office_macros::editor_ext(InfobarHooks)]
+#[xs_office_macros::editor_ext(InfobarHooks)]
 impl SlideEditor {
     /// The bar the document shows, if any.
     pub(crate) fn docx_infobar_kind(&self) -> Option<InfoBarKind> {
@@ -48,7 +48,7 @@ impl SlideEditor {
             InfoBarKind::MarkAsFinal => self.edit_anyway(cx),
             InfoBarKind::ReadOnlyRecommended => self.dismiss_read_only(cx),
             InfoBarKind::ReadMode => self.set_read_mode(false, window, cx),
-            InfoBarKind::Viewing => self.set_interaction_mode(ibis_doc_model::DocumentInteractionMode::Editing, window, cx),
+            InfoBarKind::Viewing => self.set_interaction_mode(xs_doc_model::DocumentInteractionMode::Editing, window, cx),
             InfoBarKind::Compatibility => self.convert_docx_to_current_format(cx),
             _ => {}
         }

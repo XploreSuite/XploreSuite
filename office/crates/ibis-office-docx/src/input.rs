@@ -14,7 +14,7 @@
 use std::ops::Range;
 
 use gpui_kit::*;
-use ibis_doc_model::FlowPos;
+use xs_doc_model::FlowPos;
 
 use crate::shell::editor::SlideEditor;
 use crate::ext::*;
@@ -35,12 +35,12 @@ fn to_position(offsets: &[usize], utf16: usize) -> usize {
     offsets.iter().position(|&o| o >= utf16).unwrap_or(offsets.len().saturating_sub(1))
 }
 
-#[ibis_office_macros::editor_ext(Input)]
+#[xs_office_macros::editor_ext(Input)]
 impl SlideEditor {
     /// The caret's paragraph text and its UTF-16 offsets, when editing.
     fn input_paragraph(&self) -> Option<(FlowPos, String, Vec<usize>)> {
         let (_, caret) = self.text_selection()?;
-        let p = ibis_doc_model::flow_command::paragraph(self.flow()?, caret.para)?;
+        let p = xs_doc_model::flow_command::paragraph(self.flow()?, caret.para)?;
         let text = p.text();
         let offsets = utf16_offsets(&text);
         Some((caret, text, offsets))
@@ -48,7 +48,7 @@ impl SlideEditor {
 }
 
 /// The input hooks of `FormatEditor` for a document (see `mod.rs`).
-#[ibis_office_macros::editor_ext(Input2)]
+#[xs_office_macros::editor_ext(Input2)]
 impl SlideEditor {
     pub(crate) fn doc_text_for_range(&mut self, range: Range<usize>, adjusted: &mut Option<Range<usize>>, _: &mut Window, _: &mut Context<Self>) -> Option<String> {
         if self.doc_state().is_some_and(|s| s.box_edit.is_some()) {

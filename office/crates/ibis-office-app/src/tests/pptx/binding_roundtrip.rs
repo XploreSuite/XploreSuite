@@ -3,7 +3,7 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! A panel's Apply without any edit leaves the document as it was (tasks/doc/design/ui-model-binding.md): the fields show the
 //! model's values rounded, and `ShownNumber` keeps the exact values behind them (a glow radius of 64 008 EMU = 5.04 pt is shown 5).
-use ibis_doc_model::{AutoShape, Color, EmuRect, Fill, Geometry, Insets, Shadow, Shape, ShapeKind, TextBody, TextStyle};
+use xs_doc_model::{AutoShape, Color, EmuRect, Fill, Geometry, Insets, Shadow, Shape, ShapeKind, TextBody, TextStyle};
 use crate::shell::scenario::Scenario;
 use crate::pptx::ext::*;
 use crate::xlsx::ext::*;
@@ -26,7 +26,7 @@ const INSET:i64=91_441;
 const ROTATION:i32=740_741;
 
 fn unedited_apply(){
-    let mut s=Scenario::new_document(ibis_formats::Kind::Presentation);
+    let mut s=Scenario::new_document(xs_formats::Kind::Presentation);
     s.size(1200.,900.);
     let id=s.update(|e,_,cx|{
         let mut auto=AutoShape::new(Geometry::Rect,Fill::Solid(Color::BLACK),None);
@@ -58,9 +58,9 @@ fn unedited_apply(){
 
 /// The slide size panel shows 25.4 x 19.05 cm for 9 144 007 x 6 858 011 EMU; an Apply without an edit keeps the exact size.
 fn unedited_slide_size(){
-    let mut s=Scenario::new_document(ibis_formats::Kind::Presentation);
-    let size=ibis_doc_model::EmuSize::new(9_144_007,6_858_011);
-    s.update(|e,_,cx|{e.run(vec![ibis_doc_model::Command::SetSlideSize{size}],cx);});
+    let mut s=Scenario::new_document(xs_formats::Kind::Presentation);
+    let size=xs_doc_model::EmuSize::new(9_144_007,6_858_011);
+    s.update(|e,_,cx|{e.run(vec![xs_doc_model::Command::SetSlideSize{size}],cx);});
     let undo_before=s.with(|e,_|e.document.undo_len());
     s.update(|e,w,cx|{e.open_slide_size_panel(w,cx);e.apply_slide_size_panel(w,cx);});s.settle();
     assert_eq!(s.with(|e,_|e.presentation().slide_size),size,"an Apply without an edit changed the slide size");
@@ -70,7 +70,7 @@ fn unedited_slide_size(){
 /// The cell size panel shows the row height and the column width in cm with two digits; an Apply without an edit keeps the table
 /// (the rows and columns of the benchmark table are not whole hundredths of a cm).
 fn unedited_cell_size(){
-    use ibis_doc_model::ShapeKind as Kind;
+    use xs_doc_model::ShapeKind as Kind;
     let mut s=Scenario::open("test/benchmark/earnings-presentation.pptx");
     let (page,shape)=s.with(|e,_|e.presentation().slides.iter().enumerate().find_map(|(i,sl)|sl.shapes.iter().position(|sh|matches!(&sh.kind,Kind::Table(t) if !t.has_merges()&&t.rows.len()>=3&&t.columns.len()>=3)).map(|j|(i,j)))).expect("a table");
     s.page(page+1);
@@ -95,8 +95,8 @@ fn unedited_sheet_frame(){
     let frame=EmuRect::new(1_234_567,2_345_679,3_456_791,987_653);
     s.update(|e,_,cx|{
         e.run_sheet(vec![
-            ibis_doc_model::Command::SetFrame { slide, frames: vec![(id, frame)], with_attached: true },
-            ibis_doc_model::Command::SetTransform{slide,shape:id,rotation:ROTATION,flip_h:false,flip_v:false},
+            xs_doc_model::Command::SetFrame { slide, frames: vec![(id, frame)], with_attached: true },
+            xs_doc_model::Command::SetTransform{slide,shape:id,rotation:ROTATION,flip_h:false,flip_v:false},
         ],cx);
     });
     let before=s.with(|e,_|e.slide().shape(id).cloned()).expect("the shape");
@@ -111,7 +111,7 @@ fn unedited_sheet_frame(){
 /// The row height (pt) and the column width (characters) panel shows two digits; Enter without an edit keeps the exact size
 /// (238 126 EMU is 18.7502 pt, shown 18.75).
 fn unedited_row_col_size(){
-    use ibis_doc_model::{Command,SheetCommand,sheet_command::Axis};
+    use xs_doc_model::{Command,SheetCommand,sheet_command::Axis};
     let mut s=Scenario::open("test/editing/xlsx-sales.xlsx");
     let slide=s.with(|e,_|e.current_slide);
     let (row,column)=(238_126_i64,712_345_i64);

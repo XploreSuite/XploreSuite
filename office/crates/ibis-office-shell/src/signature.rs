@@ -2,7 +2,7 @@
 // Copyright (c) ibis inc.
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! Digital signatures of the open file (GitHub issue #232): the information bar that says the file is signed, the question before a
-//! save or an export that makes the signatures invalid, and the report of what the signatures are (`ibis_ooxml::signature`, for the
+//! save or an export that makes the signatures invalid, and the report of what the signatures are (`xs_ooxml::signature`, for the
 //! document, spreadsheet and presentation screens alike).
 //!
 //! What is looked at is only the file as it was opened: whether the signature value and the digests of the parts the signature
@@ -13,7 +13,7 @@ use std::rc::Rc;
 
 use gpui_kit::*;
 use crate::signature_trust::{self, Trust};
-use ibis_formats::ibis_ooxml::signature::{Check, Inspection, Malformed, Reason, SignatureReport, Status};
+use xs_formats::xs_ooxml::signature::{Check, Inspection, Malformed, Reason, SignatureReport, Status};
 
 use crate::editor::SlideEditor;
 use crate::format::with_format;
@@ -49,7 +49,7 @@ impl SlideEditor {
     }
 
     /// The file just opened: remember whether it is signed (a cheap look at the two relationship parts; the check is made when asked).
-    pub(crate) fn note_loaded_signatures(&mut self, source: &ibis_formats::Source) {
+    pub(crate) fn note_loaded_signatures(&mut self, source: &xs_formats::Source) {
         self.signature = SignatureState { present: source.has_signature(), ..SignatureState::default() };
     }
 
@@ -107,7 +107,7 @@ impl SlideEditor {
         if !self.signature.present || !(always || self.is_dirty()) {
             return (bytes, false);
         }
-        match ibis_formats::ibis_ooxml::signature::strip_bytes(&bytes) {
+        match xs_formats::xs_ooxml::signature::strip_bytes(&bytes) {
             Ok(Some(stripped)) => (stripped, true),
             // Not a package, or none inside: as it is. A package that cannot be rewritten is written as it is, not lost.
             Ok(None) | Err(_) => (bytes, false),
@@ -154,7 +154,7 @@ impl SlideEditor {
     }
 }
 
-/// The words of the report for what `ibis_ooxml::signature::inspect` found.
+/// The words of the report for what `xs_ooxml::signature::inspect` found.
 /// `trusts[i]` is the system's judgment of signature `i`'s certificate, or `None` while it is being made.
 pub(crate) fn report_text(inspection: &Inspection, trusts: &[Option<Trust>]) -> String {
     let mut lines: Vec<String> = Vec::new();

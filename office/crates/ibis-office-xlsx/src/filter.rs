@@ -18,8 +18,8 @@ use gpui_kit::component::{ActiveTheme as _, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use crate::shell::palette::rgb;
-use ibis_doc_model::sheet_command::SortBy;
-use ibis_doc_model::{AutoFilter, CellRange, CellValue, ColumnFilter, Command, Rgb, SheetCommand};
+use xs_doc_model::sheet_command::SortBy;
+use xs_doc_model::{AutoFilter, CellRange, CellValue, ColumnFilter, Command, Rgb, SheetCommand};
 
 use crate::shell::editor::SlideEditor;
 use crate::ext::*;
@@ -191,7 +191,7 @@ fn color_label(color: Option<Rgb>, cell: bool) -> String {
 
 pub(crate) type Action = Rc<dyn Fn(&mut SlideEditor, &mut Window, &mut Context<SlideEditor>)>;
 
-#[ibis_office_macros::editor_ext(Filter)]
+#[xs_office_macros::editor_ext(Filter)]
 impl SlideEditor {
     /// The table around the selected cell (the cells next to each other with something in them).
     pub(crate) fn current_region(&self) -> Option<CellRange> {
@@ -209,9 +209,9 @@ impl SlideEditor {
         loop {
             let old = region;
             if old.first_row > 0 && horizontal(old.first_row-1,old.first_column,old.last_column) {region.first_row-=1;}
-            if old.last_row < ibis_calc::formula::MAX_ROW && horizontal(old.last_row+1,old.first_column,old.last_column) {region.last_row+=1;}
+            if old.last_row < xs_calc::formula::MAX_ROW && horizontal(old.last_row+1,old.first_column,old.last_column) {region.last_row+=1;}
             if old.first_column > 0 && vertical(old.first_column-1,old.first_row,old.last_row) {region.first_column-=1;}
-            if old.last_column < ibis_calc::formula::MAX_COLUMN && vertical(old.last_column+1,old.first_row,old.last_row) {region.last_column+=1;}
+            if old.last_column < xs_calc::formula::MAX_COLUMN && vertical(old.last_column+1,old.first_row,old.last_row) {region.last_column+=1;}
             if old == region {return Some(region);}
         }
     }
@@ -378,7 +378,7 @@ impl SlideEditor {
         let Some((_, sheet)) = self.current_sheet() else { return };
         // The rows the other columns' filters leave, as Excel lists them.
         let others = AutoFilter { range: f.range, columns: f.columns.iter().filter(|(c, _)| *c != column).cloned().collect() };
-        let hidden_by_others = ibis_doc_model::sheet_command::filtered_rows(sheet, &others, d1904);
+        let hidden_by_others = xs_doc_model::sheet_command::filtered_rows(sheet, &others, d1904);
         let last = f.range.last_row.min(sheet.rows.len().saturating_sub(1) as u32);
         let rows: Vec<u32> = ((f.range.first_row + 1)..=last).filter(|r| !hidden_by_others.contains(r)).collect();
         // Distinct values: numbers (and dates) by value, then text, blanks last.
@@ -388,7 +388,7 @@ impl SlideEditor {
         let mut fills: Vec<Option<Rgb>> = Vec::new();
         let mut fonts: Vec<Rgb> = Vec::new();
         let mut icons: Vec<(String, u32)> = Vec::new();
-        let icon_eval = ibis_doc_model::sheet_command::ColumnIconEvaluator::new(sheet, column);
+        let icon_eval = xs_doc_model::sheet_command::ColumnIconEvaluator::new(sheet, column);
         for &r in &rows {
             let cell = sheet.cell(r, column);
             let text = cell.map_or(String::new(), |c| c.text.clone());
@@ -408,7 +408,7 @@ impl SlideEditor {
             }
             let (rank, n) = match cell.map(|c| &c.value) {
                 Some(CellValue::Number(n)) => {
-                    if style.is_some_and(|s| ibis_calc::numfmt::is_date_format(&s.number_format)) {
+                    if style.is_some_and(|s| xs_calc::numfmt::is_date_format(&s.number_format)) {
                         dates += 1;
                     } else {
                         numbers += 1;
@@ -423,7 +423,7 @@ impl SlideEditor {
                 }
             };
             if seen.insert(text.clone()) {
-                keyed.push((rank, n, ibis_calc::text_order::sort_key(&text, None), text));
+                keyed.push((rank, n, xs_calc::text_order::sort_key(&text, None), text));
             }
         }
         keyed.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.total_cmp(&b.1)).then(a.2.cmp(&b.2)));
@@ -445,7 +445,7 @@ impl SlideEditor {
             },
             Some(_) => rows.iter().filter(|r| !sheet.filtered_rows.contains(r)).map(|&r| sheet.cell(r, column).map_or(String::new(), |c| c.text.clone())).collect(),
         };
-        let heading = sheet.cell(f.range.first_row, column).map(|c| c.text.clone()).filter(|t| !t.is_empty()).unwrap_or_else(|| ibis_doc_model::cell_name(column, 0).trim_end_matches('1').to_string());
+        let heading = sheet.cell(f.range.first_row, column).map(|c| c.text.clone()).filter(|t| !t.is_empty()).unwrap_or_else(|| xs_doc_model::cell_name(column, 0).trim_end_matches('1').to_string());
         if fills.len() < 2 {
             fills.clear();
         }
@@ -991,8 +991,8 @@ pub(crate) fn encode_condition(op: usize, text: &str, kind: ColumnKind, date1904
         return None;
     }
     let value = match kind {
-        ColumnKind::Date if plain && !text.is_empty() => ibis_calc::number_to_xml(ibis_calc::eval::convert::parse_number_text(text, date1904)?.floor()),
-        ColumnKind::Number if ordered => ibis_calc::number_to_xml(ibis_calc::eval::convert::parse_number_text(text, date1904)?),
+        ColumnKind::Date if plain && !text.is_empty() => xs_calc::number_to_xml(xs_calc::eval::convert::parse_number_text(text, date1904)?.floor()),
+        ColumnKind::Number if ordered => xs_calc::number_to_xml(xs_calc::eval::convert::parse_number_text(text, date1904)?),
         _ => format!("{}{}{}", c.before, text, c.after),
     };
     Some((c.op.to_string(), value))
@@ -1013,7 +1013,7 @@ pub(crate) fn decode_condition(op: &str, value: &str, kind: ColumnKind, date1904
     };
     let text = match (kind, core.parse::<f64>()) {
         (ColumnKind::Date, Ok(n)) => {
-            let (y, m, d) = ibis_calc::eval::convert::date_from_serial(n.floor() as i64, date1904);
+            let (y, m, d) = xs_calc::eval::convert::date_from_serial(n.floor() as i64, date1904);
             format!("{y}/{m}/{d}")
         }
         _ => core.to_string(),

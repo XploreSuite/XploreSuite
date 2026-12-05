@@ -3,10 +3,10 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! The `xlsx_*` tools (design 6.3). A sheet is named by its tab; a range is A1 text.
 
-use ibis_calc::CellValue;
-use ibis_doc_model::ShapeKind;
-use ibis_doc_model::sheet::{CellRange, Sheet};
-use ibis_formats::Kind;
+use xs_calc::CellValue;
+use xs_doc_model::ShapeKind;
+use xs_doc_model::sheet::{CellRange, Sheet};
+use xs_formats::Kind;
 use serde_json::{Value, json};
 
 use crate::a1::{column_name, parse_range, range_text};
@@ -105,9 +105,9 @@ fn list_sheets(service: &mut Service, args: &Value) -> Result<Value, ToolError> 
                 let shown = ws.slide.and_then(|id| visible.iter().find(|(i, _, _)| presentation.slides[*i].id == id)).map(|(_, _, s)| *s);
                 let sheet: Option<&Sheet> = shown.or_else(|| ws.hidden.as_deref());
                 let state = match ws.state {
-                    ibis_doc_model::sheet::SheetState::Visible => "visible",
-                    ibis_doc_model::sheet::SheetState::Hidden => "hidden",
-                    ibis_doc_model::sheet::SheetState::VeryHidden => "very_hidden",
+                    xs_doc_model::sheet::SheetState::Visible => "visible",
+                    xs_doc_model::sheet::SheetState::Hidden => "hidden",
+                    xs_doc_model::sheet::SheetState::VeryHidden => "very_hidden",
                 };
                 sheets.push(json!({
                     "name": ws.name,
@@ -229,9 +229,9 @@ fn find_text(service: &mut Service, args: &Value) -> Result<Value, ToolError> {
 
 // ---- edits ----
 
-use ibis_doc_model::sheet::{CellAlign, CellVerticalAlign, ThemeColor};
-use ibis_doc_model::sheet_command::{Axis, CellEdit, CellInput, SheetCommand, SortBy, StyleChange};
-use ibis_doc_model::{Command, SlideId};
+use xs_doc_model::sheet::{CellAlign, CellVerticalAlign, ThemeColor};
+use xs_doc_model::sheet_command::{Axis, CellEdit, CellInput, SheetCommand, SortBy, StyleChange};
+use xs_doc_model::{Command, SlideId};
 
 use crate::edit::{ColorArg, FontArg, edited, execute, only_known, parse_bool, parse_color, parse_font, parse_size};
 use crate::tools_docx::{color_schema, font_schema};
@@ -372,9 +372,9 @@ pub(crate) fn input_of(value: &Value) -> Result<CellInput, ToolError> {
         Value::Null => CellInput::Clear,
         Value::Bool(b) => CellInput::Value(CellValue::Bool(*b)),
         Value::Number(n) => CellInput::Value(CellValue::Number(n.as_f64().ok_or_else(|| ToolError::invalid("a number is out of range"))?)),
-        Value::String(s) => match ibis_calc::input::parse_program_text(s) {
-            ibis_calc::input::Typed::Formula(formula) => CellInput::Formula(formula),
-            ibis_calc::input::Typed::Value(value, _) => CellInput::Value(value),
+        Value::String(s) => match xs_calc::input::parse_program_text(s) {
+            xs_calc::input::Typed::Formula(formula) => CellInput::Formula(formula),
+            xs_calc::input::Typed::Value(value, _) => CellInput::Value(value),
         },
         _ => return Err(ToolError::invalid("a cell is a number, a string, true/false or null")),
     })
@@ -473,7 +473,7 @@ pub(crate) fn theme_of(name: &str) -> Result<u8, ToolError> {
 }
 
 /// The workbook's Normal style: what a cell goes back to when a format is taken away (`null`, design 6.6).
-pub(crate) fn normal_style(open: &Open) -> ibis_doc_model::CellStyle {
+pub(crate) fn normal_style(open: &Open) -> xs_doc_model::CellStyle {
     open.document.presentation().workbook.as_ref().and_then(|w| w.default_style.clone()).unwrap_or_default()
 }
 
@@ -498,7 +498,7 @@ pub(crate) fn color_change(open: &Open, arg: ColorArg, fill: bool) -> Result<Sty
         ColorArg::Theme { name, brightness } => {
             // The tint is in millionths (800000: 80 % lighter, -250000: 25 % darker).
             let theme = ThemeColor { index: theme_of(&name)?, tint: (brightness * 1_000_000.0).round() as i32 };
-            let rgb = theme.resolve(&open.document.presentation().theme_colors).unwrap_or(ibis_doc_model::Rgb::BLACK);
+            let rgb = theme.resolve(&open.document.presentation().theme_colors).unwrap_or(xs_doc_model::Rgb::BLACK);
             if fill {
                 StyleChange::FillTheme(rgb, theme)
             } else {
@@ -526,11 +526,11 @@ fn set_format(service: &mut Service, args: &Value) -> Result<Value, ToolError> {
         changes.extend(style.to_style_changes());
     }
     // `null` takes a format back to the Normal style's.
-    for (key, make, base) in [("bold", StyleChange::Bold as fn(bool) -> StyleChange, normal.bold), ("italic", StyleChange::Italic, normal.italic), ("underline", StyleChange::Underline, normal.underline != ibis_doc_model::CellUnderline::None), ("wrap_text", StyleChange::WrapText, normal.wrap), ("strike", StyleChange::Strikethrough, normal.strike), ("shrink_to_fit", StyleChange::ShrinkToFit, normal.shrink)] {
+    for (key, make, base) in [("bold", StyleChange::Bold as fn(bool) -> StyleChange, normal.bold), ("italic", StyleChange::Italic, normal.italic), ("underline", StyleChange::Underline, normal.underline != xs_doc_model::CellUnderline::None), ("wrap_text", StyleChange::WrapText, normal.wrap), ("strike", StyleChange::Strikethrough, normal.strike), ("shrink_to_fit", StyleChange::ShrinkToFit, normal.shrink)] {
         if let Some(v) = args.get(key) {
             changes.push(match v {
                 Value::Null => make(base),
-                Value::String(s) if key == "underline" && matches!(s.as_str(), "none" | "single" | "double") => StyleChange::UnderlineKind(ibis_doc_model::CellUnderline::from_ooxml(s)),
+                Value::String(s) if key == "underline" && matches!(s.as_str(), "none" | "single" | "double") => StyleChange::UnderlineKind(xs_doc_model::CellUnderline::from_ooxml(s)),
                 v => make(parse_bool(key, v)?),
             });
         }

@@ -4,8 +4,8 @@
 //! The `xlsx_*` reads of stage B (design `2026-11-24-159-mcp-stage-b.md` 5 and 8, step 1): what the edit tools of stages 2 to 4 change can be read
 //! first. The shapes are the ones the edit tools take (a colour is `"#RRGGBB"` or a theme reference, sizes are points, ranges are A1 text).
 
-use ibis_doc_model::sheet::{Border, BorderLine, CellAlign, CellRange, CellStyle, CellUnderline, CellVerticalAlign, CfKind, CfStyle, CfValue, Sheet, ThemeColor};
-use ibis_doc_model::{EMU_PER_POINT, Rgb, ShapeKind};
+use xs_doc_model::sheet::{Border, BorderLine, CellAlign, CellRange, CellStyle, CellUnderline, CellVerticalAlign, CfKind, CfStyle, CfValue, Sheet, ThemeColor};
+use xs_doc_model::{EMU_PER_POINT, Rgb, ShapeKind};
 use serde_json::{Value, json};
 
 use crate::a1::{column_name, range_text};
@@ -252,7 +252,7 @@ fn cf_style_json(style: &CfStyle) -> Value {
     })
 }
 
-pub(crate) fn cf_rule_json(rule: &ibis_doc_model::sheet::CfRule) -> Value {
+pub(crate) fn cf_rule_json(rule: &xs_doc_model::sheet::CfRule) -> Value {
     let mut out = match &rule.kind {
         CfKind::CellIs { operator, formulas } => json!({ "type": "cell_value", "operator": operator_name(operator), "formulas": formulas }),
         CfKind::Expression(f) => json!({ "type": "expression", "formula": f }),
@@ -279,8 +279,8 @@ fn list_conditional_formats(service: &mut Service, args: &Value) -> Result<Value
     Ok(json!({ "sheet": name, "conditional_formats": formats }))
 }
 
-fn filter_json(filter: &ibis_doc_model::sheet::AutoFilter) -> Value {
-    use ibis_doc_model::sheet::ColumnFilter as F;
+fn filter_json(filter: &xs_doc_model::sheet::AutoFilter) -> Value {
+    use xs_doc_model::sheet::ColumnFilter as F;
     let columns: Vec<Value> = filter
         .columns
         .iter()
@@ -404,8 +404,8 @@ fn get_page_setup(service: &mut Service, args: &Value) -> Result<Value, ToolErro
     }))
 }
 
-pub(crate) fn chart_kind_name(chart: &ibis_doc_model::chart::Chart) -> String {
-    use ibis_doc_model::chart::{ChartType, Grouping};
+pub(crate) fn chart_kind_name(chart: &xs_doc_model::chart::Chart) -> String {
+    use xs_doc_model::chart::{ChartType, Grouping};
     let Some(group) = chart.groups.first() else { return "empty".into() };
     let stacked = match group.grouping {
         Grouping::Standard => "",
@@ -466,7 +466,7 @@ fn list_charts(service: &mut Service, args: &Value) -> Result<Value, ToolError> 
 }
 
 /// The document properties as the `*_set_document_properties` tools take them.
-pub(crate) fn properties_json(p: &ibis_doc_model::flow::DocProperties) -> Value {
+pub(crate) fn properties_json(p: &xs_doc_model::flow::DocProperties) -> Value {
     json!({ "title": p.title, "subject": p.subject, "author": p.creator, "keywords": p.keywords, "description": p.description, "category": p.category, "company": p.company, "manager": p.manager })
 }
 

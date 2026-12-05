@@ -13,11 +13,11 @@
 //! `text_bullets_and_runs.rs`）。
 //! 崩れが残っている試験（赤）はここに置いたままにする。
 
-use ibis_doc_model::{Block, Command, Document, FlowCommand, FlowDocument, FlowParagraph, FlowPos, FlowRunKind, LineCompound, Presentation, Shape, ShapeKind, Stroke, TextBody, VerticalMerge};
+use xs_doc_model::{Block, Command, Document, FlowCommand, FlowDocument, FlowParagraph, FlowPos, FlowRunKind, LineCompound, Presentation, Shape, ShapeKind, Stroke, TextBody, VerticalMerge};
 
 fn read(name: &str) -> Presentation {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test/corpus-report/docx").join(name);
-    ibis_formats::read(&std::fs::read(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))).unwrap()
+    xs_formats::read(&std::fs::read(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))).unwrap()
 }
 
 fn flow(p: &Presentation) -> &FlowDocument {
@@ -163,7 +163,7 @@ fn corpus_report_docx_s13_upright_text() {
 fn corpus_report_docx_g1_wingdings_f09f_bullet() {
     let p = read("r4-wingdings-bullet.docx");
     let doc = flow(&p);
-    let labels = ibis_doc_model::list_labels(doc);
+    let labels = xs_doc_model::list_labels(doc);
     let first = paragraphs(&doc.body)[0];
     let label = labels.get(&first.id).cloned().unwrap_or_default();
     assert_eq!(label, "•", "U+F09F of Wingdings: {:?}", label.chars().map(|c| format!("U+{:04X}", c as u32)).collect::<Vec<_>>());
@@ -175,7 +175,7 @@ fn corpus_report_docx_g1_wingdings_f09f_bullet() {
 fn corpus_report_docx_i3_merged_continuation_not_numbered() {
     let p = read("vmerge-numbering.docx");
     let doc = flow(&p);
-    let labels = ibis_doc_model::list_labels(doc);
+    let labels = xs_doc_model::list_labels(doc);
     let Some(Block::Table(t)) = doc.body.iter().find(|b| matches!(b, Block::Table(_))) else { panic!("the table") };
     assert_eq!(t.rows[2].cells[0].merge, VerticalMerge::Continue);
     let shown: Vec<String> = t.rows.iter().filter(|r| r.cells[0].merge != VerticalMerge::Continue).map(|r| paragraphs(&r.cells[0].blocks)[0]).map(|p| labels.get(&p.id).cloned().unwrap_or_default()).collect();
@@ -190,7 +190,7 @@ fn corpus_report_docx_i3_merged_continuation_not_numbered() {
 #[test]
 fn corpus_report_docx_e1_dropdown_is_one_position() {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test/corpus-report/docx/dropdown.docx");
-    let opened = ibis_formats::open(std::fs::read(&path).unwrap()).unwrap();
+    let opened = xs_formats::open(std::fs::read(&path).unwrap()).unwrap();
     let mut document = Document::new(opened.presentation.clone());
     let p = paragraphs(&flow(document.presentation()).body)[0].clone();
     let commands = vec![
@@ -198,8 +198,8 @@ fn corpus_report_docx_e1_dropdown_is_one_position() {
         Command::Flow(FlowCommand::InsertText { at: FlowPos::new(p.id, 1), text: "Y".into(), format: None }),
     ];
     document.execute(commands).unwrap();
-    let saved = opened.source.save(document.presentation(), ibis_formats::SaveOptions::default()).unwrap();
-    let reread = ibis_formats::read(&saved).unwrap();
+    let saved = opened.source.save(document.presentation(), xs_formats::SaveOptions::default()).unwrap();
+    let reread = xs_formats::read(&saved).unwrap();
     let text: String = paragraphs(&flow(&reread).body)[0]
         .runs
         .iter()

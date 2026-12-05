@@ -10,7 +10,7 @@
 
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
-use ibis_doc_model::{Command, EMU_PER_INCH, EMU_PER_POINT, SheetCommand};
+use xs_doc_model::{Command, EMU_PER_INCH, EMU_PER_POINT, SheetCommand};
 
 use crate::header_footer_edit::HfActiveSection;
 use crate::shell::editor::{RulerUnit, SlideEditor, SlideLayout, WorkspaceContent};
@@ -36,9 +36,9 @@ pub(crate) struct RulerMarginDrag {
     pub(crate) margin: RulerMargin,
     pub(crate) start_point: Point<Pixels>,
     pub(crate) current_point: Point<Pixels>,
-    pub(crate) initial_margins: [ibis_doc_model::Emu; 4],
+    pub(crate) initial_margins: [xs_doc_model::Emu; 4],
     pub(crate) scale: f32,
-    pub(crate) paper_size: (ibis_doc_model::Emu, ibis_doc_model::Emu),
+    pub(crate) paper_size: (xs_doc_model::Emu, xs_doc_model::Emu),
 }
 
 /// One page of the view: where its paper and its cells are in the scrolled content (pixels), and where the
@@ -66,7 +66,7 @@ pub(crate) struct PageGeometry {
     pub(crate) cell_scale: f32,
 }
 
-#[ibis_office_macros::editor_ext(PageLayout)]
+#[xs_office_macros::editor_ext(PageLayout)]
 impl SlideEditor {
     /// Whether the current sheet is laid out in pages on screen (the page layout view, in a build that can
     /// work the pages out).
@@ -84,7 +84,7 @@ impl SlideEditor {
         #[cfg(all(any(target_os = "macos", target_os = "windows"), feature = "export"))]
         let (print_scale, pages) = crate::export_hooks::preview_pages(self.presentation(), self.slide(), &self.resources);
         #[cfg(not(all(any(target_os = "macos", target_os = "windows"), feature = "export")))]
-        let (print_scale, pages): (f64, Vec<ibis_doc_model::EmuRect>) = (1.0, Vec::new());
+        let (print_scale, pages): (f64, Vec<xs_doc_model::EmuRect>) = (1.0, Vec::new());
         if pages.is_empty() {
             return None;
         }
@@ -425,7 +425,7 @@ impl SlideEditor {
     fn render_rulers(
         &self,
         geometry: &PageGeometry,
-        print: &ibis_doc_model::SheetPrint,
+        print: &xs_doc_model::SheetPrint,
         scale: f32,
         cx: &mut Context<Self>,
     ) -> Vec<AnyElement> {
@@ -740,7 +740,7 @@ impl SlideEditor {
     }
 
     /// Calculate the resulting page margins in EMU from the current drag state.
-    pub(crate) fn calculate_dragged_margins(drag: &RulerMarginDrag) -> [ibis_doc_model::Emu; 4] {
+    pub(crate) fn calculate_dragged_margins(drag: &RulerMarginDrag) -> [xs_doc_model::Emu; 4] {
         let mut margins = drag.initial_margins;
         let dx_pixels = f32::from(drag.current_point.x - drag.start_point.x);
         let dy_pixels = f32::from(drag.current_point.y - drag.start_point.y);

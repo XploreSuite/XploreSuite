@@ -63,11 +63,11 @@ pub fn ensure(cx: &mut App) {
     if family != tokens.ui_font {
         fetch(tokens.ui_font_id, tokens.ui_font, cx);
     }
-    // New documents are written in the brand's document font (ibis_calc::regional): the text system needs its faces to draw them
+    // New documents are written in the brand's document font (xs_calc::regional): the text system needs its faces to draw them
     // and the PDF to embed them, whatever the theme.
-    let document = ibis_calc::xploresuite_brand::DOCUMENT_FONT;
+    let document = xs_calc::xploresuite_brand::DOCUMENT_FONT;
     if family_for(document, &loaded) != document {
-        fetch(ibis_calc::xploresuite_brand::DOCUMENT_FONT_ID, document, cx);
+        fetch(xs_calc::xploresuite_brand::DOCUMENT_FONT_ID, document, cx);
     }
 }
 
@@ -127,7 +127,7 @@ mod tests {
     #[::core::prelude::v1::test] // not gpui's #[test] (gpui_kit::* brings it in)
     fn every_theme_font_is_generated() {
         let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../asset/ui-fonts");
-        let document = (ibis_calc::xploresuite_brand::DOCUMENT_FONT_ID, ibis_calc::xploresuite_brand::DOCUMENT_FONT);
+        let document = (xs_calc::xploresuite_brand::DOCUMENT_FONT_ID, xs_calc::xploresuite_brand::DOCUMENT_FONT);
         for (id, family) in crate::xploresuite::THEMES.iter().map(|t| (t.ui_font_id, t.ui_font)).chain([document]) {
             for w in WEIGHTS {
                 let p = dir.join(id).join(file_name(family, w));

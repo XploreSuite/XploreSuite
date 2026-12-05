@@ -42,19 +42,19 @@ REMAP="--remap-path-prefix=$HOME/.cargo/registry/src=crates.io --remap-path-pref
 RUSTFLAGS="$REMAP" CARGO_TARGET_DIR=target/dist cargo rustc -p ibis-office-app --lib --crate-type cdylib --target wasm32-unknown-unknown ${FLAGS[@]+"${FLAGS[@]}"} -- \
   -C link-arg=-zstack-size=8388608
 
-WASM="target/dist/wasm32-unknown-unknown/$PROFILE/ibis_office_app.wasm"
+WASM="target/dist/wasm32-unknown-unknown/$PROFILE/xs_office_app.wasm"
 wasm-bindgen "$WASM" --out-dir www/pkg --target web
 
 if [[ "$PROFILE" == release ]] && command -v wasm-opt >/dev/null; then
   wasm-opt -Oz --enable-bulk-memory --enable-nontrapping-float-to-int \
-    www/pkg/ibis_office_app_bg.wasm -o www/pkg/ibis_office_app_bg.wasm
+    www/pkg/xs_office_app_bg.wasm -o www/pkg/xs_office_app_bg.wasm
 fi
 
 # The wasm's size, for the download's progress bar: a server that compresses
 # it (GitHub Pages sends gzip) gives Content-Length of the compressed bytes,
 # while the browser hands main.ts the uncompressed ones.
 # BSD stat (macOS) or GNU stat (Linux, Git Bash on Windows).
-stat -f %z www/pkg/ibis_office_app_bg.wasm > www/pkg/ibis_office_app_bg.wasm.size 2>/dev/null || stat -c %s www/pkg/ibis_office_app_bg.wasm > www/pkg/ibis_office_app_bg.wasm.size
+stat -f %z www/pkg/xs_office_app_bg.wasm > www/pkg/xs_office_app_bg.wasm.size 2>/dev/null || stat -c %s www/pkg/xs_office_app_bg.wasm > www/pkg/xs_office_app_bg.wasm.size
 
 # main.ts imports the typings wasm-bindgen just wrote.
 if [[ ! -x node_modules/.bin/tsc ]]; then

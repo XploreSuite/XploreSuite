@@ -15,8 +15,8 @@
 
 use std::collections::HashMap;
 
-use ibis_doc_model::{LayoutId, MasterId, Presentation};
-use ibis_ooxml::{NodeId, Package};
+use xs_doc_model::{LayoutId, MasterId, Presentation};
+use xs_ooxml::{NodeId, Package};
 
 use super::pptx::{SourceMap, next_part_name, relative, rel_attr};
 use super::pptx_new::Prefixes;

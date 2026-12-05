@@ -161,8 +161,8 @@ fn reads_as_number(text: &str) -> bool {
     if t.is_empty() {
         return false;
     }
-    match ibis_calc::input::parse_input(t, false) {
-        ibis_calc::input::Typed::Value(CellValue::Number(_), format) => !format.is_some_and(ibis_calc::numfmt::is_date_format),
+    match xs_calc::input::parse_input(t, false) {
+        xs_calc::input::Typed::Value(CellValue::Number(_), format) => !format.is_some_and(xs_calc::numfmt::is_date_format),
         _ => false,
     }
 }
@@ -170,7 +170,7 @@ fn reads_as_number(text: &str) -> bool {
 /// The formula of the cell at (row, column), as it would be in (to_row, to_column).
 fn formula_moved(sheet: &Sheet, row: u32, column: u32, to_row: u32, to_column: u32) -> Option<String> {
     let f = sheet.cell(row, column)?.formula.as_deref()?;
-    Some(ibis_calc::formula::shift(f, to_row as i64 - row as i64, to_column as i64 - column as i64))
+    Some(xs_calc::formula::shift(f, to_row as i64 - row as i64, to_column as i64 - column as i64))
 }
 
 fn inconsistent(sheet: &Sheet, cell: &SheetCell) -> bool {
@@ -200,9 +200,9 @@ fn two_digit_year(text: &str) -> bool {
 }
 
 /// The cell references (same sheet) a formula has.
-fn references(formula: &str) -> Vec<ibis_calc::formula::AreaRef> {
+fn references(formula: &str) -> Vec<xs_calc::formula::AreaRef> {
     let mut out = Vec::new();
-    ibis_calc::formula::rewrite_references(formula, |a| {
+    xs_calc::formula::rewrite_references(formula, |a| {
         if a.sheet.is_none() && !a.whole_columns && !a.whole_rows {
             out.push(a.clone());
         }
@@ -242,7 +242,7 @@ fn refers_to_empty(sheet: &Sheet, cell: &SheetCell) -> bool {
 fn parse_validation_area(text: &str) -> Option<(u32, u32, u32, u32)> {
     let one = |t: &str| -> Option<(u32, u32)> {
         let split = t.find(|c: char| c.is_ascii_digit())?;
-        let column = ibis_calc::formula::parser::column_index(&t[..split])?;
+        let column = xs_calc::formula::parser::column_index(&t[..split])?;
         let row: u32 = t[split..].parse().ok()?;
         Some((row.checked_sub(1)?, column))
     };
@@ -303,20 +303,20 @@ fn validation_keeps(sheet: &Sheet, rule: &crate::sheet::Validation, value: &Cell
     match rule.kind.as_str() {
         "list" => {
             let text = match value {
-                CellValue::Number(n) => ibis_calc::eval::number_to_text(*n),
+                CellValue::Number(n) => xs_calc::eval::number_to_text(*n),
                 CellValue::Text(t) => t.clone(),
                 CellValue::Bool(b) => if *b { "TRUE".into() } else { "FALSE".into() },
                 CellValue::Error(e) => e.as_str().to_string(),
                 CellValue::Empty => String::new(),
             };
-            { let items = validation_list_items(sheet, rule); let half = ibis_calc::functions::to_half_width(&text); items.iter().any(|i| i.eq_ignore_ascii_case(&text) || i.eq_ignore_ascii_case(&half)) }
+            { let items = validation_list_items(sheet, rule); let half = xs_calc::functions::to_half_width(&text); items.iter().any(|i| i.eq_ignore_ascii_case(&text) || i.eq_ignore_ascii_case(&half)) }
         }
         "whole" => matches!(value, CellValue::Number(n) if n.fract() == 0.0 && compare(*n)),
         "decimal" | "date" | "time" => matches!(value, CellValue::Number(n) if compare(*n)),
         "textLength" => {
             let len = match value {
                 CellValue::Text(t) => t.chars().count(),
-                CellValue::Number(n) => ibis_calc::eval::number_to_text(*n).chars().count(),
+                CellValue::Number(n) => xs_calc::eval::number_to_text(*n).chars().count(),
                 _ => 0,
             };
             compare(len as f64)
@@ -355,7 +355,7 @@ fn inconsistent_calculated_column(sheet: &Sheet, cell: &SheetCell) -> bool {
     let mut counts: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
     for r in start_row..=end_row {
         if let Some(f) = sheet.cell(r, column).and_then(|c| c.formula.as_deref()) {
-            let norm = ibis_calc::formula::shift(f, start_row as i64 - r as i64, 0);
+            let norm = xs_calc::formula::shift(f, start_row as i64 - r as i64, 0);
             *counts.entry(norm).or_insert(0) += 1;
         }
     }
@@ -367,7 +367,7 @@ fn inconsistent_calculated_column(sheet: &Sheet, cell: &SheetCell) -> bool {
     let total_data_rows = (end_row - start_row + 1) as usize;
     // Established calculated column pattern: at least 2 rows, or majority of data rows
     if (count >= 2 || (total_data_rows == 2 && count == 1)) && (count * 2 >= total_data_rows || count >= 2) {
-        let own_norm = cell.formula.as_deref().map(|f| ibis_calc::formula::shift(f, start_row as i64 - row as i64, 0));
+        let own_norm = cell.formula.as_deref().map(|f| xs_calc::formula::shift(f, start_row as i64 - row as i64, 0));
         return own_norm.as_ref() != Some(majority_formula);
     }
 

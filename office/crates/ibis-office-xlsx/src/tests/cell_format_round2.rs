@@ -9,7 +9,7 @@ use super::SheetSteps;
 use crate::shell::chrome::MenuEntry;
 use crate::shell::i18n;
 use crate::shell::scenario::{Scenario, button_probe as buttons};
-use ibis_doc_model::{CellGradient, Rgb, StyleChange};
+use xs_doc_model::{CellGradient, Rgb, StyleChange};
 use crate::ext::*;
 
 const LIVE_KEY: &str = "xlsx.format-pane.live-update";
@@ -24,10 +24,10 @@ fn open() -> Scenario {
     s.settle();
     s
 }
-fn style(s: &mut Scenario) -> ibis_doc_model::CellStyle {
+fn style(s: &mut Scenario) -> xs_doc_model::CellStyle {
     s.with(|e, _| e.current_style())
 }
-fn panel_style(s: &mut Scenario) -> ibis_doc_model::CellStyle {
+fn panel_style(s: &mut Scenario) -> xs_doc_model::CellStyle {
     s.with(|e, _| e.panel_style())
 }
 fn tab(s: &mut Scenario, i: usize) {

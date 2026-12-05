@@ -5,7 +5,7 @@
 
 use std::path::{Path, PathBuf};
 
-use ibis_doc_service::{Limits, Service};
+use xs_doc_service::{Limits, Service};
 use serde_json::{Value, json};
 
 fn sandbox(test: &str, files: &[&str]) -> PathBuf {
@@ -47,7 +47,7 @@ impl T {
 
     /// Save as `copy_<name>` and open that.
     fn blank(&mut self, name: &str) -> (String, String) {
-        let bytes = ibis_formats::blank_file(ibis_formats::Kind::Workbook).unwrap();
+        let bytes = xs_formats::blank_file(xs_formats::Kind::Workbook).unwrap();
         std::fs::write(self.dir.join(name), bytes).unwrap();
         let x = self.open(name);
         let sheet = self.call("xlsx_list_sheets", json!({ "document_id": x }))["sheets"][0]["name"].as_str().unwrap().to_string();

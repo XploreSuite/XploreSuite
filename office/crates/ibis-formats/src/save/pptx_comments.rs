@@ -10,8 +10,8 @@
 //! the presentation. The part is written whole from the model; a slide's
 //! older comments (`p:cmLst`) are not rewritten.
 
-use ibis_doc_model::{Author, SlideComment};
-use ibis_ooxml::{NodeId, Package, XmlDocument};
+use xs_doc_model::{Author, SlideComment};
+use xs_ooxml::{NodeId, Package, XmlDocument};
 
 use super::pptx::{next_part_name, relative};
 use super::pptx_new::{Prefixes, escape};
@@ -122,7 +122,7 @@ pub(crate) fn write_comments(
     sld_id: u32,
     cid: u32,
     comments: &[SlideComment],
-    mark: &dyn Fn(ibis_doc_model::ShapeId) -> Option<ShapeMark>,
+    mark: &dyn Fn(xs_doc_model::ShapeId) -> Option<ShapeMark>,
 ) -> Result<(), Error> {
     if related(package, slide, REL_COMMENTS_LEGACY)?.is_some() {
         return Err(unsupported("旧形式のコメントのあるスライドのコメントの変更"));

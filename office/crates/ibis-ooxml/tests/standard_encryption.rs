@@ -5,7 +5,7 @@
 //! encryptor written from the specification (the program itself only reads this method).
 
 use aes::cipher::{generic_array::GenericArray, BlockEncrypt, KeyInit};
-use ibis_ooxml::{cfb, encryption, Package};
+use xs_ooxml::{cfb, encryption, Package};
 use sha1::{Digest, Sha1};
 
 fn sha1(parts: &[&[u8]]) -> [u8; 20] {

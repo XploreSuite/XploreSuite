@@ -27,7 +27,7 @@ mod wrap_fit_render;
 #[path = "row_fit_paths.rs"]
 mod row_fit_paths;
 
-use ibis_doc_model::{CellRange, CellValue, sheet_calc::sheet_of_slide, sheet_command::Axis};
+use xs_doc_model::{CellRange, CellValue, sheet_calc::sheet_of_slide, sheet_command::Axis};
 
 use gpui_kit::{Bounds, point, px, size};
 
@@ -71,13 +71,13 @@ pub trait SheetSteps {
 fn header_of(name: &str) -> (Axis, u32) {
     match name.parse::<u32>() {
         Ok(row) => (Axis::Rows, row - 1),
-        Err(_) => (Axis::Columns, ibis_calc::formula::parser::column_index(name).unwrap()),
+        Err(_) => (Axis::Columns, xs_calc::formula::parser::column_index(name).unwrap()),
     }
 }
 
 fn parse(reference: &str) -> (u32, u32) {
     let split = reference.find(|c: char| c.is_ascii_digit()).unwrap();
-    let column = ibis_calc::formula::parser::column_index(&reference[..split]).unwrap();
+    let column = xs_calc::formula::parser::column_index(&reference[..split]).unwrap();
     let row: u32 = reference[split..].parse().unwrap();
     (column, row - 1)
 }
@@ -141,7 +141,7 @@ impl SheetSteps for Scenario {
     }
 
     fn selected(&mut self) -> String {
-        self.with(|e, _| e.current_cell().map(|(c, r)| ibis_doc_model::cell_name(c, r)).unwrap_or_default())
+        self.with(|e, _| e.current_cell().map(|(c, r)| xs_doc_model::cell_name(c, r)).unwrap_or_default())
     }
 
     fn header(&mut self, name: &str) -> (f32, f32) {
@@ -225,7 +225,7 @@ impl SheetSteps for Scenario {
                 Axis::Columns => sheet.columns[index as usize],
                 Axis::Rows => sheet.rows[index as usize],
             };
-            v as f32 / ibis_doc_model::EMU_PER_POINT as f32
+            v as f32 / xs_doc_model::EMU_PER_POINT as f32
         })
     }
 }
@@ -1328,7 +1328,7 @@ fn save_with_an_entry_that_cannot_be_entered() {
     let sheet = sheet_of_slide(&saved.slides[0]).unwrap();
     let cell = sheet.cell(3, 6).expect("the cell is in the file");
     assert_eq!(cell.formula.as_deref(), Some("1+"));
-    assert_eq!(cell.value, CellValue::Error(ibis_doc_model::CellError::Name));
+    assert_eq!(cell.value, CellValue::Error(xs_doc_model::CellError::Name));
 }
 
 /// ⌃9 hides rows and ⌃0 columns; the arrows pass over them; ⌃⇧9 shows
@@ -1388,7 +1388,7 @@ fn headers() {
     assert_eq!(range(&mut s).map(|r| (r.1, r.3, r.0)), Some((2, 2, 0)), "the whole row 3");
     // Drag C's right line 40 px right.
     let before = s.size_pt("C");
-    let scale = s.with(|e, _| e.sheet_state().unwrap().header_geometry.borrow().scale) * ibis_doc_model::EMU_PER_POINT as f32;
+    let scale = s.with(|e, _| e.sheet_state().unwrap().header_geometry.borrow().scale) * xs_doc_model::EMU_PER_POINT as f32;
     let (x, y) = s.header_line("C");
     s.drag((x, y), (x + 40.0, y));
     let after = s.size_pt("C");
@@ -1424,7 +1424,7 @@ fn headers() {
     s.save_as("xlsx-sales-headers.xlsx");
     let saved = s.reopen();
     let sheet = sheet_of_slide(&saved.slides[0]).unwrap().clone();
-    let pt = |v: i64| v as f32 / ibis_doc_model::EMU_PER_POINT as f32;
+    let pt = |v: i64| v as f32 / xs_doc_model::EMU_PER_POINT as f32;
     assert!((pt(sheet.columns[2]) - after).abs() < 0.5, "{} vs {after}", pt(sheet.columns[2]));
     assert!((pt(sheet.columns[1]) - fitted).abs() < 0.5);
     // Clicking the top-left Select All corner button selects the entire sheet (and commits an active edit).
@@ -1759,16 +1759,16 @@ fn xsc37_one_number() {
     s.click_cell("B4");
     s.enter("1260000", "enter");
     let path = s.save_as("xsc37.xlsx");
-    // Compared here, in the process (ibis_ooxml::canon, what the ibis-ooxml-diff tool prints):
+    // Compared here, in the process (xs_ooxml::canon, what the ibis-ooxml-diff tool prints):
     // the check used to run target/release/ibis-ooxml-diff and was skipped without a word when it had not been built.
     let original = std::fs::read(crate::shell::scenario::repo_root().join("test/editing/xlsx-sales.xlsx")).unwrap();
-    let report = ibis_formats::ibis_ooxml::canon::diff_packages(&original, &std::fs::read(&path).unwrap(), &[]).unwrap();
+    let report = xs_formats::xs_ooxml::canon::diff_packages(&original, &std::fs::read(&path).unwrap(), &[]).unwrap();
     let text = report.to_json();
     assert!(text.contains("xl/worksheets/sheet1.xml"), "{text}");
     // The chart's cache holds the new number: the only difference in its part.
     let chart = report.differences.iter().find(|(part, _)| part == "xl/charts/chart1.xml").map(|(_, d)| d);
     assert!(
-        matches!(chart, Some(ibis_formats::ibis_ooxml::canon::PartDiff::Xml { b, differing: 1, a_items, b_items, .. }) if b == "\"1260000\"" && a_items == b_items),
+        matches!(chart, Some(xs_formats::xs_ooxml::canon::PartDiff::Xml { b, differing: 1, a_items, b_items, .. }) if b == "\"1260000\"" && a_items == b_items),
         "{text}"
     );
     for part in ["xl/drawings/", "xl/styles.xml", "xl/sharedStrings.xml", "xl/workbook.xml"] {
@@ -1964,7 +1964,7 @@ fn xsc64_hide_sheet_and_sum() {
     s.save_as("xsc64.xlsx");
     let saved = s.reopen();
     assert_eq!(saved.slides.len(), 2);
-    assert_eq!(saved.workbook.as_ref().unwrap().sheets[2].state, ibis_doc_model::SheetState::Hidden);
+    assert_eq!(saved.workbook.as_ref().unwrap().sheets[2].state, xs_doc_model::SheetState::Hidden);
     s.menu("xlsx.unhide-sheet");
     assert_eq!(s.with(|e, _| e.presentation().slides.len()), 3);
     assert_eq!(s.with(|e, _| e.slide().name.clone()).as_deref(), Some("メモ"));
@@ -2316,7 +2316,7 @@ fn xsc31_hyperlinks() {
         })
     };
     let st = style(&mut s, "G4");
-    assert!(st.underline.enabled() && st.color == ibis_doc_model::Rgb(0x0563C1), "Excel's hyperlink style");
+    assert!(st.underline.enabled() && st.color == xs_doc_model::Rgb(0x0563C1), "Excel's hyperlink style");
     // The text typed over: the link stays.
     s.update(|e,_,_|e.set_cell(6,3));
     s.enter("売上の資料", "enter");
@@ -2358,7 +2358,7 @@ fn opt005_autolink() {
         let sheet = sheet_of_slide(e.slide()).unwrap();
         sheet.styles[sheet.cell(row, column).unwrap().style as usize].clone()
     });
-    assert!(st.underline.enabled() && st.color == ibis_doc_model::Rgb(0x0563C1), "Excel's hyperlink style");
+    assert!(st.underline.enabled() && st.color == xs_doc_model::Rgb(0x0563C1), "Excel's hyperlink style");
     s.key("cmd-z");
     s.key("cmd-z");
     assert_eq!(s.with(|e, _| sheet_of_slide(e.slide()).unwrap().hyperlinks.len()), 1, "the mail entry undone with its link");
@@ -2616,16 +2616,16 @@ fn cell005_caret_format() {
 /// row), the keys an office worker uses all day; NOW() has the time of day.
 fn cell018_date_time_keys() {
     let mut s = new_sheet();
-    ibis_calc::eval::convert::set_today(ibis_calc::eval::convert::serial_from_date(2026, 10, 7, false) - 25569);
+    xs_calc::eval::convert::set_today(xs_calc::eval::convert::serial_from_date(2026, 10, 7, false) - 25569);
     s.click_cell("B20");
     s.key("ctrl-;");
-    assert_eq!(s.value("B20"), CellValue::Number(ibis_calc::eval::convert::serial_from_date(2026, 10, 7, false) as f64), "today, a date value");
+    assert_eq!(s.value("B20"), CellValue::Number(xs_calc::eval::convert::serial_from_date(2026, 10, 7, false) as f64), "today, a date value");
     let format = s.with(|e, _| {
         let sheet = sheet_of_slide(e.slide()).unwrap();
         sheet.styles[sheet.cell(19, 1).unwrap().style as usize].number_format.clone()
     });
     assert_eq!(format, "yyyy/m/d");
-    ibis_calc::eval::convert::set_today(i64::MIN);
+    xs_calc::eval::convert::set_today(i64::MIN);
     s.click_cell("B21");
     s.key("ctrl-shift-;");
     let CellValue::Number(t) = s.value("B21") else { panic!("a time: {:?}", s.value("B21")) };
@@ -2640,10 +2640,10 @@ fn cell018_date_time_keys() {
     s.key("escape");
     s.click_cell("C5");
     s.key("ctrl-space");
-    assert_eq!(s.with(|e, _| e.selected_lines(ibis_doc_model::sheet_command::Axis::Columns)), Some((2, 2)));
+    assert_eq!(s.with(|e, _| e.selected_lines(xs_doc_model::sheet_command::Axis::Columns)), Some((2, 2)));
     s.click_cell("C5");
     s.key("shift-space");
-    assert_eq!(s.with(|e, _| e.selected_lines(ibis_doc_model::sheet_command::Axis::Rows)), Some((4, 4)));
+    assert_eq!(s.with(|e, _| e.selected_lines(xs_doc_model::sheet_command::Axis::Rows)), Some((4, 4)));
     // NOW() is today and the time of day.
     s.click_cell("D1");
     s.enter("=NOW()", "enter");
@@ -2870,9 +2870,9 @@ fn format021_cell_format_pane() {
     s.key("cmd-z");
     // 配置: 横位置, 縦位置 and 文字の方向 are drop-downs.
     choose(&mut s, "cell-format-halign", &t("_xlsx.right-indent"));
-    assert_eq!(style(&mut s).align, ibis_doc_model::CellAlign::Right);
+    assert_eq!(style(&mut s).align, xs_doc_model::CellAlign::Right);
     choose(&mut s, "cell-format-valign", &t("_shell.center-2"));
-    assert_eq!(style(&mut s).vertical, ibis_doc_model::CellVerticalAlign::Center);
+    assert_eq!(style(&mut s).vertical, xs_doc_model::CellVerticalAlign::Center);
     choose(&mut s, "cell-format-rotation", "45°");
     assert_eq!(style(&mut s).rotation, 45);
     // Custom rotation angle input (-90..=90 degrees): 30° -> 30, -30° -> 120. There is no 適用 button now:
@@ -2922,13 +2922,13 @@ fn format021_cell_format_pane() {
     type_color(&mut s, "font", "FF0000");
     assert_eq!(style(&mut s).color.0, 0xff0000);
     choose(&mut s, "cell-format-underline-kind", &t("_xlsx.double-underline"));
-    assert_eq!(style(&mut s).underline, ibis_doc_model::CellUnderline::Double);
+    assert_eq!(style(&mut s).underline, xs_doc_model::CellUnderline::Double);
     choose(&mut s, "cell-format-underline-kind", &t("_xlsx.no-underline"));
-    assert_eq!(style(&mut s).underline, ibis_doc_model::CellUnderline::None);
+    assert_eq!(style(&mut s).underline, xs_doc_model::CellUnderline::None);
     choose(&mut s, "cell-format-effect", &t("docx.chrome.superscript"));
-    assert_eq!(style(&mut s).vert_align, ibis_doc_model::VerticalPosition::Superscript);
+    assert_eq!(style(&mut s).vert_align, xs_doc_model::VerticalPosition::Superscript);
     choose(&mut s, "cell-format-effect", &t("_xlsx.normal-no-superscript-or-subscript"));
-    assert_eq!(style(&mut s).vert_align, ibis_doc_model::VerticalPosition::Baseline);
+    assert_eq!(style(&mut s).vert_align, xs_doc_model::VerticalPosition::Baseline);
     s.screenshot("font");
     only(&mut s, 3);
     s.click_cell("H20");
@@ -2938,7 +2938,7 @@ fn format021_cell_format_pane() {
     assert!(style(&mut s).top.is_none());
     press(&mut s, "cell-format-sample-top");
     let top = style(&mut s).top.expect("the top line is drawn");
-    assert_eq!((top.line, top.color.0), (ibis_doc_model::BorderLine::Thick, 0xff0000));
+    assert_eq!((top.line, top.color.0), (xs_doc_model::BorderLine::Thick, 0xff0000));
     s.screenshot("border-top");
     press(&mut s, "cell-format-sample-top");
     assert!(style(&mut s).top.is_none(), "taken off");
@@ -2969,7 +2969,7 @@ fn format021_cell_format_pane() {
     choose(&mut s, "cell-format-pattern", &t("_shell.none"));
     assert!(style(&mut s).pattern.is_none());
     choose(&mut s, "cell-format-gradient", &t("_xlsx.horizontal-left-to-right"));
-    assert!(matches!(style(&mut s).gradient, Some(ibis_doc_model::CellGradient::Linear { degree: 0, .. })));
+    assert!(matches!(style(&mut s).gradient, Some(xs_doc_model::CellGradient::Linear { degree: 0, .. })));
     choose(&mut s, "cell-format-gradient", &t("_xlsx.no-gradient"));
     assert!(style(&mut s).gradient.is_none());
     s.screenshot("fill");
@@ -3219,7 +3219,7 @@ fn xsc53_widths_and_wrapping() {
     s.key("cmd-shift-z");
     s.save_as("xsc53.xlsx");
     let saved = s.reopen();
-    assert!(sheet_of_slide(&saved.slides[0]).unwrap().rows[3] as f32 / ibis_doc_model::EMU_PER_POINT as f32 > before * 1.5);
+    assert!(sheet_of_slide(&saved.slides[0]).unwrap().rows[3] as f32 / xs_doc_model::EMU_PER_POINT as f32 > before * 1.5);
 }
 
 /// XSC-50: a row inserted inside a range: a name, a validation rule, a
@@ -3356,7 +3356,7 @@ fn xsc09_dates() {
     let code = |s: &mut Scenario, at: &str, code: &str| {
         s.click_cell(at);
         let code = code.to_string();
-        s.update(move |e, _, cx| e.format_cells(ibis_doc_model::StyleChange::NumberFormat(code), cx));
+        s.update(move |e, _, cx| e.format_cells(xs_doc_model::StyleChange::NumberFormat(code), cx));
     };
     code(&mut s, "B3", "yyyy\"年\"m\"月\"d\"日\"");
     assert_eq!(s.shown("B3"), "2026年7月1日");
@@ -3410,7 +3410,7 @@ fn xsc40_formats_file() {
 }
 
 /// The format of a cell of the current sheet.
-fn style_at(s: &mut Scenario, r: &str) -> ibis_doc_model::CellStyle {
+fn style_at(s: &mut Scenario, r: &str) -> xs_doc_model::CellStyle {
     let (column, row) = parse(r);
     s.with(move |e, _| {
         let sheet = sheet_of_slide(e.slide()).unwrap();
@@ -3428,7 +3428,7 @@ fn custom_format(s: &mut Scenario, code: &str) {
             let input = p.code.clone();
             input.update(cx, |i, cx| i.set_value(code.clone(), window, cx));
         }
-        e.format_cells(ibis_doc_model::StyleChange::NumberFormat(code), cx);
+        e.format_cells(xs_doc_model::StyleChange::NumberFormat(code), cx);
     });
 }
 
@@ -3468,8 +3468,8 @@ fn xsc13_table_look() {
     s.toolbar_state("bold");
     s.screenshot("table");
     let h = style_at(&mut s, "B1");
-    assert!(h.bold && h.fill.is_some() && h.align == ibis_doc_model::CellAlign::Center);
-    assert_eq!(style_at(&mut s, "B3").bottom.map(|b| b.line), Some(ibis_doc_model::BorderLine::Double));
+    assert!(h.bold && h.fill.is_some() && h.align == xs_doc_model::CellAlign::Center);
+    assert_eq!(style_at(&mut s, "B3").bottom.map(|b| b.line), Some(xs_doc_model::BorderLine::Double));
     assert!(style_at(&mut s, "C4").left.is_some());
     s.save_as("xsc13.xlsx");
     let saved = s.reopen();
@@ -3816,7 +3816,7 @@ fn xlsx_reapply_filter_selection_pane_and_sparkline_points() {
     s.menu("xlsx.filter");
     assert!(s.with(|e, _| sheet_of_slide(e.slide()).unwrap().auto_filter.is_some()));
     // Filter column 0 for "Apple"
-    s.update(|e, _, cx| e.filter_column(0, Some(ibis_doc_model::ColumnFilter::Values(vec!["Apple".into()])), cx));
+    s.update(|e, _, cx| e.filter_column(0, Some(xs_doc_model::ColumnFilter::Values(vec!["Apple".into()])), cx));
     assert_eq!(s.with(|e, _| sheet_of_slide(e.slide()).unwrap().filtered_rows.iter().copied().collect::<Vec<_>>()), vec![2], "row 2 (Banana) filtered out");
 
     // Now modify A2 (row 1, currently visible) to "Orange" without refiltering yet
@@ -3848,16 +3848,16 @@ fn xlsx_reapply_filter_selection_pane_and_sparkline_points() {
     s.click_cell("A10");
     s.update(|e, _, cx| {
         let slide = e.current_slide;
-        let group = ibis_doc_model::SparklineGroup {
-            kind: ibis_doc_model::SparklineKind::Line,
-            series: Some(ibis_doc_model::Rgb(0x376092)),
-            negative: Some(ibis_doc_model::Rgb(0xD00000)),
-            axis: Some(ibis_doc_model::Rgb(0x000000)),
-            markers_color: Some(ibis_doc_model::Rgb(0xD00000)),
-            first_color: Some(ibis_doc_model::Rgb(0xD00000)),
-            last_color: Some(ibis_doc_model::Rgb(0xD00000)),
-            high_color: Some(ibis_doc_model::Rgb(0xD00000)),
-            low_color: Some(ibis_doc_model::Rgb(0xD00000)),
+        let group = xs_doc_model::SparklineGroup {
+            kind: xs_doc_model::SparklineKind::Line,
+            series: Some(xs_doc_model::Rgb(0x376092)),
+            negative: Some(xs_doc_model::Rgb(0xD00000)),
+            axis: Some(xs_doc_model::Rgb(0x000000)),
+            markers_color: Some(xs_doc_model::Rgb(0xD00000)),
+            first_color: Some(xs_doc_model::Rgb(0xD00000)),
+            last_color: Some(xs_doc_model::Rgb(0xD00000)),
+            high_color: Some(xs_doc_model::Rgb(0xD00000)),
+            low_color: Some(xs_doc_model::Rgb(0xD00000)),
             line_weight: 75,
             markers: false,
             high: false,
@@ -3866,21 +3866,21 @@ fn xlsx_reapply_filter_selection_pane_and_sparkline_points() {
             last: false,
             negative_points: false,
             display_x_axis: false,
-            empty: ibis_doc_model::SparklineEmpty::Gap,
-            min_axis: ibis_doc_model::SparklineAxis::Individual,
-            max_axis: ibis_doc_model::SparklineAxis::Individual,
+            empty: xs_doc_model::SparklineEmpty::Gap,
+            min_axis: xs_doc_model::SparklineAxis::Individual,
+            max_axis: xs_doc_model::SparklineAxis::Individual,
             right_to_left: false,
             display_hidden: false,
             date_axis: false,
             date_range: None,
-            sparklines: vec![ibis_doc_model::Sparkline {
+            sparklines: vec![xs_doc_model::Sparkline {
                 column: 0,
                 row: 9,
                 sheet: None,
                 data: CellRange { first_row: 9, last_row: 9, first_column: 1, last_column: 4 },
             }],
         };
-        e.run_sheet(vec![ibis_doc_model::Command::Sheet(ibis_doc_model::SheetCommand::AddSparklineGroup { sheet: slide, group })], cx);
+        e.run_sheet(vec![xs_doc_model::Command::Sheet(xs_doc_model::SheetCommand::AddSparklineGroup { sheet: slide, group })], cx);
     });
     assert_eq!(s.with(|e, _| sheet_of_slide(e.slide()).unwrap().sparklines.len()), 1);
 
@@ -4009,7 +4009,7 @@ fn xsc_english_panels() {
     s.key("cmd-t");
     s.screenshot("english-table-dialog");
     s.update(|e, window, cx| e.close_table_dialog(window, cx));
-    let index = s.with(|e, _| e.slide().shapes.iter().position(|sh| matches!(sh.kind, ibis_doc_model::ShapeKind::Chart(_)))).unwrap();
+    let index = s.with(|e, _| e.slide().shapes.iter().position(|sh| matches!(sh.kind, xs_doc_model::ShapeKind::Chart(_)))).unwrap();
     let at = s.shape_position(index);
     s.click(at);
     s.menu("xlsx.chart-format");
@@ -4051,9 +4051,9 @@ fn xsc28_print_titles_and_footer() {
 /// put under it, the value axis to 3,000,000 by 500,000 without gridlines,
 /// the chart moved; saved and read back as set, and undone step by step.
 fn xsc27_chart_format() {
-    use ibis_doc_model::chart::LegendPosition;
+    use xs_doc_model::chart::LegendPosition;
     let mut s = Scenario::open("test/editing/xlsx-sales.xlsx");
-    let index = s.with(|e, _| e.slide().shapes.iter().position(|sh| matches!(sh.kind, ibis_doc_model::ShapeKind::Chart(_)))).unwrap();
+    let index = s.with(|e, _| e.slide().shapes.iter().position(|sh| matches!(sh.kind, xs_doc_model::ShapeKind::Chart(_)))).unwrap();
     let at = s.shape_position(index);
     s.click(at);
     s.menu("xlsx.chart-format");
@@ -4077,14 +4077,14 @@ fn xsc27_chart_format() {
     assert_eq!((c.axes[axis].max.map(|n| n.0), c.axes[axis].major_unit.map(|n| n.0), c.axes[axis].gridlines.is_some()), (Some(3_000_000.0), Some(500_000.0), false));
     // Moved down a row's height and more.
     let (slide, id, frame) = s.with(|e, _| { let sh = &e.slide().shapes[index]; (e.current_slide, sh.id, sh.frame) });
-    let moved = ibis_doc_model::EmuRect::new(frame.x + 200_000, frame.y + 300_000, frame.width, frame.height);
-    s.update(|e, _, cx| { e.document.execute(vec![ibis_doc_model::Command::SetFrame { slide, frames: vec![(id, moved)], with_attached: true }]).unwrap(); cx.notify(); });
+    let moved = xs_doc_model::EmuRect::new(frame.x + 200_000, frame.y + 300_000, frame.width, frame.height);
+    s.update(|e, _, cx| { e.document.execute(vec![xs_doc_model::Command::SetFrame { slide, frames: vec![(id, moved)], with_attached: true }]).unwrap(); cx.notify(); });
     s.save_as("xsc27-chart.xlsx");
     let mut saved = s.reopen();
     // As a window opens it: the rows are measured, and the chart follows its cells.
     s.with(|e, _| crate::row_fit::fit_measured_rows(&mut saved, &e.resources));
-    let sh = saved.slides[0].shapes.iter().find(|x| matches!(x.kind, ibis_doc_model::ShapeKind::Chart(_))).unwrap();
-    let ibis_doc_model::ShapeKind::Chart(c) = &sh.kind else { unreachable!() };
+    let sh = saved.slides[0].shapes.iter().find(|x| matches!(x.kind, xs_doc_model::ShapeKind::Chart(_))).unwrap();
+    let xs_doc_model::ShapeKind::Chart(c) = &sh.kind else { unreachable!() };
     assert_eq!(c.title.as_ref().map(|t| t.text.as_str()), Some("店舗別の売上（4〜6月）"));
     assert_eq!(c.legend.as_ref().and_then(|l| l.source_position), Some(LegendPosition::Bottom));
     let a = &c.axes[axis];
@@ -4101,7 +4101,7 @@ fn xsc27_chart_format() {
 /// 横（項目）軸・縦（値）軸のタイトルを表示・編集し、保存・再読込・Undo/Redo を検証.
 fn chart003_axis_titles() {
     let mut s = Scenario::open("test/editing/xlsx-sales.xlsx");
-    let index = s.with(|e, _| e.slide().shapes.iter().position(|sh| matches!(sh.kind, ibis_doc_model::ShapeKind::Chart(_)))).unwrap();
+    let index = s.with(|e, _| e.slide().shapes.iter().position(|sh| matches!(sh.kind, xs_doc_model::ShapeKind::Chart(_)))).unwrap();
     let at = s.shape_position(index);
     s.click(at);
     s.menu("xlsx.chart-format");
@@ -4128,8 +4128,8 @@ fn chart003_axis_titles() {
     // 2. 保存して開き直す（ラウンドトリップ）
     s.save_as("chart-axis-titles-scenario.xlsx");
     let saved = s.reopen();
-    let sh = saved.slides[0].shapes.iter().find(|x| matches!(x.kind, ibis_doc_model::ShapeKind::Chart(_))).unwrap();
-    let ibis_doc_model::ShapeKind::Chart(c) = &sh.kind else { unreachable!() };
+    let sh = saved.slides[0].shapes.iter().find(|x| matches!(x.kind, xs_doc_model::ShapeKind::Chart(_))).unwrap();
+    let xs_doc_model::ShapeKind::Chart(c) = &sh.kind else { unreachable!() };
     assert_eq!(c.axes[cat_axis].title.as_ref().map(|t| t.text.as_str()), Some("売上月"));
     assert_eq!(c.axes[val_axis].title.as_ref().map(|t| t.text.as_str()), Some("売上高（円）"));
 
@@ -4153,7 +4153,7 @@ fn chart003_axis_titles() {
 /// データラベルの表示・位置設定・OOXML保存・再読込・Undo/Redo を検証.
 fn chart005_data_labels() {
     let mut s = Scenario::open("test/editing/xlsx-sales.xlsx");
-    let index = s.with(|e, _| e.slide().shapes.iter().position(|sh| matches!(sh.kind, ibis_doc_model::ShapeKind::Chart(_)))).unwrap();
+    let index = s.with(|e, _| e.slide().shapes.iter().position(|sh| matches!(sh.kind, xs_doc_model::ShapeKind::Chart(_)))).unwrap();
     let at = s.shape_position(index);
     s.click(at);
     s.menu("xlsx.chart-format");
@@ -4169,35 +4169,35 @@ fn chart005_data_labels() {
 
     // 1. データラベルを「外側上 (OutsideEnd)」に設定
     s.update(|e, _, cx| {
-        e.set_sheet_chart_labels_position(Some(Some(ibis_doc_model::LabelPosition::OutsideEnd)), cx);
+        e.set_sheet_chart_labels_position(Some(Some(xs_doc_model::LabelPosition::OutsideEnd)), cx);
     });
 
     let c = chart(&mut s);
     for series in c.groups.iter().flat_map(|g| &g.series) {
         let labels = series.labels.as_ref().expect("labels set");
-        assert_eq!(labels.position, Some(ibis_doc_model::LabelPosition::OutsideEnd));
+        assert_eq!(labels.position, Some(xs_doc_model::LabelPosition::OutsideEnd));
         assert!(labels.show_value);
     }
 
     // 2. 保存して開き直す（ラウンドトリップ検証）
     s.save_as("chart-data-labels-scenario.xlsx");
     let saved = s.reopen();
-    let sh = saved.slides[0].shapes.iter().find(|x| matches!(x.kind, ibis_doc_model::ShapeKind::Chart(_))).unwrap();
-    let ibis_doc_model::ShapeKind::Chart(c) = &sh.kind else { unreachable!() };
+    let sh = saved.slides[0].shapes.iter().find(|x| matches!(x.kind, xs_doc_model::ShapeKind::Chart(_))).unwrap();
+    let xs_doc_model::ShapeKind::Chart(c) = &sh.kind else { unreachable!() };
     for series in c.groups.iter().flat_map(|g| &g.series) {
         let labels = series.labels.as_ref().expect("labels preserved after reopen");
-        assert_eq!(labels.position, Some(ibis_doc_model::LabelPosition::OutsideEnd));
+        assert_eq!(labels.position, Some(xs_doc_model::LabelPosition::OutsideEnd));
         assert!(labels.show_value);
     }
 
     // 3. データラベルを「中央 (Center)」に変更
     s.update(|e, _, cx| {
-        e.set_sheet_chart_labels_position(Some(Some(ibis_doc_model::LabelPosition::Center)), cx);
+        e.set_sheet_chart_labels_position(Some(Some(xs_doc_model::LabelPosition::Center)), cx);
     });
     let c = chart(&mut s);
     for series in c.groups.iter().flat_map(|g| &g.series) {
         let labels = series.labels.as_ref().expect("labels set to center");
-        assert_eq!(labels.position, Some(ibis_doc_model::LabelPosition::Center));
+        assert_eq!(labels.position, Some(xs_doc_model::LabelPosition::Center));
     }
 
     // 4. 元に戻す（Undo）
@@ -4205,7 +4205,7 @@ fn chart005_data_labels() {
     let c = chart(&mut s);
     for series in c.groups.iter().flat_map(|g| &g.series) {
         let labels = series.labels.as_ref().expect("labels restored to outside end");
-        assert_eq!(labels.position, Some(ibis_doc_model::LabelPosition::OutsideEnd));
+        assert_eq!(labels.position, Some(xs_doc_model::LabelPosition::OutsideEnd));
     }
 
     s.key("cmd-z"); // OutsideEnd -> None
@@ -4219,21 +4219,21 @@ fn chart005_data_labels() {
     let c = chart(&mut s);
     for series in c.groups.iter().flat_map(|g| &g.series) {
         let labels = series.labels.as_ref().expect("labels redone to outside end");
-        assert_eq!(labels.position, Some(ibis_doc_model::LabelPosition::OutsideEnd));
+        assert_eq!(labels.position, Some(xs_doc_model::LabelPosition::OutsideEnd));
     }
 
     s.key("cmd-shift-z"); // OutsideEnd -> Center
     let c = chart(&mut s);
     for series in c.groups.iter().flat_map(|g| &g.series) {
         let labels = series.labels.as_ref().expect("labels redone to center");
-        assert_eq!(labels.position, Some(ibis_doc_model::LabelPosition::Center));
+        assert_eq!(labels.position, Some(xs_doc_model::LabelPosition::Center));
     }
 }
 
 /// グラフの項目軸・値軸の反転（逆順）設定、保存・再読込・Undo/Redo を検証.
 fn chart010_axis_orientation() {
     let mut s = Scenario::open("test/editing/xlsx-sales.xlsx");
-    let index = s.with(|e, _| e.slide().shapes.iter().position(|sh| matches!(sh.kind, ibis_doc_model::ShapeKind::Chart(_)))).unwrap();
+    let index = s.with(|e, _| e.slide().shapes.iter().position(|sh| matches!(sh.kind, xs_doc_model::ShapeKind::Chart(_)))).unwrap();
     let at = s.shape_position(index);
     s.click(at);
     s.menu("xlsx.chart-format");
@@ -4261,8 +4261,8 @@ fn chart010_axis_orientation() {
     // 2. 保存して開き直す（ラウンドトリップ検証）
     s.save_as("chart-axis-orientation-scenario.xlsx");
     let saved = s.reopen();
-    let sh = saved.slides[0].shapes.iter().find(|x| matches!(x.kind, ibis_doc_model::ShapeKind::Chart(_))).unwrap();
-    let ibis_doc_model::ShapeKind::Chart(c) = &sh.kind else { unreachable!() };
+    let sh = saved.slides[0].shapes.iter().find(|x| matches!(x.kind, xs_doc_model::ShapeKind::Chart(_))).unwrap();
+    let xs_doc_model::ShapeKind::Chart(c) = &sh.kind else { unreachable!() };
     assert!(c.axes[cat_axis].reversed);
     assert!(c.axes[val_axis].reversed);
 
@@ -4292,7 +4292,7 @@ fn chart010_axis_orientation() {
 /// グラフの項目軸主目盛線・値軸補助目盛線の表示切替、保存・再読込・Undo/Redo を検証.
 fn chart012_gridlines() {
     let mut s = Scenario::open("test/editing/xlsx-sales.xlsx");
-    let index = s.with(|e, _| e.slide().shapes.iter().position(|sh| matches!(sh.kind, ibis_doc_model::ShapeKind::Chart(_)))).unwrap();
+    let index = s.with(|e, _| e.slide().shapes.iter().position(|sh| matches!(sh.kind, xs_doc_model::ShapeKind::Chart(_)))).unwrap();
     let at = s.shape_position(index);
     s.click(at);
     s.menu("xlsx.chart-format");
@@ -4322,8 +4322,8 @@ fn chart012_gridlines() {
     // 2. 保存して開き直す（ラウンドトリップ検証）
     s.save_as("chart-gridlines-scenario.xlsx");
     let saved = s.reopen();
-    let sh = saved.slides[0].shapes.iter().find(|x| matches!(x.kind, ibis_doc_model::ShapeKind::Chart(_))).unwrap();
-    let ibis_doc_model::ShapeKind::Chart(c) = &sh.kind else { unreachable!() };
+    let sh = saved.slides[0].shapes.iter().find(|x| matches!(x.kind, xs_doc_model::ShapeKind::Chart(_))).unwrap();
+    let xs_doc_model::ShapeKind::Chart(c) = &sh.kind else { unreachable!() };
     assert!(c.axes[cat_axis].gridlines.is_some());
     assert!(c.axes[val_axis].gridlines.is_some());
     assert!(c.axes[val_axis].minor_gridlines.is_some());
@@ -4354,7 +4354,7 @@ fn chart012_gridlines() {
 /// グラフの値軸の表示単位設定、保存・再読込・Undo/Redo を検証.
 fn chart007_axis_units() {
     let mut s = Scenario::open("test/editing/xlsx-sales.xlsx");
-    let index = s.with(|e, _| e.slide().shapes.iter().position(|sh| matches!(sh.kind, ibis_doc_model::ShapeKind::Chart(_)))).unwrap();
+    let index = s.with(|e, _| e.slide().shapes.iter().position(|sh| matches!(sh.kind, xs_doc_model::ShapeKind::Chart(_)))).unwrap();
     let at = s.shape_position(index);
     s.click(at);
     s.menu("xlsx.chart-format");
@@ -4369,30 +4369,30 @@ fn chart007_axis_units() {
 
     // 1. 値軸の表示単位を「千」（1,000.0）に設定
     s.update(|e, _, cx| {
-        e.set_sheet_chart_display_unit(Some(ibis_doc_model::Number(1000.0)), cx);
+        e.set_sheet_chart_display_unit(Some(xs_doc_model::Number(1000.0)), cx);
     });
 
     let c = chart(&mut s);
-    assert_eq!(c.axes[val_axis].display_unit, Some(ibis_doc_model::Number(1000.0)));
+    assert_eq!(c.axes[val_axis].display_unit, Some(xs_doc_model::Number(1000.0)));
 
     // 2. 保存して開き直す（ラウンドトリップ検証）
     s.save_as("chart-axis-units-scenario.xlsx");
     let saved = s.reopen();
-    let sh = saved.slides[0].shapes.iter().find(|x| matches!(x.kind, ibis_doc_model::ShapeKind::Chart(_))).unwrap();
-    let ibis_doc_model::ShapeKind::Chart(c) = &sh.kind else { unreachable!() };
-    assert_eq!(c.axes[val_axis].display_unit, Some(ibis_doc_model::Number(1000.0)));
+    let sh = saved.slides[0].shapes.iter().find(|x| matches!(x.kind, xs_doc_model::ShapeKind::Chart(_))).unwrap();
+    let xs_doc_model::ShapeKind::Chart(c) = &sh.kind else { unreachable!() };
+    assert_eq!(c.axes[val_axis].display_unit, Some(xs_doc_model::Number(1000.0)));
 
     // 3. 表示単位を「百万」（1,000,000.0）に変更
     s.update(|e, _, cx| {
-        e.set_sheet_chart_display_unit(Some(ibis_doc_model::Number(1_000_000.0)), cx);
+        e.set_sheet_chart_display_unit(Some(xs_doc_model::Number(1_000_000.0)), cx);
     });
     let c = chart(&mut s);
-    assert_eq!(c.axes[val_axis].display_unit, Some(ibis_doc_model::Number(1_000_000.0)));
+    assert_eq!(c.axes[val_axis].display_unit, Some(xs_doc_model::Number(1_000_000.0)));
 
     // 4. 元に戻す（Undo）
     s.key("cmd-z"); // millions -> thousands
     let c = chart(&mut s);
-    assert_eq!(c.axes[val_axis].display_unit, Some(ibis_doc_model::Number(1000.0)));
+    assert_eq!(c.axes[val_axis].display_unit, Some(xs_doc_model::Number(1000.0)));
 
     s.key("cmd-z"); // thousands -> None
     let c = chart(&mut s);
@@ -4401,17 +4401,17 @@ fn chart007_axis_units() {
     // 5. やり直し（Redo: Cmd+Shift+Z）
     s.key("cmd-shift-z"); // None -> thousands
     let c = chart(&mut s);
-    assert_eq!(c.axes[val_axis].display_unit, Some(ibis_doc_model::Number(1000.0)));
+    assert_eq!(c.axes[val_axis].display_unit, Some(xs_doc_model::Number(1000.0)));
 
     s.key("cmd-shift-z"); // thousands -> millions
     let c = chart(&mut s);
-    assert_eq!(c.axes[val_axis].display_unit, Some(ibis_doc_model::Number(1_000_000.0)));
+    assert_eq!(c.axes[val_axis].display_unit, Some(xs_doc_model::Number(1_000_000.0)));
 }
 
 /// グラフの系列の重なり（overlap）と要素の間隔（gapWidth）の設定、保存・再読込・Undo/Redo を検証.
 fn chart013_series_gap_and_overlap() {
     let mut s = Scenario::open("test/editing/xlsx-sales.xlsx");
-    let index = s.with(|e, _| e.slide().shapes.iter().position(|sh| matches!(sh.kind, ibis_doc_model::ShapeKind::Chart(_)))).unwrap();
+    let index = s.with(|e, _| e.slide().shapes.iter().position(|sh| matches!(sh.kind, xs_doc_model::ShapeKind::Chart(_)))).unwrap();
     let at = s.shape_position(index);
     s.click(at);
     s.menu("xlsx.chart-format");
@@ -4419,7 +4419,7 @@ fn chart013_series_gap_and_overlap() {
 
     let chart = |s: &mut Scenario| s.with(|e, _| e.sheet_chart().map(|(_, c)| c.clone())).unwrap();
     let (h, initial_gap, initial_overlap) = match &chart(&mut s).groups[0].kind {
-        ibis_doc_model::ChartType::Bar { horizontal, gap_width, overlap } => (*horizontal, *gap_width, *overlap),
+        xs_doc_model::ChartType::Bar { horizontal, gap_width, overlap } => (*horizontal, *gap_width, *overlap),
         _ => panic!("first group should be bar chart"),
     };
 
@@ -4433,45 +4433,45 @@ fn chart013_series_gap_and_overlap() {
     s.update(|e, _, cx| e.apply_sheet_chart_panel(cx));
 
     let c = chart(&mut s);
-    assert_eq!(c.groups[0].kind, ibis_doc_model::ChartType::Bar { horizontal: h, gap_width: 80, overlap: 50 });
+    assert_eq!(c.groups[0].kind, xs_doc_model::ChartType::Bar { horizontal: h, gap_width: 80, overlap: 50 });
 
     // 2. 保存して開き直す（ラウンドトリップ検証）
     s.save_as("chart-gap-overlap-scenario.xlsx");
     let saved = s.reopen();
-    let sh = saved.slides[0].shapes.iter().find(|x| matches!(x.kind, ibis_doc_model::ShapeKind::Chart(_))).unwrap();
-    let ibis_doc_model::ShapeKind::Chart(c) = &sh.kind else { unreachable!() };
-    assert_eq!(c.groups[0].kind, ibis_doc_model::ChartType::Bar { horizontal: h, gap_width: 80, overlap: 50 });
+    let sh = saved.slides[0].shapes.iter().find(|x| matches!(x.kind, xs_doc_model::ShapeKind::Chart(_))).unwrap();
+    let xs_doc_model::ShapeKind::Chart(c) = &sh.kind else { unreachable!() };
+    assert_eq!(c.groups[0].kind, xs_doc_model::ChartType::Bar { horizontal: h, gap_width: 80, overlap: 50 });
 
     // 3. 直接メソッドまたはパネルから gap_width = 200, overlap = -30 に変更
     s.update(|e, _, cx| {
         e.set_sheet_chart_bar_options(Some(200), Some(-30), cx);
     });
     let c = chart(&mut s);
-    assert_eq!(c.groups[0].kind, ibis_doc_model::ChartType::Bar { horizontal: h, gap_width: 200, overlap: -30 });
+    assert_eq!(c.groups[0].kind, xs_doc_model::ChartType::Bar { horizontal: h, gap_width: 200, overlap: -30 });
 
     // 4. 元に戻す（Undo）
     s.key("cmd-z"); // 200, -30 -> 80, 50
     let c = chart(&mut s);
-    assert_eq!(c.groups[0].kind, ibis_doc_model::ChartType::Bar { horizontal: h, gap_width: 80, overlap: 50 });
+    assert_eq!(c.groups[0].kind, xs_doc_model::ChartType::Bar { horizontal: h, gap_width: 80, overlap: 50 });
 
     s.key("cmd-z"); // 80, 50 -> initial
     let c = chart(&mut s);
-    assert_eq!(c.groups[0].kind, ibis_doc_model::ChartType::Bar { horizontal: h, gap_width: initial_gap, overlap: initial_overlap });
+    assert_eq!(c.groups[0].kind, xs_doc_model::ChartType::Bar { horizontal: h, gap_width: initial_gap, overlap: initial_overlap });
 
     // 5. やり直し（Redo: Cmd+Shift+Z）
     s.key("cmd-shift-z"); // initial -> 80, 50
     let c = chart(&mut s);
-    assert_eq!(c.groups[0].kind, ibis_doc_model::ChartType::Bar { horizontal: h, gap_width: 80, overlap: 50 });
+    assert_eq!(c.groups[0].kind, xs_doc_model::ChartType::Bar { horizontal: h, gap_width: 80, overlap: 50 });
 
     s.key("cmd-shift-z"); // 80, 50 -> 200, -30
     let c = chart(&mut s);
-    assert_eq!(c.groups[0].kind, ibis_doc_model::ChartType::Bar { horizontal: h, gap_width: 200, overlap: -30 });
+    assert_eq!(c.groups[0].kind, xs_doc_model::ChartType::Bar { horizontal: h, gap_width: 200, overlap: -30 });
 }
 
 /// グラフの値軸の対数目盛（logBase）設定、保存・再読込・Undo/Redo を検証.
 fn chart008_axis_log_scale() {
     let mut s = Scenario::open("test/editing/xlsx-sales.xlsx");
-    let index = s.with(|e, _| e.slide().shapes.iter().position(|sh| matches!(sh.kind, ibis_doc_model::ShapeKind::Chart(_)))).unwrap();
+    let index = s.with(|e, _| e.slide().shapes.iter().position(|sh| matches!(sh.kind, xs_doc_model::ShapeKind::Chart(_)))).unwrap();
     let at = s.shape_position(index);
     s.click(at);
     s.menu("xlsx.chart-format");
@@ -4486,30 +4486,30 @@ fn chart008_axis_log_scale() {
 
     // 1. 書式パネルからの操作（set_sheet_chart_val_axis_log_scale: 底 10.0）
     s.update(|e, _, cx| {
-        e.set_sheet_chart_val_axis_log_scale(Some(ibis_doc_model::Number(10.0)), cx);
+        e.set_sheet_chart_val_axis_log_scale(Some(xs_doc_model::Number(10.0)), cx);
     });
 
     let c = chart(&mut s);
-    assert_eq!(c.axes[val_axis].log_base, Some(ibis_doc_model::Number(10.0)));
+    assert_eq!(c.axes[val_axis].log_base, Some(xs_doc_model::Number(10.0)));
 
     // 2. 保存して開き直す（ラウンドトリップ検証）
     s.save_as("chart-log-scale-scenario.xlsx");
     let saved = s.reopen();
-    let sh = saved.slides[0].shapes.iter().find(|x| matches!(x.kind, ibis_doc_model::ShapeKind::Chart(_))).unwrap();
-    let ibis_doc_model::ShapeKind::Chart(c) = &sh.kind else { unreachable!() };
-    assert_eq!(c.axes[val_axis].log_base, Some(ibis_doc_model::Number(10.0)));
+    let sh = saved.slides[0].shapes.iter().find(|x| matches!(x.kind, xs_doc_model::ShapeKind::Chart(_))).unwrap();
+    let xs_doc_model::ShapeKind::Chart(c) = &sh.kind else { unreachable!() };
+    assert_eq!(c.axes[val_axis].log_base, Some(xs_doc_model::Number(10.0)));
 
     // 3. 底を 2.0 に変更
     s.update(|e, _, cx| {
-        e.set_sheet_chart_val_axis_log_scale(Some(ibis_doc_model::Number(2.0)), cx);
+        e.set_sheet_chart_val_axis_log_scale(Some(xs_doc_model::Number(2.0)), cx);
     });
     let c = chart(&mut s);
-    assert_eq!(c.axes[val_axis].log_base, Some(ibis_doc_model::Number(2.0)));
+    assert_eq!(c.axes[val_axis].log_base, Some(xs_doc_model::Number(2.0)));
 
     // 4. 元に戻す（Undo）
     s.key("cmd-z"); // 2.0 -> 10.0
     let c = chart(&mut s);
-    assert_eq!(c.axes[val_axis].log_base, Some(ibis_doc_model::Number(10.0)));
+    assert_eq!(c.axes[val_axis].log_base, Some(xs_doc_model::Number(10.0)));
 
     s.key("cmd-z"); // 10.0 -> None
     let c = chart(&mut s);
@@ -4518,11 +4518,11 @@ fn chart008_axis_log_scale() {
     // 5. やり直し（Redo: Cmd+Shift+Z）
     s.key("cmd-shift-z"); // None -> 10.0
     let c = chart(&mut s);
-    assert_eq!(c.axes[val_axis].log_base, Some(ibis_doc_model::Number(10.0)));
+    assert_eq!(c.axes[val_axis].log_base, Some(xs_doc_model::Number(10.0)));
 
     s.key("cmd-shift-z"); // 10.0 -> 2.0
     let c = chart(&mut s);
-    assert_eq!(c.axes[val_axis].log_base, Some(ibis_doc_model::Number(2.0)));
+    assert_eq!(c.axes[val_axis].log_base, Some(xs_doc_model::Number(2.0)));
 }
 
 /// XLSX-CHEDIT-006 データテーブル:
@@ -4530,9 +4530,9 @@ fn chart008_axis_log_scale() {
 /// メニュー「xlsx.chart-data-table」およびサイドバーパネルからの操作、
 /// スクリーンショット、ファイル保存・開き直しラウンドトリップ、Undo/Redo 検証。
 fn chart006_data_table() {
-    use ibis_doc_model::ChartDataTable;
+    use xs_doc_model::ChartDataTable;
     let mut s = Scenario::open("test/editing/xlsx-sales.xlsx");
-    let index = s.with(|e, _| e.slide().shapes.iter().position(|sh| matches!(sh.kind, ibis_doc_model::ShapeKind::Chart(_)))).unwrap();
+    let index = s.with(|e, _| e.slide().shapes.iter().position(|sh| matches!(sh.kind, xs_doc_model::ShapeKind::Chart(_)))).unwrap();
     let at = s.shape_position(index);
     s.click(at);
 
@@ -4571,8 +4571,8 @@ fn chart006_data_table() {
     // 4. 保存して開き直す（OOXML ラウンドトリップ検証）
     s.save_as("chart006_data_table.xlsx");
     let saved = s.reopen();
-    let sh = saved.slides[0].shapes.iter().find(|x| matches!(x.kind, ibis_doc_model::ShapeKind::Chart(_))).unwrap();
-    let ibis_doc_model::ShapeKind::Chart(c) = &sh.kind else { unreachable!() };
+    let sh = saved.slides[0].shapes.iter().find(|x| matches!(x.kind, xs_doc_model::ShapeKind::Chart(_))).unwrap();
+    let xs_doc_model::ShapeKind::Chart(c) = &sh.kind else { unreachable!() };
     let saved_dt = c.data_table.expect("saved chart has data table");
     assert!(saved_dt.show_keys);
     assert!(!saved_dt.show_horz_border);
@@ -4598,9 +4598,9 @@ fn chart006_data_table() {
 /// XLSX-CHEDIT-016: グラフの誤差範囲（errBars）の表示切替、方向（Both/Plus/Minus）、計算方法（Fixed/Percentage/StdDev/StdErr）、
 /// 末端キャップ表示、スクリーンショット、ファイル保存・開き直しラウンドトリップ、Undo/Redo 検証。
 fn chart016_error_bars() {
-    use ibis_doc_model::chart::{ErrorBarType, ErrorBarValueType};
+    use xs_doc_model::chart::{ErrorBarType, ErrorBarValueType};
     let mut s = Scenario::open("test/editing/xlsx-sales.xlsx");
-    let index = s.with(|e, _| e.slide().shapes.iter().position(|sh| matches!(sh.kind, ibis_doc_model::ShapeKind::Chart(_)))).unwrap();
+    let index = s.with(|e, _| e.slide().shapes.iter().position(|sh| matches!(sh.kind, xs_doc_model::ShapeKind::Chart(_)))).unwrap();
     let at = s.shape_position(index);
     s.click(at);
 
@@ -4642,8 +4642,8 @@ fn chart016_error_bars() {
     // 5. 保存して開き直す（OOXML ラウンドトリップ検証）
     s.save_as("chart016_error_bars.xlsx");
     let saved = s.reopen();
-    let sh = saved.slides[0].shapes.iter().find(|x| matches!(x.kind, ibis_doc_model::ShapeKind::Chart(_))).unwrap();
-    let ibis_doc_model::ShapeKind::Chart(c) = &sh.kind else { unreachable!() };
+    let sh = saved.slides[0].shapes.iter().find(|x| matches!(x.kind, xs_doc_model::ShapeKind::Chart(_))).unwrap();
+    let xs_doc_model::ShapeKind::Chart(c) = &sh.kind else { unreachable!() };
     let saved_eb = c.groups[0].series[0].error_bars.as_ref().expect("saved chart has error_bars");
     assert_eq!(saved_eb.bar_type, ErrorBarType::Plus);
     assert_eq!(saved_eb.val_type, ErrorBarValueType::Percentage);
@@ -4673,9 +4673,9 @@ fn chart016_error_bars() {
 /// メニュー「表示形式 > 近似曲線」および書式パネルでの種類（線形・移動平均等）切替、
 /// 数式・R-2乗値表示、スクリーンショット、ファイル保存・開き直しラウンドトリップ、Undo/Redo 検証。
 fn chart017_trendline() {
-    use ibis_doc_model::chart::TrendlineType;
+    use xs_doc_model::chart::TrendlineType;
     let mut s = Scenario::open("test/editing/xlsx-sales.xlsx");
-    let index = s.with(|e, _| e.slide().shapes.iter().position(|sh| matches!(sh.kind, ibis_doc_model::ShapeKind::Chart(_)))).unwrap();
+    let index = s.with(|e, _| e.slide().shapes.iter().position(|sh| matches!(sh.kind, xs_doc_model::ShapeKind::Chart(_)))).unwrap();
     let at = s.shape_position(index);
     s.click(at);
 
@@ -4717,8 +4717,8 @@ fn chart017_trendline() {
     // 5. 保存して開き直す（OOXML ラウンドトリップ検証）
     s.save_as("chart017_trendline.xlsx");
     let saved = s.reopen();
-    let sh = saved.slides[0].shapes.iter().find(|x| matches!(x.kind, ibis_doc_model::ShapeKind::Chart(_))).unwrap();
-    let ibis_doc_model::ShapeKind::Chart(c) = &sh.kind else { unreachable!() };
+    let sh = saved.slides[0].shapes.iter().find(|x| matches!(x.kind, xs_doc_model::ShapeKind::Chart(_))).unwrap();
+    let xs_doc_model::ShapeKind::Chart(c) = &sh.kind else { unreachable!() };
     let saved_tl = c.groups[0].series[0].trendline.as_ref().expect("saved chart has trendline");
     assert_eq!(saved_tl.kind, TrendlineType::MovingAverage);
 
@@ -4744,9 +4744,9 @@ fn chart017_trendline() {
 
 /// グラフの非表示および空白のセル（dispBlanksAs, plotVisOnly）設定、保存・再読込・Undo/Redo を検証.
 fn chart018_disp_blanks_and_plot_vis_only() {
-    use ibis_doc_model::DispBlanksAs;
+    use xs_doc_model::DispBlanksAs;
     let mut s = Scenario::open("test/editing/xlsx-sales.xlsx");
-    let index = s.with(|e, _| e.slide().shapes.iter().position(|sh| matches!(sh.kind, ibis_doc_model::ShapeKind::Chart(_)))).unwrap();
+    let index = s.with(|e, _| e.slide().shapes.iter().position(|sh| matches!(sh.kind, xs_doc_model::ShapeKind::Chart(_)))).unwrap();
     let at = s.shape_position(index);
     s.click(at);
     s.menu("xlsx.chart-format");
@@ -4773,8 +4773,8 @@ fn chart018_disp_blanks_and_plot_vis_only() {
     // 2. 保存して開き直す（ラウンドトリップ検証）
     s.save_as("chart-blanks-scenario.xlsx");
     let saved = s.reopen();
-    let sh = saved.slides[0].shapes.iter().find(|x| matches!(x.kind, ibis_doc_model::ShapeKind::Chart(_))).unwrap();
-    let ibis_doc_model::ShapeKind::Chart(c) = &sh.kind else { unreachable!() };
+    let sh = saved.slides[0].shapes.iter().find(|x| matches!(x.kind, xs_doc_model::ShapeKind::Chart(_))).unwrap();
+    let xs_doc_model::ShapeKind::Chart(c) = &sh.kind else { unreachable!() };
     assert_eq!(c.disp_blanks_as, Some(DispBlanksAs::Zero));
     assert_eq!(c.plot_vis_only, false);
 
@@ -4814,9 +4814,9 @@ fn chart018_disp_blanks_and_plot_vis_only() {
 
 /// XLSX-CHEDIT-019: グラフのスタイルおよび配色の変更、保存・開き直し、メニュー操作、Undo/Redo を検証.
 fn chart019_style_and_palette() {
-    use ibis_doc_model::{Color, Fill, Rgb};
+    use xs_doc_model::{Color, Fill, Rgb};
     let mut s = Scenario::open("test/editing/xlsx-sales.xlsx");
-    let index = s.with(|e, _| e.slide().shapes.iter().position(|sh| matches!(sh.kind, ibis_doc_model::ShapeKind::Chart(_)))).unwrap();
+    let index = s.with(|e, _| e.slide().shapes.iter().position(|sh| matches!(sh.kind, xs_doc_model::ShapeKind::Chart(_)))).unwrap();
     let at = s.shape_position(index);
     s.click(at);
     s.menu("xlsx.chart-format");
@@ -4843,8 +4843,8 @@ fn chart019_style_and_palette() {
     // 2. 保存して開き直す（ラウンドトリップ検証）
     s.save_as("chart-style-palette-scenario.xlsx");
     let saved = s.reopen();
-    let sh = saved.slides[0].shapes.iter().find(|x| matches!(x.kind, ibis_doc_model::ShapeKind::Chart(_))).unwrap();
-    let ibis_doc_model::ShapeKind::Chart(c) = &sh.kind else { unreachable!() };
+    let sh = saved.slides[0].shapes.iter().find(|x| matches!(x.kind, xs_doc_model::ShapeKind::Chart(_))).unwrap();
+    let xs_doc_model::ShapeKind::Chart(c) = &sh.kind else { unreachable!() };
     assert!(crate::chart_style::ChartStylePreset::Framed.matches(&c));
     assert_eq!(c.groups[0].series[0].fill, Fill::Solid(Color::opaque(Rgb(0x4472C4))));
     assert_eq!(c.groups[0].series[1].fill, Fill::Solid(Color::opaque(Rgb(0xED7D31))));
@@ -4893,9 +4893,9 @@ fn chart019_style_and_palette() {
 
 /// XLSX-CHEDIT-014: 系列のマーカー記号および線の太さの変更、保存・開き直し、Undo/Redo
 fn chart014_series_marker_and_stroke() {
-    use ibis_doc_model::chart::MarkerSymbol;
+    use xs_doc_model::chart::MarkerSymbol;
     let mut s = Scenario::open("test/editing/xlsx-sales.xlsx");
-    let index = s.with(|e, _| e.slide().shapes.iter().position(|sh| matches!(sh.kind, ibis_doc_model::ShapeKind::Chart(_)))).unwrap();
+    let index = s.with(|e, _| e.slide().shapes.iter().position(|sh| matches!(sh.kind, xs_doc_model::ShapeKind::Chart(_)))).unwrap();
     let at = s.shape_position(index);
     s.click(at);
     s.menu("xlsx.chart-format");
@@ -4924,8 +4924,8 @@ fn chart014_series_marker_and_stroke() {
     // 2. 保存して開き直す（ラウンドトリップ検証）
     s.save_as("chart-marker-stroke-scenario.xlsx");
     let saved = s.reopen();
-    let sh = saved.slides[0].shapes.iter().find(|x| matches!(x.kind, ibis_doc_model::ShapeKind::Chart(_))).unwrap();
-    let ibis_doc_model::ShapeKind::Chart(c) = &sh.kind else { unreachable!() };
+    let sh = saved.slides[0].shapes.iter().find(|x| matches!(x.kind, xs_doc_model::ShapeKind::Chart(_))).unwrap();
+    let xs_doc_model::ShapeKind::Chart(c) = &sh.kind else { unreachable!() };
     assert_eq!(c.groups[0].series[0].marker.as_ref().map(|m| m.symbol), Some(MarkerSymbol::Diamond));
     assert_eq!(c.groups[0].series[0].stroke.as_ref().map(|st| st.width), Some(38_100));
 
@@ -4988,9 +4988,9 @@ fn chart014_series_marker_and_stroke() {
 
 /// XLSX-CHEDIT-009: 項目軸の軸の種類（テキスト軸と日付軸）の変更、保存・開き直し、Undo/Redo
 fn chart009_date_axis() {
-    use ibis_doc_model::chart::{AxisKind, AxisSourceKind};
+    use xs_doc_model::chart::{AxisKind, AxisSourceKind};
     let mut s = Scenario::open("test/editing/xlsx-sales.xlsx");
-    let index = s.with(|e, _| e.slide().shapes.iter().position(|sh| matches!(sh.kind, ibis_doc_model::ShapeKind::Chart(_)))).unwrap();
+    let index = s.with(|e, _| e.slide().shapes.iter().position(|sh| matches!(sh.kind, xs_doc_model::ShapeKind::Chart(_)))).unwrap();
     let at = s.shape_position(index);
     s.click(at);
     s.menu("xlsx.chart-format");
@@ -5015,8 +5015,8 @@ fn chart009_date_axis() {
     // 2. 保存して開き直す（ラウンドトリップ検証）
     s.save_as("chart-date-axis-scenario.xlsx");
     let saved = s.reopen();
-    let sh = saved.slides[0].shapes.iter().find(|x| matches!(x.kind, ibis_doc_model::ShapeKind::Chart(_))).unwrap();
-    let ibis_doc_model::ShapeKind::Chart(c) = &sh.kind else { unreachable!() };
+    let sh = saved.slides[0].shapes.iter().find(|x| matches!(x.kind, xs_doc_model::ShapeKind::Chart(_))).unwrap();
+    let xs_doc_model::ShapeKind::Chart(c) = &sh.kind else { unreachable!() };
     assert_eq!(c.axes[cat_idx].date, true);
     assert_eq!(c.axes[cat_idx].source_kind, AxisSourceKind::Date);
 
@@ -5049,8 +5049,8 @@ fn chart009_date_axis() {
 
 /// XLSX-CHEDIT-011: 第2軸と系列軸（第2値軸・系列軸の設定・編集UI・保存・Undo/Redo）
 fn chart011_secondary_and_series_axis() {
-    use ibis_doc_model::chart::AxisKind;
-    use ibis_doc_model::Number;
+    use xs_doc_model::chart::AxisKind;
+    use xs_doc_model::Number;
 
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test/editing/xlsx-sales.xlsx");
     let fixture = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/chart011-fixture.xlsx");
@@ -5081,7 +5081,7 @@ with zipfile.ZipFile(sys.argv[1]) as source, zipfile.ZipFile(sys.argv[2], 'w') a
     assert!(status.success(), "prepare generated chart011 fixture");
 
     let mut s = Scenario::open(fixture.to_str().unwrap());
-    let index = s.with(|e, _| e.slide().shapes.iter().position(|sh| matches!(sh.kind, ibis_doc_model::ShapeKind::Chart(_)))).unwrap();
+    let index = s.with(|e, _| e.slide().shapes.iter().position(|sh| matches!(sh.kind, xs_doc_model::ShapeKind::Chart(_)))).unwrap();
     let at = s.shape_position(index);
     s.click(at);
     s.menu("xlsx.chart-format");
@@ -5135,8 +5135,8 @@ with zipfile.ZipFile(sys.argv[1]) as source, zipfile.ZipFile(sys.argv[2], 'w') a
     // 4. 保存して開き直す（ラウンドトリップ検証）
     s.save_as("chart-sec-ser-axis-scenario.xlsx");
     let saved = s.reopen();
-    let sh = saved.slides[0].shapes.iter().find(|x| matches!(x.kind, ibis_doc_model::ShapeKind::Chart(_))).unwrap();
-    let ibis_doc_model::ShapeKind::Chart(c) = &sh.kind else { unreachable!() };
+    let sh = saved.slides[0].shapes.iter().find(|x| matches!(x.kind, xs_doc_model::ShapeKind::Chart(_))).unwrap();
+    let xs_doc_model::ShapeKind::Chart(c) = &sh.kind else { unreachable!() };
     let re_sec = &c.axes[sec_val_idx];
     assert_eq!(re_sec.title.as_ref().map(|t| t.text.as_str()), Some("売上（千円）"));
     assert!(re_sec.gridlines.is_some());
@@ -5166,10 +5166,10 @@ with zipfile.ZipFile(sys.argv[1]) as source, zipfile.ZipFile(sys.argv[2], 'w') a
 
 /// XLSX-CHEDIT-015: 塗り・輪郭・効果（系列の塗りつぶし色・枠線色の変更、保存・開き直し、Undo/Redo）
 fn chart015_series_fill_and_outline() {
-    use ibis_doc_model::{Color, Fill, Rgb};
+    use xs_doc_model::{Color, Fill, Rgb};
 
     let mut s = Scenario::open("test/editing/xlsx-sales.xlsx");
-    let index = s.with(|e, _| e.slide().shapes.iter().position(|sh| matches!(sh.kind, ibis_doc_model::ShapeKind::Chart(_)))).unwrap();
+    let index = s.with(|e, _| e.slide().shapes.iter().position(|sh| matches!(sh.kind, xs_doc_model::ShapeKind::Chart(_)))).unwrap();
     let at = s.shape_position(index);
     s.click(at);
     s.menu("xlsx.chart-format");
@@ -5194,8 +5194,8 @@ fn chart015_series_fill_and_outline() {
     // 2. 保存して開き直す（ラウンドトリップ検証）
     s.save_as("chart015-fill-and-outline.xlsx");
     let saved = s.reopen();
-    let sh = saved.slides[0].shapes.iter().find(|x| matches!(x.kind, ibis_doc_model::ShapeKind::Chart(_))).unwrap();
-    let ibis_doc_model::ShapeKind::Chart(c) = &sh.kind else { unreachable!() };
+    let sh = saved.slides[0].shapes.iter().find(|x| matches!(x.kind, xs_doc_model::ShapeKind::Chart(_))).unwrap();
+    let xs_doc_model::ShapeKind::Chart(c) = &sh.kind else { unreachable!() };
     let ser0 = &c.groups[0].series[0];
     assert_eq!(ser0.fill, Fill::Solid(Color::opaque(Rgb(0xC00000))));
     assert_eq!(ser0.stroke.as_ref().map(|st| st.color.rgb), Some(Rgb(0x000000)));
@@ -5252,7 +5252,7 @@ fn formula010_array_constants() {
     s.with(|e, _| {
         let sh = sheet_of_slide(e.slide()).unwrap();
         assert!(sh.spills.contains_key(&(0, 0)));
-        assert_eq!(sh.spills.get(&(0, 0)), Some(&ibis_doc_model::CellRange {
+        assert_eq!(sh.spills.get(&(0, 0)), Some(&xs_doc_model::CellRange {
             first_row: 0,
             last_row: 1,
             first_column: 0,
@@ -5297,7 +5297,7 @@ fn formula010_array_constants() {
     assert_eq!(sh.cell(0, 1).unwrap().value, CellValue::Number(2.0));
     assert_eq!(sh.cell(1, 0).unwrap().value, CellValue::Number(3.0));
     assert_eq!(sh.cell(1, 1).unwrap().value, CellValue::Number(4.0));
-    assert_eq!(sh.spills.get(&(0, 0)), Some(&ibis_doc_model::CellRange {
+    assert_eq!(sh.spills.get(&(0, 0)), Some(&xs_doc_model::CellRange {
         first_row: 0,
         last_row: 1,
         first_column: 0,
@@ -5586,7 +5586,7 @@ fn formula013_implicit_intersection() {
 
     s.click_cell("B10");
     s.enter("=@A1:A5", "enter");
-    assert_eq!(s.value("B10"), CellValue::Error(ibis_doc_model::CellError::Value), "B10: row 10 out of range = #VALUE!");
+    assert_eq!(s.value("B10"), CellValue::Error(xs_doc_model::CellError::Value), "B10: row 10 out of range = #VALUE!");
 
     // 3.2 行範囲の列交差 (3行目)
     s.click_cell("C3");
@@ -5603,7 +5603,7 @@ fn formula013_implicit_intersection() {
 
     s.click_cell("F3");
     s.enter("=@C1:E1", "enter");
-    assert_eq!(s.value("F3"), CellValue::Error(ibis_doc_model::CellError::Value), "F3: col F out of range = #VALUE!");
+    assert_eq!(s.value("F3"), CellValue::Error(xs_doc_model::CellError::Value), "F3: col F out of range = #VALUE!");
 
     // 3.3 配列定数に対する @（スピル抑制・先頭要素取得）
     s.click_cell("G1");
@@ -5650,7 +5650,7 @@ fn formula013_implicit_intersection() {
 /// of 3 points), saved with their references and read back, then undone.
 fn xsc27_chart_data() {
     let mut s = Scenario::open("test/editing/xlsx-sales.xlsx");
-    let index = s.with(|e, _| e.slide().shapes.iter().position(|sh| matches!(sh.kind, ibis_doc_model::ShapeKind::Chart(_)))).unwrap();
+    let index = s.with(|e, _| e.slide().shapes.iter().position(|sh| matches!(sh.kind, xs_doc_model::ShapeKind::Chart(_)))).unwrap();
     let at = s.shape_position(index);
     s.click(at);
     s.menu("xlsx.chart-format");
@@ -5661,8 +5661,8 @@ fn xsc27_chart_data() {
     assert_eq!(series(&mut s), 5);
     s.save_as("xsc27-chart-data.xlsx");
     let saved = s.reopen();
-    let sh = saved.slides[0].shapes.iter().find(|x| matches!(x.kind, ibis_doc_model::ShapeKind::Chart(_))).unwrap();
-    let ibis_doc_model::ShapeKind::Chart(c) = &sh.kind else { unreachable!() };
+    let sh = saved.slides[0].shapes.iter().find(|x| matches!(x.kind, xs_doc_model::ShapeKind::Chart(_))).unwrap();
+    let xs_doc_model::ShapeKind::Chart(c) = &sh.kind else { unreachable!() };
     assert_eq!(c.groups.iter().map(|g| g.series.len()).sum::<usize>(), 5);
     // A range typed: the first two months of the first four shops, in columns.
     s.update(|e, window, cx| {
@@ -5680,7 +5680,7 @@ fn xsc27_chart_data() {
 /// XLSX-CHEDIT-002: 散布図（scatterChart）の行/列の切り替え（switch_sheet_chart_row_column）が
 /// 正しく行われ、Undo/Redo およびファイル保存・再読込で保持される。
 fn chedit002_scatter_switch_row_column() {
-    use ibis_doc_model::ShapeKind;
+    use xs_doc_model::ShapeKind;
     let mut s = Scenario::open("test/editing/xlsx-sales.xlsx");
 
     // Enter numeric table for scatter chart in G1:I3:
@@ -5708,7 +5708,7 @@ fn chedit002_scatter_switch_row_column() {
     s.key("shift-down");
 
     // Insert Scatter Chart
-    s.update(|e, w, cx| e.insert_sheet_chart(ibis_formats::NewChartKind::Scatter, w, cx));
+    s.update(|e, w, cx| e.insert_sheet_chart(xs_formats::NewChartKind::Scatter, w, cx));
     s.settle();
 
     // Select inserted chart (last chart)
@@ -5768,7 +5768,7 @@ fn chedit002_scatter_switch_row_column() {
 /// XLSX-CHEDIT-002: バブルチャート（bubbleChart）の行/列の切り替え（switch_sheet_chart_row_column）が
 /// 正しく行われ、Undo/Redo およびファイル保存・再読込で保持される。
 fn chedit002_bubble_switch_row_column() {
-    use ibis_doc_model::ShapeKind;
+    use xs_doc_model::ShapeKind;
     let mut s2 = Scenario::open("test/editing/xlsx-sales.xlsx");
 
     // Enter 3x3 table for bubble chart in G1:I3:
@@ -5796,7 +5796,7 @@ fn chedit002_bubble_switch_row_column() {
     s2.key("shift-down");
 
     // Insert Bubble Chart
-    s2.update(|e, w, cx| e.insert_sheet_chart(ibis_formats::NewChartKind::Bubble, w, cx));
+    s2.update(|e, w, cx| e.insert_sheet_chart(xs_formats::NewChartKind::Bubble, w, cx));
     s2.settle();
 
     let idx = s2.with(|e, _| e.slide().shapes.iter().rposition(|sh| matches!(sh.kind, ShapeKind::Chart(_)))).unwrap();
@@ -5859,7 +5859,7 @@ fn chedit002_bubble_switch_row_column() {
 /// 系列追加（add_sheet_chart_series）でのデータ点保持、範囲自動拡張、Undo/Redo、
 /// および保存・開き直しラウンドトリップを検証。
 fn chedit001_headerless_scatter() {
-    use ibis_doc_model::ShapeKind;
+    use xs_doc_model::ShapeKind;
     let mut s = Scenario::open("test/editing/xlsx-sales.xlsx");
 
     // Enter numbers in G1:H4 (X in G, Y in H, 4 points)
@@ -5889,7 +5889,7 @@ fn chedit001_headerless_scatter() {
     s.key("shift-down");
 
     // Insert Scatter Chart over headerless G1:H4
-    s.update(|e, w, cx| e.insert_sheet_chart(ibis_formats::NewChartKind::Scatter, w, cx));
+    s.update(|e, w, cx| e.insert_sheet_chart(xs_formats::NewChartKind::Scatter, w, cx));
     s.settle();
 
     // Select the inserted scatter chart
@@ -5954,7 +5954,7 @@ fn chedit001_headerless_scatter() {
 /// 系列追加（add_sheet_chart_series）でのバブルサイズ・データ点保持、範囲自動拡張、Undo/Redo、
 /// および保存・開き直しラウンドトリップを検証。
 fn chedit001_headerless_bubble() {
-    use ibis_doc_model::ShapeKind;
+    use xs_doc_model::ShapeKind;
     let mut s = Scenario::open("test/editing/xlsx-sales.xlsx");
 
     // Pure numeric bubble data: G1:I3 (X, Y, Size) + J1:K3 (Series 2 Y, Size)
@@ -5987,7 +5987,7 @@ fn chedit001_headerless_bubble() {
     s.key("shift-down");
 
     // Insert Bubble Chart
-    s.update(|e, w, cx| e.insert_sheet_chart(ibis_formats::NewChartKind::Bubble, w, cx));
+    s.update(|e, w, cx| e.insert_sheet_chart(xs_formats::NewChartKind::Bubble, w, cx));
     s.settle();
 
     let b_idx = s.with(|e, _| e.slide().shapes.iter().rposition(|sh| matches!(sh.kind, ShapeKind::Chart(_)))).unwrap();
@@ -6056,7 +6056,7 @@ fn chedit001_headerless_bubble() {
 /// 株価チャート（StockHLC / StockVHLC）のワークシート挿入、範囲指定、系列表示、
 /// 行/列の切り替え、Undo/Redo、および保存・開き直しラウンドトリップを検証。
 fn chedit001_stock_charts() {
-    use ibis_doc_model::ShapeKind;
+    use xs_doc_model::ShapeKind;
     let mut s = Scenario::open("test/editing/xlsx-sales.xlsx");
 
     // StockHLC data with headers in G1:J4
@@ -6094,7 +6094,7 @@ fn chedit001_stock_charts() {
     s.key("shift-down");
 
     // Insert StockHLC Chart
-    s.update(|e, w, cx| e.insert_sheet_chart(ibis_formats::NewChartKind::StockHLC, w, cx));
+    s.update(|e, w, cx| e.insert_sheet_chart(xs_formats::NewChartKind::StockHLC, w, cx));
     s.settle();
 
     let chart_idx = s.with(|e, _| e.slide().shapes.iter().rposition(|sh| matches!(sh.kind, ShapeKind::Chart(_)))).unwrap();
@@ -6149,7 +6149,7 @@ fn chedit001_stock_charts() {
 /// レーダー（Radar）、表面（Surface3D）、複合（ComboColumnLine）チャートの
 /// ワークシート挿入、範囲指定、行/列の切り替え、Undo、および保存・開き直しラウンドトリップを検証。
 fn chedit001_radar_surface_combo_charts() {
-    use ibis_doc_model::ShapeKind;
+    use xs_doc_model::ShapeKind;
     let mut s = Scenario::open("test/editing/xlsx-sales.xlsx");
 
     // Select A3:D8 (stores down the side, months across the top: 4月, 5月, 6月)
@@ -6164,7 +6164,7 @@ fn chedit001_radar_surface_combo_charts() {
     s.key("shift-down");
 
     // 1. Insert Radar chart
-    s.update(|e, w, cx| e.insert_sheet_chart(ibis_formats::NewChartKind::Radar, w, cx));
+    s.update(|e, w, cx| e.insert_sheet_chart(xs_formats::NewChartKind::Radar, w, cx));
     s.settle();
 
     let chart_idx = s.with(|e, _| e.slide().shapes.iter().rposition(|sh| matches!(sh.kind, ShapeKind::Chart(_)))).unwrap();
@@ -6211,7 +6211,7 @@ fn chedit001_radar_surface_combo_charts() {
     s.key("shift-down");
     s.key("shift-down");
     s.key("shift-down");
-    s.update(|e, w, cx| e.insert_sheet_chart(ibis_formats::NewChartKind::ComboColumnLine, w, cx));
+    s.update(|e, w, cx| e.insert_sheet_chart(xs_formats::NewChartKind::ComboColumnLine, w, cx));
     s.settle();
 
     let combo_idx = s.with(|e, _| e.slide().shapes.iter().rposition(|sh| matches!(sh.kind, ShapeKind::Chart(_)))).unwrap();
@@ -6233,7 +6233,7 @@ fn chedit001_radar_surface_combo_charts() {
     s.key("shift-down");
     s.key("shift-down");
     s.key("shift-down");
-    s.update(|e, w, cx| e.insert_sheet_chart(ibis_formats::NewChartKind::Surface3D, w, cx));
+    s.update(|e, w, cx| e.insert_sheet_chart(xs_formats::NewChartKind::Surface3D, w, cx));
     s.settle();
 
     let surface_idx = s.with(|e, _| e.slide().shapes.iter().rposition(|sh| matches!(sh.kind, ShapeKind::Chart(_)))).unwrap();
@@ -6260,7 +6260,7 @@ fn cell005_rich_text() {
     s.screenshot("rich-text");
     s.save_as("cell005-rich.xlsx");
     let saved = s.reopen();
-    let sheet = saved.slides[0].shapes.iter().find_map(|x| match &x.kind { ibis_doc_model::ShapeKind::Sheet(sh) => Some(sh.clone()), _ => None }).unwrap();
+    let sheet = saved.slides[0].shapes.iter().find_map(|x| match &x.kind { xs_doc_model::ShapeKind::Sheet(sh) => Some(sh.clone()), _ => None }).unwrap();
     assert_eq!(sheet.cell(4, 0).and_then(|c| c.runs.as_ref().map(|r| r.len())), Some(3));
 }
 
@@ -6269,9 +6269,9 @@ fn cell005_rich_text() {
 fn cell005_rich_text_wrapped() {
     let mut s = Scenario::open("test/editing/xlsx-rich-text.xlsx");
     s.click_cell("A4");
-    s.update(|e, _, cx| e.format_cells(ibis_doc_model::StyleChange::WrapText(true), cx));
+    s.update(|e, _, cx| e.format_cells(xs_doc_model::StyleChange::WrapText(true), cx));
     let slide = s.with(|e, _| e.current_slide);
-    s.update(move |e, _, cx| e.run_sheet(vec![ibis_doc_model::Command::Sheet(ibis_doc_model::SheetCommand::SetSize { sheet: slide, axis: ibis_doc_model::sheet_command::Axis::Rows, first: 3, last: 3, size: 60 * 12_700 })], cx));
+    s.update(move |e, _, cx| e.run_sheet(vec![xs_doc_model::Command::Sheet(xs_doc_model::SheetCommand::SetSize { sheet: slide, axis: xs_doc_model::sheet_command::Axis::Rows, first: 3, last: 3, size: 60 * 12_700 })], cx));
     s.screenshot("wrapped");
     assert!(s.with(|e, _| e.current_sheet().and_then(|(_, sheet)| sheet.cell(3, 0).map(|c| c.runs.is_some()))).unwrap());
 }
@@ -6286,20 +6286,20 @@ fn cell005_rich_text_edit() {
     s.key("shift-left");
     s.key("cmd-b");
     s.update(|e, _, cx| {
-        e.format_cells(ibis_doc_model::StyleChange::Color(ibis_doc_model::Rgb(0xC00000)), cx);
-        e.format_cells(ibis_doc_model::StyleChange::FontSize(1600), cx);
+        e.format_cells(xs_doc_model::StyleChange::Color(xs_doc_model::Rgb(0xC00000)), cx);
+        e.format_cells(xs_doc_model::StyleChange::FontSize(1600), cx);
     });
     s.screenshot("rich-edit");
     let runs = s.with(|e, _| e.cell_edit().and_then(|c| c.runs.clone())).expect("runs while editing");
     assert_eq!(runs.iter().map(|r| r.text.as_str()).collect::<Vec<_>>(), ["東町", "店"]);
-    assert_eq!((runs[0].bold, runs[1].bold, runs[1].color, runs[1].size), (Some(false), Some(true), Some(ibis_doc_model::Rgb(0xC00000)), Some(1600)));
+    assert_eq!((runs[0].bold, runs[1].bold, runs[1].color, runs[1].size), (Some(false), Some(true), Some(xs_doc_model::Rgb(0xC00000)), Some(1600)));
     // Typing replaces the selection; here the caret is after it: a letter takes the font of the part before it.
     s.key("enter");
     let kept = s.with(|e, _| e.current_sheet().and_then(|(_, sheet)| sheet.cell(5, 0).and_then(|c| c.runs.clone()))).expect("runs kept");
     assert_eq!(kept.len(), 2);
     s.save_as("cell005-rich-edit.xlsx");
     let saved = s.reopen();
-    let sheet = saved.slides[0].shapes.iter().find_map(|x| match &x.kind { ibis_doc_model::ShapeKind::Sheet(sh) => Some(sh.clone()), _ => None }).unwrap();
+    let sheet = saved.slides[0].shapes.iter().find_map(|x| match &x.kind { xs_doc_model::ShapeKind::Sheet(sh) => Some(sh.clone()), _ => None }).unwrap();
     let read = sheet.cell(5, 0).and_then(|c| c.runs.clone()).expect("runs read back");
     assert_eq!((read.len(), read[1].bold, read[1].size), (2, Some(true), Some(1600)));
     s.key("cmd-z");
@@ -6316,8 +6316,8 @@ fn cell005_rich_font_and_row() {
     s.key("f2");
     s.key("shift-left");
     s.update(|e, _, cx| {
-        e.format_cells(ibis_doc_model::StyleChange::Font(Some("Arial".into())), cx);
-        e.format_cells(ibis_doc_model::StyleChange::FontSize(3200), cx);
+        e.format_cells(xs_doc_model::StyleChange::Font(Some("Arial".into())), cx);
+        e.format_cells(xs_doc_model::StyleChange::FontSize(3200), cx);
     });
     let runs = s.with(|e, _| e.cell_edit().and_then(|c| c.runs.clone())).expect("runs while editing");
     assert_eq!(runs.iter().map(|r| r.text.as_str()).collect::<Vec<_>>(), ["東町", "店"]);
@@ -6342,7 +6342,7 @@ fn cell005_rich_font_and_row() {
 /// cells, references to empty cells) are checked, can be turned off one by
 /// one or altogether, and the errors ignored can be reset.
 fn options006_error_options() {
-    use ibis_doc_model::error_check::{ErrorKind, Rules, flagged_cells, set_rules};
+    use xs_doc_model::error_check::{ErrorKind, Rules, flagged_cells, set_rules};
     set_rules(Rules::default());
     let mut s = new_sheet();
     let flagged = |s: &mut Scenario| s.with(|e, _| e.current_sheet().map(|(_, sh)| flagged_cells(sh)).unwrap_or_default());
@@ -6375,7 +6375,7 @@ fn options006_error_options() {
     s.menu("xlsx.error-options");
     s.update(|e, _, cx| {
         let slide = e.current_slide;
-        e.run_sheet(vec![ibis_doc_model::Command::Sheet(ibis_doc_model::SheetCommand::ResetIgnoredErrors { sheet: slide })], cx);
+        e.run_sheet(vec![xs_doc_model::Command::Sheet(xs_doc_model::SheetCommand::ResetIgnoredErrors { sheet: slide })], cx);
     });
     assert_eq!(flagged(&mut s).len(), 2);
     // Background checking off: nothing is marked.
@@ -6396,7 +6396,7 @@ fn options006_error_options() {
 /// 図形に変換 makes a stroke the shape it looks like; saved and opened again.
 fn ink001_draw() {
     use super::ink::{PenKind, is_ink_name, stroke_points};
-    use ibis_doc_model::{Rgb, ShapeKind};
+    use xs_doc_model::{Rgb, ShapeKind};
     let mut s = new_sheet();
     let at = |s: &mut Scenario, x: i64, y: i64| -> (f32, f32) {
         s.with(|e, _| {
@@ -6474,8 +6474,8 @@ fn ink001_draw() {
     });
     let is_rect = s.with(|e, _| match &e.slide().shapes.last().unwrap().kind {
         ShapeKind::Auto(a) => match &a.geometry {
-            ibis_doc_model::Geometry::Rect => true,
-            ibis_doc_model::Geometry::Formula(f) => f.preset.as_deref() == Some("rect"),
+            xs_doc_model::Geometry::Rect => true,
+            xs_doc_model::Geometry::Formula(f) => f.preset.as_deref() == Some("rect"),
             _ => false,
         },
         _ => false,
@@ -6541,7 +6541,7 @@ fn ink001_draw() {
         e.ink_to_shape(cx);
     });
     let is_right_arrow = s.with(|e, _| match &e.slide().shapes.last().unwrap().kind {
-        ShapeKind::Auto(a) => matches!(&a.geometry, ibis_doc_model::Geometry::Formula(f) if f.preset.as_deref() == Some("rightArrow")),
+        ShapeKind::Auto(a) => matches!(&a.geometry, xs_doc_model::Geometry::Formula(f) if f.preset.as_deref() == Some("rightArrow")),
         _ => false,
     });
     assert!(is_right_arrow, "Arrow ink stroke should convert to rightArrow preset shape");
@@ -6551,7 +6551,7 @@ fn ink001_draw() {
 /// の選択、効果付きインク描画、図形変換時の効果引き継ぎ、OOXML保存・再読込ラウンドトリップ、Undo/Redo。
 fn ink002_color_width_effects() {
     use super::ink::{COLORS, InkEffect, PenKind, WIDTHS, is_ink_name, stroke_points};
-    use ibis_doc_model::{Fill, Rgb, ShapeKind};
+    use xs_doc_model::{Fill, Rgb, ShapeKind};
     let mut s = new_sheet();
     let at = |s: &mut Scenario, x: i64, y: i64| -> (f32, f32) {
         s.with(|e, _| {
@@ -6559,7 +6559,7 @@ fn ink002_color_width_effects() {
             (f32::from(l.origin.x + l.to_px(x)), f32::from(l.origin.y + l.to_px(y)))
         })
     };
-    let ink_shapes = |s: &mut Scenario| -> Vec<ibis_doc_model::Shape> {
+    let ink_shapes = |s: &mut Scenario| -> Vec<xs_doc_model::Shape> {
         s.with(|e, _| e.slide().shapes.iter().filter(|sh| stroke_points(sh).is_some()).cloned().collect())
     };
     let ink_names = |s: &mut Scenario| -> Vec<String> {
@@ -6569,8 +6569,8 @@ fn ink002_color_width_effects() {
         s.with(|e, _| {
             e.slide().shapes.iter().any(|sh| match &sh.kind {
                 ShapeKind::Auto(a) => match &a.geometry {
-                    ibis_doc_model::Geometry::Rect => true,
-                    ibis_doc_model::Geometry::Formula(f) => f.preset.as_deref() == Some("rect"),
+                    xs_doc_model::Geometry::Rect => true,
+                    xs_doc_model::Geometry::Formula(f) => f.preset.as_deref() == Some("rect"),
                     _ => false,
                 },
                 _ => false,
@@ -6721,7 +6721,7 @@ fn ui_english_panels_2() {
 /// reads back (made by hand from an Excel file's parts, not checked in Excel).
 fn slicer002_insert() {
     let mut s = Scenario::open("test/editing/xlsx-slicers-excel.xlsx");
-    let slicers = |s: &mut Scenario| -> Vec<String> { s.with(|e, _| e.presentation().slides.iter().flat_map(|sl| sl.shapes.iter()).filter_map(|sh| match &sh.kind { ibis_doc_model::ShapeKind::Slicer(x) => Some(x.name.clone()), _ => None }).collect()) };
+    let slicers = |s: &mut Scenario| -> Vec<String> { s.with(|e, _| e.presentation().slides.iter().flat_map(|sl| sl.shapes.iter()).filter_map(|sh| match &sh.kind { xs_doc_model::ShapeKind::Slicer(x) => Some(x.name.clone()), _ => None }).collect()) };
     assert_eq!(slicers(&mut s).len(), 2);
     // Nothing selected in a table: told so, in a message box with one OK that closes it (#261: it was a panel whose OK did nothing),
     // for the timeline too.
@@ -6771,7 +6771,7 @@ fn slicer002_insert() {
     // Saved: the parts and the references.
     let path = s.save_as("slicer002.xlsx");
     let bytes = std::fs::read(&path).expect("the saved file");
-    let package = ibis_formats::ibis_ooxml::Package::open(bytes).expect("a package");
+    let package = xs_formats::xs_ooxml::Package::open(bytes).expect("a package");
     let caches = package.names().filter(|n| n.starts_with("xl/slicerCaches/")).count();
     assert_eq!(caches, 5, "{:?}", package.names().collect::<Vec<_>>());
     let workbook = String::from_utf8(package.read("xl/workbook.xml").unwrap()).unwrap();
@@ -6780,7 +6780,7 @@ fn slicer002_insert() {
     assert!(pivot_cache.contains("pivotCacheId=\"505006826\"") && pivot_cache.contains("<items count=\"4\">") && pivot_cache.matches(" s=\"1\"/>").count() == 4, "{pivot_cache}");
     assert_eq!(workbook.matches("<x14:slicerCache ").count(), 5, "{workbook}");
     let reopened = s.reopen();
-    let back: Vec<String> = reopened.slides.iter().flat_map(|sl| sl.shapes.iter()).filter_map(|sh| match &sh.kind { ibis_doc_model::ShapeKind::Slicer(x) => Some(x.name.clone()), _ => None }).collect();
+    let back: Vec<String> = reopened.slides.iter().flat_map(|sl| sl.shapes.iter()).filter_map(|sh| match &sh.kind { xs_doc_model::ShapeKind::Slicer(x) => Some(x.name.clone()), _ => None }).collect();
     assert_eq!(back.len(), 5, "{back:?}");
     assert!(back.contains(&"売上".to_string()) && back.contains(&"地域 2".to_string()) && back.contains(&"地域 3".to_string()), "{back:?}");
     // Undo takes back the last insertion, its name and all.
@@ -6798,7 +6798,7 @@ fn slicer003_settings() {
     // No slicer selected: told so.
     s.menu("xlsx.slicer-settings");
     assert!(s.with(|e, _| e.wb().panels.slicer_settings.is_none()));
-    let id = s.with(|e, _| e.slide().shapes.iter().find(|sh| matches!(&sh.kind, ibis_doc_model::ShapeKind::Slicer(x) if x.name == "商品")).map(|sh| sh.id)).expect("the slicer");
+    let id = s.with(|e, _| e.slide().shapes.iter().find(|sh| matches!(&sh.kind, xs_doc_model::ShapeKind::Slicer(x) if x.name == "商品")).map(|sh| sh.id)).expect("the slicer");
     s.update(move |e, _, _| e.selection = Some(id));
     s.menu("xlsx.slicer-settings");
     let pivots = s.with(|e, _| e.wb().panels.slicer_settings.as_ref().unwrap().pivots.clone());
@@ -6817,7 +6817,7 @@ fn slicer003_settings() {
         e.apply_slicer_settings_panel(cx);
     });
     assert!(!s.with(|e, _| e.wb().panels.slicer_settings.as_ref().unwrap().message.clone()).is_empty());
-    let orig_items: Vec<String> = s.with(|e, _| match &e.slide().shape(id).unwrap().kind { ibis_doc_model::ShapeKind::Slicer(x) => x.items.iter().map(|i| i.label.clone()).collect(), _ => Vec::new() });
+    let orig_items: Vec<String> = s.with(|e, _| match &e.slide().shape(id).unwrap().kind { xs_doc_model::ShapeKind::Slicer(x) => x.items.iter().map(|i| i.label.clone()).collect(), _ => Vec::new() });
     let mut rev_items = orig_items.clone();
     rev_items.reverse();
     s.update(|e, window, cx| {
@@ -6832,23 +6832,23 @@ fn slicer003_settings() {
         p.height.update(cx, |i, cx| i.set_value("20".to_string(), window, cx));
         e.apply_slicer_settings_panel(cx);
     });
-    let slicer = s.with(|e, _| match &e.slide().shape(id).unwrap().kind { ibis_doc_model::ShapeKind::Slicer(x) => (**x).clone(), _ => panic!("a slicer") });
+    let slicer = s.with(|e, _| match &e.slide().shape(id).unwrap().kind { xs_doc_model::ShapeKind::Slicer(x) => (**x).clone(), _ => panic!("a slicer") });
     assert_eq!((slicer.name.as_str(), slicer.style.as_str(), slicer.caption.as_str(), slicer.show_caption, slicer.columns, slicer.row_height, slicer.descending), ("商品スライサー", "SlicerStyleDark2", "Product", false, 2, 254_000, true));
     assert_eq!(slicer.items.iter().map(|i| i.label.clone()).collect::<Vec<_>>(), rev_items, "the buttons are remade in descending order");
     let path = s.save_as("slicer003.xlsx");
-    let package = ibis_formats::ibis_ooxml::Package::open(std::fs::read(&path).unwrap()).unwrap();
+    let package = xs_formats::xs_ooxml::Package::open(std::fs::read(&path).unwrap()).unwrap();
     let part = (1..=2).map(|n| String::from_utf8(package.read(&format!("xl/slicers/slicer{n}.xml")).unwrap()).unwrap()).find(|x| x.contains("商品スライサー")).expect("the slicers part");
     assert!(part.contains("name=\"商品スライサー\"") && part.contains("style=\"SlicerStyleDark2\"") && part.contains("caption=\"Product\"") && part.contains("columnCount=\"2\"") && part.contains("rowHeight=\"254000\"") && part.contains("showCaption=\"0\""), "{part}");
     let cache_part = (1..=2).map(|n| String::from_utf8(package.read(&format!("xl/slicerCaches/slicerCache{n}.xml")).unwrap()).unwrap()).find(|x| x.contains("sortOrder=\"descending\"")).expect("the slicer cache with descending sortOrder");
     assert!(cache_part.contains("sortOrder=\"descending\""), "{cache_part}");
     let reopened = s.reopen();
-    let back = reopened.slides.iter().flat_map(|sl| sl.shapes.iter()).find_map(|sh| match &sh.kind { ibis_doc_model::ShapeKind::Slicer(x) if x.name == "商品スライサー" => Some((**x).clone()), _ => None }).expect("the slicer");
+    let back = reopened.slides.iter().flat_map(|sl| sl.shapes.iter()).find_map(|sh| match &sh.kind { xs_doc_model::ShapeKind::Slicer(x) if x.name == "商品スライサー" => Some((**x).clone()), _ => None }).expect("the slicer");
     assert_eq!((back.name.as_str(), back.style.as_str(), back.caption.as_str(), back.show_caption, back.columns, back.row_height, back.descending), ("商品スライサー", "SlicerStyleDark2", "Product", false, 2, 254_000, true));
     assert_eq!(back.items.iter().map(|i| i.label.clone()).collect::<Vec<_>>(), rev_items);
     // One undo takes the settings back.
     s.click_cell("A1");
     s.key("cmd-z");
-    let undone = s.with(|e, _| match &e.slide().shape(id).unwrap().kind { ibis_doc_model::ShapeKind::Slicer(x) => (x.name.clone(), x.caption.clone(), x.descending, x.items.iter().map(|i| i.label.clone()).collect::<Vec<_>>()), _ => (String::new(), String::new(), true, Vec::new()) });
+    let undone = s.with(|e, _| match &e.slide().shape(id).unwrap().kind { xs_doc_model::ShapeKind::Slicer(x) => (x.name.clone(), x.caption.clone(), x.descending, x.items.iter().map(|i| i.label.clone()).collect::<Vec<_>>()), _ => (String::new(), String::new(), true, Vec::new()) });
     assert_eq!(undone, ("商品".to_string(), "商品".to_string(), false, orig_items));
 
     // XLSX-PIVOT-017: Connect a second PivotTable sharing the same data source via レポートの接続,
@@ -6860,15 +6860,15 @@ fn slicer003_settings() {
         p2.name = "ピボットテーブル2".to_string();
         p2.part = None;
         p2.cache_part = None;
-        p2.location = ibis_doc_model::CellRange {
+        p2.location = xs_doc_model::CellRange {
             first_row: 3,
             last_row: 9,
             first_column: 8,
             last_column: 10,
         };
         sheet.pivots.push(p2);
-        let rebuilt = ibis_formats::rebuilt_pivot(e.presentation(), slide, 1, sheet.pivots.get(1).cloned()).unwrap_or(sheet);
-        e.run_sheet(vec![ibis_doc_model::Command::Sheet(ibis_doc_model::SheetCommand::ReplaceSheet { sheet: slide, replacement: Box::new(rebuilt) })], cx);
+        let rebuilt = xs_formats::rebuilt_pivot(e.presentation(), slide, 1, sheet.pivots.get(1).cloned()).unwrap_or(sheet);
+        e.run_sheet(vec![xs_doc_model::Command::Sheet(xs_doc_model::SheetCommand::ReplaceSheet { sheet: slide, replacement: Box::new(rebuilt) })], cx);
     });
     s.update(move |e, _, _| e.selection = Some(id));
     s.menu("xlsx.slicer-settings");
@@ -6906,7 +6906,7 @@ fn slicer003_settings() {
     });
     assert_eq!(kept_counts, vec![1, 1], "clicking the slicer button filters both connected PivotTables");
     let path2 = s.save_as("slicer003_multi_pivot.xlsx");
-    let pkg2 = ibis_formats::ibis_ooxml::Package::open(std::fs::read(&path2).unwrap()).unwrap();
+    let pkg2 = xs_formats::xs_ooxml::Package::open(std::fs::read(&path2).unwrap()).unwrap();
     let multi_cache = (1..=2)
         .map(|n| String::from_utf8(pkg2.read(&format!("xl/slicerCaches/slicerCache{n}.xml")).unwrap()).unwrap())
         .find(|x| x.contains("ピボットテーブル2"))
@@ -6992,12 +6992,12 @@ fn whatif002_data_table() {
     // The corner H3 =B4+C4 (4月 + 5月 of 北町店); values across I3:J3 (×1, ×2), down H4:H5 (+0, +100000), the inputs two free cells: L1, L2.
     s.update(|e, _, cx| {
         let slide = e.current_slide;
-        let num = |v: f64| ibis_doc_model::CellInput::Value(CellValue::Number(v));
-        let edits = [(0, 11, num(1.0)), (1, 11, num(0.0)), (2, 7, ibis_doc_model::CellInput::Formula("B4*L1+L2".into())), (2, 8, num(1.0)), (2, 9, num(2.0)), (3, 7, num(0.0)), (4, 7, num(100_000.0))]
+        let num = |v: f64| xs_doc_model::CellInput::Value(CellValue::Number(v));
+        let edits = [(0, 11, num(1.0)), (1, 11, num(0.0)), (2, 7, xs_doc_model::CellInput::Formula("B4*L1+L2".into())), (2, 8, num(1.0)), (2, 9, num(2.0)), (3, 7, num(0.0)), (4, 7, num(100_000.0))]
             .into_iter()
-            .map(|(row, column, input)| ibis_doc_model::CellEdit { row, column, input })
+            .map(|(row, column, input)| xs_doc_model::CellEdit { row, column, input })
             .collect();
-        e.document.execute(vec![ibis_doc_model::Command::Sheet(ibis_doc_model::SheetCommand::SetCells { sheet: slide, edits })]).unwrap();
+        e.document.execute(vec![xs_doc_model::Command::Sheet(xs_doc_model::SheetCommand::SetCells { sheet: slide, edits })]).unwrap();
         cx.notify();
     });
     s.click_cell("H3");
@@ -7034,7 +7034,7 @@ fn whatif002_data_table() {
     s.menu("xlsx.insert-row-above");
     s.menu("xlsx.insert-column-left");
     let dt = s.with(|e, _| sheet_of_slide(e.slide()).unwrap().data_tables[0].clone());
-    assert_eq!(dt.range, ibis_doc_model::CellRange { first_row: 4, last_row: 5, first_column: 9, last_column: 10 });
+    assert_eq!(dt.range, xs_doc_model::CellRange { first_row: 4, last_row: 5, first_column: 9, last_column: 10 });
     assert_eq!(dt.row_input, Some((1, 12)));
     assert_eq!(dt.column_input, Some((2, 12)));
     assert_eq!(s.value("J5"), CellValue::Number(1_000_000.0));
@@ -7043,7 +7043,7 @@ fn whatif002_data_table() {
     let saved = s.reopen();
     let sheet = sheet_of_slide(&saved.slides[0]).unwrap();
     assert_eq!(sheet.data_tables.len(), 1);
-    assert_eq!(sheet.data_tables[0].range, ibis_doc_model::CellRange { first_row: 4, last_row: 5, first_column: 9, last_column: 10 });
+    assert_eq!(sheet.data_tables[0].range, xs_doc_model::CellRange { first_row: 4, last_row: 5, first_column: 9, last_column: 10 });
     assert_eq!(sheet.data_tables[0].row_input, Some((1, 12)));
     assert_eq!(sheet.data_tables[0].column_input, Some((2, 12)));
 }
@@ -7260,7 +7260,7 @@ fn spark001_create_edit_clear() {
         let sheet = e.current_sheet().unwrap().1;
         assert_eq!(sheet.sparklines.len(), 1);
         let g = &sheet.sparklines[0];
-        assert_eq!(g.kind, ibis_doc_model::SparklineKind::Line);
+        assert_eq!(g.kind, xs_doc_model::SparklineKind::Line);
         assert_eq!(g.sparklines.len(), 3);
         assert_eq!((g.sparklines[0].row, g.sparklines[0].column), (0, 3));
         assert_eq!((g.sparklines[1].row, g.sparklines[1].column), (1, 3));
@@ -7292,12 +7292,12 @@ fn spark001_create_edit_clear() {
     s.update(|e, _, cx| {
         let p = e.wb_mut().panels.sparkline.as_mut().unwrap();
         assert_eq!(p.group_index, Some(0));
-        p.kind = ibis_doc_model::SparklineKind::Column;
+        p.kind = xs_doc_model::SparklineKind::Column;
         e.apply_sparkline(cx);
     });
     s.with(|e, _| {
         let sheet = e.current_sheet().unwrap().1;
-        assert_eq!(sheet.sparklines[0].kind, ibis_doc_model::SparklineKind::Column);
+        assert_eq!(sheet.sparklines[0].kind, xs_doc_model::SparklineKind::Column);
     });
 
     // 5. Test ungrouping D1 from D2:D3 (XLSX-SPARK-006 グループ作成と解除)
@@ -7364,7 +7364,7 @@ fn spark001_create_edit_clear() {
     let slide = p.slides.iter().find(|sl| sl.name.as_deref() == Some(&sheet_name)).unwrap();
     let sheet = sheet_of_slide(slide).unwrap();
     assert_eq!(sheet.sparklines.len(), 1);
-    assert_eq!(sheet.sparklines[0].kind, ibis_doc_model::SparklineKind::Column);
+    assert_eq!(sheet.sparklines[0].kind, xs_doc_model::SparklineKind::Column);
     assert_eq!(sheet.sparklines[0].sparklines.len(), 3);
     assert!(sheet.sparklines[0].high);
     assert!(sheet.sparklines[0].low);
@@ -7391,9 +7391,9 @@ fn spark002_style_color_display_hidden() {
     s.update(|e, _, cx| {
         let slide = e.current_slide;
         e.run_sheet(
-            vec![ibis_doc_model::Command::Sheet(ibis_doc_model::SheetCommand::SetHidden {
+            vec![xs_doc_model::Command::Sheet(xs_doc_model::SheetCommand::SetHidden {
                 sheet: slide,
-                axis: ibis_doc_model::sheet_command::Axis::Columns,
+                axis: xs_doc_model::sheet_command::Axis::Columns,
                 first: 2,
                 last: 2,
                 hidden: true,
@@ -7425,9 +7425,9 @@ fn spark002_style_color_display_hidden() {
         let sheet = e.current_sheet().unwrap().1;
         assert_eq!(sheet.sparklines.len(), 1);
         let g = &sheet.sparklines[0];
-        assert_eq!(g.kind, ibis_doc_model::SparklineKind::Line);
+        assert_eq!(g.kind, xs_doc_model::SparklineKind::Line);
         assert_eq!(g.sparklines.len(), 3);
-        assert_eq!(g.series, Some(ibis_doc_model::Rgb(0xC0504D)));
+        assert_eq!(g.series, Some(xs_doc_model::Rgb(0xC0504D)));
         assert_eq!(g.line_weight, 150);
         assert!(!g.display_hidden); // Default: hidden cells are NOT plotted
     });
@@ -7441,7 +7441,7 @@ fn spark002_style_color_display_hidden() {
         assert!(!p.display_hidden);
         p.display_hidden = true;
         // Also change empty to Zero
-        p.empty = ibis_doc_model::SparklineEmpty::Zero;
+        p.empty = xs_doc_model::SparklineEmpty::Zero;
         e.apply_sparkline(cx);
     });
 
@@ -7449,7 +7449,7 @@ fn spark002_style_color_display_hidden() {
         let sheet = e.current_sheet().unwrap().1;
         let g = &sheet.sparklines[0];
         assert!(g.display_hidden);
-        assert_eq!(g.empty, ibis_doc_model::SparklineEmpty::Zero);
+        assert_eq!(g.empty, xs_doc_model::SparklineEmpty::Zero);
     });
 
     // 5. Test Undo / Redo for display_hidden and style edit
@@ -7471,13 +7471,13 @@ fn spark002_style_color_display_hidden() {
     s.menu("xlsx.sparkline-style-3");
     s.with(|e, _| {
         let sheet = e.current_sheet().unwrap().1;
-        assert_eq!(sheet.sparklines[0].series, Some(ibis_doc_model::Rgb(0x9BBB59)));
+        assert_eq!(sheet.sparklines[0].series, Some(xs_doc_model::Rgb(0x9BBB59)));
     });
 
     s.menu("xlsx.sparkline-color-purple");
     s.with(|e, _| {
         let sheet = e.current_sheet().unwrap().1;
-        assert_eq!(sheet.sparklines[0].series, Some(ibis_doc_model::Rgb(0x7030A0)));
+        assert_eq!(sheet.sparklines[0].series, Some(xs_doc_model::Rgb(0x7030A0)));
     });
 
     s.menu("xlsx.sparkline-display-hidden-off");
@@ -7501,7 +7501,7 @@ fn spark002_style_color_display_hidden() {
     assert_eq!(sheet.sparklines.len(), 1);
     let g = &sheet.sparklines[0];
     assert!(g.display_hidden);
-    assert_eq!(g.series, Some(ibis_doc_model::Rgb(0x7030A0)));
+    assert_eq!(g.series, Some(xs_doc_model::Rgb(0x7030A0)));
     assert_eq!(g.line_weight, 150);
 }
 
@@ -7580,13 +7580,13 @@ fn spark003_date_axis_and_cross_sheet() {
     s.update(|e, _, cx| {
         let slide = e.current_slide;
         let mut group = e.current_sheet().unwrap().1.sparklines[0].clone();
-        group.sparklines.push(ibis_doc_model::Sparkline {
+        group.sparklines.push(xs_doc_model::Sparkline {
             row: 2,
             column: 3, // D3
             sheet: Some("Sheet1".to_string()),
-            data: ibis_doc_model::CellRange { first_row: 1, last_row: 1, first_column: 0, last_column: 2 },
+            data: xs_doc_model::CellRange { first_row: 1, last_row: 1, first_column: 0, last_column: 2 },
         });
-        e.run_sheet(vec![ibis_doc_model::Command::Sheet(ibis_doc_model::SheetCommand::EditSparklineGroup {
+        e.run_sheet(vec![xs_doc_model::Command::Sheet(xs_doc_model::SheetCommand::EditSparklineGroup {
             sheet: slide,
             index: 0,
             group,
@@ -7759,7 +7759,7 @@ fn subtotal001_apply_and_remove() {
 /// トップテン (the 2 largest 商品 of each), through the ▼ panel; the totals add up
 /// the items kept; saved with its filters and read back.
 fn pivot014_filters() {
-    use ibis_doc_model::pivot::PivotButton;
+    use xs_doc_model::pivot::PivotButton;
     let mut s = Scenario::open("test/editing/xlsx-pivot-not-refreshed.xlsx");
     let slide = s.with(|e, _| e.current_slide);
     let dump = |s: &mut Scenario| -> Vec<String> { (0..16).map(|r| (0..7).map(|c| s.with(|e, _| e.current_sheet().and_then(|(_, sh)| sh.cell(r, c).map(|x| x.text.clone()))).unwrap_or_default()).collect::<Vec<_>>().join("|")).collect() };
@@ -7803,15 +7803,15 @@ fn pivot014_filters() {
 }
 
 /// The chart of xlsx-sales.xlsx as read.
-fn chart_of_file() -> ibis_doc_model::Chart {
-    let p = ibis_formats::read(&std::fs::read(crate::shell::scenario::repo_root().join("test/editing/xlsx-sales.xlsx")).unwrap()).unwrap();
-    p.slides[0].shapes.iter().find_map(|x| match &x.kind { ibis_doc_model::ShapeKind::Chart(c) => Some((**c).clone()), _ => None }).unwrap()
+fn chart_of_file() -> xs_doc_model::Chart {
+    let p = xs_formats::read(&std::fs::read(crate::shell::scenario::repo_root().join("test/editing/xlsx-sales.xlsx")).unwrap()).unwrap();
+    p.slides[0].shapes.iter().find_map(|x| match &x.kind { xs_doc_model::ShapeKind::Chart(c) => Some((**c).clone()), _ => None }).unwrap()
 }
 
 /// XSC-13, 表示形式: text turned up and set vertically, a superscript, a
 /// pattern over a yellow fill; saved and read back.
 fn xsc13_direction_effects_patterns() {
-    use ibis_doc_model::VerticalPosition;
+    use xs_doc_model::VerticalPosition;
     let mut s = new_sheet();
     for (cell, text) in [("A1", "上へ"), ("B1", "縦書き"), ("C1", "m2"), ("D1", "模様")] {
         s.click_cell(cell);
@@ -7824,8 +7824,8 @@ fn xsc13_direction_effects_patterns() {
     s.click_cell("C1");
     s.menu("xlsx.superscript");
     s.click_cell("D1");
-    s.update(|e, _, cx| e.format_cells(ibis_doc_model::StyleChange::Fill(Some(ibis_doc_model::Rgb(0xFFFF00))), cx));
-    s.update(|e, _, cx| e.format_cells(ibis_doc_model::StyleChange::Pattern(Some(("ltUpDiag".into(), ibis_doc_model::Rgb(0), ibis_doc_model::Rgb(0xFFFF00)))), cx));
+    s.update(|e, _, cx| e.format_cells(xs_doc_model::StyleChange::Fill(Some(xs_doc_model::Rgb(0xFFFF00))), cx));
+    s.update(|e, _, cx| e.format_cells(xs_doc_model::StyleChange::Pattern(Some(("ltUpDiag".into(), xs_doc_model::Rgb(0), xs_doc_model::Rgb(0xFFFF00)))), cx));
     s.screenshot("direction-effects-patterns");
     s.save_as("xsc13-direction.xlsx");
     let saved = s.reopen();
@@ -7846,7 +7846,7 @@ fn cell007_multi_range_select() {
         s.click_cell(cell);
         s.enter(v, "enter");
     }
-    let r = |a: u32, b: u32, c: u32, d: u32| ibis_doc_model::CellRange { first_row: a, last_row: b, first_column: c, last_column: d };
+    let r = |a: u32, b: u32, c: u32, d: u32| xs_doc_model::CellRange { first_row: a, last_row: b, first_column: c, last_column: d };
     let cmd = gpui_kit::Modifiers { platform: true, ..Default::default() };
     s.click_cell("A1");
     let a2 = s.with(|e, _| e.cell_center(0, 1)).unwrap();
@@ -8238,7 +8238,7 @@ fn pivot018_refresh() {
     assert_eq!(s.value("F23"), CellValue::Number(151819.0));
     let saved = s.save_as("pivot018.xlsx");
     let data = std::fs::read(&saved).unwrap();
-    let zip = ibis_formats::test_files::part_text(&data, "xl/pivotCache/pivotCacheDefinition1.xml").expect("the cache's definition");
+    let zip = xs_formats::test_files::part_text(&data, "xl/pivotCache/pivotCacheDefinition1.xml").expect("the cache's definition");
     assert!(zip.contains("refreshOnLoad=\"1\""), "Excel builds it again on opening");
     let reopened = s.reopen();
     let sh = sheet_of_slide(&reopened.slides[0]).unwrap();
@@ -8253,7 +8253,7 @@ fn close_modal_panel(s: &mut Scenario) {
 }
 
 /// The pivot table `index` of the current sheet.
-fn pivot_of(s: &mut Scenario, index: usize) -> ibis_doc_model::PivotTable {
+fn pivot_of(s: &mut Scenario, index: usize) -> xs_doc_model::PivotTable {
     s.with(move |e, _| e.current_sheet().and_then(|(_, sh)| sh.pivots.get(index).cloned())).expect("the pivot table")
 }
 
@@ -8262,7 +8262,7 @@ fn pivot_of(s: &mut Scenario, index: usize) -> ibis_doc_model::PivotTable {
 /// (to the values, 合計), 四半期 to the columns, the value made 平均 and
 /// back; one step to undo each; saved for Excel to build on opening.
 fn pivot001_create() {
-    use ibis_doc_model::PivotAxis;
+    use xs_doc_model::PivotAxis;
     let mut s = Scenario::open("test/editing/xlsx-pivot-not-refreshed.xlsx");
     s.click_cell("K5");
     s.menu("xlsx.pivot-insert");
@@ -8293,9 +8293,9 @@ fn pivot001_create() {
     s.screenshot("created");
     let saved = s.save_as("pivot001.xlsx");
     let data = std::fs::read(&saved).unwrap();
-    let table = ibis_formats::test_files::part_text(&data, "xl/pivotTables/pivotTable2.xml").expect("the new table's part");
+    let table = xs_formats::test_files::part_text(&data, "xl/pivotTables/pivotTable2.xml").expect("the new table's part");
     assert!(table.contains(r#"<rowFields count="1"><field x="2"/></rowFields>"#) && table.contains(r#"<colFields count="1"><field x="1"/></colFields>"#), "{table}");
-    let cache = ibis_formats::test_files::part_text(&data, "xl/pivotCache/pivotCacheDefinition2.xml").expect("its cache");
+    let cache = xs_formats::test_files::part_text(&data, "xl/pivotCache/pivotCacheDefinition2.xml").expect("its cache");
     assert!(cache.contains(r#"refreshOnLoad="1""#) && cache.contains(r#"sheet="ピボット""#));
     let reopened = s.reopen();
     let sh = sheet_of_slide(&reopened.slides[1]).unwrap();
@@ -8343,14 +8343,14 @@ fn pivot_fn_getpivotdata() {
     s.click_cell("D3");
     s.type_text("=GETPIVOTDATA(\"金額\", A3, \"地域\", \"Unknown\")");
     s.key("enter");
-    assert_eq!(s.value("D3"), CellValue::Error(ibis_calc::CellError::Ref));
+    assert_eq!(s.value("D3"), CellValue::Error(xs_calc::CellError::Ref));
 
     // 4. Undo and Redo on D3
     close_modal_panel(&mut s);
     s.key("cmd-z");
     assert_eq!(s.value("D3"), CellValue::Empty);
     s.key("cmd-shift-z");
-    assert_eq!(s.value("D3"), CellValue::Error(ibis_calc::CellError::Ref));
+    assert_eq!(s.value("D3"), CellValue::Error(xs_calc::CellError::Ref));
 
     // 5. Save and reopen roundtrip
     let _saved = s.save_as("pivot_getpivotdata.xlsx");
@@ -8358,7 +8358,7 @@ fn pivot_fn_getpivotdata() {
     let sh = sheet_of_slide(&reopened.slides[1]).unwrap();
     assert_eq!(sh.cell(0, 3).map(|c| c.value.clone()), Some(CellValue::Number(151819.0)), "D1 preserved on reopen");
     assert_eq!(sh.cell(1, 3).map(|c| c.value.clone()), Some(kanto_val), "D2 preserved on reopen");
-    assert_eq!(sh.cell(2, 3).map(|c| c.value.clone()), Some(CellValue::Error(ibis_calc::CellError::Ref)), "D3 preserved on reopen");
+    assert_eq!(sh.cell(2, 3).map(|c| c.value.clone()), Some(CellValue::Error(xs_calc::CellError::Ref)), "D3 preserved on reopen");
 }
 
 /// XLSX-PIVOT-002, a table Excel made laid out anew: 商品 to the columns
@@ -8367,7 +8367,7 @@ fn pivot_fn_getpivotdata() {
 /// row fields reordered; values area additions; Undo/Redo;
 /// its definition written again; saved and opened again.
 fn pivot002_layout() {
-    use ibis_doc_model::PivotAxis;
+    use xs_doc_model::PivotAxis;
     let mut s = Scenario::open("test/editing/xlsx-pivot-not-refreshed.xlsx");
     s.click_cell("A5");
     s.menu("xlsx.pivot-fields");
@@ -8515,7 +8515,7 @@ fn pivot003_value_field_settings() {
     s.screenshot("pivot003_percent_of_total");
     let saved = s.save_as("pivot003.xlsx");
     let data = std::fs::read(&saved).unwrap();
-    let table = ibis_formats::test_files::part_text(&data, "xl/pivotTables/pivotTable1.xml").expect("table xml");
+    let table = xs_formats::test_files::part_text(&data, "xl/pivotTables/pivotTable1.xml").expect("table xml");
     assert!(table.contains(r#"showDataAs="percentOfTotal""#), "{table}");
     assert!(table.contains(r#"name="売上合計""#), "{table}");
     assert!(table.contains(r#"numFmtId="#), "{table}");
@@ -8534,8 +8534,8 @@ fn pivot003_value_field_settings() {
 /// shown; 商品 (chosen in the same panel) sorted 降順; 担当 as a report
 /// filter, its ▼ choosing 佐藤; saved and opened again.
 fn pivot013_buttons() {
-    use ibis_doc_model::PivotAxis;
-    use ibis_doc_model::pivot::PivotButton;
+    use xs_doc_model::PivotAxis;
+    use xs_doc_model::pivot::PivotButton;
     let mut s = Scenario::open("test/editing/xlsx-pivot-not-refreshed.xlsx");
     let slide = s.with(|e, _| e.current_slide);
     let places = pivot_of(&mut s, 0).button_places();
@@ -8619,7 +8619,7 @@ fn pivot013_buttons() {
 /// undo.
 fn pq001_import_text() {
     let mut s = new_sheet();
-    let data = ibis_formats::csv::encode_sjis("コード,名称,数量,日付\r\n00123,りんご,3,2026/1/5\r\n00456,みかん,5,2026/2/6\r\n");
+    let data = xs_formats::csv::encode_sjis("コード,名称,数量,日付\r\n00123,りんご,3,2026/1/5\r\n00456,みかん,5,2026/2/6\r\n");
     s.click_cell("B2");
     s.update(|e, window, cx| e.show_import_text_panel(window, cx));
     s.update(move |e, _, cx| e.set_import_text_data("goods.csv".into(), data, cx));
@@ -8653,7 +8653,7 @@ fn pq001_import_text() {
 /// no separators for the second; both shown as yyyy/m/d.
 fn pq001_import_text_dates() {
     use super::import_text::ColumnType;
-    use ibis_calc::input::DateOrder;
+    use xs_calc::input::DateOrder;
     let mut s = new_sheet();
     let data = b"d,e\r\n5/1/2026,20260105\r\n31/2/2026,20261231\r\n".to_vec();
     s.click_cell("A1");
@@ -8731,10 +8731,10 @@ fn file010_save_as_xls() {
 /// a scroll bar, a spin button, a drop-down, a list box, a group box, a label): drawn, their state read from their
 /// linked cells, operated (the linked cell changes), saved and opened again.
 fn auto006_form_controls() {
-    use ibis_doc_model::{ControlKind, ShapeKind};
+    use xs_doc_model::{ControlKind, ShapeKind};
     let mut s = Scenario::open("test/editing/xlsx-form-controls.xlsx");
     s.screenshot("controls");
-    let controls = |s: &mut Scenario| -> Vec<(ibis_doc_model::ShapeId, ibis_doc_model::FormControl)> {
+    let controls = |s: &mut Scenario| -> Vec<(xs_doc_model::ShapeId, xs_doc_model::FormControl)> {
         s.with(|e, _| e.slide().shapes.iter().filter_map(|sh| match &sh.kind { ShapeKind::Control(c) => Some((sh.id, (**c).clone())), _ => None }).collect())
     };
     let all = controls(&mut s);
@@ -8767,7 +8767,7 @@ fn auto006_form_controls() {
 
     // Continuous scrollbar thumb drag updates value and linked cell H3
     let (scroll_id, scroll_c) = all.iter().find(|(_, c)| c.kind == ControlKind::Scroll).unwrap().clone();
-    let new_thumb_val = ibis_doc_model::form_control::thumb_value(&scroll_c, 1828800, 190500, 1371600, 0);
+    let new_thumb_val = xs_doc_model::form_control::thumb_value(&scroll_c, 1828800, 190500, 1371600, 0);
     s.update(move |e, _, cx| {
         let mut dragged = scroll_c.clone();
         dragged.value = new_thumb_val;
@@ -8795,7 +8795,7 @@ fn auto006_form_controls() {
             let mut next_frame = sh.frame;
             next_frame.x += 457200;
             next_frame.width += 228600;
-            e.run_sheet(vec![ibis_doc_model::Command::SetFrame { slide, frames: vec![(btn_id, next_frame)], with_attached: true }], cx);
+            e.run_sheet(vec![xs_doc_model::Command::SetFrame { slide, frames: vec![(btn_id, next_frame)], with_attached: true }], cx);
         }
     });
 
@@ -8814,14 +8814,14 @@ fn auto006_form_controls() {
     s.update(move |e, _, cx| {
         e.insert_form_control(ControlKind::CheckBox, cx);
         let slide = e.current_slide;
-        e.run_sheet(vec![ibis_doc_model::Command::DeleteShape { slide, shapes: vec![label_id], with_attached: true }], cx);
+        e.run_sheet(vec![xs_doc_model::Command::DeleteShape { slide, shapes: vec![label_id], with_attached: true }], cx);
     });
 
     s.screenshot("operated");
     // Saved and opened again: 10 controls (10 - 1 deleted Label + 1 inserted CheckBox), with formatting & 3D preserved.
     s.save_as("auto006.xlsx");
     let reopened = s.reopen();
-    let reopened_ctrls: Vec<&ibis_doc_model::FormControl> = reopened
+    let reopened_ctrls: Vec<&xs_doc_model::FormControl> = reopened
         .slides
         .iter()
         .flat_map(|sl| sl.shapes.iter())
@@ -8838,7 +8838,7 @@ fn auto006_form_controls() {
     assert_eq!(reopened_btn.font_size, Some(1200));
     assert!(reopened_btn.bold);
     assert!(reopened_btn.italic);
-    assert_eq!(reopened_btn.text_color, Some(ibis_doc_model::Rgb::from_rgb(0xCC, 0x22, 0x11)));
+    assert_eq!(reopened_btn.text_color, Some(xs_doc_model::Rgb::from_rgb(0xCC, 0x22, 0x11)));
     let reopened_orig_chk = reopened_ctrls
         .iter()
         .find(|c| c.kind == ControlKind::CheckBox && !c.three_d)
@@ -8846,7 +8846,7 @@ fn auto006_form_controls() {
     assert!(!reopened_orig_chk.three_d);
 }
 
-fn of_state(all: &[(ibis_doc_model::ShapeId, ibis_doc_model::FormControl)], k: ibis_doc_model::ControlKind) -> ibis_doc_model::FormControl {
+fn of_state(all: &[(xs_doc_model::ShapeId, xs_doc_model::FormControl)], k: xs_doc_model::ControlKind) -> xs_doc_model::FormControl {
     all.iter().find(|(_, c)| c.kind == k).unwrap().1.clone()
 }
 
@@ -8858,9 +8858,9 @@ macro_rules! chartex_sample {
         fn $name() {
             let mut s = Scenario::open(concat!("test/editing/xlsx-chartex-", $file, ".xlsx"));
             s.screenshot("chart");
-            let charts: Vec<ibis_doc_model::Chart> = s.with(|e, _| e.slide().shapes.iter().filter_map(|sh| match &sh.kind { ibis_doc_model::ShapeKind::Chart(c) => Some((**c).clone()), _ => None }).collect());
+            let charts: Vec<xs_doc_model::Chart> = s.with(|e, _| e.slide().shapes.iter().filter_map(|sh| match &sh.kind { xs_doc_model::ShapeKind::Chart(c) => Some((**c).clone()), _ => None }).collect());
             assert_eq!(charts.len(), 1, "the chart is read");
-            let points: usize = charts[0].groups.iter().flat_map(|g| g.series.iter()).map(|ser| ser.values.iter().flatten().count()).sum::<usize>() + charts[0].ex.as_ref().map_or(0, |ex| match ex { ibis_doc_model::ChartEx::Box { boxes, .. } => boxes.len(), ibis_doc_model::ChartEx::Treemap { nodes: t, .. } | ibis_doc_model::ChartEx::Sunburst(t) => t.len(), _ => 0 });
+            let points: usize = charts[0].groups.iter().flat_map(|g| g.series.iter()).map(|ser| ser.values.iter().flatten().count()).sum::<usize>() + charts[0].ex.as_ref().map_or(0, |ex| match ex { xs_doc_model::ChartEx::Box { boxes, .. } => boxes.len(), xs_doc_model::ChartEx::Treemap { nodes: t, .. } | xs_doc_model::ChartEx::Sunburst(t) => t.len(), _ => 0 });
             assert!(points >= $min_series, "{} has its data: {points} points", $file);
         }
     };
@@ -8878,10 +8878,10 @@ chartex_sample!(chtype_excel_sunburst, "sunburst", 2);
 /// XLSX-PIVOT-016: a timeline Excel saved with March 2026 selected shows it so (the selection is read as the first day
 /// to the day after the last), and saving it again keeps the selection.
 fn pivot016_timeline_selected() {
-    use ibis_doc_model::ShapeKind;
+    use xs_doc_model::ShapeKind;
     let mut s = Scenario::open("test/editing/xlsx-timeline-selected.xlsx");
     s.screenshot("selected-in-excel");
-    let timelines = |s: &mut Scenario| -> Vec<ibis_doc_model::timeline::Timeline> {
+    let timelines = |s: &mut Scenario| -> Vec<xs_doc_model::timeline::Timeline> {
         s.with(|e, _| e.slide().shapes.iter().filter_map(|sh| match &sh.kind { ShapeKind::Timeline(t) => Some((**t).clone()), _ => None }).collect())
     };
     let all = timelines(&mut s);
@@ -8890,16 +8890,16 @@ fn pivot016_timeline_selected() {
     let march = t.periods(2)[2];
     assert_eq!(t.selection, Some((march.start, march.end)), "March 2026, from its first day to the day after the last");
     let saved = s.save_as("timeline-selected.xlsx");
-    let back = ibis_formats::read(&std::fs::read(&saved).unwrap()).unwrap();
+    let back = xs_formats::read(&std::fs::read(&saved).unwrap()).unwrap();
     let kept: Vec<_> = back.slides.iter().flat_map(|sl| &sl.shapes).filter_map(|sh| match &sh.kind { ShapeKind::Timeline(t) => Some(t.selection), _ => None }).collect();
     assert_eq!(kept, vec![Some((march.start, march.end))]);
 }
 
 fn pivot016_timeline() {
-    use ibis_doc_model::ShapeKind;
+    use xs_doc_model::ShapeKind;
     let mut s = Scenario::open("test/editing/xlsx-timeline-pivot.xlsx");
     s.screenshot("timeline");
-    let timelines = |s: &mut Scenario| -> Vec<(ibis_doc_model::ShapeId, ibis_doc_model::timeline::Timeline)> {
+    let timelines = |s: &mut Scenario| -> Vec<(xs_doc_model::ShapeId, xs_doc_model::timeline::Timeline)> {
         s.with(|e, _| e.slide().shapes.iter().filter_map(|sh| match &sh.kind { ShapeKind::Timeline(t) => Some((sh.id, (**t).clone())), _ => None }).collect())
     };
     let all = timelines(&mut s);
@@ -8964,7 +8964,7 @@ fn formula006_external_links() {
     assert_eq!(s.with(|e, _| e.live_external_books().iter().map(|(_, b)| b.name.clone()).collect::<Vec<_>>()), ["予算.xlsx", "actual.xlsx"]);
     assert_eq!(s.value("J45"), CellValue::Number(60.0));
     // 値の更新 from a workbook with Data!A1:A3 = 1, 2, 3 and B1 = "x".
-    let update = ibis_formats::csv::workbook_from("1,x\n2\n3\n", "Data").expect("a workbook");
+    let update = xs_formats::csv::workbook_from("1,x\n2\n3\n", "Data").expect("a workbook");
     s.update(move |e, _, cx| e.refresh_external_book_from(0, &update, cx));
     assert_eq!(s.value("J45"), CellValue::Number(6.0), "SUM of the new cached cells");
     assert_eq!(s.value("K45"), CellValue::Text("x".into()));
@@ -8972,7 +8972,7 @@ fn formula006_external_links() {
     close_modal_panel(&mut s); // the links panel is a modal dialog; Undo is the sheet's
     s.key("cmd-z");
     // リンク元の変更: change source of 予算.xlsx to 予算2026.xlsx
-    let new_source = ibis_formats::csv::workbook_from("10,南部\n20\n30\n", "Data").expect("a workbook");
+    let new_source = xs_formats::csv::workbook_from("10,南部\n20\n30\n", "Data").expect("a workbook");
     s.update(|e, _, cx| {
         e.change_external_book_source(
             0,
@@ -9000,7 +9000,7 @@ fn formula006_external_links() {
 
     // Save with changed source and reopen to verify roundtrip
     let saved_changed = s.save_as("formula006_changed.xlsx");
-    let back = ibis_formats::open(std::fs::read(&saved_changed).unwrap()).unwrap();
+    let back = xs_formats::open(std::fs::read(&saved_changed).unwrap()).unwrap();
     let wb = back.presentation.workbook.as_ref().unwrap();
     assert_eq!(wb.external_books[0].name, "予算2026.xlsx");
     assert_eq!(wb.external_books[0].path, "/path/to/予算2026.xlsx");
@@ -9009,7 +9009,7 @@ fn formula006_external_links() {
     assert_eq!(sh0.cell(44, 10).and_then(|c| c.formula.clone()).as_deref(), Some("[予算2026.xlsx]Data!B1"));
 
     // 外部ブックのリンクを追加 (add link)
-    let extra_bytes = ibis_formats::csv::workbook_from("100\n", "Sheet1").expect("extra bytes");
+    let extra_bytes = xs_formats::csv::workbook_from("100\n", "Sheet1").expect("extra bytes");
     s.update(|e, _, cx| {
         e.add_external_link("追加.xlsx".into(), "追加.xlsx".into(), &extra_bytes, cx)
     });
@@ -9101,7 +9101,7 @@ fn options003_tab_menu() {
 /// 切り取り, コピー, 貼り付け, 削除, 順序, 代替テキスト; 削除 removes the chart.
 fn options003_shape_menu() {
     let mut s = Scenario::open("test/editing/xlsx-sales.xlsx");
-    let chart = s.with(|e, _| e.slide().shapes.iter().find(|sh| matches!(sh.kind, ibis_doc_model::ShapeKind::Chart(_))).map(|sh| sh.id)).expect("a chart on the sheet");
+    let chart = s.with(|e, _| e.slide().shapes.iter().find(|sh| matches!(sh.kind, xs_doc_model::ShapeKind::Chart(_))).map(|sh| sh.id)).expect("a chart on the sheet");
     s.update(move |e, _, _| e.set_selection(vec![chart]));
     let ids = s.with(|e, _| e.shape_menu().iter().filter_map(|m| match m { crate::shell::chrome::MenuEntry::Item(i) => Some(i.id), crate::shell::chrome::MenuEntry::Submenu(x) => Some(x.id), _ => None }).collect::<Vec<_>>());
     assert_eq!(ids[..4], ["edit.cut", "edit.copy", "edit.paste", "edit.delete"], "{ids:?}");
@@ -9109,7 +9109,7 @@ fn options003_shape_menu() {
     let entries = s.with(|e, _| e.shape_menu());
     let handler = crate::shell::scenario::find_item(&entries, "edit.delete").and_then(|i| i.handler.clone()).expect("the item");
     s.update(move |e, window, cx| handler(e, window, cx));
-    assert!(s.with(|e, _| !e.slide().shapes.iter().any(|sh| matches!(sh.kind, ibis_doc_model::ShapeKind::Chart(_)))), "the chart is deleted");
+    assert!(s.with(|e, _| !e.slide().shapes.iter().any(|sh| matches!(sh.kind, xs_doc_model::ShapeKind::Chart(_)))), "the chart is deleted");
 }
 
 /// The error button's menu closes when the selection changes by any means (a click, an arrow key, the name box), and what is
@@ -9160,10 +9160,10 @@ fn options006_error_check() {
     s.enter("'123", "enter");
     s.enter("'45", "enter");
     assert_eq!(s.value("B2"), CellValue::Text("123".into()));
-    let flagged = |s: &mut Scenario| s.with(|e, _| e.current_sheet().map(|(_, sh)| ibis_doc_model::error_check::flagged_cells(sh).len()).unwrap_or(0));
+    let flagged = |s: &mut Scenario| s.with(|e, _| e.current_sheet().map(|(_, sh)| xs_doc_model::error_check::flagged_cells(sh).len()).unwrap_or(0));
     assert_eq!(flagged(&mut s), 2);
     s.click_cell("B2");
-    assert_eq!(s.with(|e, _| e.current_error()), Some(ibis_doc_model::error_check::ErrorKind::NumberAsText));
+    assert_eq!(s.with(|e, _| e.current_error()), Some(xs_doc_model::error_check::ErrorKind::NumberAsText));
     s.screenshot("marked");
     let call = |s: &mut Scenario, id: &'static str| {
         let entries = s.with(|e, _| e.error_menu());
@@ -9183,9 +9183,9 @@ fn options006_error_check() {
     // C10:D13 (Header row: 9, Data rows: 10..=12). Columns: C (col 2), D (col 3).
     s.update(|e, _, cx| {
         let slide = e.current_slide;
-        let table = ibis_doc_model::SheetTable {
+        let table = xs_doc_model::SheetTable {
             name: "SalesTable".into(),
-            range: ibis_doc_model::CellRange { first_row: 9, last_row: 12, first_column: 2, last_column: 3 },
+            range: xs_doc_model::CellRange { first_row: 9, last_row: 12, first_column: 2, last_column: 3 },
             header_rows: 1,
             totals_rows: 0,
             columns: vec!["Qty".into(), "Total".into()],
@@ -9193,7 +9193,7 @@ fn options006_error_check() {
             filter: None,
             totals: Vec::new(),
         };
-        e.run_sheet(vec![ibis_doc_model::Command::Sheet(ibis_doc_model::SheetCommand::SetTable { sheet: slide, index: 0, table: Some(table), cells: Vec::new() })], cx);
+        e.run_sheet(vec![xs_doc_model::Command::Sheet(xs_doc_model::SheetCommand::SetTable { sheet: slide, index: 0, table: Some(table), cells: Vec::new() })], cx);
     });
     s.click_cell("C10"); s.enter("Qty", "enter");
     s.click_cell("D10"); s.enter("Total", "enter");
@@ -9205,11 +9205,11 @@ fn options006_error_check() {
     s.click_cell("D13"); s.enter("=C13*10", "enter");
 
     s.click_cell("D12");
-    assert_eq!(s.with(|e, _| e.current_error()), Some(ibis_doc_model::error_check::ErrorKind::CalculatedColumn));
+    assert_eq!(s.with(|e, _| e.current_error()), Some(xs_doc_model::error_check::ErrorKind::CalculatedColumn));
     // Restore calculated column formula:
     call(&mut s, "xlsx.error-restore-column");
     assert_eq!(s.with(|e, _| e.current_sheet().and_then(|(_, sh)| sh.cell(11, 3)).and_then(|c| c.formula.clone())), Some("C12*10".to_string()));
-    assert_ne!(s.with(|e, _| e.current_error()), Some(ibis_doc_model::error_check::ErrorKind::CalculatedColumn));
+    assert_ne!(s.with(|e, _| e.current_error()), Some(xs_doc_model::error_check::ErrorKind::CalculatedColumn));
 
     // Data validation violation check. A list refuses a wrong entry as it is typed (as Excel does), so the
     // value is in the cell before the rule is put on it, as with data pasted in earlier.
@@ -9217,8 +9217,8 @@ fn options006_error_check() {
     s.enter("ExtraLarge", "enter");
     s.update(|e, _, cx| {
         let slide = e.current_slide;
-        let rule = ibis_doc_model::Validation {
-            ranges: vec![ibis_doc_model::CellRange { first_row: 15, last_row: 15, first_column: 0, last_column: 0 }],
+        let rule = xs_doc_model::Validation {
+            ranges: vec![xs_doc_model::CellRange { first_row: 15, last_row: 15, first_column: 0, last_column: 0 }],
             kind: "list".into(),
             operator: "between".into(),
             formula1: Some(r#""Small,Medium,Large""#.into()),
@@ -9228,16 +9228,16 @@ fn options006_error_check() {
             prompt: None,
             error: None,
         };
-        e.run_sheet(vec![ibis_doc_model::Command::Sheet(ibis_doc_model::SheetCommand::SetValidation { sheet: slide, ranges: rule.ranges.clone(), rule: Some(rule) })], cx);
+        e.run_sheet(vec![xs_doc_model::Command::Sheet(xs_doc_model::SheetCommand::SetValidation { sheet: slide, ranges: rule.ranges.clone(), rule: Some(rule) })], cx);
     });
     s.click_cell("A16");
-    assert_eq!(s.with(|e, _| e.current_error()), Some(ibis_doc_model::error_check::ErrorKind::ListDataValidation));
+    assert_eq!(s.with(|e, _| e.current_error()), Some(xs_doc_model::error_check::ErrorKind::ListDataValidation));
     call(&mut s, "xlsx.error-ignore");
-    assert_ne!(s.with(|e, _| e.current_error()), Some(ibis_doc_model::error_check::ErrorKind::ListDataValidation));
+    assert_ne!(s.with(|e, _| e.current_error()), Some(xs_doc_model::error_check::ErrorKind::ListDataValidation));
 
     s.save_as("options006.xlsx");
     let reopened = s.reopen();
-    let total: usize = reopened.slides.iter().filter_map(sheet_of_slide).map(|sh| ibis_doc_model::error_check::flagged_cells(sh).len()).sum();
+    let total: usize = reopened.slides.iter().filter_map(sheet_of_slide).map(|sh| xs_doc_model::error_check::flagged_cells(sh).len()).sum();
     let ignored: usize = reopened.slides.iter().filter_map(sheet_of_slide).map(|sh| sh.ignored_errors.len()).sum();
     assert!(ignored >= 2, "B3 and A16 ignored after a save: ignored={ignored}");
     assert_eq!(total, 1, "only B2 marked after a save");
@@ -9398,9 +9398,9 @@ fn image47_web_images() {
     })));
     let mut s = Scenario::open("test/editing/xlsx-table.xlsx");
     let slide = s.with(|e, _| e.slide().id);
-    let size = |axis, first, last, points: i64| ibis_doc_model::Command::Sheet(ibis_doc_model::SheetCommand::SetSize { sheet: slide, axis, first, last, size: points * 12_700 });
+    let size = |axis, first, last, points: i64| xs_doc_model::Command::Sheet(xs_doc_model::SheetCommand::SetSize { sheet: slide, axis, first, last, size: points * 12_700 });
     s.update(move |e, _, cx| {
-        e.run_sheet(vec![size(ibis_doc_model::sheet_command::Axis::Rows, 9, 14, 70), size(ibis_doc_model::sheet_command::Axis::Rows, 2, 2, 50), size(ibis_doc_model::sheet_command::Axis::Columns, 0, 6, 100)], cx)
+        e.run_sheet(vec![size(xs_doc_model::sheet_command::Axis::Rows, 9, 14, 70), size(xs_doc_model::sheet_command::Axis::Rows, 2, 2, 50), size(xs_doc_model::sheet_command::Axis::Columns, 0, 6, 100)], cx)
     });
     // Fit (the default), fill, its own size, a size given, and the other cell's address.
     s.click_cell("A10");
@@ -9502,12 +9502,12 @@ fn image49_errors_sheets_curl() {
     // What Excel shows (measured): 404 #CONNECT!, http #BLOCKED!, not a picture, no such host, no address, not an address
     // #VALUE!.
     let shown = |s: &mut Scenario, r: &str| s.value(r);
-    assert_eq!(shown(&mut s, "B8"), CellValue::Error(ibis_calc::CellError::Value), "an empty address");
-    assert_eq!(Failure::Connect.error(), ibis_calc::CellError::Connect);
-    assert_eq!(Failure::NotHttps.error(), ibis_calc::CellError::Blocked);
-    assert_eq!(Failure::Unresolved.error(), ibis_calc::CellError::Value);
-    assert_eq!(Failure::NotImage.error(), ibis_calc::CellError::Value);
-    assert_eq!(Failure::NotUrl.error(), ibis_calc::CellError::Value);
+    assert_eq!(shown(&mut s, "B8"), CellValue::Error(xs_calc::CellError::Value), "an empty address");
+    assert_eq!(Failure::Connect.error(), xs_calc::CellError::Connect);
+    assert_eq!(Failure::NotHttps.error(), xs_calc::CellError::Blocked);
+    assert_eq!(Failure::Unresolved.error(), xs_calc::CellError::Value);
+    assert_eq!(Failure::NotImage.error(), xs_calc::CellError::Value);
+    assert_eq!(Failure::NotUrl.error(), xs_calc::CellError::Value);
     s.screenshot("errors");
     // Saved and opened again: the picture is asked for again from the formulas (the file keeps no picture).
     s.save_as("image49.xlsx");
@@ -9549,7 +9549,7 @@ fn image002_cell_pictures() {
         return;
     }
     let mut s = Scenario::open("test/editing/xlsx-cell-images-excel.xlsx");
-    let pictures = s.with(|e, _| e.slide().shapes.iter().filter(|sh| matches!(sh.kind, ibis_doc_model::ShapeKind::Picture(_))).count());
+    let pictures = s.with(|e, _| e.slide().shapes.iter().filter(|sh| matches!(sh.kind, xs_doc_model::ShapeKind::Picture(_))).count());
     assert!(pictures >= 1, "a picture in a cell");
     // Scroll to the first cell that has one.
     let at = s.with(|e, _| e.current_sheet().and_then(|(_, sh)| sh.cell_images.first().map(|i| (i.column, i.row)))).expect("a cell picture");
@@ -9564,7 +9564,7 @@ fn image002_cell_pictures() {
 /// XLSX-IMAGE-003 to 008: in-cell images sequential insert, place-over-cells, place-in-cell,
 /// copy/paste in-cell images, row insertion/deletion shift, and undo/redo.
 fn image003_cell_images_manipulation() {
-    use ibis_doc_model::sheet_command::Axis;
+    use xs_doc_model::sheet_command::Axis;
     let mut s = Scenario::open("test/editing/xlsx-sales.xlsx");
     // 1. Insert multiple images into cells sequentially (XLSX-IMAGE-003)
     let png_1x1: Vec<u8> = vec![
@@ -9624,7 +9624,7 @@ fn image003_cell_images_manipulation() {
     // 5. Insert row above row 1 (XLSX-IMAGE-007)
     s.update(|e, _, cx| {
         let slide = e.current_slide;
-        e.run_sheet(vec![ibis_doc_model::Command::Sheet(ibis_doc_model::SheetCommand::Insert { sheet: slide, axis: Axis::Rows, at: 1, count: 1 })], cx);
+        e.run_sheet(vec![xs_doc_model::Command::Sheet(xs_doc_model::SheetCommand::Insert { sheet: slide, axis: Axis::Rows, at: 1, count: 1 })], cx);
     });
     let cell_images_shifted = s.with(|e, _| e.current_sheet().map(|(_, sh)| sh.cell_images.clone())).unwrap_or_default();
     assert!(cell_images_shifted.iter().any(|i| i.column == 0 && i.row == 0), "(0, 0) stayed");
@@ -9691,7 +9691,7 @@ fn image020_linked_picture_and_camera() {
         let formula = slide.shape_formulas.get(&pic_shape_id).cloned();
         let shape = slide.shape(pic_shape_id).expect("shape");
         let media = match &shape.kind {
-            ibis_doc_model::ShapeKind::Picture(p) => p.media,
+            xs_doc_model::ShapeKind::Picture(p) => p.media,
             _ => panic!("expected picture shape"),
         };
         (formula, media)
@@ -9712,7 +9712,7 @@ fn image020_linked_picture_and_camera() {
         let formula = slide.shape_formulas.get(&pic_shape_id).cloned();
         let shape = slide.shape(pic_shape_id).expect("shape");
         let media = match &shape.kind {
-            ibis_doc_model::ShapeKind::Picture(p) => p.media,
+            xs_doc_model::ShapeKind::Picture(p) => p.media,
             _ => panic!("expected picture shape"),
         };
         (formula, media)
@@ -9759,14 +9759,14 @@ fn image020_linked_picture_and_camera() {
 /// shown from its SVG, and a save keeps them (the file is made by the test
 /// `xlsx_smartart`: hand-written, not saved by Excel).
 fn chedit023_smartart_and_svg() {
-    use ibis_doc_model::{Placeholder, ShapeKind};
+    use xs_doc_model::{Placeholder, ShapeKind};
     let mut s = Scenario::open("test/editing/xlsx-smartart.xlsx");
     s.screenshot("smartart");
     let (graphic, parts, svgs) = s.with(|e, _| {
         let slide = e.slide();
         let graphic = slide.shapes.iter().find(|sh| matches!(sh.kind, ShapeKind::Placeholder(Placeholder::Diagram))).expect("the graphic").id;
         let parts = slide.attached.get(&graphic).map_or(0, Vec::len);
-        let svgs = slide.shapes.iter().filter(|sh| matches!(&sh.kind, ShapeKind::Picture(p) if e.presentation().media.iter().any(|m| m.id == p.media && m.format == ibis_doc_model::MediaFormat::Svg))).count();
+        let svgs = slide.shapes.iter().filter(|sh| matches!(&sh.kind, ShapeKind::Picture(p) if e.presentation().media.iter().any(|m| m.id == p.media && m.format == xs_doc_model::MediaFormat::Svg))).count();
         (graphic, parts, svgs)
     });
     assert_eq!(parts, 3);
@@ -9846,27 +9846,27 @@ fn sec006_open_password() {
     s.enter("確認", "enter");
     let saved = s.save_as(root.join("saved.xlsx").to_str().unwrap());
     let bytes = std::fs::read(&saved).unwrap();
-    assert!(ibis_formats::is_encrypted(&bytes), "saved protected again");
-    let plain = ibis_formats::decrypt(&bytes, "ibis123").unwrap();
-    let again = ibis_formats::read(&plain).unwrap();
+    assert!(xs_formats::is_encrypted(&bytes), "saved protected again");
+    let plain = xs_formats::decrypt(&bytes, "ibis123").unwrap();
+    let again = xs_formats::read(&plain).unwrap();
     assert_eq!(again.slides.len(), sheets);
     assert_eq!(sheet_of_slide(&again.slides[0]).unwrap().cell(0, 9).map(|c| c.value.clone()), Some(CellValue::Text("確認".into())));
     // Taken off: saved in the clear.
     s.update(|e, w, cx| e.set_protection(None, w, cx));
     let bytes = std::fs::read(&saved).unwrap();
-    assert!(!ibis_formats::is_encrypted(&bytes) && ibis_formats::read(&bytes).unwrap().slides.len() == sheets, "saved without the password");
+    assert!(!xs_formats::is_encrypted(&bytes) && xs_formats::read(&bytes).unwrap().slides.len() == sheets, "saved without the password");
     // A new password.
     s.update(|e, w, cx| e.set_protection(Some("新しい".into()), w, cx));
-    assert!(ibis_formats::is_encrypted(&std::fs::read(&saved).unwrap()));
+    assert!(xs_formats::is_encrypted(&std::fs::read(&saved).unwrap()));
 }
 
 /// The middle of button `item` of the slicer `name`, in the window.
 fn slicer_button(s: &mut Scenario, name: &str, item: usize) -> (f32, f32) {
     s.with(|e, _| {
         let layout = e.slide_layout().expect("the slide is laid out");
-        let sh = e.slide().shapes.iter().find(|sh| matches!(&sh.kind, ibis_doc_model::ShapeKind::Slicer(x) if x.name == name)).expect("the slicer");
-        let ibis_doc_model::ShapeKind::Slicer(sl) = &sh.kind else { unreachable!() };
-        let l = ibis_doc_model::slicer::layout(sl, sh.frame.width, sh.frame.height);
+        let sh = e.slide().shapes.iter().find(|sh| matches!(&sh.kind, xs_doc_model::ShapeKind::Slicer(x) if x.name == name)).expect("the slicer");
+        let xs_doc_model::ShapeKind::Slicer(sl) = &sh.kind else { unreachable!() };
+        let l = xs_doc_model::slicer::layout(sl, sh.frame.width, sh.frame.height);
         let (col, row) = (item as i64 % l.columns as i64, item as i64 / l.columns as i64);
         let x = sh.frame.x + l.body.0 + col * (l.button_width + l.gap) + l.button_width / 2;
         let y = sh.frame.y + l.body.1 + row * (l.button_height + l.gap) + l.button_height / 2;
@@ -9877,7 +9877,7 @@ fn slicer_button(s: &mut Scenario, name: &str, item: usize) -> (f32, f32) {
 fn slicer_items_of(s: &mut Scenario, name: &str) -> Vec<(String, bool)> {
     s.with(|e, _| {
         e.slide().shapes.iter().find_map(|sh| match &sh.kind {
-            ibis_doc_model::ShapeKind::Slicer(x) if x.name == name => Some(x.items.iter().map(|i| (i.label.clone(), i.selected)).collect()),
+            xs_doc_model::ShapeKind::Slicer(x) if x.name == name => Some(x.items.iter().map(|i| (i.label.clone(), i.selected)).collect()),
             _ => None,
         }).expect("the slicer")
     })
@@ -9905,11 +9905,11 @@ fn slicer001_buttons() {
     let at = slicer_button(&mut s, "商品", 1);
     s.click(at);
     // The heading dragged: the slicer moves.
-    let frame_of = |s: &mut Scenario, name: &str| s.with(|e, _| e.slide().shapes.iter().find(|sh| matches!(&sh.kind, ibis_doc_model::ShapeKind::Slicer(x) if x.name == name)).map(|sh| sh.frame)).expect("the slicer");
+    let frame_of = |s: &mut Scenario, name: &str| s.with(|e, _| e.slide().shapes.iter().find(|sh| matches!(&sh.kind, xs_doc_model::ShapeKind::Slicer(x) if x.name == name)).map(|sh| sh.frame)).expect("the slicer");
     let before = frame_of(&mut s, "商品");
     let from = s.with(|e, _| {
         let layout = e.slide_layout().expect("the slide is laid out");
-        let f = e.slide().shapes.iter().find(|sh| matches!(&sh.kind, ibis_doc_model::ShapeKind::Slicer(x) if x.name == "商品")).map(|sh| sh.frame).unwrap();
+        let f = e.slide().shapes.iter().find(|sh| matches!(&sh.kind, xs_doc_model::ShapeKind::Slicer(x) if x.name == "商品")).map(|sh| sh.frame).unwrap();
         (f32::from(layout.origin.x + layout.to_px(f.x + f.width / 3)), f32::from(layout.origin.y + layout.to_px(f.y + 152_400)))
     });
     s.drag(from, (from.0 + 60.0, from.1 + 40.0));
@@ -9935,7 +9935,7 @@ fn slicer001_buttons() {
     assert!(pivot_sheet.pivots[0].fields[1].items.iter().any(|it| it.hidden));
     let table_sheet = reopened.slides.iter().filter_map(sheet_of_slide).find(|sh| !sh.tables.is_empty()).expect("the table sheet");
     assert!(table_sheet.tables[0].filter.as_ref().is_some_and(|f| !f.columns.is_empty()));
-    let moved = reopened.slides.iter().flat_map(|sl| sl.shapes.iter()).find_map(|sh| matches!(&sh.kind, ibis_doc_model::ShapeKind::Slicer(x) if x.name == "商品").then_some(sh.frame)).expect("the slicer again");
+    let moved = reopened.slides.iter().flat_map(|sl| sl.shapes.iter()).find_map(|sh| matches!(&sh.kind, xs_doc_model::ShapeKind::Slicer(x) if x.name == "商品").then_some(sh.frame)).expect("the slicer again");
     assert!((moved.x - after.x).abs() < 20_000 && (moved.y - after.y).abs() < 20_000, "{moved:?} vs {after:?}");
 }
 
@@ -9950,7 +9950,7 @@ fn chart001_insert_over_cells() {
             if value.is_empty() {
                 continue;
             }
-            s.click_cell(&ibis_doc_model::cell_name(col as u32, row as u32));
+            s.click_cell(&xs_doc_model::cell_name(col as u32, row as u32));
             s.enter(value, "enter");
         }
     }
@@ -9962,7 +9962,7 @@ fn chart001_insert_over_cells() {
     s.key("shift-down");
     s.key("shift-down");
     s.menu("pptx.insert-chart.column");
-    let charts = |s: &mut Scenario| s.with(|e, _| e.slide().shapes.iter().filter_map(|sh| match &sh.kind { ibis_doc_model::ShapeKind::Chart(c) => Some((**c).clone()), _ => None }).collect::<Vec<_>>());
+    let charts = |s: &mut Scenario| s.with(|e, _| e.slide().shapes.iter().filter_map(|sh| match &sh.kind { xs_doc_model::ShapeKind::Chart(c) => Some((**c).clone()), _ => None }).collect::<Vec<_>>());
     let made = charts(&mut s);
     assert_eq!(made.len(), 1);
     let series: Vec<_> = made[0].groups.iter().flat_map(|g| g.series.iter()).collect();
@@ -9989,7 +9989,7 @@ fn chart001_insert_over_cells() {
     // Numbers in the first column: a scatter chart takes them as X values.
     for (row, values) in [["x", "y"], ["1", "10"], ["2", "25"], ["3", "15"]].into_iter().enumerate() {
         for (col, value) in values.into_iter().enumerate() {
-            s.click_cell(&ibis_doc_model::cell_name(col as u32 + 6, row as u32));
+            s.click_cell(&xs_doc_model::cell_name(col as u32 + 6, row as u32));
             s.enter(value, "enter");
         }
     }
@@ -10012,7 +10012,7 @@ fn chart001_insert_over_cells() {
     assert_eq!(charts(&mut s).len(), 3);
     s.save_as("chart001.xlsx");
     let reopened = s.reopen();
-    let again: Vec<_> = reopened.slides.iter().flat_map(|sl| sl.shapes.iter()).filter_map(|sh| match &sh.kind { ibis_doc_model::ShapeKind::Chart(c) => Some(c.clone()), _ => None }).collect();
+    let again: Vec<_> = reopened.slides.iter().flat_map(|sl| sl.shapes.iter()).filter_map(|sh| match &sh.kind { xs_doc_model::ShapeKind::Chart(c) => Some(c.clone()), _ => None }).collect();
     assert!(again.len() >= 3, "{}", again.len());
     let first = &again[again.len() - 3];
     assert_eq!(first.groups.iter().flat_map(|g| g.series.iter()).count(), 2);
@@ -10026,7 +10026,7 @@ fn table_design() {
     let mut s = new_sheet();
     for (row, values) in [["品名", "数量", "金額"], ["a", "1", "100"], ["b", "5", "250"], ["c", "3", "60"]].into_iter().enumerate() {
         for (col, value) in values.into_iter().enumerate() {
-            s.click_cell(&ibis_doc_model::cell_name(col as u32, row as u32));
+            s.click_cell(&xs_doc_model::cell_name(col as u32, row as u32));
             s.enter(value, "enter");
         }
     }
@@ -10139,7 +10139,7 @@ fn xsc25_conditional_quick() {
     let mut s = new_sheet();
     for r in 0..12u32 {
         for (c, v) in [(0, (r * 7 % 12) as f64), (1, r as f64), (2, (r % 4) as f64)] {
-            s.click_cell(&ibis_doc_model::cell_name(c, r));
+            s.click_cell(&xs_doc_model::cell_name(c, r));
             s.enter(&v.to_string(), "enter");
         }
     }
@@ -10167,15 +10167,15 @@ fn xsc25_conditional_quick() {
     s.type_text("8");
     s.update(|e, _, cx| e.apply_conditional(cx));
     s.screenshot("conditional-quick");
-    let kinds = |p: &ibis_doc_model::Presentation| sheet_of_slide(&p.slides[1]).unwrap().conditional.iter().map(|f| std::mem::discriminant(&f.rules[0].kind)).count();
+    let kinds = |p: &xs_doc_model::Presentation| sheet_of_slide(&p.slides[1]).unwrap().conditional.iter().map(|f| std::mem::discriminant(&f.rules[0].kind)).count();
     let n = s.with(|e, _| kinds(e.presentation()));
     assert_eq!(n, 6);
     s.save_as("xsc25-quick.xlsx");
     let saved = s.reopen();
     assert_eq!(kinds(&saved), 6);
     let sheet = sheet_of_slide(&saved.slides[1]).unwrap();
-    assert!(matches!(sheet.conditional[0].rules[0].kind, ibis_doc_model::CfKind::Top10 { rank: 10, percent: true, bottom: false }));
-    assert!(matches!(&sheet.conditional[5].rules[0].kind, ibis_doc_model::CfKind::CellIs { operator, formulas } if operator == "greaterThan" && formulas == &vec!["8".to_string()]));
+    assert!(matches!(sheet.conditional[0].rules[0].kind, xs_doc_model::CfKind::Top10 { rank: 10, percent: true, bottom: false }));
+    assert!(matches!(&sheet.conditional[5].rules[0].kind, xs_doc_model::CfKind::CellIs { operator, formulas } if operator == "greaterThan" && formulas == &vec!["8".to_string()]));
     // Edit the Top10 rule in the rule manager (XLSX-CF-005: rank, percent, bottom).
     s.menu("xlsx.conditional");
     cf_click(&mut s, "edit-0");
@@ -10183,15 +10183,15 @@ fn xsc25_conditional_quick() {
     cf_click(&mut s, "top10-percent");
     cf_click(&mut s, "top10-bottom");
     cf_click(&mut s, "apply");
-    assert_eq!(cf_model(&mut s)[0].rules[0].kind, ibis_doc_model::CfKind::Top10 { rank: 5, percent: false, bottom: true });
+    assert_eq!(cf_model(&mut s)[0].rules[0].kind, xs_doc_model::CfKind::Top10 { rank: 5, percent: false, bottom: true });
     s.click_cell("A1");
     s.key("cmd-z");
-    assert_eq!(cf_model(&mut s)[0].rules[0].kind, ibis_doc_model::CfKind::Top10 { rank: 10, percent: true, bottom: false });
+    assert_eq!(cf_model(&mut s)[0].rules[0].kind, xs_doc_model::CfKind::Top10 { rank: 10, percent: true, bottom: false });
     s.key("cmd-shift-z");
-    assert_eq!(cf_model(&mut s)[0].rules[0].kind, ibis_doc_model::CfKind::Top10 { rank: 5, percent: false, bottom: true });
+    assert_eq!(cf_model(&mut s)[0].rules[0].kind, xs_doc_model::CfKind::Top10 { rank: 5, percent: false, bottom: true });
     s.save_as("xsc25-quick-edited.xlsx");
     let reopened = s.reopen();
-    assert_eq!(sheet_of_slide(&reopened.slides[1]).unwrap().conditional[0].rules[0].kind, ibis_doc_model::CfKind::Top10 { rank: 5, percent: false, bottom: true });
+    assert_eq!(sheet_of_slide(&reopened.slides[1]).unwrap().conditional[0].rules[0].kind, xs_doc_model::CfKind::Top10 { rank: 5, percent: false, bottom: true });
 }
 
 /// XSC-26, 範囲に変換: the table goes, its look stays, a SUM of its column
@@ -10200,7 +10200,7 @@ fn xsc26_table_to_range() {
     let mut s = new_sheet();
     for (row, values) in [["名前", "点"], ["a", "1"], ["b", "5"], ["c", "3"]].into_iter().enumerate() {
         for (col, value) in values.into_iter().enumerate() {
-            s.click_cell(&ibis_doc_model::cell_name(col as u32, row as u32));
+            s.click_cell(&xs_doc_model::cell_name(col as u32, row as u32));
             s.enter(value, "enter");
         }
     }
@@ -10233,7 +10233,7 @@ fn xsc26_table_filter() {
     let mut s = new_sheet();
     for (row, values) in [["名前", "点"], ["a", "1"], ["b", "5"], ["c", "3"], ["d", "7"]].into_iter().enumerate() {
         for (col, value) in values.into_iter().enumerate() {
-            s.click_cell(&ibis_doc_model::cell_name(col as u32, row as u32));
+            s.click_cell(&xs_doc_model::cell_name(col as u32, row as u32));
             s.enter(value, "enter");
         }
     }
@@ -10245,12 +10245,12 @@ fn xsc26_table_filter() {
     let corner = s.with(|e, _| e.cell_corner(1, 0)).unwrap();
     s.click((f32::from(corner.x) - 6.0, f32::from(corner.y) - 6.0));
     assert_eq!(s.with(|e, _| e.wb().filter_panel.as_ref().map(|p| p.target)), Some(FilterTarget::Table(0)));
-    s.update(|e, _, cx| e.filter_panel_apply(Some(ibis_doc_model::ColumnFilter::Custom { and: false, conditions: vec![("greaterThanOrEqual".into(), "5".into())] }), cx));
+    s.update(|e, _, cx| e.filter_panel_apply(Some(xs_doc_model::ColumnFilter::Custom { and: false, conditions: vec![("greaterThanOrEqual".into(), "5".into())] }), cx));
     assert_eq!(s.size_pt("2"), 0.0);
     assert_eq!(s.size_pt("4"), 0.0);
     assert!(s.size_pt("3") > 0.0 && s.size_pt("5") > 0.0);
     s.click((f32::from(corner.x) - 6.0, f32::from(corner.y) - 6.0));
-    s.update(|e, _, cx| e.filter_panel_sort(ibis_doc_model::sheet_command::SortBy::Value(false), cx));
+    s.update(|e, _, cx| e.filter_panel_sort(xs_doc_model::sheet_command::SortBy::Value(false), cx));
     assert_eq!(s.value("A3"), CellValue::Text("d".into()));
     s.screenshot("table-filter");
     s.save_as("xsc26-table-filter.xlsx");
@@ -10262,12 +10262,12 @@ fn xsc26_table_filter() {
     // Color filter on a table column is saved and read back.
     let corner_a = s.with(|e, _| e.cell_corner(0, 0)).unwrap();
     s.click((f32::from(corner_a.x) - 6.0, f32::from(corner_a.y) - 6.0));
-    s.update(|e, _, cx| e.filter_panel_apply(Some(ibis_doc_model::ColumnFilter::Color { cell: false, color: Some(ibis_doc_model::Rgb(0xCC0000)) }), cx));
+    s.update(|e, _, cx| e.filter_panel_apply(Some(xs_doc_model::ColumnFilter::Color { cell: false, color: Some(xs_doc_model::Rgb(0xCC0000)) }), cx));
     s.save_as("xsc26-table-color-filter.xlsx");
     let saved_color = s.reopen();
     let sheet_color = sheet_of_slide(&saved_color.slides[1]).unwrap().clone();
     let f_color = sheet_color.tables[0].filter.clone().expect("saved color filter");
-    assert!(f_color.columns.contains(&(0, ibis_doc_model::ColumnFilter::Color { cell: false, color: Some(ibis_doc_model::Rgb(0xCC0000)) })));
+    assert!(f_color.columns.contains(&(0, xs_doc_model::ColumnFilter::Color { cell: false, color: Some(xs_doc_model::Rgb(0xCC0000)) })));
     s.click_cell("A1");
     s.menu("xlsx.filter");
     assert!(s.with(|e, _| sheet_of_slide(e.slide()).unwrap().tables[0].filter.is_none()));
@@ -10282,7 +10282,7 @@ fn xsc26_make_table() {
     let mut s = new_sheet();
     for (row, values) in [["名前", "点"], ["a", "1"], ["b", "5"], ["c", "3"]].into_iter().enumerate() {
         for (col, value) in values.into_iter().enumerate() {
-            s.click_cell(&ibis_doc_model::cell_name(col as u32, row as u32));
+            s.click_cell(&xs_doc_model::cell_name(col as u32, row as u32));
             s.enter(value, "enter");
         }
     }
@@ -10342,7 +10342,7 @@ fn table006_structure_edits() {
     let mut s = new_sheet();
     for (row, values) in [["項目", "数値"], ["A", "10"], ["B", "20"], ["C", "30"]].into_iter().enumerate() {
         for (col, value) in values.into_iter().enumerate() {
-            s.click_cell(&ibis_doc_model::cell_name(col as u32, row as u32));
+            s.click_cell(&xs_doc_model::cell_name(col as u32, row as u32));
             s.enter(value, "enter");
         }
     }
@@ -10396,7 +10396,7 @@ fn table_design_ribbon_commands() {
     let mut s = new_sheet();
     for (row, values) in [["項目", "数値"], ["A", "10"], ["B", "20"], ["C", "30"]].into_iter().enumerate() {
         for (col, value) in values.into_iter().enumerate() {
-            s.click_cell(&ibis_doc_model::cell_name(col as u32, row as u32));
+            s.click_cell(&xs_doc_model::cell_name(col as u32, row as u32));
             s.enter(value, "enter");
         }
     }
@@ -10541,7 +10541,7 @@ fn table_design_ribbon_commands() {
         e.apply_row_col_size(cx);
     });
     let r_height = s.with(|e, _| sheet_of_slide(e.slide()).unwrap().rows.get(1).copied().unwrap_or(0));
-    assert_eq!(r_height, (25.0 * ibis_doc_model::EMU_PER_POINT as f32).round() as i64, "row height set to 25pt");
+    assert_eq!(r_height, (25.0 * xs_doc_model::EMU_PER_POINT as f32).round() as i64, "row height set to 25pt");
     s.update(|e, window, cx| {
         e.close_row_col_size_panel(cx);
         e.focus_handle.focus(window, cx);
@@ -10560,7 +10560,7 @@ fn table_design_ribbon_commands() {
         e.apply_row_col_size(cx);
     });
     let c_width = s.with(|e, _| sheet_of_slide(e.slide()).unwrap().columns.get(1).copied().unwrap_or(0));
-    let expected_c_width = (15.0 * 6.4 * ibis_doc_model::EMU_PER_POINT as f32).round() as i64;
+    let expected_c_width = (15.0 * 6.4 * xs_doc_model::EMU_PER_POINT as f32).round() as i64;
     assert_eq!(c_width, expected_c_width, "column width set to 15 chars");
     s.update(|e, window, cx| {
         e.close_row_col_size_panel(cx);
@@ -10672,7 +10672,7 @@ fn filter_dialogs_use_the_shared_dialog() {
 /// Each step answers within half a second.
 fn xsc24_filter_panel() {
     use crate::filter::{ColumnKind, Section};
-    use ibis_doc_model::ColumnFilter;
+    use xs_doc_model::ColumnFilter;
     let dir = crate::shell::scenario::repo_root().join("target/scenario-input");
     std::fs::create_dir_all(&dir).unwrap();
     let staff = ["佐藤", "鈴木", "高橋", "田中", "伊藤", "渡辺", "山本", "中村"];
@@ -10747,16 +10747,16 @@ fn xsc24_filter_panel() {
     s.update(|e, _, cx| e.filter_panel_apply(None, cx));
     assert_eq!(visible(&mut s), 3000);
     // 日付 (A1): 日付フィルター > 今月, today being 2026-10-07.
-    ibis_calc::eval::convert::set_today(ibis_calc::eval::convert::serial_from_date(2026, 10, 7, false) - 25569);
+    xs_calc::eval::convert::set_today(xs_calc::eval::convert::serial_from_date(2026, 10, 7, false) - 25569);
     let corner_a = s.with(|e, _| e.cell_corner(0, 0)).unwrap();
     s.click((f32::from(corner_a.x) - 6.0, f32::from(corner_a.y) - 6.0));
     assert_eq!(s.with(|e, _| e.wb().filter_panel.as_ref().unwrap().kind), ColumnKind::Date);
     s.update(|e, _, cx| e.filter_panel_apply(Some(ColumnFilter::Period("thisMonth".into())), cx));
     assert_eq!(visible(&mut s), 750);
-    ibis_calc::eval::convert::set_today(i64::MIN);
+    xs_calc::eval::convert::set_today(i64::MIN);
     // Sorted from the panel: 金額 descending, the hidden rows staying put.
     s.click((f32::from(corner_d.x) - 6.0, f32::from(corner_d.y) - 6.0));
-    timed(&mut s, "sorting", &mut |s| s.update(|e, _, cx| e.filter_panel_sort(ibis_doc_model::sheet_command::SortBy::Value(false), cx)));
+    timed(&mut s, "sorting", &mut |s| s.update(|e, _, cx| e.filter_panel_sort(xs_doc_model::sheet_command::SortBy::Value(false), cx)));
     let amounts = s.with(|e, _| { let sh = sheet_of_slide(e.slide()).unwrap(); (1..=3000u32).filter(|r| sh.rows[*r as usize] > 0).map(|r| match sh.cell(r, 3).unwrap().value { CellValue::Number(n) => n, _ => 0.0 }).collect::<Vec<_>>() });
     assert!(amounts.windows(2).all(|w| w[0] >= w[1]) && amounts.len() == 750);
     s.save_as("xsc24-panel.xlsx");
@@ -10780,7 +10780,7 @@ fn xsc23_sort() {
     s.update(|e, _, cx| {
         let slide = e.current_slide;
         let range = e.selected_range().unwrap();
-        e.document.execute(vec![ibis_doc_model::Command::Sheet(ibis_doc_model::SheetCommand::Sort { sheet: slide, range, keys: vec![(1, false)], header: true })]).unwrap();
+        e.document.execute(vec![xs_doc_model::Command::Sheet(xs_doc_model::SheetCommand::Sort { sheet: slide, range, keys: vec![(1, false)], header: true })]).unwrap();
         cx.notify();
     });
     assert_eq!(s.value("A4"), CellValue::Text("駅前店".into()));
@@ -10820,12 +10820,12 @@ fn xsc24_filter() {
     s.click((f32::from(corner.x) - 6.0, f32::from(corner.y) - 6.0));
     assert!(s.with(|e, _| e.sheet_state().unwrap().filter_panel.is_some()), "the panel opens");
     s.key("escape");
-    s.update(|e, _, cx| e.filter_column(1, Some(ibis_doc_model::ColumnFilter::AboveAverage(true)), cx));
+    s.update(|e, _, cx| e.filter_column(1, Some(xs_doc_model::ColumnFilter::AboveAverage(true)), cx));
     // April: 1,250,000 980,000 1,530,000 760,000 2,100,000, average 1,324,000.
     assert_eq!(s.size_pt("4"), 0.0);
     assert!(s.size_pt("6") > 0.0 && s.size_pt("8") > 0.0);
     assert_eq!(s.value("G4"), CellValue::Number(3_630_000.0), "SUBTOTAL leaves the hidden rows out");
-    s.update(|e, _, cx| e.filter_column(0, Some(ibis_doc_model::ColumnFilter::Values(vec!["駅前店".into()])), cx));
+    s.update(|e, _, cx| e.filter_column(0, Some(xs_doc_model::ColumnFilter::Values(vec!["駅前店".into()])), cx));
     assert_eq!(s.size_pt("6"), 0.0);
     assert_eq!(s.value("G4"), CellValue::Number(2_100_000.0));
     s.save_as("xsc24.xlsx");
@@ -10939,10 +10939,10 @@ fn cf_field(s: &mut Scenario, id: &str, text: &str) {
     s.click((f32::from(b.origin.x+px(if matches!(id,"fill"|"text-color"){90.}else{50.})),f32::from(b.center().y)));
     s.key("cmd-a");s.type_text(text);
 }
-fn cf_model(s: &mut Scenario) -> Vec<ibis_doc_model::ConditionalFormat> {
+fn cf_model(s: &mut Scenario) -> Vec<xs_doc_model::ConditionalFormat> {
     s.with(|e, _| sheet_of_slide(e.slide()).unwrap().conditional.clone())
 }
-fn cf_reads(s: &mut Scenario, name: &str, expected: &[ibis_doc_model::ConditionalFormat]) {
+fn cf_reads(s: &mut Scenario, name: &str, expected: &[xs_doc_model::ConditionalFormat]) {
     s.save_as(name);
     let p = s.reopen();
     assert_eq!(sheet_of_slide(&p.slides[1]).unwrap().conditional, expected);
@@ -10951,7 +10951,7 @@ fn cf_drawn(s: &mut Scenario, row: u32, fill: u32) {
     s.with(|e, _| {
         let (sheet, _) = super::conditional::apply(sheet_of_slide(e.slide()).unwrap()).unwrap();
         let c = sheet.cell(row, 0).unwrap();
-        assert_eq!(sheet.styles[c.style as usize].fill, Some(ibis_doc_model::Rgb(fill)));
+        assert_eq!(sheet.styles[c.style as usize].fill, Some(xs_doc_model::Rgb(fill)));
     });
 }
 /// A key of the button probe that holds `id` (the common parts name their buttons by id).
@@ -11140,8 +11140,8 @@ fn xsc25_conditional_insert() {
     cf_reads(&mut s, "xsc25-mixed-before.xlsx", &before);
     s.click_cell("A2"); s.menu("xlsx.insert-row-above");
     let after = cf_model(&mut s);
-    assert_eq!(after[0].ranges[0], ibis_doc_model::CellRange { first_row: 2, last_row: 3, first_column: 0, last_column: 0 });
-    assert_eq!(after[0].rules[0].kind, ibis_doc_model::CfKind::Expression("AND(A3>10,$A3>10,A$3>10,$A$3>10)".into()));
+    assert_eq!(after[0].ranges[0], xs_doc_model::CellRange { first_row: 2, last_row: 3, first_column: 0, last_column: 0 });
+    assert_eq!(after[0].rules[0].kind, xs_doc_model::CfKind::Expression("AND(A3>10,$A3>10,A$3>10,$A$3>10)".into()));
     cf_drawn(&mut s, 2, 0xFFC7CE); cf_drawn(&mut s, 3, 0xFFC7CE);
     cf_reads(&mut s, "xsc25-mixed-insert.xlsx", &after);
     s.key("cmd-z"); assert_eq!(cf_model(&mut s), before);
@@ -11243,14 +11243,14 @@ fn cf011_threshold_types() {
 
     // Add ColorScale with min, percentile(50), max
     let slide_id = s.with(|e, _| e.slide().id);
-    let color_scale_format = ibis_doc_model::ConditionalFormat {
+    let color_scale_format = xs_doc_model::ConditionalFormat {
         source_index: None,
-        ranges: vec![ibis_doc_model::CellRange { first_row: 0, last_row: 4, first_column: 0, last_column: 0 }],
-        rules: vec![ibis_doc_model::CfRule {
-            kind: ibis_doc_model::CfKind::ColorScale(vec![
-                (ibis_doc_model::CfValue { kind: "min".into(), value: None, gte: true }, ibis_doc_model::Rgb(0xF8696B)),
-                (ibis_doc_model::CfValue { kind: "percentile".into(), value: Some("50".into()), gte: true }, ibis_doc_model::Rgb(0xFFEB84)),
-                (ibis_doc_model::CfValue { kind: "max".into(), value: None, gte: true }, ibis_doc_model::Rgb(0x63BE7B)),
+        ranges: vec![xs_doc_model::CellRange { first_row: 0, last_row: 4, first_column: 0, last_column: 0 }],
+        rules: vec![xs_doc_model::CfRule {
+            kind: xs_doc_model::CfKind::ColorScale(vec![
+                (xs_doc_model::CfValue { kind: "min".into(), value: None, gte: true }, xs_doc_model::Rgb(0xF8696B)),
+                (xs_doc_model::CfValue { kind: "percentile".into(), value: Some("50".into()), gte: true }, xs_doc_model::Rgb(0xFFEB84)),
+                (xs_doc_model::CfValue { kind: "max".into(), value: None, gte: true }, xs_doc_model::Rgb(0x63BE7B)),
             ]),
             priority: 1,
             stop: false,
@@ -11259,14 +11259,14 @@ fn cf011_threshold_types() {
     };
 
     // Add DataBar with num(10) and formula("B1")
-    let data_bar_format = ibis_doc_model::ConditionalFormat {
+    let data_bar_format = xs_doc_model::ConditionalFormat {
         source_index: None,
-        ranges: vec![ibis_doc_model::CellRange { first_row: 0, last_row: 4, first_column: 0, last_column: 0 }],
-        rules: vec![ibis_doc_model::CfRule {
-            kind: ibis_doc_model::CfKind::data_bar(
-                ibis_doc_model::CfValue { kind: "num".into(), value: Some("10".into()), gte: true },
-                ibis_doc_model::CfValue { kind: "formula".into(), value: Some("B1".into()), gte: true },
-                ibis_doc_model::Rgb(0x638EC6),
+        ranges: vec![xs_doc_model::CellRange { first_row: 0, last_row: 4, first_column: 0, last_column: 0 }],
+        rules: vec![xs_doc_model::CfRule {
+            kind: xs_doc_model::CfKind::data_bar(
+                xs_doc_model::CfValue { kind: "num".into(), value: Some("10".into()), gte: true },
+                xs_doc_model::CfValue { kind: "formula".into(), value: Some("B1".into()), gte: true },
+                xs_doc_model::Rgb(0x638EC6),
                 true,
             ),
             priority: 2,
@@ -11276,16 +11276,16 @@ fn cf011_threshold_types() {
     };
 
     // Add IconSet with percent(0), percentile(33), formula("AVERAGE(A1:A5)")
-    let icon_set_format = ibis_doc_model::ConditionalFormat {
+    let icon_set_format = xs_doc_model::ConditionalFormat {
         source_index: None,
-        ranges: vec![ibis_doc_model::CellRange { first_row: 0, last_row: 4, first_column: 0, last_column: 0 }],
-        rules: vec![ibis_doc_model::CfRule {
-            kind: ibis_doc_model::CfKind::icon_set(
+        ranges: vec![xs_doc_model::CellRange { first_row: 0, last_row: 4, first_column: 0, last_column: 0 }],
+        rules: vec![xs_doc_model::CfRule {
+            kind: xs_doc_model::CfKind::icon_set(
                 "3TrafficLights1",
                 vec![
-                    ibis_doc_model::CfValue { kind: "percent".into(), value: Some("0".into()), gte: true },
-                    ibis_doc_model::CfValue { kind: "percentile".into(), value: Some("33".into()), gte: true },
-                    ibis_doc_model::CfValue { kind: "formula".into(), value: Some("AVERAGE(A1:A5)".into()), gte: true },
+                    xs_doc_model::CfValue { kind: "percent".into(), value: Some("0".into()), gte: true },
+                    xs_doc_model::CfValue { kind: "percentile".into(), value: Some("33".into()), gte: true },
+                    xs_doc_model::CfValue { kind: "formula".into(), value: Some("AVERAGE(A1:A5)".into()), gte: true },
                 ],
                 false,
                 true,
@@ -11298,9 +11298,9 @@ fn cf011_threshold_types() {
 
     s.update(|e, _, cx| {
         e.document.execute(vec![
-            ibis_doc_model::Command::Sheet(ibis_doc_model::SheetCommand::AddConditional { sheet: slide_id, format: color_scale_format }),
-            ibis_doc_model::Command::Sheet(ibis_doc_model::SheetCommand::AddConditional { sheet: slide_id, format: data_bar_format }),
-            ibis_doc_model::Command::Sheet(ibis_doc_model::SheetCommand::AddConditional { sheet: slide_id, format: icon_set_format }),
+            xs_doc_model::Command::Sheet(xs_doc_model::SheetCommand::AddConditional { sheet: slide_id, format: color_scale_format }),
+            xs_doc_model::Command::Sheet(xs_doc_model::SheetCommand::AddConditional { sheet: slide_id, format: data_bar_format }),
+            xs_doc_model::Command::Sheet(xs_doc_model::SheetCommand::AddConditional { sheet: slide_id, format: icon_set_format }),
         ]).unwrap();
         cx.notify();
     });
@@ -11325,7 +11325,7 @@ fn cf011_threshold_types() {
     let re_sh = sheet_of_slide(&reopened.slides[1]).unwrap();
     assert_eq!(re_sh.conditional.len(), 3);
 
-    if let ibis_doc_model::CfKind::ColorScale(pts) = &re_sh.conditional[0].rules[0].kind {
+    if let xs_doc_model::CfKind::ColorScale(pts) = &re_sh.conditional[0].rules[0].kind {
         assert_eq!(pts.len(), 3);
         assert_eq!(pts[0].0.kind, "min");
         assert_eq!(pts[1].0.kind, "percentile");
@@ -11335,7 +11335,7 @@ fn cf011_threshold_types() {
         panic!("expected ColorScale");
     }
 
-    if let ibis_doc_model::CfKind::DataBar { min, max, .. } = &re_sh.conditional[1].rules[0].kind {
+    if let xs_doc_model::CfKind::DataBar { min, max, .. } = &re_sh.conditional[1].rules[0].kind {
         assert_eq!(min.kind, "num");
         assert_eq!(min.value.as_deref(), Some("10"));
         assert_eq!(max.kind, "formula");
@@ -11344,7 +11344,7 @@ fn cf011_threshold_types() {
         panic!("expected DataBar");
     }
 
-    if let ibis_doc_model::CfKind::IconSet { values, .. } = &re_sh.conditional[2].rules[0].kind {
+    if let xs_doc_model::CfKind::IconSet { values, .. } = &re_sh.conditional[2].rules[0].kind {
         assert_eq!(values.len(), 3);
         assert_eq!(values[0].kind, "percent");
         assert_eq!(values[1].kind, "percentile");
@@ -11361,7 +11361,7 @@ fn cf011_threshold_types() {
 /// 分割ボタン（文字の色・塗りつぶし）: ▼ のパレットで選んだ色が、左半分の「最後に使った色」になり、左を押すと
 /// すぐ別のセルに付く。初めは既定の色。
 fn split_color_buttons() {
-    use ibis_doc_model::Rgb;
+    use xs_doc_model::Rgb;
     let mut s = new_sheet();
     s.click_cell("A1");
     // At first the button's own colour (red for the text).
@@ -11380,12 +11380,12 @@ fn split_color_buttons() {
 }
 
 fn xsc13_border_styles() {
-    use ibis_doc_model::{Border, BorderLine, Rgb};
+    use xs_doc_model::{Border, BorderLine, Rgb};
     let mut s = new_sheet(); s.size(1500., 800.);
     let mut expected = Vec::new();
     for (row, line) in BorderLine::ALL.into_iter().enumerate() {
         for (column, &(label, color)) in super::toolbar::COLORS.iter().enumerate() {
-            let address = ibis_doc_model::cell_name(column as u32, row as u32);
+            let address = xs_doc_model::cell_name(column as u32, row as u32);
             s.click_cell(&address);
             s.toolbar_menu("borders", line.ooxml());
             s.toolbar_menu("borders", &crate::shell::i18n::text(label));
@@ -11418,10 +11418,10 @@ fn xsc13_border_styles() {
 
 /// Existing model values must be reachable through actual toolbar operations.
 fn xsc13_alignment_options() {
-    use ibis_doc_model::CellAlign;
+    use xs_doc_model::CellAlign;
     let mut s = new_sheet();
     for (row, id, align) in [(0, "xlsx.align-center-across", CellAlign::CenterAcross), (1, "xlsx.align-distributed", CellAlign::Distributed)] {
-        let address = ibis_doc_model::cell_name(0, row);
+        let address = xs_doc_model::cell_name(0, row);
         s.click_cell(&address);
         let before = style_at(&mut s, &address);
         s.toolbar_menu("halign", id);
@@ -11442,13 +11442,13 @@ fn xsc13_alignment_options() {
 }
 
 fn xsc13_alignment_all_values() {
-    use ibis_doc_model::{CellAlign, CellVerticalAlign};
+    use xs_doc_model::{CellAlign, CellVerticalAlign};
     let mut s = new_sheet();
     let horizontal = [("general", CellAlign::General), ("left", CellAlign::Left), ("center", CellAlign::Center), ("right", CellAlign::Right), ("fill", CellAlign::Fill), ("justify", CellAlign::Justify), ("center-across", CellAlign::CenterAcross), ("distributed", CellAlign::Distributed)];
     let vertical = [("top", CellVerticalAlign::Top), ("center", CellVerticalAlign::Center), ("bottom", CellVerticalAlign::Bottom), ("justify", CellVerticalAlign::Justify), ("distributed", CellVerticalAlign::Distributed)];
     for (row, (hid, h)) in horizontal.into_iter().enumerate() {
         for (col, (vid, v)) in vertical.into_iter().enumerate() {
-            let address = ibis_doc_model::cell_name(col as u32, row as u32);
+            let address = xs_doc_model::cell_name(col as u32, row as u32);
             s.click_cell(&address); s.type_text("配置確認"); s.key("enter"); s.click_cell(&address);
             let before = style_at(&mut s, &address);
             s.toolbar_menu("halign", &format!("xlsx.align-{hid}"));
@@ -11477,10 +11477,10 @@ fn xsc13_alignment_all_values() {
 }
 
 fn xsc13_underline_kinds() {
-    use ibis_doc_model::CellUnderline;
+    use xs_doc_model::CellUnderline;
     let mut s = new_sheet();
     for (column, u) in CellUnderline::ALL.into_iter().enumerate() {
-        let address = ibis_doc_model::cell_name(column as u32, 0);
+        let address = xs_doc_model::cell_name(column as u32, 0);
         s.click_cell(&address); s.type_text("gyp 下線"); s.key("enter"); s.click_cell(&address);
         let before = style_at(&mut s, &address);
         s.toolbar_menu("underline", u.ooxml());
@@ -11506,7 +11506,7 @@ fn xsc55_implicit_operators() {
         s.click_cell(address); s.enter(text,"enter");
     }
     assert_eq!(s.value("B1"),CellValue::Number(10.)); assert_eq!(s.value("B2"),CellValue::Number(20.)); assert_eq!(s.value("B3"),CellValue::Number(30.));
-    assert_eq!(s.value("B4"),CellValue::Error(ibis_doc_model::CellError::Value));
+    assert_eq!(s.value("B4"),CellValue::Error(xs_doc_model::CellError::Value));
     assert_eq!(s.value("E1"),CellValue::Number(6.)); assert_eq!(s.value("E2"),CellValue::Number(2.)); assert_eq!(s.value("F1"),CellValue::Number(1.));
     s.key("cmd-z"); assert_eq!(s.value("F1"),CellValue::Empty);
     s.key("cmd-shift-z"); assert_eq!(s.value("F1"),CellValue::Number(1.));
@@ -11560,43 +11560,43 @@ fn xsc55_flatten_options() {
     for (f,function) in ["TOCOL","TOROW"].into_iter().enumerate() {
         for ignore in 0..=3 { for scan in 0..=1 {
             let row=5+(f*8+ignore*2+scan)*8;
-            let address=ibis_doc_model::cell_name(0,row as u32);
+            let address=xs_doc_model::cell_name(0,row as u32);
             s.click_cell(&address);s.enter(&format!("={function}(A1:C2,{ignore},{})",scan==1),"enter");
-            let base=if scan==1 {vec![CellValue::Number(1.),CellValue::Number(2.),CellValue::Empty,CellValue::Number(0.),CellValue::Error(ibis_doc_model::CellError::NA),CellValue::Text(String::new())]} else {vec![CellValue::Number(1.),CellValue::Empty,CellValue::Error(ibis_doc_model::CellError::NA),CellValue::Number(2.),CellValue::Number(0.),CellValue::Text(String::new())]};
+            let base=if scan==1 {vec![CellValue::Number(1.),CellValue::Number(2.),CellValue::Empty,CellValue::Number(0.),CellValue::Error(xs_doc_model::CellError::NA),CellValue::Text(String::new())]} else {vec![CellValue::Number(1.),CellValue::Empty,CellValue::Error(xs_doc_model::CellError::NA),CellValue::Number(2.),CellValue::Number(0.),CellValue::Text(String::new())]};
             let expected:Vec<_>=base.into_iter().filter(|v|!((v.is_empty()&&matches!(ignore,1|3))||(matches!(v,CellValue::Error(_))&&matches!(ignore,2|3)))).map(|v|if v.is_empty(){CellValue::Number(0.)}else{v}).collect();
             for (i,value) in expected.into_iter().enumerate() {
                 let (r,c)=if f==0 {(row+i,0)}else{(row,i)};
-                let a=ibis_doc_model::cell_name(c as u32,r as u32);assert_eq!(s.value(&a),value,"{function}/{ignore}/{scan}");checks.push((r as u32,c as u32,value));
+                let a=xs_doc_model::cell_name(c as u32,r as u32);assert_eq!(s.value(&a),value,"{function}/{ignore}/{scan}");checks.push((r as u32,c as u32,value));
             }
             s.key("cmd-z");assert_eq!(s.value(&address),CellValue::Empty);s.key("cmd-shift-z");assert_eq!(s.value(&address),CellValue::Number(1.));
         }}
     }
-    s.click_cell("A141");s.enter("=TOCOL(A1:C2,0,NA())","enter");assert_eq!(s.value("A141"),CellValue::Error(ibis_doc_model::CellError::NA));
+    s.click_cell("A141");s.enter("=TOCOL(A1:C2,0,NA())","enter");assert_eq!(s.value("A141"),CellValue::Error(xs_doc_model::CellError::NA));
     s.save_as("xsc55-flatten-options.xlsx");let p=s.reopen();let sheet=sheet_of_slide(&p.slides[1]).unwrap();
     for (r,c,value) in checks {assert_eq!(sheet.cell(r,c).unwrap().value,value);}
-    assert_eq!(sheet.cell(140,0).unwrap().value,CellValue::Error(ibis_doc_model::CellError::NA));
+    assert_eq!(sheet.cell(140,0).unwrap().value,CellValue::Error(xs_doc_model::CellError::NA));
 }
 
 fn xsc39_weekend_options() {
     let mut s=new_sheet();
     let cases=[("0000011",10.,45293.),("0000000",14.,45293.),("1010101",6.,45293.),("1111111",0.,0.)];
     for (row,(weekend,count,date)) in cases.into_iter().enumerate() {
-        let a=ibis_doc_model::cell_name(0,row as u32);s.click_cell(&a);s.enter(&format!("=NETWORKDAYS.INTL(DATE(2024,1,1),DATE(2024,1,14),\"{weekend}\")"),"enter");assert_eq!(s.value(&a),CellValue::Number(count));
+        let a=xs_doc_model::cell_name(0,row as u32);s.click_cell(&a);s.enter(&format!("=NETWORKDAYS.INTL(DATE(2024,1,1),DATE(2024,1,14),\"{weekend}\")"),"enter");assert_eq!(s.value(&a),CellValue::Number(count));
         s.key("cmd-z");assert_eq!(s.value(&a),CellValue::Empty);s.key("cmd-shift-z");assert_eq!(s.value(&a),CellValue::Number(count));
-        let b=ibis_doc_model::cell_name(1,row as u32);let expected=if weekend=="1111111" {CellValue::Error(ibis_doc_model::CellError::Value)}else{CellValue::Number(date)};
+        let b=xs_doc_model::cell_name(1,row as u32);let expected=if weekend=="1111111" {CellValue::Error(xs_doc_model::CellError::Value)}else{CellValue::Number(date)};
         s.click_cell(&b);s.enter(&format!("=WORKDAY.INTL(DATE(2024,1,1),1,\"{weekend}\")"),"enter");assert_eq!(s.value(&b),expected);
         s.key("cmd-z");assert_eq!(s.value(&b),CellValue::Empty);s.key("cmd-shift-z");assert_eq!(s.value(&b),expected);
     }
     s.save_as("xsc39-weekend-options.xlsx");let p=s.reopen();let sheet=sheet_of_slide(&p.slides[1]).unwrap();
     for (row,(weekend,count,date)) in cases.into_iter().enumerate() {
-        assert_eq!(sheet.cell(row as u32,0).unwrap().value,CellValue::Number(count));assert_eq!(sheet.cell(row as u32,1).unwrap().value,if weekend=="1111111" {CellValue::Error(ibis_doc_model::CellError::Value)}else{CellValue::Number(date)});
+        assert_eq!(sheet.cell(row as u32,0).unwrap().value,CellValue::Number(count));assert_eq!(sheet.cell(row as u32,1).unwrap().value,if weekend=="1111111" {CellValue::Error(xs_doc_model::CellError::Value)}else{CellValue::Number(date)});
     }
 }
 
 fn xsc39_datedif_units() {
     let mut s=new_sheet();let units=[("Y",1.),("M",14.),("D",440.),("MD",14.),("YM",2.),("YD",75.)];
     for (row,(unit,expected)) in units.into_iter().enumerate() {
-        let address=ibis_doc_model::cell_name(0,row as u32);s.click_cell(&address);s.enter(&format!("=DATEDIF(DATE(2001,6,1),DATE(2002,8,15),\"{unit}\")"),"enter");assert_eq!(s.value(&address),CellValue::Number(expected));
+        let address=xs_doc_model::cell_name(0,row as u32);s.click_cell(&address);s.enter(&format!("=DATEDIF(DATE(2001,6,1),DATE(2002,8,15),\"{unit}\")"),"enter");assert_eq!(s.value(&address),CellValue::Number(expected));
         s.key("cmd-z");assert_eq!(s.value(&address),CellValue::Empty);s.key("cmd-shift-z");assert_eq!(s.value(&address),CellValue::Number(expected));
     }
     s.save_as("xsc39-datedif-units.xlsx");let p=s.reopen();let sheet=sheet_of_slide(&p.slides[1]).unwrap();
@@ -11606,60 +11606,60 @@ fn xsc39_datedif_units() {
 fn xsc39_information_options() {
     let mut s=new_sheet();let formulas=["INFO(1)","INFO(\"invalid\")","CELL(1,A1)","CELL(\"invalid\",A1)","INFO(\"memavail\")","INFO(\"memused\")","INFO(\"totmem\")"];
     for (row,formula) in formulas.into_iter().enumerate() {
-        let address=ibis_doc_model::cell_name(1,row as u32);let expected=CellValue::Error(if row<4 {ibis_doc_model::CellError::Value}else{ibis_doc_model::CellError::NA});
+        let address=xs_doc_model::cell_name(1,row as u32);let expected=CellValue::Error(if row<4 {xs_doc_model::CellError::Value}else{xs_doc_model::CellError::NA});
         s.click_cell(&address);s.enter(&format!("={formula}"),"enter");assert_eq!(s.value(&address),expected);
         s.key("cmd-z");assert_eq!(s.value(&address),CellValue::Empty);s.key("cmd-shift-z");assert_eq!(s.value(&address),expected);
     }
     s.save_as("xsc39-information-options.xlsx");let p=s.reopen();let sheet=sheet_of_slide(&p.slides[1]).unwrap();
-    for row in 0..7 {assert_eq!(sheet.cell(row,1).unwrap().value,CellValue::Error(if row<4 {ibis_doc_model::CellError::Value}else{ibis_doc_model::CellError::NA}));}
+    for row in 0..7 {assert_eq!(sheet.cell(row,1).unwrap().value,CellValue::Error(if row<4 {xs_doc_model::CellError::Value}else{xs_doc_model::CellError::NA}));}
 }
 
 fn xsc55_sort_options() {
     let mut s=new_sheet();let mut checks=vec![];let mut row=0;
     for index in [1,2] {for order in [-1,1] {for by in [false,true] {
-        let address=ibis_doc_model::cell_name(0,row);s.click_cell(&address);s.enter(&format!("=SORT({{4,1;2,3}},{index},{order},{by})"),"enter");
+        let address=xs_doc_model::cell_name(0,row);s.click_cell(&address);s.enter(&format!("=SORT({{4,1;2,3}},{index},{order},{by})"),"enter");
         let swap=(index==1&&order==1)||(index==2&&order==-1);let expected=match(by,swap){(false,true)=>[[2.,3.],[4.,1.]],(true,true)=>[[1.,4.],[3.,2.]],_=>[[4.,1.],[2.,3.]]};
-        for (r,values) in expected.into_iter().enumerate(){for (c,value) in values.into_iter().enumerate(){let a=ibis_doc_model::cell_name(c as u32,row+r as u32);assert_eq!(s.value(&a),CellValue::Number(value));checks.push((row+r as u32,c as u32,value));}}
+        for (r,values) in expected.into_iter().enumerate(){for (c,value) in values.into_iter().enumerate(){let a=xs_doc_model::cell_name(c as u32,row+r as u32);assert_eq!(s.value(&a),CellValue::Number(value));checks.push((row+r as u32,c as u32,value));}}
         s.key("cmd-z");assert_eq!(s.value(&address),CellValue::Empty);s.key("cmd-shift-z");assert_eq!(s.value(&address),CellValue::Number(expected[0][0]));row+=3;
     }}}
-    s.click_cell("A25");s.enter("=SORT({4,1;2,3},1,1,NA())","enter");assert_eq!(s.value("A25"),CellValue::Error(ibis_doc_model::CellError::NA));
-    s.save_as("xsc55-sort-options.xlsx");let p=s.reopen();let sheet=sheet_of_slide(&p.slides[1]).unwrap();for (r,c,value) in checks {assert_eq!(sheet.cell(r,c).unwrap().value,CellValue::Number(value));}assert_eq!(sheet.cell(24,0).unwrap().value,CellValue::Error(ibis_doc_model::CellError::NA));
+    s.click_cell("A25");s.enter("=SORT({4,1;2,3},1,1,NA())","enter");assert_eq!(s.value("A25"),CellValue::Error(xs_doc_model::CellError::NA));
+    s.save_as("xsc55-sort-options.xlsx");let p=s.reopen();let sheet=sheet_of_slide(&p.slides[1]).unwrap();for (r,c,value) in checks {assert_eq!(sheet.cell(r,c).unwrap().value,CellValue::Number(value));}assert_eq!(sheet.cell(24,0).unwrap().value,CellValue::Error(xs_doc_model::CellError::NA));
 }
 
 fn xsc55_sort_errors() {
     let mut s=new_sheet();s.click_cell("A1");s.enter("=SORT({#N/A;#DIV/0!;#VALUE!})","enter");
-    for (address,error) in [("A1",ibis_doc_model::CellError::Div0),("A2",ibis_doc_model::CellError::Value),("A3",ibis_doc_model::CellError::NA)]{assert_eq!(s.value(address),CellValue::Error(error));}
-    s.key("cmd-z");assert_eq!(s.value("A1"),CellValue::Empty);s.key("cmd-shift-z");assert_eq!(s.value("A1"),CellValue::Error(ibis_doc_model::CellError::Div0));
-    s.save_as("xsc55-sort-errors.xlsx");let p=s.reopen();let sheet=sheet_of_slide(&p.slides[1]).unwrap();for (row,error) in [ibis_doc_model::CellError::Div0,ibis_doc_model::CellError::Value,ibis_doc_model::CellError::NA].into_iter().enumerate(){assert_eq!(sheet.cell(row as u32,0).unwrap().value,CellValue::Error(error));}
+    for (address,error) in [("A1",xs_doc_model::CellError::Div0),("A2",xs_doc_model::CellError::Value),("A3",xs_doc_model::CellError::NA)]{assert_eq!(s.value(address),CellValue::Error(error));}
+    s.key("cmd-z");assert_eq!(s.value("A1"),CellValue::Empty);s.key("cmd-shift-z");assert_eq!(s.value("A1"),CellValue::Error(xs_doc_model::CellError::Div0));
+    s.save_as("xsc55-sort-errors.xlsx");let p=s.reopen();let sheet=sheet_of_slide(&p.slides[1]).unwrap();for (row,error) in [xs_doc_model::CellError::Div0,xs_doc_model::CellError::Value,xs_doc_model::CellError::NA].into_iter().enumerate(){assert_eq!(sheet.cell(row as u32,0).unwrap().value,CellValue::Error(error));}
 }
 
 fn xsc55_textsplit_options() {
     let mut s=new_sheet();let mut checks=vec![];let mut row=0;
     for ignore in [false,true] {for mode in [0,1] {for custom in [false,true] {
-        let address=ibis_doc_model::cell_name(0,row);let pad=if custom {",\"pad\""}else{""};s.click_cell(&address);s.enter(&format!("=TEXTSPLIT(\"aXbxxc|dXe\",\"x\",\"|\",{ignore},{mode}{pad})"),"enter");
+        let address=xs_doc_model::cell_name(0,row);let pad=if custom {",\"pad\""}else{""};s.click_cell(&address);s.enter(&format!("=TEXTSPLIT(\"aXbxxc|dXe\",\"x\",\"|\",{ignore},{mode}{pad})"),"enter");
         let rows=match (ignore,mode) {(false,0)=>vec![vec!["aXb","","c"],vec!["dXe"]],(true,0)=>vec![vec!["aXb","c"],vec!["dXe"]],(false,1)=>vec![vec!["a","b","","c"],vec!["d","e"]],_=>vec![vec!["a","b","c"],vec!["d","e"]]};
-        let width=rows[0].len();for (r,values) in rows.iter().enumerate(){for col in 0..width {let expected=values.get(col).map(|v|CellValue::Text((*v).into())).unwrap_or_else(||if custom {CellValue::Text("pad".into())}else{CellValue::Error(ibis_doc_model::CellError::NA)});let a=ibis_doc_model::cell_name(col as u32,row+r as u32);assert_eq!(s.value(&a),expected);checks.push((row+r as u32,col as u32,expected));}}
+        let width=rows[0].len();for (r,values) in rows.iter().enumerate(){for col in 0..width {let expected=values.get(col).map(|v|CellValue::Text((*v).into())).unwrap_or_else(||if custom {CellValue::Text("pad".into())}else{CellValue::Error(xs_doc_model::CellError::NA)});let a=xs_doc_model::cell_name(col as u32,row+r as u32);assert_eq!(s.value(&a),expected);checks.push((row+r as u32,col as u32,expected));}}
         s.key("cmd-z");assert_eq!(s.value(&address),CellValue::Empty);s.key("cmd-shift-z");assert_eq!(s.value(&address),CellValue::Text(if mode==0 {"aXb"}else{"a"}.into()));row+=3;
     }}}
-    s.click_cell("A25");s.enter("=TEXTSPLIT(\"a,b\",\",\",,NA())","enter");assert_eq!(s.value("A25"),CellValue::Error(ibis_doc_model::CellError::NA));
-    s.save_as("xsc55-textsplit-options.xlsx");let p=s.reopen();let sheet=sheet_of_slide(&p.slides[1]).unwrap();for (r,c,value) in checks{assert_eq!(sheet.cell(r,c).unwrap().value,value);}assert_eq!(sheet.cell(24,0).unwrap().value,CellValue::Error(ibis_doc_model::CellError::NA));
+    s.click_cell("A25");s.enter("=TEXTSPLIT(\"a,b\",\",\",,NA())","enter");assert_eq!(s.value("A25"),CellValue::Error(xs_doc_model::CellError::NA));
+    s.save_as("xsc55-textsplit-options.xlsx");let p=s.reopen();let sheet=sheet_of_slide(&p.slides[1]).unwrap();for (r,c,value) in checks{assert_eq!(sheet.cell(r,c).unwrap().value,value);}assert_eq!(sheet.cell(24,0).unwrap().value,CellValue::Error(xs_doc_model::CellError::NA));
 }
 
 fn xsc55_textsplit_shape() {
-    let mut s=new_sheet();let cases=[("A1","TEXTSPLIT(\"Hello World\",\"Hello World\",\"Hello World\")",CellValue::Text(String::new())),("A4","TEXTSPLIT(\"a,b,c\",\",\",\",\")",CellValue::Text("a".into())),("A7","TEXTSPLIT(\"m\",\",\",,FALSE,0,{1,2;3,4})",CellValue::Error(ibis_doc_model::CellError::Value)),("A10","TEXTSPLIT(\"m\",\",\",,FALSE,0,C1:C3)",CellValue::Text("m".into()))];
+    let mut s=new_sheet();let cases=[("A1","TEXTSPLIT(\"Hello World\",\"Hello World\",\"Hello World\")",CellValue::Text(String::new())),("A4","TEXTSPLIT(\"a,b,c\",\",\",\",\")",CellValue::Text("a".into())),("A7","TEXTSPLIT(\"m\",\",\",,FALSE,0,{1,2;3,4})",CellValue::Error(xs_doc_model::CellError::Value)),("A10","TEXTSPLIT(\"m\",\",\",,FALSE,0,C1:C3)",CellValue::Text("m".into()))];
     for (address,formula,expected) in cases {s.click_cell(address);s.enter(&format!("={formula}"),"enter");assert_eq!(s.value(address),expected);s.key("cmd-z");assert_eq!(s.value(address),CellValue::Empty);s.key("cmd-shift-z");assert_eq!(s.value(address),expected);}
     assert_eq!(s.value("B1"),CellValue::Text(String::new()));assert_eq!(s.value("A2"),CellValue::Empty);assert_eq!(s.value("C4"),CellValue::Text("c".into()));
-    s.save_as("xsc55-textsplit-shape.xlsx");let p=s.reopen();let sheet=sheet_of_slide(&p.slides[1]).unwrap();assert_eq!(sheet.cell(0,1).unwrap().value,CellValue::Text(String::new()));assert_eq!(sheet.cell(3,2).unwrap().value,CellValue::Text("c".into()));assert_eq!(sheet.cell(6,0).unwrap().value,CellValue::Error(ibis_doc_model::CellError::Value));
+    s.save_as("xsc55-textsplit-shape.xlsx");let p=s.reopen();let sheet=sheet_of_slide(&p.slides[1]).unwrap();assert_eq!(sheet.cell(0,1).unwrap().value,CellValue::Text(String::new()));assert_eq!(sheet.cell(3,2).unwrap().value,CellValue::Text("c".into()));assert_eq!(sheet.cell(6,0).unwrap().value,CellValue::Error(xs_doc_model::CellError::Value));
 }
 
 fn xsc55_text_casefold() {
     let mut s=new_sheet();let prefixes=["K","İ","日本","🙂","ΟΣ|"];
     for (i,prefix) in prefixes.into_iter().enumerate() {
         for (row,column,function,expected) in [(i as u32*4,0,"TEXTBEFORE",prefix),(i as u32*4,1,"TEXTAFTER","tail"),(i as u32*4+1,0,"TEXTSPLIT",prefix)] {
-            let address=ibis_doc_model::cell_name(column,row);let options=if function=="TEXTSPLIT" {",,FALSE,1"}else{",1,1"};
+            let address=xs_doc_model::cell_name(column,row);let options=if function=="TEXTSPLIT" {",,FALSE,1"}else{",1,1"};
             s.click_cell(&address);s.enter(&format!("={function}(\"{prefix}Xtail\",\"x\"{options})"),"enter");assert_eq!(s.value(&address),CellValue::Text(expected.into()));s.key("cmd-z");assert_eq!(s.value(&address),CellValue::Empty);s.key("cmd-shift-z");assert_eq!(s.value(&address),CellValue::Text(expected.into()));
         }
-        assert_eq!(s.value(&ibis_doc_model::cell_name(1,i as u32*4+1)),CellValue::Text("tail".into()));
+        assert_eq!(s.value(&xs_doc_model::cell_name(1,i as u32*4+1)),CellValue::Text("tail".into()));
     }
     s.save_as("xsc55-text-casefold.xlsx");let p=s.reopen();let sheet=sheet_of_slide(&p.slides[1]).unwrap();for (i,prefix) in prefixes.into_iter().enumerate(){for row in [i as u32*4,i as u32*4+1]{assert_eq!(sheet.cell(row,0).unwrap().value,CellValue::Text(prefix.into()));assert_eq!(sheet.cell(row,1).unwrap().value,CellValue::Text("tail".into()));}}
 }
@@ -11674,16 +11674,16 @@ fn xsc39_subtotal_literals() {
 
 fn xsc39_subtotal_count() {
     let mut s=new_sheet();for (address,input) in [("A1","=NA()"),("A2","7"),("A3","text")]{s.click_cell(address);s.enter(input,"enter");}
-    let expected=[CellValue::Number(1.0),CellValue::Number(1.0),CellValue::Number(3.0),CellValue::Number(3.0),CellValue::Error(ibis_doc_model::CellError::NA)];
+    let expected=[CellValue::Number(1.0),CellValue::Number(1.0),CellValue::Number(3.0),CellValue::Number(3.0),CellValue::Error(xs_doc_model::CellError::NA)];
     for (row,code) in [2,102,3,103,9].into_iter().enumerate(){let address=format!("B{}",row+1);s.click_cell(&address);s.enter(&format!("=SUBTOTAL({code},A1:A3)"),"enter");assert_eq!(s.value(&address),expected[row]);s.key("cmd-z");assert_eq!(s.value(&address),CellValue::Empty);s.key("cmd-shift-z");assert_eq!(s.value(&address),expected[row]);}
     s.save_as("xsc39-subtotal-count.xlsx");let p=s.reopen();let sheet=sheet_of_slide(&p.slides[1]).unwrap();for (row,value) in expected.into_iter().enumerate(){assert_eq!(sheet.cell(row as u32,1).unwrap().value,value);}
 }
 
 fn xsc39_subtotal_hidden() {
     let mut s=new_sheet();for (i,n) in [2,4,6].into_iter().enumerate(){s.click_cell(&format!("A{}",i+1));s.enter(&n.to_string(),"enter");}
-    for (i,code) in (1..=11).chain(101..=111).enumerate(){s.click_cell(&ibis_doc_model::cell_name((1+i/11) as u32,(i%11) as u32));s.enter(&format!("=SUBTOTAL({code},A1:A3)"),"enter");}
+    for (i,code) in (1..=11).chain(101..=111).enumerate(){s.click_cell(&xs_doc_model::cell_name((1+i/11) as u32,(i%11) as u32));s.enter(&format!("=SUBTOTAL({code},A1:A3)"),"enter");}
     let all=[4.0,3.0,3.0,6.0,2.0,48.0,2.0,(8.0_f64/3.0).sqrt(),12.0,4.0,8.0/3.0];let visible=[4.0,2.0,2.0,6.0,2.0,12.0,8.0_f64.sqrt(),2.0,8.0,8.0,4.0];
-    let check=|s:&mut Scenario,hidden:bool|{for i in 0..22{let expected=if hidden && i>=11{visible[i%11]}else{all[i%11]};let CellValue::Number(n)=s.value(&ibis_doc_model::cell_name((1+i/11) as u32,(i%11) as u32))else{panic!("not numeric {i}")};assert!((n-expected).abs()<1e-12,"{i}: {n} != {expected}");}};
+    let check=|s:&mut Scenario,hidden:bool|{for i in 0..22{let expected=if hidden && i>=11{visible[i%11]}else{all[i%11]};let CellValue::Number(n)=s.value(&xs_doc_model::cell_name((1+i/11) as u32,(i%11) as u32))else{panic!("not numeric {i}")};assert!((n-expected).abs()<1e-12,"{i}: {n} != {expected}");}};
     check(&mut s,false);s.click_cell("A2");s.key("ctrl-9");check(&mut s,true);s.key("cmd-z");check(&mut s,false);s.key("cmd-shift-z");check(&mut s,true);
     s.save_as("xsc39-subtotal-hidden.xlsx");let p=s.reopen();let sheet=sheet_of_slide(&p.slides[1]).unwrap();for i in 0..22{let expected=if i>=11{visible[i%11]}else{all[i%11]};let CellValue::Number(n)=sheet.cell((i%11) as u32,(1+i/11) as u32).unwrap().value else{panic!("not numeric {i}")};assert!((n-expected).abs()<1e-12);}assert_eq!(sheet.rows[1],0);
 }
@@ -11691,8 +11691,8 @@ fn xsc39_subtotal_hidden() {
 fn xsc39_aggregate_enums() {
     let mut s=new_sheet();for (i,n) in [2,4,4,6].into_iter().enumerate(){s.click_cell(&format!("A{}",i+1));s.enter(&n.to_string(),"enter");}
     let all=[4.0,4.0,4.0,6.0,2.0,192.0,(8.0_f64/3.0).sqrt(),2.0_f64.sqrt(),16.0,8.0/3.0,2.0,4.0,4.0,4.0,4.0,3.5,3.5,2.5,2.5];let visible=[14.0/3.0,3.0,3.0,6.0,4.0,96.0,(4.0_f64/3.0).sqrt(),(8.0_f64/9.0).sqrt(),14.0,4.0/3.0,8.0/9.0,4.0,4.0,4.0,4.0,4.0,4.0,4.0,4.0];
-    for function in 1..=19{for option in 0..8{let address=ibis_doc_model::cell_name(option+1,function-1);let k=match function{14|15=>",2",16|18=>",0.25",17|19=>",1",_=>""};s.click_cell(&address);s.enter(&format!("=AGGREGATE({function},{option},A1:A4{k})"),"enter");s.key("cmd-z");assert_eq!(s.value(&address),CellValue::Empty);s.key("cmd-shift-z");}}
-    let check=|s:&mut Scenario,hidden:bool|{for function in 1..=19{for option in 0..8{let expected=if hidden && option%2==1{visible[function as usize-1]}else{all[function as usize-1]};let CellValue::Number(n)=s.value(&ibis_doc_model::cell_name(option+1,function-1))else{panic!("non numeric {function}/{option}")};assert!((n-expected).abs()<1e-12,"{function}/{option}: {n} != {expected}");}}};
+    for function in 1..=19{for option in 0..8{let address=xs_doc_model::cell_name(option+1,function-1);let k=match function{14|15=>",2",16|18=>",0.25",17|19=>",1",_=>""};s.click_cell(&address);s.enter(&format!("=AGGREGATE({function},{option},A1:A4{k})"),"enter");s.key("cmd-z");assert_eq!(s.value(&address),CellValue::Empty);s.key("cmd-shift-z");}}
+    let check=|s:&mut Scenario,hidden:bool|{for function in 1..=19{for option in 0..8{let expected=if hidden && option%2==1{visible[function as usize-1]}else{all[function as usize-1]};let CellValue::Number(n)=s.value(&xs_doc_model::cell_name(option+1,function-1))else{panic!("non numeric {function}/{option}")};assert!((n-expected).abs()<1e-12,"{function}/{option}: {n} != {expected}");}}};
     check(&mut s,false);s.click_cell("A1");s.key("ctrl-9");check(&mut s,true);s.key("cmd-z");check(&mut s,false);s.key("cmd-shift-z");check(&mut s,true);
     s.save_as("xsc39-aggregate-enums.xlsx");let p=s.reopen();let sheet=sheet_of_slide(&p.slides[1]).unwrap();for function in 1..=19{for option in 0..8{let expected=if option%2==1{visible[function as usize-1]}else{all[function as usize-1]};let CellValue::Number(n)=sheet.cell(function-1,option+1).unwrap().value else{panic!("non numeric {function}/{option}")};assert!((n-expected).abs()<1e-12);}}
 }
@@ -11701,7 +11701,7 @@ fn xsc24_subtotal_filter() {
     let mut s=new_sheet();for (address,input) in [("A1","header"),("A2","2"),("A3","4"),("A4","6")]{s.click_cell(address);s.enter(input,"enter");}
     for (row,code) in [9,109,2,102,3,103].into_iter().enumerate(){s.click_cell(&format!("B{}",row+1));s.enter(&format!("=SUBTOTAL({code},A2:A4)"),"enter");}
     s.click_cell("A3");s.key("ctrl-9");s.click_cell("A1");for _ in 0..2{s.key("shift-down");}s.menu("xlsx.filter");
-    s.update(|e,_,cx|e.filter_column(0,Some(ibis_doc_model::ColumnFilter::Values(vec!["4".into(),"6".into()])),cx));
+    s.update(|e,_,cx|e.filter_column(0,Some(xs_doc_model::ColumnFilter::Values(vec!["4".into(),"6".into()])),cx));
     let check=|s:&mut Scenario|{for (row,n) in [10.0,6.0,2.0,1.0,2.0,1.0].into_iter().enumerate(){assert_eq!(s.value(&format!("B{}",row+1)),CellValue::Number(n));}};check(&mut s);s.key("cmd-z");assert_eq!(s.value("B1"),CellValue::Number(12.0));assert_eq!(s.value("B2"),CellValue::Number(8.0));s.key("cmd-shift-z");check(&mut s);
     s.save_as("xsc24-subtotal-filter.xlsx");let p=s.reopen();let sheet=sheet_of_slide(&p.slides[1]).unwrap();for (row,n) in [10.0,6.0,2.0,1.0,2.0,1.0].into_iter().enumerate(){assert_eq!(sheet.cell(row as u32,1).unwrap().value,CellValue::Number(n));}assert_eq!(sheet.filtered_rows.iter().copied().collect::<Vec<_>>(),vec![1]);
     s.menu("xlsx.filter");assert_eq!(s.value("B1"),CellValue::Number(12.0));assert_eq!(s.value("B2"),CellValue::Number(8.0));assert_eq!(s.size_pt("3"),0.0);
@@ -11709,8 +11709,8 @@ fn xsc24_subtotal_filter() {
 
 fn xsc08_jis_name() {
     let mut s=new_sheet();let cases=[("abc","ａｂｃ"),("ｱｲｳ ABC","アイウ　ＡＢＣ"),("ｶﾞﾊﾟｳﾞ","ガパウ゛"),("日本語ＡＢＣ","日本語ＡＢＣ"),("ｶA🙂","カＡ🙂"),("","")];
-    for (row,(input,expected)) in cases.into_iter().enumerate(){if !input.is_empty(){s.click_cell(&format!("A{}",row+1));s.enter(input,"enter");}for (column,name) in [(1,"JIS"),(2,"DBCS")]{let address=ibis_doc_model::cell_name(column,row as u32);s.click_cell(&address);s.enter(&format!("={name}(A{})",row+1),"enter");assert_eq!(s.value(&address),CellValue::Text(expected.into()));s.key("cmd-z");assert_eq!(s.value(&address),CellValue::Empty);s.key("cmd-shift-z");}}
-    for (row,formula,expected) in [(6,"JIS(123)",CellValue::Text("１２３".into())),(7,"JIS(NA())",CellValue::Error(ibis_doc_model::CellError::NA)),(8,"JIS()",CellValue::Error(ibis_doc_model::CellError::Value)),(9,"JIS(\"a\",\"b\")",CellValue::Error(ibis_doc_model::CellError::Value))]{let address=format!("B{}",row+1);s.click_cell(&address);s.enter(&format!("={formula}"),"enter");assert_eq!(s.value(&address),expected);s.key("cmd-z");assert_eq!(s.value(&address),CellValue::Empty);s.key("cmd-shift-z");}
+    for (row,(input,expected)) in cases.into_iter().enumerate(){if !input.is_empty(){s.click_cell(&format!("A{}",row+1));s.enter(input,"enter");}for (column,name) in [(1,"JIS"),(2,"DBCS")]{let address=xs_doc_model::cell_name(column,row as u32);s.click_cell(&address);s.enter(&format!("={name}(A{})",row+1),"enter");assert_eq!(s.value(&address),CellValue::Text(expected.into()));s.key("cmd-z");assert_eq!(s.value(&address),CellValue::Empty);s.key("cmd-shift-z");}}
+    for (row,formula,expected) in [(6,"JIS(123)",CellValue::Text("１２３".into())),(7,"JIS(NA())",CellValue::Error(xs_doc_model::CellError::NA)),(8,"JIS()",CellValue::Error(xs_doc_model::CellError::Value)),(9,"JIS(\"a\",\"b\")",CellValue::Error(xs_doc_model::CellError::Value))]{let address=format!("B{}",row+1);s.click_cell(&address);s.enter(&format!("={formula}"),"enter");assert_eq!(s.value(&address),expected);s.key("cmd-z");assert_eq!(s.value(&address),CellValue::Empty);s.key("cmd-shift-z");}
     s.save_as("xsc08-jis-name.xlsx");let p=s.reopen();let sheet=sheet_of_slide(&p.slides[1]).unwrap();for (row,(_,expected)) in cases.into_iter().enumerate(){for column in [1,2]{assert_eq!(sheet.cell(row as u32,column).unwrap().value,CellValue::Text(expected.into()));}}assert_eq!(sheet.cell(0,1).unwrap().formula.as_deref(),Some("JIS(A1)"));assert_eq!(sheet.cell(0,2).unwrap().formula.as_deref(),Some("DBCS(A1)"));
 }
 
@@ -11724,18 +11724,18 @@ fn xsc39_aggregate_resize() {
 
 fn xsc55_wrap_count() {
     let mut s=new_sheet();let mut row=0;let mut checks=vec![];
-    for function in ["WRAPROWS","WRAPCOLS"]{for vector in ["{1,2}","{1;2}"]{for pad in ["",",\"pad\""]{let address=ibis_doc_model::cell_name(0,row);s.click_cell(&address);s.enter(&format!("={function}({vector},5{pad})"),"enter");assert_eq!(s.value(&address),CellValue::Number(1.0));let (r,c)=if function=="WRAPROWS"{(row,1)}else{(row+1,0)};let second=ibis_doc_model::cell_name(c,r);assert_eq!(s.value(&second),CellValue::Number(2.0));s.key("cmd-z");assert_eq!(s.value(&address),CellValue::Empty);assert_eq!(s.value(&second),CellValue::Empty);s.key("cmd-shift-z");assert_eq!(s.value(&second),CellValue::Number(2.0));checks.push((row,r,c));row+=3;}}}
+    for function in ["WRAPROWS","WRAPCOLS"]{for vector in ["{1,2}","{1;2}"]{for pad in ["",",\"pad\""]{let address=xs_doc_model::cell_name(0,row);s.click_cell(&address);s.enter(&format!("={function}({vector},5{pad})"),"enter");assert_eq!(s.value(&address),CellValue::Number(1.0));let (r,c)=if function=="WRAPROWS"{(row,1)}else{(row+1,0)};let second=xs_doc_model::cell_name(c,r);assert_eq!(s.value(&second),CellValue::Number(2.0));s.key("cmd-z");assert_eq!(s.value(&address),CellValue::Empty);assert_eq!(s.value(&second),CellValue::Empty);s.key("cmd-shift-z");assert_eq!(s.value(&second),CellValue::Number(2.0));checks.push((row,r,c));row+=3;}}}
     s.save_as("xsc55-wrap-count.xlsx");let p=s.reopen();let sheet=sheet_of_slide(&p.slides[1]).unwrap();for (row,r,c) in checks{assert_eq!(sheet.cell(row,0).unwrap().value,CellValue::Number(1.0));assert_eq!(sheet.cell(r,c).unwrap().value,CellValue::Number(2.0));}assert_eq!(sheet.cells.len(),16);
 }
 
 fn xsc55_expand_options() {
     let mut s=new_sheet();let mut row=0;let mut checks=vec![];
-    for rows in [2,3]{for columns in [2,3]{for pad in ["",",0",",\"\"",",\"pad\""]{let address=ibis_doc_model::cell_name(0,row);s.click_cell(&address);s.enter(&format!("=EXPAND({{1,2;3,4}},{rows},{columns}{pad})"),"enter");
-        for r in 0..rows{for c in 0..columns{let expected=if r<2 && c<2{CellValue::Number((r*2+c+1) as f64)}else{match pad{""=>CellValue::Error(ibis_doc_model::CellError::NA),",0"=>CellValue::Number(0.0),",\"\""=>CellValue::Text(String::new()),_=>CellValue::Text("pad".into())}};assert_eq!(s.value(&ibis_doc_model::cell_name(c,row+r)),expected);checks.push((row+r,c,expected));}}
+    for rows in [2,3]{for columns in [2,3]{for pad in ["",",0",",\"\"",",\"pad\""]{let address=xs_doc_model::cell_name(0,row);s.click_cell(&address);s.enter(&format!("=EXPAND({{1,2;3,4}},{rows},{columns}{pad})"),"enter");
+        for r in 0..rows{for c in 0..columns{let expected=if r<2 && c<2{CellValue::Number((r*2+c+1) as f64)}else{match pad{""=>CellValue::Error(xs_doc_model::CellError::NA),",0"=>CellValue::Number(0.0),",\"\""=>CellValue::Text(String::new()),_=>CellValue::Text("pad".into())}};assert_eq!(s.value(&xs_doc_model::cell_name(c,row+r)),expected);checks.push((row+r,c,expected));}}
         s.key("cmd-z");assert_eq!(s.value(&address),CellValue::Empty);s.key("cmd-shift-z");assert_eq!(s.value(&address),CellValue::Number(1.0));row+=4;
     }}}
-    for f in ["EXPAND({1,2},1E20,2)","EXPAND({1;2},2,1E20)","EXPAND(1,1E20,1E20)"]{let address=ibis_doc_model::cell_name(0,row);s.click_cell(&address);s.enter(&format!("={f}"),"enter");assert_eq!(s.value(&address),CellValue::Error(ibis_doc_model::CellError::Num));s.key("cmd-z");assert_eq!(s.value(&address),CellValue::Empty);s.key("cmd-shift-z");row+=1;}
-    s.save_as("xsc55-expand-options.xlsx");let p=s.reopen();let sheet=sheet_of_slide(&p.slides[1]).unwrap();for (r,c,value) in checks{assert_eq!(sheet.cell(r,c).unwrap().value,value);}for row in 64..67{assert_eq!(sheet.cell(row,0).unwrap().value,CellValue::Error(ibis_doc_model::CellError::Num));}
+    for f in ["EXPAND({1,2},1E20,2)","EXPAND({1;2},2,1E20)","EXPAND(1,1E20,1E20)"]{let address=xs_doc_model::cell_name(0,row);s.click_cell(&address);s.enter(&format!("={f}"),"enter");assert_eq!(s.value(&address),CellValue::Error(xs_doc_model::CellError::Num));s.key("cmd-z");assert_eq!(s.value(&address),CellValue::Empty);s.key("cmd-shift-z");row+=1;}
+    s.save_as("xsc55-expand-options.xlsx");let p=s.reopen();let sheet=sheet_of_slide(&p.slides[1]).unwrap();for (r,c,value) in checks{assert_eq!(sheet.cell(r,c).unwrap().value,value);}for row in 64..67{assert_eq!(sheet.cell(row,0).unwrap().value,CellValue::Error(xs_doc_model::CellError::Num));}
 }
 
 fn xsc55_regex_lookup_unsupported() {
@@ -11745,8 +11745,8 @@ fn xsc55_regex_lookup_unsupported() {
 }
 
 fn xsc55_xlookup_shape() {
-    let mut s=new_sheet();let mut row=0;for (keys,returns) in [("{1;2}","{10;20;30}"),("{1,2}","{10,20,30}")]{for key in [1,9]{for mode in [-1,0,1]{for search in [-1,1]{let address=format!("A{}",row+1);s.click_cell(&address);s.enter(&format!("=XLOOKUP({key},{keys},{returns},99,{mode},{search})"),"enter");assert_eq!(s.value(&address),CellValue::Error(ibis_doc_model::CellError::Value));s.key("cmd-z");assert_eq!(s.value(&address),CellValue::Empty);s.key("cmd-shift-z");assert_eq!(s.value(&address),CellValue::Error(ibis_doc_model::CellError::Value));row+=1;}}}}
-    s.save_as("xsc55-xlookup-shape.xlsx");let p=s.reopen();let sheet=sheet_of_slide(&p.slides[1]).unwrap();for row in 0..24{assert_eq!(sheet.cell(row,0).unwrap().value,CellValue::Error(ibis_doc_model::CellError::Value));}
+    let mut s=new_sheet();let mut row=0;for (keys,returns) in [("{1;2}","{10;20;30}"),("{1,2}","{10,20,30}")]{for key in [1,9]{for mode in [-1,0,1]{for search in [-1,1]{let address=format!("A{}",row+1);s.click_cell(&address);s.enter(&format!("=XLOOKUP({key},{keys},{returns},99,{mode},{search})"),"enter");assert_eq!(s.value(&address),CellValue::Error(xs_doc_model::CellError::Value));s.key("cmd-z");assert_eq!(s.value(&address),CellValue::Empty);s.key("cmd-shift-z");assert_eq!(s.value(&address),CellValue::Error(xs_doc_model::CellError::Value));row+=1;}}}}
+    s.save_as("xsc55-xlookup-shape.xlsx");let p=s.reopen();let sheet=sheet_of_slide(&p.slides[1]).unwrap();for row in 0..24{assert_eq!(sheet.cell(row,0).unwrap().value,CellValue::Error(xs_doc_model::CellError::Value));}
 }
 
 fn xsc55_xlookup_empty() {
@@ -11755,8 +11755,8 @@ fn xsc55_xlookup_empty() {
 
 fn xsc55_sortby_shape_orders() {
     let mut s=new_sheet();let mut checks=vec![];let mut row=0;
-    for (source,valid,bad) in [("{1;2;3;4}","{1;2;3;4}","{1,2;3,4}"),("{1,2,3,4}","{1,2,3,4}","{1,2;3,4}"),("{1;2;3;4}","{1;2;3;4}","{1,2,3,4}"),("{1,2,3,4}","{1,2,3,4}","{1;2;3;4}")]{for position in 0..3{let keys=(0..3).map(|i|if i==position{bad}else{valid}).collect::<Vec<_>>();let address=ibis_doc_model::cell_name(0,row);s.click_cell(&address);s.enter(&format!("=SORTBY({source},{},1,{},1,{},1)",keys[0],keys[1],keys[2]),"enter");let v=CellValue::Error(ibis_doc_model::CellError::Value);assert_eq!(s.value(&address),v);s.key("cmd-z");assert_eq!(s.value(&address),CellValue::Empty);s.key("cmd-shift-z");assert_eq!(s.value(&address),v);checks.push((row,0,v));row+=1;}}
-    for sep in [";",","]{for (a,b,expected) in [(1,1,[4.,2.,1.,3.]),(1,-1,[2.,4.,3.,1.]),(-1,1,[1.,3.,4.,2.]),(-1,-1,[3.,1.,2.,4.])]{let src=format!("{{{}}}",["1","2","3","4"].join(sep));let k1=format!("{{{}}}",["2","1","2","1"].join(sep));let k2=format!("{{{}}}",["1","2","2","1"].join(sep));let address=ibis_doc_model::cell_name(0,row);s.click_cell(&address);s.enter(&format!("=SORTBY({src},{k1},{a},{k2},{b})"),"enter");for (i,n) in expected.into_iter().enumerate(){let (r,c)=(if sep==";"{row+i as u32}else{row},if sep==";"{0}else{i as u32});let v=CellValue::Number(n);assert_eq!(s.value(&ibis_doc_model::cell_name(c,r)),v);checks.push((r,c,v));}s.key("cmd-z");assert_eq!(s.value(&address),CellValue::Empty);s.key("cmd-shift-z");assert_eq!(s.value(&address),CellValue::Number(expected[0]));row+=5;}}
+    for (source,valid,bad) in [("{1;2;3;4}","{1;2;3;4}","{1,2;3,4}"),("{1,2,3,4}","{1,2,3,4}","{1,2;3,4}"),("{1;2;3;4}","{1;2;3;4}","{1,2,3,4}"),("{1,2,3,4}","{1,2,3,4}","{1;2;3;4}")]{for position in 0..3{let keys=(0..3).map(|i|if i==position{bad}else{valid}).collect::<Vec<_>>();let address=xs_doc_model::cell_name(0,row);s.click_cell(&address);s.enter(&format!("=SORTBY({source},{},1,{},1,{},1)",keys[0],keys[1],keys[2]),"enter");let v=CellValue::Error(xs_doc_model::CellError::Value);assert_eq!(s.value(&address),v);s.key("cmd-z");assert_eq!(s.value(&address),CellValue::Empty);s.key("cmd-shift-z");assert_eq!(s.value(&address),v);checks.push((row,0,v));row+=1;}}
+    for sep in [";",","]{for (a,b,expected) in [(1,1,[4.,2.,1.,3.]),(1,-1,[2.,4.,3.,1.]),(-1,1,[1.,3.,4.,2.]),(-1,-1,[3.,1.,2.,4.])]{let src=format!("{{{}}}",["1","2","3","4"].join(sep));let k1=format!("{{{}}}",["2","1","2","1"].join(sep));let k2=format!("{{{}}}",["1","2","2","1"].join(sep));let address=xs_doc_model::cell_name(0,row);s.click_cell(&address);s.enter(&format!("=SORTBY({src},{k1},{a},{k2},{b})"),"enter");for (i,n) in expected.into_iter().enumerate(){let (r,c)=(if sep==";"{row+i as u32}else{row},if sep==";"{0}else{i as u32});let v=CellValue::Number(n);assert_eq!(s.value(&xs_doc_model::cell_name(c,r)),v);checks.push((r,c,v));}s.key("cmd-z");assert_eq!(s.value(&address),CellValue::Empty);s.key("cmd-shift-z");assert_eq!(s.value(&address),CellValue::Number(expected[0]));row+=5;}}
     s.save_as("xsc55-sortby-shape-orders.xlsx");let p=s.reopen();let sh=sheet_of_slide(&p.slides[1]).unwrap();for (r,c,v) in checks{assert_eq!(sh.cell(r,c).unwrap().value,v);}
 }
 
@@ -11766,13 +11766,13 @@ fn xsc55_filter_empty() {
 
 // TAKE(…,0) and FILTER with no match are #CALC!, and ARRAYTOTEXT of either is the same error (Excel for Mac 16.114.3, target/issue98/raw5.tsv).
 fn xsc55_arraytotext_empty() {
-    let mut s=new_sheet();for (row,source) in ["TAKE({1;2},0)","FILTER({1;2},{FALSE;FALSE})"].into_iter().enumerate(){let mut formulas=vec![(source.to_string(),ibis_doc_model::CellError::Calc)];for suffix in ["",",0",",1"]{formulas.push((format!("ARRAYTOTEXT({source}{suffix})"),ibis_doc_model::CellError::Calc));}for (col,(f,e)) in formulas.into_iter().enumerate(){let address=ibis_doc_model::cell_name(col as u32,row as u32);s.click_cell(&address);s.enter(&format!("={f}"),"enter");assert_eq!(s.value(&address),CellValue::Error(e));s.key("cmd-z");assert_eq!(s.value(&address),CellValue::Empty);s.key("cmd-shift-z");assert_eq!(s.value(&address),CellValue::Error(e));}}
-    s.save_as("xsc55-arraytotext-empty.xlsx");let p=s.reopen();let sh=sheet_of_slide(&p.slides[1]).unwrap();for row in 0..2{for col in 0..4{assert_eq!(sh.cell(row,col).unwrap().value,CellValue::Error(ibis_doc_model::CellError::Calc));}}
+    let mut s=new_sheet();for (row,source) in ["TAKE({1;2},0)","FILTER({1;2},{FALSE;FALSE})"].into_iter().enumerate(){let mut formulas=vec![(source.to_string(),xs_doc_model::CellError::Calc)];for suffix in ["",",0",",1"]{formulas.push((format!("ARRAYTOTEXT({source}{suffix})"),xs_doc_model::CellError::Calc));}for (col,(f,e)) in formulas.into_iter().enumerate(){let address=xs_doc_model::cell_name(col as u32,row as u32);s.click_cell(&address);s.enter(&format!("={f}"),"enter");assert_eq!(s.value(&address),CellValue::Error(e));s.key("cmd-z");assert_eq!(s.value(&address),CellValue::Empty);s.key("cmd-shift-z");assert_eq!(s.value(&address),CellValue::Error(e));}}
+    s.save_as("xsc55-arraytotext-empty.xlsx");let p=s.reopen();let sh=sheet_of_slide(&p.slides[1]).unwrap();for row in 0..2{for col in 0..4{assert_eq!(sh.cell(row,col).unwrap().value,CellValue::Error(xs_doc_model::CellError::Calc));}}
 }
 
 fn xsc55_choose_lines_options() {
-    let mut s=new_sheet();let mut checks=vec![];let mut row=0;let cases=[("1",vec![1]),("-1",vec![3]),("2.9",vec![2]),("{3,1,3}",vec![3,1,3]),("{3;1;3}",vec![3,1,3]),("{3,1;2,3}",vec![3,1,2,3])];for name in ["CHOOSEROWS","CHOOSECOLS"]{for (input,lines) in &cases{let address=ibis_doc_model::cell_name(0,row);s.click_cell(&address);s.enter(&format!("={name}({{1,2,3;4,5,6;7,8,9}},{input})"),"enter");for (out,line) in lines.iter().enumerate(){for cross in 0..3{let (r,c,n)=if name=="CHOOSEROWS"{(row+out as u32,cross,((*line-1)*3+cross+1) as f64)}else{(row+cross,out as u32,(cross*3+*line) as f64)};let v=CellValue::Number(n);assert_eq!(s.value(&ibis_doc_model::cell_name(c,r)),v);checks.push((r,c,v));}}let first=s.value(&address);s.key("cmd-z");assert_eq!(s.value(&address),CellValue::Empty);s.key("cmd-shift-z");assert_eq!(s.value(&address),first);row+=5;}
-    for (index,e) in [("0",ibis_doc_model::CellError::Value),("4",ibis_doc_model::CellError::Value),("-4",ibis_doc_model::CellError::Value),("NA()",ibis_doc_model::CellError::NA),("{0,#N/A}",ibis_doc_model::CellError::NA),("{#N/A,0}",ibis_doc_model::CellError::NA)]{let address=ibis_doc_model::cell_name(0,row);s.click_cell(&address);s.enter(&format!("={name}({{1,2,3;4,5,6;7,8,9}},{index})"),"enter");assert_eq!(s.value(&address),CellValue::Error(e));s.key("cmd-z");assert_eq!(s.value(&address),CellValue::Empty);s.key("cmd-shift-z");assert_eq!(s.value(&address),CellValue::Error(e));checks.push((row,0,CellValue::Error(e)));row+=1;}}
+    let mut s=new_sheet();let mut checks=vec![];let mut row=0;let cases=[("1",vec![1]),("-1",vec![3]),("2.9",vec![2]),("{3,1,3}",vec![3,1,3]),("{3;1;3}",vec![3,1,3]),("{3,1;2,3}",vec![3,1,2,3])];for name in ["CHOOSEROWS","CHOOSECOLS"]{for (input,lines) in &cases{let address=xs_doc_model::cell_name(0,row);s.click_cell(&address);s.enter(&format!("={name}({{1,2,3;4,5,6;7,8,9}},{input})"),"enter");for (out,line) in lines.iter().enumerate(){for cross in 0..3{let (r,c,n)=if name=="CHOOSEROWS"{(row+out as u32,cross,((*line-1)*3+cross+1) as f64)}else{(row+cross,out as u32,(cross*3+*line) as f64)};let v=CellValue::Number(n);assert_eq!(s.value(&xs_doc_model::cell_name(c,r)),v);checks.push((r,c,v));}}let first=s.value(&address);s.key("cmd-z");assert_eq!(s.value(&address),CellValue::Empty);s.key("cmd-shift-z");assert_eq!(s.value(&address),first);row+=5;}
+    for (index,e) in [("0",xs_doc_model::CellError::Value),("4",xs_doc_model::CellError::Value),("-4",xs_doc_model::CellError::Value),("NA()",xs_doc_model::CellError::NA),("{0,#N/A}",xs_doc_model::CellError::NA),("{#N/A,0}",xs_doc_model::CellError::NA)]{let address=xs_doc_model::cell_name(0,row);s.click_cell(&address);s.enter(&format!("={name}({{1,2,3;4,5,6;7,8,9}},{index})"),"enter");assert_eq!(s.value(&address),CellValue::Error(e));s.key("cmd-z");assert_eq!(s.value(&address),CellValue::Empty);s.key("cmd-shift-z");assert_eq!(s.value(&address),CellValue::Error(e));checks.push((row,0,CellValue::Error(e)));row+=1;}}
     s.save_as("xsc55-choose-lines-options.xlsx");let p=s.reopen();let sh=sheet_of_slide(&p.slides[1]).unwrap();for (r,c,v) in checks{assert_eq!(sh.cell(r,c).unwrap().value,v);}
 }
 
@@ -11824,15 +11824,15 @@ fn xsc23_sort_keys() {
     let mut s = new_sheet();
     for (row, values) in [["名前", "点"], ["a", "1"], ["b", "5"], ["c", "3"], ["d", "4"], ["e", "2"]].into_iter().enumerate() {
         for (col, value) in values.into_iter().enumerate() {
-            s.click_cell(&ibis_doc_model::cell_name(col as u32, row as u32));
+            s.click_cell(&xs_doc_model::cell_name(col as u32, row as u32));
             s.enter(value, "enter");
         }
     }
     // b and e (rows 3 and 6) filled yellow.
     s.update(|e, _, cx| {
         let slide = e.current_slide;
-        let ranges = [2u32, 5].map(|r| ibis_doc_model::CellRange { first_row: r, last_row: r, first_column: 0, last_column: 1 }).to_vec();
-        e.document.execute(vec![ibis_doc_model::Command::Sheet(ibis_doc_model::SheetCommand::SetFormat { sheet: slide, ranges, change: ibis_doc_model::StyleChange::Fill(Some(ibis_doc_model::Rgb(0xFFFF00))) })]).unwrap();
+        let ranges = [2u32, 5].map(|r| xs_doc_model::CellRange { first_row: r, last_row: r, first_column: 0, last_column: 1 }).to_vec();
+        e.document.execute(vec![xs_doc_model::Command::Sheet(xs_doc_model::SheetCommand::SetFormat { sheet: slide, ranges, change: xs_doc_model::StyleChange::Fill(Some(xs_doc_model::Rgb(0xFFFF00))) })]).unwrap();
         cx.notify();
     });
     s.click_cell("A1");
@@ -11848,7 +11848,7 @@ fn xsc23_sort_keys() {
     assert_eq!(options, 3, "セルの値, and the two fills (none, yellow)");
     // The fills are listed as found: none first (row 2), then yellow.
     sort_click(&mut s, "key-0-2");
-    assert_eq!(s.with(|e, _| e.wb().sort_edit.as_ref().unwrap().keys[0].clone()), crate::sort_edit::LevelKey::CellColor(Some(ibis_doc_model::Rgb(0xFFFF00))));
+    assert_eq!(s.with(|e, _| e.wb().sort_edit.as_ref().unwrap().keys[0].clone()), crate::sort_edit::LevelKey::CellColor(Some(xs_doc_model::Rgb(0xFFFF00))));
     // Then 点, descending.
     sort_click(&mut s, "add");
     sort_field(&mut s, "column-1", "B");
@@ -11860,7 +11860,7 @@ fn xsc23_sort_keys() {
 }
 
 fn xsc23_sort_manage() {
-    for header in [false,true]{for ascending in [false,true]{for second in [false,true]{let mut s=new_sheet();for (row,values) in [["Group","Score","ID"],["b","2","r1"],["a","2","r2"],["b","1","r3"],["a","1","r4"]].into_iter().enumerate(){for (col,value) in values.into_iter().enumerate(){s.click_cell(&ibis_doc_model::cell_name(col as u32,row as u32));s.enter(value,"enter");}}
+    for header in [false,true]{for ascending in [false,true]{for second in [false,true]{let mut s=new_sheet();for (row,values) in [["Group","Score","ID"],["b","2","r1"],["a","2","r2"],["b","1","r3"],["a","1","r4"]].into_iter().enumerate(){for (col,value) in values.into_iter().enumerate(){s.click_cell(&xs_doc_model::cell_name(col as u32,row as u32));s.enter(value,"enter");}}
         s.menu("xlsx.sort-manage");sort_field(&mut s,"range","A1:C5");sort_field(&mut s,"column-0","A");sort_click(&mut s,"add");
         if header && ascending && !second{sort_click(&mut s,"add");sort_click(&mut s,"remove-2");sort_click(&mut s,"down-0");assert_eq!(s.with(|e,cx|e.wb().sort_edit.as_ref().unwrap().levels[0].0.read(cx).value().to_string()),"B");sort_click(&mut s,"up-1");assert_eq!(s.with(|e,cx|e.wb().sort_edit.as_ref().unwrap().levels[0].0.read(cx).value().to_string()),"A");sort_field(&mut s,"column-1","D");sort_click(&mut s,"apply");assert!(!s.with(|e,_|e.wb().sort_edit.as_ref().unwrap().error.is_empty()));assert_eq!(s.value("C2"),CellValue::Text("r1".into()));sort_field(&mut s,"column-1","A");sort_click(&mut s,"apply");assert!(!s.with(|e,_|e.wb().sort_edit.as_ref().unwrap().error.is_empty()));sort_field(&mut s,"range","bad");sort_click(&mut s,"apply");assert!(!s.with(|e,_|e.wb().sort_edit.as_ref().unwrap().error.is_empty()));sort_field(&mut s,"range","A1:C5");}
         sort_field(&mut s,"column-1","B");if !header{sort_click(&mut s,"header");}if !ascending{sort_click(&mut s,"order-0");}if !second{sort_click(&mut s,"order-1");}let configured=s.with(|e,cx|{let p=e.wb().sort_edit.as_ref().unwrap();(p.header,p.range.read(cx).value().to_string(),p.levels.iter().map(|(i,o)|(i.read(cx).value().to_string(),*o)).collect::<Vec<_>>())});assert_eq!(configured.0,header,"{configured:?}");assert_eq!(configured.2,vec![("A".into(),ascending),("B".into(),second)],"{configured:?}");if header && ascending && second{s.screenshot("sort-manage-panel");}sort_click(&mut s,"apply");assert!(s.with(|e,_|e.wb().sort_edit.as_ref().unwrap().error.is_empty()));
@@ -11870,14 +11870,14 @@ fn xsc23_sort_manage() {
 }
 
 fn xsc23_sort_filter() {
-    let mut s=new_sheet();for (address,text) in [("A1","数"),("A2","2"),("A3","4"),("A4","6"),("C1","=SUBTOTAL(9,A2:A4)")]{s.click_cell(address);s.enter(text,"enter");}s.click_cell("A1");for _ in 0..3{s.key("shift-down");}s.menu("xlsx.filter");s.update(|e,_,cx|e.filter_column(0,Some(ibis_doc_model::ColumnFilter::Values(vec!["4".into(),"6".into()])),cx));assert_eq!(s.value("C1"),CellValue::Number(10.0));s.click_cell("A1");s.menu("xlsx.sort-manage");sort_field(&mut s,"range","A1:A4");sort_field(&mut s,"column-0","A");assert!(s.with(|e,_|e.wb().sort_edit.as_ref().unwrap().header));sort_click(&mut s,"order-0");sort_click(&mut s,"apply");for (address,n) in [("A2",2.),("A3",6.),("A4",4.),("C1",10.)]{assert_eq!(s.value(address),CellValue::Number(n));}s.click_cell("A1");s.key("cmd-z");assert_eq!(s.value("A3"),CellValue::Number(4.0));s.key("cmd-shift-z");assert_eq!(s.value("A3"),CellValue::Number(6.0));
-    s.save_as("xsc23-sort-filter-before-edit.xlsx");let p=s.reopen();assert_eq!(sheet_of_slide(&p.slides[1]).unwrap().filtered_rows.iter().copied().collect::<Vec<_>>(),vec![1]);let slide=p.slides[1].id;let mut d=ibis_doc_model::Document::new(p);d.execute(vec![ibis_doc_model::Command::Sheet(ibis_doc_model::SheetCommand::SetCells {sheet: slide,edits:vec![ibis_doc_model::CellEdit {row:3,column:0,input:ibis_doc_model::CellInput::Value(CellValue::Number(3.0))}]})]).unwrap();assert_eq!(sheet_of_slide(&d.presentation().slides[1]).unwrap().cell(0,2).unwrap().value,CellValue::Number(9.0));s.click_cell("A4");s.enter("3","enter");assert_eq!(s.value("C1"),CellValue::Number(9.0));s.key("cmd-z");assert_eq!(s.value("C1"),CellValue::Number(10.0));s.key("cmd-shift-z");assert_eq!(s.value("C1"),CellValue::Number(9.0));s.save_as("xsc23-sort-filter-after-edit.xlsx");let p=s.reopen();let sh=sheet_of_slide(&p.slides[1]).unwrap();assert_eq!(sh.filtered_rows.iter().copied().collect::<Vec<_>>(),vec![1]);assert_eq!(sh.cell(0,2).unwrap().value,CellValue::Number(9.0));
+    let mut s=new_sheet();for (address,text) in [("A1","数"),("A2","2"),("A3","4"),("A4","6"),("C1","=SUBTOTAL(9,A2:A4)")]{s.click_cell(address);s.enter(text,"enter");}s.click_cell("A1");for _ in 0..3{s.key("shift-down");}s.menu("xlsx.filter");s.update(|e,_,cx|e.filter_column(0,Some(xs_doc_model::ColumnFilter::Values(vec!["4".into(),"6".into()])),cx));assert_eq!(s.value("C1"),CellValue::Number(10.0));s.click_cell("A1");s.menu("xlsx.sort-manage");sort_field(&mut s,"range","A1:A4");sort_field(&mut s,"column-0","A");assert!(s.with(|e,_|e.wb().sort_edit.as_ref().unwrap().header));sort_click(&mut s,"order-0");sort_click(&mut s,"apply");for (address,n) in [("A2",2.),("A3",6.),("A4",4.),("C1",10.)]{assert_eq!(s.value(address),CellValue::Number(n));}s.click_cell("A1");s.key("cmd-z");assert_eq!(s.value("A3"),CellValue::Number(4.0));s.key("cmd-shift-z");assert_eq!(s.value("A3"),CellValue::Number(6.0));
+    s.save_as("xsc23-sort-filter-before-edit.xlsx");let p=s.reopen();assert_eq!(sheet_of_slide(&p.slides[1]).unwrap().filtered_rows.iter().copied().collect::<Vec<_>>(),vec![1]);let slide=p.slides[1].id;let mut d=xs_doc_model::Document::new(p);d.execute(vec![xs_doc_model::Command::Sheet(xs_doc_model::SheetCommand::SetCells {sheet: slide,edits:vec![xs_doc_model::CellEdit {row:3,column:0,input:xs_doc_model::CellInput::Value(CellValue::Number(3.0))}]})]).unwrap();assert_eq!(sheet_of_slide(&d.presentation().slides[1]).unwrap().cell(0,2).unwrap().value,CellValue::Number(9.0));s.click_cell("A4");s.enter("3","enter");assert_eq!(s.value("C1"),CellValue::Number(9.0));s.key("cmd-z");assert_eq!(s.value("C1"),CellValue::Number(10.0));s.key("cmd-shift-z");assert_eq!(s.value("C1"),CellValue::Number(9.0));s.save_as("xsc23-sort-filter-after-edit.xlsx");let p=s.reopen();let sh=sheet_of_slide(&p.slides[1]).unwrap();assert_eq!(sh.filtered_rows.iter().copied().collect::<Vec<_>>(),vec![1]);assert_eq!(sh.cell(0,2).unwrap().value,CellValue::Number(9.0));
 }
 
 fn xsc55_spill_structure() {
-    for columns in [false,true]{for (insert,at) in [(true,0),(true,2),(false,1)]{let mut s=new_sheet();s.click_cell("B2");s.enter("=SEQUENCE(3,3)","enter");s.click_cell("F6");s.enter("=SUM($B$2#)","enter");s.click_cell("C3");s.toolbar("bold");let selected=if columns{ibis_doc_model::cell_name(at,1)}else{ibis_doc_model::cell_name(1,at)};s.click_cell(&selected);s.menu(match (columns,insert){(true,true)=>"xlsx.insert-column-left",(false,true)=>"xlsx.insert-row-above",(true,false)=>"xlsx.delete-column",(false,false)=>"xlsx.delete-row"});let sum=if columns{if insert{"G6"}else{"E6"}}else{if insert{"F7"}else{"F5"}};
-        if insert{let (r,c)=if at==0{if columns{(1,2)}else{(2,1)}}else{(1,1)};for row in 0..3{for col in 0..3{assert_eq!(s.value(&ibis_doc_model::cell_name(c+col,r+row)),CellValue::Number((row*3+col+1) as f64));}}assert_eq!(s.value(sum),CellValue::Number(45.0));}else{for row in 1..4{for col in 1..4{assert_eq!(s.value(&ibis_doc_model::cell_name(col,row)),CellValue::Empty);}}assert_eq!(s.value(sum),CellValue::Error(ibis_doc_model::CellError::Ref));let address=if columns{"B3"}else{"C2"};assert!(style_at(&mut s,address).bold);}
-        s.key("cmd-z");assert_eq!(s.value("D4"),CellValue::Number(9.0));assert_eq!(s.value("F6"),CellValue::Number(45.0));s.key("cmd-shift-z");assert_eq!(s.value(sum),if insert{CellValue::Number(45.0)}else{CellValue::Error(ibis_doc_model::CellError::Ref)});s.save_as(&format!("xsc55-spill-structure-{columns}-{insert}-{at}.xlsx"));let p=s.reopen();let sh=sheet_of_slide(&p.slides[1]).unwrap();let expected=s.with(|e,_|sheet_of_slide(e.slide()).unwrap().spills.clone());assert_eq!(sh.spills,expected);if !insert{for row in 1..4{for col in 1..4{assert!(sh.cell(row,col).is_none_or(|c|c.value.is_empty()));}}}
+    for columns in [false,true]{for (insert,at) in [(true,0),(true,2),(false,1)]{let mut s=new_sheet();s.click_cell("B2");s.enter("=SEQUENCE(3,3)","enter");s.click_cell("F6");s.enter("=SUM($B$2#)","enter");s.click_cell("C3");s.toolbar("bold");let selected=if columns{xs_doc_model::cell_name(at,1)}else{xs_doc_model::cell_name(1,at)};s.click_cell(&selected);s.menu(match (columns,insert){(true,true)=>"xlsx.insert-column-left",(false,true)=>"xlsx.insert-row-above",(true,false)=>"xlsx.delete-column",(false,false)=>"xlsx.delete-row"});let sum=if columns{if insert{"G6"}else{"E6"}}else{if insert{"F7"}else{"F5"}};
+        if insert{let (r,c)=if at==0{if columns{(1,2)}else{(2,1)}}else{(1,1)};for row in 0..3{for col in 0..3{assert_eq!(s.value(&xs_doc_model::cell_name(c+col,r+row)),CellValue::Number((row*3+col+1) as f64));}}assert_eq!(s.value(sum),CellValue::Number(45.0));}else{for row in 1..4{for col in 1..4{assert_eq!(s.value(&xs_doc_model::cell_name(col,row)),CellValue::Empty);}}assert_eq!(s.value(sum),CellValue::Error(xs_doc_model::CellError::Ref));let address=if columns{"B3"}else{"C2"};assert!(style_at(&mut s,address).bold);}
+        s.key("cmd-z");assert_eq!(s.value("D4"),CellValue::Number(9.0));assert_eq!(s.value("F6"),CellValue::Number(45.0));s.key("cmd-shift-z");assert_eq!(s.value(sum),if insert{CellValue::Number(45.0)}else{CellValue::Error(xs_doc_model::CellError::Ref)});s.save_as(&format!("xsc55-spill-structure-{columns}-{insert}-{at}.xlsx"));let p=s.reopen();let sh=sheet_of_slide(&p.slides[1]).unwrap();let expected=s.with(|e,_|sheet_of_slide(e.slide()).unwrap().spills.clone());assert_eq!(sh.spills,expected);if !insert{for row in 1..4{for col in 1..4{assert!(sh.cell(row,col).is_none_or(|c|c.value.is_empty()));}}}
     }}
 }
 
@@ -11885,39 +11885,39 @@ fn xsc55_spill_partial_delete() {
     for columns in [false,true] {
         let mut s=new_sheet();s.click_cell("B2");s.enter("=SEQUENCE(3,3)","enter");s.click_cell("F6");s.enter("=SUM($B$2#)","enter");s.click_cell(if columns{"C2"}else{"B3"});s.menu(if columns{"xlsx.delete-column"}else{"xlsx.delete-row"});
         let sum=if columns{"E6"}else{"F5"};assert_eq!(s.value(sum),CellValue::Number(45.0));
-        for row in 0..3{for col in 0..3{assert_eq!(s.value(&ibis_doc_model::cell_name(col+1,row+1)),CellValue::Number((row*3+col+1)as f64));}}
-        s.key("cmd-z");assert_eq!(s.value("F6"),CellValue::Number(45.0));s.key("cmd-shift-z");assert_eq!(s.value(sum),CellValue::Number(45.0));s.save_as(&format!("xsc55-spill-partial-{columns}.xlsx"));let p=s.reopen();let sh=sheet_of_slide(&p.slides[1]).unwrap();assert_eq!(sh.spills.get(&(1,1)),Some(&ibis_doc_model::CellRange {first_row:1,last_row:3,first_column:1,last_column:3}));for row in 0..3{for col in 0..3{assert_eq!(sh.cell(row+1,col+1).unwrap().value,CellValue::Number((row*3+col+1)as f64));}}
+        for row in 0..3{for col in 0..3{assert_eq!(s.value(&xs_doc_model::cell_name(col+1,row+1)),CellValue::Number((row*3+col+1)as f64));}}
+        s.key("cmd-z");assert_eq!(s.value("F6"),CellValue::Number(45.0));s.key("cmd-shift-z");assert_eq!(s.value(sum),CellValue::Number(45.0));s.save_as(&format!("xsc55-spill-partial-{columns}.xlsx"));let p=s.reopen();let sh=sheet_of_slide(&p.slides[1]).unwrap();assert_eq!(sh.spills.get(&(1,1)),Some(&xs_doc_model::CellRange {first_row:1,last_row:3,first_column:1,last_column:3}));for row in 0..3{for col in 0..3{assert_eq!(sh.cell(row+1,col+1).unwrap().value,CellValue::Number((row*3+col+1)as f64));}}
     }
 }
 
 fn xsc08_match_options() {
     let mut s=new_sheet();let cases:Vec<_>=include_str!("../../../../test/editing/xlsx-match-options.tsv").lines().skip(1).map(|line|line.split_once('\t').unwrap()).collect();
-    for (row,(formula,expected)) in cases.iter().enumerate(){let address=format!("A{}",row+1);let expected=expected.parse::<f64>().map(CellValue::Number).unwrap_or_else(|_|CellValue::Error(if *expected=="#N/A"{ibis_doc_model::CellError::NA}else{ibis_doc_model::CellError::Value}));s.click_cell(&address);s.enter(&format!("={formula}"),"enter");assert_eq!(s.value(&address),expected,"{formula}");s.key("cmd-z");assert_eq!(s.value(&address),CellValue::Empty);s.key("cmd-shift-z");assert_eq!(s.value(&address),expected);}
-    s.save_as("xsc08-match-options.xlsx");let p=s.reopen();let sh=sheet_of_slide(&p.slides[1]).unwrap();for(row,(formula,expected))in cases.iter().enumerate(){let expected=expected.parse::<f64>().map(CellValue::Number).unwrap_or_else(|_|CellValue::Error(if *expected=="#N/A"{ibis_doc_model::CellError::NA}else{ibis_doc_model::CellError::Value}));let cell=sh.cell(row as u32,0).unwrap();assert_eq!(cell.value,expected);assert_eq!(cell.formula.as_deref(),Some(*formula));}
+    for (row,(formula,expected)) in cases.iter().enumerate(){let address=format!("A{}",row+1);let expected=expected.parse::<f64>().map(CellValue::Number).unwrap_or_else(|_|CellValue::Error(if *expected=="#N/A"{xs_doc_model::CellError::NA}else{xs_doc_model::CellError::Value}));s.click_cell(&address);s.enter(&format!("={formula}"),"enter");assert_eq!(s.value(&address),expected,"{formula}");s.key("cmd-z");assert_eq!(s.value(&address),CellValue::Empty);s.key("cmd-shift-z");assert_eq!(s.value(&address),expected);}
+    s.save_as("xsc08-match-options.xlsx");let p=s.reopen();let sh=sheet_of_slide(&p.slides[1]).unwrap();for(row,(formula,expected))in cases.iter().enumerate(){let expected=expected.parse::<f64>().map(CellValue::Number).unwrap_or_else(|_|CellValue::Error(if *expected=="#N/A"{xs_doc_model::CellError::NA}else{xs_doc_model::CellError::Value}));let cell=sh.cell(row as u32,0).unwrap();assert_eq!(cell.value,expected);assert_eq!(cell.formula.as_deref(),Some(*formula));}
 }
 
 fn xsc55_unique_options() {
-    for(case,line)in include_str!("../../../../test/editing/xlsx-unique-options.tsv").lines().skip(1).enumerate(){let fields:Vec<_>=line.split('\t').collect();let mut s=new_sheet();for(row,values)in [[1,10,1],[2,20,2],[1,10,1]].into_iter().enumerate(){for(column,n)in values.into_iter().enumerate(){s.click_cell(&ibis_doc_model::cell_name(column as u32,row as u32));s.enter(&n.to_string(),"enter");}}s.click_cell("E1");s.enter(&format!("={}",fields[0]),"enter");
-        let check=|s:&mut Scenario,text:&str|{let rows:Vec<Vec<f64>>=text.split(';').map(|r|r.split(',').map(|v|v.parse().unwrap()).collect()).collect();for row in 0..3{for col in 0..3{assert_eq!(s.value(&ibis_doc_model::cell_name(col+4,row)),rows.get(row as usize).and_then(|x|x.get(col as usize)).map_or(CellValue::Empty,|n|CellValue::Number(*n)));}}};
-        check(&mut s,fields[1]);s.save_as(&format!("xsc55-unique-{case}-before.xlsx"));let p=s.reopen();let sh=sheet_of_slide(&p.slides[1]).unwrap();let rows:Vec<_>=fields[1].split(';').collect();assert_eq!(sh.spills.get(&(0,4)),Some(&ibis_doc_model::CellRange {first_row:0,last_row:rows.len()as u32-1,first_column:4,last_column:4+rows[0].split(',').count()as u32-1}));for(row,values)in rows.iter().enumerate(){for(col,n)in values.split(',').enumerate(){assert_eq!(sh.cell(row as u32,col as u32+4).unwrap().value,CellValue::Number(n.parse().unwrap()));}}assert_eq!(sh.cell(0,4).unwrap().formula.as_deref(),Some(fields[0]));s.click_cell("C3");s.enter("3","enter");check(&mut s,fields[2]);s.key("cmd-z");check(&mut s,fields[1]);s.key("cmd-shift-z");check(&mut s,fields[2]);s.save_as(&format!("xsc55-unique-{case}-after.xlsx"));let p=s.reopen();let sh=sheet_of_slide(&p.slides[1]).unwrap();assert_eq!(sh.spills.get(&(0,4)),Some(&ibis_doc_model::CellRange {first_row:0,last_row:2,first_column:4,last_column:6}));for(row,values)in [[1.,10.,1.],[2.,20.,2.],[1.,10.,3.]].into_iter().enumerate(){for(col,n)in values.into_iter().enumerate(){assert_eq!(sh.cell(row as u32,col as u32+4).unwrap().value,CellValue::Number(n));}}
+    for(case,line)in include_str!("../../../../test/editing/xlsx-unique-options.tsv").lines().skip(1).enumerate(){let fields:Vec<_>=line.split('\t').collect();let mut s=new_sheet();for(row,values)in [[1,10,1],[2,20,2],[1,10,1]].into_iter().enumerate(){for(column,n)in values.into_iter().enumerate(){s.click_cell(&xs_doc_model::cell_name(column as u32,row as u32));s.enter(&n.to_string(),"enter");}}s.click_cell("E1");s.enter(&format!("={}",fields[0]),"enter");
+        let check=|s:&mut Scenario,text:&str|{let rows:Vec<Vec<f64>>=text.split(';').map(|r|r.split(',').map(|v|v.parse().unwrap()).collect()).collect();for row in 0..3{for col in 0..3{assert_eq!(s.value(&xs_doc_model::cell_name(col+4,row)),rows.get(row as usize).and_then(|x|x.get(col as usize)).map_or(CellValue::Empty,|n|CellValue::Number(*n)));}}};
+        check(&mut s,fields[1]);s.save_as(&format!("xsc55-unique-{case}-before.xlsx"));let p=s.reopen();let sh=sheet_of_slide(&p.slides[1]).unwrap();let rows:Vec<_>=fields[1].split(';').collect();assert_eq!(sh.spills.get(&(0,4)),Some(&xs_doc_model::CellRange {first_row:0,last_row:rows.len()as u32-1,first_column:4,last_column:4+rows[0].split(',').count()as u32-1}));for(row,values)in rows.iter().enumerate(){for(col,n)in values.split(',').enumerate(){assert_eq!(sh.cell(row as u32,col as u32+4).unwrap().value,CellValue::Number(n.parse().unwrap()));}}assert_eq!(sh.cell(0,4).unwrap().formula.as_deref(),Some(fields[0]));s.click_cell("C3");s.enter("3","enter");check(&mut s,fields[2]);s.key("cmd-z");check(&mut s,fields[1]);s.key("cmd-shift-z");check(&mut s,fields[2]);s.save_as(&format!("xsc55-unique-{case}-after.xlsx"));let p=s.reopen();let sh=sheet_of_slide(&p.slides[1]).unwrap();assert_eq!(sh.spills.get(&(0,4)),Some(&xs_doc_model::CellRange {first_row:0,last_row:2,first_column:4,last_column:6}));for(row,values)in [[1.,10.,1.],[2.,20.,2.],[1.,10.,3.]].into_iter().enumerate(){for(col,n)in values.into_iter().enumerate(){assert_eq!(sh.cell(row as u32,col as u32+4).unwrap().value,CellValue::Number(n));}}
     }
 }
 
 fn xsc55_makearray_dimensions() {
-    for columns in [false,true]{let mut s=new_sheet();s.click_cell("A1");s.enter("2","enter");s.click_cell("C3");let formula=if columns{"MAKEARRAY(3,A1,LAMBDA(r,c,r*10+c))"}else{"MAKEARRAY(A1,3,LAMBDA(r,c,r*10+c))"};s.enter(&format!("={formula}"),"enter");let(rows,cols)=if columns{(3,2)}else{(2,3)};for r in 0..rows{for c in 0..cols{assert_eq!(s.value(&ibis_doc_model::cell_name(c+2,r+2)),CellValue::Number(((r+1)*10+c+1)as f64));}}s.save_as(&format!("xsc55-makearray-{columns}-before.xlsx"));s.click_cell("A1");s.enter("2.9","enter");assert_eq!(s.value("C3"),CellValue::Error(ibis_doc_model::CellError::Value));for r in 2..5{for c in 2..5{if(r,c)!=(2,2){assert_eq!(s.value(&ibis_doc_model::cell_name(c,r)),CellValue::Empty);}}}s.key("cmd-z");assert_eq!(s.value("C3"),CellValue::Number(11.0));s.key("cmd-shift-z");assert_eq!(s.value("C3"),CellValue::Error(ibis_doc_model::CellError::Value));s.save_as(&format!("xsc55-makearray-{columns}-after.xlsx"));let p=s.reopen();let sh=sheet_of_slide(&p.slides[1]).unwrap();assert_eq!(sh.cell(2,2).unwrap().value,CellValue::Error(ibis_doc_model::CellError::Value));assert_eq!(sh.cell(2,2).unwrap().formula.as_deref(),Some(formula));for r in 2..5{for c in 2..5{if(r,c)!=(2,2){assert!(sh.cell(r,c).is_none_or(|x|x.value.is_empty()));}}}
+    for columns in [false,true]{let mut s=new_sheet();s.click_cell("A1");s.enter("2","enter");s.click_cell("C3");let formula=if columns{"MAKEARRAY(3,A1,LAMBDA(r,c,r*10+c))"}else{"MAKEARRAY(A1,3,LAMBDA(r,c,r*10+c))"};s.enter(&format!("={formula}"),"enter");let(rows,cols)=if columns{(3,2)}else{(2,3)};for r in 0..rows{for c in 0..cols{assert_eq!(s.value(&xs_doc_model::cell_name(c+2,r+2)),CellValue::Number(((r+1)*10+c+1)as f64));}}s.save_as(&format!("xsc55-makearray-{columns}-before.xlsx"));s.click_cell("A1");s.enter("2.9","enter");assert_eq!(s.value("C3"),CellValue::Error(xs_doc_model::CellError::Value));for r in 2..5{for c in 2..5{if(r,c)!=(2,2){assert_eq!(s.value(&xs_doc_model::cell_name(c,r)),CellValue::Empty);}}}s.key("cmd-z");assert_eq!(s.value("C3"),CellValue::Number(11.0));s.key("cmd-shift-z");assert_eq!(s.value("C3"),CellValue::Error(xs_doc_model::CellError::Value));s.save_as(&format!("xsc55-makearray-{columns}-after.xlsx"));let p=s.reopen();let sh=sheet_of_slide(&p.slides[1]).unwrap();assert_eq!(sh.cell(2,2).unwrap().value,CellValue::Error(xs_doc_model::CellError::Value));assert_eq!(sh.cell(2,2).unwrap().formula.as_deref(),Some(formula));for r in 2..5{for c in 2..5{if(r,c)!=(2,2){assert!(sh.cell(r,c).is_none_or(|x|x.value.is_empty()));}}}
     }
 }
 
 fn xsc55_lambda_bindings() {
-    let mut s=new_sheet();for(address,text)in[("A1","1"),("A2","2"),("B1","3"),("B2","4")]{s.click_cell(address);s.enter(text,"enter");}let formula=ibis_calc::formula::from_file("_xlfn.MAP(A1:A2,B1:B2,_xlfn.LAMBDA(_xlpm.x0,_xlpm.x1,_xlpm.x0+_xlpm.x1))");s.click_cell("D1");s.enter(&format!("={formula}"),"enter");assert_eq!(s.value("D1"),CellValue::Number(4.0));assert_eq!(s.value("D2"),CellValue::Number(6.0));s.click_cell("A1");s.enter("10","enter");assert_eq!(s.value("D1"),CellValue::Number(13.0));s.key("cmd-z");assert_eq!(s.value("D1"),CellValue::Number(4.0));s.key("cmd-shift-z");assert_eq!(s.value("D1"),CellValue::Number(13.0));s.save_as("xsc55-lambda-bindings.xlsx");let p=s.reopen();let sh=sheet_of_slide(&p.slides[1]).unwrap();assert_eq!(sh.cell(0,3).unwrap().value,CellValue::Number(13.0));assert_eq!(sh.cell(1,3).unwrap().value,CellValue::Number(6.0));assert_eq!(sh.cell(0,3).unwrap().formula.as_deref(),Some(formula.as_str()));
+    let mut s=new_sheet();for(address,text)in[("A1","1"),("A2","2"),("B1","3"),("B2","4")]{s.click_cell(address);s.enter(text,"enter");}let formula=xs_calc::formula::from_file("_xlfn.MAP(A1:A2,B1:B2,_xlfn.LAMBDA(_xlpm.x0,_xlpm.x1,_xlpm.x0+_xlpm.x1))");s.click_cell("D1");s.enter(&format!("={formula}"),"enter");assert_eq!(s.value("D1"),CellValue::Number(4.0));assert_eq!(s.value("D2"),CellValue::Number(6.0));s.click_cell("A1");s.enter("10","enter");assert_eq!(s.value("D1"),CellValue::Number(13.0));s.key("cmd-z");assert_eq!(s.value("D1"),CellValue::Number(4.0));s.key("cmd-shift-z");assert_eq!(s.value("D1"),CellValue::Number(13.0));s.save_as("xsc55-lambda-bindings.xlsx");let p=s.reopen();let sh=sheet_of_slide(&p.slides[1]).unwrap();assert_eq!(sh.cell(0,3).unwrap().value,CellValue::Number(13.0));assert_eq!(sh.cell(1,3).unwrap().value,CellValue::Number(6.0));assert_eq!(sh.cell(0,3).unwrap().formula.as_deref(),Some(formula.as_str()));
 }
 
 fn xsc55_map_shapes() {
-    let mut s=new_sheet();s.click_cell("J10");s.enter("5","enter");let cases:Vec<_>=include_str!("../../../../test/editing/xlsx-map-shapes.tsv").lines().skip(1).map(|line|line.split_once('\t').unwrap()).collect();for(i,(formula,expected))in cases.iter().enumerate(){let address=format!("A{}",i*3+1);let check=|s:&mut Scenario|{for(row,values)in expected.split(';').enumerate(){for(col,v)in values.split(',').enumerate(){let expected=v.parse::<f64>().map(CellValue::Number).unwrap_or_else(|_|CellValue::Error(*ibis_doc_model::CellError::ALL.iter().find(|e|e.as_str()==v).unwrap()));assert_eq!(s.value(&ibis_doc_model::cell_name(col as u32,i as u32*3+row as u32)),expected);}}};s.click_cell(&address);s.enter(&format!("={formula}"),"enter");check(&mut s);s.key("cmd-z");assert_eq!(s.value(&address),CellValue::Empty);s.key("cmd-shift-z");check(&mut s);}s.save_as("xsc55-map-shapes.xlsx");let p=s.reopen();let sh=sheet_of_slide(&p.slides[1]).unwrap();for(i,(formula,expected))in cases.iter().enumerate(){assert_eq!(sh.cell(i as u32*3,0).unwrap().formula.as_deref(),Some(*formula));for(row,values)in expected.split(';').enumerate(){for(col,v)in values.split(',').enumerate(){let expected=v.parse::<f64>().map(CellValue::Number).unwrap_or_else(|_|CellValue::Error(*ibis_doc_model::CellError::ALL.iter().find(|e|e.as_str()==v).unwrap()));assert_eq!(sh.cell(i as u32*3+row as u32,col as u32).unwrap().value,expected);}}}
+    let mut s=new_sheet();s.click_cell("J10");s.enter("5","enter");let cases:Vec<_>=include_str!("../../../../test/editing/xlsx-map-shapes.tsv").lines().skip(1).map(|line|line.split_once('\t').unwrap()).collect();for(i,(formula,expected))in cases.iter().enumerate(){let address=format!("A{}",i*3+1);let check=|s:&mut Scenario|{for(row,values)in expected.split(';').enumerate(){for(col,v)in values.split(',').enumerate(){let expected=v.parse::<f64>().map(CellValue::Number).unwrap_or_else(|_|CellValue::Error(*xs_doc_model::CellError::ALL.iter().find(|e|e.as_str()==v).unwrap()));assert_eq!(s.value(&xs_doc_model::cell_name(col as u32,i as u32*3+row as u32)),expected);}}};s.click_cell(&address);s.enter(&format!("={formula}"),"enter");check(&mut s);s.key("cmd-z");assert_eq!(s.value(&address),CellValue::Empty);s.key("cmd-shift-z");check(&mut s);}s.save_as("xsc55-map-shapes.xlsx");let p=s.reopen();let sh=sheet_of_slide(&p.slides[1]).unwrap();for(i,(formula,expected))in cases.iter().enumerate(){assert_eq!(sh.cell(i as u32*3,0).unwrap().formula.as_deref(),Some(*formula));for(row,values)in expected.split(';').enumerate(){for(col,v)in values.split(',').enumerate(){let expected=v.parse::<f64>().map(CellValue::Number).unwrap_or_else(|_|CellValue::Error(*xs_doc_model::CellError::ALL.iter().find(|e|e.as_str()==v).unwrap()));assert_eq!(sh.cell(i as u32*3+row as u32,col as u32).unwrap().value,expected);}}}
 }
 
 fn xsc55_lambda_arity() {
-    let mut s=new_sheet();let cases:Vec<_>=include_str!("../../../../test/editing/xlsx-lambda-arity.tsv").lines().skip(1).map(|line|line.split_once('\t').unwrap()).collect();for(row,(formula,v))in cases.iter().enumerate(){let expected=v.parse::<f64>().map(CellValue::Number).unwrap_or_else(|_|CellValue::Error(*ibis_doc_model::CellError::ALL.iter().find(|e|e.as_str()==*v).unwrap()));let address=format!("A{}",row+1);s.click_cell(&address);s.enter(&format!("={formula}"),"enter");assert_eq!(s.value(&address),expected,"{formula}");s.key("cmd-z");assert_eq!(s.value(&address),CellValue::Empty);s.key("cmd-shift-z");assert_eq!(s.value(&address),expected);}s.save_as("xsc55-lambda-arity.xlsx");let p=s.reopen();let sh=sheet_of_slide(&p.slides[1]).unwrap();for(row,(formula,v))in cases.iter().enumerate(){let expected=v.parse::<f64>().map(CellValue::Number).unwrap_or_else(|_|CellValue::Error(*ibis_doc_model::CellError::ALL.iter().find(|e|e.as_str()==*v).unwrap()));let cell=sh.cell(row as u32,0).unwrap();assert_eq!(cell.value,expected);assert_eq!(cell.formula.as_deref(),Some(*formula));}
+    let mut s=new_sheet();let cases:Vec<_>=include_str!("../../../../test/editing/xlsx-lambda-arity.tsv").lines().skip(1).map(|line|line.split_once('\t').unwrap()).collect();for(row,(formula,v))in cases.iter().enumerate(){let expected=v.parse::<f64>().map(CellValue::Number).unwrap_or_else(|_|CellValue::Error(*xs_doc_model::CellError::ALL.iter().find(|e|e.as_str()==*v).unwrap()));let address=format!("A{}",row+1);s.click_cell(&address);s.enter(&format!("={formula}"),"enter");assert_eq!(s.value(&address),expected,"{formula}");s.key("cmd-z");assert_eq!(s.value(&address),CellValue::Empty);s.key("cmd-shift-z");assert_eq!(s.value(&address),expected);}s.save_as("xsc55-lambda-arity.xlsx");let p=s.reopen();let sh=sheet_of_slide(&p.slides[1]).unwrap();for(row,(formula,v))in cases.iter().enumerate(){let expected=v.parse::<f64>().map(CellValue::Number).unwrap_or_else(|_|CellValue::Error(*xs_doc_model::CellError::ALL.iter().find(|e|e.as_str()==*v).unwrap()));let cell=sh.cell(row as u32,0).unwrap();assert_eq!(cell.value,expected);assert_eq!(cell.formula.as_deref(),Some(*formula));}
 }
 
 fn xsc55_isomitted() {
@@ -11932,7 +11932,7 @@ fn xsc55_isomitted() {
             let check = |s: &mut Scenario| {
                 for (row, values) in expected.split(';').enumerate() {
                     for (col, v) in values.split(',').enumerate() {
-                        assert_eq!(s.value(&ibis_doc_model::cell_name(col as u32 + 3, i as u32 * 3 + row as u32)), CellValue::Number(v.parse().unwrap()), "{formula}");
+                        assert_eq!(s.value(&xs_doc_model::cell_name(col as u32 + 3, i as u32 * 3 + row as u32)), CellValue::Number(v.parse().unwrap()), "{formula}");
                     }
                 }
             };
@@ -11999,27 +11999,27 @@ fn xsc55_spill_cross_sheet() {
         s.menu("xlsx.insert-sheet");
         let (observer,observer_name)=s.with(|e,_|(e.current_slide,e.slide().name.clone().unwrap()));
         for(address,formula)in[("A1",format!("SUM({source_name}!$B$2#)")),("A2",format!("{source_name}!B2+{source_name}!$B2+{source_name}!B$2+{source_name}!$B$2")),("A4",format!("MAP({source_name}!$B$2#,LAMBDA(value,value*2))")),("A8","SUM(A4#)".into())] {s.click_cell(address);s.enter(&format!("={formula}"),"enter");}
-        let check=|s:&mut Scenario,deleted:bool|{for(address,n)in[("A1",45.0),("A2",4.0),("A8",90.0)]{assert_eq!(s.value(address),if deleted{CellValue::Error(ibis_doc_model::CellError::Ref)}else{CellValue::Number(n)});}for r in 0..3{for c in 0..3{let expected=if deleted{if(r,c)==(0,0){CellValue::Error(ibis_doc_model::CellError::Ref)}else{CellValue::Empty}}else{CellValue::Number(((r*3+c+1)*2)as f64)};assert_eq!(s.value(&ibis_doc_model::cell_name(c,r+3)),expected);}}};
+        let check=|s:&mut Scenario,deleted:bool|{for(address,n)in[("A1",45.0),("A2",4.0),("A8",90.0)]{assert_eq!(s.value(address),if deleted{CellValue::Error(xs_doc_model::CellError::Ref)}else{CellValue::Number(n)});}for r in 0..3{for c in 0..3{let expected=if deleted{if(r,c)==(0,0){CellValue::Error(xs_doc_model::CellError::Ref)}else{CellValue::Empty}}else{CellValue::Number(((r*3+c+1)*2)as f64)};assert_eq!(s.value(&xs_doc_model::cell_name(c,r+3)),expected);}}};
         check(&mut s,false);s.key("ctrl-pageup");assert_eq!(s.with(|e,_|e.current_slide),source);
-        s.click_cell(&if columns{ibis_doc_model::cell_name(at,1)}else{ibis_doc_model::cell_name(1,at)});
+        s.click_cell(&if columns{xs_doc_model::cell_name(at,1)}else{xs_doc_model::cell_name(1,at)});
         s.menu(match(columns,insert){(true,true)=>"xlsx.insert-column-left",(false,true)=>"xlsx.insert-row-above",(true,false)=>"xlsx.delete-column",(false,false)=>"xlsx.delete-row"});
         s.key("ctrl-pagedown");assert_eq!(s.with(|e,_|e.current_slide),observer);
         let deleted=!insert&&at==1;check(&mut s,deleted);s.key("cmd-z");check(&mut s,false);s.key("cmd-shift-z");check(&mut s,deleted);
         s.save_as(&format!("xsc55-spill-cross-sheet-{columns}-{insert}-{at}.xlsx"));let p=s.reopen();let sh=sheet_of_slide(p.slides.iter().find(|slide|slide.name.as_deref()==Some(observer_name.as_str())).unwrap()).unwrap();
-        for(address,n)in[("A1",45.0),("A2",4.0),("A8",90.0)]{let(c,r)=parse(address);assert_eq!(sh.cell(r,c).unwrap().value,if deleted{CellValue::Error(ibis_doc_model::CellError::Ref)}else{CellValue::Number(n)});}
-        for r in 0..3{for c in 0..3{let expected=if deleted{if(r,c)==(0,0){CellValue::Error(ibis_doc_model::CellError::Ref)}else{CellValue::Empty}}else{CellValue::Number(((r*3+c+1)*2)as f64)};assert_eq!(sh.cell(r+3,c).map(|x|x.value.clone()).unwrap_or_default(),expected);}}
+        for(address,n)in[("A1",45.0),("A2",4.0),("A8",90.0)]{let(c,r)=parse(address);assert_eq!(sh.cell(r,c).unwrap().value,if deleted{CellValue::Error(xs_doc_model::CellError::Ref)}else{CellValue::Number(n)});}
+        for r in 0..3{for c in 0..3{let expected=if deleted{if(r,c)==(0,0){CellValue::Error(xs_doc_model::CellError::Ref)}else{CellValue::Empty}}else{CellValue::Number(((r*3+c+1)*2)as f64)};assert_eq!(sh.cell(r+3,c).map(|x|x.value.clone()).unwrap_or_default(),expected);}}
     }}
 }
 
 fn xsc55_dynamic_reference() {
     let mut s=new_sheet();s.click_cell("A1");s.enter("3","enter");s.click_cell("B2");s.enter("=SEQUENCE(A1)","enter");let cases:Vec<_>=include_str!("../../../../test/editing/xlsx-dynamic-reference.tsv").lines().skip(1).map(|line|line.split('\t').collect::<Vec<_>>()).collect();
-    let check=|s:&mut Scenario,col:usize|{for(i,f)in cases.iter().enumerate(){let expected:Vec<f64>=f[col].split(';').map(|v|v.parse().unwrap()).collect();for r in 0..3{assert_eq!(s.value(&ibis_doc_model::cell_name(3+i as u32*3,r+2)),expected.get(r as usize).map_or(CellValue::Empty,|n|CellValue::Number(*n)),"{} {r}",f[0]);}}};
-    for(i,f)in cases.iter().enumerate(){let address=ibis_doc_model::cell_name(3+i as u32*3,2);s.click_cell(&address);assert_eq!(s.selected(),address);s.enter(&format!("={}",f[0]),"enter");}check(&mut s,1);s.save_as("xsc55-dynamic-reference-before.xlsx");s.click_cell("A1");s.enter("2","enter");check(&mut s,2);s.key("cmd-z");check(&mut s,1);s.key("cmd-shift-z");check(&mut s,2);s.save_as("xsc55-dynamic-reference-after.xlsx");let p=s.reopen();let sh=sheet_of_slide(&p.slides[1]).unwrap();for(i,f)in cases.iter().enumerate(){assert_eq!(sh.cell(2,3+i as u32*3).unwrap().formula.as_deref(),Some(f[0]));let expected:Vec<f64>=f[2].split(';').map(|v|v.parse().unwrap()).collect();for r in 0..3{assert_eq!(sh.cell(r+2,3+i as u32*3).map(|x|x.value.clone()).unwrap_or_default(),expected.get(r as usize).map_or(CellValue::Empty,|n|CellValue::Number(*n)));}}
+    let check=|s:&mut Scenario,col:usize|{for(i,f)in cases.iter().enumerate(){let expected:Vec<f64>=f[col].split(';').map(|v|v.parse().unwrap()).collect();for r in 0..3{assert_eq!(s.value(&xs_doc_model::cell_name(3+i as u32*3,r+2)),expected.get(r as usize).map_or(CellValue::Empty,|n|CellValue::Number(*n)),"{} {r}",f[0]);}}};
+    for(i,f)in cases.iter().enumerate(){let address=xs_doc_model::cell_name(3+i as u32*3,2);s.click_cell(&address);assert_eq!(s.selected(),address);s.enter(&format!("={}",f[0]),"enter");}check(&mut s,1);s.save_as("xsc55-dynamic-reference-before.xlsx");s.click_cell("A1");s.enter("2","enter");check(&mut s,2);s.key("cmd-z");check(&mut s,1);s.key("cmd-shift-z");check(&mut s,2);s.save_as("xsc55-dynamic-reference-after.xlsx");let p=s.reopen();let sh=sheet_of_slide(&p.slides[1]).unwrap();for(i,f)in cases.iter().enumerate(){assert_eq!(sh.cell(2,3+i as u32*3).unwrap().formula.as_deref(),Some(f[0]));let expected:Vec<f64>=f[2].split(';').map(|v|v.parse().unwrap()).collect();for r in 0..3{assert_eq!(sh.cell(r+2,3+i as u32*3).map(|x|x.value.clone()).unwrap_or_default(),expected.get(r as usize).map_or(CellValue::Empty,|n|CellValue::Number(*n)));}}
 }
 
 
 fn xsc55_text_boundary() {
-    let mut s=new_sheet();let cases:Vec<_>=include_str!("../../../../test/editing/xlsx-text-boundary.tsv").lines().skip(1).map(|line|line.split_once('\t').unwrap()).collect();for(row,(formula,v))in cases.iter().enumerate(){let expected=v.parse::<f64>().map(CellValue::Number).unwrap_or_else(|_|CellValue::Error(*ibis_doc_model::CellError::ALL.iter().find(|e|e.as_str()==*v).unwrap()));let address=format!("A{}",row+1);s.click_cell(&address);s.enter(&format!("={formula}"),"enter");assert_eq!(s.value(&address),expected,"{formula}");s.key("cmd-z");assert_eq!(s.value(&address),CellValue::Empty);s.key("cmd-shift-z");assert_eq!(s.value(&address),expected);}s.save_as("xsc55-text-boundary.xlsx");let p=s.reopen();let sh=sheet_of_slide(&p.slides[1]).unwrap();for(row,(formula,v))in cases.iter().enumerate(){let expected=v.parse::<f64>().map(CellValue::Number).unwrap_or_else(|_|CellValue::Error(*ibis_doc_model::CellError::ALL.iter().find(|e|e.as_str()==*v).unwrap()));let cell=sh.cell(row as u32,0).unwrap();assert_eq!(cell.value,expected);assert_eq!(cell.formula.as_deref(),Some(*formula));}
+    let mut s=new_sheet();let cases:Vec<_>=include_str!("../../../../test/editing/xlsx-text-boundary.tsv").lines().skip(1).map(|line|line.split_once('\t').unwrap()).collect();for(row,(formula,v))in cases.iter().enumerate(){let expected=v.parse::<f64>().map(CellValue::Number).unwrap_or_else(|_|CellValue::Error(*xs_doc_model::CellError::ALL.iter().find(|e|e.as_str()==*v).unwrap()));let address=format!("A{}",row+1);s.click_cell(&address);s.enter(&format!("={formula}"),"enter");assert_eq!(s.value(&address),expected,"{formula}");s.key("cmd-z");assert_eq!(s.value(&address),CellValue::Empty);s.key("cmd-shift-z");assert_eq!(s.value(&address),expected);}s.save_as("xsc55-text-boundary.xlsx");let p=s.reopen();let sh=sheet_of_slide(&p.slides[1]).unwrap();for(row,(formula,v))in cases.iter().enumerate(){let expected=v.parse::<f64>().map(CellValue::Number).unwrap_or_else(|_|CellValue::Error(*xs_doc_model::CellError::ALL.iter().find(|e|e.as_str()==*v).unwrap()));let cell=sh.cell(row as u32,0).unwrap();assert_eq!(cell.value,expected);assert_eq!(cell.formula.as_deref(),Some(*formula));}
 }
 
 fn xsc55_compatibility_len() {
@@ -12056,7 +12056,7 @@ fn xsc55_compatibility_slice() {
         let mut s=Scenario::open(path);s.menu("xlsx.insert-sheet");
         let cases:Vec<_>=include_str!("../../../../test/editing/xlsx-compatibility-slice.tsv").lines().skip(1).map(|line|line.split('\t').collect::<Vec<_>>()).collect();
         for(row,f)in cases.iter().enumerate() {
-            let text=f[version as usize];let expected=ibis_doc_model::CellError::ALL.iter().find(|e|e.as_str()==text).map_or_else(||CellValue::Text(text.into()),|e|CellValue::Error(*e));
+            let text=f[version as usize];let expected=xs_doc_model::CellError::ALL.iter().find(|e|e.as_str()==text).map_or_else(||CellValue::Text(text.into()),|e|CellValue::Error(*e));
             let address=format!("A{}",row+1);s.click_cell(&address);s.enter(&format!("={}",f[0]),"enter");
             assert_eq!(s.value(&address),expected,"version {version}: {}",f[0]);
             s.key("cmd-z");assert_eq!(s.value(&address),CellValue::Empty);
@@ -12065,7 +12065,7 @@ fn xsc55_compatibility_slice() {
         s.save_as(&format!("xsc55-compatibility-slice-v{version}.xlsx"));let p=s.reopen();
         assert_eq!(p.workbook.as_deref().unwrap().compatibility_version,Some(version));let sh=sheet_of_slide(&p.slides[1]).unwrap();
         for(row,f)in cases.iter().enumerate() {
-            let text=f[version as usize];let expected=ibis_doc_model::CellError::ALL.iter().find(|e|e.as_str()==text).map_or_else(||CellValue::Text(text.into()),|e|CellValue::Error(*e));
+            let text=f[version as usize];let expected=xs_doc_model::CellError::ALL.iter().find(|e|e.as_str()==text).map_or_else(||CellValue::Text(text.into()),|e|CellValue::Error(*e));
             let cell=sh.cell(row as u32,0).unwrap();assert_eq!(cell.formula.as_deref(),Some(f[0]));assert_eq!(cell.value,expected);
         }
     }
@@ -12076,7 +12076,7 @@ fn xsc55_compatibility_search() {
         let mut s=Scenario::open(path);s.menu("xlsx.insert-sheet");
         let cases:Vec<_>=include_str!("../../../../test/editing/xlsx-compatibility-search.tsv").lines().skip(1).map(|line|line.split('\t').collect::<Vec<_>>()).collect();
         for(row,f)in cases.iter().enumerate() {
-            let text=f[version as usize];let expected=text.parse::<f64>().map(CellValue::Number).unwrap_or_else(|_|CellValue::Error(*ibis_doc_model::CellError::ALL.iter().find(|e|e.as_str()==text).unwrap()));
+            let text=f[version as usize];let expected=text.parse::<f64>().map(CellValue::Number).unwrap_or_else(|_|CellValue::Error(*xs_doc_model::CellError::ALL.iter().find(|e|e.as_str()==text).unwrap()));
             let address=format!("A{}",row+1);s.click_cell(&address);s.enter(&format!("={}",f[0]),"enter");
             assert_eq!(s.value(&address),expected,"version {version}: {}",f[0]);
             s.key("cmd-z");assert_eq!(s.value(&address),CellValue::Empty);
@@ -12085,7 +12085,7 @@ fn xsc55_compatibility_search() {
         s.save_as(&format!("xsc55-compatibility-search-v{version}.xlsx"));let p=s.reopen();
         assert_eq!(p.workbook.as_deref().unwrap().compatibility_version,Some(version));let sh=sheet_of_slide(&p.slides[1]).unwrap();
         for(row,f)in cases.iter().enumerate() {
-            let text=f[version as usize];let expected=text.parse::<f64>().map(CellValue::Number).unwrap_or_else(|_|CellValue::Error(*ibis_doc_model::CellError::ALL.iter().find(|e|e.as_str()==text).unwrap()));
+            let text=f[version as usize];let expected=text.parse::<f64>().map(CellValue::Number).unwrap_or_else(|_|CellValue::Error(*xs_doc_model::CellError::ALL.iter().find(|e|e.as_str()==text).unwrap()));
             let cell=sh.cell(row as u32,0).unwrap();assert_eq!(cell.formula.as_deref(),Some(f[0]));assert_eq!(cell.value,expected);
         }
     }
@@ -12115,13 +12115,13 @@ fn xsc55_dynamic_reopen() {
     let check = |s: &mut Scenario, col: usize| {
         for (i, f) in cases.iter().enumerate() {
             let expected: Vec<f64> = f[col].split(';').map(|v| v.parse().unwrap()).collect();
-            for r in 0..3 { assert_eq!(s.value(&ibis_doc_model::cell_name(3 + i as u32 * 3, r + 2)), expected.get(r as usize).map_or(CellValue::Empty, |v| CellValue::Number(*v)), "{} row {}", f[0], r); }
+            for r in 0..3 { assert_eq!(s.value(&xs_doc_model::cell_name(3 + i as u32 * 3, r + 2)), expected.get(r as usize).map_or(CellValue::Empty, |v| CellValue::Number(*v)), "{} row {}", f[0], r); }
         }
     };
     let mut s = new_sheet();
     s.click_cell("A1"); s.enter("1", "enter");
     s.click_cell("B2"); s.enter("=SEQUENCE(A1)", "enter");
-    for (i, f) in cases.iter().enumerate() { s.click_cell(&ibis_doc_model::cell_name(3 + i as u32 * 3, 2)); s.enter(&format!("={}", f[0]), "enter"); }
+    for (i, f) in cases.iter().enumerate() { s.click_cell(&xs_doc_model::cell_name(3 + i as u32 * 3, 2)); s.enter(&format!("={}", f[0]), "enter"); }
     check(&mut s, 1);
     s.save_as("xsc55-dynamic-reopen-source.xlsx");
     s.reload_saved();
@@ -12138,7 +12138,7 @@ fn xsc55_dynamic_reopen() {
         let col = 3 + i as u32 * 3;
         assert_eq!(sh.cell(2, col).unwrap().formula.as_deref(), Some(f[0]));
         // A formula that gives one value is saved plain (as Excel saves it).
-        assert_eq!(sh.spills.contains_key(&(2, col)), ibis_calc::formula::arrays::can_return_array(f[0], &|_| false), "{}", f[0]);
+        assert_eq!(sh.spills.contains_key(&(2, col)), xs_calc::formula::arrays::can_return_array(f[0], &|_| false), "{}", f[0]);
         let expected: Vec<f64> = f[2].split(';').map(|v| v.parse().unwrap()).collect();
         for r in 0..3 { assert_eq!(sh.cell(r + 2, col).map(|c| c.value.clone()).unwrap_or_default(), expected.get(r as usize).map_or(CellValue::Empty, |v| CellValue::Number(*v))); }
     }
@@ -12149,13 +12149,13 @@ fn xsc39_week_return_types() {
     let mut s = new_sheet(); let cases: Vec<_> = include_str!("../../../../test/editing/xlsx-week-return-types.tsv").lines().skip(1).map(|line| line.split('\t').collect::<Vec<_>>()).collect();
     s.click_cell("B1"); s.enter("=DATE(2021,1,1)", "enter");
     for (r, f) in cases.iter().enumerate() { s.click_cell(&format!("A{}", r + 1)); s.enter(&format!("={}", f[0]), "enter"); }
-    let check = |s: &mut Scenario, col: usize| { for (r, f) in cases.iter().enumerate() { let expected = f[col].parse::<f64>().map(CellValue::Number).unwrap_or(CellValue::Error(ibis_doc_model::CellError::Num)); assert_eq!(s.value(&format!("A{}", r + 1)), expected, "{}", f[0]); } };
+    let check = |s: &mut Scenario, col: usize| { for (r, f) in cases.iter().enumerate() { let expected = f[col].parse::<f64>().map(CellValue::Number).unwrap_or(CellValue::Error(xs_doc_model::CellError::Num)); assert_eq!(s.value(&format!("A{}", r + 1)), expected, "{}", f[0]); } };
     check(&mut s, 1); s.save_as("xsc39-week-return-types-before.xlsx");
     s.reload_saved(); s.click_cell("A1"); check(&mut s, 1);
     s.click_cell("B1"); s.enter("=DATE(2021,1,4)", "enter"); check(&mut s, 2);
     s.key("cmd-z"); check(&mut s, 1); s.key("cmd-shift-z"); check(&mut s, 2);
     s.save_as("xsc39-week-return-types-after.xlsx"); let p = s.reopen(); let sh = sheet_of_slide(&p.slides[1]).unwrap();
-    for (r, f) in cases.iter().enumerate() { let cell = sh.cell(r as u32, 0).unwrap(); assert_eq!(cell.formula.as_deref(), Some(f[0])); let expected = f[2].parse::<f64>().map(CellValue::Number).unwrap_or(CellValue::Error(ibis_doc_model::CellError::Num)); assert_eq!(cell.value, expected); }
+    for (r, f) in cases.iter().enumerate() { let cell = sh.cell(r as u32, 0).unwrap(); assert_eq!(cell.formula.as_deref(), Some(f[0])); let expected = f[2].parse::<f64>().map(CellValue::Number).unwrap_or(CellValue::Error(xs_doc_model::CellError::Num)); assert_eq!(cell.value, expected); }
 }
 
 
@@ -12163,12 +12163,12 @@ fn xsc39_day_count_options() {
     let mut s = new_sheet(); let cases: Vec<_> = include_str!("../../../../test/editing/xlsx-day-count-options.tsv").lines().skip(1).map(|line| line.split('\t').collect::<Vec<_>>()).collect();
     s.click_cell("B1"); s.enter("=DATE(2019,1,1)", "enter"); s.click_cell("C1"); s.enter("=DATE(2020,1,1)", "enter");
     for (r, f) in cases.iter().enumerate() { s.click_cell(&format!("A{}", r + 1)); s.enter(&format!("={}", f[0]), "enter"); }
-    let check = |s: &mut Scenario, col: usize| { for (r, f) in cases.iter().enumerate() { let expected = f[col].parse::<f64>().map(CellValue::Number).unwrap_or(CellValue::Error(ibis_doc_model::CellError::Num)); assert_eq!(s.value(&format!("A{}", r + 1)), expected, "{}", f[0]); } };
+    let check = |s: &mut Scenario, col: usize| { for (r, f) in cases.iter().enumerate() { let expected = f[col].parse::<f64>().map(CellValue::Number).unwrap_or(CellValue::Error(xs_doc_model::CellError::Num)); assert_eq!(s.value(&format!("A{}", r + 1)), expected, "{}", f[0]); } };
     check(&mut s, 1); s.save_as("xsc39-day-count-before.xlsx"); s.reload_saved(); s.click_cell("A1"); check(&mut s, 1);
     s.click_cell("C1"); s.enter("=DATE(2021,1,1)", "enter"); s.click_cell("B1"); s.enter("=DATE(2020,1,1)", "enter"); check(&mut s, 2);
     s.key("cmd-z"); s.key("cmd-z"); check(&mut s, 1); s.key("cmd-shift-z"); s.key("cmd-shift-z"); check(&mut s, 2);
     s.save_as("xsc39-day-count-after.xlsx"); let p = s.reopen(); let sh = sheet_of_slide(&p.slides[1]).unwrap();
-    for (r, f) in cases.iter().enumerate() { let cell = sh.cell(r as u32, 0).unwrap(); assert_eq!(cell.formula.as_deref(), Some(f[0])); let expected = f[2].parse::<f64>().map(CellValue::Number).unwrap_or(CellValue::Error(ibis_doc_model::CellError::Num)); assert_eq!(cell.value, expected); }
+    for (r, f) in cases.iter().enumerate() { let cell = sh.cell(r as u32, 0).unwrap(); assert_eq!(cell.formula.as_deref(), Some(f[0])); let expected = f[2].parse::<f64>().map(CellValue::Number).unwrap_or(CellValue::Error(xs_doc_model::CellError::Num)); assert_eq!(cell.value, expected); }
 }
 
 
@@ -12213,7 +12213,7 @@ fn xsc55_compatibility_whitespace() {
 
 fn xsc39_aggregate_count_options() {
     let mut s=new_sheet();for(address,input)in[("A1","5"),("A2","=NA()"),("A3","text"),("A4","=\"\""),("A5","=SUBTOTAL(3,A1:A4)"),("A6","=TRUE"),("A8","8")] {s.click_cell(address);s.enter(input,"enter");}
-    for f in 2..=3 {for o in 0..8 {let a=ibis_doc_model::cell_name(f-1,o);s.click_cell(&a);s.enter(&format!("=AGGREGATE({f},{o},A1:A8)"),"enter");s.key("cmd-z");assert_eq!(s.value(&a),CellValue::Empty);s.key("cmd-shift-z");}}
+    for f in 2..=3 {for o in 0..8 {let a=xs_doc_model::cell_name(f-1,o);s.click_cell(&a);s.enter(&format!("=AGGREGATE({f},{o},A1:A8)"),"enter");s.key("cmd-z");assert_eq!(s.value(&a),CellValue::Empty);s.key("cmd-shift-z");}}
     let check=|s:&mut Scenario,error_hidden:bool,number_hidden:bool| {for o in 0..8 {let nested=o<4;let skip_errors=matches!(o,2|3|6|7);let hides=o%2==1;let count=3-i32::from(nested)-i32::from(hides&&number_hidden);let counta=7-i32::from(nested)-i32::from(skip_errors)-i32::from(hides&&number_hidden)-i32::from(hides&&error_hidden&&!skip_errors);assert_eq!(s.value(&format!("B{}",o+1)),CellValue::Number(count as f64));assert_eq!(s.value(&format!("C{}",o+1)),CellValue::Number(counta as f64));}};
     check(&mut s,false,false);s.save_as("xsc39-aggregate-count-shown.xlsx");
     s.click_cell("A2");s.key("ctrl-9");check(&mut s,true,false);s.key("cmd-z");check(&mut s,false,false);s.key("cmd-shift-z");check(&mut s,true,false);
@@ -12230,8 +12230,8 @@ fn xsc25_conditional_cell_is() {
         s.click_cell("A1");s.key("shift-down");s.key("shift-down");s.menu("xlsx.conditional");let previous=cf_model(&mut s);if !previous.is_empty(){cf_click(&mut s,"edit-0");}
         cf_choose_kind(&mut s,["conditional.less-than","conditional.less-equal","conditional.equal","conditional.not-equal","conditional.greater-equal","conditional.greater-than","conditional.between","conditional.not-between"][i]);
         cf_field(&mut s,"formula","15");if i>=6 {if i==6 {cf_click(&mut s,"apply");assert_eq!(cf_model(&mut s),previous);cf_field(&mut s,"formula2","(");cf_click(&mut s,"apply");assert_eq!(cf_model(&mut s),previous);}cf_field(&mut s,"formula2","20");}cf_field(&mut s,"fill","FFC7CE");cf_field(&mut s,"range","A1:A3");cf_click(&mut s,"stop");cf_click(&mut s,"apply");
-        let expected=cf_model(&mut s);assert_eq!(expected.len(),1);assert_eq!(expected[0].rules[0].kind,ibis_doc_model::CfKind::CellIs {operator:op.into(),formulas:if i>=6 {vec!["15".into(),"20".into()]}else{vec!["15".into()]}});assert_eq!(expected[0].rules[0].priority,1);assert_eq!(expected[0].rules[0].stop,i%2==0);
-        for(row,hold)in holds.into_iter().enumerate(){if hold {cf_drawn(&mut s,row as u32,0xFFC7CE);}else{s.with(|e,_|{let(sh,_)=super::conditional::apply(sheet_of_slide(e.slide()).unwrap()).unwrap();let c=sh.cell(row as u32,0).unwrap();assert_ne!(sh.styles[c.style as usize].fill,Some(ibis_doc_model::Rgb(0xFFC7CE)));});}}
+        let expected=cf_model(&mut s);assert_eq!(expected.len(),1);assert_eq!(expected[0].rules[0].kind,xs_doc_model::CfKind::CellIs {operator:op.into(),formulas:if i>=6 {vec!["15".into(),"20".into()]}else{vec!["15".into()]}});assert_eq!(expected[0].rules[0].priority,1);assert_eq!(expected[0].rules[0].stop,i%2==0);
+        for(row,hold)in holds.into_iter().enumerate(){if hold {cf_drawn(&mut s,row as u32,0xFFC7CE);}else{s.with(|e,_|{let(sh,_)=super::conditional::apply(sheet_of_slide(e.slide()).unwrap()).unwrap();let c=sh.cell(row as u32,0).unwrap();assert_ne!(sh.styles[c.style as usize].fill,Some(xs_doc_model::Rgb(0xFFC7CE)));});}}
         s.click_cell("A1");s.key("cmd-z");assert_eq!(cf_model(&mut s),previous);s.key("cmd-shift-z");assert_eq!(cf_model(&mut s),expected);
         s.save_as(&format!("xsc25-cellis-{op}.xlsx"));s.reload_saved();s.click_cell("A1");assert_eq!(cf_model(&mut s),expected);
     }
@@ -12242,10 +12242,10 @@ fn xsc25_conditional_cell_is() {
 
 fn xsc25_conditional_opaque_edit() {
     let mut s=Scenario::open("test/editing/xlsx-conditional-opaque.xlsx");s.click_cell("A1");s.key("ctrl-pagedown");let old=cf_model(&mut s);assert_eq!(old.len(),1);cf_drawn(&mut s,1,0xFFC7CE);cf_drawn(&mut s,2,0xFFC7CE);
-    s.menu("xlsx.conditional");cf_click(&mut s,"edit-0");cf_choose_kind(&mut s,"conditional.greater-equal");cf_field(&mut s,"formula","20");cf_field(&mut s,"range","A2:A3");cf_click(&mut s,"stop");cf_click(&mut s,"apply");let edited=cf_model(&mut s);assert_eq!(edited[0].rules[0].kind,ibis_doc_model::CfKind::CellIs {operator:"greaterThanOrEqual".into(),formulas:vec!["20".into()]});assert_eq!(edited[0].rules[0].style,old[0].rules[0].style);assert_eq!(edited[0].source_index,old[0].source_index);assert_eq!(edited[0].ranges[0].first_row,1);assert!(edited[0].rules[0].stop);cf_drawn(&mut s,2,0xFFC7CE);
+    s.menu("xlsx.conditional");cf_click(&mut s,"edit-0");cf_choose_kind(&mut s,"conditional.greater-equal");cf_field(&mut s,"formula","20");cf_field(&mut s,"range","A2:A3");cf_click(&mut s,"stop");cf_click(&mut s,"apply");let edited=cf_model(&mut s);assert_eq!(edited[0].rules[0].kind,xs_doc_model::CfKind::CellIs {operator:"greaterThanOrEqual".into(),formulas:vec!["20".into()]});assert_eq!(edited[0].rules[0].style,old[0].rules[0].style);assert_eq!(edited[0].source_index,old[0].source_index);assert_eq!(edited[0].ranges[0].first_row,1);assert!(edited[0].rules[0].stop);cf_drawn(&mut s,2,0xFFC7CE);
     s.click_cell("A1");s.key("cmd-z");assert_eq!(cf_model(&mut s),old);s.key("cmd-shift-z");assert_eq!(cf_model(&mut s),edited);
     s.save_as("xsc25-opaque-edited.xlsx");s.reload_saved();s.click_cell("A1");assert_eq!(cf_model(&mut s),edited);cf_drawn(&mut s,2,0xFFC7CE);
-    s.menu("xlsx.conditional");cf_click(&mut s,"edit-0");cf_field(&mut s,"fill","00B050");cf_click(&mut s,"apply");let colored=cf_model(&mut s);assert_eq!(colored[0].rules[0].style.as_ref().unwrap().fill,Some(ibis_doc_model::Rgb(0x00B050)));cf_drawn(&mut s,2,0x00B050);s.click_cell("A1");s.key("cmd-z");assert_eq!(cf_model(&mut s),edited);s.key("cmd-shift-z");assert_eq!(cf_model(&mut s),colored);s.save_as("xsc25-opaque-colored.xlsx");s.reload_saved();s.click_cell("A1");assert_eq!(cf_model(&mut s),colored);cf_drawn(&mut s,2,0x00B050);
+    s.menu("xlsx.conditional");cf_click(&mut s,"edit-0");cf_field(&mut s,"fill","00B050");cf_click(&mut s,"apply");let colored=cf_model(&mut s);assert_eq!(colored[0].rules[0].style.as_ref().unwrap().fill,Some(xs_doc_model::Rgb(0x00B050)));cf_drawn(&mut s,2,0x00B050);s.click_cell("A1");s.key("cmd-z");assert_eq!(cf_model(&mut s),edited);s.key("cmd-shift-z");assert_eq!(cf_model(&mut s),colored);s.save_as("xsc25-opaque-colored.xlsx");s.reload_saved();s.click_cell("A1");assert_eq!(cf_model(&mut s),colored);cf_drawn(&mut s,2,0x00B050);
 }
 
 fn xsc05_cell_comments() {
@@ -12254,11 +12254,11 @@ fn xsc05_cell_comments() {
     s.enter("100", "enter");
     let slide = s.with(|e, _| e.slide().id);
     s.update(|e, _, _| {
-        e.document.execute(vec![ibis_doc_model::Command::Sheet(ibis_doc_model::SheetCommand::SetComment {
+        e.document.execute(vec![xs_doc_model::Command::Sheet(xs_doc_model::SheetCommand::SetComment {
             sheet: slide,
             row: 1,
             column: 1,
-            comment: Some(ibis_doc_model::SheetComment {
+            comment: Some(xs_doc_model::SheetComment {
                 row: 1,
                 column: 1,
                 author: "Tester".into(),
@@ -12508,7 +12508,7 @@ fn table016_remove_duplicates() {
     let rows = [["名前", "地域", "番号"], ["佐藤", "東", "1"], ["さとう", "西", "2"], ["佐藤", "東", "3"], ["Kato", "西", "4"], ["kato", "西", "5"]];
     for (row, values) in rows.into_iter().enumerate() {
         for (column, value) in values.into_iter().enumerate() {
-            s.click_cell(&ibis_doc_model::cell_name(column as u32, row as u32));
+            s.click_cell(&xs_doc_model::cell_name(column as u32, row as u32));
             s.enter(value, "enter");
         }
     }
@@ -12716,7 +12716,7 @@ fn cell018_goto_special() {
     goto_special_apply(&mut s); // 選択 closes the dialog, as Excel's OK does: the typing below goes to the cells
     // C1, B3:C3, C4 (C2 has a formula): three ranges.
     let ranges = s.with(|e, _| e.selected_ranges());
-    let r = |a: u32, b: u32, c: u32, d: u32| ibis_doc_model::CellRange { first_row: a, last_row: b, first_column: c, last_column: d };
+    let r = |a: u32, b: u32, c: u32, d: u32| xs_doc_model::CellRange { first_row: a, last_row: b, first_column: c, last_column: d };
     assert_eq!(ranges, vec![r(0, 0, 2, 2), r(2, 2, 1, 2), r(3, 3, 2, 2)]);
     s.screenshot("goto-special-blanks");
     s.type_text("0");
@@ -12947,18 +12947,18 @@ fn format014_cell_styles() {
     s.key("shift-down");
     s.menu("xlsx.cell-style.good");
     let good = style(&mut s, 2);
-    assert_eq!((good.fill, good.color), (Some(ibis_doc_model::Rgb(0xC6EFCE)), ibis_doc_model::Rgb(0x006100)));
+    assert_eq!((good.fill, good.color), (Some(xs_doc_model::Rgb(0xC6EFCE)), xs_doc_model::Rgb(0x006100)));
     s.menu("xlsx.cell-style.comma");
     let comma = style(&mut s, 1);
     assert_ne!(comma.number_format, "General");
-    assert_eq!(comma.fill, Some(ibis_doc_model::Rgb(0xC6EFCE)), "a number style keeps the fill");
+    assert_eq!(comma.fill, Some(xs_doc_model::Rgb(0xC6EFCE)), "a number style keeps the fill");
     s.key("cmd-z");
     assert_eq!(style(&mut s, 1).number_format, "General", "one step undone");
     s.click_cell("A1");
     s.menu("xlsx.cell-style.heading1");
     let heading = style(&mut s, 0);
     assert!(heading.bold && heading.font_size == 1500, "{heading:?}");
-    assert_eq!(heading.bottom.map(|b| b.line), Some(ibis_doc_model::BorderLine::Thick));
+    assert_eq!(heading.bottom.map(|b| b.line), Some(xs_doc_model::BorderLine::Thick));
     s.click_cell("A3");
     s.menu("xlsx.cell-style.normal");
     let plain = style(&mut s, 2);
@@ -12967,7 +12967,7 @@ fn format014_cell_styles() {
     let p = s.reopen();
     let sheet = sheet_of_slide(&p.slides[1]).unwrap();
     let saved = |row: u32| sheet.styles[sheet.cell(row, 0).unwrap().style as usize].clone();
-    assert_eq!(saved(1).fill, Some(ibis_doc_model::Rgb(0xC6EFCE)));
+    assert_eq!(saved(1).fill, Some(xs_doc_model::Rgb(0xC6EFCE)));
     assert!(saved(0).bold);
 }
 
@@ -12997,7 +12997,7 @@ fn format015_custom_cell_style() {
         let sheet = sheet_of_slide(e.slide()).unwrap();
         sheet.cell(0, 0).map(|c| sheet.styles[c.style as usize].clone()).unwrap()
     });
-    assert_eq!((good_style.fill, good_style.color), (Some(ibis_doc_model::Rgb(0xC6EFCE)), ibis_doc_model::Rgb(0x006100)));
+    assert_eq!((good_style.fill, good_style.color), (Some(xs_doc_model::Rgb(0xC6EFCE)), xs_doc_model::Rgb(0x006100)));
 
     // 新しいセル スタイル… を開く
     s.menu("xlsx.new-cell-style");
@@ -13016,8 +13016,8 @@ fn format015_custom_cell_style() {
     let custom_styles = s.with(|e, _| e.presentation().workbook.as_ref().unwrap().custom_cell_styles.clone());
     assert_eq!(custom_styles.len(), 1);
     assert_eq!(custom_styles[0].name, "強調 1");
-    assert_eq!(custom_styles[0].format.fill, Some(ibis_doc_model::Rgb(0xC6EFCE)));
-    assert_eq!(custom_styles[0].format.color, ibis_doc_model::Rgb(0x006100));
+    assert_eq!(custom_styles[0].format.fill, Some(xs_doc_model::Rgb(0xC6EFCE)));
+    assert_eq!(custom_styles[0].format.color, xs_doc_model::Rgb(0x006100));
     assert_eq!(custom_styles[0].include_protection, false);
     assert_eq!(custom_styles[0].include_fill, true);
 
@@ -13040,8 +13040,8 @@ fn format015_custom_cell_style() {
         let sheet = sheet_of_slide(e.slide()).unwrap();
         sheet.cell(4, 1).map(|c| sheet.styles[c.style as usize].clone()).unwrap()
     });
-    assert_eq!(b5_style.fill, Some(ibis_doc_model::Rgb(0xC6EFCE)));
-    assert_eq!(b5_style.color, ibis_doc_model::Rgb(0x006100));
+    assert_eq!(b5_style.fill, Some(xs_doc_model::Rgb(0xC6EFCE)));
+    assert_eq!(b5_style.color, xs_doc_model::Rgb(0x006100));
 
     // 書式適用の元に戻す/やり直し
     s.key("cmd-z");
@@ -13056,21 +13056,21 @@ fn format015_custom_cell_style() {
         let sheet = sheet_of_slide(e.slide()).unwrap();
         sheet.cell(4, 1).map(|c| sheet.styles[c.style as usize].clone()).unwrap()
     });
-    assert_eq!(b5_redone.fill, Some(ibis_doc_model::Rgb(0xC6EFCE)));
+    assert_eq!(b5_redone.fill, Some(xs_doc_model::Rgb(0xC6EFCE)));
 
     // 保存して開き直す
     s.save_as("format015.xlsx");
     let p = s.reopen();
     let sheet = sheet_of_slide(&p.slides[1]).unwrap();
     let b5_saved = sheet.styles[sheet.cell(4, 1).unwrap().style as usize].clone();
-    assert_eq!(b5_saved.fill, Some(ibis_doc_model::Rgb(0xC6EFCE)));
-    assert_eq!(b5_saved.color, ibis_doc_model::Rgb(0x006100));
+    assert_eq!(b5_saved.fill, Some(xs_doc_model::Rgb(0xC6EFCE)));
+    assert_eq!(b5_saved.color, xs_doc_model::Rgb(0x006100));
 
     let wb = p.workbook.as_ref().unwrap();
     assert_eq!(wb.custom_cell_styles.len(), 1);
     assert_eq!(wb.custom_cell_styles[0].name, "強調 1");
-    assert_eq!(wb.custom_cell_styles[0].format.fill, Some(ibis_doc_model::Rgb(0xC6EFCE)));
-    assert_eq!(wb.custom_cell_styles[0].format.color, ibis_doc_model::Rgb(0x006100));
+    assert_eq!(wb.custom_cell_styles[0].format.fill, Some(xs_doc_model::Rgb(0xC6EFCE)));
+    assert_eq!(wb.custom_cell_styles[0].format.color, xs_doc_model::Rgb(0x006100));
     assert_eq!(wb.custom_cell_styles[0].include_protection, false);
 }
 
@@ -13106,14 +13106,14 @@ fn cf003_date_occurring() {
     });
     assert_eq!(cfs.len(), 1);
     assert_eq!(cfs[0].rules.len(), 1);
-    if let ibis_doc_model::CfKind::TimePeriod { period, formula } = &cfs[0].rules[0].kind {
+    if let xs_doc_model::CfKind::TimePeriod { period, formula } = &cfs[0].rules[0].kind {
         assert_eq!(period, "today");
         assert_eq!(formula, "FLOOR(A1,1)=TODAY()");
     } else {
         panic!("expected TimePeriod rule, got {:?}", cfs[0].rules[0].kind);
     }
-    assert_eq!(cfs[0].rules[0].style.as_ref().unwrap().fill, Some(ibis_doc_model::Rgb(0xFFC7CE)));
-    assert_eq!(cfs[0].rules[0].style.as_ref().unwrap().color, Some(ibis_doc_model::Rgb(0x9C0006)));
+    assert_eq!(cfs[0].rules[0].style.as_ref().unwrap().fill, Some(xs_doc_model::Rgb(0xFFC7CE)));
+    assert_eq!(cfs[0].rules[0].style.as_ref().unwrap().color, Some(xs_doc_model::Rgb(0x9C0006)));
 
     // 描画オーバーレイ/条件付き書式の反映を確認
     let applied = s.with(|e, _| {
@@ -13124,7 +13124,7 @@ fn cf003_date_occurring() {
     let (mod_sheet, _) = applied.unwrap();
     // A1 (row 0, col 0) にスタイルが適用され、fill が 0xFFC7CE になっている
     let style_a1 = &mod_sheet.styles[mod_sheet.cell(0, 0).unwrap().style as usize];
-    assert_eq!(style_a1.fill, Some(ibis_doc_model::Rgb(0xFFC7CE)));
+    assert_eq!(style_a1.fill, Some(xs_doc_model::Rgb(0xFFC7CE)));
     // A2 (row 1, col 0) には today のスタイルは適用されない (fill は None)
     let style_a2 = &mod_sheet.styles[mod_sheet.cell(1, 0).unwrap().style as usize];
     assert_eq!(style_a2.fill, None);
@@ -13167,14 +13167,14 @@ fn cf003_date_occurring() {
     let saved_sheet = sheet_of_slide(&saved.slides[1]).unwrap();
     assert_eq!(saved_sheet.conditional.len(), 2);
     let today_rule = saved_sheet.conditional.iter().find_map(|cf| {
-        cf.rules.iter().find(|r| matches!(&r.kind, ibis_doc_model::CfKind::TimePeriod { period, .. } if period == "today"))
+        cf.rules.iter().find(|r| matches!(&r.kind, xs_doc_model::CfKind::TimePeriod { period, .. } if period == "today"))
     }).expect("today rule persisted");
-    assert_eq!(today_rule.style.as_ref().unwrap().fill, Some(ibis_doc_model::Rgb(0xFFC7CE)));
+    assert_eq!(today_rule.style.as_ref().unwrap().fill, Some(xs_doc_model::Rgb(0xFFC7CE)));
 
     let yesterday_rule = saved_sheet.conditional.iter().find_map(|cf| {
-        cf.rules.iter().find(|r| matches!(&r.kind, ibis_doc_model::CfKind::TimePeriod { period, .. } if period == "yesterday"))
+        cf.rules.iter().find(|r| matches!(&r.kind, xs_doc_model::CfKind::TimePeriod { period, .. } if period == "yesterday"))
     }).expect("yesterday rule persisted");
-    assert_eq!(yesterday_rule.style.as_ref().unwrap().fill, Some(ibis_doc_model::Rgb(0xFFC7CE)));
+    assert_eq!(yesterday_rule.style.as_ref().unwrap().fill, Some(xs_doc_model::Rgb(0xFFC7CE)));
 }
 
 /// XLSX-CELL-016 データ > フラッシュ フィル (⌃E): beside a table of full
@@ -13188,7 +13188,7 @@ fn cell016_flash_fill() {
         // From the right: the click on C2 would land on the text of the link in B2 drawn over it.
         for (c, v) in values.iter().enumerate().rev() {
             if !v.is_empty() {
-                s.click_cell(&ibis_doc_model::cell_name(c as u32, r as u32));
+                s.click_cell(&xs_doc_model::cell_name(c as u32, r as u32));
                 s.enter(v, "enter");
             }
         }
@@ -13242,7 +13242,7 @@ fn cell016_flash_fill() {
     for (r, values) in region2.iter().enumerate() {
         for (c, v) in values.iter().enumerate() {
             if !v.is_empty() {
-                s.click_cell(&ibis_doc_model::cell_name(c as u32, (6 + r) as u32));
+                s.click_cell(&xs_doc_model::cell_name(c as u32, (6 + r) as u32));
                 s.enter(v, "enter");
             }
         }
@@ -14228,7 +14228,7 @@ fn table015_advanced_filter() {
     ];
     for (row, values) in rows.into_iter().enumerate() {
         for (column, value) in values.into_iter().enumerate() {
-            s.click_cell(&ibis_doc_model::cell_name(column as u32, row as u32));
+            s.click_cell(&xs_doc_model::cell_name(column as u32, row as u32));
             s.enter(value, "enter");
         }
     }
@@ -14341,7 +14341,7 @@ fn table018_consolidate() {
     ];
     for (r, vals) in src1.into_iter().enumerate() {
         for (c, v) in vals.into_iter().enumerate() {
-            s.click_cell(&ibis_doc_model::cell_name(c as u32, r as u32));
+            s.click_cell(&xs_doc_model::cell_name(c as u32, r as u32));
             s.enter(v, "enter");
         }
     }
@@ -14352,7 +14352,7 @@ fn table018_consolidate() {
     ];
     for (r, vals) in src2.into_iter().enumerate() {
         for (c, v) in vals.into_iter().enumerate() {
-            s.click_cell(&ibis_doc_model::cell_name(c as u32 + 4, r as u32));
+            s.click_cell(&xs_doc_model::cell_name(c as u32 + 4, r as u32));
             s.enter(v, "enter");
         }
     }
@@ -14411,7 +14411,7 @@ fn table018_consolidate() {
     assert_eq!(sheet.cell(8, 1).map(|c| c.value.clone()), Some(n(300.0)));
     assert_eq!(sheet.cell(10, 1).map(|c| c.value.clone()), Some(n(50.0)));
     let dc = sheet.data_consolidate.as_ref().expect("data_consolidate saved and restored");
-    assert_eq!(dc.function, ibis_doc_model::ConsolidateFunction::Sum);
+    assert_eq!(dc.function, xs_doc_model::ConsolidateFunction::Sum);
     assert!(dc.top_labels);
     assert!(dc.left_labels);
     assert_eq!(dc.data_refs, vec!["Sheet4!$A$1:$C$3", "Sheet4!$E$1:$G$3"]);
@@ -14527,7 +14527,7 @@ fn analysis001_toolpak() {
     assert_eq!(number_at(&mut s, "F21"), 1.0);
 
     // 回帰分析 of y on x at E30 (with residuals and chart output).
-    let charts_before_reg = s.with(|e, _| e.slide().shapes.iter().filter(|sh| matches!(sh.kind, ibis_doc_model::ShapeKind::Chart(_))).count());
+    let charts_before_reg = s.with(|e, _| e.slide().shapes.iter().filter(|sh| matches!(sh.kind, xs_doc_model::ShapeKind::Chart(_))).count());
     let message = analysis_run(&mut s, Tool::Regression, Dist::Uniform, &[("input", "B1:B11"), ("input2", "A1:A11"), ("output", "E30"), ("param-0", "95")], &[1, 3]);
     assert!(message.starts_with("分析結果を"), "{message}");
     assert!((number_at(&mut s, "F46") - number_at(&mut s, "Z3")).abs() < 1e-9, "intercept");
@@ -14535,7 +14535,7 @@ fn analysis001_toolpak() {
     assert!((number_at(&mut s, "F34") - number_at(&mut s, "Z6")).abs() < 1e-9, "R square");
     assert_eq!(number_at(&mut s, "F37"), 10.0);
     assert_eq!(s.value("E47"), CellValue::Text("x".into()));
-    let charts_after_reg = s.with(|e, _| e.slide().shapes.iter().filter(|sh| matches!(sh.kind, ibis_doc_model::ShapeKind::Chart(_))).count());
+    let charts_after_reg = s.with(|e, _| e.slide().shapes.iter().filter(|sh| matches!(sh.kind, xs_doc_model::ShapeKind::Chart(_))).count());
     assert_eq!(charts_after_reg, charts_before_reg + 1, "regression chart output inserted");
 
     // t 検定 (equal variances) at M1.
@@ -14558,15 +14558,15 @@ fn analysis001_toolpak() {
     assert_eq!(number_at(&mut s, "N24"), 1.0);
     assert_eq!(number_at(&mut s, "O24"), 1.0);
     assert_eq!(number_format(&mut s, "O22"), "0.00%");
-    let charts_after_hist = s.with(|e, _| e.slide().shapes.iter().filter(|sh| matches!(sh.kind, ibis_doc_model::ShapeKind::Chart(_))).count());
+    let charts_after_hist = s.with(|e, _| e.slide().shapes.iter().filter(|sh| matches!(sh.kind, xs_doc_model::ShapeKind::Chart(_))).count());
     assert_eq!(charts_after_hist, charts_after_reg + 1, "histogram chart output inserted");
 
     // 移動平均 writes formulas and chart output.
     analysis_run(&mut s, Tool::MovingAverage, Dist::Uniform, &[("input", "B1:B11"), ("output", "R1"), ("param-0", "3")], &[1]);
     assert_eq!(s.formula("R3").as_deref(), Some("AVERAGE(B2:B4)"));
     assert!((number_at(&mut s, "R3") - 11.0 / 3.0).abs() < 1e-12);
-    assert_eq!(s.value("R2"), CellValue::Error(ibis_doc_model::CellError::NA));
-    let charts_after_ma = s.with(|e, _| e.slide().shapes.iter().filter(|sh| matches!(sh.kind, ibis_doc_model::ShapeKind::Chart(_))).count());
+    assert_eq!(s.value("R2"), CellValue::Error(xs_doc_model::CellError::NA));
+    let charts_after_ma = s.with(|e, _| e.slide().shapes.iter().filter(|sh| matches!(sh.kind, xs_doc_model::ShapeKind::Chart(_))).count());
     assert_eq!(charts_after_ma, charts_after_hist + 1, "moving average chart output inserted");
 
     // 分散分析: 一元配置.
@@ -14606,7 +14606,7 @@ fn analysis001_toolpak() {
     let sheet = sheet_of_slide(&p.slides[1]).unwrap();
     assert_eq!(sheet.cell(1, 5).map(|c| c.value.clone()), Some(CellValue::Number(5.5)));
     assert_eq!(sheet.cell(2, 17).and_then(|c| c.formula.clone()).as_deref(), Some("AVERAGE(B2:B4)"));
-    assert_eq!(p.slides[1].shapes.iter().filter(|sh| matches!(sh.kind, ibis_doc_model::ShapeKind::Chart(_))).count(), charts_after_ma, "saved and reopened preserves analysis charts");
+    assert_eq!(p.slides[1].shapes.iter().filter(|sh| matches!(sh.kind, xs_doc_model::ShapeKind::Chart(_))).count(), charts_after_ma, "saved and reopened preserves analysis charts");
 
     // 新規ワークシート (XLSX-ANALYSIS-019): writes the table at A1 of a new sheet, undone in one step.
     let orig_slide = s.with(|e, _| e.current_slide);
@@ -14663,21 +14663,21 @@ fn analysis002_other_tools() {
     assert!((number_at(&mut s, "AP11") - 1.959963984540054).abs() < 1e-9);
     analysis_run(&mut s, Tool::FTest, Dist::Uniform, &[("input", "A1:A11"), ("input2", "B1:B11"), ("output", "AO20"), ("param-0", "0.05")], &[]);
     assert_eq!(number_at(&mut s, "AP25"), 9.0);
-    let charts_before_es = s.with(|e, _| e.slide().shapes.iter().filter(|sh| matches!(sh.kind, ibis_doc_model::ShapeKind::Chart(_))).count());
+    let charts_before_es = s.with(|e, _| e.slide().shapes.iter().filter(|sh| matches!(sh.kind, xs_doc_model::ShapeKind::Chart(_))).count());
     analysis_run(&mut s, Tool::ExponentialSmoothing, Dist::Uniform, &[("input", "B1:B11"), ("output", "AO40"), ("param-0", "0.3")], &[1]);
     assert_eq!(s.formula("AO41").as_deref(), Some("B2"));
     assert_eq!(s.formula("AO42").as_deref(), Some("0.7*B3+0.3*AO41"));
     assert!((number_at(&mut s, "AO42") - (0.7 * 4.0 + 0.3 * 2.0)).abs() < 1e-12);
-    let charts_after_es = s.with(|e, _| e.slide().shapes.iter().filter(|sh| matches!(sh.kind, ibis_doc_model::ShapeKind::Chart(_))).count());
+    let charts_after_es = s.with(|e, _| e.slide().shapes.iter().filter(|sh| matches!(sh.kind, xs_doc_model::ShapeKind::Chart(_))).count());
     assert_eq!(charts_after_es, charts_before_es + 1, "exponential smoothing chart output inserted");
     // Single undo removes both the chart and the cells; redo restores both.
     s.click_cell("A1");
     s.key("cmd-z");
     assert_eq!(s.value("AO42"), CellValue::Empty);
-    assert_eq!(s.with(|e, _| e.slide().shapes.iter().filter(|sh| matches!(sh.kind, ibis_doc_model::ShapeKind::Chart(_))).count()), charts_before_es);
+    assert_eq!(s.with(|e, _| e.slide().shapes.iter().filter(|sh| matches!(sh.kind, xs_doc_model::ShapeKind::Chart(_))).count()), charts_before_es);
     s.key("cmd-shift-z");
     assert!((number_at(&mut s, "AO42") - (0.7 * 4.0 + 0.3 * 2.0)).abs() < 1e-12);
-    assert_eq!(s.with(|e, _| e.slide().shapes.iter().filter(|sh| matches!(sh.kind, ibis_doc_model::ShapeKind::Chart(_))).count()), charts_after_es);
+    assert_eq!(s.with(|e, _| e.slide().shapes.iter().filter(|sh| matches!(sh.kind, xs_doc_model::ShapeKind::Chart(_))).count()), charts_after_es);
     analysis_run(&mut s, Tool::Sampling, Dist::Uniform, &[("input", "A1:A11"), ("output", "AU1"), ("param-0", "3"), ("param-1", "")], &[]);
     assert_eq!((number_at(&mut s, "AU1"), number_at(&mut s, "AU2"), number_at(&mut s, "AU3")), (3.0, 6.0, 9.0));
     assert_eq!(s.value("AU4"), CellValue::Empty);
@@ -14791,7 +14791,7 @@ fn solver_set(s: &mut Scenario, id: &'static str, text: &str) {
     });
 }
 
-fn solver_constraint(s: &mut Scenario, lhs: &str, rel: ibis_doc_model::solver::Rel, rhs: &str) {
+fn solver_constraint(s: &mut Scenario, lhs: &str, rel: xs_doc_model::solver::Rel, rhs: &str) {
     solver_set(s, "c-lhs", lhs);
     solver_set(s, "c-rhs", rhs);
     s.update(move |e, _, cx| {
@@ -14811,7 +14811,7 @@ fn solver_message(s: &mut Scenario) -> String {
 /// report sheet, and the model is kept in the sheet (the hidden solver_*
 /// names) and comes back when the panel is opened again.
 fn whatif008_solver() {
-    use ibis_doc_model::solver::{Method, Rel};
+    use xs_doc_model::solver::{Method, Rel};
     let mut s = new_sheet();
     s.click_cell("A1");
     s.enter("0", "enter");
@@ -14917,7 +14917,7 @@ fn table014_case_sensitive_sort() {
     let mut s = new_sheet();
     for (row, values) in [["Item", "ID"], ["b", "1"], ["B", "2"], ["a", "3"], ["A", "4"]].into_iter().enumerate() {
         for (col, value) in values.into_iter().enumerate() {
-            s.click_cell(&ibis_doc_model::cell_name(col as u32, row as u32));
+            s.click_cell(&xs_doc_model::cell_name(col as u32, row as u32));
             s.enter(value, "enter");
         }
     }
@@ -15115,13 +15115,13 @@ fn formula016_calculation_options() {
     // Save and reopen in Auto mode
     s.save_as("formula016-calc-mode-auto.xlsx");
     let p = s.reopen();
-    assert_eq!(p.workbook.as_deref().unwrap().calc_mode, ibis_doc_model::CalcMode::Auto);
+    assert_eq!(p.workbook.as_deref().unwrap().calc_mode, xs_doc_model::CalcMode::Auto);
 
     // Switch to Manual and save
     s.menu("xlsx.calculate-manual");
     s.save_as("formula016-calc-mode-manual.xlsx");
     let p2 = s.reopen();
-    assert_eq!(p2.workbook.as_deref().unwrap().calc_mode, ibis_doc_model::CalcMode::Manual);
+    assert_eq!(p2.workbook.as_deref().unwrap().calc_mode, xs_doc_model::CalcMode::Manual);
 }
 
 /// XLSX-FORMULA-019: 表示桁数で計算 (Precision as displayed / calcPr/@fullPrecision="0"):
@@ -15628,7 +15628,7 @@ fn formula008_named_formulas() {
 
 /// XLSX-PIVOT-009: ピボットテーブルの日付・数値フィールドのグループ化とグループ解除
 fn pivot009_group_and_ungroup() {
-    use ibis_doc_model::{DateGroupBy, PivotAxis, PivotFieldGrouping};
+    use xs_doc_model::{DateGroupBy, PivotAxis, PivotFieldGrouping};
     let mut s = Scenario::open("test/editing/xlsx-pivot-not-refreshed.xlsx");
     let slide_id = s.with(|e, _| e.current_slide);
     let target = (slide_id, 0);
@@ -15735,10 +15735,10 @@ fn pivot009_group_and_ungroup() {
     s.screenshot("pivot009_grouped");
     let saved = s.save_as("pivot009.xlsx");
     let data = std::fs::read(&saved).unwrap();
-    let cache = ibis_formats::test_files::part_text(&data, "xl/pivotCache/pivotCacheDefinition1.xml").expect("cache xml");
+    let cache = xs_formats::test_files::part_text(&data, "xl/pivotCache/pivotCacheDefinition1.xml").expect("cache xml");
     assert!(cache.contains("<fieldGroup") && cache.contains(r#"<rangePr groupBy="months" startDate="2026-01-05T00:00:00" endDate="2026-12-22T00:00:00""#), "cache has fieldGroup rangePr with startDate/endDate: {cache}");
     assert!(cache.contains(r#"<groupItems count="14">"#), "cache has groupItems count=14: {cache}");
-    let table = ibis_formats::test_files::part_text(&data, "xl/pivotTables/pivotTable1.xml").expect("table xml");
+    let table = xs_formats::test_files::part_text(&data, "xl/pivotTables/pivotTable1.xml").expect("table xml");
     assert!(table.contains(r#"<items count="15">"#), "table has 14 group items + 1 default subtotal: {table}");
 
     let reopened = s.reopen();
@@ -15829,7 +15829,7 @@ fn pivot010_options() {
     s.screenshot("pivot010_options");
     let saved = s.save_as("pivot010.xlsx");
     let data = std::fs::read(&saved).unwrap();
-    let pivot_xml = ibis_formats::test_files::part_text(&data, "xl/pivotTables/pivotTable1.xml").expect("pivot table xml");
+    let pivot_xml = xs_formats::test_files::part_text(&data, "xl/pivotTables/pivotTable1.xml").expect("pivot table xml");
     assert!(pivot_xml.contains(r#"name="売上サマリー""#), "xml has name: {pivot_xml}");
     assert!(pivot_xml.contains(r#"mergeItem="1""#), "xml has mergeItem: {pivot_xml}");
     assert!(pivot_xml.contains(r#"applyWidthHeightFormats="0""#), "xml has applyWidthHeightFormats 0: {pivot_xml}");
@@ -16173,11 +16173,11 @@ fn pivot012_calculated_item() {
     s.screenshot("pivot012_calculated_item");
     let saved = s.save_as("pivot012_calculated_item.xlsx");
     let data = std::fs::read(&saved).unwrap();
-    let cache = ibis_formats::test_files::part_text(&data, "xl/pivotCache/pivotCacheDefinition1.xml").expect("cache xml");
+    let cache = xs_formats::test_files::part_text(&data, "xl/pivotCache/pivotCacheDefinition1.xml").expect("cache xml");
     assert!(cache.contains(r#"<s v="北日本" f="1"/>"#), "cache sharedItems has calculated item with f=1: {cache}");
     assert!(cache.contains(r#"<calculatedItem field="2" formula="北海道"><pivotArea field="2""#), "cache has ECMA-376 calculatedItem with pivotArea: {cache}");
     assert!(!cache.contains(r#"<calculatedItem field="2" name="#), "calculatedItem does not emit non-standard name attribute: {cache}");
-    let table = ibis_formats::test_files::part_text(&data, "xl/pivotTables/pivotTable1.xml").expect("table xml");
+    let table = xs_formats::test_files::part_text(&data, "xl/pivotTables/pivotTable1.xml").expect("table xml");
     assert!(table.contains(r#"<items count="7">"#), "table has 5 base items + 1 calculated item + 1 default subtotal: {table}");
 
     let reopened = s.reopen();
@@ -16302,7 +16302,7 @@ fn pivot013_sort_by_value() {
     s.update(|e, window, cx| {
         let target = (e.current_slide, 0);
         let pt = gpui_kit::Point { x: gpui_kit::px(100.0), y: gpui_kit::px(100.0) };
-        e.open_pivot_popup(target, ibis_doc_model::pivot::PivotButton::Rows, pt, window, cx);
+        e.open_pivot_popup(target, xs_doc_model::pivot::PivotButton::Rows, pt, window, cx);
         e.pivot_popup_sort_by_value(0, false, cx);
     });
 
@@ -16354,7 +16354,7 @@ fn pivot013_sort_by_value() {
     s.update(|e, window, cx| {
         let target = (e.current_slide, 0);
         let pt = gpui_kit::Point { x: gpui_kit::px(100.0), y: gpui_kit::px(100.0) };
-        e.open_pivot_popup(target, ibis_doc_model::pivot::PivotButton::Rows, pt, window, cx);
+        e.open_pivot_popup(target, xs_doc_model::pivot::PivotButton::Rows, pt, window, cx);
         e.pivot_popup_sort_by_value(0, true, cx);
     });
 
@@ -16379,7 +16379,7 @@ fn pivot013_sort_by_value() {
     let reopened = s.reopen();
     let sheet = sheet_of_slide(&reopened.slides[0]).unwrap();
     let p2 = &sheet.pivots[0];
-    assert_eq!(p2.fields[2].sort, ibis_doc_model::PivotSort::Ascending);
+    assert_eq!(p2.fields[2].sort, xs_doc_model::PivotSort::Ascending);
     assert_eq!(p2.fields[2].sort_data_field, Some(0));
 }
 
@@ -16392,14 +16392,14 @@ fn pivot001_table_source() {
     // 1. データ範囲 J1:P41 にテーブル「テーブル1」を作成
     s.click_cell("K5");
     s.update(|e, _, cx| {
-        let range = ibis_doc_model::CellRange { first_row: 0, last_row: 40, first_column: 9, last_column: 15 };
+        let range = xs_doc_model::CellRange { first_row: 0, last_row: 40, first_column: 9, last_column: 15 };
         e.make_table(range, true, cx).unwrap();
     });
 
     // ワークブックに定義された名前「売上データ」も追加
     s.update(|e, _, _| {
         let mut wb = e.presentation().workbook.as_deref().cloned().unwrap_or_default();
-        wb.names.push(ibis_doc_model::DefinedName {
+        wb.names.push(xs_doc_model::DefinedName {
             name: "売上データ".to_string(),
             sheet: None,
             formula: "ピボット!$J$1:$P$41".to_string(),
@@ -16444,7 +16444,7 @@ fn pivot001_table_source() {
     s.screenshot("pivot001_table_source");
     let saved = s.save_as("pivot001_table_source.xlsx");
     let data = std::fs::read(&saved).unwrap();
-    let cache_xml = ibis_formats::test_files::part_text(&data, "xl/pivotCache/pivotCacheDefinition2.xml").expect("pivot cache xml exists");
+    let cache_xml = xs_formats::test_files::part_text(&data, "xl/pivotCache/pivotCacheDefinition2.xml").expect("pivot cache xml exists");
     assert!(cache_xml.contains(r#"name="テーブル1""#), "cache xml has table name: {cache_xml}");
     assert!(!cache_xml.contains(r#"ref=""#), "cache xml has no ref attribute when name is set: {cache_xml}");
 
@@ -16531,7 +16531,7 @@ fn cell003_long_numbers_precision() {
     // 保存ファイルの XML 検証
     let data = std::fs::read(&path).unwrap();
     let has_rounded = (1..=10).any(|i| {
-        ibis_formats::test_files::part_text(&data, &format!("xl/worksheets/sheet{i}.xml"))
+        xs_formats::test_files::part_text(&data, &format!("xl/worksheets/sheet{i}.xml"))
             .is_some_and(|xml| xml.contains("9876543210987650"))
     });
     assert!(has_rounded, "saved sheet XML contains 15-digit rounded number 9876543210987650");
@@ -16585,7 +16585,7 @@ fn pivot010_options_and_field_settings() {
     // 行フィールド 0 の「設定」をクリックして詳細設定エリアを展開
     s.update(|e, _, cx| {
         if let Some(pnl) = e.wb_mut().panels.pivot.as_mut() {
-            pnl.field_selected = Some((ibis_doc_model::PivotAxis::Row, 0));
+            pnl.field_selected = Some((xs_doc_model::PivotAxis::Row, 0));
         }
         cx.notify();
     });
@@ -16621,7 +16621,7 @@ fn pivot010_options_and_field_settings() {
     s.screenshot("pivot010_field_settings");
     let saved = s.save_as("pivot010_field_settings.xlsx");
     let data = std::fs::read(&saved).unwrap();
-    let pivot_xml = ibis_formats::test_files::part_text(&data, "xl/pivotTables/pivotTable1.xml").expect("pivot table xml exists");
+    let pivot_xml = xs_formats::test_files::part_text(&data, "xl/pivotTables/pivotTable1.xml").expect("pivot table xml exists");
     assert!(pivot_xml.contains(r#"grandTotalCaption="総合計""#), "XML contains grandTotalCaption: {pivot_xml}");
     assert!(pivot_xml.contains(r#"rowHeaderCaption="区分""#), "XML contains rowHeaderCaption: {pivot_xml}");
     assert!(pivot_xml.contains(r#"defaultSubtotal="0""#), "XML contains defaultSubtotal=0: {pivot_xml}");
@@ -16638,7 +16638,7 @@ fn pivot010_options_and_field_settings() {
 
 /// XLSX-FORMAT-013: 塗りつぶし色とパターン（前景色選択、グラデーション塗りの設定・保存・描画連動、Undo/Redo、再オープン）
 fn format013_fill_patterns_and_gradients() {
-    use ibis_doc_model::{CellGradient, Rgb, StyleChange};
+    use xs_doc_model::{CellGradient, Rgb, StyleChange};
 
     let mut s = new_sheet();
     for (cell, text) in [("A1", "パターン"), ("B1", "グラデーション縦"), ("C1", "グラデーション放射")] {
@@ -16715,7 +16715,7 @@ fn format013_fill_patterns_and_gradients() {
 /// 表示形式 > テーマの配色 > Office で標準パレットへの切り替え、
 /// ファイル保存と開き直し後もテーマとスタイルが維持されることの確認。
 fn format016_theme_palette_and_colors() {
-    use ibis_doc_model::{Rgb, ThemeColor};
+    use xs_doc_model::{Rgb, ThemeColor};
     let mut s = new_sheet();
 
     let initial_palette = s.with(|e, _| e.current_theme_palette_colors());
@@ -16729,19 +16729,19 @@ fn format016_theme_palette_and_colors() {
     s.enter("アクセント2文字", "enter");
 
     let slide = s.with(|e, _| e.current_slide);
-    let r1 = ibis_doc_model::CellRange { first_row: 0, first_column: 0, last_row: 0, last_column: 0 };
-    let r2 = ibis_doc_model::CellRange { first_row: 0, first_column: 1, last_row: 0, last_column: 1 };
+    let r1 = xs_doc_model::CellRange { first_row: 0, first_column: 0, last_row: 0, last_column: 0 };
+    let r2 = xs_doc_model::CellRange { first_row: 0, first_column: 1, last_row: 0, last_column: 1 };
     s.update(|e, _, cx| {
         e.run_sheet(vec![
-            ibis_doc_model::Command::Sheet(ibis_doc_model::sheet_command::SheetCommand::SetFormat {
+            xs_doc_model::Command::Sheet(xs_doc_model::sheet_command::SheetCommand::SetFormat {
                 sheet: slide,
                 ranges: vec![r1],
-                change: ibis_doc_model::sheet_command::StyleChange::FillTheme(orig_accent1, ThemeColor { index: 4, tint: 0 }),
+                change: xs_doc_model::sheet_command::StyleChange::FillTheme(orig_accent1, ThemeColor { index: 4, tint: 0 }),
             }),
-            ibis_doc_model::Command::Sheet(ibis_doc_model::sheet_command::SheetCommand::SetFormat {
+            xs_doc_model::Command::Sheet(xs_doc_model::sheet_command::SheetCommand::SetFormat {
                 sheet: slide,
                 ranges: vec![r2],
-                change: ibis_doc_model::sheet_command::StyleChange::ColorTheme(orig_accent2, ThemeColor { index: 5, tint: 0 }),
+                change: xs_doc_model::sheet_command::StyleChange::ColorTheme(orig_accent2, ThemeColor { index: 5, tint: 0 }),
             }),
         ], cx);
     });
@@ -16843,7 +16843,7 @@ fn cf012_databar_negative_and_axis() {
     // モデル確認: DataBar が gradient = false で追加されていること
     let model = cf_model(&mut s);
     assert_eq!(model.len(), 1);
-    if let ibis_doc_model::CfKind::DataBar { gradient, .. } = &model[0].rules[0].kind {
+    if let xs_doc_model::CfKind::DataBar { gradient, .. } = &model[0].rules[0].kind {
         assert!(!*gradient, "expected solid fill (gradient == false)");
     } else {
         panic!("expected DataBar rule");
@@ -16862,7 +16862,7 @@ fn cf012_databar_negative_and_axis() {
         assert_eq!(b1.axis, Some(0.5));
         assert_eq!(b1.to, 0.5);
         assert!((b1.from - 0.025).abs() < 1e-3);
-        assert_eq!(b1.color, ibis_doc_model::Rgb(0xD00000));
+        assert_eq!(b1.color, xs_doc_model::Rgb(0xD00000));
 
         // A5 (10): 正のバー
         let b5 = &overlay.bars[4];
@@ -16872,7 +16872,7 @@ fn cf012_databar_negative_and_axis() {
         assert_eq!(b5.axis, Some(0.5));
         assert_eq!(b5.from, 0.5);
         assert!((b5.to - 0.975).abs() < 1e-3);
-        assert_eq!(b5.color, ibis_doc_model::Rgb(0x638EC6));
+        assert_eq!(b5.color, xs_doc_model::Rgb(0x638EC6));
     });
 
     // 2. Undo / Redo 検証
@@ -16883,23 +16883,23 @@ fn cf012_databar_negative_and_axis() {
 
     // 3. 詳細設定ルールの追加（カスタム negative_color, axis_color, axis_position: Midpoint）
     let slide_id = s.with(|e, _| e.slide().id);
-    let custom_databar_format = ibis_doc_model::ConditionalFormat {
+    let custom_databar_format = xs_doc_model::ConditionalFormat {
         source_index: None,
-        ranges: vec![ibis_doc_model::CellRange { first_row: 0, last_row: 4, first_column: 0, last_column: 0 }],
-        rules: vec![ibis_doc_model::CfRule {
-            kind: ibis_doc_model::CfKind::DataBar {
-                min: ibis_doc_model::CfValue { kind: "min".into(), value: None, gte: true },
-                max: ibis_doc_model::CfValue { kind: "max".into(), value: None, gte: true },
-                color: ibis_doc_model::Rgb(0x00FF00),
+        ranges: vec![xs_doc_model::CellRange { first_row: 0, last_row: 4, first_column: 0, last_column: 0 }],
+        rules: vec![xs_doc_model::CfRule {
+            kind: xs_doc_model::CfKind::DataBar {
+                min: xs_doc_model::CfValue { kind: "min".into(), value: None, gte: true },
+                max: xs_doc_model::CfValue { kind: "max".into(), value: None, gte: true },
+                color: xs_doc_model::Rgb(0x00FF00),
                 gradient: false,
-                negative_color: Some(ibis_doc_model::Rgb(0xFF00FF)),
-                axis_color: Some(ibis_doc_model::Rgb(0x333333)),
-                axis_position: Some(ibis_doc_model::DataBarAxisPosition::Midpoint),
+                negative_color: Some(xs_doc_model::Rgb(0xFF00FF)),
+                axis_color: Some(xs_doc_model::Rgb(0x333333)),
+                axis_position: Some(xs_doc_model::DataBarAxisPosition::Midpoint),
                 min_length: None,
                 max_length: None,
                 border_color: None,
                 negative_border_color: None,
-                direction: ibis_doc_model::DataBarDirection::Context,
+                direction: xs_doc_model::DataBarDirection::Context,
             },
             priority: 2,
             stop: false,
@@ -16908,7 +16908,7 @@ fn cf012_databar_negative_and_axis() {
     };
     s.update(|e, _, cx| {
         e.document.execute(vec![
-            ibis_doc_model::Command::Sheet(ibis_doc_model::SheetCommand::AddConditional { sheet: slide_id, format: custom_databar_format }),
+            xs_doc_model::Command::Sheet(xs_doc_model::SheetCommand::AddConditional { sheet: slide_id, format: custom_databar_format }),
         ]).unwrap();
         cx.notify();
     });
@@ -16921,14 +16921,14 @@ fn cf012_databar_negative_and_axis() {
     assert_eq!(re_sh.conditional.len(), 2);
 
     // 1番目のルール（単色）
-    if let ibis_doc_model::CfKind::DataBar { gradient, .. } = &re_sh.conditional[0].rules[0].kind {
+    if let xs_doc_model::CfKind::DataBar { gradient, .. } = &re_sh.conditional[0].rules[0].kind {
         assert!(!*gradient);
     } else {
         panic!("expected DataBar");
     }
 
     // 2番目のルール（カスタム負色・軸色・Midpoint）
-    if let ibis_doc_model::CfKind::DataBar {
+    if let xs_doc_model::CfKind::DataBar {
         gradient,
         color,
         negative_color,
@@ -16937,10 +16937,10 @@ fn cf012_databar_negative_and_axis() {
         ..
     } = &re_sh.conditional[1].rules[0].kind {
         assert!(!*gradient);
-        assert_eq!(*color, ibis_doc_model::Rgb(0x00FF00));
-        assert_eq!(*negative_color, Some(ibis_doc_model::Rgb(0xFF00FF)));
-        assert_eq!(*axis_color, Some(ibis_doc_model::Rgb(0x333333)));
-        assert_eq!(*axis_position, Some(ibis_doc_model::DataBarAxisPosition::Midpoint));
+        assert_eq!(*color, xs_doc_model::Rgb(0x00FF00));
+        assert_eq!(*negative_color, Some(xs_doc_model::Rgb(0xFF00FF)));
+        assert_eq!(*axis_color, Some(xs_doc_model::Rgb(0x333333)));
+        assert_eq!(*axis_position, Some(xs_doc_model::DataBarAxisPosition::Midpoint));
     } else {
         panic!("expected DataBar with custom negative and axis settings");
     }
@@ -16961,7 +16961,7 @@ fn cf010_icon_sets_shapes_and_custom() {
 
     let model = cf_model(&mut s);
     assert_eq!(model.len(), 1);
-    if let ibis_doc_model::CfKind::IconSet { set, reverse, .. } = &model[0].rules[0].kind {
+    if let xs_doc_model::CfKind::IconSet { set, reverse, .. } = &model[0].rules[0].kind {
         assert_eq!(set, "3Arrows");
         assert!(!reverse);
     } else {
@@ -16973,13 +16973,13 @@ fn cf010_icon_sets_shapes_and_custom() {
         let (_sheet, overlay) = super::conditional::apply(sheet_of_slide(e.slide()).unwrap()).unwrap();
         assert_eq!(overlay.icons.len(), 5);
         let i_a1 = overlay.icons.iter().find(|i| i.0 == (0, 0)).unwrap();
-        assert_eq!(i_a1.1, ibis_doc_model::Rgb(0xC00000));
+        assert_eq!(i_a1.1, xs_doc_model::Rgb(0xC00000));
         assert_eq!(i_a1.2, 3);
         let i_a3 = overlay.icons.iter().find(|i| i.0 == (2, 0)).unwrap();
-        assert_eq!(i_a3.1, ibis_doc_model::Rgb(0xFFC000));
+        assert_eq!(i_a3.1, xs_doc_model::Rgb(0xFFC000));
         assert_eq!(i_a3.2, 2);
         let i_a5 = overlay.icons.iter().find(|i| i.0 == (4, 0)).unwrap();
-        assert_eq!(i_a5.1, ibis_doc_model::Rgb(0x00B050));
+        assert_eq!(i_a5.1, xs_doc_model::Rgb(0x00B050));
         assert_eq!(i_a5.2, 1);
     });
 
@@ -16997,7 +16997,7 @@ fn cf010_icon_sets_shapes_and_custom() {
     s.menu("xlsx.cf-icons-reverse");
     let model2 = cf_model(&mut s);
     assert_eq!(model2.len(), 2);
-    if let ibis_doc_model::CfKind::IconSet { reverse, .. } = &model2[1].rules[0].kind {
+    if let xs_doc_model::CfKind::IconSet { reverse, .. } = &model2[1].rules[0].kind {
         assert!(reverse);
     } else {
         panic!("expected reversed IconSet");
@@ -17005,24 +17005,24 @@ fn cf010_icon_sets_shapes_and_custom() {
 
     // 4. 個別選択（custom = true, スロット1が NoIcon / アイコンなし）ルールの追加
     let slide_id = s.with(|e, _| e.slide().id);
-    let custom_icon_format = ibis_doc_model::ConditionalFormat {
+    let custom_icon_format = xs_doc_model::ConditionalFormat {
         source_index: None,
-        ranges: vec![ibis_doc_model::CellRange { first_row: 0, last_row: 4, first_column: 1, last_column: 1 }],
-        rules: vec![ibis_doc_model::CfRule {
-            kind: ibis_doc_model::CfKind::IconSet {
+        ranges: vec![xs_doc_model::CellRange { first_row: 0, last_row: 4, first_column: 1, last_column: 1 }],
+        rules: vec![xs_doc_model::CfRule {
+            kind: xs_doc_model::CfKind::IconSet {
                 set: "3Signs".into(),
                 values: vec![
-                    ibis_doc_model::CfValue { kind: "percent".into(), value: Some("0".into()), gte: true },
-                    ibis_doc_model::CfValue { kind: "percent".into(), value: Some("33".into()), gte: true },
-                    ibis_doc_model::CfValue { kind: "percent".into(), value: Some("67".into()), gte: true },
+                    xs_doc_model::CfValue { kind: "percent".into(), value: Some("0".into()), gte: true },
+                    xs_doc_model::CfValue { kind: "percent".into(), value: Some("33".into()), gte: true },
+                    xs_doc_model::CfValue { kind: "percent".into(), value: Some("67".into()), gte: true },
                 ],
                 reverse: false,
                 show_value: true,
                 custom: true,
                 icons: vec![
-                    Some(ibis_doc_model::CfIcon::new("3Signs", 0)),
-                    Some(ibis_doc_model::CfIcon::no_icon()),
-                    Some(ibis_doc_model::CfIcon::new("3Flags", 2)),
+                    Some(xs_doc_model::CfIcon::new("3Signs", 0)),
+                    Some(xs_doc_model::CfIcon::no_icon()),
+                    Some(xs_doc_model::CfIcon::new("3Flags", 2)),
                 ],
             },
             priority: 3,
@@ -17032,7 +17032,7 @@ fn cf010_icon_sets_shapes_and_custom() {
     };
     s.update(|e, _, cx| {
         e.document.execute(vec![
-            ibis_doc_model::Command::Sheet(ibis_doc_model::SheetCommand::AddConditional { sheet: slide_id, format: custom_icon_format }),
+            xs_doc_model::Command::Sheet(xs_doc_model::SheetCommand::AddConditional { sheet: slide_id, format: custom_icon_format }),
         ]).unwrap();
         cx.notify();
     });
@@ -17045,13 +17045,13 @@ fn cf010_icon_sets_shapes_and_custom() {
     assert_eq!(re_sh.conditional.len(), 3);
 
     // 3番目のルール（カスタム・NoIcon）の検証
-    if let ibis_doc_model::CfKind::IconSet { set, custom, icons, .. } = &re_sh.conditional[2].rules[0].kind {
+    if let xs_doc_model::CfKind::IconSet { set, custom, icons, .. } = &re_sh.conditional[2].rules[0].kind {
         assert_eq!(set, "3Signs");
         assert!(custom);
         assert_eq!(icons.len(), 3);
-        assert_eq!(icons[0], Some(ibis_doc_model::CfIcon::new("3Signs", 0)));
+        assert_eq!(icons[0], Some(xs_doc_model::CfIcon::new("3Signs", 0)));
         assert!(icons[1].as_ref().unwrap().is_no_icon());
-        assert_eq!(icons[2], Some(ibis_doc_model::CfIcon::new("3Flags", 2)));
+        assert_eq!(icons[2], Some(xs_doc_model::CfIcon::new("3Flags", 2)));
     } else {
         panic!("expected custom IconSet");
     }
@@ -17082,16 +17082,16 @@ fn table011_icon_filter_and_sort() {
 
     // 2. 条件付き書式アイコンセット（3TrafficLights1）を付与
     let slide_id = s.with(|e, _| e.slide().id);
-    let icon_format = ibis_doc_model::ConditionalFormat {
+    let icon_format = xs_doc_model::ConditionalFormat {
         source_index: None,
-        ranges: vec![ibis_doc_model::CellRange { first_row: 1, last_row: 5, first_column: 0, last_column: 0 }],
-        rules: vec![ibis_doc_model::CfRule {
-            kind: ibis_doc_model::CfKind::IconSet {
+        ranges: vec![xs_doc_model::CellRange { first_row: 1, last_row: 5, first_column: 0, last_column: 0 }],
+        rules: vec![xs_doc_model::CfRule {
+            kind: xs_doc_model::CfKind::IconSet {
                 set: "3TrafficLights1".into(),
                 values: vec![
-                    ibis_doc_model::CfValue { kind: "num".into(), value: Some("0".into()), gte: true },
-                    ibis_doc_model::CfValue { kind: "num".into(), value: Some("30".into()), gte: true },
-                    ibis_doc_model::CfValue { kind: "num".into(), value: Some("70".into()), gte: true },
+                    xs_doc_model::CfValue { kind: "num".into(), value: Some("0".into()), gte: true },
+                    xs_doc_model::CfValue { kind: "num".into(), value: Some("30".into()), gte: true },
+                    xs_doc_model::CfValue { kind: "num".into(), value: Some("70".into()), gte: true },
                 ],
                 reverse: false,
                 show_value: true,
@@ -17105,7 +17105,7 @@ fn table011_icon_filter_and_sort() {
     };
     s.update(|e, _, cx| {
         e.document.execute(vec![
-            ibis_doc_model::Command::Sheet(ibis_doc_model::SheetCommand::AddConditional { sheet: slide_id, format: icon_format }),
+            xs_doc_model::Command::Sheet(xs_doc_model::SheetCommand::AddConditional { sheet: slide_id, format: icon_format }),
         ]).unwrap();
         cx.notify();
     });
@@ -17117,7 +17117,7 @@ fn table011_icon_filter_and_sort() {
     // 4. アイコンフィルターで緑アイコン (icon_id: 2) を抽出
     // A3(80) と A5(90) が残り、A2(10), A4(50), A6(20) が除外される
     s.update(|e, _, cx| {
-        e.filter_column(0, Some(ibis_doc_model::ColumnFilter::Icon {
+        e.filter_column(0, Some(xs_doc_model::ColumnFilter::Icon {
             icon_set: "3TrafficLights1".into(),
             icon_id: 2,
         }), cx);
@@ -17148,13 +17148,13 @@ fn table011_icon_filter_and_sort() {
 
     // 6. アイコンで並べ替え（SortBy::Icon）
     // 緑アイコン (icon_id: 2) を上に配置: 80, 90 が先頭、残りは 10, 50, 20
-    let range = ibis_doc_model::CellRange { first_row: 0, last_row: 5, first_column: 0, last_column: 0 };
+    let range = xs_doc_model::CellRange { first_row: 0, last_row: 5, first_column: 0, last_column: 0 };
     s.update(|e, _, cx| {
         e.document.execute(vec![
-            ibis_doc_model::Command::Sheet(ibis_doc_model::SheetCommand::SortByKeys {
+            xs_doc_model::Command::Sheet(xs_doc_model::SheetCommand::SortByKeys {
                 sheet: slide_id,
                 range,
-                keys: vec![(0, ibis_doc_model::sheet_command::SortBy::Icon {
+                keys: vec![(0, xs_doc_model::sheet_command::SortBy::Icon {
                     icon_set: "3TrafficLights1".into(),
                     icon_id: 2,
                     top: true,
@@ -17167,26 +17167,26 @@ fn table011_icon_filter_and_sort() {
     });
     s.settle();
 
-    assert_eq!(s.value("A2"), ibis_doc_model::CellValue::Number(80.0));
-    assert_eq!(s.value("A3"), ibis_doc_model::CellValue::Number(90.0));
-    assert_eq!(s.value("A4"), ibis_doc_model::CellValue::Number(10.0));
-    assert_eq!(s.value("A5"), ibis_doc_model::CellValue::Number(50.0));
-    assert_eq!(s.value("A6"), ibis_doc_model::CellValue::Number(20.0));
+    assert_eq!(s.value("A2"), xs_doc_model::CellValue::Number(80.0));
+    assert_eq!(s.value("A3"), xs_doc_model::CellValue::Number(90.0));
+    assert_eq!(s.value("A4"), xs_doc_model::CellValue::Number(10.0));
+    assert_eq!(s.value("A5"), xs_doc_model::CellValue::Number(50.0));
+    assert_eq!(s.value("A6"), xs_doc_model::CellValue::Number(20.0));
 
     // 元に戻す (Undo)
     s.key("cmd-z");
-    assert_eq!(s.value("A2"), ibis_doc_model::CellValue::Number(10.0));
-    assert_eq!(s.value("A3"), ibis_doc_model::CellValue::Number(80.0));
-    assert_eq!(s.value("A4"), ibis_doc_model::CellValue::Number(50.0));
+    assert_eq!(s.value("A2"), xs_doc_model::CellValue::Number(10.0));
+    assert_eq!(s.value("A3"), xs_doc_model::CellValue::Number(80.0));
+    assert_eq!(s.value("A4"), xs_doc_model::CellValue::Number(50.0));
 
     // やり直し (Redo)
     s.key("cmd-shift-z");
-    assert_eq!(s.value("A2"), ibis_doc_model::CellValue::Number(80.0));
-    assert_eq!(s.value("A3"), ibis_doc_model::CellValue::Number(90.0));
+    assert_eq!(s.value("A2"), xs_doc_model::CellValue::Number(80.0));
+    assert_eq!(s.value("A3"), xs_doc_model::CellValue::Number(90.0));
 
     // 7. アイコンフィルターをかけた状態で保存と開き直し
     s.update(|e, _, cx| {
-        e.filter_column(0, Some(ibis_doc_model::ColumnFilter::Icon {
+        e.filter_column(0, Some(xs_doc_model::ColumnFilter::Icon {
             icon_set: "3TrafficLights1".into(),
             icon_id: 2,
         }), cx);
@@ -17197,7 +17197,7 @@ fn table011_icon_filter_and_sort() {
     let reopened = s.reopen();
     let re_sh = sheet_of_slide(&reopened.slides[1]).unwrap();
     let af = re_sh.auto_filter.as_ref().expect("auto_filter should be saved");
-    assert_eq!(af.columns, vec![(0, ibis_doc_model::ColumnFilter::Icon {
+    assert_eq!(af.columns, vec![(0, xs_doc_model::ColumnFilter::Icon {
         icon_set: "3TrafficLights1".into(),
         icon_id: 2,
     })]);
@@ -17224,7 +17224,7 @@ fn custom_views_field(s: &mut Scenario, id: &str, text: &str) {
 /// ユーザー設定のビュー (Custom Views) の登録・表示・削除・印刷設定および非表示行/列の反映、
 /// Undo/Redo、保存・再読み込み、およびテーブルとの排他条件の検証。
 fn view016_custom_views_register_show_delete_and_table_exclusion() {
-    use ibis_doc_model::Command;
+    use xs_doc_model::Command;
     let mut s = new_sheet();
 
     // 1. Setup initial cells
@@ -17255,12 +17255,12 @@ fn view016_custom_views_register_show_delete_and_table_exclusion() {
     s.update(|e, _, cx| {
         let slide = e.current_slide;
         e.run_sheet(vec![
-            Command::Sheet(ibis_doc_model::SheetCommand::SetZoom { sheet: slide, zoom: Some(150) }),
-            Command::Sheet(ibis_doc_model::SheetCommand::SetGridLines { sheet: slide, shown: false }),
-            Command::Sheet(ibis_doc_model::SheetCommand::SetHeadings { sheet: slide, shown: false }),
-            Command::Sheet(ibis_doc_model::SheetCommand::SetHidden {
+            Command::Sheet(xs_doc_model::SheetCommand::SetZoom { sheet: slide, zoom: Some(150) }),
+            Command::Sheet(xs_doc_model::SheetCommand::SetGridLines { sheet: slide, shown: false }),
+            Command::Sheet(xs_doc_model::SheetCommand::SetHeadings { sheet: slide, shown: false }),
+            Command::Sheet(xs_doc_model::SheetCommand::SetHidden {
                 sheet: slide,
-                axis: ibis_doc_model::sheet_command::Axis::Rows,
+                axis: xs_doc_model::sheet_command::Axis::Rows,
                 first: 2,
                 last: 2,
                 hidden: true,
@@ -17345,9 +17345,9 @@ fn view016_custom_views_register_show_delete_and_table_exclusion() {
     // When a table exists, custom views are disabled
     s.update(|e, _, cx| {
         let slide = e.current_slide;
-        let table = ibis_doc_model::SheetTable {
+        let table = xs_doc_model::SheetTable {
             name: "Table1".into(),
-            range: ibis_doc_model::CellRange {
+            range: xs_doc_model::CellRange {
                 first_row: 0,
                 last_row: 2,
                 first_column: 0,
@@ -17360,7 +17360,7 @@ fn view016_custom_views_register_show_delete_and_table_exclusion() {
             filter: None,
             totals: Vec::new(),
         };
-        e.run_sheet(vec![Command::Sheet(ibis_doc_model::SheetCommand::SetTable {
+        e.run_sheet(vec![Command::Sheet(xs_doc_model::SheetCommand::SetTable {
             sheet: slide,
             index: 0,
             table: Some(table),
@@ -17389,7 +17389,7 @@ fn unhide_window_click(s: &mut Scenario, id: &str) {
 /// メニューの有効/無効、非表示プレースホルダー、再表示ダイアログパネル、Undo/Redo、
 /// およびブックの保護（ウィンドウのロック）による制限の検証。
 fn view015_window_hide_unhide_and_protection() {
-    use ibis_doc_model::{Command, SheetCommand, WorkbookProtection};
+    use xs_doc_model::{Command, SheetCommand, WorkbookProtection};
     let mut s = new_sheet();
 
     // 1. Initial state: not hidden, not locked
@@ -17530,15 +17530,15 @@ fn fn_text_delimiter_functions() {
     s.save_as("fn_text_delimiter_functions.xlsx");
     let reopened = s.reopen();
     let re_sh = sheet_of_slide(&reopened.slides[1]).unwrap();
-    assert_eq!(re_sh.cell(0, 0).map(|c| &c.value), Some(&ibis_doc_model::CellValue::Text("aB|".into())));
-    assert_eq!(re_sh.cell(1, 0).map(|c| &c.value), Some(&ibis_doc_model::CellValue::Text("missing".into())));
-    assert_eq!(re_sh.cell(2, 0).map(|c| &c.value), Some(&ibis_doc_model::CellValue::Text("abc".into())));
-    assert_eq!(re_sh.cell(3, 0).map(|c| &c.value), Some(&ibis_doc_model::CellValue::Text("".into())));
-    assert_eq!(re_sh.cell(5, 0).map(|c| &c.value), Some(&ibis_doc_model::CellValue::Text("abc".into())));
-    assert_eq!(re_sh.cell(6, 0).map(|c| &c.value), Some(&ibis_doc_model::CellValue::Text("TRUE".into())));
-    assert_eq!(re_sh.cell(0, 1).map(|c| &c.value), Some(&ibis_doc_model::CellValue::Text("Alpha".into())));
-    assert_eq!(re_sh.cell(0, 2).map(|c| &c.value), Some(&ibis_doc_model::CellValue::Text("Beta".into())));
-    assert_eq!(re_sh.cell(0, 3).map(|c| &c.value), Some(&ibis_doc_model::CellValue::Text("Gamma".into())));
+    assert_eq!(re_sh.cell(0, 0).map(|c| &c.value), Some(&xs_doc_model::CellValue::Text("aB|".into())));
+    assert_eq!(re_sh.cell(1, 0).map(|c| &c.value), Some(&xs_doc_model::CellValue::Text("missing".into())));
+    assert_eq!(re_sh.cell(2, 0).map(|c| &c.value), Some(&xs_doc_model::CellValue::Text("abc".into())));
+    assert_eq!(re_sh.cell(3, 0).map(|c| &c.value), Some(&xs_doc_model::CellValue::Text("".into())));
+    assert_eq!(re_sh.cell(5, 0).map(|c| &c.value), Some(&xs_doc_model::CellValue::Text("abc".into())));
+    assert_eq!(re_sh.cell(6, 0).map(|c| &c.value), Some(&xs_doc_model::CellValue::Text("TRUE".into())));
+    assert_eq!(re_sh.cell(0, 1).map(|c| &c.value), Some(&xs_doc_model::CellValue::Text("Alpha".into())));
+    assert_eq!(re_sh.cell(0, 2).map(|c| &c.value), Some(&xs_doc_model::CellValue::Text("Beta".into())));
+    assert_eq!(re_sh.cell(0, 3).map(|c| &c.value), Some(&xs_doc_model::CellValue::Text("Gamma".into())));
 }
 
 
@@ -17602,7 +17602,7 @@ fn fn_char_and_code_functions() {
     s.enter("=CODE(\"日本語\")", "enter");
     assert_eq!(s.shown("D1"), "18044");
     s.key("cmd-z");
-    assert_eq!(s.value("D1"), ibis_doc_model::CellValue::Empty);
+    assert_eq!(s.value("D1"), xs_doc_model::CellValue::Empty);
     s.key("cmd-shift-z");
     assert_eq!(s.shown("D1"), "18044");
     s.key("cmd-z");
@@ -17611,14 +17611,14 @@ fn fn_char_and_code_functions() {
     s.save_as("fn_char_and_code_functions.xlsx");
     let reopened = s.reopen();
     let re_sh = sheet_of_slide(&reopened.slides[1]).unwrap();
-    assert_eq!(re_sh.cell(0, 0).map(|c| &c.value), Some(&ibis_doc_model::CellValue::Text("ÿ".into())));
-    assert_eq!(re_sh.cell(1, 0).map(|c| &c.value), Some(&ibis_doc_model::CellValue::Text("\u{3}".into())));
-    assert_eq!(re_sh.cell(0, 1).map(|c| &c.value), Some(&ibis_doc_model::CellValue::Number(18044.0)));
-    assert_eq!(re_sh.cell(1, 1).map(|c| &c.value), Some(&ibis_doc_model::CellValue::Number(97.0)));
-    assert_eq!(re_sh.cell(2, 1).map(|c| &c.value), Some(&ibis_doc_model::CellValue::Number(177.0)));
-    assert_eq!(re_sh.cell(0, 2).map(|c| &c.value), Some(&ibis_doc_model::CellValue::Text("ÿ".into())));
-    assert_eq!(re_sh.cell(1, 2).map(|c| &c.value), Some(&ibis_doc_model::CellValue::Text("Ϩ".into())));
-    assert_eq!(re_sh.cell(2, 2).map(|c| &c.value), Some(&ibis_doc_model::CellValue::Number(26085.0)));
+    assert_eq!(re_sh.cell(0, 0).map(|c| &c.value), Some(&xs_doc_model::CellValue::Text("ÿ".into())));
+    assert_eq!(re_sh.cell(1, 0).map(|c| &c.value), Some(&xs_doc_model::CellValue::Text("\u{3}".into())));
+    assert_eq!(re_sh.cell(0, 1).map(|c| &c.value), Some(&xs_doc_model::CellValue::Number(18044.0)));
+    assert_eq!(re_sh.cell(1, 1).map(|c| &c.value), Some(&xs_doc_model::CellValue::Number(97.0)));
+    assert_eq!(re_sh.cell(2, 1).map(|c| &c.value), Some(&xs_doc_model::CellValue::Number(177.0)));
+    assert_eq!(re_sh.cell(0, 2).map(|c| &c.value), Some(&xs_doc_model::CellValue::Text("ÿ".into())));
+    assert_eq!(re_sh.cell(1, 2).map(|c| &c.value), Some(&xs_doc_model::CellValue::Text("Ϩ".into())));
+    assert_eq!(re_sh.cell(2, 2).map(|c| &c.value), Some(&xs_doc_model::CellValue::Number(26085.0)));
 }
 
 /// XLSX-FN-ACOT / ACOTH / TYPE: 三角関数逆数・ハイパーボリック・型判定関数（高精度浮動小数点・暗黙の交差・Undo/Redo・保存ラウンドトリップ）
@@ -17695,7 +17695,7 @@ fn fn_acot_acoth_type_functions() {
     s.enter("=ACOT(10)", "enter");
     assert_eq!(s.shown("E1"), "0.099668652");
     s.key("cmd-z");
-    assert_eq!(s.value("E1"), ibis_doc_model::CellValue::Empty);
+    assert_eq!(s.value("E1"), xs_doc_model::CellValue::Empty);
     s.key("cmd-shift-z");
     assert_eq!(s.shown("E1"), "0.099668652");
     s.key("cmd-z");
@@ -17704,14 +17704,14 @@ fn fn_acot_acoth_type_functions() {
     s.save_as("fn_acot_acoth_type_functions.xlsx");
     let reopened = s.reopen();
     let re_sh = sheet_of_slide(&reopened.slides[1]).unwrap();
-    assert_eq!(re_sh.cell(0, 1).map(|c| &c.value), Some(&ibis_doc_model::CellValue::Number(0.09966865249116204)));
-    assert_eq!(re_sh.cell(1, 1).map(|c| &c.value), Some(&ibis_doc_model::CellValue::Number(0.009999666686665238)));
-    assert_eq!(re_sh.cell(0, 2).map(|c| &c.value), Some(&ibis_doc_model::CellValue::Number(0.010000333353334763)));
-    assert_eq!(re_sh.cell(1, 2).map(|c| &c.value), Some(&ibis_doc_model::CellValue::Error(ibis_doc_model::CellError::Num)));
-    assert_eq!(re_sh.cell(0, 3).map(|c| &c.value), Some(&ibis_doc_model::CellValue::Number(1.0)));
-    assert_eq!(re_sh.cell(4, 3).map(|c| &c.value), Some(&ibis_doc_model::CellValue::Number(64.0)));
+    assert_eq!(re_sh.cell(0, 1).map(|c| &c.value), Some(&xs_doc_model::CellValue::Number(0.09966865249116204)));
+    assert_eq!(re_sh.cell(1, 1).map(|c| &c.value), Some(&xs_doc_model::CellValue::Number(0.009999666686665238)));
+    assert_eq!(re_sh.cell(0, 2).map(|c| &c.value), Some(&xs_doc_model::CellValue::Number(0.010000333353334763)));
+    assert_eq!(re_sh.cell(1, 2).map(|c| &c.value), Some(&xs_doc_model::CellValue::Error(xs_doc_model::CellError::Num)));
+    assert_eq!(re_sh.cell(0, 3).map(|c| &c.value), Some(&xs_doc_model::CellValue::Number(1.0)));
+    assert_eq!(re_sh.cell(4, 3).map(|c| &c.value), Some(&xs_doc_model::CellValue::Number(64.0)));
     // D10 is TYPE(A1:A2): an array (64), as asserted above, not an implicit intersection (GitHub issue #69).
-    assert_eq!(re_sh.cell(9, 3).map(|c| &c.value), Some(&ibis_doc_model::CellValue::Number(64.0)));
+    assert_eq!(re_sh.cell(9, 3).map(|c| &c.value), Some(&xs_doc_model::CellValue::Number(64.0)));
 }
 
 /// XLSX-FN-N / T: 型変換関数・セル範囲の先頭セル評価・配列定数スカラー評価・Undo/Redo・保存ラウンドトリップ
@@ -17792,7 +17792,7 @@ fn fn_n_and_t_functions() {
     s.enter("=N(A1:A5)", "enter");
     assert_eq!(s.shown("D1"), "100");
     s.key("cmd-z");
-    assert_eq!(s.value("D1"), ibis_doc_model::CellValue::Empty);
+    assert_eq!(s.value("D1"), xs_doc_model::CellValue::Empty);
     s.key("cmd-shift-z");
     assert_eq!(s.shown("D1"), "100");
     s.key("cmd-z");
@@ -17801,12 +17801,12 @@ fn fn_n_and_t_functions() {
     s.save_as("fn_n_and_t_functions.xlsx");
     let reopened = s.reopen();
     let re_sh = sheet_of_slide(&reopened.slides[1]).unwrap();
-    assert_eq!(re_sh.cell(0, 1).map(|c| &c.value), Some(&ibis_doc_model::CellValue::Number(100.0)));
-    assert_eq!(re_sh.cell(1, 1).map(|c| &c.value), Some(&ibis_doc_model::CellValue::Number(0.0)));
-    assert_eq!(re_sh.cell(5, 1).map(|c| &c.value), Some(&ibis_doc_model::CellValue::Number(42.0)));
-    assert_eq!(re_sh.cell(0, 2).map(|c| &c.value), Some(&ibis_doc_model::CellValue::Text("".into())));
-    assert_eq!(re_sh.cell(1, 2).map(|c| &c.value), Some(&ibis_doc_model::CellValue::Text("hello".into())));
-    assert_eq!(re_sh.cell(8, 4).map(|c| &c.value), Some(&ibis_doc_model::CellValue::Text("world".into())));
+    assert_eq!(re_sh.cell(0, 1).map(|c| &c.value), Some(&xs_doc_model::CellValue::Number(100.0)));
+    assert_eq!(re_sh.cell(1, 1).map(|c| &c.value), Some(&xs_doc_model::CellValue::Number(0.0)));
+    assert_eq!(re_sh.cell(5, 1).map(|c| &c.value), Some(&xs_doc_model::CellValue::Number(42.0)));
+    assert_eq!(re_sh.cell(0, 2).map(|c| &c.value), Some(&xs_doc_model::CellValue::Text("".into())));
+    assert_eq!(re_sh.cell(1, 2).map(|c| &c.value), Some(&xs_doc_model::CellValue::Text("hello".into())));
+    assert_eq!(re_sh.cell(8, 4).map(|c| &c.value), Some(&xs_doc_model::CellValue::Text("world".into())));
 }
 
 /// XLSX-FN-FACTDOUBLE: FACTDOUBLE 関数のブール値厳格チェック（#VALUE!）・偶数/奇数二重階乗計算・Undo/Redo・保存ラウンドトリップ
@@ -17867,7 +17867,7 @@ fn fn_factdouble_function() {
     s.enter("=FACTDOUBLE(6)", "enter");
     assert_eq!(s.shown("C1"), "48");
     s.key("cmd-z");
-    assert_eq!(s.value("C1"), ibis_doc_model::CellValue::Empty);
+    assert_eq!(s.value("C1"), xs_doc_model::CellValue::Empty);
     s.key("cmd-shift-z");
     assert_eq!(s.shown("C1"), "48");
     s.key("cmd-z");
@@ -17876,13 +17876,13 @@ fn fn_factdouble_function() {
     s.save_as("fn_factdouble_function.xlsx");
     let reopened = s.reopen();
     let re_sh = sheet_of_slide(&reopened.slides[1]).unwrap();
-    assert_eq!(re_sh.cell(0, 1).map(|c| &c.value), Some(&ibis_doc_model::CellValue::Number(48.0)));
-    assert_eq!(re_sh.cell(1, 1).map(|c| &c.value), Some(&ibis_doc_model::CellValue::Number(105.0)));
-    assert_eq!(re_sh.cell(2, 1).map(|c| &c.value), Some(&ibis_doc_model::CellValue::Error(ibis_doc_model::CellError::Value)));
-    assert_eq!(re_sh.cell(3, 1).map(|c| &c.value), Some(&ibis_doc_model::CellValue::Number(1.0)));
-    assert_eq!(re_sh.cell(4, 1).map(|c| &c.value), Some(&ibis_doc_model::CellValue::Error(ibis_doc_model::CellError::Num)));
-    assert_eq!(re_sh.cell(5, 1).map(|c| &c.value), Some(&ibis_doc_model::CellValue::Error(ibis_doc_model::CellError::Value)));
-    assert_eq!(re_sh.cell(7, 1).map(|c| &c.value), Some(&ibis_doc_model::CellValue::Number(1.0)));
+    assert_eq!(re_sh.cell(0, 1).map(|c| &c.value), Some(&xs_doc_model::CellValue::Number(48.0)));
+    assert_eq!(re_sh.cell(1, 1).map(|c| &c.value), Some(&xs_doc_model::CellValue::Number(105.0)));
+    assert_eq!(re_sh.cell(2, 1).map(|c| &c.value), Some(&xs_doc_model::CellValue::Error(xs_doc_model::CellError::Value)));
+    assert_eq!(re_sh.cell(3, 1).map(|c| &c.value), Some(&xs_doc_model::CellValue::Number(1.0)));
+    assert_eq!(re_sh.cell(4, 1).map(|c| &c.value), Some(&xs_doc_model::CellValue::Error(xs_doc_model::CellError::Num)));
+    assert_eq!(re_sh.cell(5, 1).map(|c| &c.value), Some(&xs_doc_model::CellValue::Error(xs_doc_model::CellError::Value)));
+    assert_eq!(re_sh.cell(7, 1).map(|c| &c.value), Some(&xs_doc_model::CellValue::Number(1.0)));
 }
 
 
@@ -17913,13 +17913,13 @@ fn move_chart_click(s: &mut Scenario, id: &str) {
 /// 3. Undo / Redo による可逆性
 /// 4. ブックの保護（構造のロック）による制限の検証
 fn chedit020_move_chart_to_existing_and_new_sheet() {
-    use ibis_doc_model::{Command, SheetCommand, WorkbookProtection};
+    use xs_doc_model::{Command, SheetCommand, WorkbookProtection};
 
     let mut s = Scenario::open("test/editing/xlsx-sales.xlsx");
 
     // 1. Initial state: slide 0 ("月次売上") has the chart
     let chart_idx = s.with(|e, _| {
-        e.slide().shapes.iter().position(|sh| matches!(sh.kind, ibis_doc_model::ShapeKind::Chart(_))).expect("chart exists on 月次売上")
+        e.slide().shapes.iter().position(|sh| matches!(sh.kind, xs_doc_model::ShapeKind::Chart(_))).expect("chart exists on 月次売上")
     });
     let chart_pos = s.shape_position(chart_idx);
     s.click(chart_pos);
@@ -17941,7 +17941,7 @@ fn chedit020_move_chart_to_existing_and_new_sheet() {
     assert!(s.with(|e, _| e.wb().panels.move_chart.is_none()));
     // Current slide is now "メモ"
     assert_eq!(s.with(|e, _| e.slide().name.clone()), Some("メモ".to_string()));
-    let memo_has_chart = s.with(|e, _| e.slide().shapes.iter().any(|sh| matches!(sh.kind, ibis_doc_model::ShapeKind::Chart(_))));
+    let memo_has_chart = s.with(|e, _| e.slide().shapes.iter().any(|sh| matches!(sh.kind, xs_doc_model::ShapeKind::Chart(_))));
     assert!(memo_has_chart, "メモ should now contain the chart");
 
     // Verify "月次売上" no longer has chart
@@ -17950,13 +17950,13 @@ fn chedit020_move_chart_to_existing_and_new_sheet() {
         e.select_slide(sales_id, window, cx);
     });
     s.settle();
-    let sales_has_chart = s.with(|e, _| e.slide().shapes.iter().any(|sh| matches!(sh.kind, ibis_doc_model::ShapeKind::Chart(_))));
+    let sales_has_chart = s.with(|e, _| e.slide().shapes.iter().any(|sh| matches!(sh.kind, xs_doc_model::ShapeKind::Chart(_))));
     assert!(!sales_has_chart, "月次売上 should no longer contain the chart");
 
     // 4. Test Undo
     s.key("cmd-z");
     s.settle();
-    let sales_has_chart_after_undo = s.with(|e, _| e.slide().shapes.iter().any(|sh| matches!(sh.kind, ibis_doc_model::ShapeKind::Chart(_))));
+    let sales_has_chart_after_undo = s.with(|e, _| e.slide().shapes.iter().any(|sh| matches!(sh.kind, xs_doc_model::ShapeKind::Chart(_))));
     assert!(sales_has_chart_after_undo, "月次売上 should have chart restored on undo");
 
     // 5. Test Redo
@@ -17968,12 +17968,12 @@ fn chedit020_move_chart_to_existing_and_new_sheet() {
         e.select_slide(memo_id, window, cx);
     });
     s.settle();
-    let memo_has_chart_redo = s.with(|e, _| e.slide().shapes.iter().any(|sh| matches!(sh.kind, ibis_doc_model::ShapeKind::Chart(_))));
+    let memo_has_chart_redo = s.with(|e, _| e.slide().shapes.iter().any(|sh| matches!(sh.kind, xs_doc_model::ShapeKind::Chart(_))));
     assert!(memo_has_chart_redo, "メモ should have chart restored on redo");
 
     // 6. Move to a new sheet
     let memo_chart_idx = s.with(|e, _| {
-        e.slide().shapes.iter().position(|sh| matches!(sh.kind, ibis_doc_model::ShapeKind::Chart(_))).expect("chart on メモ")
+        e.slide().shapes.iter().position(|sh| matches!(sh.kind, xs_doc_model::ShapeKind::Chart(_))).expect("chart on メモ")
     });
     let memo_chart_pos = s.shape_position(memo_chart_idx);
     s.click(memo_chart_pos);
@@ -17992,7 +17992,7 @@ fn chedit020_move_chart_to_existing_and_new_sheet() {
     assert_eq!(s.with(|e, _| e.presentation().slides.len()), 4);
     let new_sheet_name = s.with(|e, _| e.slide().name.clone().unwrap_or_default());
     assert!(new_sheet_name.starts_with("Chart"));
-    let new_has_chart = s.with(|e, _| e.slide().shapes.iter().any(|sh| matches!(sh.kind, ibis_doc_model::ShapeKind::Chart(_))));
+    let new_has_chart = s.with(|e, _| e.slide().shapes.iter().any(|sh| matches!(sh.kind, xs_doc_model::ShapeKind::Chart(_))));
     assert!(new_has_chart, "new sheet should contain the chart");
 
     // Undo moving to new sheet
@@ -18028,7 +18028,7 @@ fn chedit020_move_chart_to_existing_and_new_sheet() {
 
     // Select chart on new sheet
     let chart_idx3 = s.with(|e, _| {
-        e.slide().shapes.iter().position(|sh| matches!(sh.kind, ibis_doc_model::ShapeKind::Chart(_))).expect("chart on new sheet")
+        e.slide().shapes.iter().position(|sh| matches!(sh.kind, xs_doc_model::ShapeKind::Chart(_))).expect("chart on new sheet")
     });
     let chart_pos3 = s.shape_position(chart_idx3);
     s.click(chart_pos3);
@@ -18082,7 +18082,7 @@ fn chedit021_chart_templates() {
 
     // 1. Initial state: slide 0 ("月次売上") has the chart
     let chart_idx = s.with(|e, _| {
-        e.slide().shapes.iter().position(|sh| matches!(sh.kind, ibis_doc_model::ShapeKind::Chart(_))).expect("chart exists on 月次売上")
+        e.slide().shapes.iter().position(|sh| matches!(sh.kind, xs_doc_model::ShapeKind::Chart(_))).expect("chart exists on 月次売上")
     });
     let chart_pos = s.shape_position(chart_idx);
     s.click(chart_pos);
@@ -18090,7 +18090,7 @@ fn chedit021_chart_templates() {
 
     let orig_chart = s.with(|e, _| {
         match &e.slide().shapes[chart_idx].kind {
-            ibis_doc_model::ShapeKind::Chart(c) => (**c).clone(),
+            xs_doc_model::ShapeKind::Chart(c) => (**c).clone(),
             _ => panic!("not a chart"),
         }
     });
@@ -18121,7 +18121,7 @@ fn chedit021_chart_templates() {
     // Read and verify .crtx is a valid OPC package
     let crtx_bytes = std::fs::read(&tmpl_path).expect("read saved crtx");
     assert_eq!(&crtx_bytes[..2], b"PK", "crtx must be zip");
-    let loaded_chart = ibis_formats::read_crtx(&crtx_bytes).expect("read_crtx succeeds");
+    let loaded_chart = xs_formats::read_crtx(&crtx_bytes).expect("read_crtx succeeds");
     assert_eq!(loaded_chart.groups[0].kind, orig_chart.groups[0].kind);
 
     // 3. Mutate target chart: change style
@@ -18134,7 +18134,7 @@ fn chedit021_chart_templates() {
 
     let mutated_chart = s.with(|e, _| {
         match &e.slide().shapes[chart_idx].kind {
-            ibis_doc_model::ShapeKind::Chart(c) => (**c).clone(),
+            xs_doc_model::ShapeKind::Chart(c) => (**c).clone(),
             _ => panic!("not a chart"),
         }
     });
@@ -18167,7 +18167,7 @@ fn chedit021_chart_templates() {
     // Chart should have restored orig style while preserving series data
     let applied_chart = s.with(|e, _| {
         match &e.slide().shapes[chart_idx].kind {
-            ibis_doc_model::ShapeKind::Chart(c) => (**c).clone(),
+            xs_doc_model::ShapeKind::Chart(c) => (**c).clone(),
             _ => panic!("not a chart"),
         }
     });
@@ -18179,7 +18179,7 @@ fn chedit021_chart_templates() {
     s.settle();
     let undone_chart = s.with(|e, _| {
         match &e.slide().shapes[chart_idx].kind {
-            ibis_doc_model::ShapeKind::Chart(c) => (**c).clone(),
+            xs_doc_model::ShapeKind::Chart(c) => (**c).clone(),
             _ => panic!("not a chart"),
         }
     });
@@ -18189,7 +18189,7 @@ fn chedit021_chart_templates() {
     s.settle();
     let redone_chart = s.with(|e, _| {
         match &e.slide().shapes[chart_idx].kind {
-            ibis_doc_model::ShapeKind::Chart(c) => (**c).clone(),
+            xs_doc_model::ShapeKind::Chart(c) => (**c).clone(),
             _ => panic!("not a chart"),
         }
     });
@@ -18220,8 +18220,8 @@ fn chedit021_chart_templates() {
 }
 
 fn chtype022_radar_chart_styles_and_rendering() {
-    use ibis_doc_model::chart::{ChartType, RadarStyle};
-    use ibis_doc_model::ShapeKind;
+    use xs_doc_model::chart::{ChartType, RadarStyle};
+    use xs_doc_model::ShapeKind;
 
     // 1. Radar チャートを持つ XLSX フィクスチャを target/scenario-input に作成して開く
     let dir = crate::shell::scenario::repo_root().join("target/scenario-input");
@@ -18230,7 +18230,7 @@ fn chtype022_radar_chart_styles_and_rendering() {
 
     let xml = r#"<c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><c:chart><c:plotArea><c:radarChart><c:radarStyle val="standard"/><c:ser><c:idx val="0"/><c:order val="0"/><c:tx><c:v>S1</c:v></c:tx><c:cat><c:strLit><c:ptCount val="3"/><c:pt idx="0"><c:v>A</c:v></c:pt><c:pt idx="1"><c:v>B</c:v></c:pt><c:pt idx="2"><c:v>C</c:v></c:pt></c:strLit></c:cat><c:val><c:numLit><c:formatCode>General</c:formatCode><c:ptCount val="3"/><c:pt idx="0"><c:v>10</c:v></c:pt><c:pt idx="1"><c:v>20</c:v></c:pt><c:pt idx="2"><c:v>30</c:v></c:pt></c:numLit></c:val></c:ser><c:axId val="111"/><c:axId val="222"/></c:radarChart><c:catAx><c:axId val="111"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="b"/><c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/><c:crossAx val="222"/><c:crosses val="autoZero"/><c:auto val="1"/><c:lblAlgn val="ctr"/><c:lblOffset val="100"/></c:catAx><c:valAx><c:axId val="222"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="l"/><c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/><c:crossAx val="111"/><c:crosses val="autoZero"/><c:crossBetween val="between"/></c:valAx></c:plotArea><c:legend><c:legendPos val="b"/><c:overlay val="0"/></c:legend></c:chart></c:chartSpace>"#;
     let original = std::fs::read(crate::shell::scenario::repo_root().join("test/editing/xlsx-sales.xlsx")).unwrap();
-    let bytes = ibis_formats::test_files::xlsx_with_chart_xml(&original, "xl/charts/chart1.xml", xml);
+    let bytes = xs_formats::test_files::xlsx_with_chart_xml(&original, "xl/charts/chart1.xml", xml);
     std::fs::write(&source, bytes).unwrap();
 
     let mut s = Scenario::open("target/scenario-input/chtype022-radar.xlsx");
@@ -18280,7 +18280,7 @@ fn chtype022_radar_chart_styles_and_rendering() {
     s.with(|e, cx| {
         let (_, c) = e.sheet_chart().unwrap();
         let res = crate::render::shape_view::Resources::new(e.presentation(), cx);
-        let frame = ibis_doc_model::EmuRect::new(0, 0, 4_000_000, 3_000_000);
+        let frame = xs_doc_model::EmuRect::new(0, 0, 4_000_000, 3_000_000);
         let _div = crate::render::chart_view::chart_element(c, frame, 1.0, &res);
     });
 
@@ -18293,8 +18293,8 @@ fn chtype022_radar_chart_styles_and_rendering() {
 }
 
 fn chtype011_of_pie_chart_styles_and_rendering() {
-    use ibis_doc_model::chart::{ChartType, OfPieKind, OfPieSplit};
-    use ibis_doc_model::{Number, ShapeKind};
+    use xs_doc_model::chart::{ChartType, OfPieKind, OfPieSplit};
+    use xs_doc_model::{Number, ShapeKind};
 
     // 1. OfPie チャートを持つ XLSX フィクスチャを target/scenario-input に作成して開く
     let dir = crate::shell::scenario::repo_root().join("target/scenario-input");
@@ -18303,7 +18303,7 @@ fn chtype011_of_pie_chart_styles_and_rendering() {
 
     let xml = r#"<c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><c:chart><c:plotArea><c:ofPieChart><c:ofPieType val="pie"/><c:splitType val="pos"/><c:splitPos val="2"/><c:secondPieSize val="75"/><c:ser><c:idx val="0"/><c:order val="0"/><c:tx><c:v>S1</c:v></c:tx><c:cat><c:strLit><c:ptCount val="4"/><c:pt idx="0"><c:v>A</c:v></c:pt><c:pt idx="1"><c:v>B</c:v></c:pt><c:pt idx="2"><c:v>C</c:v></c:pt><c:pt idx="3"><c:v>D</c:v></c:pt></c:strLit></c:cat><c:val><c:numLit><c:formatCode>General</c:formatCode><c:ptCount val="4"/><c:pt idx="0"><c:v>40</c:v></c:pt><c:pt idx="1"><c:v>30</c:v></c:pt><c:pt idx="2"><c:v>20</c:v></c:pt><c:pt idx="3"><c:v>10</c:v></c:pt></c:numLit></c:val></c:ser></c:ofPieChart></c:plotArea><c:legend><c:legendPos val="r"/><c:overlay val="0"/></c:legend></c:chart></c:chartSpace>"#;
     let original = std::fs::read(crate::shell::scenario::repo_root().join("test/editing/xlsx-sales.xlsx")).unwrap();
-    let bytes = ibis_formats::test_files::xlsx_with_chart_xml(&original, "xl/charts/chart1.xml", xml);
+    let bytes = xs_formats::test_files::xlsx_with_chart_xml(&original, "xl/charts/chart1.xml", xml);
     std::fs::write(&source, bytes).unwrap();
 
     let mut s = Scenario::open("target/scenario-input/chtype011-of-pie.xlsx");
@@ -18363,7 +18363,7 @@ fn chtype011_of_pie_chart_styles_and_rendering() {
     s.with(|e, cx| {
         let (_, c) = e.sheet_chart().unwrap();
         let res = crate::render::shape_view::Resources::new(e.presentation(), cx);
-        let frame = ibis_doc_model::EmuRect::new(0, 0, 4_000_000, 3_000_000);
+        let frame = xs_doc_model::EmuRect::new(0, 0, 4_000_000, 3_000_000);
         let _div = crate::render::chart_view::chart_element(c, frame, 1.0, &res);
     });
 
@@ -18380,8 +18380,8 @@ fn chtype011_of_pie_chart_styles_and_rendering() {
 }
 
 fn chtype018_stock_chart_hlc_and_ohlc() {
-    use ibis_doc_model::chart::ChartType;
-    use ibis_doc_model::ShapeKind;
+    use xs_doc_model::chart::ChartType;
+    use xs_doc_model::ShapeKind;
 
     // 1. Stock (HLC) チャートを持つ XLSX フィクスチャを target/scenario-input に作成して開く
     let dir = crate::shell::scenario::repo_root().join("target/scenario-input");
@@ -18390,7 +18390,7 @@ fn chtype018_stock_chart_hlc_and_ohlc() {
 
     let xml = r#"<c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><c:chart><c:plotArea><c:stockChart><c:ser><c:idx val="0"/><c:order val="0"/><c:tx><c:v>高値</c:v></c:tx><c:cat><c:strLit><c:ptCount val="2"/><c:pt idx="0"><c:v>日1</c:v></c:pt><c:pt idx="1"><c:v>日2</c:v></c:pt></c:strLit></c:cat><c:val><c:numLit><c:formatCode>General</c:formatCode><c:ptCount val="2"/><c:pt idx="0"><c:v>30</c:v></c:pt><c:pt idx="1"><c:v>35</c:v></c:pt></c:numLit></c:val></c:ser><c:ser><c:idx val="1"/><c:order val="1"/><c:tx><c:v>安値</c:v></c:tx><c:cat><c:strLit><c:ptCount val="2"/><c:pt idx="0"><c:v>日1</c:v></c:pt><c:pt idx="1"><c:v>日2</c:v></c:pt></c:strLit></c:cat><c:val><c:numLit><c:formatCode>General</c:formatCode><c:ptCount val="2"/><c:pt idx="0"><c:v>20</c:v></c:pt><c:pt idx="1"><c:v>22</c:v></c:pt></c:numLit></c:val></c:ser><c:ser><c:idx val="2"/><c:order val="2"/><c:tx><c:v>終値</c:v></c:tx><c:cat><c:strLit><c:ptCount val="2"/><c:pt idx="0"><c:v>日1</c:v></c:pt><c:pt idx="1"><c:v>日2</c:v></c:pt></c:strLit></c:cat><c:val><c:numLit><c:formatCode>General</c:formatCode><c:ptCount val="2"/><c:pt idx="0"><c:v>25</c:v></c:pt><c:pt idx="1"><c:v>31</c:v></c:pt></c:numLit></c:val></c:ser><c:hiLowLines/><c:axId val="100000001"/><c:axId val="100000002"/></c:stockChart><c:catAx><c:axId val="100000001"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="b"/><c:crossAx val="100000002"/></c:catAx><c:valAx><c:axId val="100000002"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="l"/><c:crossAx val="100000001"/></c:valAx></c:plotArea><c:legend><c:legendPos val="b"/><c:overlay val="0"/></c:legend></c:chart></c:chartSpace>"#;
     let original = std::fs::read(crate::shell::scenario::repo_root().join("test/editing/xlsx-sales.xlsx")).unwrap();
-    let bytes = ibis_formats::test_files::xlsx_with_chart_xml(&original, "xl/charts/chart1.xml", xml);
+    let bytes = xs_formats::test_files::xlsx_with_chart_xml(&original, "xl/charts/chart1.xml", xml);
     std::fs::write(&source, bytes).unwrap();
 
     let mut s = Scenario::open("target/scenario-input/chtype018-stock.xlsx");
@@ -18461,7 +18461,7 @@ fn chtype018_stock_chart_hlc_and_ohlc() {
     s.with(|e, cx| {
         let (_, c) = e.sheet_chart().unwrap();
         let res = crate::render::shape_view::Resources::new(e.presentation(), cx);
-        let frame = ibis_doc_model::EmuRect::new(0, 0, 4_000_000, 3_000_000);
+        let frame = xs_doc_model::EmuRect::new(0, 0, 4_000_000, 3_000_000);
         let _div = crate::render::chart_view::chart_element(c, frame, 1.0, &res);
     });
 
@@ -18481,8 +18481,8 @@ fn chtype018_stock_chart_hlc_and_ohlc() {
 }
 
 fn chtype020_stock_chart_volume_vhlc_and_vohlc() {
-    use ibis_doc_model::chart::ChartType;
-    use ibis_doc_model::ShapeKind;
+    use xs_doc_model::chart::ChartType;
+    use xs_doc_model::ShapeKind;
 
     // 1. 出来高付き株価チャート (VHLC) を持つ XLSX フィクスチャを target/scenario-input に作成して開く
     let dir = crate::shell::scenario::repo_root().join("target/scenario-input");
@@ -18491,7 +18491,7 @@ fn chtype020_stock_chart_volume_vhlc_and_vohlc() {
 
     let xml = r#"<c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><c:chart><c:plotArea><c:barChart><c:barDir val="col"/><c:grouping val="clustered"/><c:ser><c:idx val="0"/><c:order val="0"/><c:tx><c:v>出来高</c:v></c:tx><c:cat><c:strLit><c:ptCount val="2"/><c:pt idx="0"><c:v>日1</c:v></c:pt><c:pt idx="1"><c:v>日2</c:v></c:pt></c:strLit></c:cat><c:val><c:numLit><c:formatCode>General</c:formatCode><c:ptCount val="2"/><c:pt idx="0"><c:v>1000</c:v></c:pt><c:pt idx="1"><c:v>1500</c:v></c:pt></c:numLit></c:val></c:ser><c:axId val="100000001"/><c:axId val="100000002"/></c:barChart><c:stockChart><c:ser><c:idx val="1"/><c:order val="1"/><c:tx><c:v>高値</c:v></c:tx><c:cat><c:strLit><c:ptCount val="2"/><c:pt idx="0"><c:v>日1</c:v></c:pt><c:pt idx="1"><c:v>日2</c:v></c:pt></c:strLit></c:cat><c:val><c:numLit><c:formatCode>General</c:formatCode><c:ptCount val="2"/><c:pt idx="0"><c:v>30</c:v></c:pt><c:pt idx="1"><c:v>35</c:v></c:pt></c:numLit></c:val></c:ser><c:ser><c:idx val="2"/><c:order val="2"/><c:tx><c:v>安値</c:v></c:tx><c:cat><c:strLit><c:ptCount val="2"/><c:pt idx="0"><c:v>日1</c:v></c:pt><c:pt idx="1"><c:v>日2</c:v></c:pt></c:strLit></c:cat><c:val><c:numLit><c:formatCode>General</c:formatCode><c:ptCount val="2"/><c:pt idx="0"><c:v>20</c:v></c:pt><c:pt idx="1"><c:v>22</c:v></c:pt></c:numLit></c:val></c:ser><c:ser><c:idx val="3"/><c:order val="3"/><c:tx><c:v>終値</c:v></c:tx><c:cat><c:strLit><c:ptCount val="2"/><c:pt idx="0"><c:v>日1</c:v></c:pt><c:pt idx="1"><c:v>日2</c:v></c:pt></c:strLit></c:cat><c:val><c:numLit><c:formatCode>General</c:formatCode><c:ptCount val="2"/><c:pt idx="0"><c:v>25</c:v></c:pt><c:pt idx="1"><c:v>31</c:v></c:pt></c:numLit></c:val></c:ser><c:hiLowLines/><c:axId val="100000001"/><c:axId val="100000003"/></c:stockChart><c:catAx><c:axId val="100000001"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="b"/><c:crossAx val="100000002"/></c:catAx><c:valAx><c:axId val="100000002"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="l"/><c:crossAx val="100000001"/></c:valAx><c:valAx><c:axId val="100000003"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="r"/><c:crossAx val="100000001"/><c:crosses val="max"/></c:valAx></c:plotArea><c:legend><c:legendPos val="b"/><c:overlay val="0"/></c:legend></c:chart></c:chartSpace>"#;
     let original = std::fs::read(crate::shell::scenario::repo_root().join("test/editing/xlsx-sales.xlsx")).unwrap();
-    let bytes = ibis_formats::test_files::xlsx_with_chart_xml(&original, "xl/charts/chart1.xml", xml);
+    let bytes = xs_formats::test_files::xlsx_with_chart_xml(&original, "xl/charts/chart1.xml", xml);
     std::fs::write(&source, bytes).unwrap();
 
     let mut s = Scenario::open("target/scenario-input/chtype020-volume-stock.xlsx");
@@ -18567,7 +18567,7 @@ fn chtype020_stock_chart_volume_vhlc_and_vohlc() {
     s.with(|e, cx| {
         let (_, c) = e.sheet_chart().unwrap();
         let res = crate::render::shape_view::Resources::new(e.presentation(), cx);
-        let frame = ibis_doc_model::EmuRect::new(0, 0, 4_000_000, 3_000_000);
+        let frame = xs_doc_model::EmuRect::new(0, 0, 4_000_000, 3_000_000);
         let _div = crate::render::chart_view::chart_element(c, frame, 1.0, &res);
     });
 
@@ -18597,8 +18597,8 @@ fn chtype020_stock_chart_volume_vhlc_and_vohlc() {
 /// 5. ネイティブ描画 (3Dメッシュ、等高線バンド、ワイヤーフレーム、凡例) の検証
 /// 6. 保存と再読み込み (OOXML ラウンドトリップ) の検証
 fn chtype021_surface_and_contour_charts() {
-    use ibis_doc_model::chart::ChartType;
-    use ibis_doc_model::ShapeKind;
+    use xs_doc_model::chart::ChartType;
+    use xs_doc_model::ShapeKind;
 
     // 1. 3D表面グラフ (surface3DChart, wireframe: 0) を持つ XLSX フィクスチャを target/scenario-input に作成して開く
     let dir = crate::shell::scenario::repo_root().join("target/scenario-input");
@@ -18607,7 +18607,7 @@ fn chtype021_surface_and_contour_charts() {
 
     let xml = r#"<c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><c:chart><c:plotArea><c:surface3DChart><c:wireframe val="0"/><c:ser><c:idx val="0"/><c:order val="0"/><c:tx><c:v>系列1</c:v></c:tx><c:cat><c:strLit><c:ptCount val="3"/><c:pt idx="0"><c:v>X1</c:v></c:pt><c:pt idx="1"><c:v>X2</c:v></c:pt><c:pt idx="2"><c:v>X3</c:v></c:pt></c:strLit></c:cat><c:val><c:numLit><c:formatCode>General</c:formatCode><c:ptCount val="3"/><c:pt idx="0"><c:v>10</c:v></c:pt><c:pt idx="1"><c:v>20</c:v></c:pt><c:pt idx="2"><c:v>15</c:v></c:pt></c:numLit></c:val></c:ser><c:ser><c:idx val="1"/><c:order val="1"/><c:tx><c:v>系列2</c:v></c:tx><c:cat><c:strLit><c:ptCount val="3"/><c:pt idx="0"><c:v>X1</c:v></c:pt><c:pt idx="1"><c:v>X2</c:v></c:pt><c:pt idx="2"><c:v>X3</c:v></c:pt></c:strLit></c:cat><c:val><c:numLit><c:formatCode>General</c:formatCode><c:ptCount val="3"/><c:pt idx="0"><c:v>30</c:v></c:pt><c:pt idx="1"><c:v>25</c:v></c:pt><c:pt idx="2"><c:v>35</c:v></c:pt></c:numLit></c:val></c:ser><c:axId val="111"/><c:axId val="222"/><c:axId val="333"/></c:surface3DChart><c:catAx><c:axId val="111"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="b"/><c:crossAx val="222"/></c:catAx><c:valAx><c:axId val="222"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="l"/><c:crossAx val="111"/></c:valAx><c:serAx><c:axId val="333"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="b"/><c:crossAx val="222"/></c:serAx></c:plotArea><c:legend><c:legendPos val="r"/><c:overlay val="0"/></c:legend></c:chart></c:chartSpace>"#;
     let original = std::fs::read(crate::shell::scenario::repo_root().join("test/editing/xlsx-sales.xlsx")).unwrap();
-    let bytes = ibis_formats::test_files::xlsx_with_chart_xml(&original, "xl/charts/chart1.xml", xml);
+    let bytes = xs_formats::test_files::xlsx_with_chart_xml(&original, "xl/charts/chart1.xml", xml);
     std::fs::write(&source, bytes).unwrap();
 
     let mut s = Scenario::open("target/scenario-input/chtype021-surface-scenario.xlsx");
@@ -18666,7 +18666,7 @@ fn chtype021_surface_and_contour_charts() {
     s.with(|e, cx| {
         let (_, c) = e.sheet_chart().unwrap();
         let res = crate::render::shape_view::Resources::new(e.presentation(), cx);
-        let frame = ibis_doc_model::EmuRect::new(0, 0, 4_000_000, 3_000_000);
+        let frame = xs_doc_model::EmuRect::new(0, 0, 4_000_000, 3_000_000);
         let _div = crate::render::chart_view::chart_element(c, frame, 1.0, &res);
     });
 
@@ -18687,7 +18687,7 @@ fn chtype021_surface_and_contour_charts() {
 /// 4. 1手 Undo / Redo
 /// 5. 保存と再読み込み（OOXML ラウンドトリップ）
 fn chedit001_series_add_delete_and_reorder() {
-    use ibis_doc_model::ShapeKind;
+    use xs_doc_model::ShapeKind;
 
     let mut s = Scenario::open("test/editing/xlsx-sales.xlsx");
 
@@ -19005,13 +19005,13 @@ fn view011_new_window_for_same_workbook() {
     // Edit cell in window 1, check in window 0
     s.update_in(windows[1], &ed1, |e, _, cx| {
         let slide = e.current_slide;
-        let edits = vec![ibis_doc_model::CellEdit {
+        let edits = vec![xs_doc_model::CellEdit {
             row: 1,
             column: 1,
-            input: ibis_doc_model::CellInput::Value(CellValue::Text("FromWin2".into())),
+            input: xs_doc_model::CellInput::Value(CellValue::Text("FromWin2".into())),
         }];
-        e.document.execute(vec![ibis_doc_model::Command::Sheet(
-            ibis_doc_model::SheetCommand::SetCells { sheet: slide, edits }
+        e.document.execute(vec![xs_doc_model::Command::Sheet(
+            xs_doc_model::SheetCommand::SetCells { sheet: slide, edits }
         )]).unwrap();
         e.sync_peers(cx);
         cx.notify();
@@ -19216,9 +19216,9 @@ fn file013_compatibility_check() {
     s.enter("=XLOOKUP(B1, C1:C5, D1:D5)", "enter");
 
     // (B) テーブル（Table）を追加 (Minor loss)
-    let table = ibis_doc_model::SheetTable {
+    let table = xs_doc_model::SheetTable {
         name: "SalesTable".into(),
-        range: ibis_doc_model::CellRange { first_row: 2, last_row: 5, first_column: 0, last_column: 1 },
+        range: xs_doc_model::CellRange { first_row: 2, last_row: 5, first_column: 0, last_column: 1 },
         header_rows: 1,
         totals_rows: 0,
         columns: vec!["Col1".into(), "Col2".into()],
@@ -19228,14 +19228,14 @@ fn file013_compatibility_check() {
     };
 
     // (C) 拡張条件付き書式 (DataBar) を追加 (Significant loss)
-    let databar_cf = ibis_doc_model::ConditionalFormat {
+    let databar_cf = xs_doc_model::ConditionalFormat {
         source_index: None,
-        ranges: vec![ibis_doc_model::CellRange { first_row: 2, last_row: 5, first_column: 2, last_column: 2 }],
-        rules: vec![ibis_doc_model::CfRule {
-            kind: ibis_doc_model::CfKind::data_bar(
-                ibis_doc_model::CfValue { kind: "min".into(), value: None, gte: true },
-                ibis_doc_model::CfValue { kind: "max".into(), value: None, gte: true },
-                ibis_doc_model::Rgb(0x638EC6),
+        ranges: vec![xs_doc_model::CellRange { first_row: 2, last_row: 5, first_column: 2, last_column: 2 }],
+        rules: vec![xs_doc_model::CfRule {
+            kind: xs_doc_model::CfKind::data_bar(
+                xs_doc_model::CfValue { kind: "min".into(), value: None, gte: true },
+                xs_doc_model::CfValue { kind: "max".into(), value: None, gte: true },
+                xs_doc_model::Rgb(0x638EC6),
                 true,
             ),
             priority: 1,
@@ -19245,30 +19245,30 @@ fn file013_compatibility_check() {
     };
 
     // (D) スパークラインを追加 (Minor loss)
-    let mut sparkline_group = ibis_doc_model::SparklineGroup::default();
-    sparkline_group.sparklines = vec![ibis_doc_model::Sparkline {
+    let mut sparkline_group = xs_doc_model::SparklineGroup::default();
+    sparkline_group.sparklines = vec![xs_doc_model::Sparkline {
         row: 7,
         column: 1,
         sheet: None,
-        data: ibis_doc_model::CellRange { first_row: 2, last_row: 5, first_column: 2, last_column: 2 },
+        data: xs_doc_model::CellRange { first_row: 2, last_row: 5, first_column: 2, last_column: 2 },
     }];
 
     s.update(|e, _, cx| {
         let slide = e.document.ids().slides.iter_mut().find(|sl| sl.id == slide_id).unwrap();
         let shape = slide.shapes.iter_mut().find_map(|sh| match &mut sh.kind {
-            ibis_doc_model::ShapeKind::Sheet(s) => Some(s),
+            xs_doc_model::ShapeKind::Sheet(s) => Some(s),
             _ => None,
         }).unwrap();
         let sheet = std::sync::Arc::make_mut(shape);
         sheet.tables.push(table);
         sheet.conditional.push(databar_cf);
         sheet.sparklines.push(sparkline_group);
-        sheet.cells.push(ibis_doc_model::SheetCell {
+        sheet.cells.push(xs_doc_model::SheetCell {
             row: 0,
             column: 256,
-            value: ibis_doc_model::CellValue::Text("OutOfRange".into()),
+            value: xs_doc_model::CellValue::Text("OutOfRange".into()),
             text: "OutOfRange".into(),
-            kind: ibis_doc_model::CellKind::Text,
+            kind: xs_doc_model::CellKind::Text,
             formula: None,
             style: 0,
             phonetic: None,
@@ -19511,7 +19511,7 @@ fn file019_backup_and_save_location() {
 
     // 5. バックアップファイルの内容を検証（上書き前の初版データが保持されていること）
     let backup_loaded = crate::read_file(&backup_file).expect("backup file can be read as workbook");
-    assert_eq!(ibis_formats::Kind::of(&backup_loaded.presentation), ibis_formats::Kind::Workbook, "backup file is valid workbook");
+    assert_eq!(xs_formats::Kind::of(&backup_loaded.presentation), xs_formats::Kind::Workbook, "backup file is valid workbook");
 
     // 6. 手動バックアップ作成ボタンをテスト
     s.update(|e, _, cx| {
@@ -19536,8 +19536,8 @@ fn file019_backup_and_save_location() {
 }
 
 fn file020_open_and_repair_damaged_workbook() {
-    use ibis_formats::repair::RepairMode;
-    use ibis_formats::ibis_ooxml::zip::{EntryMeta, Writer};
+    use xs_formats::repair::RepairMode;
+    use xs_formats::xs_ooxml::zip::{EntryMeta, Writer};
 
     let mut s = Scenario::open("test/editing/xlsx-sales.xlsx");
 
@@ -19686,7 +19686,7 @@ fn object015_wordart_insert_styles_and_warp() {
     assert!(init_body.style.bold);
     let r0 = &init_body.paragraphs[0].runs[0];
     assert_eq!(r0.style.font_size, Some(3600));
-    assert_eq!(r0.style.color, Some(ibis_doc_model::Rgb(0x000000)));
+    assert_eq!(r0.style.color, Some(xs_doc_model::Rgb(0x000000)));
 
     // 2. 文字の変形: 上アーチ (textArchUp) を適用
     s.menu("xlsx.text.warp.arch-up");
@@ -19706,7 +19706,7 @@ fn object015_wordart_insert_styles_and_warp() {
         e.slide().shape(wordart_id).unwrap().text_body().unwrap().clone()
     });
     let r2 = &styled_body2.paragraphs[0].runs[0];
-    assert_eq!(r2.style.color, Some(ibis_doc_model::Rgb(0x4472C4)));
+    assert_eq!(r2.style.color, Some(xs_doc_model::Rgb(0x4472C4)));
     assert!(r2.style.shadow.is_some());
 
     // 6. ワードアートスタイル（スタイル 4: 塗りつぶし白、輪郭黒）を適用
@@ -19715,7 +19715,7 @@ fn object015_wordart_insert_styles_and_warp() {
         e.slide().shape(wordart_id).unwrap().text_body().unwrap().clone()
     });
     let r4 = &styled_body4.paragraphs[0].runs[0];
-    assert_eq!(r4.style.color, Some(ibis_doc_model::Rgb(0xFFFFFF)));
+    assert_eq!(r4.style.color, Some(xs_doc_model::Rgb(0xFFFFFF)));
     assert!(r4.style.outline.is_some());
 
     // 7. 文字の変形を解除 (none)
@@ -19737,7 +19737,7 @@ fn object015_wordart_insert_styles_and_warp() {
         e.slide().shape(wordart3_id).unwrap().text_body().unwrap().clone()
     });
     let r3 = &init_body3.paragraphs[0].runs[0];
-    assert_eq!(r3.style.color, Some(ibis_doc_model::Rgb(0xED7D31)));
+    assert_eq!(r3.style.color, Some(xs_doc_model::Rgb(0xED7D31)));
     assert!(r3.style.outline.is_some());
 
     // 9. Undo / Redo 検証
@@ -19771,7 +19771,7 @@ fn pivot020_pivot_chart_create_and_sync() {
     let mut s = Scenario::open("test/editing/xlsx-pivot-not-refreshed.xlsx");
 
     // 初期状態: チャート図形は存在しない
-    let initial_charts = s.with(|e, _| e.slide().shapes.iter().filter(|sh| matches!(sh.kind, ibis_doc_model::ShapeKind::Chart(_))).count());
+    let initial_charts = s.with(|e, _| e.slide().shapes.iter().filter(|sh| matches!(sh.kind, xs_doc_model::ShapeKind::Chart(_))).count());
     assert_eq!(initial_charts, 0, "no chart initially");
 
     // 1. ピボットテーブル上のセル B4 を選択し、メニュー「xlsx.pivot-chart-insert」からピボットグラフを挿入
@@ -19781,7 +19781,7 @@ fn pivot020_pivot_chart_create_and_sync() {
     // ピボットグラフが生成・配置され、選択状態になっていることを検証
     let (chart_id, chart) = s.with(|e, _| {
         e.slide().shapes.iter().find_map(|sh| match &sh.kind {
-            ibis_doc_model::ShapeKind::Chart(c) => Some((sh.id, (**c).clone())),
+            xs_doc_model::ShapeKind::Chart(c) => Some((sh.id, (**c).clone())),
             _ => None,
         })
     }).expect("pivot chart inserted");
@@ -19809,7 +19809,7 @@ fn pivot020_pivot_chart_create_and_sync() {
     // 連動ピボットグラフの系列や内容が自動更新されていることを確認
     let updated_chart = s.with(|e, _| {
         e.slide().shapes.iter().find_map(|sh| match &sh.kind {
-            ibis_doc_model::ShapeKind::Chart(c) => Some((**c).clone()),
+            xs_doc_model::ShapeKind::Chart(c) => Some((**c).clone()),
             _ => None,
         })
     }).expect("chart still exists after pivot change");
@@ -19824,7 +19824,7 @@ fn pivot020_pivot_chart_create_and_sync() {
     s.key("cmd-z");
     let chart_after_undo1 = s.with(|e, _| {
         e.slide().shapes.iter().find_map(|sh| match &sh.kind {
-            ibis_doc_model::ShapeKind::Chart(c) => Some((**c).clone()),
+            xs_doc_model::ShapeKind::Chart(c) => Some((**c).clone()),
             _ => None,
         })
     }).expect("chart exists after undo pivot change");
@@ -19832,16 +19832,16 @@ fn pivot020_pivot_chart_create_and_sync() {
 
     // ピボットグラフ挿入の Undo
     s.key("cmd-z");
-    let charts_after_undo2 = s.with(|e, _| e.slide().shapes.iter().filter(|sh| matches!(sh.kind, ibis_doc_model::ShapeKind::Chart(_))).count());
+    let charts_after_undo2 = s.with(|e, _| e.slide().shapes.iter().filter(|sh| matches!(sh.kind, xs_doc_model::ShapeKind::Chart(_))).count());
     assert_eq!(charts_after_undo2, 0, "chart insertion undone");
 
     // やり直し (Redo)
     s.key("cmd-shift-z");
-    let charts_after_redo1 = s.with(|e, _| e.slide().shapes.iter().filter(|sh| matches!(sh.kind, ibis_doc_model::ShapeKind::Chart(_))).count());
+    let charts_after_redo1 = s.with(|e, _| e.slide().shapes.iter().filter(|sh| matches!(sh.kind, xs_doc_model::ShapeKind::Chart(_))).count());
     assert_eq!(charts_after_redo1, 1, "chart insertion redone");
     let redone_chart = s.with(|e, _| {
         e.slide().shapes.iter().find_map(|sh| match &sh.kind {
-            ibis_doc_model::ShapeKind::Chart(c) => Some((**c).clone()),
+            xs_doc_model::ShapeKind::Chart(c) => Some((**c).clone()),
             _ => None,
         })
     }).expect("chart exists after redo");
@@ -19853,7 +19853,7 @@ fn pivot020_pivot_chart_create_and_sync() {
     let saved_path = s.save_as("pivot020_created_saved.xlsx");
     let reopened = s.reopen();
     let reopened_chart = reopened.slides[0].shapes.iter().find_map(|sh| match &sh.kind {
-        ibis_doc_model::ShapeKind::Chart(c) => Some((**c).clone()),
+        xs_doc_model::ShapeKind::Chart(c) => Some((**c).clone()),
         _ => None,
     }).expect("newly inserted pivot chart retained in reopened file");
     assert!(reopened_chart.is_pivot_chart());
@@ -19875,7 +19875,7 @@ fn pivot020_pivot_chart_create_and_sync() {
     s2.save_as("pivot020_roundtrip_saved.xlsx");
     let reopened2 = s2.reopen();
     let reopened_chart2 = reopened2.slides[0].shapes.iter().find_map(|sh| match &sh.kind {
-        ibis_doc_model::ShapeKind::Chart(c) => Some((**c).clone()),
+        xs_doc_model::ShapeKind::Chart(c) => Some((**c).clone()),
         _ => None,
     }).expect("synced pivot chart retained after second save");
     assert!(reopened_chart2.is_pivot_chart());
@@ -20261,7 +20261,7 @@ fn spelling_check() {
 /// (the first time: the bottom border, a single underline, 結合して中央揃え, the sum), the ▼ has the menu; the borders
 /// button shows the icon of the border last chosen.
 fn split_buttons_borders_underline_merge_sum() {
-    use ibis_doc_model::CellUnderline;
+    use xs_doc_model::CellUnderline;
     let mut s = new_sheet();
     let split = |s: &mut Scenario, id: &str| {
         let b = s.tool_button(id).unwrap_or_else(|| panic!("no button {id}"));
@@ -20356,12 +20356,12 @@ fn spelling_range_shapes_undo() {
     // A text box with a misspelling on the sheet.
     s.update(|e, _, cx| {
         let slide = e.current_slide;
-        let shape = ibis_doc_model::Shape::text_box(ibis_doc_model::ShapeId(9001), ibis_doc_model::EmuRect::new(0, 0, 1_000_000, 500_000), "a recieve box");
-        e.document.execute(vec![ibis_doc_model::Command::InsertShape { slide, shapes: vec![(1, shape)] }]).unwrap();
+        let shape = xs_doc_model::Shape::text_box(xs_doc_model::ShapeId(9001), xs_doc_model::EmuRect::new(0, 0, 1_000_000, 500_000), "a recieve box");
+        e.document.execute(vec![xs_doc_model::Command::InsertShape { slide, shapes: vec![(1, shape)] }]).unwrap();
         cx.notify();
     });
     let box_text = |s: &mut Scenario| {
-        s.with(|e, _| e.slide().shape(ibis_doc_model::ShapeId(9001)).and_then(|sh| sh.text_body()).map(|b| b.text()).unwrap_or_default())
+        s.with(|e, _| e.slide().shape(xs_doc_model::ShapeId(9001)).and_then(|sh| sh.text_body()).map(|b| b.text()).unwrap_or_default())
     };
     // A range J2:J3: only its two cells (no shape, not J4).
     s.update(|e, _, _| {
@@ -20385,7 +20385,7 @@ fn spelling_range_shapes_undo() {
     s.update(|e, w, cx| {
         e.sheet_spelling_step(false, w, cx);
     });
-    assert_eq!(s.with(|e, _| e.selected_sheet_shape()), Some(ibis_doc_model::ShapeId(9001)));
+    assert_eq!(s.with(|e, _| e.selected_sheet_shape()), Some(xs_doc_model::ShapeId(9001)));
     let suggestions = s.with(|e, _| e.sheet_state().unwrap().spelling.as_ref().unwrap().suggestions.clone());
     assert!(suggestions.iter().any(|x| x == "receive"), "{suggestions:?}");
     s.screenshot("spelling-shape");
@@ -20407,7 +20407,7 @@ fn spelling_range_shapes_undo() {
 /// 3-D charts (`bar3DChart`, `area3DChart`, `line3DChart`, `pie3DChart` with `c:view3D`): the view is read,
 /// kept on a save, and drawn with depth (a bar's sides, a pie's ellipse and rim) instead of flat.
 fn chtype003_three_d_charts() {
-    use ibis_doc_model::ShapeKind;
+    use xs_doc_model::ShapeKind;
     let dir = crate::shell::scenario::repo_root().join("target/scenario-input");
     std::fs::create_dir_all(&dir).unwrap();
     let cats = r#"<c:cat><c:strLit><c:ptCount val="3"/><c:pt idx="0"><c:v>A</c:v></c:pt><c:pt idx="1"><c:v>B</c:v></c:pt><c:pt idx="2"><c:v>C</c:v></c:pt></c:strLit></c:cat><c:val><c:numLit><c:formatCode>General</c:formatCode><c:ptCount val="3"/><c:pt idx="0"><c:v>10</c:v></c:pt><c:pt idx="1"><c:v>20</c:v></c:pt><c:pt idx="2"><c:v>30</c:v></c:pt></c:numLit></c:val>"#;
@@ -20423,7 +20423,7 @@ fn chtype003_three_d_charts() {
     let original = std::fs::read(crate::shell::scenario::repo_root().join("test/editing/xlsx-sales.xlsx")).unwrap();
     for (name, xml) in cases {
         let path = dir.join(format!("chtype003-{name}3d.xlsx"));
-        std::fs::write(&path, ibis_formats::test_files::xlsx_with_chart_xml(&original, "xl/charts/chart1.xml", &xml)).unwrap();
+        std::fs::write(&path, xs_formats::test_files::xlsx_with_chart_xml(&original, "xl/charts/chart1.xml", &xml)).unwrap();
         let mut s = Scenario::open(&format!("target/scenario-input/chtype003-{name}3d.xlsx"));
         s.settle();
         let index = s.with(|e, _| e.slide().shapes.iter().position(|sh| matches!(sh.kind, ShapeKind::Chart(_)))).unwrap();
@@ -20445,7 +20445,7 @@ fn chtype003_three_d_charts() {
 
 /// 3-D 回転設定（X/Y軸回転・直角の軸・奥行き・既定値リセット）、書式パネル入力、系列方向3D縦棒、ラウンドトリップ保存、Undo/Redo を検証.
 fn chtype003_3d_rotation_settings_and_series_depth() {
-    use ibis_doc_model::{ChartType, Grouping, ShapeKind, View3D};
+    use xs_doc_model::{ChartType, Grouping, ShapeKind, View3D};
     let dir = crate::shell::scenario::repo_root().join("target/scenario-input");
     std::fs::create_dir_all(&dir).unwrap();
 
@@ -20456,7 +20456,7 @@ fn chtype003_3d_rotation_settings_and_series_depth() {
 
     let original = std::fs::read(crate::shell::scenario::repo_root().join("test/editing/xlsx-sales.xlsx")).unwrap();
     let path = dir.join("chtype003-series-depth.xlsx");
-    std::fs::write(&path, ibis_formats::test_files::xlsx_with_chart_xml(&original, "xl/charts/chart1.xml", &chart_xml)).unwrap();
+    std::fs::write(&path, xs_formats::test_files::xlsx_with_chart_xml(&original, "xl/charts/chart1.xml", &chart_xml)).unwrap();
 
     let mut s = Scenario::open("target/scenario-input/chtype003-series-depth.xlsx");
     s.settle();
@@ -20508,8 +20508,8 @@ fn chtype003_3d_rotation_settings_and_series_depth() {
 /// 挿入 > グラフ（insert_sheet_chart）で 3D 折れ線・3D 円・3D 面を挿入し、
 /// 3-D ビュー設定、保存・再読込ラウンドトリップ、Undo/Redo を検証.
 fn chtype009_010_015_insert_3d_line_pie_area() {
-    use ibis_doc_model::{ChartType, ShapeKind, View3D};
-    use ibis_formats::NewChartKind;
+    use xs_doc_model::{ChartType, ShapeKind, View3D};
+    use xs_formats::NewChartKind;
 
     for kind in [NewChartKind::Line3D, NewChartKind::Pie3D, NewChartKind::Area3D] {
         let mut s = new_sheet();
@@ -20604,7 +20604,7 @@ fn split_button_currency() {
 /// A bubble series with `c:bubble3D` is read as spheres (`Series::bubble_3d`), kept on a save, drawn
 /// with a highlight; one without it is flat.
 fn chtype017_bubble_spheres() {
-    use ibis_doc_model::ShapeKind;
+    use xs_doc_model::ShapeKind;
     let dir = crate::shell::scenario::repo_root().join("target/scenario-input");
     std::fs::create_dir_all(&dir).unwrap();
     let lit = |name: &str, values: &[f64]| {
@@ -20616,7 +20616,7 @@ fn chtype017_bubble_spheres() {
         let ser = format!(r#"<c:ser><c:idx val="0"/><c:order val="0"/><c:tx><c:v>S</c:v></c:tx>{}{}{}<c:bubble3D val="{}"/></c:ser>"#, lit("xVal", &[1.0, 2.0, 3.0]), lit("yVal", &[3.0, 5.0, 4.0]), lit("bubbleSize", &[10.0, 30.0, 20.0]), u8::from(on));
         let xml = format!(r#"<c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><c:chart><c:plotArea><c:bubbleChart>{ser}<c:axId val="111"/><c:axId val="222"/></c:bubbleChart><c:valAx><c:axId val="111"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="b"/><c:crossAx val="222"/></c:valAx><c:valAx><c:axId val="222"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="l"/><c:crossAx val="111"/></c:valAx></c:plotArea></c:chart></c:chartSpace>"#);
         let path = dir.join(format!("chtype017-{name}.xlsx"));
-        std::fs::write(&path, ibis_formats::test_files::xlsx_with_chart_xml(&original, "xl/charts/chart1.xml", &xml)).unwrap();
+        std::fs::write(&path, xs_formats::test_files::xlsx_with_chart_xml(&original, "xl/charts/chart1.xml", &xml)).unwrap();
         let mut s = Scenario::open(&format!("target/scenario-input/chtype017-{name}.xlsx"));
         s.settle();
         let index = s.with(|e, _| e.slide().shapes.iter().position(|sh| matches!(sh.kind, ShapeKind::Chart(_)))).unwrap();
@@ -20696,7 +20696,7 @@ fn analysis020_forecast_sheet() {
     });
     assert!(col2_width > 0, "Column C was autofitted: {col2_width}");
     assert!(col6_width > 0, "Column G was autofitted: {col6_width}");
-    let charts = s.with(|e, _| e.slide().shapes.iter().filter(|sh| matches!(sh.kind, ibis_doc_model::ShapeKind::Chart(_))).count());
+    let charts = s.with(|e, _| e.slide().shapes.iter().filter(|sh| matches!(sh.kind, xs_doc_model::ShapeKind::Chart(_))).count());
     assert_eq!(charts, 1);
     s.screenshot("analysis020-forecast-sheet");
     // One step undoes the sheet whole.
@@ -20769,7 +20769,7 @@ fn analysis020_forecast_sheet() {
 /// as ファイル > 開く does; the kind comes from the extension.
 fn file_open_csv_and_tsv() {
     for (extension, text) in [("csv", "名前,数量\r\nりんご,3\r\nみかん,5\r\n"), ("tsv", "名前\t数量\r\nりんご\t3\r\nみかん\t5\r\n"), ("tab", "名前\t数量\r\nりんご\t3\r\nみかん\t5\r\n")] {
-        assert_eq!(ibis_formats::Kind::from_extension(extension), Some(ibis_formats::Kind::Workbook), "{extension}");
+        assert_eq!(xs_formats::Kind::from_extension(extension), Some(xs_formats::Kind::Workbook), "{extension}");
         let dir = crate::shell::scenario::repo_root().join("target/scenario-input");
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join(format!("file-open.{extension}")), text).unwrap();
@@ -20790,7 +20790,7 @@ fn csv_cell_of_many_lines() {
     let mut s = Scenario::open("target/scenario-input/many-lines.csv");
     s.settle();
     let row = s.with(|e, _| sheet_of_slide(e.slide()).unwrap().rows[2]);
-    assert_eq!(row, (409.5 * ibis_doc_model::EMU_PER_POINT as f64) as i64);
+    assert_eq!(row, (409.5 * xs_doc_model::EMU_PER_POINT as f64) as i64);
     assert_eq!(s.value("B3"), CellValue::Text(lines.join("\n")));
     s.click_cell("B3");
     s.screenshot("selected");
@@ -20891,7 +20891,7 @@ fn cell_edit_lines_stack() {
 fn cell_edit_paste_many_lines() {
     let mut s = new_sheet();
     s.click_cell("A1");
-    s.update(|e, _, cx| e.format_cells(ibis_doc_model::StyleChange::Fill(Some(ibis_doc_model::Rgb(0xFFFF00))), cx));
+    s.update(|e, _, cx| e.format_cells(xs_doc_model::StyleChange::Fill(Some(xs_doc_model::Rgb(0xFFFF00))), cx));
     s.key("f2");
     s.screenshot("filled-f2");
     let line = "あいうえおかきくけこさしすせそたちつてとあいうえおかきくけこさしすせそたちつてと";
@@ -20907,7 +20907,7 @@ fn cell_edit_paste_many_lines() {
     assert_eq!(s.value("A1"), CellValue::Text(text.clone()));
     assert!(s.with(|e, _| e.cell_edit().is_none()), "Enter commits");
     let row = s.with(|e, _| sheet_of_slide(e.slide()).unwrap().rows[0]);
-    assert!(row <= (409.5 * ibis_doc_model::EMU_PER_POINT as f64) as i64, "{row}");
+    assert!(row <= (409.5 * xs_doc_model::EMU_PER_POINT as f64) as i64, "{row}");
     assert_eq!(s.selected(), "A2");
 }
 
@@ -20959,8 +20959,8 @@ fn cell_edit_fullwidth_lines_move() {
 /// 挿入 > グラフ: the new chart kinds of Excel 2016 (ウォーターフォール・ヒストグラム・パレート図・じょうご) over the
 /// selected cells, drawn as chartEx charts, kept on a save.
 fn chtype027_chart_ex_kinds_in_a_workbook() {
-    use ibis_doc_model::ShapeKind;
-    for kind in [ibis_formats::NewChartKind::Waterfall, ibis_formats::NewChartKind::Histogram, ibis_formats::NewChartKind::Pareto, ibis_formats::NewChartKind::Funnel] {
+    use xs_doc_model::ShapeKind;
+    for kind in [xs_formats::NewChartKind::Waterfall, xs_formats::NewChartKind::Histogram, xs_formats::NewChartKind::Pareto, xs_formats::NewChartKind::Funnel] {
         let mut s = new_sheet();
         s.click_cell("A1");
         s.enter("項目", "tab");
@@ -20992,7 +20992,7 @@ fn chtype027_chart_ex_kinds_in_a_workbook() {
 fn file010_legacy_pictures_and_filter() {
     {
         let mut s = Scenario::open("test/editing/xlsx-legacy-pictures.xls");
-        let pictures = s.with(|e, _| e.slide().shapes.iter().filter(|sh| matches!(sh.kind, ibis_doc_model::ShapeKind::Picture(_))).count());
+        let pictures = s.with(|e, _| e.slide().shapes.iter().filter(|sh| matches!(sh.kind, xs_doc_model::ShapeKind::Picture(_))).count());
         assert_eq!(pictures, 2);
         s.screenshot("pictures");
     }
@@ -21005,7 +21005,7 @@ fn file010_legacy_pictures_and_filter() {
     // The charts of an old .xls: columns, stacked bars, lines, an area, a pie and a scatter, drawn from the
     // cells their series name.
     let mut s = Scenario::open("test/editing/xlsx-legacy-charts.xls");
-    let charts = s.with(|e, _| e.slide().shapes.iter().filter(|sh| matches!(sh.kind, ibis_doc_model::ShapeKind::Chart(_))).count());
+    let charts = s.with(|e, _| e.slide().shapes.iter().filter(|sh| matches!(sh.kind, xs_doc_model::ShapeKind::Chart(_))).count());
     assert_eq!(charts, 6);
     s.screenshot("charts");
 }
@@ -21032,7 +21032,7 @@ fn formula006_typed_external_reference() {
     assert!(books[0].1 >= 1 && books[0].2 == 1, "{books:?}");
     let saved = s.save_as("external-saved.xlsx");
     let bytes = std::fs::read(&saved).unwrap();
-    let again = ibis_formats::open(bytes.clone()).unwrap();
+    let again = xs_formats::open(bytes.clone()).unwrap();
     let wb = again.presentation.workbook.as_ref().unwrap();
     assert_eq!(wb.external_books.len(), 1);
     assert_eq!(wb.external_books[0].name, "Budget.xlsx");
@@ -21109,12 +21109,12 @@ fn fn_cell_filename() {
 fn chtype_ex_waterfall_settings() {
     let mut s = Scenario::open("test/editing/xlsx-chartex-waterfall.xlsx");
     s.screenshot("opened");
-    let index = s.with(|e, _| e.slide().shapes.iter().position(|sh| matches!(sh.kind, ibis_doc_model::ShapeKind::Chart(_)))).unwrap();
+    let index = s.with(|e, _| e.slide().shapes.iter().position(|sh| matches!(sh.kind, xs_doc_model::ShapeKind::Chart(_)))).unwrap();
     s.click_shape(index);
     s.menu("xlsx.chart-format");
     s.screenshot("pane");
     let series = |s: &mut Scenario, name: &str| -> Vec<Option<f64>> {
-        s.with(|e, _| e.slide().shapes.iter().find_map(|sh| match &sh.kind { ibis_doc_model::ShapeKind::Chart(c) => Some(c.groups[0].series.iter().find(|x| x.name == name).map(|x| x.values.iter().map(|v| v.map(|n| n.0)).collect()).unwrap()), _ => None })).unwrap()
+        s.with(|e, _| e.slide().shapes.iter().find_map(|sh| match &sh.kind { xs_doc_model::ShapeKind::Chart(c) => Some(c.groups[0].series.iter().find(|x| x.name == name).map(|x| x.values.iter().map(|v| v.map(|n| n.0)).collect()).unwrap()), _ => None })).unwrap()
     };
     assert_eq!(series(&mut s, "合計")[0], None);
     // The opening balance a total.
@@ -21132,7 +21132,7 @@ fn chtype_ex_waterfall_settings() {
         let title_input = e.wb().chart_edit.as_ref().unwrap().title.clone();
         title_input.update(cx, |i, cx| i.set_value("損益推移", window, cx));
         e.apply_sheet_chart_panel(cx);
-        e.set_sheet_chart_legend(Some(ibis_doc_model::LegendPosition::Bottom), cx);
+        e.set_sheet_chart_legend(Some(xs_doc_model::LegendPosition::Bottom), cx);
     });
     let current_title = s.with(|e, _| e.sheet_chart().and_then(|(_, c)| c.title.as_ref().map(|t| t.text.clone())));
     assert_eq!(current_title.as_deref(), Some("損益推移"));
@@ -21143,21 +21143,21 @@ fn chtype_ex_waterfall_settings() {
     s.key("enter");
     assert_eq!(series(&mut s, "合計")[0], Some(250.0), "the chart follows its cells");
     let saved = s.save_as("waterfall-settings.xlsx");
-    let back = ibis_formats::open(std::fs::read(&saved).unwrap()).unwrap();
-    let chart = back.presentation.slides.iter().flat_map(|sl| &sl.shapes).find_map(|sh| match &sh.kind { ibis_doc_model::ShapeKind::Chart(c) => Some((**c).clone()), _ => None }).unwrap();
+    let back = xs_formats::open(std::fs::read(&saved).unwrap()).unwrap();
+    let chart = back.presentation.slides.iter().flat_map(|sl| &sl.shapes).find_map(|sh| match &sh.kind { xs_doc_model::ShapeKind::Chart(c) => Some((**c).clone()), _ => None }).unwrap();
     assert_eq!(chart.ex_source.unwrap().0.options().subtotals, vec![0, 5]);
     assert_eq!(chart.title.as_ref().map(|t| t.text.as_str()), Some("損益推移"));
-    assert_eq!(chart.legend.as_ref().and_then(|l| l.source_position), Some(ibis_doc_model::LegendPosition::Bottom));
+    assert_eq!(chart.legend.as_ref().and_then(|l| l.source_position), Some(xs_doc_model::LegendPosition::Bottom));
 }
 
 /// A histogram Excel made: its bins set to a width of 10 in the format pane, and saved.
 fn chtype_ex_histogram_settings() {
     let mut s = Scenario::open("test/editing/xlsx-chartex-histogram.xlsx");
     s.screenshot("opened");
-    let index = s.with(|e, _| e.slide().shapes.iter().position(|sh| matches!(sh.kind, ibis_doc_model::ShapeKind::Chart(_)))).unwrap();
+    let index = s.with(|e, _| e.slide().shapes.iter().position(|sh| matches!(sh.kind, xs_doc_model::ShapeKind::Chart(_)))).unwrap();
     s.click_shape(index);
     s.menu("xlsx.chart-format");
-    let bins = |s: &mut Scenario| -> Vec<String> { s.with(|e, _| e.slide().shapes.iter().find_map(|sh| match &sh.kind { ibis_doc_model::ShapeKind::Chart(c) => Some(c.groups[0].series[0].categories.clone()), _ => None }).unwrap()) };
+    let bins = |s: &mut Scenario| -> Vec<String> { s.with(|e, _| e.slide().shapes.iter().find_map(|sh| match &sh.kind { xs_doc_model::ShapeKind::Chart(c) => Some(c.groups[0].series[0].categories.clone()), _ => None }).unwrap()) };
     assert_eq!(bins(&mut s).len(), 4);
     s.update(|e, window, cx| {
         let width = e.wb().chart_edit.as_ref().unwrap().ex_bin_width.clone();
@@ -21175,21 +21175,21 @@ fn chtype_ex_histogram_settings() {
     s.key("enter");
     assert!(bins(&mut s)[0].starts_with("[30"), "{:?}", bins(&mut s));
     let saved = s.save_as("histogram-settings.xlsx");
-    let back = ibis_formats::open(std::fs::read(&saved).unwrap()).unwrap();
-    let chart = back.presentation.slides.iter().flat_map(|sl| &sl.shapes).find_map(|sh| match &sh.kind { ibis_doc_model::ShapeKind::Chart(c) => Some((**c).clone()), _ => None }).unwrap();
-    assert_eq!(chart.ex_source.unwrap().0.options().bin_by, ibis_doc_model::BinBy::Width(ibis_doc_model::Number(10.0)));
+    let back = xs_formats::open(std::fs::read(&saved).unwrap()).unwrap();
+    let chart = back.presentation.slides.iter().flat_map(|sl| &sl.shapes).find_map(|sh| match &sh.kind { xs_doc_model::ShapeKind::Chart(c) => Some((**c).clone()), _ => None }).unwrap();
+    assert_eq!(chart.ex_source.unwrap().0.options().bin_by, xs_doc_model::BinBy::Width(xs_doc_model::Number(10.0)));
 }
 
 /// A box & whisker chart: mean marker, mean line, outliers, and inclusive quartile settings in format pane, undo/redo, and saved.
 fn chtype_ex_boxwhisker_settings() {
     let mut s = Scenario::open("test/editing/xlsx-chartex-boxwhisker.xlsx");
     s.screenshot("opened");
-    let index = s.with(|e, _| e.slide().shapes.iter().position(|sh| matches!(sh.kind, ibis_doc_model::ShapeKind::Chart(_)))).unwrap();
+    let index = s.with(|e, _| e.slide().shapes.iter().position(|sh| matches!(sh.kind, xs_doc_model::ShapeKind::Chart(_)))).unwrap();
     s.click_shape(index);
     s.menu("xlsx.chart-format");
     s.screenshot("pane");
-    let options = |s: &mut Scenario| -> ibis_doc_model::ChartExOptions {
-        s.with(|e, _| e.slide().shapes.iter().find_map(|sh| match &sh.kind { ibis_doc_model::ShapeKind::Chart(c) => Some(c.ex_source.as_ref().unwrap().0.options()), _ => None }).unwrap())
+    let options = |s: &mut Scenario| -> xs_doc_model::ChartExOptions {
+        s.with(|e, _| e.slide().shapes.iter().find_map(|sh| match &sh.kind { xs_doc_model::ShapeKind::Chart(c) => Some(c.ex_source.as_ref().unwrap().0.options()), _ => None }).unwrap())
     };
     assert!(options(&mut s).box_mean_marker);
     assert!(!options(&mut s).box_mean_line);
@@ -21224,8 +21224,8 @@ fn chtype_ex_boxwhisker_settings() {
     assert!(options(&mut s).box_inclusive);
 
     let saved = s.save_as("boxwhisker-settings.xlsx");
-    let back = ibis_formats::open(std::fs::read(&saved).unwrap()).unwrap();
-    let chart = back.presentation.slides.iter().flat_map(|sl| &sl.shapes).find_map(|sh| match &sh.kind { ibis_doc_model::ShapeKind::Chart(c) => Some((**c).clone()), _ => None }).unwrap();
+    let back = xs_formats::open(std::fs::read(&saved).unwrap()).unwrap();
+    let chart = back.presentation.slides.iter().flat_map(|sl| &sl.shapes).find_map(|sh| match &sh.kind { xs_doc_model::ShapeKind::Chart(c) => Some((**c).clone()), _ => None }).unwrap();
     let back_opts = chart.ex_source.unwrap().0.options();
     assert!(!back_opts.box_mean_marker);
     assert!(back_opts.box_mean_line);
@@ -21237,11 +21237,11 @@ fn chtype_ex_boxwhisker_settings() {
 fn chtype_ex_treemap_settings() {
     let mut s = Scenario::open("test/editing/xlsx-chartex-treemap.xlsx");
     s.screenshot("opened");
-    let index = s.with(|e, _| e.slide().shapes.iter().position(|sh| matches!(sh.kind, ibis_doc_model::ShapeKind::Chart(_)))).unwrap();
+    let index = s.with(|e, _| e.slide().shapes.iter().position(|sh| matches!(sh.kind, xs_doc_model::ShapeKind::Chart(_)))).unwrap();
     s.click_shape(index);
     s.menu("xlsx.chart-format");
-    let options = |s: &mut Scenario| -> ibis_doc_model::ChartExOptions {
-        s.with(|e, _| e.slide().shapes.iter().find_map(|sh| match &sh.kind { ibis_doc_model::ShapeKind::Chart(c) => Some(c.ex_source.as_ref().unwrap().0.options()), _ => None }).unwrap())
+    let options = |s: &mut Scenario| -> xs_doc_model::ChartExOptions {
+        s.with(|e, _| e.slide().shapes.iter().find_map(|sh| match &sh.kind { xs_doc_model::ShapeKind::Chart(c) => Some(c.ex_source.as_ref().unwrap().0.options()), _ => None }).unwrap())
     };
     assert!(options(&mut s).treemap_overlapping);
 
@@ -21259,8 +21259,8 @@ fn chtype_ex_treemap_settings() {
     assert!(!options(&mut s).treemap_overlapping);
 
     let saved = s.save_as("treemap-settings.xlsx");
-    let back = ibis_formats::open(std::fs::read(&saved).unwrap()).unwrap();
-    let chart = back.presentation.slides.iter().flat_map(|sl| &sl.shapes).find_map(|sh| match &sh.kind { ibis_doc_model::ShapeKind::Chart(c) => Some((**c).clone()), _ => None }).unwrap();
+    let back = xs_formats::open(std::fs::read(&saved).unwrap()).unwrap();
+    let chart = back.presentation.slides.iter().flat_map(|sl| &sl.shapes).find_map(|sh| match &sh.kind { xs_doc_model::ShapeKind::Chart(c) => Some((**c).clone()), _ => None }).unwrap();
     let back_opts = chart.ex_source.unwrap().0.options();
     assert!(!back_opts.treemap_overlapping);
 }
@@ -21269,11 +21269,11 @@ fn chtype_ex_treemap_settings() {
 fn chtype_ex_funnel_settings() {
     let mut s = Scenario::open("test/editing/xlsx-chartex-funnel.xlsx");
     s.screenshot("opened");
-    let index = s.with(|e, _| e.slide().shapes.iter().position(|sh| matches!(sh.kind, ibis_doc_model::ShapeKind::Chart(_)))).unwrap();
+    let index = s.with(|e, _| e.slide().shapes.iter().position(|sh| matches!(sh.kind, xs_doc_model::ShapeKind::Chart(_)))).unwrap();
     s.click_shape(index);
     s.menu("xlsx.chart-format");
-    let options = |s: &mut Scenario| -> ibis_doc_model::ChartExOptions {
-        s.with(|e, _| e.slide().shapes.iter().find_map(|sh| match &sh.kind { ibis_doc_model::ShapeKind::Chart(c) => Some(c.ex_source.as_ref().unwrap().0.options()), _ => None }).unwrap())
+    let options = |s: &mut Scenario| -> xs_doc_model::ChartExOptions {
+        s.with(|e, _| e.slide().shapes.iter().find_map(|sh| match &sh.kind { xs_doc_model::ShapeKind::Chart(c) => Some(c.ex_source.as_ref().unwrap().0.options()), _ => None }).unwrap())
     };
     assert_eq!(options(&mut s).gap_width, Some(6));
 
@@ -21291,8 +21291,8 @@ fn chtype_ex_funnel_settings() {
     assert_eq!(options(&mut s).gap_width, Some(30));
 
     let saved = s.save_as("funnel-settings.xlsx");
-    let back = ibis_formats::open(std::fs::read(&saved).unwrap()).unwrap();
-    let chart = back.presentation.slides.iter().flat_map(|sl| &sl.shapes).find_map(|sh| match &sh.kind { ibis_doc_model::ShapeKind::Chart(c) => Some((**c).clone()), _ => None }).unwrap();
+    let back = xs_formats::open(std::fs::read(&saved).unwrap()).unwrap();
+    let chart = back.presentation.slides.iter().flat_map(|sl| &sl.shapes).find_map(|sh| match &sh.kind { xs_doc_model::ShapeKind::Chart(c) => Some((**c).clone()), _ => None }).unwrap();
     let back_opts = chart.ex_source.unwrap().0.options();
     assert_eq!(back_opts.gap_width, Some(30));
 }
@@ -21301,11 +21301,11 @@ fn chtype_ex_funnel_settings() {
 fn chtype_ex_pareto_settings() {
     let mut s = Scenario::open("test/editing/xlsx-chartex-pareto.xlsx");
     s.screenshot("opened");
-    let index = s.with(|e, _| e.slide().shapes.iter().position(|sh| matches!(sh.kind, ibis_doc_model::ShapeKind::Chart(_)))).unwrap();
+    let index = s.with(|e, _| e.slide().shapes.iter().position(|sh| matches!(sh.kind, xs_doc_model::ShapeKind::Chart(_)))).unwrap();
     s.click_shape(index);
     s.menu("xlsx.chart-format");
-    let options = |s: &mut Scenario| -> ibis_doc_model::ChartExOptions {
-        s.with(|e, _| e.slide().shapes.iter().find_map(|sh| match &sh.kind { ibis_doc_model::ShapeKind::Chart(c) => Some(c.ex_source.as_ref().unwrap().0.options()), _ => None }).unwrap())
+    let options = |s: &mut Scenario| -> xs_doc_model::ChartExOptions {
+        s.with(|e, _| e.slide().shapes.iter().find_map(|sh| match &sh.kind { xs_doc_model::ShapeKind::Chart(c) => Some(c.ex_source.as_ref().unwrap().0.options()), _ => None }).unwrap())
     };
     assert_eq!(options(&mut s).gap_width, Some(0));
 
@@ -21323,8 +21323,8 @@ fn chtype_ex_pareto_settings() {
     assert_eq!(options(&mut s).gap_width, Some(45));
 
     let saved = s.save_as("pareto-settings.xlsx");
-    let back = ibis_formats::open(std::fs::read(&saved).unwrap()).unwrap();
-    let chart = back.presentation.slides.iter().flat_map(|sl| &sl.shapes).find_map(|sh| match &sh.kind { ibis_doc_model::ShapeKind::Chart(c) => Some((**c).clone()), _ => None }).unwrap();
+    let back = xs_formats::open(std::fs::read(&saved).unwrap()).unwrap();
+    let chart = back.presentation.slides.iter().flat_map(|sl| &sl.shapes).find_map(|sh| match &sh.kind { xs_doc_model::ShapeKind::Chart(c) => Some((**c).clone()), _ => None }).unwrap();
     let back_opts = chart.ex_source.unwrap().0.options();
     assert_eq!(back_opts.gap_width, Some(45));
 }
@@ -21334,8 +21334,8 @@ fn chtype_ex_pareto_settings() {
 /// back, and saving writes the new values into the chart part (read again, they are there).
 fn chart_follows_its_cells() {
     let mut s = Scenario::open("test/editing/xlsx-sales.xlsx");
-    let first_value = |chart: &ibis_doc_model::Chart| chart.groups[0].series[0].values[0].map(|n| n.0);
-    let charts = |p: &ibis_doc_model::Presentation| -> Vec<ibis_doc_model::Chart> { p.slides[0].shapes.iter().filter_map(|sh| match &sh.kind { ibis_doc_model::ShapeKind::Chart(c) => Some((**c).clone()), _ => None }).collect() };
+    let first_value = |chart: &xs_doc_model::Chart| chart.groups[0].series[0].values[0].map(|n| n.0);
+    let charts = |p: &xs_doc_model::Presentation| -> Vec<xs_doc_model::Chart> { p.slides[0].shapes.iter().filter_map(|sh| match &sh.kind { xs_doc_model::ShapeKind::Chart(c) => Some((**c).clone()), _ => None }).collect() };
     let before = s.with(|e, _| charts(e.presentation()));
     assert_eq!(before.len(), 1);
     assert_eq!(first_value(&before[0]), Some(1_250_000.0));
@@ -21353,7 +21353,7 @@ fn chart_follows_its_cells() {
     s.type_text("9000000");
     s.key("enter");
     let saved = s.save_as("chart-follows.xlsx");
-    let back = ibis_formats::read(&std::fs::read(&saved).unwrap()).unwrap();
+    let back = xs_formats::read(&std::fs::read(&saved).unwrap()).unwrap();
     assert_eq!(first_value(&charts(&back)[0]), Some(9_000_000.0), "the saved chart holds the new value");
 }
 
@@ -21382,7 +21382,7 @@ fn file010_open_xlsb() {
     assert_eq!(col_breaks, vec![2]);
     assert!(wb_protected);
     let path = s.save_as("file010-xlsb.xlsx");
-    let back = ibis_formats::read(&std::fs::read(&path).unwrap()).unwrap();
+    let back = xs_formats::read(&std::fs::read(&path).unwrap()).unwrap();
     assert_eq!(back.slides.len(), 2);
     let back_sh0 = sheet_of_slide(&back.slides[0]).unwrap();
     assert_eq!(back_sh0.print.row_breaks, vec![4]);
@@ -21430,20 +21430,20 @@ fn file012_open_ods() {
     let mut s = Scenario::open("crates/ibis-formats/tests/fixtures/libreoffice_small.ods");
     let sheets = s.with(|e, _| e.presentation().slides.len());
     assert_eq!(sheets, 2);
-    let cell = |s: &mut Scenario, r: u32, c: u32| s.with(|e, _| ibis_doc_model::sheet_calc::sheet_of_slide(e.slide()).and_then(|sh| sh.cell(r, c)).map(|x| (x.text.clone(), x.formula.clone())));
+    let cell = |s: &mut Scenario, r: u32, c: u32| s.with(|e, _| xs_doc_model::sheet_calc::sheet_of_slide(e.slide()).and_then(|sh| sh.cell(r, c)).map(|x| (x.text.clone(), x.formula.clone())));
     assert_eq!(cell(&mut s, 1, 1), Some(("1,234.50".to_string(), None)));
     assert_eq!(cell(&mut s, 2, 1).and_then(|x| x.1).as_deref(), Some("SUM(B2,B2*2)"));
     // Saved as .xlsx and read again.
     let path = s.save_as("file012.xlsx");
-    let back = ibis_formats::read(&std::fs::read(&path).unwrap()).unwrap();
+    let back = xs_formats::read(&std::fs::read(&path).unwrap()).unwrap();
     assert_eq!(back.slides.len(), 2);
     // Saved as .ods (ファイル > 書き出し > OpenDocument スプレッドシート) and read again.
     let ods = s.save_as("file012.ods");
     let bytes = std::fs::read(&ods).unwrap();
     assert!(bytes.starts_with(b"PK") && bytes.windows(46).any(|w| w == b"application/vnd.oasis.opendocument.spreadsheet"));
     // (ODF is read by `ibis-odf` since it was split off `ibis-formats`.)
-    let again = ibis_odf::read(&bytes).unwrap();
-    let sheet = ibis_doc_model::sheet_calc::sheet_of_slide(&again.slides[0]).unwrap();
+    let again = xs_odf::read(&bytes).unwrap();
+    let sheet = xs_doc_model::sheet_calc::sheet_of_slide(&again.slides[0]).unwrap();
     assert_eq!(sheet.cell(1, 1).map(|c| c.text.clone()).as_deref(), Some("1,234.50"));
     assert_eq!(sheet.cell(2, 1).and_then(|c| c.formula.clone()).as_deref(), Some("SUM(B2,B2*2)"));
     assert_eq!(sheet.merges.len(), 1);
@@ -21459,7 +21459,7 @@ fn formula006_links_banner() {
     assert_eq!(s.value("J45"), CellValue::Number(60.0));
     // One of the two linked workbooks beside this one.
     let dir = s.with(|e, _| e.file_path().and_then(|p| p.parent().map(std::path::Path::to_path_buf))).expect("the copy's folder");
-    std::fs::write(dir.join("予算.xlsx"), ibis_formats::csv::workbook_from("1,x\n2\n3\n", "Data").expect("a workbook")).unwrap();
+    std::fs::write(dir.join("予算.xlsx"), xs_formats::csv::workbook_from("1,x\n2\n3\n", "Data").expect("a workbook")).unwrap();
     s.update(|e, _, cx| e.update_all_links(cx));
     assert_eq!(s.value("J45"), CellValue::Number(6.0));
     assert!(s.with(|e, _| e.status.as_ref().is_some_and(|m| m.contains("actual.xlsx") && m.contains('1'))));
@@ -21487,8 +21487,8 @@ fn fn_random_numbers() {
     for r in ["C1", "D1", "C2", "D2", "C3", "D3"] {
         assert!(matches!(s.value(r), CellValue::Number(n) if (10.0..=20.0).contains(&n) && n.fract() == 0.0), "{r}");
     }
-    assert_eq!(s.value("E1"), CellValue::Error(ibis_doc_model::CellError::Value));
-    assert_eq!(s.value("F1"), CellValue::Error(ibis_doc_model::CellError::Value));
+    assert_eq!(s.value("E1"), CellValue::Error(xs_doc_model::CellError::Value));
+    assert_eq!(s.value("F1"), CellValue::Error(xs_doc_model::CellError::Value));
     // Edited elsewhere, the volatile cells are calculated again: the numbers change (a few tries are enough).
     let first = s.value("A1");
     let mut changed = false;
@@ -21533,7 +21533,7 @@ fn fn_cell_info() {
 /// GitHub issue #173: the code in the 詳細エディター is edited and 適用 reads it back into the steps; code that cannot be read
 /// says why (the step it is in) and leaves the steps and the table as they were.
 fn query_code_edit_issue_173() {
-    use ibis_doc_model::query::Step;
+    use xs_doc_model::query::Step;
     let mut s = Scenario::open("test/editing/xlsx-sales.xlsx");
     s.click_cell("A3");
     s.update(|e, window, cx| e.open_query_from_selection(window, cx));
@@ -21585,7 +21585,7 @@ fn query_code_edit_issue_173() {
 
 /// GitHub issue #172: with many steps, the pane of the applied steps scrolls (the wheel over it moves it).
 fn query_steps_scroll_issue_172() {
-    use ibis_doc_model::query::Step;
+    use xs_doc_model::query::Step;
     use gpui_kit::{PlatformInput, ScrollDelta, ScrollWheelEvent};
     let mut s = Scenario::open("test/editing/xlsx-sales.xlsx");
     s.size(1200., 700.);
@@ -21673,7 +21673,7 @@ fn query_layout_issue_173() {
 /// refreshes and deletes.
 fn query001_editor() {
     use crate::query_ops::QOp;
-    use ibis_doc_model::query::{Agg, Op, QType, Step};
+    use xs_doc_model::query::{Agg, Op, QType, Step};
     let mut s = Scenario::open("test/editing/xlsx-sales.xlsx");
     s.click_cell("A3");
     s.update(|e, window, cx| e.open_query_from_selection(window, cx));
@@ -21694,7 +21694,7 @@ fn query001_editor() {
     assert!(s.with(|e, _| e.wb().panels.query_editor.as_ref().unwrap().form.is_some()), "the value is missing: the form stays");
     s.update(|e, _, cx| {
         e.query_add_step(Step::FilterRows { column: "店舗".into(), op: Op::DoesNotContain, value: "合計".into() }, None, cx);
-        e.query_add_step(Step::ChangeType { column: "4月".into(), ty: QType::Whole, culture: ibis_doc_model::query::Culture::Invariant, apart: false }, None, cx);
+        e.query_add_step(Step::ChangeType { column: "4月".into(), ty: QType::Whole, culture: xs_doc_model::query::Culture::Invariant, apart: false }, None, cx);
         e.query_add_step(Step::AddColumn { name: "傾向".into(), formula: "if [6月] > [4月] then \"増\" else \"減\"".into(), ty: None }, None, cx);
         e.query_add_step(Step::Sort(vec![("6月".into(), false)]), None, cx);
     });
@@ -21715,7 +21715,7 @@ fn query001_editor() {
     s.update(move |e, _, cx| e.query_delete_step(steps - 1, cx));
     assert!(shown(&mut s).2.is_none());
     // The M code of the steps.
-    let m = s.with(|e, _| ibis_doc_model::query::query_to_m(&e.wb().panels.query_editor.as_ref().unwrap().query));
+    let m = s.with(|e, _| xs_doc_model::query::query_to_m(&e.wb().panels.query_editor.as_ref().unwrap().query));
     assert!(m.contains("Table.PromoteHeaders(") && m.contains("Table.Sort(") && m.contains("Table.AddColumn("), "{m}");
     // 閉じて読み込む.
     let sheets_before = s.with(|e, _| e.presentation().slides.len());
@@ -21723,7 +21723,7 @@ fn query001_editor() {
     assert!(s.with(|e, _| e.wb().panels.query_editor.is_none()));
     assert_eq!(s.with(|e, _| e.presentation().slides.len()), sheets_before + 1);
     let output = s.with(|e, _| e.presentation().workbook.as_ref().unwrap().queries[0].output.clone()).expect("the sheet it loaded");
-    let read = |s: &mut Scenario, name: String, r: u32, c: u32| s.with(move |e, _| e.presentation().slides.iter().find(|x| x.name.as_deref() == Some(name.as_str())).and_then(ibis_doc_model::sheet_calc::sheet_of_slide).and_then(|sh| sh.cell(r, c)).map(|x| x.value.clone()));
+    let read = |s: &mut Scenario, name: String, r: u32, c: u32| s.with(move |e, _| e.presentation().slides.iter().find(|x| x.name.as_deref() == Some(name.as_str())).and_then(xs_doc_model::sheet_calc::sheet_of_slide).and_then(|sh| sh.cell(r, c)).map(|x| x.value.clone()));
     assert_eq!(read(&mut s, output.clone(), 0, 0), Some(CellValue::Text("店舗".into())));
     assert_eq!(read(&mut s, output.clone(), 1, 0), Some(CellValue::Text("駅前店".into())));
     assert_eq!(read(&mut s, output.clone(), 1, 4), Some(CellValue::Text("増".into())));
@@ -21818,7 +21818,7 @@ fn query003_change_type_locale() {
     assert_eq!(rows[0], [CellValue::Number(1234.5), CellValue::Number(45356.0)]);
     assert_eq!(rows[1], [CellValue::Number(2000.0), CellValue::Number(45657.0)]);
     assert_eq!(rows[2], [CellValue::Number(0.5), CellValue::Number(45658.0)]);
-    let m = s.with(|e, _| ibis_doc_model::query::query_to_m(&e.wb().panels.query_editor.as_ref().unwrap().query));
+    let m = s.with(|e, _| xs_doc_model::query::query_to_m(&e.wb().panels.query_editor.as_ref().unwrap().query));
     assert!(m.contains("\"de-DE\"") && m.contains("\"ja-JP\""), "{m}");
     // The step is edited in the same form with its values (the locale is the one it was made with).
     let steps = s.with(|e, _| e.wb().panels.query_editor.as_ref().unwrap().query.steps.len());
@@ -21853,7 +21853,7 @@ fn issue211_queries_pane_closes_empty() {
 /// Opens a blank query with an initial empty table, adds steps, views the M code (#table({}, {})),
 /// loads to a new sheet, and verifies roundtrip persistence.
 fn query002_blank_query() {
-    use ibis_doc_model::query::{Source, Step};
+    use xs_doc_model::query::{Source, Step};
     let mut s = Scenario::open("test/editing/xlsx-sales.xlsx");
     s.update(|e, window, cx| e.open_blank_query(window, cx));
     let shown = |s: &mut Scenario| {
@@ -21880,7 +21880,7 @@ fn query002_blank_query() {
     assert_eq!((rows, error), (0, None));
 
     // Check M code
-    let m = s.with(|e, _| ibis_doc_model::query::query_to_m(&e.wb().panels.query_editor.as_ref().unwrap().query));
+    let m = s.with(|e, _| xs_doc_model::query::query_to_m(&e.wb().panels.query_editor.as_ref().unwrap().query));
     assert!(m.contains("#table({}, {})"), "M contains blank table: {m}");
     assert!(m.contains("Table.AddIndexColumn("), "M contains index step: {m}");
 
@@ -21897,7 +21897,7 @@ fn query002_blank_query() {
                 .slides
                 .iter()
                 .find(|x| x.name.as_deref() == Some(name.as_str()))
-                .and_then(ibis_doc_model::sheet_calc::sheet_of_slide)
+                .and_then(xs_doc_model::sheet_calc::sheet_of_slide)
                 .and_then(|sh| sh.cell(r, c))
                 .map(|x| x.value.clone())
         })
@@ -21973,10 +21973,10 @@ fn options007_settings() {
 /// values by the category beside them; a treemap and a sunburst take a column of text for each level and the
 /// sizes last), drawn as chartEx charts, kept on a save.
 fn chtype028_box_treemap_sunburst_in_a_workbook() {
-    use ibis_doc_model::ShapeKind;
-    for kind in [ibis_formats::NewChartKind::BoxWhisker, ibis_formats::NewChartKind::Treemap, ibis_formats::NewChartKind::Sunburst] {
+    use xs_doc_model::ShapeKind;
+    for kind in [xs_formats::NewChartKind::BoxWhisker, xs_formats::NewChartKind::Treemap, xs_formats::NewChartKind::Sunburst] {
         let mut s = new_sheet();
-        let hierarchy = !matches!(kind, ibis_formats::NewChartKind::BoxWhisker);
+        let hierarchy = !matches!(kind, xs_formats::NewChartKind::BoxWhisker);
         let rows: Vec<(&str, &str, f64)> = vec![("果物", "りんご", 40.0), ("果物", "みかん", 25.0), ("野菜", "にんじん", 20.0), ("野菜", "だいこん", 15.0), ("野菜", "ねぎ", 12.0), ("肉", "鶏", 30.0), ("肉", "豚", 18.0)];
         if hierarchy {
             s.click_cell("A1");
@@ -22013,9 +22013,9 @@ fn chtype028_box_treemap_sunburst_in_a_workbook() {
         assert_eq!(ex, Some(true), "{kind:?}: a chartEx chart is on the sheet");
         let kind_ok = s.with(move |e, _| e.slide().shapes.iter().any(|sh| match &sh.kind {
             ShapeKind::Chart(c) => match (&c.ex, kind) {
-                (Some(ibis_doc_model::ChartEx::Box { boxes, .. }), ibis_formats::NewChartKind::BoxWhisker) => boxes.len() == 3,
-                (Some(ibis_doc_model::ChartEx::Treemap { nodes: t, .. }), ibis_formats::NewChartKind::Treemap) => t.len() == 3,
-                (Some(ibis_doc_model::ChartEx::Sunburst(t)), ibis_formats::NewChartKind::Sunburst) => t.len() == 3 && t[0].children.len() == 2,
+                (Some(xs_doc_model::ChartEx::Box { boxes, .. }), xs_formats::NewChartKind::BoxWhisker) => boxes.len() == 3,
+                (Some(xs_doc_model::ChartEx::Treemap { nodes: t, .. }), xs_formats::NewChartKind::Treemap) => t.len() == 3,
+                (Some(xs_doc_model::ChartEx::Sunburst(t)), xs_formats::NewChartKind::Sunburst) => t.len() == 3 && t[0].children.len() == 2,
                 _ => false,
             },
             _ => false,
@@ -22032,7 +22032,7 @@ fn chtype028_box_treemap_sunburst_in_a_workbook() {
 /// XLSX-IMAGE-015: 背景削除（透明色を指定・背景削除）
 /// OOXML `<a:clrChange>` in DrawingML `a:blip`. UI menu, context menu, Undo/Redo, save & reopen roundtrip.
 fn image015_picture_background_removal_and_transparent_color() {
-    use ibis_doc_model::ShapeKind;
+    use xs_doc_model::ShapeKind;
     let mut s = Scenario::open("test/editing/xlsx-sales.xlsx");
     let (pic_slide_id, pic_id) = s.with(|e, _| {
         e.presentation().slides.iter().find_map(|sl| {
@@ -22078,7 +22078,7 @@ fn image015_picture_background_removal_and_transparent_color() {
     s.settle();
     s.with(|e, _| {
         let ShapeKind::Picture(p) = &e.slide().shape(pic_id).unwrap().kind else { panic!("not picture") };
-        assert_eq!(p.clear, Some(ibis_doc_model::Rgb(0xffffff)), "clear should be white");
+        assert_eq!(p.clear, Some(xs_doc_model::Rgb(0xffffff)), "clear should be white");
     });
 
     // 2. Set transparent color to black
@@ -22086,7 +22086,7 @@ fn image015_picture_background_removal_and_transparent_color() {
     s.settle();
     s.with(|e, _| {
         let ShapeKind::Picture(p) = &e.slide().shape(pic_id).unwrap().kind else { panic!("not picture") };
-        assert_eq!(p.clear, Some(ibis_doc_model::Rgb(0x000000)), "clear should be black");
+        assert_eq!(p.clear, Some(xs_doc_model::Rgb(0x000000)), "clear should be black");
     });
 
     // 3. Undo / Redo
@@ -22094,14 +22094,14 @@ fn image015_picture_background_removal_and_transparent_color() {
     s.settle();
     s.with(|e, _| {
         let ShapeKind::Picture(p) = &e.slide().shape(pic_id).unwrap().kind else { panic!("not picture") };
-        assert_eq!(p.clear, Some(ibis_doc_model::Rgb(0xffffff)), "undo restores white transparent color");
+        assert_eq!(p.clear, Some(xs_doc_model::Rgb(0xffffff)), "undo restores white transparent color");
     });
 
     s.key("cmd-shift-z");
     s.settle();
     s.with(|e, _| {
         let ShapeKind::Picture(p) = &e.slide().shape(pic_id).unwrap().kind else { panic!("not picture") };
-        assert_eq!(p.clear, Some(ibis_doc_model::Rgb(0x000000)), "redo restores black transparent color");
+        assert_eq!(p.clear, Some(xs_doc_model::Rgb(0x000000)), "redo restores black transparent color");
     });
 
     // 4. Reset transparent color
@@ -22124,7 +22124,7 @@ fn image015_picture_background_removal_and_transparent_color() {
         .find(|sh| sh.id == pic_id)
         .and_then(|sh| if let ShapeKind::Picture(p) = &sh.kind { Some(p) } else { None })
         .expect("reloaded picture");
-    assert_eq!(reloaded_pic.clear, Some(ibis_doc_model::Rgb(0xffffff)), "clear survives save and reopen");
+    assert_eq!(reloaded_pic.clear, Some(xs_doc_model::Rgb(0xffffff)), "clear survives save and reopen");
 
     // 6. Reset all picture effects
     s.update(|e, window, cx| {
@@ -22153,21 +22153,21 @@ fn xlsx_comments_page_setup_and_insert_function() {
     s.update(|e, _, _| {
         e.document
             .execute(vec![
-                ibis_doc_model::Command::Sheet(ibis_doc_model::SheetCommand::SetComment {
+                xs_doc_model::Command::Sheet(xs_doc_model::SheetCommand::SetComment {
                     sheet: slide,
                     row: 3,
                     column: 1, // B4
-                    comment: Some(ibis_doc_model::SheetComment {
+                    comment: Some(xs_doc_model::SheetComment {
                         row: 3,
                         column: 1,
                         author: "Tester".into(),
                         text: "東町メモ".into(), ..Default::default() }),
                 }),
-                ibis_doc_model::Command::Sheet(ibis_doc_model::SheetCommand::SetComment {
+                xs_doc_model::Command::Sheet(xs_doc_model::SheetCommand::SetComment {
                     sheet: slide,
                     row: 5,
                     column: 3, // D6
-                    comment: Some(ibis_doc_model::SheetComment {
+                    comment: Some(xs_doc_model::SheetComment {
                         row: 5,
                         column: 3,
                         author: "Tester".into(),
@@ -22307,13 +22307,13 @@ fn file008_macro_workbook_save() {
     let rels = String::from_utf8_lossy(&part(&saved, "xl/_rels/workbook.xml.rels")).into_owned();
     assert!(rels.contains("vbaProject.bin"), "and its relationship");
     let back = s.reopen();
-    let cell = |p: &ibis_doc_model::Presentation| {
-        p.slides.iter().filter_map(ibis_doc_model::sheet_calc::sheet_of_slide).find_map(|sh| sh.cell(19, 7).map(|c| c.value.clone()))
+    let cell = |p: &xs_doc_model::Presentation| {
+        p.slides.iter().filter_map(xs_doc_model::sheet_calc::sheet_of_slide).find_map(|sh| sh.cell(19, 7).map(|c| c.value.clone()))
     };
     assert_eq!(cell(&back), Some(CellValue::Text("kept".into())), "the change is in the saved file");
     // Without macros.
     let bytes = s
-        .with(|e, _| e.source.clone().expect("a source").save_without_macros(e.presentation(), ibis_formats::SaveOptions::default()))
+        .with(|e, _| e.source.clone().expect("a source").save_without_macros(e.presentation(), xs_formats::SaveOptions::default()))
         .expect("saved without macros");
     let plain = saved.with_file_name("plain.xlsx");
     std::fs::write(&plain, &bytes).unwrap();
@@ -22323,7 +22323,7 @@ fn file008_macro_workbook_save() {
     assert!(!types.contains("macroEnabled") && !types.contains("PartName=\"/xl/vbaProject"), "a plain workbook: {types}");
     let rels = String::from_utf8_lossy(&part(&plain, "xl/_rels/workbook.xml.rels")).into_owned();
     assert!(!rels.contains("vbaProject"), "no relationship to the macros");
-    let reread = ibis_formats::read(&bytes).expect("the workbook without macros opens");
+    let reread = xs_formats::read(&bytes).expect("the workbook without macros opens");
     assert_eq!(cell(&reread), Some(CellValue::Text("kept".into())), "the change is in it");
 }
 
@@ -22367,7 +22367,7 @@ fn sec018_page_order() {
     let name = s.with(|e, _| e.slide().name.clone());
     s.save_as("order.xlsx");
     let saved = s.reopen();
-    let print = saved.slides.iter().find(|x| x.name == name).and_then(ibis_doc_model::sheet_calc::sheet_of_slide).unwrap().print.clone();
+    let print = saved.slides.iter().find(|x| x.name == name).and_then(xs_doc_model::sheet_calc::sheet_of_slide).unwrap().print.clone();
     assert!(print.over_then_down, "kept in the file");
     assert_eq!((print.row_breaks, print.column_breaks), (vec![5], vec![3]));
 }
@@ -22377,7 +22377,7 @@ fn sec018_page_order() {
 fn object017_smartart_color_styles() {
     let mut s = new_sheet();
     s.menu("pptx.insert.smartart.process");
-    let fills = |s: &mut Scenario| -> Vec<ibis_doc_model::Fill> {
+    let fills = |s: &mut Scenario| -> Vec<xs_doc_model::Fill> {
         s.with(|e, _| {
             let slide = e.slide();
             let group = slide.groups.last().expect("the diagram is a group");
@@ -22385,11 +22385,11 @@ fn object017_smartart_color_styles() {
                 .children
                 .iter()
                 .filter_map(|m| match m {
-                    ibis_doc_model::GroupMember::Shape(id) => slide.shape(*id),
+                    xs_doc_model::GroupMember::Shape(id) => slide.shape(*id),
                     _ => None,
                 })
                 .filter_map(|sh| match &sh.kind {
-                    ibis_doc_model::ShapeKind::Auto(a) => Some(a.fill.clone()),
+                    xs_doc_model::ShapeKind::Auto(a) => Some(a.fill.clone()),
                     _ => None,
                 })
                 .collect()
@@ -22421,11 +22421,11 @@ fn object017_smartart_color_styles() {
     let name = s.with(|e, _| e.slide().name.clone());
     let slide = back.slides.iter().find(|x| x.name == name).expect("the sheet");
     // The diagram's shapes come back with the style's fills (the file keeps them as drawn shapes).
-    let saved: Vec<ibis_doc_model::Fill> = slide
+    let saved: Vec<xs_doc_model::Fill> = slide
         .shapes
         .iter()
         .filter_map(|sh| match &sh.kind {
-            ibis_doc_model::ShapeKind::Auto(a) => Some(a.fill.clone()),
+            xs_doc_model::ShapeKind::Auto(a) => Some(a.fill.clone()),
             _ => None,
         })
         .collect();
@@ -22487,7 +22487,7 @@ fn menu001_connected_items() {
     s.click_cell("A1");
     s.enter("12345", "enter");
     s.click_cell("A1");
-    s.update(|e, _, cx| e.format_cells(ibis_doc_model::StyleChange::Bold(true), cx));
+    s.update(|e, _, cx| e.format_cells(xs_doc_model::StyleChange::Bold(true), cx));
     let bold = |s: &mut Scenario, cell: &str| {
         let (c, r) = parse(cell);
         s.with(move |e, _| {
@@ -22719,7 +22719,7 @@ fn xlsx_function_categories_and_name_creation() {
 /// a bar chart on a worksheet changed to line, area, stacked column,
 /// percent stacked bar and column; verified through save and reopen, and undone.
 pub(crate) fn change_chart_type() {
-    use ibis_doc_model::{ChartType, Grouping, ShapeKind};
+    use xs_doc_model::{ChartType, Grouping, ShapeKind};
     use crate::shell::chart_panel::ChartPreset;
 
     let mut s = Scenario::open("test/editing/xlsx-sales.xlsx");
@@ -22889,7 +22889,7 @@ fn xlsx_pivot_source_drill_theme_and_charts() {
     // 7. 保存・再読込ラウンドトリップで showDrill="0" と更新データソースを検証
     s.save_as("pivot_drill_source.xlsx");
     let saved = s.reopen();
-    let saved_pivot = saved.slides[0].shapes.iter().find_map(|sh| if let ibis_doc_model::ShapeKind::Sheet(s) = &sh.kind { s.pivots.first().cloned() } else { None }).expect("saved pivot");
+    let saved_pivot = saved.slides[0].shapes.iter().find_map(|sh| if let xs_doc_model::ShapeKind::Sheet(s) = &sh.kind { s.pivots.first().cloned() } else { None }).expect("saved pivot");
     assert!(!saved_pivot.show_drill, "saved pivot preserves show_drill = false");
     let range = saved_pivot.source.range.expect("saved has range");
     assert_eq!(range.last_row, 19, "saved preserves updated source range last row 19");
@@ -23001,8 +23001,8 @@ fn xlsx_pivot_source_drill_theme_and_charts() {
     let source_range = source.source.range.expect("source range");
     let reference = format!(
         "{}:{}",
-        ibis_doc_model::cell_name(source_range.first_column, source_range.first_row),
-        ibis_doc_model::cell_name(source_range.last_column, source_range.last_row)
+        xs_doc_model::cell_name(source_range.first_column, source_range.first_row),
+        xs_doc_model::cell_name(source_range.last_column, source_range.last_row)
     );
     s.update(|e, w, cx| e.go_to_reference(&reference, w, cx));
     let sheet_count_before = s.with(|e, _| e.presentation().slides.len());
@@ -23055,7 +23055,7 @@ fn xlsx_pivot_source_drill_theme_and_charts() {
     // タイムライン Shape が追加されたことを検証
     let timeline_shape = s.with(|e, _| {
         e.slide().shapes.iter().find_map(|sh| {
-            if let ibis_doc_model::ShapeKind::Timeline(t) = &sh.kind {
+            if let xs_doc_model::ShapeKind::Timeline(t) = &sh.kind {
                 Some(t.clone())
             } else {
                 None
@@ -23073,7 +23073,7 @@ fn xlsx_pivot_source_drill_theme_and_charts() {
     s.settle();
     let timeline_shape = s.with(|e, _| {
         e.slide().shapes.iter().find_map(|sh| {
-            if let ibis_doc_model::ShapeKind::Timeline(t) = &sh.kind {
+            if let xs_doc_model::ShapeKind::Timeline(t) = &sh.kind {
                 Some(t.clone())
             } else {
                 None
@@ -23087,7 +23087,7 @@ fn xlsx_pivot_source_drill_theme_and_charts() {
     s.settle();
     let timeline_shape = s.with(|e, _| {
         e.slide().shapes.iter().find_map(|sh| {
-            if let ibis_doc_model::ShapeKind::Timeline(t) = &sh.kind {
+            if let xs_doc_model::ShapeKind::Timeline(t) = &sh.kind {
                 Some(t.clone())
             } else {
                 None
@@ -23112,11 +23112,11 @@ fn xlsx_pivot_source_drill_theme_and_charts() {
     assert_eq!(shapes_after, shapes_before + 1, "checkbox control shape inserted");
     let ctrl_shape = s.with(|e, _| {
         e.slide().shapes.last().and_then(|sh| match &sh.kind {
-            ibis_doc_model::ShapeKind::Control(c) => Some((**c).clone()),
+            xs_doc_model::ShapeKind::Control(c) => Some((**c).clone()),
             _ => None,
         })
     }).expect("inserted shape is control");
-    assert_eq!(ctrl_shape.kind, ibis_doc_model::ControlKind::CheckBox);
+    assert_eq!(ctrl_shape.kind, xs_doc_model::ControlKind::CheckBox);
 
     // 18. コントロールのプロパティ (xlsx.control-properties)
     s.menu("xlsx.control-properties");
@@ -23132,7 +23132,7 @@ fn xlsx_pivot_source_drill_theme_and_charts() {
     s.settle();
     let updated_ctrl = s.with(|e, _| {
         e.slide().shapes.last().and_then(|sh| match &sh.kind {
-            ibis_doc_model::ShapeKind::Control(c) => Some((**c).clone()),
+            xs_doc_model::ShapeKind::Control(c) => Some((**c).clone()),
             _ => None,
         })
     }).expect("control still present");
@@ -23144,7 +23144,7 @@ fn xlsx_pivot_source_drill_theme_and_charts() {
     s.settle();
     let reverted_ctrl = s.with(|e, _| {
         e.slide().shapes.last().and_then(|sh| match &sh.kind {
-            ibis_doc_model::ShapeKind::Control(c) => Some((**c).clone()),
+            xs_doc_model::ShapeKind::Control(c) => Some((**c).clone()),
             _ => None,
         })
     }).expect("control still present");
@@ -23155,7 +23155,7 @@ fn xlsx_pivot_source_drill_theme_and_charts() {
     s.settle();
     let redo_ctrl = s.with(|e, _| {
         e.slide().shapes.last().and_then(|sh| match &sh.kind {
-            ibis_doc_model::ShapeKind::Control(c) => Some((**c).clone()),
+            xs_doc_model::ShapeKind::Control(c) => Some((**c).clone()),
             _ => None,
         })
     }).expect("control still present");
@@ -23214,10 +23214,10 @@ fn xlsx_pivot_source_drill_theme_and_charts() {
     // 11. 空白行 (xlsx.pivot-blank-rows)
     s.menu("xlsx.pivot-insert-blank-line");
     s.settle();
-    assert!(pivot_of(&mut s, 0).fields.iter().filter(|f| f.axis == Some(ibis_doc_model::PivotAxis::Row)).any(|f| f.insert_blank_row), "blank rows inserted");
+    assert!(pivot_of(&mut s, 0).fields.iter().filter(|f| f.axis == Some(xs_doc_model::PivotAxis::Row)).any(|f| f.insert_blank_row), "blank rows inserted");
     s.key("cmd-z");
     s.settle();
-    assert!(!pivot_of(&mut s, 0).fields.iter().filter(|f| f.axis == Some(ibis_doc_model::PivotAxis::Row)).any(|f| f.insert_blank_row), "undo restores blank rows");
+    assert!(!pivot_of(&mut s, 0).fields.iter().filter(|f| f.axis == Some(xs_doc_model::PivotAxis::Row)).any(|f| f.insert_blank_row), "undo restores blank rows");
 
     // 12. ピボットテーブル スタイル (xlsx.pivot-styles)
     s.menu("xlsx.pivot-style.light-16");
@@ -23404,8 +23404,8 @@ pub(crate) fn insert_smartart_workflow() {
 /// 1. グラフのクイック レイアウト 1..=10 の適用、設定反映、保存・再開、Undo/Redo 検証。
 /// 2. シート上の画像の挿入、トリミング、図の圧縮、容量削減、保存・再開、Undo/Redo 検証。
 pub(crate) fn xlsx_chart_quick_layout_and_picture_compress() {
-    use ibis_doc_model::chart::{LabelPosition, LegendPosition, TrendlineType};
-    use ibis_doc_model::{Crop, ShapeKind};
+    use xs_doc_model::chart::{LabelPosition, LegendPosition, TrendlineType};
+    use xs_doc_model::{Crop, ShapeKind};
     use image::ImageEncoder as _;
 
     let mut s = Scenario::open("test/editing/xlsx-sales.xlsx");
@@ -23451,7 +23451,7 @@ pub(crate) fn xlsx_chart_quick_layout_and_picture_compress() {
             Some(LegendPosition::Top),
             "layout 2: legend top"
         );
-        let val_axis = c.axes.iter().find(|a| a.kind == ibis_doc_model::chart::AxisKind::Value);
+        let val_axis = c.axes.iter().find(|a| a.kind == xs_doc_model::chart::AxisKind::Value);
         assert!(val_axis.unwrap().gridlines.is_none(), "layout 2: no gridlines");
         let labels = c.groups[0].series[0].labels.as_ref().unwrap();
         assert_eq!(labels.position, Some(LabelPosition::OutsideEnd), "layout 2: data labels outside end");
@@ -23463,8 +23463,8 @@ pub(crate) fn xlsx_chart_quick_layout_and_picture_compress() {
     s.settle();
     s.with(|e, _| {
         let (_, c) = e.sheet_chart().unwrap();
-        let cat = c.axes.iter().find(|a| a.kind == ibis_doc_model::chart::AxisKind::Category).unwrap();
-        let val = c.axes.iter().find(|a| a.kind == ibis_doc_model::chart::AxisKind::Value).unwrap();
+        let cat = c.axes.iter().find(|a| a.kind == xs_doc_model::chart::AxisKind::Category).unwrap();
+        let val = c.axes.iter().find(|a| a.kind == xs_doc_model::chart::AxisKind::Value).unwrap();
         assert!(cat.title.is_some(), "layout 3: cat title");
         assert!(val.title.is_some(), "layout 3: val title");
     });
@@ -23550,7 +23550,7 @@ pub(crate) fn xlsx_chart_quick_layout_and_picture_compress() {
     s.update(|e, _, cx| {
         let slide = e.current_slide;
         e.run_sheet(
-            vec![ibis_doc_model::Command::SetFrame { slide, frames: vec![(pic_id, ibis_doc_model::EmuRect::new(0, 0, 2 * 914_400, 2 * 914_400))], with_attached: true }],
+            vec![xs_doc_model::Command::SetFrame { slide, frames: vec![(pic_id, xs_doc_model::EmuRect::new(0, 0, 2 * 914_400, 2 * 914_400))], with_attached: true }],
             cx,
         );
         e.crop_selected_pictures(
@@ -23753,7 +23753,7 @@ fn new_sheet_page_range_and_pasted_screenshot() {
     s.update(|_, _, cx| cx.write_to_clipboard(gpui_kit::ClipboardItem::new_image(&gpui_kit::Image::from_bytes(gpui_kit::ImageFormat::Png, png.into_inner()))));
     s.click_cell("A1");
     s.key("cmd-v");
-    let frame = s.with(|e, _| e.slide().shapes.iter().find(|sh| matches!(sh.kind, ibis_doc_model::ShapeKind::Picture(_))).map(|sh| sh.frame)).expect("pasted");
+    let frame = s.with(|e, _| e.slide().shapes.iter().find(|sh| matches!(sh.kind, xs_doc_model::ShapeKind::Picture(_))).map(|sh| sh.frame)).expect("pasted");
     assert_eq!((frame.width, frame.height), (1282 * 9525, 801 * 9525), "the screenshot's own size");
     assert_eq!((page(&mut s).width, page(&mut s).height), (frame.right().max(c3.0), frame.bottom().max(c3.1)), "the range reaches the picture");
     s.screenshot("new-sheet-pasted");
@@ -23764,7 +23764,7 @@ fn sort_filter_view_ribbon_commands() {
     let mut s = new_sheet();
     for (row, values) in [["名前", "スコア"], ["太郎", "50"], ["次郎", "30"], ["三郎", "80"]].into_iter().enumerate() {
         for (col, val) in values.into_iter().enumerate() {
-            s.click_cell(&ibis_doc_model::cell_name(col as u32, row as u32));
+            s.click_cell(&xs_doc_model::cell_name(col as u32, row as u32));
             s.enter(val, "enter");
         }
     }
@@ -23871,16 +23871,16 @@ fn page_setup_and_insert_ribbon_commands() {
     s.click_cell("N30");
     s.menu("xlsx.underline-double");
     let dbg = s.with(|e, _| format!("modal={} sel={:?} cell={:?}", e.dialog_is_modal(), e.selected_ids(), e.current_cell()));
-    assert_eq!(s.with(|e, _| e.current_style().underline), ibis_doc_model::CellUnderline::Double, "{dbg}");
+    assert_eq!(s.with(|e, _| e.current_style().underline), xs_doc_model::CellUnderline::Double, "{dbg}");
     s.menu("xlsx.underline-single");
-    assert_eq!(s.with(|e, _| e.current_style().underline), ibis_doc_model::CellUnderline::Single);
+    assert_eq!(s.with(|e, _| e.current_style().underline), xs_doc_model::CellUnderline::Single);
 
     // スクリーンショット挿入
     let shapes_before_screenshot = s.with(|e, _| e.slide().shapes.len());
     s.menu("xlsx.screenshot.available-windows");
     let shapes_after_screenshot = s.with(|e, _| e.slide().shapes.len());
     assert_eq!(shapes_after_screenshot, shapes_before_screenshot + 1, "screenshot picture inserted");
-    assert!(s.with(|e, _| matches!(e.slide().shapes.last().unwrap().kind, ibis_doc_model::ShapeKind::Picture(_))), "inserted shape is picture");
+    assert!(s.with(|e, _| matches!(e.slide().shapes.last().unwrap().kind, xs_doc_model::ShapeKind::Picture(_))), "inserted shape is picture");
 }
 
 /// XLSX-CELL-014: U:オートフィル - フィルハンドルのダブルクリックによる下方向自動フィル
@@ -24128,14 +24128,14 @@ fn distributed_alignment_shots() {
 /// A workbook marked as final (`_MarkAsFinal` of docProps/custom.xml): the information bar, no editing, kept on saving,
 /// 「それでも編集する」 makes it editable (and the mark goes).
 fn mark_as_final_infobar() {
-    use ibis_doc_model::{CustomProperty, CustomPropertyValue};
+    use xs_doc_model::{CustomProperty, CustomPropertyValue};
     let mut s = Scenario::open("test/editing/xlsx-sales.xlsx");
     assert!(s.update(|e, _, cx| e.render_infobar(cx)).is_none(), "no bar for a normal workbook");
     let mark = |s: &mut Scenario| {
         s.update(|e, _, _| {
             let mut properties = e.presentation().workbook.as_deref().unwrap().properties.clone();
             properties.custom.push(CustomProperty { name: "_MarkAsFinal".into(), value: CustomPropertyValue::Bool(true) });
-            e.document.execute(vec![ibis_doc_model::Command::Sheet(ibis_doc_model::SheetCommand::SetDocumentProperties(properties))]).unwrap();
+            e.document.execute(vec![xs_doc_model::Command::Sheet(xs_doc_model::SheetCommand::SetDocumentProperties(properties))]).unwrap();
         });
     };
     mark(&mut s);
@@ -24331,16 +24331,16 @@ fn default_xlsx_path() -> Option<String> {
 /// (the right end holds the caret), for left, centre and right alignment, three vertical alignments,
 /// and a merged cell. The screenshots of both are in target/scenario.
 fn fix73_edit_text_stays_put() {
-    let cases: Vec<(&str, Option<ibis_doc_model::StyleChange>, Option<ibis_doc_model::StyleChange>, bool)> = vec![
-        ("left", Some(ibis_doc_model::StyleChange::HorizontalAlignment(ibis_doc_model::CellAlign::Left)), None, false),
-        ("center", Some(ibis_doc_model::StyleChange::HorizontalAlignment(ibis_doc_model::CellAlign::Center)), None, false),
-        ("right", Some(ibis_doc_model::StyleChange::HorizontalAlignment(ibis_doc_model::CellAlign::Right)), None, false),
-        ("short-top", None, Some(ibis_doc_model::StyleChange::VerticalAlignment(ibis_doc_model::CellVerticalAlign::Top)), false),
-        ("short-middle", None, Some(ibis_doc_model::StyleChange::VerticalAlignment(ibis_doc_model::CellVerticalAlign::Center)), false),
-        ("short-bottom", None, Some(ibis_doc_model::StyleChange::VerticalAlignment(ibis_doc_model::CellVerticalAlign::Bottom)), false),
-        ("short-right", Some(ibis_doc_model::StyleChange::HorizontalAlignment(ibis_doc_model::CellAlign::Right)), None, false),
-        ("short-center", Some(ibis_doc_model::StyleChange::HorizontalAlignment(ibis_doc_model::CellAlign::Center)), None, false),
-        ("merged-center", Some(ibis_doc_model::StyleChange::HorizontalAlignment(ibis_doc_model::CellAlign::Center)), None, true),
+    let cases: Vec<(&str, Option<xs_doc_model::StyleChange>, Option<xs_doc_model::StyleChange>, bool)> = vec![
+        ("left", Some(xs_doc_model::StyleChange::HorizontalAlignment(xs_doc_model::CellAlign::Left)), None, false),
+        ("center", Some(xs_doc_model::StyleChange::HorizontalAlignment(xs_doc_model::CellAlign::Center)), None, false),
+        ("right", Some(xs_doc_model::StyleChange::HorizontalAlignment(xs_doc_model::CellAlign::Right)), None, false),
+        ("short-top", None, Some(xs_doc_model::StyleChange::VerticalAlignment(xs_doc_model::CellVerticalAlign::Top)), false),
+        ("short-middle", None, Some(xs_doc_model::StyleChange::VerticalAlignment(xs_doc_model::CellVerticalAlign::Center)), false),
+        ("short-bottom", None, Some(xs_doc_model::StyleChange::VerticalAlignment(xs_doc_model::CellVerticalAlign::Bottom)), false),
+        ("short-right", Some(xs_doc_model::StyleChange::HorizontalAlignment(xs_doc_model::CellAlign::Right)), None, false),
+        ("short-center", Some(xs_doc_model::StyleChange::HorizontalAlignment(xs_doc_model::CellAlign::Center)), None, false),
+        ("merged-center", Some(xs_doc_model::StyleChange::HorizontalAlignment(xs_doc_model::CellAlign::Center)), None, true),
     ];
     let mut report = Vec::new();
     for (label, align, vertical, merge) in cases {
@@ -24368,7 +24368,7 @@ fn fix73_edit_text_stays_put() {
         let rect = s.with(move |e, _| {
             let g = e.sheet_state().unwrap().header_geometry.borrow().clone();
             let sheet = sheet_of_slide(e.slide()).unwrap();
-            let m = sheet.merge_at(row, col).unwrap_or(ibis_doc_model::CellRange { first_row: row, first_column: col, last_row: row, last_column: col });
+            let m = sheet.merge_at(row, col).unwrap_or(xs_doc_model::CellRange { first_row: row, first_column: col, last_row: row, last_column: col });
             let c0 = g.columns.iter().find(|c| c.0 == m.first_column).unwrap();
             let c1 = g.columns.iter().find(|c| c.0 == m.last_column).unwrap();
             let r0 = g.rows.iter().find(|r| r.0 == m.first_row).unwrap();
@@ -24545,7 +24545,7 @@ fn sheet008_autofit_row_height_double_click() {
     // 1. セル A3 に 28pt の大きなフォントを設定しテキストを入力
     s.click_cell("A3");
     s.update(|e, _, cx| {
-        e.format_cells(ibis_doc_model::StyleChange::FontSize(2800), cx);
+        e.format_cells(xs_doc_model::StyleChange::FontSize(2800), cx);
     });
     s.enter("大きな文字見出し", "enter");
     let _init_h = s.size_pt("3");
@@ -24559,12 +24559,12 @@ fn sheet008_autofit_row_height_double_click() {
     // 手動で行3を 12pt に縮小
     s.update(|e, _, _| {
         let slide = e.current_slide;
-        let _ = e.document.execute(vec![ibis_doc_model::Command::Sheet(ibis_doc_model::SheetCommand::SetSize {
+        let _ = e.document.execute(vec![xs_doc_model::Command::Sheet(xs_doc_model::SheetCommand::SetSize {
             sheet: slide,
-            axis: ibis_doc_model::sheet_command::Axis::Rows,
+            axis: xs_doc_model::sheet_command::Axis::Rows,
             first: 2,
             last: 2,
-            size: 12 * ibis_doc_model::EMU_PER_POINT,
+            size: 12 * xs_doc_model::EMU_PER_POINT,
         })]);
     });
     assert_eq!(s.size_pt("3"), 12.0);
@@ -24588,17 +24588,17 @@ fn sheet008_autofit_row_height_double_click() {
     s.key("alt-enter");
     s.type_text("三行目");
     s.key("enter");
-    assert_eq!(s.value("A4"), ibis_doc_model::CellValue::Text("一行目\n二行目\n三行目".into()));
+    assert_eq!(s.value("A4"), xs_doc_model::CellValue::Text("一行目\n二行目\n三行目".into()));
 
     // 手動で行4を 15pt に縮小
     s.update(|e, _, _| {
         let slide = e.current_slide;
-        let _ = e.document.execute(vec![ibis_doc_model::Command::Sheet(ibis_doc_model::SheetCommand::SetSize {
+        let _ = e.document.execute(vec![xs_doc_model::Command::Sheet(xs_doc_model::SheetCommand::SetSize {
             sheet: slide,
-            axis: ibis_doc_model::sheet_command::Axis::Rows,
+            axis: xs_doc_model::sheet_command::Axis::Rows,
             first: 3,
             last: 3,
-            size: 15 * ibis_doc_model::EMU_PER_POINT,
+            size: 15 * xs_doc_model::EMU_PER_POINT,
         })]);
     });
     assert_eq!(s.size_pt("4"), 15.0);
@@ -24613,13 +24613,13 @@ fn sheet008_autofit_row_height_double_click() {
     // 3. 複数行選択状態での一括自動調整（行5と行6）
     s.click_cell("A5");
     s.update(|e, _, cx| {
-        e.format_cells(ibis_doc_model::StyleChange::FontSize(2400), cx);
+        e.format_cells(xs_doc_model::StyleChange::FontSize(2400), cx);
     });
     s.enter("24pt Text", "enter");
 
     s.click_cell("A6");
     s.update(|e, _, cx| {
-        e.format_cells(ibis_doc_model::StyleChange::FontSize(2000), cx);
+        e.format_cells(xs_doc_model::StyleChange::FontSize(2000), cx);
     });
     s.enter("20pt Text", "enter");
 
@@ -24627,19 +24627,19 @@ fn sheet008_autofit_row_height_double_click() {
     s.update(|e, _, _| {
         let slide = e.current_slide;
         let _ = e.document.execute(vec![
-            ibis_doc_model::Command::Sheet(ibis_doc_model::SheetCommand::SetSize {
+            xs_doc_model::Command::Sheet(xs_doc_model::SheetCommand::SetSize {
                 sheet: slide,
-                axis: ibis_doc_model::sheet_command::Axis::Rows,
+                axis: xs_doc_model::sheet_command::Axis::Rows,
                 first: 4,
                 last: 4,
-                size: 10 * ibis_doc_model::EMU_PER_POINT,
+                size: 10 * xs_doc_model::EMU_PER_POINT,
             }),
-            ibis_doc_model::Command::Sheet(ibis_doc_model::SheetCommand::SetSize {
+            xs_doc_model::Command::Sheet(xs_doc_model::SheetCommand::SetSize {
                 sheet: slide,
-                axis: ibis_doc_model::sheet_command::Axis::Rows,
+                axis: xs_doc_model::sheet_command::Axis::Rows,
                 first: 5,
                 last: 5,
-                size: 10 * ibis_doc_model::EMU_PER_POINT,
+                size: 10 * xs_doc_model::EMU_PER_POINT,
             }),
         ]);
     });
@@ -24648,7 +24648,7 @@ fn sheet008_autofit_row_height_double_click() {
 
     // 行5と行6を行選択
     s.update(|e, _, cx| {
-        e.select_lines(ibis_doc_model::sheet_command::Axis::Rows, 4, 5, cx);
+        e.select_lines(xs_doc_model::sheet_command::Axis::Rows, 4, 5, cx);
     });
 
     // 選択範囲内の行5の境界線をダブルクリック
@@ -24667,10 +24667,10 @@ fn sheet008_autofit_row_height_double_click() {
     let r4_emu = reloaded_sheet.rows.get(3).copied().unwrap_or(0);
     let r5_emu = reloaded_sheet.rows.get(4).copied().unwrap_or(0);
     let r6_emu = reloaded_sheet.rows.get(5).copied().unwrap_or(0);
-    assert!(r3_emu as f32 / ibis_doc_model::EMU_PER_POINT as f32 >= 35.0, "r3 mismatch");
-    assert!(r4_emu as f32 / ibis_doc_model::EMU_PER_POINT as f32 >= 45.0, "r4 mismatch");
-    assert!(r5_emu as f32 / ibis_doc_model::EMU_PER_POINT as f32 >= 30.0, "r5 mismatch");
-    assert!(r6_emu as f32 / ibis_doc_model::EMU_PER_POINT as f32 >= 25.0, "r6 mismatch");
+    assert!(r3_emu as f32 / xs_doc_model::EMU_PER_POINT as f32 >= 35.0, "r3 mismatch");
+    assert!(r4_emu as f32 / xs_doc_model::EMU_PER_POINT as f32 >= 45.0, "r4 mismatch");
+    assert!(r5_emu as f32 / xs_doc_model::EMU_PER_POINT as f32 >= 30.0, "r5 mismatch");
+    assert!(r6_emu as f32 / xs_doc_model::EMU_PER_POINT as f32 >= 25.0, "r6 mismatch");
 }
 
 /// XLSX-SHEET-007 行・列ヘッダーのコンテキストメニューからの「行の高さ…」「列の幅…」数値指定パネル連携と複数行・列一括設定
@@ -24700,7 +24700,7 @@ fn sheet007_row_height_column_width_dialog() {
 
     // 2. 複数行選択状態（行4〜行6）で「行の高さ…」を開き、一括設定（28pt）
     s.update(|e, _, cx| {
-        e.select_lines(ibis_doc_model::sheet_command::Axis::Rows, 3, 5, cx);
+        e.select_lines(xs_doc_model::sheet_command::Axis::Rows, 3, 5, cx);
     });
     s.header_menu("4", "xlsx.header-row-height");
     assert!(s.with(|e, _| e.wb().panels.row_col_size.is_some()), "multi-row height panel opened");
@@ -24735,7 +24735,7 @@ fn sheet007_row_height_column_width_dialog() {
         e.focus_handle.focus(window, cx);
     });
     let c_width = s.size_pt("C");
-    let expected_c = (18.0 * 6.4 * ibis_doc_model::EMU_PER_POINT as f32).round() / ibis_doc_model::EMU_PER_POINT as f32;
+    let expected_c = (18.0 * 6.4 * xs_doc_model::EMU_PER_POINT as f32).round() / xs_doc_model::EMU_PER_POINT as f32;
     assert_eq!(c_width, expected_c, "column C set to 18 chars");
 
     // Undo で元に戻る
@@ -24747,7 +24747,7 @@ fn sheet007_row_height_column_width_dialog() {
     // 4. 複数列選択状態（列D〜列F）で「列の幅…」を開き、一括設定（22文字）
     let init_d = s.size_pt("D");
     s.update(|e, _, cx| {
-        e.select_lines(ibis_doc_model::sheet_command::Axis::Columns, 3, 5, cx);
+        e.select_lines(xs_doc_model::sheet_command::Axis::Columns, 3, 5, cx);
     });
     s.header_menu("D", "xlsx.header-column-width");
     assert!(s.with(|e, _| e.wb().panels.row_col_size.is_some()), "multi-column width panel opened");
@@ -24759,7 +24759,7 @@ fn sheet007_row_height_column_width_dialog() {
         e.close_row_col_size_panel(cx);
         e.focus_handle.focus(window, cx);
     });
-    let expected_d = (22.0 * 6.4 * ibis_doc_model::EMU_PER_POINT as f32).round() / ibis_doc_model::EMU_PER_POINT as f32;
+    let expected_d = (22.0 * 6.4 * xs_doc_model::EMU_PER_POINT as f32).round() / xs_doc_model::EMU_PER_POINT as f32;
     assert_eq!(s.size_pt("D"), expected_d);
     assert_eq!(s.size_pt("E"), expected_d);
     assert_eq!(s.size_pt("F"), expected_d);
@@ -24772,33 +24772,33 @@ fn sheet007_row_height_column_width_dialog() {
 
     // 5. set_selected_row_height / set_selected_column_width の直接呼び出し
     s.update(|e, _, cx| {
-        e.select_lines(ibis_doc_model::sheet_command::Axis::Rows, 1, 1, cx);
+        e.select_lines(xs_doc_model::sheet_command::Axis::Rows, 1, 1, cx);
         e.set_selected_row_height(40.0, cx);
     });
     assert_eq!(s.size_pt("2"), 40.0);
 
     s.update(|e, _, cx| {
-        e.select_lines(ibis_doc_model::sheet_command::Axis::Columns, 1, 1, cx);
+        e.select_lines(xs_doc_model::sheet_command::Axis::Columns, 1, 1, cx);
         e.set_selected_column_width(25.0, cx);
     });
-    let expected_b = (25.0 * 6.4 * ibis_doc_model::EMU_PER_POINT as f32).round() / ibis_doc_model::EMU_PER_POINT as f32;
+    let expected_b = (25.0 * 6.4 * xs_doc_model::EMU_PER_POINT as f32).round() / xs_doc_model::EMU_PER_POINT as f32;
     assert_eq!(s.size_pt("B"), expected_b);
 
     // 6. ファイル保存と再読み込み後もサイズが保持されることを検証
     s.save_as("sheet007-sizes.xlsx");
     let reloaded = s.reopen();
     let reloaded_sheet = sheet_of_slide(&reloaded.slides[1]).unwrap();
-    let r2_pt = reloaded_sheet.rows[1] as f32 / ibis_doc_model::EMU_PER_POINT as f32;
-    let r3_pt = reloaded_sheet.rows[2] as f32 / ibis_doc_model::EMU_PER_POINT as f32;
-    let cb_pt = reloaded_sheet.columns[1] as f32 / ibis_doc_model::EMU_PER_POINT as f32;
-    let cc_pt = reloaded_sheet.columns[2] as f32 / ibis_doc_model::EMU_PER_POINT as f32;
+    let r2_pt = reloaded_sheet.rows[1] as f32 / xs_doc_model::EMU_PER_POINT as f32;
+    let r3_pt = reloaded_sheet.rows[2] as f32 / xs_doc_model::EMU_PER_POINT as f32;
+    let cb_pt = reloaded_sheet.columns[1] as f32 / xs_doc_model::EMU_PER_POINT as f32;
+    let cc_pt = reloaded_sheet.columns[2] as f32 / xs_doc_model::EMU_PER_POINT as f32;
     // The file keeps the heights as they were set (`ht="40"`, `ht="35"`); Excel for Windows lays a custom row on whole 96 dpi pixels
     // (0.75 pt, cut down), so reading them again gives 53 px = 39.75 pt and 46 px = 34.5 pt.
     let on_pixels = |pt: f32| ((pt / 0.75 + 0.01).floor()) * 0.75;
     assert_eq!(r2_pt, on_pixels(40.0), "row 2 preserved");
     assert_eq!(r3_pt, on_pixels(35.0), "row 3 preserved");
     let saved = std::fs::read(s.with(|e, _| e.path.clone()).expect("the saved file")).expect("read the saved file");
-    let written = (1..=8).filter_map(|n| ibis_formats::test_files::part_text(&saved, &format!("xl/worksheets/sheet{n}.xml"))).collect::<String>();
+    let written = (1..=8).filter_map(|n| xs_formats::test_files::part_text(&saved, &format!("xl/worksheets/sheet{n}.xml"))).collect::<String>();
     assert!(written.contains("ht=\"40\" customHeight=\"1\"") && written.contains("ht=\"35\" customHeight=\"1\""), "the rows are saved with the heights set: {written}");
     assert!((cb_pt - expected_b).abs() < 1.0, "column B preserved: {cb_pt} vs {expected_b}");
     assert!((cc_pt - expected_c).abs() < 1.0, "column C preserved: {cc_pt} vs {expected_c}");
@@ -24840,7 +24840,7 @@ fn sheet012_paste_special_dialog_and_options() {
     // 3. 列幅の貼り付け（PasteType::ColumnWidths）
     // 列 A の幅を 25文字（160pt）に設定
     s.update(|e, _, cx| {
-        e.select_lines(ibis_doc_model::sheet_command::Axis::Columns, 0, 0, cx);
+        e.select_lines(xs_doc_model::sheet_command::Axis::Columns, 0, 0, cx);
         e.set_selected_column_width(25.0, cx);
     });
     let col_a_pt = s.size_pt("A");
@@ -24849,7 +24849,7 @@ fn sheet012_paste_special_dialog_and_options() {
     // A1:A3 をコピー
     s.click_cell("A1");
     s.update(|e, _, _| {
-        e.set_selected_ranges(&[ibis_doc_model::CellRange {
+        e.set_selected_ranges(&[xs_doc_model::CellRange {
             first_row: 0,
             last_row: 2,
             first_column: 0,
@@ -24880,18 +24880,18 @@ fn sheet012_paste_special_dialog_and_options() {
     // E1 に数式 =100*2、表示形式を "¥#,##0"、赤色背景に設定
     s.update(|e, _, cx| {
         let slide = e.current_slide;
-        let edits = vec![ibis_doc_model::CellEdit {
+        let edits = vec![xs_doc_model::CellEdit {
             row: 0,
             column: 4, // E1
-            input: ibis_doc_model::CellInput::Formula("100*2".into()),
+            input: xs_doc_model::CellInput::Formula("100*2".into()),
         }];
-        e.document.execute(vec![ibis_doc_model::Command::Sheet(ibis_doc_model::SheetCommand::SetCells { sheet: slide, edits })]).unwrap();
+        e.document.execute(vec![xs_doc_model::Command::Sheet(xs_doc_model::SheetCommand::SetCells { sheet: slide, edits })]).unwrap();
         cx.notify();
     });
     s.click_cell("E1");
     s.update(|e, _, cx| {
-        e.format_cells(ibis_doc_model::StyleChange::NumberFormat("¥#,##0".into()), cx);
-        e.format_cells(ibis_doc_model::StyleChange::Fill(Some(ibis_doc_model::Rgb(0xFFC8C8))), cx);
+        e.format_cells(xs_doc_model::StyleChange::NumberFormat("¥#,##0".into()), cx);
+        e.format_cells(xs_doc_model::StyleChange::Fill(Some(xs_doc_model::Rgb(0xFFC8C8))), cx);
     });
     assert_eq!(s.formula("E1"), Some("100*2".to_string()));
     assert_eq!(number_format(&mut s, "E1"), "¥#,##0");
@@ -24899,7 +24899,7 @@ fn sheet012_paste_special_dialog_and_options() {
     // F1 に青色背景を設定
     s.click_cell("F1");
     s.update(|e, _, cx| {
-        e.format_cells(ibis_doc_model::StyleChange::Fill(Some(ibis_doc_model::Rgb(0xC8C8FF))), cx);
+        e.format_cells(xs_doc_model::StyleChange::Fill(Some(xs_doc_model::Rgb(0xC8C8FF))), cx);
     });
 
     // E1 をコピーし、F1 に ValuesAndNumberFormats を適用
@@ -24915,7 +24915,7 @@ fn sheet012_paste_special_dialog_and_options() {
         }, cx);
     });
     // F1 は数式ではなく値 200、表示形式は "¥#,##0"、背景色は元の青色のまま
-    assert_eq!(s.value("F1"), ibis_doc_model::CellValue::Number(200.0));
+    assert_eq!(s.value("F1"), xs_doc_model::CellValue::Number(200.0));
     assert_eq!(s.formula("F1"), None, "formula converted to value");
     assert_eq!(number_format(&mut s, "F1"), "¥#,##0", "number format applied");
     let f1_fill = s.with(|e, _| {
@@ -24923,18 +24923,18 @@ fn sheet012_paste_special_dialog_and_options() {
         let c = sh.cell(0, 5)?;
         sh.styles.get(c.style as usize).and_then(|st| st.fill)
     });
-    assert_eq!(f1_fill, Some(ibis_doc_model::Rgb(0xC8C8FF)), "original fill preserved");
+    assert_eq!(f1_fill, Some(xs_doc_model::Rgb(0xC8C8FF)), "original fill preserved");
 
     // Undo で F1 が復元
     s.key("cmd-z");
-    assert_eq!(s.value("F1"), ibis_doc_model::CellValue::Empty);
+    assert_eq!(s.value("F1"), xs_doc_model::CellValue::Empty);
 
     // 5. 罫線を除くすべて（PasteType::AllExceptBorders）
     // G1 に太枠罫線（Thick）を設定
     s.click_cell("G1");
     s.update(|e, _, cx| {
-        let border = Some(ibis_doc_model::Border { line: ibis_doc_model::BorderLine::Thick, color: ibis_doc_model::Rgb(0x000000) });
-        e.format_cells(ibis_doc_model::StyleChange::Border(ibis_doc_model::Edge::Top, border), cx);
+        let border = Some(xs_doc_model::Border { line: xs_doc_model::BorderLine::Thick, color: xs_doc_model::Rgb(0x000000) });
+        e.format_cells(xs_doc_model::StyleChange::Border(xs_doc_model::Edge::Top, border), cx);
     });
     // E1（背景色あり、罫線なし）をコピーし、G1 に AllExceptBorders を適用
     s.click_cell("E1");
@@ -24956,18 +24956,18 @@ fn sheet012_paste_special_dialog_and_options() {
         let st = sh.styles.get(c.style as usize)?;
         Some((st.top, st.fill))
     });
-    assert!(g1_borders.as_ref().and_then(|(b, _)| *b).is_some_and(|b| b.line == ibis_doc_model::BorderLine::Thick), "borders kept");
-    assert_eq!(g1_borders.and_then(|(_, f)| f), Some(ibis_doc_model::Rgb(0xFFC8C8)), "fill applied");
+    assert!(g1_borders.as_ref().and_then(|(b, _)| *b).is_some_and(|b| b.line == xs_doc_model::BorderLine::Thick), "borders kept");
+    assert_eq!(g1_borders.and_then(|(_, f)| f), Some(xs_doc_model::Rgb(0xFFC8C8)), "fill applied");
 
     // 6. コメントとメモの貼り付け（PasteType::Comments）
     s.click_cell("A1");
     s.update(|e, _, cx| {
         let slide = e.current_slide;
-        let _ = e.document.execute(vec![ibis_doc_model::Command::Sheet(ibis_doc_model::SheetCommand::SetComment {
+        let _ = e.document.execute(vec![xs_doc_model::Command::Sheet(xs_doc_model::SheetCommand::SetComment {
             sheet: slide,
             row: 0,
             column: 0,
-            comment: Some(ibis_doc_model::SheetComment {
+            comment: Some(xs_doc_model::SheetComment {
                 row: 0,
                 column: 0,
                 author: "Tester".into(),
@@ -24992,7 +24992,7 @@ fn sheet012_paste_special_dialog_and_options() {
     let h1_comment = s.with(|e, _| e.current_sheet().and_then(|(_, sh)| sh.comment_at(0, 7)).map(|c| c.text.clone()));
     assert_eq!(h1_comment.as_deref(), Some("重要メモ"), "comment pasted to H1");
     // H1 のセル値は空のまま
-    assert_eq!(s.value("H1"), ibis_doc_model::CellValue::Empty);
+    assert_eq!(s.value("H1"), xs_doc_model::CellValue::Empty);
 
     // Undo で H1 のコメントが消える
     s.key("cmd-z");
@@ -25004,18 +25004,18 @@ fn sheet012_paste_special_dialog_and_options() {
     s.update(|e, _, cx| {
         let slide = e.current_slide;
         let edits = vec![
-            ibis_doc_model::CellEdit { row: 0, column: 8, input: ibis_doc_model::CellInput::Value(ibis_doc_model::CellValue::Number(50.0)) }, // I1
-            ibis_doc_model::CellEdit { row: 1, column: 8, input: ibis_doc_model::CellInput::Value(ibis_doc_model::CellValue::Number(80.0)) }, // I2
-            ibis_doc_model::CellEdit { row: 0, column: 9, input: ibis_doc_model::CellInput::Value(ibis_doc_model::CellValue::Number(100.0)) }, // J1
+            xs_doc_model::CellEdit { row: 0, column: 8, input: xs_doc_model::CellInput::Value(xs_doc_model::CellValue::Number(50.0)) }, // I1
+            xs_doc_model::CellEdit { row: 1, column: 8, input: xs_doc_model::CellInput::Value(xs_doc_model::CellValue::Number(80.0)) }, // I2
+            xs_doc_model::CellEdit { row: 0, column: 9, input: xs_doc_model::CellInput::Value(xs_doc_model::CellValue::Number(100.0)) }, // J1
         ];
-        e.document.execute(vec![ibis_doc_model::Command::Sheet(ibis_doc_model::SheetCommand::SetCells { sheet: slide, edits })]).unwrap();
+        e.document.execute(vec![xs_doc_model::Command::Sheet(xs_doc_model::SheetCommand::SetCells { sheet: slide, edits })]).unwrap();
         cx.notify();
     });
 
     // J1:J2 をコピーし、I1 に PasteType::Values, PasteOp::Add, skip_blanks: true で適用
     s.click_cell("J1");
     s.update(|e, _, _| {
-        e.set_selected_ranges(&[ibis_doc_model::CellRange {
+        e.set_selected_ranges(&[xs_doc_model::CellRange {
             first_row: 0,
             last_row: 1,
             first_column: 9,
@@ -25033,33 +25033,33 @@ fn sheet012_paste_special_dialog_and_options() {
         }, cx);
     });
     // I1 は 50 + 100 = 150、I2 は空白無視により 80 のまま
-    assert_eq!(s.value("I1"), ibis_doc_model::CellValue::Number(150.0));
-    assert_eq!(s.value("I2"), ibis_doc_model::CellValue::Number(80.0));
+    assert_eq!(s.value("I1"), xs_doc_model::CellValue::Number(150.0));
+    assert_eq!(s.value("I2"), xs_doc_model::CellValue::Number(80.0));
 
     // Undo で I1=50, I2=80 に復帰
     s.key("cmd-z");
-    assert_eq!(s.value("I1"), ibis_doc_model::CellValue::Number(50.0));
-    assert_eq!(s.value("I2"), ibis_doc_model::CellValue::Number(80.0));
+    assert_eq!(s.value("I1"), xs_doc_model::CellValue::Number(50.0));
+    assert_eq!(s.value("I2"), xs_doc_model::CellValue::Number(80.0));
 
     // 8. 転置（transpose）
     // K1:M2（2行3列）にデータを入力
     s.update(|e, _, cx| {
         let slide = e.current_slide;
         let edits = vec![
-            ibis_doc_model::CellEdit { row: 0, column: 10, input: ibis_doc_model::CellInput::Value(ibis_doc_model::CellValue::Number(1.0)) }, // K1
-            ibis_doc_model::CellEdit { row: 0, column: 11, input: ibis_doc_model::CellInput::Value(ibis_doc_model::CellValue::Number(2.0)) }, // L1
-            ibis_doc_model::CellEdit { row: 0, column: 12, input: ibis_doc_model::CellInput::Value(ibis_doc_model::CellValue::Number(3.0)) }, // M1
-            ibis_doc_model::CellEdit { row: 1, column: 10, input: ibis_doc_model::CellInput::Value(ibis_doc_model::CellValue::Number(4.0)) }, // K2
-            ibis_doc_model::CellEdit { row: 1, column: 11, input: ibis_doc_model::CellInput::Value(ibis_doc_model::CellValue::Number(5.0)) }, // L2
-            ibis_doc_model::CellEdit { row: 1, column: 12, input: ibis_doc_model::CellInput::Value(ibis_doc_model::CellValue::Number(6.0)) }, // M2
+            xs_doc_model::CellEdit { row: 0, column: 10, input: xs_doc_model::CellInput::Value(xs_doc_model::CellValue::Number(1.0)) }, // K1
+            xs_doc_model::CellEdit { row: 0, column: 11, input: xs_doc_model::CellInput::Value(xs_doc_model::CellValue::Number(2.0)) }, // L1
+            xs_doc_model::CellEdit { row: 0, column: 12, input: xs_doc_model::CellInput::Value(xs_doc_model::CellValue::Number(3.0)) }, // M1
+            xs_doc_model::CellEdit { row: 1, column: 10, input: xs_doc_model::CellInput::Value(xs_doc_model::CellValue::Number(4.0)) }, // K2
+            xs_doc_model::CellEdit { row: 1, column: 11, input: xs_doc_model::CellInput::Value(xs_doc_model::CellValue::Number(5.0)) }, // L2
+            xs_doc_model::CellEdit { row: 1, column: 12, input: xs_doc_model::CellInput::Value(xs_doc_model::CellValue::Number(6.0)) }, // M2
         ];
-        e.document.execute(vec![ibis_doc_model::Command::Sheet(ibis_doc_model::SheetCommand::SetCells { sheet: slide, edits })]).unwrap();
+        e.document.execute(vec![xs_doc_model::Command::Sheet(xs_doc_model::SheetCommand::SetCells { sheet: slide, edits })]).unwrap();
         cx.notify();
     });
 
     s.click_cell("K1");
     s.update(|e, _, _| {
-        e.set_selected_ranges(&[ibis_doc_model::CellRange {
+        e.set_selected_ranges(&[xs_doc_model::CellRange {
             first_row: 0,
             last_row: 1,
             first_column: 10,
@@ -25080,24 +25080,24 @@ fn sheet012_paste_special_dialog_and_options() {
     // N1=1, O1=4
     // N2=2, O2=5
     // N3=3, O3=6
-    assert_eq!(s.value("N1"), ibis_doc_model::CellValue::Number(1.0));
-    assert_eq!(s.value("O1"), ibis_doc_model::CellValue::Number(4.0));
-    assert_eq!(s.value("N2"), ibis_doc_model::CellValue::Number(2.0));
-    assert_eq!(s.value("O2"), ibis_doc_model::CellValue::Number(5.0));
-    assert_eq!(s.value("N3"), ibis_doc_model::CellValue::Number(3.0));
-    assert_eq!(s.value("O3"), ibis_doc_model::CellValue::Number(6.0));
+    assert_eq!(s.value("N1"), xs_doc_model::CellValue::Number(1.0));
+    assert_eq!(s.value("O1"), xs_doc_model::CellValue::Number(4.0));
+    assert_eq!(s.value("N2"), xs_doc_model::CellValue::Number(2.0));
+    assert_eq!(s.value("O2"), xs_doc_model::CellValue::Number(5.0));
+    assert_eq!(s.value("N3"), xs_doc_model::CellValue::Number(3.0));
+    assert_eq!(s.value("O3"), xs_doc_model::CellValue::Number(6.0));
 
     // 9. ファイル保存と再読み込み
     s.save_as("sheet012-paste-special.xlsx");
     let reloaded = s.reopen();
     let reloaded_sheet = sheet_of_slide(&reloaded.slides[1]).unwrap();
     // 列 D の幅が保持されていること
-    let rd_pt = reloaded_sheet.columns[3] as f32 / ibis_doc_model::EMU_PER_POINT as f32;
+    let rd_pt = reloaded_sheet.columns[3] as f32 / xs_doc_model::EMU_PER_POINT as f32;
     assert!((rd_pt - col_a_pt).abs() < 1.0, "reloaded col D width: {rd_pt} vs {col_a_pt}");
     // N1:O3 の転置データが保持されていること
-    assert_eq!(reloaded_sheet.cell(0, 13).unwrap().value, ibis_doc_model::CellValue::Number(1.0));
-    assert_eq!(reloaded_sheet.cell(0, 14).unwrap().value, ibis_doc_model::CellValue::Number(4.0));
-    assert_eq!(reloaded_sheet.cell(2, 14).unwrap().value, ibis_doc_model::CellValue::Number(6.0));
+    assert_eq!(reloaded_sheet.cell(0, 13).unwrap().value, xs_doc_model::CellValue::Number(1.0));
+    assert_eq!(reloaded_sheet.cell(0, 14).unwrap().value, xs_doc_model::CellValue::Number(4.0));
+    assert_eq!(reloaded_sheet.cell(2, 14).unwrap().value, xs_doc_model::CellValue::Number(6.0));
 }
 
 /// XLSX-CELL-017: 検索と置換ダイアログパネルの大文字・小文字区別、完全一致セル検索、
@@ -25120,29 +25120,29 @@ fn sheet013_find_and_replace_options() {
     s.update(|e, _, cx| {
         let slide = e.current_slide;
         let edits = vec![
-            ibis_doc_model::CellEdit { row: 0, column: 0, input: ibis_doc_model::CellInput::Value(ibis_doc_model::CellValue::Text("Item".into())) },
-            ibis_doc_model::CellEdit { row: 1, column: 0, input: ibis_doc_model::CellInput::Value(ibis_doc_model::CellValue::Text("item".into())) },
-            ibis_doc_model::CellEdit { row: 2, column: 0, input: ibis_doc_model::CellInput::Value(ibis_doc_model::CellValue::Text("ITEM".into())) },
-            ibis_doc_model::CellEdit { row: 3, column: 0, input: ibis_doc_model::CellInput::Value(ibis_doc_model::CellValue::Text("Subitem".into())) },
-            ibis_doc_model::CellEdit { row: 4, column: 0, input: ibis_doc_model::CellInput::Value(ibis_doc_model::CellValue::Text("Items".into())) },
-            ibis_doc_model::CellEdit { row: 0, column: 1, input: ibis_doc_model::CellInput::Formula("SUM(D1:D3)".into()) },
-            ibis_doc_model::CellEdit { row: 1, column: 1, input: ibis_doc_model::CellInput::Formula("SUM(D4:D5)".into()) },
-            ibis_doc_model::CellEdit { row: 0, column: 2, input: ibis_doc_model::CellInput::Value(ibis_doc_model::CellValue::Text("Apple".into())) },
-            ibis_doc_model::CellEdit { row: 1, column: 2, input: ibis_doc_model::CellInput::Value(ibis_doc_model::CellValue::Text("Banana".into())) },
-            ibis_doc_model::CellEdit { row: 2, column: 2, input: ibis_doc_model::CellInput::Value(ibis_doc_model::CellValue::Text("Pineapple".into())) },
-            ibis_doc_model::CellEdit { row: 0, column: 3, input: ibis_doc_model::CellInput::Value(ibis_doc_model::CellValue::Number(10.0)) },
-            ibis_doc_model::CellEdit { row: 1, column: 3, input: ibis_doc_model::CellInput::Value(ibis_doc_model::CellValue::Number(20.0)) },
-            ibis_doc_model::CellEdit { row: 2, column: 3, input: ibis_doc_model::CellInput::Value(ibis_doc_model::CellValue::Number(30.0)) },
-            ibis_doc_model::CellEdit { row: 3, column: 3, input: ibis_doc_model::CellInput::Value(ibis_doc_model::CellValue::Number(40.0)) },
-            ibis_doc_model::CellEdit { row: 4, column: 3, input: ibis_doc_model::CellInput::Value(ibis_doc_model::CellValue::Number(50.0)) },
+            xs_doc_model::CellEdit { row: 0, column: 0, input: xs_doc_model::CellInput::Value(xs_doc_model::CellValue::Text("Item".into())) },
+            xs_doc_model::CellEdit { row: 1, column: 0, input: xs_doc_model::CellInput::Value(xs_doc_model::CellValue::Text("item".into())) },
+            xs_doc_model::CellEdit { row: 2, column: 0, input: xs_doc_model::CellInput::Value(xs_doc_model::CellValue::Text("ITEM".into())) },
+            xs_doc_model::CellEdit { row: 3, column: 0, input: xs_doc_model::CellInput::Value(xs_doc_model::CellValue::Text("Subitem".into())) },
+            xs_doc_model::CellEdit { row: 4, column: 0, input: xs_doc_model::CellInput::Value(xs_doc_model::CellValue::Text("Items".into())) },
+            xs_doc_model::CellEdit { row: 0, column: 1, input: xs_doc_model::CellInput::Formula("SUM(D1:D3)".into()) },
+            xs_doc_model::CellEdit { row: 1, column: 1, input: xs_doc_model::CellInput::Formula("SUM(D4:D5)".into()) },
+            xs_doc_model::CellEdit { row: 0, column: 2, input: xs_doc_model::CellInput::Value(xs_doc_model::CellValue::Text("Apple".into())) },
+            xs_doc_model::CellEdit { row: 1, column: 2, input: xs_doc_model::CellInput::Value(xs_doc_model::CellValue::Text("Banana".into())) },
+            xs_doc_model::CellEdit { row: 2, column: 2, input: xs_doc_model::CellInput::Value(xs_doc_model::CellValue::Text("Pineapple".into())) },
+            xs_doc_model::CellEdit { row: 0, column: 3, input: xs_doc_model::CellInput::Value(xs_doc_model::CellValue::Number(10.0)) },
+            xs_doc_model::CellEdit { row: 1, column: 3, input: xs_doc_model::CellInput::Value(xs_doc_model::CellValue::Number(20.0)) },
+            xs_doc_model::CellEdit { row: 2, column: 3, input: xs_doc_model::CellInput::Value(xs_doc_model::CellValue::Number(30.0)) },
+            xs_doc_model::CellEdit { row: 3, column: 3, input: xs_doc_model::CellInput::Value(xs_doc_model::CellValue::Number(40.0)) },
+            xs_doc_model::CellEdit { row: 4, column: 3, input: xs_doc_model::CellInput::Value(xs_doc_model::CellValue::Number(50.0)) },
         ];
-        e.document.execute(vec![ibis_doc_model::Command::Sheet(ibis_doc_model::SheetCommand::SetCells { sheet: slide, edits })]).unwrap();
+        e.document.execute(vec![xs_doc_model::Command::Sheet(xs_doc_model::SheetCommand::SetCells { sheet: slide, edits })]).unwrap();
         cx.notify();
     });
 
-    assert_eq!(s.value("A1"), ibis_doc_model::CellValue::Text("Item".into()));
-    assert_eq!(s.value("B1"), ibis_doc_model::CellValue::Number(60.0));
-    assert_eq!(s.value("B2"), ibis_doc_model::CellValue::Number(90.0));
+    assert_eq!(s.value("A1"), xs_doc_model::CellValue::Text("Item".into()));
+    assert_eq!(s.value("B1"), xs_doc_model::CellValue::Number(60.0));
+    assert_eq!(s.value("B2"), xs_doc_model::CellValue::Number(90.0));
 
     // 2. 検索パネルを開く
     s.update(|e, window, cx| {
@@ -25295,7 +25295,7 @@ fn sheet013_find_and_replace_options() {
             ..Default::default()
         }, cx);
     });
-    assert_eq!(s.value("A2"), ibis_doc_model::CellValue::Text("Product".into()));
+    assert_eq!(s.value("A2"), xs_doc_model::CellValue::Text("Product".into()));
     assert_eq!(s.selected(), "A4");
 
     // 10. すべて置換（replace_all_cells_with_options）と 1 手での一括 Undo / Redo
@@ -25310,21 +25310,21 @@ fn sheet013_find_and_replace_options() {
         }, cx)
     });
     assert_eq!(replaced_count, 2);
-    assert_eq!(s.value("A1"), ibis_doc_model::CellValue::Text("Gadget".into()));
-    assert_eq!(s.value("A3"), ibis_doc_model::CellValue::Text("Gadget".into()));
-    assert_eq!(s.value("A2"), ibis_doc_model::CellValue::Text("Product".into()));
-    assert_eq!(s.value("A4"), ibis_doc_model::CellValue::Text("Subitem".into()));
-    assert_eq!(s.value("A5"), ibis_doc_model::CellValue::Text("Items".into()));
+    assert_eq!(s.value("A1"), xs_doc_model::CellValue::Text("Gadget".into()));
+    assert_eq!(s.value("A3"), xs_doc_model::CellValue::Text("Gadget".into()));
+    assert_eq!(s.value("A2"), xs_doc_model::CellValue::Text("Product".into()));
+    assert_eq!(s.value("A4"), xs_doc_model::CellValue::Text("Subitem".into()));
+    assert_eq!(s.value("A5"), xs_doc_model::CellValue::Text("Items".into()));
 
     // 11. 1 手の Undo（⌘Z）で置換前の A1="Item", A3="ITEM" に完全復元されること
     s.key("cmd-z");
-    assert_eq!(s.value("A1"), ibis_doc_model::CellValue::Text("Item".into()));
-    assert_eq!(s.value("A3"), ibis_doc_model::CellValue::Text("ITEM".into()));
+    assert_eq!(s.value("A1"), xs_doc_model::CellValue::Text("Item".into()));
+    assert_eq!(s.value("A3"), xs_doc_model::CellValue::Text("ITEM".into()));
 
     // Redo（⌘⇧Z）で再度 "Gadget" に適用されること
     s.key("cmd-shift-z");
-    assert_eq!(s.value("A1"), ibis_doc_model::CellValue::Text("Gadget".into()));
-    assert_eq!(s.value("A3"), ibis_doc_model::CellValue::Text("Gadget".into()));
+    assert_eq!(s.value("A1"), xs_doc_model::CellValue::Text("Gadget".into()));
+    assert_eq!(s.value("A3"), xs_doc_model::CellValue::Text("Gadget".into()));
 
     // 11. 数式の置換（formulas: true）
     let formula_rep = s.update(|e, _, cx| {
@@ -25338,16 +25338,16 @@ fn sheet013_find_and_replace_options() {
     assert_eq!(formula_rep, 2);
     assert_eq!(s.formula("B1").as_deref(), Some("AVERAGE(D1:D3)"));
     assert_eq!(s.formula("B2").as_deref(), Some("AVERAGE(D4:D5)"));
-    assert_eq!(s.value("B1"), ibis_doc_model::CellValue::Number(20.0));
-    assert_eq!(s.value("B2"), ibis_doc_model::CellValue::Number(45.0));
+    assert_eq!(s.value("B1"), xs_doc_model::CellValue::Number(20.0));
+    assert_eq!(s.value("B2"), xs_doc_model::CellValue::Number(45.0));
 
     // 12. 保存と再読み込み（ラウンドトリップ）
     s.save_as("sheet013-find-replace.xlsx");
     let reloaded = s.reopen();
     let reloaded_sheet = sheet_of_slide(&reloaded.slides[1]).unwrap();
-    assert_eq!(reloaded_sheet.cell(0, 0).unwrap().value, ibis_doc_model::CellValue::Text("Gadget".into()));
-    assert_eq!(reloaded_sheet.cell(1, 0).unwrap().value, ibis_doc_model::CellValue::Text("Product".into()));
-    assert_eq!(reloaded_sheet.cell(2, 0).unwrap().value, ibis_doc_model::CellValue::Text("Gadget".into()));
+    assert_eq!(reloaded_sheet.cell(0, 0).unwrap().value, xs_doc_model::CellValue::Text("Gadget".into()));
+    assert_eq!(reloaded_sheet.cell(1, 0).unwrap().value, xs_doc_model::CellValue::Text("Product".into()));
+    assert_eq!(reloaded_sheet.cell(2, 0).unwrap().value, xs_doc_model::CellValue::Text("Gadget".into()));
     assert_eq!(reloaded_sheet.cell(0, 1).unwrap().formula.as_deref(), Some("AVERAGE(D1:D3)"));
     assert_eq!(reloaded_sheet.cell(1, 1).unwrap().formula.as_deref(), Some("AVERAGE(D4:D5)"));
 }
@@ -25366,12 +25366,12 @@ fn sheet014_pick_from_drop_down_list() {
     s.update(|e, _, cx| {
         let slide = e.current_slide;
         let edits = vec![
-            ibis_doc_model::CellEdit { row: 0, column: 0, input: ibis_doc_model::CellInput::Value(ibis_doc_model::CellValue::Text("りんご".into())) },
-            ibis_doc_model::CellEdit { row: 1, column: 0, input: ibis_doc_model::CellInput::Value(ibis_doc_model::CellValue::Text("みかん".into())) },
-            ibis_doc_model::CellEdit { row: 2, column: 0, input: ibis_doc_model::CellInput::Value(ibis_doc_model::CellValue::Text("ぶどう".into())) },
-            ibis_doc_model::CellEdit { row: 3, column: 0, input: ibis_doc_model::CellInput::Value(ibis_doc_model::CellValue::Text("りんご".into())) },
+            xs_doc_model::CellEdit { row: 0, column: 0, input: xs_doc_model::CellInput::Value(xs_doc_model::CellValue::Text("りんご".into())) },
+            xs_doc_model::CellEdit { row: 1, column: 0, input: xs_doc_model::CellInput::Value(xs_doc_model::CellValue::Text("みかん".into())) },
+            xs_doc_model::CellEdit { row: 2, column: 0, input: xs_doc_model::CellInput::Value(xs_doc_model::CellValue::Text("ぶどう".into())) },
+            xs_doc_model::CellEdit { row: 3, column: 0, input: xs_doc_model::CellInput::Value(xs_doc_model::CellValue::Text("りんご".into())) },
         ];
-        e.document.execute(vec![ibis_doc_model::Command::Sheet(ibis_doc_model::SheetCommand::SetCells { sheet: slide, edits })]).unwrap();
+        e.document.execute(vec![xs_doc_model::Command::Sheet(xs_doc_model::SheetCommand::SetCells { sheet: slide, edits })]).unwrap();
         cx.notify();
     });
 
@@ -25410,12 +25410,12 @@ fn sheet014_pick_from_drop_down_list() {
     // 候補 "みかん" を選択入力
     s.update(|e, window, cx| {
         let slide = e.current_slide;
-        let edit = ibis_doc_model::CellEdit {
+        let edit = xs_doc_model::CellEdit {
             row: 4,
             column: 0,
-            input: ibis_doc_model::CellInput::Value(ibis_doc_model::CellValue::Text("みかん".into())),
+            input: xs_doc_model::CellInput::Value(xs_doc_model::CellValue::Text("みかん".into())),
         };
-        e.document.execute(vec![ibis_doc_model::Command::Sheet(ibis_doc_model::SheetCommand::SetCells { sheet: slide, edits: vec![edit] })]).unwrap();
+        e.document.execute(vec![xs_doc_model::Command::Sheet(xs_doc_model::SheetCommand::SetCells { sheet: slide, edits: vec![edit] })]).unwrap();
         if let Some(st) = e.sheet_state_mut() {
             st.list_popup = None;
         }
@@ -25423,13 +25423,13 @@ fn sheet014_pick_from_drop_down_list() {
         cx.notify();
     });
     s.click_cell("A5");
-    assert_eq!(s.value("A5"), ibis_doc_model::CellValue::Text("みかん".into()));
+    assert_eq!(s.value("A5"), xs_doc_model::CellValue::Text("みかん".into()));
 
     // 8. 1 手の Undo（⌘Z）でセルが空に戻り、Redo（⌘⇧Z）で再度入力されること
     s.key("cmd-z");
     assert!(s.value("A5").is_empty(), "undone: cell A5 is empty again");
     s.key("cmd-shift-z");
-    assert_eq!(s.value("A5"), ibis_doc_model::CellValue::Text("みかん".into()), "redone: cell A5 is restored");
+    assert_eq!(s.value("A5"), xs_doc_model::CellValue::Text("みかん".into()), "redone: cell A5 is restored");
 
     // 9. 入力規則（Data Validation）のリストが設定されたセルでの ⌥↓ 連動
     // B1 に入力規則（リスト: "東京,大阪,名古屋"）を設定
@@ -25445,14 +25445,14 @@ fn sheet014_pick_from_drop_down_list() {
     s.key("down");
     s.key("enter");
     s.click_cell("B1");
-    assert_eq!(s.value("B1"), ibis_doc_model::CellValue::Text("大阪".into()));
+    assert_eq!(s.value("B1"), xs_doc_model::CellValue::Text("大阪".into()));
 
     // 11. ファイル保存（.xlsx）と再読み込みラウンドトリップ
     s.save_as("sheet014-pick-list.xlsx");
     let reloaded = s.reopen();
     let reloaded_sheet = sheet_of_slide(&reloaded.slides[1]).unwrap();
-    assert_eq!(reloaded_sheet.cell(4, 0).unwrap().value, ibis_doc_model::CellValue::Text("みかん".into()));
-    assert_eq!(reloaded_sheet.cell(0, 1).unwrap().value, ibis_doc_model::CellValue::Text("大阪".into()));
+    assert_eq!(reloaded_sheet.cell(4, 0).unwrap().value, xs_doc_model::CellValue::Text("みかん".into()));
+    assert_eq!(reloaded_sheet.cell(0, 1).unwrap().value, xs_doc_model::CellValue::Text("大阪".into()));
     assert_eq!(reloaded_sheet.validations.len(), 1);
 }
 
@@ -25535,7 +25535,7 @@ fn sheet016_print_area_add_and_clear() {
     s.menu("xlsx.set-print-area");
     assert_eq!(
         print_area(&mut s),
-        Some(ibis_doc_model::CellRange {
+        Some(xs_doc_model::CellRange {
             first_column: 0,
             last_column: 2,
             first_row: 1,
@@ -25557,7 +25557,7 @@ fn sheet016_print_area_add_and_clear() {
     s.menu("xlsx.print-area-add");
     assert_eq!(
         print_area(&mut s),
-        Some(ibis_doc_model::CellRange {
+        Some(xs_doc_model::CellRange {
             first_column: 0,
             last_column: 5,
             first_row: 1,
@@ -25569,7 +25569,7 @@ fn sheet016_print_area_add_and_clear() {
     s.key("cmd-z");
     assert_eq!(
         print_area(&mut s),
-        Some(ibis_doc_model::CellRange {
+        Some(xs_doc_model::CellRange {
             first_column: 0,
             last_column: 2,
             first_row: 1,
@@ -25581,7 +25581,7 @@ fn sheet016_print_area_add_and_clear() {
     s.key("cmd-shift-z");
     assert_eq!(
         print_area(&mut s),
-        Some(ibis_doc_model::CellRange {
+        Some(xs_doc_model::CellRange {
             first_column: 0,
             last_column: 5,
             first_row: 1,
@@ -25596,7 +25596,7 @@ fn sheet016_print_area_add_and_clear() {
     s.menu("xlsx.print-area-add");
     assert_eq!(
         print_area(&mut s),
-        Some(ibis_doc_model::CellRange {
+        Some(xs_doc_model::CellRange {
             first_column: 0,
             last_column: 5,
             first_row: 1,
@@ -25612,7 +25612,7 @@ fn sheet016_print_area_add_and_clear() {
     s.key("cmd-z");
     assert_eq!(
         print_area(&mut s),
-        Some(ibis_doc_model::CellRange {
+        Some(xs_doc_model::CellRange {
             first_column: 0,
             last_column: 5,
             first_row: 1,
@@ -25626,7 +25626,7 @@ fn sheet016_print_area_add_and_clear() {
     let reloaded_sheet = sheet_of_slide(&saved.slides[0]).unwrap();
     assert_eq!(
         reloaded_sheet.print_area,
-        Some(ibis_doc_model::CellRange {
+        Some(xs_doc_model::CellRange {
             first_column: 0,
             last_column: 5,
             first_row: 1,
@@ -26284,7 +26284,7 @@ fn sheet020_pivot_context_menu_and_operations() {
 /// グループ化・グループ解除・選択したスパークラインのクリア・スパークライン グループのクリア）の動作、
 /// チェックマーク状態、Undo/Redo、および .xlsx ファイル保存・再読み込みラウンドトリップ。
 fn sheet021_sparkline_context_menu_and_operations() {
-    use ibis_doc_model::SparklineKind;
+    use xs_doc_model::SparklineKind;
     let mut s = new_sheet();
 
     let top_menu_ids = |s: &mut Scenario| -> Vec<String> {
@@ -26443,7 +26443,7 @@ fn sheet021_sparkline_context_menu_and_operations() {
 /// データテーブル/近似曲線/誤差範囲のトグル・グラフの書式/移動/テンプレートパネル起動、
 /// および Undo/Redo・保存再読み込みラウンドトリップを検証。
 fn sheet022_chart_context_menu_and_operations() {
-    use ibis_doc_model::{ChartType, ShapeKind};
+    use xs_doc_model::{ChartType, ShapeKind};
     let mut s = Scenario::open("test/editing/xlsx-sales.xlsx");
 
     let top_menu_ids = |s: &mut Scenario| -> Vec<String> {
@@ -26642,7 +26642,7 @@ fn sheet022_chart_context_menu_and_operations() {
 /// スライサー・タイムライン・フォームコントロール・図形/テキストボックス右クリックコンテキストメニュー (`shape_menu()`) と操作の検証.
 fn sheet023_slicer_timeline_control_and_shape_context_menu() {
     use crate::shell::chrome::MenuEntry;
-    use ibis_doc_model::{ControlKind, Fill, ShapeKind};
+    use xs_doc_model::{ControlKind, Fill, ShapeKind};
 
     let shape_menu_ids = |s: &mut Scenario| -> Vec<&'static str> {
         s.with(|e, _| {
@@ -26867,7 +26867,7 @@ fn sheet023_slicer_timeline_control_and_shape_context_menu() {
             _ => panic!("expected auto shape"),
         }
     });
-    assert_eq!(Some(geometry), ibis_formats::preset_geometry("ellipse"));
+    assert_eq!(Some(geometry), xs_formats::preset_geometry("ellipse"));
     assert!(matches!(fill, Fill::Solid(_)), "shape fill applied");
 }
 
@@ -26875,7 +26875,7 @@ fn sheet023_slicer_timeline_control_and_shape_context_menu() {
 /// 行・列ヘッダー右クリックコンテキストメニュー (`header_menu`) およびシート見出しタブ右クリックメニュー (`tab_menu`) の拡張項目と操作検証.
 fn sheet024_header_and_tab_context_menu_operations() {
     use crate::shell::chrome::MenuEntry;
-    use ibis_doc_model::sheet_command::Axis;
+    use xs_doc_model::sheet_command::Axis;
 
     let mut s = new_sheet();
 
@@ -27048,7 +27048,7 @@ fn sheet024_header_and_tab_context_menu_operations() {
 /// XLSX-SPARK-016..020: スパークラインの軸設定（横軸の表示・右から左へプロット・縦軸最小値/最大値の自動・全スパークラインで同じ値・ユーザー設定値）
 /// セル右クリックメニュー（`xlsx.cell-sparkline-axis`）、ツールバーメニュー、およびスパークラインパネル UI からの変更と Undo/Redo・OOXML 保存再読み込みラウンドトリップを検証。
 fn spark004_axis_options_and_right_to_left() {
-    use ibis_doc_model::{SparklineAxis, SparklineKind};
+    use xs_doc_model::{SparklineAxis, SparklineKind};
 
     let mut s = new_sheet();
     let sheet_name = s.with(|e, _| e.slide().name.clone().unwrap_or_default());
@@ -27183,7 +27183,7 @@ fn spark004_axis_options_and_right_to_left() {
 /// ツールバーメニュー（`xlsx.sparkline-marker-colors` / `xlsx.sparkline-weight` / `xlsx.sparkline-empty-cells`）、
 /// スパークラインパネル UI、Undo/Redo、および OOXML 保存再読み込みラウンドトリップを検証。
 fn spark005_marker_colors_weight_and_empty_cells() {
-    use ibis_doc_model::{Rgb, SparklineEmpty, SparklineKind};
+    use xs_doc_model::{Rgb, SparklineEmpty, SparklineKind};
 
     let mut s = new_sheet();
     let sheet_name = s.with(|e, _| e.slide().name.clone().unwrap_or_default());
@@ -27300,7 +27300,7 @@ fn spark005_marker_colors_weight_and_empty_cells() {
 /// ホーム > テーブルとして書式設定（選択範囲からのテーブル作成とスタイル変更）、
 /// ページ レイアウト > 拡大縮小印刷（横・縦ページ数と拡大/縮小倍率）のメニュー操作・Undo/Redo・OOXML 保存再読み込み検証.
 fn options001_format_as_table_find_select_and_scale_to_fit() {
-    use ibis_doc_model::{CellRange, Command, ConditionalFormat, CfKind, CfRule, SheetCommand, SheetComment, Validation};
+    use xs_doc_model::{CellRange, Command, ConditionalFormat, CfKind, CfRule, SheetCommand, SheetComment, Validation};
 
     let mut s = new_sheet();
     let slide_id = s.with(|e, _| e.current_slide);
@@ -27753,7 +27753,7 @@ fn pivot023_subtotals_styles_and_panel_design() {
     s.menu("xlsx.pivot-fields");
     s.update(|e, _, cx| {
         if let Some(panel) = e.wb_mut().panels.pivot.as_mut() {
-            panel.field_selected = Some((ibis_doc_model::PivotAxis::Row, 0));
+            panel.field_selected = Some((xs_doc_model::PivotAxis::Row, 0));
         }
         cx.notify();
     });
@@ -27827,7 +27827,7 @@ fn sparkline005_and_pivot024_context_menus_and_quick_actions() {
     assert!(!is_checked(&mut s, "xlsx.cell-sparkline-style-1"));
     assert_eq!(
         s.with(|e, _| e.current_sheet().unwrap().1.sparklines[0].series),
-        Some(ibis_doc_model::Rgb(0x8064A2))
+        Some(xs_doc_model::Rgb(0x8064A2))
     );
 
     // 系列色をオレンジ（0xED7D31）に右クリックサブメニューから変更
@@ -27836,7 +27836,7 @@ fn sparkline005_and_pivot024_context_menus_and_quick_actions() {
     assert!(!is_checked(&mut s, "xlsx.cell-sparkline-style-4"));
     assert_eq!(
         s.with(|e, _| e.current_sheet().unwrap().1.sparklines[0].series),
-        Some(ibis_doc_model::Rgb(0xED7D31))
+        Some(xs_doc_model::Rgb(0xED7D31))
     );
 
     // 非表示セルのデータ表示 ON & 日付軸 ON を右クリックサブメニューから適用
@@ -27927,14 +27927,14 @@ fn sparkline005_and_pivot024_context_menus_and_quick_actions() {
     let sheet = sheet_of_slide(&reopened.slides[0]).unwrap();
     assert_eq!(sheet.sparklines.len(), 1);
     let sp = &sheet.sparklines[0];
-    assert_eq!(sp.series, Some(ibis_doc_model::Rgb(0xED7D31)));
+    assert_eq!(sp.series, Some(xs_doc_model::Rgb(0xED7D31)));
     assert_eq!(sp.line_weight, 150);
     assert!(sp.display_hidden && sp.display_x_axis && sp.right_to_left && sp.high);
-    assert_eq!(sp.high_color, Some(ibis_doc_model::Rgb(0x70AD47)));
+    assert_eq!(sp.high_color, Some(xs_doc_model::Rgb(0x70AD47)));
     let p = &sheet.pivots[0];
     assert!(!p.show_drill);
     assert_eq!((p.location.first_column, p.location.first_row), (0, 19));
-    let has_pivot_chart = reopened.slides[0].shapes.iter().any(|sh| matches!(&sh.kind, ibis_doc_model::ShapeKind::Chart(c) if c.is_pivot_chart()));
+    let has_pivot_chart = reopened.slides[0].shapes.iter().any(|sh| matches!(&sh.kind, xs_doc_model::ShapeKind::Chart(c) if c.is_pivot_chart()));
     assert!(has_pivot_chart, "newly inserted PivotChart should be saved and reopened");
 }
 
@@ -27986,7 +27986,7 @@ fn table022_slicer003_timeline003_context_menus_and_quick_actions() {
     call_cell(&mut s, "xlsx.cell-table-select-all");
     assert_eq!(
         s.with(|e, _| e.selected_range()),
-        Some(ibis_doc_model::CellRange {
+        Some(xs_doc_model::CellRange {
             first_row: 0,
             first_column: 0,
             last_row: 3,
@@ -27997,7 +27997,7 @@ fn table022_slicer003_timeline003_context_menus_and_quick_actions() {
     call_cell(&mut s, "xlsx.cell-table-select-data");
     assert_eq!(
         s.with(|e, _| e.selected_range()),
-        Some(ibis_doc_model::CellRange {
+        Some(xs_doc_model::CellRange {
             first_row: 1,
             first_column: 0,
             last_row: 3,
@@ -28008,7 +28008,7 @@ fn table022_slicer003_timeline003_context_menus_and_quick_actions() {
     call_cell(&mut s, "xlsx.cell-table-select-col");
     assert_eq!(
         s.with(|e, _| e.selected_range()),
-        Some(ibis_doc_model::CellRange {
+        Some(xs_doc_model::CellRange {
             first_row: 0,
             first_column: 1,
             last_row: 3,
@@ -28019,7 +28019,7 @@ fn table022_slicer003_timeline003_context_menus_and_quick_actions() {
     call_cell(&mut s, "xlsx.cell-table-select-col-data");
     assert_eq!(
         s.with(|e, _| e.selected_range()),
-        Some(ibis_doc_model::CellRange {
+        Some(xs_doc_model::CellRange {
             first_row: 1,
             first_column: 1,
             last_row: 3,
@@ -28030,7 +28030,7 @@ fn table022_slicer003_timeline003_context_menus_and_quick_actions() {
     call_cell(&mut s, "xlsx.cell-table-select-row");
     assert_eq!(
         s.with(|e, _| e.selected_range()),
-        Some(ibis_doc_model::CellRange {
+        Some(xs_doc_model::CellRange {
             first_row: 1,
             first_column: 0,
             last_row: 1,
@@ -28044,7 +28044,7 @@ fn table022_slicer003_timeline003_context_menus_and_quick_actions() {
     call_cell(&mut s, "xlsx.cell-table-total-average");
     assert!(is_cell_checked(&mut s, "xlsx.cell-table-total-average"));
     assert_eq!(s.with(|e, _| e.current_sheet().unwrap().1.tables[0].totals_rows), 1);
-    assert_eq!(s.value("B5"), ibis_doc_model::CellValue::Number(200.0));
+    assert_eq!(s.value("B5"), xs_doc_model::CellValue::Number(200.0));
 
     // 4. テーブルからスライサーを挿入し、タイムライン挿入パネル起動も検証
     call_cell(&mut s, "xlsx.cell-table-timeline");
@@ -28069,13 +28069,13 @@ fn table022_slicer003_timeline003_context_menus_and_quick_actions() {
             .shapes
             .iter()
             .find_map(|sh| match &sh.kind {
-                ibis_doc_model::ShapeKind::Slicer(_) => Some(sh.id),
+                xs_doc_model::ShapeKind::Slicer(_) => Some(sh.id),
                 _ => None,
             })
             .expect("slicer shape")
     });
 
-    let call_shape = |s: &mut Scenario, shape_id: ibis_doc_model::ShapeId, id: &str| {
+    let call_shape = |s: &mut Scenario, shape_id: xs_doc_model::ShapeId, id: &str| {
         let handler = s.update(|e, _, _| {
             e.set_selection(vec![shape_id]);
             let entries = e.shape_menu();
@@ -28086,7 +28086,7 @@ fn table022_slicer003_timeline003_context_menus_and_quick_actions() {
         s.update(|e, window, cx| handler(e, window, cx));
         s.settle();
     };
-    let is_shape_checked = |s: &mut Scenario, shape_id: ibis_doc_model::ShapeId, id: &str| -> bool {
+    let is_shape_checked = |s: &mut Scenario, shape_id: xs_doc_model::ShapeId, id: &str| -> bool {
         s.update(|e, _, _| {
             e.set_selection(vec![shape_id]);
             let entries = e.shape_menu();
@@ -28115,7 +28115,7 @@ fn table022_slicer003_timeline003_context_menus_and_quick_actions() {
     assert!(is_shape_checked(&mut s, slicer_id, "xlsx.slicer-style-SlicerStyleDark2"));
 
     let slicer_model = s.with(|e, _| match &e.slide().shape(slicer_id).unwrap().kind {
-        ibis_doc_model::ShapeKind::Slicer(sl) => (**sl).clone(),
+        xs_doc_model::ShapeKind::Slicer(sl) => (**sl).clone(),
         _ => panic!("expected slicer"),
     });
     assert!(slicer_model.descending);
@@ -28133,7 +28133,7 @@ fn table022_slicer003_timeline003_context_menus_and_quick_actions() {
         .shapes
         .iter()
         .find_map(|sh| match &sh.kind {
-            ibis_doc_model::ShapeKind::Slicer(sl) => Some((**sl).clone()),
+            xs_doc_model::ShapeKind::Slicer(sl) => Some((**sl).clone()),
             _ => None,
         })
         .expect("reopened slicer");
@@ -28150,7 +28150,7 @@ fn table022_slicer003_timeline003_context_menus_and_quick_actions() {
             .shapes
             .iter()
             .find_map(|sh| match &sh.kind {
-                ibis_doc_model::ShapeKind::Timeline(_) => Some(sh.id),
+                xs_doc_model::ShapeKind::Timeline(_) => Some(sh.id),
                 _ => None,
             })
             .expect("timeline shape")
@@ -28170,14 +28170,14 @@ fn table022_slicer003_timeline003_context_menus_and_quick_actions() {
 
     // Selection grip drag and scrollbar thumb hit-test via timeline::hit + apply_timeline
     s.update(|e, _, cx| {
-        use ibis_doc_model::timeline::{
+        use xs_doc_model::timeline::{
             CAPTION, CELL_WIDTH, GROUP, SCROLL, SUB, TimelineHit, first_shown, hit, period_at_x,
             thumb_rect,
         };
         let slide_id = e.current_slide;
         let sh = e.slide().shape(timeline_id).unwrap().clone();
         let tl = match &sh.kind {
-            ibis_doc_model::ShapeKind::Timeline(tl) => (**tl).clone(),
+            xs_doc_model::ShapeKind::Timeline(tl) => (**tl).clone(),
             _ => unreachable!(),
         };
         let periods = tl.periods(tl.selection_level);
@@ -28212,7 +28212,7 @@ fn table022_slicer003_timeline003_context_menus_and_quick_actions() {
         e.apply_timeline(slide_id, timeline_id, tl_sel, cx);
     });
     let after_drag_sel = s.with(|e, _| match &e.slide().shape(timeline_id).unwrap().kind {
-        ibis_doc_model::ShapeKind::Timeline(tl) => tl.selection,
+        xs_doc_model::ShapeKind::Timeline(tl) => tl.selection,
         _ => unreachable!(),
     });
     assert!(after_drag_sel.is_some());
@@ -28223,10 +28223,10 @@ fn table022_slicer003_timeline003_context_menus_and_quick_actions() {
         e.change_pivot(
             (slide_id, 0),
             |p| {
-                p.place(0, Some(ibis_doc_model::pivot::PivotAxis::Row), 0);
+                p.place(0, Some(xs_doc_model::pivot::PivotAxis::Row), 0);
                 p.place(1, None, 0);
-                p.fields[0].grouping = Some(ibis_doc_model::pivot::PivotFieldGrouping::Date {
-                    by: ibis_doc_model::pivot::DateGroupBy::Months,
+                p.fields[0].grouping = Some(xs_doc_model::pivot::PivotFieldGrouping::Date {
+                    by: xs_doc_model::pivot::DateGroupBy::Months,
                     start: None,
                     end: None,
                     auto_start: true,
@@ -28237,7 +28237,7 @@ fn table022_slicer003_timeline003_context_menus_and_quick_actions() {
         );
         // Re-apply timeline filter for the first period only
         let mut tl = match &e.slide().shape(timeline_id).unwrap().kind {
-            ibis_doc_model::ShapeKind::Timeline(tl) => (**tl).clone(),
+            xs_doc_model::ShapeKind::Timeline(tl) => (**tl).clone(),
             _ => unreachable!(),
         };
         let periods = tl.periods(tl.selection_level);
@@ -28246,7 +28246,7 @@ fn table022_slicer003_timeline003_context_menus_and_quick_actions() {
     });
     let grouped_filtered_ok = s.with(|e, _| {
         let (_, sh) = e.current_sheet().unwrap();
-        let data = ibis_formats::pivot_source(e.presentation(), sh, &sh.pivots[0]).unwrap();
+        let data = xs_formats::pivot_source(e.presentation(), sh, &sh.pivots[0]).unwrap();
         let built = sh.pivots[0].build(&data);
         // With 1 month selected, the grouped PivotTable must still have data rows (not all hidden)
         built.cells.len() >= 3
@@ -28272,12 +28272,12 @@ fn table022_slicer003_timeline003_context_menus_and_quick_actions() {
         new_frame.y += 228600;
         new_frame.width += 304800;
         e.execute(
-            vec![ibis_doc_model::Command::SetFrame { slide: slide_id, frames: vec![(timeline_id, new_frame)], with_attached: true }],
+            vec![xs_doc_model::Command::SetFrame { slide: slide_id, frames: vec![(timeline_id, new_frame)], with_attached: true }],
             cx,
         );
     });
     // The row and the offset in it that the timeline's top is at, in this sheet.
-    let anchor_of = |sh: &ibis_doc_model::Sheet, y: i64| {
+    let anchor_of = |sh: &xs_doc_model::Sheet, y: i64| {
         let o = sh.row_offsets();
         let i = o.partition_point(|&t| t <= y).saturating_sub(1);
         (i, y - o[i])
@@ -28285,7 +28285,7 @@ fn table022_slicer003_timeline003_context_menus_and_quick_actions() {
     let (expected_x, expected_y, expected_w, expected_sel) = s.with(|e, _| {
         let sh = e.slide().shape(timeline_id).unwrap();
         let tl = match &sh.kind {
-            ibis_doc_model::ShapeKind::Timeline(tl) => (**tl).clone(),
+            xs_doc_model::ShapeKind::Timeline(tl) => (**tl).clone(),
             _ => panic!("expected timeline"),
         };
         assert!(!tl.show_header);
@@ -28302,10 +28302,10 @@ fn table022_slicer003_timeline003_context_menus_and_quick_actions() {
     let re_sh = reopened.slides[0]
         .shapes
         .iter()
-        .find(|sh| matches!(&sh.kind, ibis_doc_model::ShapeKind::Timeline(_)))
+        .find(|sh| matches!(&sh.kind, xs_doc_model::ShapeKind::Timeline(_)))
         .expect("reopened timeline shape");
     let re_timeline = match &re_sh.kind {
-        ibis_doc_model::ShapeKind::Timeline(tl) => (**tl).clone(),
+        xs_doc_model::ShapeKind::Timeline(tl) => (**tl).clone(),
         _ => unreachable!(),
     };
     assert!(!re_timeline.show_header);
@@ -28545,8 +28545,8 @@ fn cf019_validation015_audit005_context_menus_and_quick_actions() {
         let cf = sheet.conditional.last().expect("conditional format added");
         cf.rules[0].style.clone().expect("rule style")
     });
-    assert_eq!(cf_style.fill, Some(ibis_doc_model::Rgb(0xFFEB9C)));
-    assert_eq!(cf_style.color, Some(ibis_doc_model::Rgb(0x9C6500)));
+    assert_eq!(cf_style.fill, Some(xs_doc_model::Rgb(0xFFEB9C)));
+    assert_eq!(cf_style.color, Some(xs_doc_model::Rgb(0x9C6500)));
     assert_eq!(cf_style.bold, Some(true));
     assert_eq!(cf_style.italic, Some(true));
 
@@ -28563,10 +28563,10 @@ fn cf019_validation015_audit005_context_menus_and_quick_actions() {
     s.update(|e, window, cx| {
         let slide = e.current_slide;
         let ranges = vec![
-            ibis_doc_model::CellRange { first_row: 1, last_row: 2, first_column: 8, last_column: 8 }, // I2:I3
-            ibis_doc_model::CellRange { first_row: 4, last_row: 4, first_column: 8, last_column: 8 }, // I5
+            xs_doc_model::CellRange { first_row: 1, last_row: 2, first_column: 8, last_column: 8 }, // I2:I3
+            xs_doc_model::CellRange { first_row: 4, last_row: 4, first_column: 8, last_column: 8 }, // I5
         ];
-        let rule = ibis_doc_model::Validation {
+        let rule = xs_doc_model::Validation {
             ranges: ranges.clone(),
             kind: "whole".into(),
             operator: "between".into(),
@@ -28578,7 +28578,7 @@ fn cf019_validation015_audit005_context_menus_and_quick_actions() {
             error: Some(("stop".into(), String::new(), String::new())),
         };
         e.run_sheet(
-            vec![ibis_doc_model::Command::Sheet(ibis_doc_model::SheetCommand::SetValidation {
+            vec![xs_doc_model::Command::Sheet(xs_doc_model::SheetCommand::SetValidation {
                 sheet: slide,
                 ranges,
                 rule: Some(rule),
@@ -28609,7 +28609,7 @@ fn cf019_validation015_audit005_context_menus_and_quick_actions() {
     let sel_range = s.with(|e, _| e.selected_range());
     assert_eq!(
         sel_range,
-        Some(ibis_doc_model::CellRange {
+        Some(xs_doc_model::CellRange {
             first_row: 1,
             last_row: 4,
             first_column: 8,
@@ -28621,12 +28621,12 @@ fn cf019_validation015_audit005_context_menus_and_quick_actions() {
     s.update(|e, _, cx| {
         let slide = e.current_slide;
         e.run_sheet(
-            vec![ibis_doc_model::Command::Sheet(ibis_doc_model::SheetCommand::SetCells {
+            vec![xs_doc_model::Command::Sheet(xs_doc_model::SheetCommand::SetCells {
                 sheet: slide,
-                edits: vec![ibis_doc_model::CellEdit {
+                edits: vec![xs_doc_model::CellEdit {
                     row: 2,
                     column: 8,
-                    input: ibis_doc_model::CellInput::Formula("500".into()),
+                    input: xs_doc_model::CellInput::Formula("500".into()),
                 }],
             })],
             cx,
@@ -28643,30 +28643,30 @@ fn cf019_validation015_audit005_context_menus_and_quick_actions() {
         let slide = e.current_slide;
         e.run_sheet(
             vec![
-                ibis_doc_model::Command::Sheet(ibis_doc_model::SheetCommand::SetCells {
+                xs_doc_model::Command::Sheet(xs_doc_model::SheetCommand::SetCells {
                     sheet: slide,
                     edits: vec![
-                        ibis_doc_model::CellEdit {
+                        xs_doc_model::CellEdit {
                             row: 0,
                             column: 9, // J1 = 5
-                            input: ibis_doc_model::CellInput::Value(CellValue::Number(5.0)),
+                            input: xs_doc_model::CellInput::Value(CellValue::Number(5.0)),
                         },
-                        ibis_doc_model::CellEdit {
+                        xs_doc_model::CellEdit {
                             row: 1,
                             column: 9, // J2 = BaseVal * 2
-                            input: ibis_doc_model::CellInput::Formula("BaseVal*2".into()),
+                            input: xs_doc_model::CellInput::Formula("BaseVal*2".into()),
                         },
-                        ibis_doc_model::CellEdit {
+                        xs_doc_model::CellEdit {
                             row: 2,
                             column: 9, // J3 = J2 + 10
-                            input: ibis_doc_model::CellInput::Formula("J2+10".into()),
+                            input: xs_doc_model::CellInput::Formula("J2+10".into()),
                         },
                     ],
                 }),
             ],
             cx,
         );
-        e.set_named_formula("BaseVal", &format!("{}!$J$1", ibis_calc::formula::quote_sheet(&sh_name)), cx);
+        e.set_named_formula("BaseVal", &format!("{}!$J$1", xs_calc::formula::quote_sheet(&sh_name)), cx);
     });
     assert_eq!(s.value("J2"), CellValue::Number(10.0));
     assert_eq!(s.value("J3"), CellValue::Number(20.0));
@@ -28707,8 +28707,8 @@ fn cf019_validation015_audit005_context_menus_and_quick_actions() {
     let sheet0 = sheet_of_slide(&reopened.slides[0]).unwrap();
     let last_cf = sheet0.conditional.last().expect("conditional format preserved");
     let st = last_cf.rules[0].style.as_ref().expect("style preserved");
-    assert_eq!(st.fill, Some(ibis_doc_model::Rgb(0xFFEB9C)));
-    assert_eq!(st.color, Some(ibis_doc_model::Rgb(0x9C6500)));
+    assert_eq!(st.fill, Some(xs_doc_model::Rgb(0xFFEB9C)));
+    assert_eq!(st.color, Some(xs_doc_model::Rgb(0x9C6500)));
     assert_eq!(st.bold, Some(true));
     assert_eq!(st.italic, Some(true));
     assert_eq!(crate::validation::rule_at(sheet0, 4, 8).and_then(|v| v.formula2.as_deref()), Some("200"));
@@ -28731,62 +28731,62 @@ fn table009_sort_filter_context_menu_and_panel_copy_icon() {
         let slide = e.current_slide;
         e.run_sheet(
             vec![
-                ibis_doc_model::Command::Sheet(ibis_doc_model::SheetCommand::SetCells {
+                xs_doc_model::Command::Sheet(xs_doc_model::SheetCommand::SetCells {
                     sheet: slide,
                     edits: vec![
-                        ibis_doc_model::CellEdit {
+                        xs_doc_model::CellEdit {
                             row: 0,
                             column: 7,
-                            input: ibis_doc_model::CellInput::Value(CellValue::Text("Item".into())),
+                            input: xs_doc_model::CellInput::Value(CellValue::Text("Item".into())),
                         },
-                        ibis_doc_model::CellEdit {
+                        xs_doc_model::CellEdit {
                             row: 0,
                             column: 8,
-                            input: ibis_doc_model::CellInput::Value(CellValue::Text("Score".into())),
+                            input: xs_doc_model::CellInput::Value(CellValue::Text("Score".into())),
                         },
-                        ibis_doc_model::CellEdit {
+                        xs_doc_model::CellEdit {
                             row: 1,
                             column: 7,
-                            input: ibis_doc_model::CellInput::Value(CellValue::Text("Alpha".into())),
+                            input: xs_doc_model::CellInput::Value(CellValue::Text("Alpha".into())),
                         },
-                        ibis_doc_model::CellEdit {
+                        xs_doc_model::CellEdit {
                             row: 1,
                             column: 8,
-                            input: ibis_doc_model::CellInput::Value(CellValue::Number(10.0)),
+                            input: xs_doc_model::CellInput::Value(CellValue::Number(10.0)),
                         },
-                        ibis_doc_model::CellEdit {
+                        xs_doc_model::CellEdit {
                             row: 2,
                             column: 7,
-                            input: ibis_doc_model::CellInput::Value(CellValue::Text("Beta".into())),
+                            input: xs_doc_model::CellInput::Value(CellValue::Text("Beta".into())),
                         },
-                        ibis_doc_model::CellEdit {
+                        xs_doc_model::CellEdit {
                             row: 2,
                             column: 8,
-                            input: ibis_doc_model::CellInput::Value(CellValue::Number(50.0)),
+                            input: xs_doc_model::CellInput::Value(CellValue::Number(50.0)),
                         },
-                        ibis_doc_model::CellEdit {
+                        xs_doc_model::CellEdit {
                             row: 3,
                             column: 7,
-                            input: ibis_doc_model::CellInput::Value(CellValue::Text("Gamma".into())),
+                            input: xs_doc_model::CellInput::Value(CellValue::Text("Gamma".into())),
                         },
-                        ibis_doc_model::CellEdit {
+                        xs_doc_model::CellEdit {
                             row: 3,
                             column: 8,
-                            input: ibis_doc_model::CellInput::Value(CellValue::Number(30.0)),
+                            input: xs_doc_model::CellInput::Value(CellValue::Number(30.0)),
                         },
-                        ibis_doc_model::CellEdit {
+                        xs_doc_model::CellEdit {
                             row: 4,
                             column: 7,
-                            input: ibis_doc_model::CellInput::Value(CellValue::Text("Delta".into())),
+                            input: xs_doc_model::CellInput::Value(CellValue::Text("Delta".into())),
                         },
-                        ibis_doc_model::CellEdit {
+                        xs_doc_model::CellEdit {
                             row: 4,
                             column: 8,
-                            input: ibis_doc_model::CellInput::Value(CellValue::Number(90.0)),
+                            input: xs_doc_model::CellInput::Value(CellValue::Number(90.0)),
                         },
                     ],
                 }),
-                ibis_doc_model::Command::Sheet(ibis_doc_model::SheetCommand::SetFormat {
+                xs_doc_model::Command::Sheet(xs_doc_model::SheetCommand::SetFormat {
                     sheet: slide,
                     ranges: vec![CellRange {
                         first_row: 2,
@@ -28794,9 +28794,9 @@ fn table009_sort_filter_context_menu_and_panel_copy_icon() {
                         first_column: 8,
                         last_column: 8,
                     }],
-                    change: ibis_doc_model::StyleChange::Fill(Some(ibis_doc_model::Rgb(0xFFFF00))),
+                    change: xs_doc_model::StyleChange::Fill(Some(xs_doc_model::Rgb(0xFFFF00))),
                 }),
-                ibis_doc_model::Command::Sheet(ibis_doc_model::SheetCommand::SetFormat {
+                xs_doc_model::Command::Sheet(xs_doc_model::SheetCommand::SetFormat {
                     sheet: slide,
                     ranges: vec![CellRange {
                         first_row: 2,
@@ -28804,7 +28804,7 @@ fn table009_sort_filter_context_menu_and_panel_copy_icon() {
                         first_column: 8,
                         last_column: 8,
                     }],
-                    change: ibis_doc_model::StyleChange::Color(ibis_doc_model::Rgb(0xFF0000)),
+                    change: xs_doc_model::StyleChange::Color(xs_doc_model::Rgb(0xFF0000)),
                 }),
             ],
             cx,
@@ -28812,13 +28812,13 @@ fn table009_sort_filter_context_menu_and_panel_copy_icon() {
         e.wb_mut().cells.insert(slide, (8, 1)); // I2
         e.wb_mut().cell_ends.insert(slide, (8, 4)); // I5
         let values = (0..3)
-            .map(|i| ibis_doc_model::CfValue {
+            .map(|i| xs_doc_model::CfValue {
                 kind: "percent".into(),
                 value: Some((i * 100 / 3).to_string()),
                 gte: true,
             })
             .collect();
-        e.add_quick_rule(ibis_doc_model::CfKind::icon_set("3Arrows", values, false, true), None, cx);
+        e.add_quick_rule(xs_doc_model::CfKind::icon_set("3Arrows", values, false, true), None, cx);
     });
     s.settle();
 
@@ -28936,7 +28936,7 @@ fn sort_realtime_update_on_off_memory_undo() {
     let mut s = new_sheet();
     for (row, values) in [["Name", "Score"], ["x", "3"], ["y", "1"], ["z", "2"]].into_iter().enumerate() {
         for (col, value) in values.into_iter().enumerate() {
-            s.click_cell(&ibis_doc_model::cell_name(col as u32, row as u32));
+            s.click_cell(&xs_doc_model::cell_name(col as u32, row as u32));
             s.enter(value, "enter");
         }
     }
@@ -29017,43 +29017,43 @@ fn cell017_018_021_find_workbook_links_tooltip_and_select_special() {
     s.update(move |e, _, cx| {
         e.run_sheet(
             vec![
-                ibis_doc_model::Command::Sheet(ibis_doc_model::SheetCommand::SetCells {
+                xs_doc_model::Command::Sheet(xs_doc_model::SheetCommand::SetCells {
                     sheet: slide1,
                     edits: vec![
                         // H1 (col 7, row 0), I1 (col 8, row 0), H2 (col 7, row 1)
-                        ibis_doc_model::CellEdit {
+                        xs_doc_model::CellEdit {
                             row: 0,
                             column: 7,
-                            input: ibis_doc_model::CellInput::Value(CellValue::Text("TargetA".into())),
+                            input: xs_doc_model::CellInput::Value(CellValue::Text("TargetA".into())),
                         },
-                        ibis_doc_model::CellEdit {
+                        xs_doc_model::CellEdit {
                             row: 0,
                             column: 8,
-                            input: ibis_doc_model::CellInput::Value(CellValue::Text("TargetB".into())),
+                            input: xs_doc_model::CellInput::Value(CellValue::Text("TargetB".into())),
                         },
-                        ibis_doc_model::CellEdit {
+                        xs_doc_model::CellEdit {
                             row: 1,
                             column: 7,
-                            input: ibis_doc_model::CellInput::Value(CellValue::Text("TargetC".into())),
+                            input: xs_doc_model::CellInput::Value(CellValue::Text("TargetC".into())),
                         },
                     ],
                 }),
-                ibis_doc_model::Command::Sheet(ibis_doc_model::SheetCommand::SetComment {
+                xs_doc_model::Command::Sheet(xs_doc_model::SheetCommand::SetComment {
                     sheet: slide1,
                     row: 2,
                     column: 7, // H3 note
-                    comment: Some(ibis_doc_model::SheetComment {
+                    comment: Some(xs_doc_model::SheetComment {
                         row: 2,
                         column: 7,
                         author: "Author".into(),
                         text: "TargetNote memo".into(), ..Default::default() }),
                 }),
-                ibis_doc_model::Command::Sheet(ibis_doc_model::SheetCommand::SetCells {
+                xs_doc_model::Command::Sheet(xs_doc_model::SheetCommand::SetCells {
                     sheet: slide2,
-                    edits: vec![ibis_doc_model::CellEdit {
+                    edits: vec![xs_doc_model::CellEdit {
                         row: 0,
                         column: 0, // A1 on sheet 2
-                        input: ibis_doc_model::CellInput::Value(CellValue::Text("TargetSheet2".into())),
+                        input: xs_doc_model::CellInput::Value(CellValue::Text("TargetSheet2".into())),
                     }],
                 }),
             ],
@@ -29492,7 +29492,7 @@ fn table016_018_whatif004_008_named_refs_and_quick_actions() {
             p.goal = crate::solver_panel::GoalKind::Max;
             p.variables.update(cx, |i, cx| i.set_value("BaseInput", window, cx));
             p.c_lhs.update(cx, |i, cx| i.set_value("BaseInput", window, cx));
-            p.c_rel = ibis_doc_model::solver::Rel::Le;
+            p.c_rel = xs_doc_model::solver::Rel::Le;
             p.c_rhs.update(cx, |i, cx| i.set_value("180", window, cx));
         }
         e.solver_put_constraint(false, cx);
@@ -29691,7 +29691,7 @@ fn sparkline010_subtotal017_sort013_data005_named_refs_and_quick_actions() {
     });
 
     s.update(|e, window, cx| {
-        e.open_sparkline_panel(Some(ibis_doc_model::SparklineKind::Line), window, cx);
+        e.open_sparkline_panel(Some(xs_doc_model::SparklineKind::Line), window, cx);
         e.set_sparkline_range_from_selection("location", window, cx);
     });
     assert_eq!(
@@ -29911,7 +29911,7 @@ fn sheet027_scroll_to_the_bottom_click_type_paste_and_wheel_on() {
     assert_eq!(s.with(|e, _| e.current_cell()), Some((column, row)), "the click selects that cell");
     assert_eq!(s.with(|e, _| e.selected_ranges().len()), 1);
     // 2. Typing, and a paste.
-    let name = ibis_doc_model::cell_name(column, row);
+    let name = xs_doc_model::cell_name(column, row);
     s.enter("bottom", "enter");
     assert_eq!(s.value(&name), CellValue::Text("bottom".into()));
     s.update(|_, _, cx| cx.write_to_clipboard(gpui_kit::ClipboardItem::new_string("7\t8\n9\t10\n".to_string())));
@@ -29968,7 +29968,7 @@ fn sheet028_scroll_bar_drag_never_shows_grey_and_clicks_select() {
         assert_eq!(s.with(|e, _| e.selected_ranges().len()), 1);
     }
     let (column, row) = s.with(|e, _| e.current_cell()).unwrap();
-    let name = ibis_doc_model::cell_name(column, row);
+    let name = xs_doc_model::cell_name(column, row);
     s.enter("grey", "enter");
     assert_eq!(s.value(&name), CellValue::Text("grey".into()));
 }
@@ -29978,7 +29978,7 @@ fn sheet028_scroll_bar_drag_never_shows_grey_and_clicks_select() {
 fn sheet029_text_format_keeps_typed_date_as_text() {
     let mut s = new_sheet();
     s.click_cell("A1");
-    s.update(|e, _, cx| e.format_cells(ibis_doc_model::StyleChange::NumberFormat("@".into()), cx));
+    s.update(|e, _, cx| e.format_cells(xs_doc_model::StyleChange::NumberFormat("@".into()), cx));
     for (text, shown) in [("2026-10-18", "2026-10-18"), ("2026/10/18", "2026/10/18"), ("=1+1", "=1+1"), ("12", "12")] {
         s.click_cell("A1");
         s.enter(text, "enter");
@@ -30091,7 +30091,7 @@ fn sheet032_overwrite_question_and_text_paste() {
     assert_eq!(s.value("B5"), CellValue::Text("src".into()));
     // Paste of text into a Text cell.
     s.click_cell("D1");
-    s.update(|e, _, cx| e.format_cells(ibis_doc_model::StyleChange::NumberFormat("@".into()), cx));
+    s.update(|e, _, cx| e.format_cells(xs_doc_model::StyleChange::NumberFormat("@".into()), cx));
     s.update(|_, _, cx| cx.write_to_clipboard(gpui_kit::ClipboardItem::new_string("2026-10-18\t2026-10-18".to_string())));
     s.click_cell("D1");
     s.key("cmd-v");
@@ -30287,7 +30287,7 @@ fn issue205_quick_access_no_icon_ring() {
 /// picker reads it, opened in the query editor, and 閉じて読み込む writes it to the sheet; the book keeps only the file name.
 #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
 fn query_external_sources_issue_263() {
-    use ibis_doc_model::query::Source;
+    use xs_doc_model::query::Source;
     let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/scenario-263");
     std::fs::create_dir_all(&dir).unwrap();
     let jsonl = dir.join("sample.jsonl");
@@ -30296,9 +30296,9 @@ fn query_external_sources_issue_263() {
     std::fs::write(&sqlite, include_bytes!("../../../ibis-doc-model/src/query/fixtures/external.sqlite3")).unwrap();
     let mut s = Scenario::open("test/editing/xlsx-sales.xlsx");
     let sheets = s.with(|e, _| e.presentation().slides.len());
-    let read = |s: &mut Scenario, name: String, r: u32, c: u32| s.with(move |e, _| e.presentation().slides.iter().find(|x| x.name.as_deref() == Some(name.as_str())).and_then(ibis_doc_model::sheet_calc::sheet_of_slide).and_then(|sh| sh.cell(r, c)).map(|x| x.value.clone()));
+    let read = |s: &mut Scenario, name: String, r: u32, c: u32| s.with(move |e, _| e.presentation().slides.iter().find(|x| x.name.as_deref() == Some(name.as_str())).and_then(xs_doc_model::sheet_calc::sheet_of_slide).and_then(|sh| sh.cell(r, c)).map(|x| x.value.clone()));
     // JSON Lines: the fields are in the order they appear in the file (#263: not alphabetical).
-    let table = ibis_doc_model::query::read_json_lines(&jsonl);
+    let table = xs_doc_model::query::read_json_lines(&jsonl);
     s.update(move |e, window, cx| e.finish_external_query(Source::JsonLines { name: "sample.jsonl".into() }, table, None, false, window, cx));
     let names = s.with(|e, _| e.wb().panels.query_editor.as_ref().map(|q| q.shown().names()).expect("the editor is open"));
     assert_eq!(names, ["code", "amount"]);
@@ -30309,7 +30309,7 @@ fn query_external_sources_issue_263() {
     assert_eq!(read(&mut s, out.clone(), 2, 0), Some(CellValue::Text("002".into())));
     assert_eq!(read(&mut s, out.clone(), 2, 1), Some(CellValue::Number(20.0)));
     // SQLite: a table of the database.
-    let table = ibis_doc_model::query::read_sqlite_table(&sqlite, "sales \"2026\"");
+    let table = xs_doc_model::query::read_sqlite_table(&sqlite, "sales \"2026\"");
     s.update(move |e, window, cx| e.finish_external_query(Source::Sqlite { name: "sample.sqlite3".into(), table: "sales \"2026\"".into() }, table, None, false, window, cx));
     assert_eq!(s.with(|e, _| e.wb().panels.query_editor.as_ref().map(|q| q.shown().names()).expect("the editor is open")), ["code", "amount", "remark"]);
     s.update(|e, window, cx| e.query_close_and_load(window, cx));

@@ -36,7 +36,7 @@ impl Render for DraggedGridSlideView {
     }
 }
 
-#[ibis_office_macros::editor_ext(GridView)]
+#[xs_office_macros::editor_ext(GridView)]
 impl SlideEditor {
     /// Whether the slide sorter grid view is active.
     pub(crate) fn is_grid_view(&self) -> bool {
@@ -68,7 +68,7 @@ impl SlideEditor {
     }
 
     /// Select a slide and exit the grid view to edit it directly.
-    pub(crate) fn open_slide_from_grid(&mut self, slide_id: ibis_doc_model::SlideId, window: &mut Window, cx: &mut Context<Self>) {
+    pub(crate) fn open_slide_from_grid(&mut self, slide_id: xs_doc_model::SlideId, window: &mut Window, cx: &mut Context<Self>) {
         self.select_slide(slide_id, window, cx);
         self.close_grid_view(cx);
     }
@@ -308,8 +308,8 @@ impl SlideEditor {
     fn build_card(
         &self,
         index: usize,
-        slide: &ibis_doc_model::Slide,
-        current_id: ibis_doc_model::SlideId,
+        slide: &xs_doc_model::Slide,
+        current_id: xs_doc_model::SlideId,
         in_view: bool,
         cx: &mut Context<Self>,
     ) -> AnyElement {
@@ -410,7 +410,7 @@ impl SlideEditor {
             })
             .on_drop(cx.listener(move |this, dragged: &DraggedSlide, window, cx| {
                 if dragged.slide != slide_id {
-                    this.run(vec![ibis_doc_model::Command::MoveSlide { slide: dragged.slide, index }], cx);
+                    this.run(vec![xs_doc_model::Command::MoveSlide { slide: dragged.slide, index }], cx);
                     this.select_slide(dragged.slide, window, cx);
                 }
             }))

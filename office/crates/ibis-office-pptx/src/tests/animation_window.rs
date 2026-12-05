@@ -6,7 +6,7 @@
 //! with radio buttons; the changes go through the timing model into the saved file.
 use super::{press_panel_button, press_panel_choice};
 use crate::shell::scenario::Scenario;
-use ibis_doc_model::{AnimationClass as C, AnimationLook as L, AnimationSide, AnimationTrigger};
+use xs_doc_model::{AnimationClass as C, AnimationLook as L, AnimationSide, AnimationTrigger};
 use crate::ext::*;
 
 pub(crate) fn all() -> Vec<(&'static str, fn())> {

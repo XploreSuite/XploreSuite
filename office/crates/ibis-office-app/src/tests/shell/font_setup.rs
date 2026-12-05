@@ -85,7 +85,7 @@ fn forget() {
 
 fn installed(file: &str) -> bool {
     let id = file.trim_end_matches(".ttf");
-    ibis_office_base::app_data::fonts_dir().is_some_and(|d| d.join(id).join(file).exists())
+    xs_office_base::app_data::fonts_dir().is_some_and(|d| d.join(id).join(file).exists())
 }
 
 /// Wait for what the dialog runs in the background (the list being read, the downloads): the scenario's clock is simulated, so
@@ -193,9 +193,9 @@ fn install_downloads() {
     wait_idle(&mut s);
     assert!(installed(FILES[1]) && installed(FILES[2]), "the checked fonts are installed");
     assert!(!installed(FILES[0]), "the unchecked one is not");
-    let dir = ibis_office_base::app_data::fonts_dir().unwrap();
+    let dir = xs_office_base::app_data::fonts_dir().unwrap();
     assert_eq!(std::fs::read(dir.join("k1-beta").join("OFL.txt")).unwrap(), b"OFL", "the licence file is beside the font");
-    let found = ibis_office_base::app_data::downloaded_font_files();
+    let found = xs_office_base::app_data::downloaded_font_files();
     assert!(found.iter().any(|p| p.ends_with("k1-beta/k1-beta.ttf")), "the render crate would load it at the next start: {found:?}");
     // And it is given to the text system at once (no restart): the font names grew (the user's question, 2026-11-12).
     assert!(crate::render::shape_view::fonts_generation() > 0, "the fonts were added while the app runs");
@@ -227,7 +227,7 @@ fn failed_download() {
     assert!(message.as_deref().is_some_and(|m| m.contains("k1-gamma")), "the failure names the font: {message:?}");
     assert!(!font_setup::is_skipped(FILES[2]), "a failure is not a skip: it is asked about again");
     let id = FILES[2].trim_end_matches(".ttf");
-    let leftovers = std::fs::read_dir(ibis_office_base::app_data::fonts_dir().unwrap().join(id)).map(|d| d.flatten().filter(|f| f.file_name().to_string_lossy().ends_with(".part")).count()).unwrap_or(0);
+    let leftovers = std::fs::read_dir(xs_office_base::app_data::fonts_dir().unwrap().join(id)).map(|d| d.flatten().filter(|f| f.file_name().to_string_lossy().ends_with(".part")).count()).unwrap_or(0);
     assert_eq!(leftovers, 0, "no unfinished file");
     s.screenshot("font-setup-failed");
     drop(s);
@@ -261,7 +261,7 @@ fn cancel_download() {
     press(&mut s, "font-setup-cancel");
     wait_idle(&mut s);
     assert!(!installed(FILES[0]), "nothing is installed after a cancel");
-    let part = ibis_office_base::app_data::fonts_dir().unwrap().join("k1-alpha").join("k1-alpha.ttf.part");
+    let part = xs_office_base::app_data::fonts_dir().unwrap().join("k1-alpha").join("k1-alpha.ttf.part");
     assert!(!part.exists(), "the unfinished file is removed");
     assert!(s.with(|e, _| e.font_setup_open()), "the dialog stays");
     assert_eq!(s.with(|e, _| e.font_setup_rows()).len(), 1, "the font is still offered");

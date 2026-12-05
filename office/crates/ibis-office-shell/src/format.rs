@@ -25,8 +25,8 @@
 use std::ops::Range;
 
 use gpui_kit::*;
-use ibis_doc_model::{EmuRect, Presentation, SlideId};
-use ibis_formats::Kind;
+use xs_doc_model::{EmuRect, Presentation, SlideId};
+use xs_formats::Kind;
 
 use crate::chrome::{Menus, SidebarPanel, ToolItem};
 use crate::editor::{SlideEditor, WorkspaceContent};
@@ -105,7 +105,7 @@ pub trait GestureView {
 macro_rules! impl_format_state {
     ($state:ty, $kind:expr) => {
         impl $crate::format::FormatState for $state {
-            fn kind(&self) -> ibis_formats::Kind {
+            fn kind(&self) -> xs_formats::Kind {
                 $kind
             }
             fn gesture_view(&self) -> Box<dyn std::any::Any> {
@@ -547,7 +547,7 @@ pub trait FormatEditor {
     }
 
     /// The report of the open file's digital signatures, in words, for a format that is not a package the shell can inspect (a PDF, XPS or OFD viewer): `None` leaves it to
-    /// `ibis_ooxml::signature` (`shell/signature.rs`).
+    /// `xs_ooxml::signature` (`shell/signature.rs`).
     fn signature_report(_editor: &SlideEditor) -> Option<String> {
         None
     }
@@ -632,7 +632,7 @@ pub trait FormatEditor {
         false
     }
 
-    fn workspace_shape_right_down(_editor: &mut SlideEditor, _id: ibis_doc_model::ShapeId, _event: &MouseDownEvent, _window: &mut Window, _cx: &mut Context<SlideEditor>) {}
+    fn workspace_shape_right_down(_editor: &mut SlideEditor, _id: xs_doc_model::ShapeId, _event: &MouseDownEvent, _window: &mut Window, _cx: &mut Context<SlideEditor>) {}
 
     /// A press (the left or the right button, `_event.button`) on the page's grid, the shape that is the page itself
     /// and is never moved (a worksheet's cells: the left one selects, the right one opens the cells' menu).
@@ -801,7 +801,7 @@ pub trait FormatEditor {
     }
 
     /// A press on a shape that is the format's (a workbook's form controls, timelines and slicers act on their own).
-    fn shape_press(_editor: &mut SlideEditor, _shape: ibis_doc_model::ShapeId, _event: &MouseDownEvent, _window: &mut Window, _cx: &mut Context<SlideEditor>) -> bool {
+    fn shape_press(_editor: &mut SlideEditor, _shape: xs_doc_model::ShapeId, _event: &MouseDownEvent, _window: &mut Window, _cx: &mut Context<SlideEditor>) -> bool {
         false
     }
 
@@ -945,13 +945,13 @@ pub trait FormatEditor {
     /// The picture トリミング (`shell/crop_mode.rs`) would work on now, the place the whole picture has (EMU of the slide,
     /// the sheet or the page it is on) and its crop; `None` when the selection is not one picture that can be cropped
     /// there. The default is the picture shape selected on a slide or a sheet.
-    fn crop_target(editor: &SlideEditor) -> Option<(crate::crop_mode::CropTarget, EmuRect, ibis_doc_model::Crop)> {
+    fn crop_target(editor: &SlideEditor) -> Option<(crate::crop_mode::CropTarget, EmuRect, xs_doc_model::Crop)> {
         editor.slide_crop_target()
     }
 
     /// Crop mode ends keeping the crop: `target` (the one `crop_target` gave) takes `crop`, and its frame the kept part of
     /// `full`, as one change to undo.
-    fn crop_keep(editor: &mut SlideEditor, target: &crate::crop_mode::CropTarget, full: EmuRect, crop: ibis_doc_model::Crop, cx: &mut Context<SlideEditor>) {
+    fn crop_keep(editor: &mut SlideEditor, target: &crate::crop_mode::CropTarget, full: EmuRect, crop: xs_doc_model::Crop, cx: &mut Context<SlideEditor>) {
         editor.keep_slide_crop(target, full, crop, cx);
     }
 
@@ -975,12 +975,12 @@ pub trait FormatEditor {
     /// paste. `stamp` stands for the clipboard's data (`shell::paste_placement::stamp`), so a screen can step a
     /// repeated paste of the same data. Nothing by default: the shapes keep the place the common paste gave them
     /// (a sheet: the selected cell, `xlsx/paste_placement.rs`).
-    fn place_pasted_shapes(_editor: &mut SlideEditor, _shapes: &mut [ibis_doc_model::Shape], _stamp: u64) {}
+    fn place_pasted_shapes(_editor: &mut SlideEditor, _shapes: &mut [xs_doc_model::Shape], _stamp: u64) {}
 
     /// Put the shapes of a paste (`SlideEditor::paste_office_shapes`) into the text of a flowing document, at the
     /// caret; whether they went in. Asked only when the open document has such a text; a screen without one keeps the
     /// default.
-    fn paste_shapes_in_text(_editor: &mut SlideEditor, _shapes: Vec<ibis_doc_model::Shape>, _cx: &mut Context<SlideEditor>) -> bool {
+    fn paste_shapes_in_text(_editor: &mut SlideEditor, _shapes: Vec<xs_doc_model::Shape>, _cx: &mut Context<SlideEditor>) -> bool {
         false
     }
 
@@ -1107,13 +1107,13 @@ pub trait FormatEditor {
 
     /// The data of chart `shape` as the file has it (its workbook, or one made from its cached values), for the data
     /// grid. By default the chart is a shape of page `slide`; a document's is in its text.
-    fn read_chart_data(editor: &SlideEditor, source: &ibis_formats::Source, slide: SlideId, shape: ibis_doc_model::ShapeId) -> Result<ibis_formats::ChartData, ibis_formats::Error> {
+    fn read_chart_data(editor: &SlideEditor, source: &xs_formats::Source, slide: SlideId, shape: xs_doc_model::ShapeId) -> Result<xs_formats::ChartData, xs_formats::Error> {
         source.chart_data(editor.presentation(), slide, shape)
     }
 
     /// The data grid of chart `shape` changed: the chart is made anew from `data` (`book`: the grid's workbook model).
     /// By default the chart is a shape of page `slide` (`SlideEditor::apply_shape_chart_data`).
-    fn apply_chart_data(editor: &mut SlideEditor, slide: SlideId, shape: ibis_doc_model::ShapeId, book: &Presentation, data: ibis_formats::ChartData, cx: &mut Context<SlideEditor>) {
+    fn apply_chart_data(editor: &mut SlideEditor, slide: SlideId, shape: xs_doc_model::ShapeId, book: &Presentation, data: xs_formats::ChartData, cx: &mut Context<SlideEditor>) {
         editor.apply_shape_chart_data(slide, shape, book, data, cx)
     }
 
@@ -1126,13 +1126,13 @@ pub trait FormatEditor {
     /// The theme's ten colours the colour palettes show in their theme rows (`shell/chrome.rs`), in SpreadsheetML's order
     /// (lt1, dk1, lt2, dk2, accent1–6). Office's own by default, as it was before the hook: only a workbook's theme
     /// reaches the palettes (the file was asked for a workbook's theme part, which a presentation and a document lack).
-    fn palette_theme_colors(editor: &SlideEditor) -> [ibis_doc_model::Rgb; 10] {
+    fn palette_theme_colors(editor: &SlideEditor) -> [xs_doc_model::Rgb; 10] {
         // The file's own theme (a colour scheme chosen on the design tab shows in the palettes), Office's where it has none (#290).
-        ibis_formats::workbook_theme_colors_from_slice(&editor.presentation().theme_colors)
+        xs_formats::workbook_theme_colors_from_slice(&editor.presentation().theme_colors)
     }
 
     /// The palettes the format offers: the id, the i18n key of the name, the colours by their scheme names (`dk1`, `accent1`, …).
-    fn theme_palettes() -> Vec<(&'static str, &'static str, Vec<(&'static str, ibis_doc_model::Rgb)>)> {
+    fn theme_palettes() -> Vec<(&'static str, &'static str, Vec<(&'static str, xs_doc_model::Rgb)>)> {
         crate::theme_panel::THEME_PALETTES.iter().map(|p| (p.id, p.label_key, p.colors.to_vec())).collect()
     }
 
@@ -1164,7 +1164,7 @@ pub trait FormatEditor {
     /// presentation as .ppsx, a template): None for the format's own (`Source::save` of `model_for_save`, which the file's
     /// password encrypts). `copy`: the file is written beside its own (the AutoRecover snapshot, a backup), not saved.
     #[cfg(not(target_family = "wasm"))]
-    fn bytes_for_path(_editor: &SlideEditor, _path: &std::path::Path, _source: &ibis_formats::Source, _copy: bool) -> Option<Result<FileBytes, String>> {
+    fn bytes_for_path(_editor: &SlideEditor, _path: &std::path::Path, _source: &xs_formats::Source, _copy: bool) -> Option<Result<FileBytes, String>> {
         None
     }
 
@@ -1204,7 +1204,7 @@ pub trait FormatEditor {
     }
 
     /// The text body of that box.
-    fn box_edit_body(_editor: &SlideEditor) -> Option<&ibis_doc_model::TextBody> {
+    fn box_edit_body(_editor: &SlideEditor) -> Option<&xs_doc_model::TextBody> {
         None
     }
 
@@ -1451,7 +1451,7 @@ pub trait FormatDriver: Sync {
     fn workspace_sheet_overlays(&self, _editor: &SlideEditor, _scale: f32, _cx: &mut Context<SlideEditor>) -> SheetOverlays;
     fn workspace_shape_design_mode(&self, _editor: &SlideEditor) -> bool;
     fn workspace_shape_has_right_click(&self, _editor: &SlideEditor) -> bool;
-    fn workspace_shape_right_down(&self, _editor: &mut SlideEditor, _id: ibis_doc_model::ShapeId, _event: &MouseDownEvent, _window: &mut Window, _cx: &mut Context<SlideEditor>);
+    fn workspace_shape_right_down(&self, _editor: &mut SlideEditor, _id: xs_doc_model::ShapeId, _event: &MouseDownEvent, _window: &mut Window, _cx: &mut Context<SlideEditor>);
     fn workspace_grid_down(&self, _editor: &mut SlideEditor, _event: &MouseDownEvent, _window: &mut Window, _cx: &mut Context<SlideEditor>);
     fn workspace_key_context(&self) -> &'static str;
     fn workspace_page_shadow(&self) -> bool;
@@ -1487,7 +1487,7 @@ pub trait FormatDriver: Sync {
     fn modifiers_changed(&self, _editor: &mut SlideEditor, _event: &ModifiersChangedEvent, _cx: &mut Context<SlideEditor>);
     fn workspace_wheel(&self, _editor: &mut SlideEditor, _event: &ScrollWheelEvent, _window: &mut Window, _cx: &mut Context<SlideEditor>) -> bool;
     fn shape_press_early(&self, _editor: &mut SlideEditor, _event: &MouseDownEvent, _cx: &mut Context<SlideEditor>) -> bool;
-    fn shape_press(&self, _editor: &mut SlideEditor, _shape: ibis_doc_model::ShapeId, _event: &MouseDownEvent, _window: &mut Window, _cx: &mut Context<SlideEditor>) -> bool;
+    fn shape_press(&self, _editor: &mut SlideEditor, _shape: xs_doc_model::ShapeId, _event: &MouseDownEvent, _window: &mut Window, _cx: &mut Context<SlideEditor>) -> bool;
     fn show_start(&self, _editor: &mut SlideEditor, _window: &mut Window, _cx: &mut Context<SlideEditor>);
     fn show_end(&self, _editor: &mut SlideEditor, _window: &mut Window, _cx: &mut Context<SlideEditor>);
     fn show_running(&self, _editor: &SlideEditor) -> bool;
@@ -1519,13 +1519,13 @@ pub trait FormatDriver: Sync {
     fn link_pressed(&self, _editor: &mut SlideEditor, _event: &MouseDownEvent, _window: &mut Window, _cx: &mut Context<SlideEditor>) -> bool;
     fn selection_context(&self, _editor: &SlideEditor, _state: &mut crate::menu_context::ContextState);
     fn soft_keyboard_target(&self, _editor: &SlideEditor) -> Option<crate::keyboard_toolbar::Target>;
-    fn crop_target(&self, _editor: &SlideEditor) -> Option<(crate::crop_mode::CropTarget, EmuRect, ibis_doc_model::Crop)>;
-    fn crop_keep(&self, _editor: &mut SlideEditor, _target: &crate::crop_mode::CropTarget, _full: EmuRect, _crop: ibis_doc_model::Crop, _cx: &mut Context<SlideEditor>);
+    fn crop_target(&self, _editor: &SlideEditor) -> Option<(crate::crop_mode::CropTarget, EmuRect, xs_doc_model::Crop)>;
+    fn crop_keep(&self, _editor: &mut SlideEditor, _target: &crate::crop_mode::CropTarget, _full: EmuRect, _crop: xs_doc_model::Crop, _cx: &mut Context<SlideEditor>);
     fn crop_pointer(&self, _editor: &SlideEditor, _target: &crate::crop_mode::CropTarget, _position: Point<Pixels>) -> Option<(f64, f64)>;
     fn open_sidebar(&self, _editor: &mut SlideEditor, _id: &'static str, _window: &mut Window, _cx: &mut Context<SlideEditor>);
     fn draw_command(&self, _editor: &SlideEditor, _command: crate::draw_menu::DrawCommand) -> Option<crate::chrome::Handler>;
-    fn place_pasted_shapes(&self, _editor: &mut SlideEditor, _shapes: &mut [ibis_doc_model::Shape], _stamp: u64);
-    fn paste_shapes_in_text(&self, _editor: &mut SlideEditor, _shapes: Vec<ibis_doc_model::Shape>, _cx: &mut Context<SlideEditor>) -> bool;
+    fn place_pasted_shapes(&self, _editor: &mut SlideEditor, _shapes: &mut [xs_doc_model::Shape], _stamp: u64);
+    fn paste_shapes_in_text(&self, _editor: &mut SlideEditor, _shapes: Vec<xs_doc_model::Shape>, _cx: &mut Context<SlideEditor>) -> bool;
     fn body_popup_lines(&self, _editor: &SlideEditor) -> Vec<crate::chrome::MenuEntry>;
     fn panel_menu_extras(&self, _editor: &SlideEditor, _panel: crate::shape_state::ShapePanel) -> Vec<crate::chrome::MenuEntry>;
     fn own_edit_open(&self, _editor: &SlideEditor) -> bool;
@@ -1548,18 +1548,18 @@ pub trait FormatDriver: Sync {
     fn theme_panel_apply(&self, _editor: &mut SlideEditor, _window: &mut Window, _cx: &mut Context<SlideEditor>);
     fn chart_data_window<'a>(&self, _editor: &'a SlideEditor) -> Option<&'a crate::chart_data::DataWindow>;
     fn chart_data_slot<'a>(&self, _editor: &'a mut SlideEditor) -> Option<&'a mut Option<crate::chart_data::DataWindow>>;
-    fn read_chart_data(&self, _editor: &SlideEditor, _source: &ibis_formats::Source, _slide: SlideId, _shape: ibis_doc_model::ShapeId) -> Result<ibis_formats::ChartData, ibis_formats::Error>;
-    fn apply_chart_data(&self, _editor: &mut SlideEditor, _slide: SlideId, _shape: ibis_doc_model::ShapeId, _book: &Presentation, _data: ibis_formats::ChartData, _cx: &mut Context<SlideEditor>);
+    fn read_chart_data(&self, _editor: &SlideEditor, _source: &xs_formats::Source, _slide: SlideId, _shape: xs_doc_model::ShapeId) -> Result<xs_formats::ChartData, xs_formats::Error>;
+    fn apply_chart_data(&self, _editor: &mut SlideEditor, _slide: SlideId, _shape: xs_doc_model::ShapeId, _book: &Presentation, _data: xs_formats::ChartData, _cx: &mut Context<SlideEditor>);
     fn chart_panel_apply(&self, _editor: &mut SlideEditor, _window: &mut Window, _cx: &mut Context<SlideEditor>);
-    fn palette_theme_colors(&self, _editor: &SlideEditor) -> [ibis_doc_model::Rgb; 10];
-    fn theme_palettes(&self) -> Vec<(&'static str, &'static str, Vec<(&'static str, ibis_doc_model::Rgb)>)>;
+    fn palette_theme_colors(&self, _editor: &SlideEditor) -> [xs_doc_model::Rgb; 10];
+    fn theme_palettes(&self) -> Vec<(&'static str, &'static str, Vec<(&'static str, xs_doc_model::Rgb)>)>;
     fn theme_palette_apply(&self, _editor: &mut SlideEditor, _id: &str, _window: &mut Window, _cx: &mut Context<SlideEditor>);
     fn new_file_shown(&self, _editor: &mut SlideEditor, _cx: &mut Context<SlideEditor>);
     fn open_print_panel(&self, _editor: &mut SlideEditor, _window: &mut Window, _cx: &mut Context<SlideEditor>) -> bool;
     fn prepare_print_or_export(&self, _editor: &mut SlideEditor, _cx: &mut Context<SlideEditor>);
     fn pdf_job(&self, editor: &SlideEditor, _printing: bool) -> Result<PdfJob, String>;
     #[cfg(not(target_family = "wasm"))]
-    fn bytes_for_path(&self, _editor: &SlideEditor, _path: &std::path::Path, _source: &ibis_formats::Source, _copy: bool) -> Option<Result<FileBytes, String>>;
+    fn bytes_for_path(&self, _editor: &SlideEditor, _path: &std::path::Path, _source: &xs_formats::Source, _copy: bool) -> Option<Result<FileBytes, String>>;
     #[cfg(not(target_family = "wasm"))]
     fn new_file_save_folder(&self, _editor: &SlideEditor) -> Option<std::path::PathBuf>;
     fn export_args(&self, _editor: &SlideEditor) -> Vec<&'static str>;
@@ -1567,7 +1567,7 @@ pub trait FormatDriver: Sync {
     fn box_edit_active(&self, _editor: &SlideEditor) -> bool;
     fn box_text_edit<'a>(&self, _editor: &'a SlideEditor) -> Option<&'a crate::text_edit::TextEditing>;
     fn box_text_edit_mut<'a>(&self, _editor: &'a mut SlideEditor) -> Option<&'a mut crate::text_edit::TextEditing>;
-    fn box_edit_body<'a>(&self, _editor: &'a SlideEditor) -> Option<&'a ibis_doc_model::TextBody>;
+    fn box_edit_body<'a>(&self, _editor: &'a SlideEditor) -> Option<&'a xs_doc_model::TextBody>;
     fn box_edit_commit(&self, _editor: &mut SlideEditor, _window: &mut Window, _cx: &mut Context<SlideEditor>);
     fn box_edit_splice(&self, _editor: &mut SlideEditor, _start: usize, _remove: usize, _insert: &str, _typing: bool, _cx: &mut Context<SlideEditor>) -> Option<bool>;
     fn box_edit_changed(&self, _editor: &mut SlideEditor);
@@ -1837,7 +1837,7 @@ impl<F: FormatEditor> FormatDriver for Driver<F> {
     fn workspace_shape_has_right_click(&self, _editor: &SlideEditor) -> bool {
         F::workspace_shape_has_right_click(_editor)
     }
-    fn workspace_shape_right_down(&self, _editor: &mut SlideEditor, _id: ibis_doc_model::ShapeId, _event: &MouseDownEvent, _window: &mut Window, _cx: &mut Context<SlideEditor>) {
+    fn workspace_shape_right_down(&self, _editor: &mut SlideEditor, _id: xs_doc_model::ShapeId, _event: &MouseDownEvent, _window: &mut Window, _cx: &mut Context<SlideEditor>) {
         F::workspace_shape_right_down(_editor, _id, _event, _window, _cx)
     }
     fn workspace_grid_down(&self, _editor: &mut SlideEditor, _event: &MouseDownEvent, _window: &mut Window, _cx: &mut Context<SlideEditor>) {
@@ -1942,7 +1942,7 @@ impl<F: FormatEditor> FormatDriver for Driver<F> {
     fn shape_press_early(&self, _editor: &mut SlideEditor, _event: &MouseDownEvent, _cx: &mut Context<SlideEditor>) -> bool {
         F::shape_press_early(_editor, _event, _cx)
     }
-    fn shape_press(&self, _editor: &mut SlideEditor, _shape: ibis_doc_model::ShapeId, _event: &MouseDownEvent, _window: &mut Window, _cx: &mut Context<SlideEditor>) -> bool {
+    fn shape_press(&self, _editor: &mut SlideEditor, _shape: xs_doc_model::ShapeId, _event: &MouseDownEvent, _window: &mut Window, _cx: &mut Context<SlideEditor>) -> bool {
         F::shape_press(_editor, _shape, _event, _window, _cx)
     }
     fn show_start(&self, _editor: &mut SlideEditor, _window: &mut Window, _cx: &mut Context<SlideEditor>) {
@@ -2033,10 +2033,10 @@ impl<F: FormatEditor> FormatDriver for Driver<F> {
     fn selection_context(&self, _editor: &SlideEditor, _state: &mut crate::menu_context::ContextState) {
         F::selection_context(_editor, _state)
     }
-    fn crop_target(&self, _editor: &SlideEditor) -> Option<(crate::crop_mode::CropTarget, EmuRect, ibis_doc_model::Crop)> {
+    fn crop_target(&self, _editor: &SlideEditor) -> Option<(crate::crop_mode::CropTarget, EmuRect, xs_doc_model::Crop)> {
         F::crop_target(_editor)
     }
-    fn crop_keep(&self, _editor: &mut SlideEditor, _target: &crate::crop_mode::CropTarget, _full: EmuRect, _crop: ibis_doc_model::Crop, _cx: &mut Context<SlideEditor>) {
+    fn crop_keep(&self, _editor: &mut SlideEditor, _target: &crate::crop_mode::CropTarget, _full: EmuRect, _crop: xs_doc_model::Crop, _cx: &mut Context<SlideEditor>) {
         F::crop_keep(_editor, _target, _full, _crop, _cx)
     }
     fn crop_pointer(&self, _editor: &SlideEditor, _target: &crate::crop_mode::CropTarget, _position: Point<Pixels>) -> Option<(f64, f64)> {
@@ -2048,10 +2048,10 @@ impl<F: FormatEditor> FormatDriver for Driver<F> {
     fn draw_command(&self, _editor: &SlideEditor, _command: crate::draw_menu::DrawCommand) -> Option<crate::chrome::Handler> {
         F::draw_command(_editor, _command)
     }
-    fn place_pasted_shapes(&self, _editor: &mut SlideEditor, _shapes: &mut [ibis_doc_model::Shape], _stamp: u64) {
+    fn place_pasted_shapes(&self, _editor: &mut SlideEditor, _shapes: &mut [xs_doc_model::Shape], _stamp: u64) {
         F::place_pasted_shapes(_editor, _shapes, _stamp)
     }
-    fn paste_shapes_in_text(&self, _editor: &mut SlideEditor, _shapes: Vec<ibis_doc_model::Shape>, _cx: &mut Context<SlideEditor>) -> bool {
+    fn paste_shapes_in_text(&self, _editor: &mut SlideEditor, _shapes: Vec<xs_doc_model::Shape>, _cx: &mut Context<SlideEditor>) -> bool {
         F::paste_shapes_in_text(_editor, _shapes, _cx)
     }
     fn body_popup_lines(&self, _editor: &SlideEditor) -> Vec<crate::chrome::MenuEntry> {
@@ -2120,19 +2120,19 @@ impl<F: FormatEditor> FormatDriver for Driver<F> {
     fn chart_data_slot<'a>(&self, _editor: &'a mut SlideEditor) -> Option<&'a mut Option<crate::chart_data::DataWindow>> {
         F::chart_data_slot(_editor)
     }
-    fn read_chart_data(&self, _editor: &SlideEditor, _source: &ibis_formats::Source, _slide: SlideId, _shape: ibis_doc_model::ShapeId) -> Result<ibis_formats::ChartData, ibis_formats::Error> {
+    fn read_chart_data(&self, _editor: &SlideEditor, _source: &xs_formats::Source, _slide: SlideId, _shape: xs_doc_model::ShapeId) -> Result<xs_formats::ChartData, xs_formats::Error> {
         F::read_chart_data(_editor, _source, _slide, _shape)
     }
-    fn apply_chart_data(&self, _editor: &mut SlideEditor, _slide: SlideId, _shape: ibis_doc_model::ShapeId, _book: &Presentation, _data: ibis_formats::ChartData, _cx: &mut Context<SlideEditor>) {
+    fn apply_chart_data(&self, _editor: &mut SlideEditor, _slide: SlideId, _shape: xs_doc_model::ShapeId, _book: &Presentation, _data: xs_formats::ChartData, _cx: &mut Context<SlideEditor>) {
         F::apply_chart_data(_editor, _slide, _shape, _book, _data, _cx)
     }
     fn chart_panel_apply(&self, _editor: &mut SlideEditor, _window: &mut Window, _cx: &mut Context<SlideEditor>) {
         F::chart_panel_apply(_editor, _window, _cx)
     }
-    fn palette_theme_colors(&self, _editor: &SlideEditor) -> [ibis_doc_model::Rgb; 10] {
+    fn palette_theme_colors(&self, _editor: &SlideEditor) -> [xs_doc_model::Rgb; 10] {
         F::palette_theme_colors(_editor)
     }
-    fn theme_palettes(&self) -> Vec<(&'static str, &'static str, Vec<(&'static str, ibis_doc_model::Rgb)>)> {
+    fn theme_palettes(&self) -> Vec<(&'static str, &'static str, Vec<(&'static str, xs_doc_model::Rgb)>)> {
         F::theme_palettes()
     }
     fn theme_palette_apply(&self, _editor: &mut SlideEditor, _id: &str, _window: &mut Window, _cx: &mut Context<SlideEditor>) {
@@ -2151,7 +2151,7 @@ impl<F: FormatEditor> FormatDriver for Driver<F> {
         F::pdf_job(editor, _printing)
     }
     #[cfg(not(target_family = "wasm"))]
-    fn bytes_for_path(&self, _editor: &SlideEditor, _path: &std::path::Path, _source: &ibis_formats::Source, _copy: bool) -> Option<Result<FileBytes, String>> {
+    fn bytes_for_path(&self, _editor: &SlideEditor, _path: &std::path::Path, _source: &xs_formats::Source, _copy: bool) -> Option<Result<FileBytes, String>> {
         F::bytes_for_path(_editor, _path, _source, _copy)
     }
     #[cfg(not(target_family = "wasm"))]
@@ -2173,7 +2173,7 @@ impl<F: FormatEditor> FormatDriver for Driver<F> {
     fn box_text_edit_mut<'a>(&self, _editor: &'a mut SlideEditor) -> Option<&'a mut crate::text_edit::TextEditing> {
         F::box_text_edit_mut(_editor)
     }
-    fn box_edit_body<'a>(&self, _editor: &'a SlideEditor) -> Option<&'a ibis_doc_model::TextBody> {
+    fn box_edit_body<'a>(&self, _editor: &'a SlideEditor) -> Option<&'a xs_doc_model::TextBody> {
         F::box_edit_body(_editor)
     }
     fn box_edit_commit(&self, _editor: &mut SlideEditor, _window: &mut Window, _cx: &mut Context<SlideEditor>) {

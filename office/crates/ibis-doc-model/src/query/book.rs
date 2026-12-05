@@ -3,7 +3,7 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! Queries over the cells of a workbook: reading a source table out of the
 //! sheets, and finding the other tables a merge or an append names.
-use ibis_calc::CellValue;
+use xs_calc::CellValue;
 
 use super::{table_of_cells, Parameter, QColumn, QTable, QType, Query, Resolver, Source, Step};
 use crate::model::Presentation;
@@ -195,9 +195,9 @@ pub fn read_source(p: &Presentation, source: &Source) -> Result<QTable, String> 
         Source::Range { sheet, range } => {
             let s = sheet_named(p, sheet).ok_or_else(|| format!("シート {sheet} がありません"))?;
             let mut ends = range.split(':');
-            let a = ibis_calc::formula::parser::parse_cell(ends.next().unwrap_or("").trim()).ok_or_else(|| format!("範囲 {range} を読めません"))?;
+            let a = xs_calc::formula::parser::parse_cell(ends.next().unwrap_or("").trim()).ok_or_else(|| format!("範囲 {range} を読めません"))?;
             let b = match ends.next() {
-                Some(e) => ibis_calc::formula::parser::parse_cell(e.trim()).ok_or_else(|| format!("範囲 {range} を読めません"))?,
+                Some(e) => xs_calc::formula::parser::parse_cell(e.trim()).ok_or_else(|| format!("範囲 {range} を読めません"))?,
                 None => a.clone(),
             };
             let (r0, r1) = (a.row.min(b.row), a.row.max(b.row));

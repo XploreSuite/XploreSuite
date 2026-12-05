@@ -15,7 +15,7 @@ pub(crate) fn range_picker() {
             e.slide()
                 .shapes
                 .iter()
-                .position(|shape| matches!(shape.kind, ibis_doc_model::ShapeKind::Chart(_)))
+                .position(|shape| matches!(shape.kind, xs_doc_model::ShapeKind::Chart(_)))
         })
         .unwrap();
     let chart_point = s.shape_position(index);
@@ -165,7 +165,7 @@ pub(crate) fn range_picker_handles_and_cancel() {
             e.slide()
                 .shapes
                 .iter()
-                .position(|shape| matches!(shape.kind, ibis_doc_model::ShapeKind::Chart(_)))
+                .position(|shape| matches!(shape.kind, xs_doc_model::ShapeKind::Chart(_)))
         })
         .unwrap();
     let at = s.shape_position(index);

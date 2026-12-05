@@ -13,7 +13,7 @@ use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::*;
-use ibis_doc_model::Rgb;
+use xs_doc_model::Rgb;
 
 use crate::chrome::MenuItem;
 use crate::editor::SlideEditor;
@@ -42,7 +42,7 @@ impl Swatch {
 
     /// A square of the theme's rows: picking it hands the editor the theme reference too (see `SlideEditor::picked_color`), so a
     /// format that can follow the theme keeps the reference instead of the colour (#159). `rgb` is what the reference works out to.
-    pub fn themed(rgb: Rgb, theme: ibis_doc_model::ThemeRef, label: impl Into<SharedString>, checked: bool, pick: &PickColor) -> Self {
+    pub fn themed(rgb: Rgb, theme: xs_doc_model::ThemeRef, label: impl Into<SharedString>, checked: bool, pick: &PickColor) -> Self {
         let pick = pick.clone();
         Self { rgb, item: MenuItem::new("color.swatch", label).checked(checked).on(move |e, w, cx| { e.theme_pick = Some(theme); pick(e, Some(rgb), w, cx) }) }
     }
@@ -213,7 +213,7 @@ pub fn theme_rows(colors: &[Rgb; 10], pick: &PickColor, current: Option<Rgb>) ->
             (0..10)
                 .map(|column| {
                     let tint = THEME_TINTS[column][row];
-                    let rgb = ibis_formats::tinted(colors[column], tint);
+                    let rgb = xs_formats::tinted(colors[column], tint);
                     let name = crate::i18n::text(THEME_NAME_IDS[column]);
                     let label = match tint {
                         0 => name.to_string(),
@@ -221,8 +221,8 @@ pub fn theme_rows(colors: &[Rgb; 10], pick: &PickColor, current: Option<Rgb>) ->
                         t => crate::i18n::format("color.theme.darker", &[("name", &name), ("n", &(-t / 10_000))]),
                     };
                     // Office's rows are `lumMod`/`lumOff` of the colour (brightness = the tint).
-                    let themed = ibis_doc_model::ThemeSlot::from_name(slots[column])
-                        .and_then(|slot| ibis_doc_model::ThemeRef::with_brightness(slot, tint as f32 / 1_000_000.0))
+                    let themed = xs_doc_model::ThemeSlot::from_name(slots[column])
+                        .and_then(|slot| xs_doc_model::ThemeRef::with_brightness(slot, tint as f32 / 1_000_000.0))
                         .and_then(|t| t.resolve(&scheme).and_then(|c| c.theme.map(|t| (c.rgb, t))));
                     match themed {
                         Some((resolved, theme)) => Swatch::themed(resolved, theme, label, current == Some(rgb) || current == Some(resolved), pick),

@@ -16,10 +16,10 @@ pub(crate) fn all() -> Vec<(&'static str, fn())> {
 }
 
 fn document(touch: bool) -> Scenario {
-    document_of(ibis_formats::Kind::Document, touch)
+    document_of(xs_formats::Kind::Document, touch)
 }
 
-fn document_of(kind: ibis_formats::Kind, touch: bool) -> Scenario {
+fn document_of(kind: xs_formats::Kind, touch: bool) -> Scenario {
     let mut s = Scenario::new_document(kind);
     s.size(1000., 700.);
     s.update(move |e, _, cx| {
@@ -58,7 +58,7 @@ fn single_window_closes_the_file() {
 }
 
 fn single_window_asks() {
-    let mut s = document_of(ibis_formats::Kind::Workbook, true);
+    let mut s = document_of(xs_formats::Kind::Workbook, true);
     s.type_text("abc");
     assert!(s.with(|e, _| e.is_dirty()));
     s.update(|e, window, cx| e.back_to_start_on(true, window, cx));
@@ -67,7 +67,7 @@ fn single_window_asks() {
 }
 
 fn computer_keeps_the_file() {
-    let mut s = document_of(ibis_formats::Kind::Workbook, true);
+    let mut s = document_of(xs_formats::Kind::Workbook, true);
     s.type_text("abc");
     s.update(|e, window, cx| e.back_to_start_on(false, window, cx));
     s.settle();

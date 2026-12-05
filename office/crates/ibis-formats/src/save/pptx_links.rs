@@ -10,8 +10,8 @@
 use std::cell::RefCell;
 use std::collections::HashMap;
 
-use ibis_doc_model::{Presentation, Slide, SlideId, SlideLink};
-use ibis_ooxml::Package;
+use xs_doc_model::{Presentation, Slide, SlideId, SlideLink};
+use xs_ooxml::Package;
 
 use super::pptx::relative;
 use super::pptx_new::Prefixes;
@@ -36,8 +36,8 @@ pub(crate) fn with_link_ids<R>(ids: HashMap<SlideLink, String>, f: impl FnOnce()
 pub(crate) fn links_of(slide: &Slide) -> Vec<SlideLink> {
     let mut out: Vec<SlideLink> = slide.shape_links.values().cloned().collect();
     for shape in &slide.shapes {
-        let mut bodies: Vec<&ibis_doc_model::TextBody> = shape.text_body().into_iter().collect();
-        if let ibis_doc_model::ShapeKind::Table(t) = &shape.kind {
+        let mut bodies: Vec<&xs_doc_model::TextBody> = shape.text_body().into_iter().collect();
+        if let xs_doc_model::ShapeKind::Table(t) = &shape.kind {
             bodies.extend(t.rows.iter().flat_map(|r| r.cells.iter().map(|c| &c.text)));
         }
         for body in bodies {

@@ -6,7 +6,7 @@
 //! `tasks/doc/test-design/K0081.md`; the numbers NT1... are that document's). The buttons are found by their ids `back-to-start` (the ＜) and
 //! `back-to-start-icon` (the icon), as K0067's scenarios find them.
 use crate::shell::scenario::{Scenario, button_probe as buttons};
-use ibis_formats::Kind;
+use xs_formats::Kind;
 
 pub(crate) fn all() -> Vec<(&'static str, fn())> {
     vec![

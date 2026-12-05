@@ -13,8 +13,8 @@
 //! stays. Where no original run has the format, the nearest one is copied
 //! and the attributes that differ are written.
 
-use ibis_doc_model::{LineSpacing, Paragraph, Rgb, RunStyle, TextAlign, TextBody, TextStyle};
-use ibis_ooxml::{NodeId, XmlDocument};
+use xs_doc_model::{LineSpacing, Paragraph, Rgb, RunStyle, TextAlign, TextBody, TextStyle};
+use xs_ooxml::{NodeId, XmlDocument};
 
 use super::pptx::ShapeSource;
 use super::pptx_new::{self as new, Prefixes};
@@ -26,24 +26,24 @@ use crate::Error;
 struct Look {
     style: TextStyle,
     underline: bool,
-    underline_kind: ibis_doc_model::Underline,
+    underline_kind: xs_doc_model::Underline,
     highlight: Option<Rgb>,
-    outline: Option<(ibis_doc_model::Color, i64)>,
+    outline: Option<(xs_doc_model::Color, i64)>,
     baseline: i32,
     spacing: i32,
-    field: Option<ibis_doc_model::TextField>,
-    strike: ibis_doc_model::Strike,
-    caps: ibis_doc_model::Caps,
-    link: Option<ibis_doc_model::SlideLink>,
+    field: Option<xs_doc_model::TextField>,
+    strike: xs_doc_model::Strike,
+    caps: xs_doc_model::Caps,
+    link: Option<xs_doc_model::SlideLink>,
     link_tooltip: Option<String>,
-    shadow: Option<ibis_doc_model::Shadow>,
-    glow: Option<(ibis_doc_model::Color, i64)>,
+    shadow: Option<xs_doc_model::Shadow>,
+    glow: Option<(xs_doc_model::Color, i64)>,
     lang: Option<String>,
     alt_lang: Option<String>,
 }
 
 /// The run's `a:effectLst`: the glow (`a:glow`) and the shadow (`a:outerShdw`), in the schema's order; `None` when it has neither.
-fn effect_list_xml(x: &Prefixes, shadow: Option<ibis_doc_model::Shadow>, glow: Option<(ibis_doc_model::Color, i64)>) -> Option<String> {
+fn effect_list_xml(x: &Prefixes, shadow: Option<xs_doc_model::Shadow>, glow: Option<(xs_doc_model::Color, i64)>) -> Option<String> {
     if shadow.is_none() && glow.is_none() {
         return None;
     }
@@ -86,7 +86,7 @@ struct OldParagraph {
     runs: Vec<(Look, NodeId)>,
     run_lengths: Vec<usize>,
     /// The formulas (`a14:m` or the wrapper around it) of the paragraph's runs.
-    maths: Vec<(ibis_doc_model::math::Math, NodeId)>,
+    maths: Vec<(xs_doc_model::math::Math, NodeId)>,
     end: Look,
 }
 
@@ -336,25 +336,25 @@ fn write_body_properties(doc: &mut XmlDocument, body: NodeId, old: &TextBody, ne
         if fits.is_empty() {
             let x = Prefixes::at(doc, props);
             let name = match new.autofit {
-                ibis_doc_model::TextAutofit::None => {
+                xs_doc_model::TextAutofit::None => {
                     if new.font_scale != 100_000 { format!("{}normAutofit", x.a) } else { format!("{}noAutofit", x.a) }
                 }
-                ibis_doc_model::TextAutofit::Shrink => format!("{}normAutofit", x.a),
-                ibis_doc_model::TextAutofit::ResizeShape => format!("{}spAutoFit", x.a),
+                xs_doc_model::TextAutofit::Shrink => format!("{}normAutofit", x.a),
+                xs_doc_model::TextAutofit::ResizeShape => format!("{}spAutoFit", x.a),
             };
             let fit = doc.append_element(props, &name);
-            if (new.autofit == ibis_doc_model::TextAutofit::Shrink || new.autofit == ibis_doc_model::TextAutofit::None) && new.font_scale != 100_000 {
+            if (new.autofit == xs_doc_model::TextAutofit::Shrink || new.autofit == xs_doc_model::TextAutofit::None) && new.font_scale != 100_000 {
                 doc.set_attr(fit, "fontScale", &new.font_scale.to_string());
             }
         } else if fits.len() == 1 {
             let fit = fits[0];
             let x = Prefixes::at(doc, fit);
             match new.autofit {
-                ibis_doc_model::TextAutofit::ResizeShape => {
+                xs_doc_model::TextAutofit::ResizeShape => {
                     doc.rename(fit, &format!("{}spAutoFit", x.a));
                     doc.remove_attr(fit, "fontScale");
                 }
-                ibis_doc_model::TextAutofit::Shrink => {
+                xs_doc_model::TextAutofit::Shrink => {
                     doc.rename(fit, &format!("{}normAutofit", x.a));
                     if new.font_scale != 100_000 {
                         doc.set_attr(fit, "fontScale", &new.font_scale.to_string());
@@ -362,7 +362,7 @@ fn write_body_properties(doc: &mut XmlDocument, body: NodeId, old: &TextBody, ne
                         doc.remove_attr(fit, "fontScale");
                     }
                 }
-                ibis_doc_model::TextAutofit::None => {
+                xs_doc_model::TextAutofit::None => {
                     if new.font_scale != 100_000 {
                         doc.rename(fit, &format!("{}normAutofit", x.a));
                         doc.set_attr(fit, "fontScale", &new.font_scale.to_string());
@@ -377,7 +377,7 @@ fn write_body_properties(doc: &mut XmlDocument, body: NodeId, old: &TextBody, ne
         }
     }
     if old.anchor != new.anchor {
-        let value = match new.anchor { ibis_doc_model::VerticalAnchor::Top => "t", ibis_doc_model::VerticalAnchor::Middle => "ctr", ibis_doc_model::VerticalAnchor::Bottom => "b" };
+        let value = match new.anchor { xs_doc_model::VerticalAnchor::Top => "t", xs_doc_model::VerticalAnchor::Middle => "ctr", xs_doc_model::VerticalAnchor::Bottom => "b" };
         doc.set_attr(props, "anchor", value);
     }
     for (name, a, b) in [("lIns", old.insets.left, new.insets.left), ("tIns", old.insets.top, new.insets.top), ("rIns", old.insets.right, new.insets.right), ("bIns", old.insets.bottom, new.insets.bottom)] {
@@ -430,8 +430,8 @@ fn write_body_properties(doc: &mut XmlDocument, body: NodeId, old: &TextBody, ne
 }
 
 /// The colour of a style's text: the theme reference it follows, if it still does.
-fn text_colour(style: &TextStyle) -> ibis_doc_model::Color {
-    let mut c = ibis_doc_model::Color::opaque(style.color);
+fn text_colour(style: &TextStyle) -> xs_doc_model::Color {
+    let mut c = xs_doc_model::Color::opaque(style.color);
     c.theme = style.color_theme;
     c
 }
@@ -459,10 +459,10 @@ fn run_props(x: &Prefixes, look: &Look, text: &str) -> String {
     if look.spacing != 0 {
         out.push_str(&format!(" spc=\"{}\"", look.spacing));
     }
-    if look.strike != ibis_doc_model::Strike::None {
+    if look.strike != xs_doc_model::Strike::None {
         out.push_str(&format!(" strike=\"{}\"", strike_value(look.strike)));
     }
-    if look.caps != ibis_doc_model::Caps::None {
+    if look.caps != xs_doc_model::Caps::None {
         out.push_str(&format!(" cap=\"{}\"", caps_value(look.caps)));
     }
     out.push_str(" dirty=\"0\">");
@@ -474,26 +474,26 @@ fn run_props(x: &Prefixes, look: &Look, text: &str) -> String {
         out.push_str(&list);
     }
     if let Some(rgb) = look.highlight {
-        out.push_str(&format!("<{a}highlight>{}</{a}highlight>", new::color_xml(x, ibis_doc_model::Color::opaque(rgb))));
+        out.push_str(&format!("<{a}highlight>{}</{a}highlight>", new::color_xml(x, xs_doc_model::Color::opaque(rgb))));
     }
     out.push_str(&new::typefaces_xml(x, s.font.as_deref(), s.fallback_font.as_deref(), text));
     out.push_str(&format!("</{a}rPr>"));
     out
 }
 
-fn strike_value(strike: ibis_doc_model::Strike) -> &'static str {
+fn strike_value(strike: xs_doc_model::Strike) -> &'static str {
     match strike {
-        ibis_doc_model::Strike::None => "noStrike",
-        ibis_doc_model::Strike::Single => "sngStrike",
-        ibis_doc_model::Strike::Double => "dblStrike",
+        xs_doc_model::Strike::None => "noStrike",
+        xs_doc_model::Strike::Single => "sngStrike",
+        xs_doc_model::Strike::Double => "dblStrike",
     }
 }
 
-fn caps_value(caps: ibis_doc_model::Caps) -> &'static str {
+fn caps_value(caps: xs_doc_model::Caps) -> &'static str {
     match caps {
-        ibis_doc_model::Caps::None => "none",
-        ibis_doc_model::Caps::Small => "small",
-        ibis_doc_model::Caps::All => "all",
+        xs_doc_model::Caps::None => "none",
+        xs_doc_model::Caps::Small => "small",
+        xs_doc_model::Caps::All => "all",
     }
 }
 
@@ -612,7 +612,7 @@ fn write_run_format(doc: &mut XmlDocument, node: NodeId, x: &Prefixes, have: &Lo
             doc.detach(c);
         }
         if let Some(rgb) = want.highlight {
-            let element = x.import(doc, &format!("<{a}highlight>{}</{a}highlight>", new::color_xml(x, ibis_doc_model::Color::opaque(rgb)), a = x.a))?;
+            let element = x.import(doc, &format!("<{a}highlight>{}</{a}highlight>", new::color_xml(x, xs_doc_model::Color::opaque(rgb)), a = x.a))?;
             insert_ordered(doc, rpr, element);
         }
     }
@@ -715,7 +715,7 @@ fn write_paragraph_format(doc: &mut XmlDocument, p: NodeId, x: &Prefixes, have: 
     }
     let rest = |q: &Paragraph| Paragraph {
         align: None,
-        font_align: ibis_doc_model::FontAlign::Baseline,
+        font_align: xs_doc_model::FontAlign::Baseline,
         margin_left: 0,
         indent: 0,
         level: 0,
@@ -751,7 +751,7 @@ fn write_paragraph_format(doc: &mut XmlDocument, p: NodeId, x: &Prefixes, have: 
         doc.set_attr(ppr, "algn", v);
     }
     if have.font_align != want.font_align {
-        let value = match want.font_align { ibis_doc_model::FontAlign::Auto => "auto", ibis_doc_model::FontAlign::Baseline => "base", ibis_doc_model::FontAlign::Top => "t", ibis_doc_model::FontAlign::Center => "ctr", ibis_doc_model::FontAlign::Bottom => "b" };
+        let value = match want.font_align { xs_doc_model::FontAlign::Auto => "auto", xs_doc_model::FontAlign::Baseline => "base", xs_doc_model::FontAlign::Top => "t", xs_doc_model::FontAlign::Center => "ctr", xs_doc_model::FontAlign::Bottom => "b" };
         doc.set_attr(ppr, "fontAlgn", value);
     }
     if have.margin_left != want.margin_left {
@@ -785,7 +785,7 @@ fn write_paragraph_format(doc: &mut XmlDocument, p: NodeId, x: &Prefixes, have: 
                 // Its colour and size, written out (the list style may set others).
                 let color = match b.color {
                     Some(rgb) => {
-                        let mut c = ibis_doc_model::Color::opaque(rgb);
+                        let mut c = xs_doc_model::Color::opaque(rgb);
                         c.theme = b.color_theme;
                         format!("<{a}buClr>{}</{a}buClr>", new::color_xml(x, c))
                     }
@@ -795,7 +795,7 @@ fn write_paragraph_format(doc: &mut XmlDocument, p: NodeId, x: &Prefixes, have: 
                 replace_ppr(doc, ppr, x, &["buSzTx", "buSzPct", "buSzPts"], Some(format!("<{a}buSzPct val=\"{}\"/>", b.size)))?;
                 let numbered = b.auto.clone().or_else(|| {
                     (b.text.ends_with('.') && b.text[..b.text.len() - 1].chars().all(|c| c.is_ascii_digit()) && b.text.len() > 1)
-                        .then(|| ibis_doc_model::text::AutoNumber { scheme: "arabicPeriod".into(), start_at: 1 })
+                        .then(|| xs_doc_model::text::AutoNumber { scheme: "arabicPeriod".into(), start_at: 1 })
                 });
                 if let Some(auto) = numbered {
                     replace_ppr(doc, ppr, x, &["buFont", "buFontTx"], Some(format!("<{a}buFont typeface=\"+mj-lt\"/>")))?;
@@ -821,10 +821,10 @@ fn write_paragraph_format(doc: &mut XmlDocument, p: NodeId, x: &Prefixes, have: 
             let mut s = format!("<{a}tabLst>");
             for tab in &want.tabs {
                 let algn = match tab.align {
-                    ibis_doc_model::TextTabAlign::Center => " algn=\"c\"",
-                    ibis_doc_model::TextTabAlign::Right => " algn=\"r\"",
-                    ibis_doc_model::TextTabAlign::Decimal => " algn=\"dec\"",
-                    ibis_doc_model::TextTabAlign::Left => "",
+                    xs_doc_model::TextTabAlign::Center => " algn=\"c\"",
+                    xs_doc_model::TextTabAlign::Right => " algn=\"r\"",
+                    xs_doc_model::TextTabAlign::Decimal => " algn=\"dec\"",
+                    xs_doc_model::TextTabAlign::Left => "",
                 };
                 s.push_str(&format!("<{a}tab pos=\"{}\"{algn}/>", tab.position));
             }

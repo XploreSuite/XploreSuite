@@ -4,7 +4,7 @@
 //! An old presentation (.ppt) is read as the presentation made from it: the same slides, texts and sizes as the
 //! .pptx it was saved from (test/editing/pptx-legacy.ppt is pptx-plan.pptx saved as PowerPoint 97–2003).
 
-use ibis_doc_model::{Presentation, ShapeKind};
+use xs_doc_model::{Presentation, ShapeKind};
 
 fn path(name: &str) -> std::path::PathBuf {
     std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test/editing").join(name)
@@ -23,8 +23,8 @@ fn texts(p: &Presentation) -> Vec<Vec<String>> {
 
 #[test]
 fn a_legacy_presentation_is_read_with_its_slides_and_texts() {
-    let legacy = ibis_formats::read(&std::fs::read(path("pptx-legacy.ppt")).unwrap()).unwrap();
-    let original = ibis_formats::read(&std::fs::read(path("pptx-plan.pptx")).unwrap()).unwrap();
+    let legacy = xs_formats::read(&std::fs::read(path("pptx-legacy.ppt")).unwrap()).unwrap();
+    let original = xs_formats::read(&std::fs::read(path("pptx-plan.pptx")).unwrap()).unwrap();
     assert_eq!(legacy.slides.len(), original.slides.len());
     assert_eq!((legacy.slide_size.width, legacy.slide_size.height), (original.slide_size.width, original.slide_size.height));
     assert_eq!(texts(&legacy), texts(&original));
@@ -44,9 +44,9 @@ fn a_legacy_presentation_is_read_with_its_slides_and_texts() {
 /// they were, and the link.
 #[test]
 fn a_legacy_rich_slide_keeps_its_shapes_and_links() {
-    use ibis_doc_model::SlideLink;
-    let legacy = ibis_formats::read(&std::fs::read(path("pptx-legacy-rich.ppt")).unwrap()).unwrap();
-    let original = ibis_formats::read(&std::fs::read(path("pptx-legacy-rich.pptx")).unwrap()).unwrap();
+    use xs_doc_model::SlideLink;
+    let legacy = xs_formats::read(&std::fs::read(path("pptx-legacy-rich.ppt")).unwrap()).unwrap();
+    let original = xs_formats::read(&std::fs::read(path("pptx-legacy-rich.pptx")).unwrap()).unwrap();
     let frames = |p: &Presentation| {
         let mut v: Vec<(i64, i64, i64, i64)> = p.slides[2].shapes.iter().map(|s| (s.frame.x, s.frame.y, s.frame.width, s.frame.height)).collect();
         v.sort();
@@ -68,8 +68,8 @@ fn a_legacy_rich_slide_keeps_its_shapes_and_links() {
 /// A shadow and a cropped picture are read: the star has a shadow, the picture of slide 4 is cropped.
 #[test]
 fn a_legacy_shadow_and_crop_are_read() {
-    let legacy = ibis_formats::read(&std::fs::read(path("pptx-legacy-rich.ppt")).unwrap()).unwrap();
-    let original = ibis_formats::read(&std::fs::read(path("pptx-legacy-rich.pptx")).unwrap()).unwrap();
+    let legacy = xs_formats::read(&std::fs::read(path("pptx-legacy-rich.ppt")).unwrap()).unwrap();
+    let original = xs_formats::read(&std::fs::read(path("pptx-legacy-rich.pptx")).unwrap()).unwrap();
     let shadows = |p: &Presentation| p.slides[2].shapes.iter().filter(|s| matches!(&s.kind, ShapeKind::Auto(a) if a.shadow.is_some())).count();
     assert_eq!(shadows(&legacy), shadows(&original));
     assert_eq!(shadows(&legacy), 1);

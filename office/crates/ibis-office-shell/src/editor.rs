@@ -12,7 +12,7 @@ use gpui_kit::component::{ActiveTheme as _, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
-use ibis_doc_model::{
+use xs_doc_model::{
     Command, Document, EmuPoint, EmuRect, Presentation, ResizeHandle, Shape, ShapeId, ShapeKind, Sheet,
     Slide, SlideId,
 };
@@ -22,7 +22,7 @@ use crate::chrome::SidebarPanel;
 use crate::format::{FormatState, state_for_model, with_format};
 use crate::actions::{CancelTool, CloseFile, DeleteSelection, NextSlide, Open, PreviousSlide, Redo, Undo};
 
-/// Key context of the editor; see the bindings in `ibis_office_app::init`.
+/// Key context of the editor; see the bindings in `xs_office_app::init`.
 pub const CONTEXT: &str = "SlideEditor";
 /// Key context of the workspace with the slide (the editor's focus).
 pub const WORKSPACE_CONTEXT: &str = "SlideWorkspace";
@@ -139,7 +139,7 @@ pub struct SlideLayout {
 impl SlideLayout {
     /// The zoom this scale shows, 1.0 being 100%.
     pub(crate) fn zoom(&self, px_per_inch_at_100: f32) -> f32 {
-        self.scale * ibis_doc_model::EMU_PER_INCH as f32 / px_per_inch_at_100
+        self.scale * xs_doc_model::EMU_PER_INCH as f32 / px_per_inch_at_100
     }
 
     pub fn to_px(&self, emu: i64) -> Pixels {
@@ -274,14 +274,14 @@ impl RulerUnit {
 impl SlideEditor {
     /// The colour just picked from a palette: with its theme reference when it was a square of the theme's rows (so a fill or an outline
     /// follows the theme), else `rgb` as it is. The reference is taken: it serves one pick.
-    pub fn picked_color(&mut self, rgb: ibis_doc_model::Rgb) -> ibis_doc_model::Color {
-        let mut color = ibis_doc_model::Color::opaque(rgb);
+    pub fn picked_color(&mut self, rgb: xs_doc_model::Rgb) -> xs_doc_model::Color {
+        let mut color = xs_doc_model::Color::opaque(rgb);
         color.theme = self.picked_theme(rgb);
         color
     }
 
     /// The theme reference of the colour just picked (taken), when it is `rgb`'s.
-    pub fn picked_theme(&mut self, rgb: ibis_doc_model::Rgb) -> Option<ibis_doc_model::ThemeRef> {
+    pub fn picked_theme(&mut self, rgb: xs_doc_model::Rgb) -> Option<xs_doc_model::ThemeRef> {
         self.theme_pick.take().filter(|t| t.resolved_rgb == rgb)
     }
 
@@ -306,7 +306,7 @@ impl SlideEditor {
 pub struct SlideEditor {
     /// The theme reference of the theme square of a colour palette just picked, for the format that takes the colour to keep (see
     /// `picked_color`). Cleared when another square is picked.
-    pub theme_pick: Option<ibis_doc_model::ThemeRef>,
+    pub theme_pick: Option<xs_doc_model::ThemeRef>,
     /// Focus of the workspace; key presses reach the editor through it.
     pub focus_handle: FocusHandle,
     /// Focus of the slide list.
@@ -428,7 +428,7 @@ pub struct SlideEditor {
     pub save_note: Option<SharedString>,
     /// A chart's workbook (データの編集): the ranges its series take their
     /// data from, framed on the sheet.
-    pub chart_ranges: Option<Vec<ibis_formats::SeriesRefs>>,
+    pub chart_ranges: Option<Vec<xs_formats::SeriesRefs>>,
     /// The workbook's grid only (no title row, menus, toolbar, side pane or status bar): a workbook editor
     /// embedded in a panel of another editor (the chart's データの編集 in the presentation's pane).
     pub grid_only: bool,
@@ -453,9 +453,9 @@ pub struct SlideEditor {
     #[cfg(not(target_family = "wasm"))]
     pub protection_password: Option<String>,
     /// The colours picked lately from a palette, the last first (for the palette's row of them).
-    pub recent_colors: Vec<ibis_doc_model::Rgb>,
+    pub recent_colors: Vec<xs_doc_model::Rgb>,
     /// The colour last picked from each toolbar palette button (by its id), for the split button's left half.
-    pub(crate) last_colors: std::collections::HashMap<&'static str, ibis_doc_model::Rgb>,
+    pub(crate) last_colors: std::collections::HashMap<&'static str, xs_doc_model::Rgb>,
     /// The menu item last chosen from each split button of the toolbar (not a colour), by the button's id: what its
     /// left half does at once (`ToolButton::last_used`).
     pub(crate) last_choices: std::collections::HashMap<&'static str, String>,
@@ -492,7 +492,7 @@ pub struct SlideEditor {
     /// The row drag and drop of the scrolling tables on screen (Escape gives it up).
     pub active_row_dnd: Option<super::chrome::row_dnd::RowDnd>,
     pub link_hover: bool,
-    pub link_text_positions: std::cell::RefCell<std::collections::HashMap<(ibis_doc_model::ShapeId,Option<(usize,usize)>),crate::render::rich_text::TextPositions>>,
+    pub link_text_positions: std::cell::RefCell<std::collections::HashMap<(xs_doc_model::ShapeId,Option<(usize,usize)>),crate::render::rich_text::TextPositions>>,
     pub link_popup: Option<super::links::LinkPopup>,
     pub theme_colors_ui: super::theme_colors::ThemeColorsUi,
     pub dialog: super::dialog::DialogState,
@@ -551,7 +551,7 @@ pub struct SlideEditor {
     pub keyboard_toolbar_scroll: ScrollHandle,
     /// Where the open file came from, for saving it (`shell/save.rs`);
     /// `None` for a new document or one that cannot be saved.
-    pub source: Option<std::sync::Arc<ibis_formats::Source>>,
+    pub source: Option<std::sync::Arc<xs_formats::Source>>,
     /// The file's path, for ⌘S (none in the browser, or for a new document).
     #[cfg(not(target_family = "wasm"))]
     pub path: Option<std::path::PathBuf>,
@@ -578,7 +578,7 @@ pub struct SlideEditor {
     pub(crate) soft_proof: bool,
     /// The file's CMYK mode as it was when a print panel was opened: Cancel (and the window's close) put it back, 設定を保存 and
     /// 印刷 keep what was set (`shell/print_common.rs`).
-    pub(crate) print_cmyk_origin: Option<ibis_doc_model::CmykMode>,
+    pub(crate) print_cmyk_origin: Option<xs_doc_model::CmykMode>,
     /// The information bar about the CMYK profile (shell/cmyk_profile.rs), while it is showing.
     pub cmyk_notice: Option<crate::cmyk_profile::CmykNotice>,
     /// The file's digital signatures: whether it has any and whether the user was told saving invalidates them (shell/signature.rs).
@@ -617,7 +617,7 @@ pub struct SlideEditor {
     /// Summary text of repairs applied (XLSX-FILE-020).
     pub repair_summary: Option<String>,
     /// Detailed report of repairs applied (XLSX-FILE-020).
-    pub repair_report: Option<ibis_formats::repair::RepairReport>,
+    pub repair_report: Option<xs_formats::repair::RepairReport>,
     /// The open file was read from an old binary format (.xls, .ppt, .doc) and not yet saved in a current one: the compatibility bar is shown.
     pub opened_from_legacy: bool,
     /// Whether this document is opened in read-only / viewing mode (--read-only or ?view=1).
@@ -702,7 +702,7 @@ impl SlideEditor {
             }
         });
         // NOW, TODAY and a date typed without its year read the local time.
-        ibis_calc::eval::convert::set_clock(crate::clock::calc_clock);
+        xs_calc::eval::convert::set_clock(crate::clock::calc_clock);
         let resources = Resources::new(&presentation, cx);
         for (_, driver) in crate::format::drivers() {
             driver.prepare_model(&mut presentation, &resources, &window.text_system().clone(), None, false);
@@ -977,14 +977,14 @@ impl SlideEditor {
 
     /// Make `source` (of the file just given to `load`) the one saving writes from. `load` changes the model as it opens it
     /// (fields, tables of contents, pages, pivots, row heights, dates), which is not an edit: the model as it is now is
-    /// the baseline, so saving without an edit writes the original file (`ibis_formats::Source::rebased`).
+    /// the baseline, so saving without an edit writes the original file (`xs_formats::Source::rebased`).
     ///
     /// The exception is a table of contents the file marks for making again (`w:dirty`, `w:updateFields`): Word makes it as it
     /// opens the file and saves it made (`docx::toc017_unupdated_toc_is_made_on_open`), so that stays a change to save.
-    pub fn set_loaded_source(&mut self, source: std::sync::Arc<ibis_formats::Source>) {
+    pub fn set_loaded_source(&mut self, source: std::sync::Arc<xs_formats::Source>) {
         let marked_toc = source.baseline().flow.as_ref().is_some_and(|doc| {
             doc.body.iter().any(|b| {
-                matches!(b, ibis_doc_model::Block::Paragraph(p) if (doc.update_fields || p.field_dirty) && p.field_start.as_ref().is_some_and(|f| f.trim_start().to_ascii_uppercase().starts_with("TOC")))
+                matches!(b, xs_doc_model::Block::Paragraph(p) if (doc.update_fields || p.field_dirty) && p.field_start.as_ref().is_some_and(|f| f.trim_start().to_ascii_uppercase().starts_with("TOC")))
             })
         });
         self.note_loaded_signatures(&source);
@@ -998,14 +998,14 @@ impl SlideEditor {
 
     /// Whether the open file is a DocuWorks document (shown, never edited or saved).
     pub(crate) fn is_xdw(&self) -> bool {
-        self.presentation().pdf_bytes.as_deref().is_some_and(ibis_xdw::is_xdw)
+        self.presentation().pdf_bytes.as_deref().is_some_and(xs_xdw::is_xdw)
     }
 
     pub fn is_jtd_read_only(&self) -> bool {
         self.jtd_original.is_some()
     }
 
-    fn jtd_omission_notice(notice: &mut String, omissions: Option<ibis_jtd::OmittedContent>) {
+    fn jtd_omission_notice(notice: &mut String, omissions: Option<xs_jtd::OmittedContent>) {
         if let Some(omissions) = omissions {
             if omissions.additional_sheets > 0 {
                 notice.push_str(&crate::i18n::format("view.jtd-omitted-sheets", &[("count", &omissions.additional_sheets)]));
@@ -1018,7 +1018,7 @@ impl SlideEditor {
 
     pub fn load_jtd(&mut self, presentation: Presentation, name: SharedString, bytes: impl Into<std::sync::Arc<[u8]>>, gallery: bool, window: &mut Window, cx: &mut Context<Self>) {
         let bytes = bytes.into();
-        let omissions = (!gallery).then(|| ibis_jtd::omitted_content(&bytes).ok()).flatten();
+        let omissions = (!gallery).then(|| xs_jtd::omitted_content(&bytes).ok()).flatten();
         self.load(presentation, name, window, cx);
         self.jtd_original = Some(bytes);
         self.jtd_gallery = gallery;
@@ -1128,8 +1128,8 @@ impl SlideEditor {
     /// Convert the recognized preview into a separate editable Word document.
     pub fn edit_jtd_as_docx(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if !self.is_jtd_read_only() || self.read_only || self.jtd_gallery { return; }
-        let omissions = self.jtd_original.as_deref().and_then(|bytes| ibis_jtd::omitted_content(bytes).ok());
-        let result = ibis_jtd::export_docx(self.presentation()).and_then(ibis_formats::open);
+        let omissions = self.jtd_original.as_deref().and_then(|bytes| xs_jtd::omitted_content(bytes).ok());
+        let result = xs_jtd::export_docx(self.presentation()).and_then(xs_formats::open);
         match result {
             Ok(opened) => {
                 let name = self.file_name.as_deref().unwrap_or("document.jtd");
@@ -1186,9 +1186,9 @@ impl SlideEditor {
         crate::clock::debug_timing::report("load: prepare_model (update_fields_on_open, expand_pages, pivots, row heights)", timing);
         // A presentation's date fields show today, as PowerPoint's do.
         if presentation.flow.is_none() && presentation.workbook.is_none() {
-            presentation.refresh_dates(&crate::clock::local_now(), &ibis_formats::script_pieces);
+            presentation.refresh_dates(&crate::clock::local_now(), &xs_formats::script_pieces);
         }
-        self.current_slide = presentation.slides.first().map(|s| s.id).unwrap_or(ibis_doc_model::SlideId(0));
+        self.current_slide = presentation.slides.first().map(|s| s.id).unwrap_or(xs_doc_model::SlideId(0));
         self.format = state_for_model(&presentation, window, cx);
         // What was selected, copied or being typed in the file before is not the new file's (the format's own state is new too).
         self.shape_edit = Default::default();
@@ -1253,7 +1253,7 @@ impl SlideEditor {
             .file_name
             .as_ref()
             .and_then(|n| n.rsplit_once('.'))
-            .filter(|(_, ext)| ibis_formats::Kind::has_macros(ext))
+            .filter(|(_, ext)| xs_formats::Kind::has_macros(ext))
             .map(|_| crate::i18n::text("_shell.macros-in-this-file-will-not-run-they-are-preser"));
         // A presentation opens with the keys on the slide list (Home, End,
         // the arrows move between slides without a click first).
@@ -1334,7 +1334,7 @@ impl SlideEditor {
             let picked = cx.prompt_for_paths(PathPromptOptions {
                 files: true,
                 directories: false,
-                extensions: ibis_formats::Kind::OPENABLE_EXTENSIONS.iter().map(|e| e.to_string()).collect(),
+                extensions: xs_formats::Kind::OPENABLE_EXTENSIONS.iter().map(|e| e.to_string()).collect(),
                 multiple: false,
                 prompt: Some(crate::i18n::text("_shell.open").into()),
             });
@@ -1371,7 +1371,7 @@ impl SlideEditor {
         cx.spawn_in(window, async move |this, cx| {
             let name: SharedString = name.into();
             let closed = this.update(cx, |this, _| this.closed).unwrap_or_default();
-            let kind = name.rsplit_once('.').and_then(|(_, e)| ibis_formats::Kind::from_extension(e));
+            let kind = name.rsplit_once('.').and_then(|(_, e)| xs_formats::Kind::from_extension(e));
             this.update_in(cx, |this, window, cx| match kind {
                 Some(kind) if !this.has_document => this.begin_loading(kind, name.clone(), window, cx),
                 _ => this.set_status(crate::i18n::format("file.opening", &[("name", &name)]), cx),
@@ -1380,7 +1380,7 @@ impl SlideEditor {
             // Let the empty document show before reading the file, which
             // holds the page while it runs.
             cx.background_executor().timer(std::time::Duration::from_millis(50)).await;
-            let is_jtd = name.rsplit_once('.').is_some_and(|(_, ext)| ibis_jtd::is_extension(ext)) || ibis_jtd::is_jtd(&data);
+            let is_jtd = name.rsplit_once('.').is_some_and(|(_, ext)| xs_jtd::is_extension(ext)) || xs_jtd::is_jtd(&data);
             if is_jtd {
                 let result = crate::jtd_preview::read(&data);
                 this.update_in(cx, |this, window, cx| {
@@ -1411,10 +1411,10 @@ impl SlideEditor {
     }
 
     /// Show a file read from bytes (the browser's local file, a host's file): as the window's document, under `name`.
-    pub(crate) fn apply_opened(&mut self, name: SharedString, opened: ibis_formats::Opened, window: &mut Window, cx: &mut Context<Self>) {
-        let is_ppsx = name.rsplit_once('.').is_some_and(|(_, e)| ibis_formats::is_slideshow(e));
-        let is_tmpl = name.rsplit_once('.').is_some_and(|(_, e)| ibis_formats::is_template(e));
-        let doc_name = if is_tmpl { crate::file_actions::next_new_file_name(ibis_formats::Kind::of(&opened.presentation)) } else { name };
+    pub(crate) fn apply_opened(&mut self, name: SharedString, opened: xs_formats::Opened, window: &mut Window, cx: &mut Context<Self>) {
+        let is_ppsx = name.rsplit_once('.').is_some_and(|(_, e)| xs_formats::is_slideshow(e));
+        let is_tmpl = name.rsplit_once('.').is_some_and(|(_, e)| xs_formats::is_template(e));
+        let doc_name = if is_tmpl { crate::file_actions::next_new_file_name(xs_formats::Kind::of(&opened.presentation)) } else { name };
         self.load(opened.presentation, doc_name, window, cx);
         self.set_loaded_source(std::sync::Arc::new(opened.source));
         // (A presentation opens without the speaker notes, as a new one does.)
@@ -1448,7 +1448,7 @@ impl SlideEditor {
         self.jtd_gallery_generation = self.jtd_gallery_generation.wrapping_add(1);
         self.commit_edit(window, cx);
         let name: SharedString = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default().into();
-        let kind = path.extension().and_then(|e| e.to_str()).and_then(ibis_formats::Kind::from_extension);
+        let kind = path.extension().and_then(|e| e.to_str()).and_then(xs_formats::Kind::from_extension);
         match kind {
             Some(kind) if !self.has_document => self.begin_loading(kind, name.clone(), window, cx),
             _ => self.set_status(crate::i18n::format("file.opening", &[("name", &name)]), cx),
@@ -1467,13 +1467,13 @@ impl SlideEditor {
                 // Closed (ファイル > 閉じる) while it was read.
                 _ if this.closed != closed => {}
                 Ok(loaded) => {
-                    let is_tmpl = path.extension().and_then(|e| e.to_str()).is_some_and(ibis_formats::is_template);
+                    let is_tmpl = path.extension().and_then(|e| e.to_str()).is_some_and(xs_formats::is_template);
                     if let Some(bytes) = loaded.jtd_original {
                         this.load_jtd(loaded.presentation, name, bytes, loaded.jtd_gallery, window, cx);
                         this.set_file_path(Some(path.clone()));
                         this.watch.known = stamp_before_read;
                     } else if is_tmpl {
-                        let tmpl_name = crate::file_actions::next_new_file_name(ibis_formats::Kind::of(&loaded.presentation));
+                        let tmpl_name = crate::file_actions::next_new_file_name(xs_formats::Kind::of(&loaded.presentation));
                         this.load(loaded.presentation, tmpl_name, window, cx);
                         this.set_loaded_source(loaded.source);
                         this.path = None;
@@ -1481,7 +1481,7 @@ impl SlideEditor {
                     } else if path.extension().is_some_and(|e| ["xls", "ods", "ppt", "pps", "pot", "odp", "otp", "odt", "ott", "doc", "dot", "rtf", "txt", "text", "html", "htm", "pdf"].iter().any(|x| e.eq_ignore_ascii_case(x))) {
                         // An old workbook or presentation (or an OpenDocument workbook) is read as a new .xlsx or .pptx: saving asks where, and leaves the old file as it is.
                         let stem = path.file_stem().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-                        let extension = crate::format::info(ibis_formats::Kind::of(&loaded.presentation)).extension;
+                        let extension = crate::format::info(xs_formats::Kind::of(&loaded.presentation)).extension;
                         this.load(loaded.presentation, format!("{stem}.{extension}").into(), window, cx);
                         this.set_loaded_source(loaded.source);
                         this.path = None;
@@ -1530,8 +1530,8 @@ impl SlideEditor {
                                 let updated = this.update_in(cx, |this, window, cx| {
                                     let slide_id = this.current_slide;
                                     if let Some(slide) = this.document.presentation_mut().slide_mut(slide_id) {
-                                        if let Some(shape) = slide.shapes.iter_mut().find(|sh| matches!(sh.kind, ibis_doc_model::ShapeKind::Sheet(_))) {
-                                            let ibis_doc_model::ShapeKind::Sheet(sheet) = &mut shape.kind else { unreachable!() };
+                                        if let Some(shape) = slide.shapes.iter_mut().find(|sh| matches!(sh.kind, xs_doc_model::ShapeKind::Sheet(_))) {
+                                            let xs_doc_model::ShapeKind::Sheet(sheet) = &mut shape.kind else { unreachable!() };
                                             let sheet = std::sync::Arc::make_mut(sheet);
                                             if !chunk.cells.is_empty() {
                                                 // The rows that came first go in front of the rest, in the rest's own list (it keeps
@@ -1541,7 +1541,7 @@ impl SlideEditor {
                                                 cells.splice(0..0, first);
                                                 sheet.cells = cells.into();
                                                 sheet.rows.extend(chunk.heights);
-                                                let total_h: ibis_doc_model::Emu = sheet.rows.iter().sum();
+                                                let total_h: xs_doc_model::Emu = sheet.rows.iter().sum();
                                                 shape.frame.height = shape.frame.height.max(total_h);
                                                 this.sync_peers(cx);
                                             }
@@ -1574,7 +1574,7 @@ impl SlideEditor {
                     this.recent_files = crate::recent_files::add(&path);
                     crate::app::set_app_menus(cx);
                     crate::timing::document_loaded(window);
-                    if path.extension().and_then(|e| e.to_str()).is_some_and(ibis_formats::is_slideshow) {
+                    if path.extension().and_then(|e| e.to_str()).is_some_and(xs_formats::is_slideshow) {
                         with_format!(this, show_start(this, window, cx));
                     }
                     // A file with a password to modify: asked for, or read as it is.
@@ -1609,8 +1609,8 @@ impl SlideEditor {
     /// Show an empty document of `kind`, titled `name`, with 「読み込み中...」
     /// over it until the file is loaded (`load`) or cannot be
     /// (`fail_loading`).
-    pub fn begin_loading(&mut self, kind: ibis_formats::Kind, name: SharedString, window: &mut Window, cx: &mut Context<Self>) {
-        self.load(ibis_formats::blank(kind), name, window, cx);
+    pub fn begin_loading(&mut self, kind: xs_formats::Kind, name: SharedString, window: &mut Window, cx: &mut Context<Self>) {
+        self.load(xs_formats::blank(kind), name, window, cx);
         self.loading = true;
         // The bar of the loading box moves while the file is read.
         cx.spawn_in(window, async move |this, cx| {
@@ -1843,7 +1843,7 @@ impl SlideEditor {
         }
         let theme = cx.theme();
         // How far a large file has got (only the reading that reports it, such as a big workbook's): a bar along the bottom edge of the box.
-        let progress = ibis_formats::progress::current();
+        let progress = xs_formats::progress::current();
         Some(
             div().absolute().inset_0().flex().items_center().justify_center().child(
                 div()
@@ -1891,13 +1891,13 @@ impl SlideEditor {
         let highlight = self.text_editing().and_then(|e| {
             let shape = self.slide().shape(e.shape)?;
             let body = match (&shape.kind, e.cell) {
-                (ibis_doc_model::ShapeKind::Table(t), Some((row, column))) => &t.rows.get(row)?.cells.get(column)?.text,
+                (xs_doc_model::ShapeKind::Table(t), Some((row, column))) => &t.rows.get(row)?.cells.get(column)?.text,
                 _ => shape.text_body()?,
             };
             body.highlight_at(e.caret)
         });
         if let Some(color) = highlight {
-            return crate::caret::color_over(Some(color), ibis_doc_model::Rgb::WHITE);
+            return crate::caret::color_over(Some(color), xs_doc_model::Rgb::WHITE);
         }
         Self::caret_color_in_cell(self.slide(), self.text_editing().map(|e| e.shape), self.text_editing().and_then(|e| e.cell), &self.resources)
     }
@@ -1911,28 +1911,28 @@ impl SlideEditor {
     /// `caret_color_in` for the text of cell `cell` (row, column) when `shape` is a table: over the cell's own fill.
     pub fn caret_color_in_cell(slide: &Slide, shape: Option<ShapeId>, cell: Option<(usize, usize)>, res: &Resources) -> Hsla {
         let own = shape.and_then(|id| slide.shape(id)).and_then(|s| match &s.kind {
-            ibis_doc_model::ShapeKind::Auto(a) => Self::fill_rgb(&a.fill, res),
-            ibis_doc_model::ShapeKind::Table(t) => cell.and_then(|(row, column)| t.rows.get(row)?.cells.get(column)).and_then(|c| Self::fill_rgb(&c.fill, res)),
+            xs_doc_model::ShapeKind::Auto(a) => Self::fill_rgb(&a.fill, res),
+            xs_doc_model::ShapeKind::Table(t) => cell.and_then(|(row, column)| t.rows.get(row)?.cells.get(column)).and_then(|c| Self::fill_rgb(&c.fill, res)),
             _ => None,
         });
-        crate::caret::color_over(own.or_else(|| Self::slide_backdrop_rgb(slide, res)), ibis_doc_model::Rgb::WHITE)
+        crate::caret::color_over(own.or_else(|| Self::slide_backdrop_rgb(slide, res)), xs_doc_model::Rgb::WHITE)
     }
 
     /// The colour that stands for a fill: its own (`Fill::backdrop_rgb`) or its picture's average.
-    fn fill_rgb(fill: &ibis_doc_model::Fill, res: &Resources) -> Option<ibis_doc_model::Rgb> {
+    fn fill_rgb(fill: &xs_doc_model::Fill, res: &Resources) -> Option<xs_doc_model::Rgb> {
         fill.backdrop_rgb().or_else(|| fill.media().and_then(|m| res.mean_color(m)))
     }
 
     /// The colour of the background a slide is drawn on, as `slide_backdrop` draws it: the slide's own background (layout and master backgrounds are in it
     /// when the file is read), else the last shape of the layout and the master that covers the slide (a full-slide rectangle or picture), else `None`.
-    pub fn slide_backdrop_rgb(slide: &Slide, res: &Resources) -> Option<ibis_doc_model::Rgb> {
+    pub fn slide_backdrop_rgb(slide: &Slide, res: &Resources) -> Option<xs_doc_model::Rgb> {
         if let Some(c) = Self::fill_rgb(&slide.background, res) {
             return Some(c);
         }
-        let size = slide.size.unwrap_or(ibis_doc_model::EmuSize { width: 12_192_000, height: 6_858_000 });
+        let size = slide.size.unwrap_or(xs_doc_model::EmuSize { width: 12_192_000, height: 6_858_000 });
         slide.shown_backdrop().iter().rev().filter(|s| s.frame.width * 10 >= size.width * 9 && s.frame.height * 10 >= size.height * 9).find_map(|s| match &s.kind {
-            ibis_doc_model::ShapeKind::Auto(a) => Self::fill_rgb(&a.fill, res),
-            ibis_doc_model::ShapeKind::Picture(p) => res.mean_color(p.media),
+            xs_doc_model::ShapeKind::Auto(a) => Self::fill_rgb(&a.fill, res),
+            xs_doc_model::ShapeKind::Picture(p) => res.mean_color(p.media),
             _ => None,
         })
     }
@@ -1950,7 +1950,7 @@ impl SlideEditor {
     #[allow(dead_code)]
     pub(crate) fn current_sheet_mut(&mut self) -> Option<&mut Sheet> {
         let slide = self.current_slide;
-        ibis_doc_model::sheet_command::sheet_mut(self.document.presentation_mut(), slide).ok()
+        xs_doc_model::sheet_command::sheet_mut(self.document.presentation_mut(), slide).ok()
     }
 
     /// The scrolled content of the workspace at the current zoom, as the
@@ -1964,10 +1964,10 @@ impl SlideEditor {
     /// space `before` and `after` it on each axis, in pixels), or at the
     /// chosen zoom; in the top-left corner after `before` (`top_left`), or
     /// centred while it fits.
-    pub fn page_content(&self, view: Size<Pixels>, page: ibis_doc_model::EmuSize, before: Point<f32>, after: Point<f32>, top_left: bool) -> WorkspaceContent {
+    pub fn page_content(&self, view: Size<Pixels>, page: xs_doc_model::EmuSize, before: Point<f32>, after: Point<f32>, top_left: bool) -> WorkspaceContent {
         let (view_w, view_h) = (f32::from(view.width), f32::from(view.height));
         let scale = match self.zoom {
-            Some(zoom) => zoom * self.px_per_inch_at_100() / ibis_doc_model::EMU_PER_INCH as f32,
+            Some(zoom) => zoom * self.px_per_inch_at_100() / xs_doc_model::EMU_PER_INCH as f32,
             None => {
                 let avail_w = (view_w - before.x - after.x).max(40.0);
                 let avail_h = (view_h - before.y - after.y).max(40.0);
@@ -2399,7 +2399,7 @@ impl SlideEditor {
     /// The other windows of the format `kind`, for 並べて比較: those on the file `file_id` if there are any, else those on other files.
     pub(crate) fn find_other_windows_of(
         my_entity_id: gpui::EntityId,
-        kind: ibis_formats::Kind,
+        kind: xs_formats::Kind,
         file_id: u64,
         cx: &mut App,
     ) -> Vec<(AnyWindowHandle, Entity<SlideEditor>)> {
@@ -3134,8 +3134,8 @@ impl SlideEditor {
     }
 
     /// The layout of a slide added after `slide`: its own, but "Title and Content" after a title slide
-    /// ([`ibis_doc_model::Presentation::layout_after`]). Every way of adding a slide goes by this.
-    pub fn layout_for_slide_after(&self, slide: ibis_doc_model::SlideId) -> Option<ibis_doc_model::LayoutId> {
+    /// ([`xs_doc_model::Presentation::layout_after`]). Every way of adding a slide goes by this.
+    pub fn layout_for_slide_after(&self, slide: xs_doc_model::SlideId) -> Option<xs_doc_model::LayoutId> {
         let layout = self.presentation().slide(slide).and_then(|s| s.layout)?;
         Some(self.presentation().layout_after(layout))
     }
@@ -3143,7 +3143,7 @@ impl SlideEditor {
     /// A new slide `id` to put at `index`, following `layout` (else the
     /// current slide's): with the layout's placeholders empty, as the file
     /// reads them, when there is a file; else without them.
-    pub fn new_slide(&mut self, index: usize, id: ibis_doc_model::SlideId, layout: Option<ibis_doc_model::LayoutId>) -> ibis_doc_model::Slide {
+    pub fn new_slide(&mut self, index: usize, id: xs_doc_model::SlideId, layout: Option<xs_doc_model::LayoutId>) -> xs_doc_model::Slide {
         if let (Some(source), Some(layout)) = (self.source.clone(), layout) {
             let current = self.presentation().clone();
             match source.new_slide(&current, index, id, layout, || self.document.ids().new_shape_id()) {
@@ -3152,7 +3152,7 @@ impl SlideEditor {
             }
         }
         match layout.and_then(|l| self.presentation().layout(l)) {
-            Some(layout) => ibis_doc_model::Slide::from_layout(id, layout),
+            Some(layout) => xs_doc_model::Slide::from_layout(id, layout),
             None => self.presentation().new_slide_like(id, self.current_slide),
         }
     }
@@ -3760,7 +3760,7 @@ pub(crate) fn last_zoom() -> Option<Option<f32>> {
 }
 
 pub fn zoom_scale(zoom: f32) -> f32 {
-    zoom * PX_PER_INCH_AT_100 / ibis_doc_model::EMU_PER_INCH as f32
+    zoom * PX_PER_INCH_AT_100 / xs_doc_model::EMU_PER_INCH as f32
 }
 
 /// The worksheet of `slide` and the shape that holds it.
@@ -3877,7 +3877,7 @@ impl Render for SlideEditor {
             .on_drop(cx.listener(|this, paths: &ExternalPaths, window, cx| {
                 #[cfg(not(target_family = "wasm"))]
                 for path in paths.paths() {
-                    if path.extension().and_then(|e| e.to_str()).and_then(ibis_formats::Kind::from_extension).is_some() {
+                    if path.extension().and_then(|e| e.to_str()).and_then(xs_formats::Kind::from_extension).is_some() {
                         // The file this window has (it cannot be looked up from the app while it is updating) is raised, not opened again.
                         if this.shows_path(path) {
                             window.activate_window();
@@ -3897,12 +3897,12 @@ impl Render for SlideEditor {
             .on_action(cx.listener(Self::open_file))
             .on_action(cx.listener(|_, _: &crate::actions::OpenStartWindow, _, cx| crate::app::open_editor(None, None, cx)))
             .on_action(cx.listener(|this, _: &crate::actions::NewDocument, window, cx| {
-                let kind = if this.kind() == ibis_formats::Kind::Pdf { ibis_formats::Kind::Document } else { this.kind() };
+                let kind = if this.kind() == xs_formats::Kind::Pdf { xs_formats::Kind::Document } else { this.kind() };
                 this.new_file(kind, window, cx);
             }))
-            .on_action(cx.listener(|this, _: &crate::actions::StartNewDocument, window, cx| this.new_file(ibis_formats::Kind::Document, window, cx)))
-            .on_action(cx.listener(|this, _: &crate::actions::StartNewWorkbook, window, cx| this.new_file(ibis_formats::Kind::Workbook, window, cx)))
-            .on_action(cx.listener(|this, _: &crate::actions::StartNewPresentation, window, cx| this.new_file(ibis_formats::Kind::Presentation, window, cx)))
+            .on_action(cx.listener(|this, _: &crate::actions::StartNewDocument, window, cx| this.new_file(xs_formats::Kind::Document, window, cx)))
+            .on_action(cx.listener(|this, _: &crate::actions::StartNewWorkbook, window, cx| this.new_file(xs_formats::Kind::Workbook, window, cx)))
+            .on_action(cx.listener(|this, _: &crate::actions::StartNewPresentation, window, cx| this.new_file(xs_formats::Kind::Presentation, window, cx)))
             .on_action(cx.listener(|this, action: &crate::actions::OpenRecent, window, cx| {
                 #[cfg(not(target_family = "wasm"))]
                 this.open_path_or_raise(action.path.clone(), window, cx);

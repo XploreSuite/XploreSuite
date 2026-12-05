@@ -3,9 +3,9 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! The `pptx_*` tools (design 6.4). A slide is numbered from 1 (or named by its `slide_id`); a shape by its `shape_id`. Lengths are points.
 
-use ibis_doc_model::{Presentation, Shape, ShapeKind, Slide, Stroke};
-use ibis_doc_model::text::TextBody;
-use ibis_formats::Kind;
+use xs_doc_model::{Presentation, Shape, ShapeKind, Slide, Stroke};
+use xs_doc_model::text::TextBody;
+use xs_formats::Kind;
 use serde_json::{Value, json};
 
 use crate::catalog::{Access, Tool, document_id, integer, object};
@@ -103,17 +103,17 @@ fn get_slide(service: &mut Service, args: &Value) -> Result<Value, ToolError> {
         .iter()
         .map(|s| json!({ "shape_id": s.id.0, "kind": kind_label(s), "x": points(s.frame.x), "y": points(s.frame.y), "width": points(s.frame.width), "height": points(s.frame.height), "text": shape_text(s), "fill": fill_json(s), "line": line_of(s), "name": slide.shape_names.get(&s.id), "hidden": slide.hidden_shapes.contains(&s.id), "rotation": f64::from(s.rotation) / 60_000.0 }))
         .collect();
-    fn group_json(g: &ibis_doc_model::ShapeGroup) -> Value {
+    fn group_json(g: &xs_doc_model::ShapeGroup) -> Value {
         let children: Vec<Value> = g.children.iter().map(|c| match c {
-            ibis_doc_model::GroupMember::Shape(s) => json!({ "shape_id": s.0 }),
-            ibis_doc_model::GroupMember::Group(inner) => json!({ "group": inner.native_id }),
+            xs_doc_model::GroupMember::Shape(s) => json!({ "shape_id": s.0 }),
+            xs_doc_model::GroupMember::Group(inner) => json!({ "group": inner.native_id }),
         }).collect();
         json!({ "group": g.native_id, "name": g.name, "children": children })
     }
-    fn walk(g: &ibis_doc_model::ShapeGroup, out: &mut Vec<Value>) {
+    fn walk(g: &xs_doc_model::ShapeGroup, out: &mut Vec<Value>) {
         out.push(group_json(g));
         for c in &g.children {
-            if let ibis_doc_model::GroupMember::Group(inner) = c {
+            if let xs_doc_model::GroupMember::Group(inner) = c {
                 walk(inner, out);
             }
         }
@@ -136,7 +136,7 @@ fn line_of(shape: &Shape) -> Value {
 
 fn fill_json(shape: &Shape) -> Value {
     match &shape.kind {
-        ibis_doc_model::model::ShapeKind::Auto(a) => match &a.fill {
+        xs_doc_model::model::ShapeKind::Auto(a) => match &a.fill {
             Fill::Solid(c) => colour_json(c.rgb, c.theme_ref()),
             _ => Value::Null,
         },
@@ -158,7 +158,7 @@ fn get_shape_text(service: &mut Service, args: &Value) -> Result<Value, ToolErro
             json!({ "text": p.runs.iter().map(|r| r.text.as_str()).collect::<String>(), "runs": runs, "alignment": p.align.map(|a| format!("{a:?}").to_lowercase()), "level": p.level, "indent_left": points(p.margin_left), "indent_first_line": points(p.indent), "space_before": f64::from(p.space_before) / 100.0, "space_after": f64::from(p.space_after) / 100.0, "bullet": p.bullet.is_some() })
         })
         .collect();
-    let frame = json!({ "vertical_alignment": format!("{:?}", body.anchor).to_lowercase(), "margins": { "left": points(body.insets.left), "top": points(body.insets.top), "right": points(body.insets.right), "bottom": points(body.insets.bottom) }, "wrap": body.wrap, "autofit": match body.autofit { ibis_doc_model::text::TextAutofit::None => "none", ibis_doc_model::text::TextAutofit::Shrink => "shrink", ibis_doc_model::text::TextAutofit::ResizeShape => "resize_shape" }, "columns": body.columns });
+    let frame = json!({ "vertical_alignment": format!("{:?}", body.anchor).to_lowercase(), "margins": { "left": points(body.insets.left), "top": points(body.insets.top), "right": points(body.insets.right), "bottom": points(body.insets.bottom) }, "wrap": body.wrap, "autofit": match body.autofit { xs_doc_model::text::TextAutofit::None => "none", xs_doc_model::text::TextAutofit::Shrink => "shrink", xs_doc_model::text::TextAutofit::ResizeShape => "resize_shape" }, "columns": body.columns });
     Ok(json!({ "slide": number, "shape_id": id, "paragraphs": paragraphs, "text_frame": frame }))
 }
 
@@ -167,7 +167,7 @@ fn get_theme(service: &mut Service, args: &Value) -> Result<Value, ToolError> {
     let presentation = presentation_of(open)?;
     let colors: serde_json::Map<String, Value> = presentation.theme_colors.iter().map(|(n, c)| (n.clone(), json!(format!("#{:06X}", c.0 & 0xFF_FFFF)))).collect();
     let fonts = presentation.theme_fonts.as_ref().map(|f| {
-        let set = |s: &ibis_doc_model::text::FontSet| json!({ "latin": s.latin, "east_asian": s.east_asian, "complex_script": s.complex });
+        let set = |s: &xs_doc_model::text::FontSet| json!({ "latin": s.latin, "east_asian": s.east_asian, "complex_script": s.complex });
         json!({ "major": set(&f.major), "minor": set(&f.minor) })
     });
     Ok(json!({ "colors": colors, "fonts": fonts }))
@@ -194,7 +194,7 @@ fn get_transition(service: &mut Service, args: &Value) -> Result<Value, ToolErro
 }
 
 fn list_animations(service: &mut Service, args: &Value) -> Result<Value, ToolError> {
-    use ibis_doc_model::{AnimationClass, AnimationStart};
+    use xs_doc_model::{AnimationClass, AnimationStart};
     let number = args.usize_arg("slide")?;
     let open = service.open_document(args.str_arg("document_id")?)?;
     let slide = slide_at(presentation_of(open)?, number)?;
@@ -235,7 +235,7 @@ fn get_table(service: &mut Service, args: &Value) -> Result<Value, ToolError> {
                 .iter()
                 .map(|c| {
                     let fill = match &c.fill {
-                        ibis_doc_model::Fill::Solid(color) => colour_json(color.rgb, color.theme_ref()),
+                        xs_doc_model::Fill::Solid(color) => colour_json(color.rgb, color.theme_ref()),
                         _ => Value::Null,
                     };
                     json!({ "text": body_text(&c.text), "fill": fill, "column_span": c.column_span, "row_span": c.row_span, "merged": c.merged })
@@ -256,8 +256,8 @@ fn get_notes(service: &mut Service, args: &Value) -> Result<Value, ToolError> {
 
 // ---- edits ----
 
-use ibis_doc_model::text::CharacterFormat;
-use ibis_doc_model::{Color, Command, EmuRect, Fill, ShapeId, SlideId};
+use xs_doc_model::text::CharacterFormat;
+use xs_doc_model::{Color, Command, EmuRect, Fill, ShapeId, SlideId};
 
 use crate::catalog::{boolean, string};
 use crate::edit::{ColorArg, FontArg, edited, execute, only_known, parse_bool, parse_color, parse_font, parse_size};
@@ -556,7 +556,7 @@ fn set_run_format(service: &mut Service, args: &Value) -> Result<Value, ToolErro
 
 /// The theme colour `name` (an `MsoThemeColorIndex` name of design 6.6) at `brightness`, as a colour that follows the theme.
 pub(crate) fn theme_colour(open: &Open, name: &str, brightness: f64) -> Result<Color, ToolError> {
-    let slot = ibis_doc_model::ThemeSlot::from_name(match name {
+    let slot = xs_doc_model::ThemeSlot::from_name(match name {
         "text1" => "tx1",
         "background1" => "bg1",
         "text2" => "tx2",
@@ -566,12 +566,12 @@ pub(crate) fn theme_colour(open: &Open, name: &str, brightness: f64) -> Result<C
         other => other,
     })
     .ok_or_else(|| ToolError::invalid(format!("unknown theme colour {name}")))?;
-    let reference = ibis_doc_model::ThemeRef::with_brightness(slot, brightness as f32).ok_or_else(|| ToolError::invalid("brightness"))?;
+    let reference = xs_doc_model::ThemeRef::with_brightness(slot, brightness as f32).ok_or_else(|| ToolError::invalid("brightness"))?;
     reference.resolve(&open.document.presentation().theme_colors).ok_or_else(|| ToolError::new("unsupported_operation", format!("the theme colour {name} is not in this presentation")))
 }
 
 /// A colour for the result of a read: `"#RRGGBB"`, or `{ theme, brightness?, resolved }` for a colour that follows the theme.
-pub(crate) fn colour_json(rgb: ibis_doc_model::Rgb, theme: Option<&ibis_doc_model::ThemeRef>) -> Value {
+pub(crate) fn colour_json(rgb: xs_doc_model::Rgb, theme: Option<&xs_doc_model::ThemeRef>) -> Value {
     let hex = format!("#{:06X}", rgb.0 & 0xFF_FFFF);
     let Some(t) = theme.filter(|t| t.resolved_rgb == rgb) else { return json!(hex) };
     let name = match t.name.name() {
@@ -608,7 +608,7 @@ fn list_layouts(service: &mut Service, args: &Value) -> Result<Value, ToolError>
 }
 
 /// The layout a tool argument names: its number from 1 or its name (the first when `text` is none).
-pub(crate) fn find_layout<'a>(current: &'a Presentation, text: Option<&str>) -> Result<&'a ibis_doc_model::Layout, ToolError> {
+pub(crate) fn find_layout<'a>(current: &'a Presentation, text: Option<&str>) -> Result<&'a xs_doc_model::Layout, ToolError> {
     Ok(match text {
         None => &current.layouts[0],
         Some(text) => match text.trim().parse::<usize>() {
@@ -681,7 +681,7 @@ fn set_frame(service: &mut Service, args: &Value) -> Result<Value, ToolError> {
         frames.push((shape, EmuRect::new(emu(x), emu(y), emu(w), emu(h))));
     }
     // A connector glued to a moved shape follows it, in the same undo step (as the window's move does).
-    let follow = ibis_doc_model::connector::follow_commands(slide_at(presentation_of(open)?, number)?, &frames);
+    let follow = xs_doc_model::connector::follow_commands(slide_at(presentation_of(open)?, number)?, &frames);
     let mut commands = vec![Command::SetFrame { slide, frames, with_attached: true }];
     commands.extend(follow);
     pptx_edit(service, id, commands, json!({}))
@@ -727,11 +727,11 @@ fn insert_shape(service: &mut Service, args: &Value) -> Result<Value, ToolError>
         if kind == "line" {
             Shape::new(shape_n, frame, ShapeKind::Line(stroke))
         } else {
-            let geometry = ibis_formats::geometry::preset(&kind).ok_or_else(|| ToolError::invalid(format!("kind is text_box, line or a preset shape's name; {kind} is none")))?;
-            let mut auto = ibis_doc_model::AutoShape::new(geometry, Fill::Solid(accent), Some(stroke));
-            let style = ibis_doc_model::text::TextStyle { color: ibis_doc_model::Rgb::WHITE, align: ibis_doc_model::text::TextAlign::Center, ..Default::default() };
+            let geometry = xs_formats::geometry::preset(&kind).ok_or_else(|| ToolError::invalid(format!("kind is text_box, line or a preset shape's name; {kind} is none")))?;
+            let mut auto = xs_doc_model::AutoShape::new(geometry, Fill::Solid(accent), Some(stroke));
+            let style = xs_doc_model::text::TextStyle { color: xs_doc_model::Rgb::WHITE, align: xs_doc_model::text::TextAlign::Center, ..Default::default() };
             let mut body = TextBody::plain(text, style);
-            body.anchor = ibis_doc_model::text::VerticalAnchor::Middle;
+            body.anchor = xs_doc_model::text::VerticalAnchor::Middle;
             auto.text = Some(body);
             Shape::new(shape_n, frame, ShapeKind::Auto(auto))
         }
@@ -764,9 +764,9 @@ fn set_fill(service: &mut Service, args: &Value) -> Result<Value, ToolError> {
                 match base.theme {
                     // The see-through colour stays a reference: the transparency is one more transform (`a:alpha`).
                     Some(t) if alpha < 255 => {
-                        let mut mods: Vec<ibis_doc_model::ThemeMod> = t.mods().collect();
-                        mods.push(ibis_doc_model::ThemeMod::new("alpha", (f64::from(alpha) / 255.0 * 100_000.0).round() as i32).expect("alpha is a transform"));
-                        let themed = ibis_doc_model::ThemeRef::new(t.name, t.via, &mods).ok_or_else(|| ToolError::invalid("too many transforms"))?;
+                        let mut mods: Vec<xs_doc_model::ThemeMod> = t.mods().collect();
+                        mods.push(xs_doc_model::ThemeMod::new("alpha", (f64::from(alpha) / 255.0 * 100_000.0).round() as i32).expect("alpha is a transform"));
+                        let themed = xs_doc_model::ThemeRef::new(t.name, t.via, &mods).ok_or_else(|| ToolError::invalid("too many transforms"))?;
                         Some(themed.resolve(&open.document.presentation().theme_colors).unwrap_or(base))
                     }
                     _ => Some(base),
@@ -780,7 +780,7 @@ fn set_fill(service: &mut Service, args: &Value) -> Result<Value, ToolError> {
         let mut stops = Vec::new();
         for (i, c) in colors.iter().enumerate() {
             let color = paint(parse_color("gradient.colors[]", c)?)?.ok_or_else(|| ToolError::invalid("gradient.colors[] is a colour"))?;
-            stops.push(ibis_doc_model::GradientStop { position: (100_000 * i as u32) / (colors.len() as u32 - 1), color });
+            stops.push(xs_doc_model::GradientStop { position: (100_000 * i as u32) / (colors.len() as u32 - 1), color });
         }
         Fill::Linear { angle: (angle * 60_000.0).round() as i32 % 21_600_000, scaled: false, stops }
     } else {
@@ -830,7 +830,7 @@ fn insert_picture(service: &mut Service, args: &Value) -> Result<Value, ToolErro
     let emu = |pt: f64| (pt * EMU_PER_POINT).round() as i64;
     let media = open.document.ids().add_media(picture.format, picture.data);
     let shape_n = open.document.ids().new_shape_id();
-    let mut shape_picture = ibis_doc_model::Picture::new(media);
+    let mut shape_picture = xs_doc_model::Picture::new(media);
     shape_picture.name = format!("Picture {}", shape_n.0);
     let shape = Shape::new(shape_n, EmuRect::new(emu(x), emu(y), emu(w), emu(h)), ShapeKind::Picture(shape_picture));
     let index = slide_at(presentation_of(open)?, number)?.shapes.len();

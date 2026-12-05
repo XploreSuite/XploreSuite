@@ -20,11 +20,11 @@ fn texts(s: &mut Scenario, id: &str) -> Vec<String> {
     let id = id.to_owned();
     s.with(move |e, _| {
         let doc = e.flow().expect("a document");
-        ibis_doc_model::flow_command::all_paragraphs(doc)
+        xs_doc_model::flow_command::all_paragraphs(doc)
             .into_iter()
             .flat_map(|p| p.runs.iter())
             .filter_map(|r| match &r.kind {
-                ibis_doc_model::FlowRunKind::PlainText { text, .. } if r.control.as_ref().is_some_and(|c| c.tag == format!("ibis.form.{id}")) => Some(text.clone()),
+                xs_doc_model::FlowRunKind::PlainText { text, .. } if r.control.as_ref().is_some_and(|c| c.tag == format!("ibis.form.{id}")) => Some(text.clone()),
                 _ => None,
             })
             .collect()
@@ -96,7 +96,7 @@ elementary-school-record,1,青葉 遥,2019-05-01,B
     std::fs::create_dir_all(&folder).unwrap();
     let count = crate::form_fill_panel::write_documents(template, definition, csv, &folder).unwrap();
     assert_eq!(count, 2);
-    let expected = ibis_formats::form_template::fill_csv(&std::fs::read(template).unwrap(), &std::fs::read_to_string(definition).unwrap(), csv).unwrap();
+    let expected = xs_formats::form_template::fill_csv(&std::fs::read(template).unwrap(), &std::fs::read_to_string(definition).unwrap(), csv).unwrap();
     for (n, bytes) in expected.iter().enumerate() {
         assert_eq!(&std::fs::read(folder.join(format!("record-{}.docx", n + 1))).unwrap(), bytes);
     }

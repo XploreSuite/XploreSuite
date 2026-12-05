@@ -5,7 +5,7 @@
 //! notes of cells: each a text box shape (`OBJ`, `TXO` and the text) tied to its cell by a `NOTE` record. The
 //! shapes of a sheet are one drawing: a group, and a shape for each note, numbered from 1024 times the drawing's number.
 
-use ibis_doc_model::SheetComment;
+use xs_doc_model::SheetComment;
 
 use super::{Out, unicode_string};
 
@@ -263,7 +263,7 @@ pub(super) fn group_record(shapes_per_drawing: &[usize], blips: &[Blip]) -> Vec<
 
 /// The position of an anchor of a shape on the sheet, in the words of the file: the cell and the offset in it
 /// (in 1024ths of the column's width and 256ths of the row's height) for each of the two corners.
-pub(super) fn anchor_words(frame: ibis_doc_model::EmuRect, sheet: &ibis_doc_model::Sheet) -> [u16; 9] {
+pub(super) fn anchor_words(frame: xs_doc_model::EmuRect, sheet: &xs_doc_model::Sheet) -> [u16; 9] {
     fn locate(sizes: &[i64], default: i64, at: i64, limit: u32) -> (u32, i64, i64) {
         let (mut index, mut start) = (0u32, 0i64);
         loop {

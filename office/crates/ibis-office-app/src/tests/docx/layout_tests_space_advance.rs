@@ -31,7 +31,7 @@ const SPACES: [(char, [f32; 3]); 16] = [
 /// The advance of each space (pt): the え-to-お distance with it, less the one without (the first paragraph).
 fn advances(file: &str, vertical: bool) -> Vec<f32> {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test/editing").join(file);
-    let mut presentation = ibis_formats::read(&std::fs::read(path).expect("the file")).expect("a document");
+    let mut presentation = xs_formats::read(&std::fs::read(path).expect("the file")).expect("a document");
     let (_platform, mut cx) = crate::export::headless_app();
     cx.allow_parking();
     let resources = cx.update(|app| {

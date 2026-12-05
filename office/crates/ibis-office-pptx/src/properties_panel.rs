@@ -32,7 +32,7 @@ pub(crate) struct PresentationDocPropertiesPanel {
     pub(crate) category: Entity<InputState>,
     pub(crate) manager: Entity<InputState>,
     pub(crate) company: Entity<InputState>,
-    pub(crate) custom_properties: Vec<ibis_doc_model::CustomProperty>,
+    pub(crate) custom_properties: Vec<xs_doc_model::CustomProperty>,
     pub(crate) new_custom_name: Entity<InputState>,
     pub(crate) new_custom_val: Entity<InputState>,
     pub(crate) embed_fonts: bool,
@@ -48,7 +48,7 @@ pub(crate) struct PresentationDocPropertiesPanel {
     pub(crate) ui: Rc<RefCell<BTreeMap<String, Bounds<Pixels>>>>,
 }
 
-#[ibis_office_macros::editor_ext(PropertiesPanel)]
+#[xs_office_macros::editor_ext(PropertiesPanel)]
 impl SlideEditor {
     /// Open the Document Properties sidebar panel for the presentation.
     pub fn open_presentation_properties_panel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -135,11 +135,11 @@ impl SlideEditor {
         }
         let Some(p) = self.pptx_mut().and_then(|s| s.properties_panel.as_mut()) else { return };
         if let Some(existing) = p.custom_properties.iter_mut().find(|cp| cp.name == name) {
-            existing.value = ibis_doc_model::CustomPropertyValue::Text(val);
+            existing.value = xs_doc_model::CustomPropertyValue::Text(val);
         } else {
-            p.custom_properties.push(ibis_doc_model::CustomProperty {
+            p.custom_properties.push(xs_doc_model::CustomProperty {
                 name,
-                value: ibis_doc_model::CustomPropertyValue::Text(val),
+                value: xs_doc_model::CustomPropertyValue::Text(val),
             });
         }
         p.new_custom_name.update(cx, |input, cx| {
@@ -166,7 +166,7 @@ impl SlideEditor {
             let mut used = crate::shell::replace_fonts::presentation_used_fonts(self.presentation());
             if used.is_empty() {
                 if let Some(tf) = &self.presentation().theme_fonts {
-                    let mut add_font_set = |fs: &ibis_doc_model::FontSet| {
+                    let mut add_font_set = |fs: &xs_doc_model::FontSet| {
                         for opt in [&fs.latin, &fs.east_asian, &fs.complex] {
                             if let Some(f) = opt {
                                 let trimmed = f.trim();
@@ -187,7 +187,7 @@ impl SlideEditor {
             for typeface in used {
                 if !fonts.iter().any(|f| f.typeface.eq_ignore_ascii_case(&typeface)) {
                     let bytes = crate::shell::replace_fonts::create_embedded_font_data(&typeface);
-                    fonts.push(ibis_doc_model::EmbeddedFont {
+                    fonts.push(xs_doc_model::EmbeddedFont {
                         typeface,
                         bold: false,
                         italic: false,
@@ -196,10 +196,10 @@ impl SlideEditor {
                 }
             }
             if fonts != self.presentation().fonts {
-                self.run(vec![ibis_doc_model::Command::SetEmbeddedFonts { fonts }], cx);
+                self.run(vec![xs_doc_model::Command::SetEmbeddedFonts { fonts }], cx);
             }
         } else if !self.presentation().fonts.is_empty() {
-            self.run(vec![ibis_doc_model::Command::SetEmbeddedFonts { fonts: Vec::new() }], cx);
+            self.run(vec![xs_doc_model::Command::SetEmbeddedFonts { fonts: Vec::new() }], cx);
         }
     }
 
@@ -243,7 +243,7 @@ impl SlideEditor {
         new_props.company = opt(company);
         new_props.custom = custom;
 
-        let command = ibis_doc_model::Command::SetDocumentProperties { properties: new_props };
+        let command = xs_doc_model::Command::SetDocumentProperties { properties: new_props };
         self.run(vec![command], cx);
 
         let current_embedded = !self.presentation().fonts.is_empty();
@@ -270,10 +270,10 @@ impl SlideEditor {
         let Some(p) = self.pptx().and_then(|s| s.properties_panel.as_ref()) else { return };
         let Some(prop) = p.custom_properties.get(index) else { return };
         let val_str = match &prop.value {
-            ibis_doc_model::CustomPropertyValue::Text(s) => s.clone(),
-            ibis_doc_model::CustomPropertyValue::Number(s) => s.clone(),
-            ibis_doc_model::CustomPropertyValue::Bool(b) => (if *b { "true" } else { "false" }).to_string(),
-            ibis_doc_model::CustomPropertyValue::DateTime(s) => s.clone(),
+            xs_doc_model::CustomPropertyValue::Text(s) => s.clone(),
+            xs_doc_model::CustomPropertyValue::Number(s) => s.clone(),
+            xs_doc_model::CustomPropertyValue::Bool(b) => (if *b { "true" } else { "false" }).to_string(),
+            xs_doc_model::CustomPropertyValue::DateTime(s) => s.clone(),
         };
         let copied = format!("{}: {}", prop.name, val_str);
         cx.write_to_clipboard(ClipboardItem::new_string(copied));
@@ -510,10 +510,10 @@ impl SlideEditor {
         );
         for (ix, prop) in p.custom_properties.iter().enumerate() {
             let val_str = match &prop.value {
-                ibis_doc_model::CustomPropertyValue::Text(s) => s.clone(),
-                ibis_doc_model::CustomPropertyValue::Number(s) => s.clone(),
-                ibis_doc_model::CustomPropertyValue::Bool(b) => (if *b { "true" } else { "false" }).to_string(),
-                ibis_doc_model::CustomPropertyValue::DateTime(s) => s.clone(),
+                xs_doc_model::CustomPropertyValue::Text(s) => s.clone(),
+                xs_doc_model::CustomPropertyValue::Number(s) => s.clone(),
+                xs_doc_model::CustomPropertyValue::Bool(b) => (if *b { "true" } else { "false" }).to_string(),
+                xs_doc_model::CustomPropertyValue::DateTime(s) => s.clone(),
             };
             let prop_name = prop.name.clone();
             let row = h_flex()

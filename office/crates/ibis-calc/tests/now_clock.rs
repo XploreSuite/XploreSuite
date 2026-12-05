@@ -5,10 +5,10 @@
 //! `LET(a,NOW(),s,SEQUENCE(2^20),b,NOW(),(b-a)*86400)` gave 0.03 to 0.04 s; two calls with no work between gave 0;
 //! `LET(f,LAMBDA(RAND()),a,f(),b,f(),a=b)` is FALSE). The tests give the thread a clock that moves 1 ms per read,
 //! so they do not depend on the system time.
-use ibis_calc::eval::convert::set_thread_clock;
-use ibis_calc::eval::Book;
-use ibis_calc::recalc::recalculate;
-use ibis_calc::CellValue;
+use xs_calc::eval::convert::set_thread_clock;
+use xs_calc::eval::Book;
+use xs_calc::recalc::recalculate;
+use xs_calc::CellValue;
 use std::cell::Cell;
 
 thread_local! {

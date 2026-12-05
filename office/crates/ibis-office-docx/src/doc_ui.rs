@@ -13,7 +13,7 @@ use gpui_kit::component::ActiveTheme as _;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use crate::shell::palette::rgb;
-use ibis_doc_model::{Block, EMU_PER_POINT, EmuRect, EmuSize, FlowAlign, FlowDocument, FlowRunKind, ShapeKind};
+use xs_doc_model::{Block, EMU_PER_POINT, EmuRect, EmuSize, FlowAlign, FlowDocument, FlowRunKind, ShapeKind};
 
 use crate::editing::{self as ed, Move};
 use crate::shell::editor::{SlideEditor, WorkspaceContent};
@@ -119,7 +119,7 @@ pub(crate) fn count_characters(document: &FlowDocument) -> usize {
     crate::help_panels::characters_no_spaces(document)
 }
 
-#[ibis_office_macros::editor_ext(DocUi)]
+#[xs_office_macros::editor_ext(DocUi)]
 impl SlideEditor {
     /// The sizes of the pages, in order.
     pub(crate) fn page_sizes(&self) -> Vec<EmuSize> {
@@ -540,7 +540,7 @@ impl SlideEditor {
         let marked_font = marked.as_ref().and_then(|text| {
             let (_, style) = self.current_format()?;
             let (main, other) = if text.chars().any(|c| !c.is_ascii()) { (&style.east_asian_font, &style.font) } else { (&style.font, &style.east_asian_font) };
-            let font = self.resources.font(&ibis_doc_model::TextStyle {
+            let font = self.resources.font(&xs_doc_model::TextStyle {
                 font: main.clone().or_else(|| other.clone()),
                 fallback_font: other.clone(),
                 bold: style.bold,
@@ -611,7 +611,7 @@ impl SlideEditor {
                         let b = self.caret_box(&lines, c)?;
                         Some((line.vertical, b, (line.x, line.y, line.base, line.avail)))
                     }).filter(|(_, b, _)| b.0 == index).map(|(vertical, (_, x, y, h), (line_x, line_y, base, avail))| {
-                        let caret_color = crate::shell::caret::color_over(self.flow().map(|d| crate::caret_backdrop::under_caret(d, caret.map_or(0, |c| c.para), caret.map_or(0, |c| c.offset), self.resources.dark_page)), ibis_doc_model::Rgb::WHITE);
+                        let caret_color = crate::shell::caret::color_over(self.flow().map(|d| crate::caret_backdrop::under_caret(d, caret.map_or(0, |c| c.para), caret.map_or(0, |c| c.offset), self.resources.dark_page)), xs_doc_model::Rgb::WHITE);
                         let bar = if vertical { caret.and_then(|c| self.tate_chu_yoko_caret(&lines, c)).filter(|b| b.0 == index) } else { None };
                         let caret = if let Some((_, bx, by, bh)) = bar {
                             div().absolute().left(px(bx * k - 0.5)).top(px(by * k)).w(px(1.5)).h(px(bh * k)).bg(caret_color)
@@ -747,7 +747,7 @@ impl SlideEditor {
     /// The top-left corner of page `index` in the window, and pixels per point.
     /// Whether `point` (the window's) is on one of the pages, not on the grey around them (K0091).
     pub(crate) fn doc_tap_on_page(&self, point: Point<Pixels>) -> bool {
-        let points_per_emu = 72.0 / ibis_doc_model::EMU_PER_INCH as f32;
+        let points_per_emu = 72.0 / xs_doc_model::EMU_PER_INCH as f32;
         self.page_sizes().iter().enumerate().any(|(index, size)| {
             let Some((origin, k)) = self.page_origin(index) else { return false };
             let (w, h) = (size.width as f32 * points_per_emu * k, size.height as f32 * points_per_emu * k);
@@ -932,8 +932,8 @@ impl SlideEditor {
                 self.set_caret(pos, false, cx);
                 return;
             }
-            if pos.offset > 0 && self.is_picture_control_at(ibis_doc_model::FlowPos::new(pos.para, pos.offset - 1)) {
-                self.set_caret(ibis_doc_model::FlowPos::new(pos.para, pos.offset - 1), false, cx);
+            if pos.offset > 0 && self.is_picture_control_at(xs_doc_model::FlowPos::new(pos.para, pos.offset - 1)) {
+                self.set_caret(xs_doc_model::FlowPos::new(pos.para, pos.offset - 1), false, cx);
                 return;
             }
         }
@@ -947,15 +947,15 @@ impl SlideEditor {
             return;
         }
         if event.click_count >= 3 {
-            let len = ibis_doc_model::flow_command::paragraph(self.flow().map(|d| d.as_ref()).unwrap_or(&FlowDocument::default()), pos.para).map_or(0, |p| p.len());
-            self.set_caret(ibis_doc_model::FlowPos::new(pos.para, 0), false, cx);
-            self.set_caret(ibis_doc_model::FlowPos::new(pos.para, len), true, cx);
+            let len = xs_doc_model::flow_command::paragraph(self.flow().map(|d| d.as_ref()).unwrap_or(&FlowDocument::default()), pos.para).map_or(0, |p| p.len());
+            self.set_caret(xs_doc_model::FlowPos::new(pos.para, 0), false, cx);
+            self.set_caret(xs_doc_model::FlowPos::new(pos.para, len), true, cx);
             return;
         }
         self.set_caret(pos, event.modifiers.shift, cx);
         if event.click_count == 1 && !event.modifiers.shift {
             if let Some(doc) = self.flow() {
-                if let Some(c_id) = ibis_doc_model::flow_command::comment_at_pos(doc, pos) {
+                if let Some(c_id) = xs_doc_model::flow_command::comment_at_pos(doc, pos) {
                     let parent_id = doc.comments.iter().find(|c| c.id == c_id).and_then(|c| c.parent).unwrap_or(c_id);
                     if !self.sidebar_open || self.doc_state().is_some_and(|s| s.comments.is_none()) {
                         self.open_comments(window, cx);
@@ -1023,7 +1023,7 @@ impl SlideEditor {
     }
 
     /// The selection's boxes on page `index` (pixels in the page).
-    fn selection_rects(&self, lines: &[ed::LineGeom], index: usize, selection: Option<(ibis_doc_model::FlowPos, ibis_doc_model::FlowPos)>, k: f32) -> Vec<AnyElement> {
+    fn selection_rects(&self, lines: &[ed::LineGeom], index: usize, selection: Option<(xs_doc_model::FlowPos, xs_doc_model::FlowPos)>, k: f32) -> Vec<AnyElement> {
         let Some((start, end)) = selection.filter(|(a, b)| a != b) else { return Vec::new() };
         let Some(doc) = self.flow() else { return Vec::new() };
         // Paragraphs from the start's to the end's, in reading order.
@@ -1136,8 +1136,8 @@ impl SlideEditor {
             .on_action(cx.listener(|this, _: &ed::ToggleBold, _, cx| this.toggle_bold(cx)))
             .on_action(cx.listener(|this, _: &ed::ToggleItalic, _, cx| this.toggle_italic(cx)))
             .on_action(cx.listener(|this, _: &ed::ToggleUnderline, _, cx| this.toggle_underline(cx)))
-            .on_action(cx.listener(|this, _: &ed::ToggleDoubleUnderline, _, cx| this.toggle_underline_kind(ibis_doc_model::UnderlineStyle::Double, cx)))
-            .on_action(cx.listener(|this, _: &ed::ToggleWordUnderline, _, cx| this.toggle_underline_kind(ibis_doc_model::UnderlineStyle::Words, cx)))
+            .on_action(cx.listener(|this, _: &ed::ToggleDoubleUnderline, _, cx| this.toggle_underline_kind(xs_doc_model::UnderlineStyle::Double, cx)))
+            .on_action(cx.listener(|this, _: &ed::ToggleWordUnderline, _, cx| this.toggle_underline_kind(xs_doc_model::UnderlineStyle::Words, cx)))
             .on_action(cx.listener(|this, _: &ed::InsertFootnote, _, cx| this.insert_note(false, cx)))
             .on_action(cx.listener(|this, _: &ed::InsertEndnote, _, cx| this.insert_note(true, cx)))
             .on_action(cx.listener(|this, _: &ed::ToggleBulletList, _, cx| this.toggle_list(true, cx)))
@@ -1145,8 +1145,8 @@ impl SlideEditor {
             .on_action(cx.listener(|this, _: &ed::ToggleCaps, _, cx| this.toggle_caps(cx)))
             .on_action(cx.listener(|this, _: &ed::ToggleSmallCaps, _, cx| this.toggle_small_caps(cx)))
             .on_action(cx.listener(|this, _: &ed::ToggleHidden, _, cx| this.toggle_hidden(cx)))
-            .on_action(cx.listener(|this, _: &ed::ToggleSuperscript, _, cx| this.toggle_text_position(ibis_doc_model::VerticalPosition::Superscript, cx)))
-            .on_action(cx.listener(|this, _: &ed::ToggleSubscript, _, cx| this.toggle_text_position(ibis_doc_model::VerticalPosition::Subscript, cx)))
+            .on_action(cx.listener(|this, _: &ed::ToggleSuperscript, _, cx| this.toggle_text_position(xs_doc_model::VerticalPosition::Superscript, cx)))
+            .on_action(cx.listener(|this, _: &ed::ToggleSubscript, _, cx| this.toggle_text_position(xs_doc_model::VerticalPosition::Subscript, cx)))
             .on_action(cx.listener(|this, _: &ed::AlignLeft, _, cx| this.set_alignment(FlowAlign::Left, cx)))
             .on_action(cx.listener(|this, _: &ed::AlignCenter, _, cx| this.set_alignment(FlowAlign::Center, cx)))
             .on_action(cx.listener(|this, _: &ed::AlignRight, _, cx| this.set_alignment(FlowAlign::Right, cx)))
@@ -1157,15 +1157,15 @@ impl SlideEditor {
             .on_action(cx.listener(|this, _: &ed::ClearFormatting, _, cx| this.clear_formatting(cx)))
             .on_action(cx.listener(|this, _: &ed::ToggleCharacterBorder, _, cx| this.toggle_character_border(cx)))
             .on_action(cx.listener(|this, _: &ed::ToggleCharacterShading, _, cx| this.toggle_character_shading(cx)))
-            .on_action(cx.listener(|this, _: &ed::ConvertCaseSentence, _, cx| this.convert_case(ibis_doc_model::CaseConversion::Sentence, cx)))
-            .on_action(cx.listener(|this, _: &ed::ConvertCaseLower, _, cx| this.convert_case(ibis_doc_model::CaseConversion::Lower, cx)))
-            .on_action(cx.listener(|this, _: &ed::ConvertCaseUpper, _, cx| this.convert_case(ibis_doc_model::CaseConversion::Upper, cx)))
-            .on_action(cx.listener(|this, _: &ed::ConvertCaseTitle, _, cx| this.convert_case(ibis_doc_model::CaseConversion::Title, cx)))
-            .on_action(cx.listener(|this, _: &ed::ConvertCaseToggle, _, cx| this.convert_case(ibis_doc_model::CaseConversion::Toggle, cx)))
-            .on_action(cx.listener(|this, _: &ed::ConvertCaseHalfWidth, _, cx| this.convert_case(ibis_doc_model::CaseConversion::HalfWidth, cx)))
-            .on_action(cx.listener(|this, _: &ed::ConvertCaseFullWidth, _, cx| this.convert_case(ibis_doc_model::CaseConversion::FullWidth, cx)))
-            .on_action(cx.listener(|this, _: &ed::ConvertCaseKatakana, _, cx| this.convert_case(ibis_doc_model::CaseConversion::Katakana, cx)))
-            .on_action(cx.listener(|this, _: &ed::ConvertCaseHiragana, _, cx| this.convert_case(ibis_doc_model::CaseConversion::Hiragana, cx)))
+            .on_action(cx.listener(|this, _: &ed::ConvertCaseSentence, _, cx| this.convert_case(xs_doc_model::CaseConversion::Sentence, cx)))
+            .on_action(cx.listener(|this, _: &ed::ConvertCaseLower, _, cx| this.convert_case(xs_doc_model::CaseConversion::Lower, cx)))
+            .on_action(cx.listener(|this, _: &ed::ConvertCaseUpper, _, cx| this.convert_case(xs_doc_model::CaseConversion::Upper, cx)))
+            .on_action(cx.listener(|this, _: &ed::ConvertCaseTitle, _, cx| this.convert_case(xs_doc_model::CaseConversion::Title, cx)))
+            .on_action(cx.listener(|this, _: &ed::ConvertCaseToggle, _, cx| this.convert_case(xs_doc_model::CaseConversion::Toggle, cx)))
+            .on_action(cx.listener(|this, _: &ed::ConvertCaseHalfWidth, _, cx| this.convert_case(xs_doc_model::CaseConversion::HalfWidth, cx)))
+            .on_action(cx.listener(|this, _: &ed::ConvertCaseFullWidth, _, cx| this.convert_case(xs_doc_model::CaseConversion::FullWidth, cx)))
+            .on_action(cx.listener(|this, _: &ed::ConvertCaseKatakana, _, cx| this.convert_case(xs_doc_model::CaseConversion::Katakana, cx)))
+            .on_action(cx.listener(|this, _: &ed::ConvertCaseHiragana, _, cx| this.convert_case(xs_doc_model::CaseConversion::Hiragana, cx)))
             .on_action(cx.listener(|this, _: &ed::OpenFind, window, cx| this.open_find(window, cx)))
             .on_action(cx.listener(|this, _: &ed::FindNext, window, cx| this.find_shortcut(true, window, cx)))
             .on_action(cx.listener(|this, _: &ed::FindPrevious, window, cx| this.find_shortcut(false, window, cx)))
@@ -1407,7 +1407,7 @@ impl SlideEditor {
     }
 
     /// Word's gridlines (表示 > グリッド線): light grid lines inside page margins.
-    fn render_page_gridlines(w: f32, h: f32, scale: f32, setup: Option<ibis_doc_model::PageSetup>) -> impl IntoElement {
+    fn render_page_gridlines(w: f32, h: f32, scale: f32, setup: Option<xs_doc_model::PageSetup>) -> impl IntoElement {
         canvas(
             |_, _, _| {},
             move |bounds, _, window, _cx| {
@@ -1491,7 +1491,7 @@ impl SlideEditor {
                 for b in blocks {
                     match b {
                         Block::Paragraph(p) => {
-                            if on_page.contains(&p.id) && p.runs.iter().any(|r| matches!(&r.kind, ibis_doc_model::FlowRunKind::Shape(s) if s.floating.is_some())) {
+                            if on_page.contains(&p.id) && p.runs.iter().any(|r| matches!(&r.kind, xs_doc_model::FlowRunKind::Shape(s) if s.floating.is_some())) {
                                 out.insert(p.id);
                             }
                         }
@@ -1842,7 +1842,7 @@ struct MarkLine {
 mod tests {
     use super::{COLLAPSED_PAGE_GAP, PAGE_GAP, SIDE_MARGIN, flow_content, page_place};
     use gpui_kit::{px, size};
-    use ibis_doc_model::EmuSize;
+    use xs_doc_model::EmuSize;
 
     #[test]
     fn pages_are_stacked_and_centred() {
@@ -1899,17 +1899,17 @@ pub(crate) struct GridLines {
     pub(crate) stops: Vec<f32>,
 }
 
-pub(crate) fn gridline_stops(setup: Option<ibis_doc_model::PageSetup>, w: f32, h: f32, scale: f32) -> Option<GridLines> {
+pub(crate) fn gridline_stops(setup: Option<xs_doc_model::PageSetup>, w: f32, h: f32, scale: f32) -> Option<GridLines> {
     let default_margin = 72.0 * EMU_PER_POINT as f32 * scale;
     let (vertical, [margin_l, margin_t, margin_r, margin_b], gutter, gutter_at_top, pitch_emu) = match setup {
         Some(s) => (
-            matches!(s.direction, ibis_doc_model::CellDirection::TbRl | ibis_doc_model::CellDirection::BtLr),
+            matches!(s.direction, xs_doc_model::CellDirection::TbRl | xs_doc_model::CellDirection::BtLr),
             [s.left as f32 * scale, s.top as f32 * scale, s.right as f32 * scale, s.bottom as f32 * scale],
             s.gutter as f32 * scale,
             s.gutter_at_top,
-            s.line_pitch.unwrap_or(ibis_doc_model::EMU_PER_POINT * 18),
+            s.line_pitch.unwrap_or(xs_doc_model::EMU_PER_POINT * 18),
         ),
-        None => (false, [default_margin; 4], 0.0, false, ibis_doc_model::EMU_PER_POINT * 18),
+        None => (false, [default_margin; 4], 0.0, false, xs_doc_model::EMU_PER_POINT * 18),
     };
     let (mut left, mut top, mut right, bottom) = (margin_l, margin_t, w - margin_r, h - margin_b);
     // The gutter: on the top (the top of the paper) when set, else on the right of vertical writing and on the left of across writing (Word, Windows, #287).

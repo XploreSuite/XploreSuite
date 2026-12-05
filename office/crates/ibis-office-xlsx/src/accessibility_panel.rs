@@ -9,8 +9,8 @@
 use gpui_kit::component::{ActiveTheme as _, Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
-use ibis_doc_model::sheet_calc::sheet_of_slide;
-use ibis_doc_model::{ShapeId, ShapeKind, SlideId};
+use xs_doc_model::sheet_calc::sheet_of_slide;
+use xs_doc_model::{ShapeId, ShapeKind, SlideId};
 
 use crate::shell::chrome::SidebarPanel;
 use crate::shell::editor::SlideEditor;
@@ -58,7 +58,7 @@ impl AccessibilityReport {
 }
 
 /// ワークブック全体をスキャンしてアクセシビリティ問題を検査する
-pub(crate) fn check_accessibility(p: &ibis_doc_model::Presentation) -> AccessibilityReport {
+pub(crate) fn check_accessibility(p: &xs_doc_model::Presentation) -> AccessibilityReport {
     let mut errors = Vec::new();
     let mut warnings = Vec::new();
     let mut tips = Vec::new();
@@ -208,7 +208,7 @@ pub struct AccessibilityPanel {
     pub(crate) message: String,
 }
 
-#[ibis_office_macros::editor_ext(AccessibilityPanelExt)]
+#[xs_office_macros::editor_ext(AccessibilityPanelExt)]
 impl SlideEditor {
     /// アクセシビリティ チェック パネルを開く
     pub fn open_xlsx_accessibility_panel(&mut self, _window: &mut Window, cx: &mut Context<Self>) {

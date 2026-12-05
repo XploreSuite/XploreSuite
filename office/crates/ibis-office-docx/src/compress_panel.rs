@@ -6,7 +6,7 @@ use crate::shell::chrome::Checkbox;
 use gpui_kit::component::v_flex;
 use gpui_kit::*;
 use crate::shell::palette::rgb;
-use ibis_doc_model::{Block, Crop, FlowCommand, FlowPos, FlowRunKind, MediaId, ShapeKind};
+use xs_doc_model::{Block, Crop, FlowCommand, FlowPos, FlowRunKind, MediaId, ShapeKind};
 #[cfg(all(target_os = "macos", feature = "export"))]
 use crate::shell::compress::{compress_picture, Resolution};
 use crate::shell::chrome::SidebarPanel;
@@ -77,7 +77,7 @@ pub struct DocxCompressState {
     pub selected_only: bool,
 }
 
-#[ibis_office_macros::editor_ext(CompressPanel)]
+#[xs_office_macros::editor_ext(CompressPanel)]
 impl SlideEditor {
     pub fn open_docx_compress_panel(&mut self, _window: &mut Window, cx: &mut Context<Self>) {
         if let Some(s)=self.doc_state_mut(){s.tab_edit=None;}
@@ -254,8 +254,8 @@ impl SlideEditor {
             let data: std::sync::Arc<[u8]> = c.data.into();
             let new = self.document.ids().add_media(c.format, data.clone());
             if let Some(f) = match c.format {
-                ibis_doc_model::MediaFormat::Png => Some(ImageFormat::Png),
-                ibis_doc_model::MediaFormat::Jpeg => Some(ImageFormat::Jpeg),
+                xs_doc_model::MediaFormat::Png => Some(ImageFormat::Png),
+                xs_doc_model::MediaFormat::Jpeg => Some(ImageFormat::Jpeg),
                 _ => None,
             } {
                 self.resources.images.insert(new, std::sync::Arc::new(gpui_kit::Image::from_bytes(f, data.to_vec())));

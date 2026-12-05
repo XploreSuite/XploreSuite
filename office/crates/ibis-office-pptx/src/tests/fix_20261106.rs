@@ -6,7 +6,7 @@
 //! pane's changes to a picture. Pictures are in `target/scenario/<name>/`.
 use crate::shell::scenario::Scenario;
 use crate::scenarios::SlideSteps;
-use ibis_doc_model::{Crop, EmuPoint, ShapeId, ShapeKind};
+use xs_doc_model::{Crop, EmuPoint, ShapeId, ShapeKind};
 use crate::ext::*;
 
 pub(crate) fn all() -> Vec<(&'static str, fn())> {

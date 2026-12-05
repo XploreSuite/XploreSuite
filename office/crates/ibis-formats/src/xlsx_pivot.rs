@@ -5,7 +5,7 @@
 //! with its cache's definition (`pivotCacheDefinition*.xml`), ECMA-376
 //! Part 1 §18.10.
 
-use ibis_doc_model::{CellValue, PivotAxis, PivotDataField, PivotField, PivotFilter, PivotItem, PivotLine, PivotPageField, PivotSort, PivotSource, PivotStyleInfo, PivotTable};
+use xs_doc_model::{CellValue, PivotAxis, PivotDataField, PivotField, PivotFilter, PivotItem, PivotLine, PivotPageField, PivotSort, PivotSource, PivotStyleInfo, PivotTable};
 use roxmltree::Node;
 
 use crate::xml::{attr, attr_bool, attr_i64, child, children};
@@ -18,7 +18,7 @@ fn shared_item(n: Node) -> CellValue {
         "s" => CellValue::Text(v.to_string()),
         "n" => v.parse().map_or(CellValue::Empty, CellValue::Number),
         "b" => CellValue::Bool(v == "1" || v == "true"),
-        "e" => CellValue::Error(ibis_doc_model::CellError::parse(v).unwrap_or(ibis_doc_model::CellError::Value)),
+        "e" => CellValue::Error(xs_doc_model::CellError::parse(v).unwrap_or(xs_doc_model::CellError::Value)),
         "d" => date_serial(v).map_or(CellValue::Text(v.to_string()), CellValue::Number),
         _ => CellValue::Empty,
     }
@@ -95,17 +95,17 @@ pub(crate) fn read_pivot(table: Node, cache: Option<Node>, part: &str, cache_par
                         let start = parse_f64(rp, "startNum").unwrap_or(0.0);
                         let end = parse_f64(rp, "endNum").unwrap_or(0.0);
                         let interval = parse_f64(rp, "groupInterval").unwrap_or(1.0);
-                        Some(ibis_doc_model::PivotFieldGrouping::Number {
+                        Some(xs_doc_model::PivotFieldGrouping::Number {
                             start,
                             end,
                             interval,
                             auto_start,
                             auto_end,
                         })
-                    } else if let Some(by) = ibis_doc_model::DateGroupBy::from_str(group_by) {
+                    } else if let Some(by) = xs_doc_model::DateGroupBy::from_str(group_by) {
                         let start = parse_f64(rp, "startNum").or_else(|| attr(rp, "startDate").and_then(date_serial));
                         let end = parse_f64(rp, "endNum").or_else(|| attr(rp, "endDate").and_then(date_serial));
-                        Some(ibis_doc_model::PivotFieldGrouping::Date {
+                        Some(xs_doc_model::PivotFieldGrouping::Date {
                             by,
                             start,
                             end,
@@ -155,7 +155,7 @@ pub(crate) fn read_pivot(table: Node, cache: Option<Node>, part: &str, cache_par
                             groups.insert(orig_name, group_name);
                         }
                     }
-                    Some(ibis_doc_model::PivotFieldGrouping::Manual { groups })
+                    Some(xs_doc_model::PivotFieldGrouping::Manual { groups })
                 } else if let Some(di) = child(fg, "discreteItems") {
                     let mut groups = std::collections::HashMap::new();
                     for it in children(di, "item") {
@@ -163,7 +163,7 @@ pub(crate) fn read_pivot(table: Node, cache: Option<Node>, part: &str, cache_par
                             groups.insert(name.to_string(), group.to_string());
                         }
                     }
-                    Some(ibis_doc_model::PivotFieldGrouping::Manual { groups })
+                    Some(xs_doc_model::PivotFieldGrouping::Manual { groups })
                 } else {
                     None
                 }
@@ -356,7 +356,7 @@ pub(crate) fn read_pivot(table: Node, cache: Option<Node>, part: &str, cache_par
                         attr(item_node, "v").map(str::to_string)
                     })
                     .unwrap_or_default();
-                Some(ibis_doc_model::pivot::PivotCalculatedItem {
+                Some(xs_doc_model::pivot::PivotCalculatedItem {
                     field,
                     name,
                     formula: attr(ci, "formula").unwrap_or("").to_string(),
@@ -381,19 +381,19 @@ mod tests {
 
 /// The data of `pivot`'s source: a range on its sheet (by name) or on
 /// `sheet` itself, or from a table's or defined name's source.
-pub fn pivot_source(presentation: &ibis_doc_model::Presentation, sheet: &ibis_doc_model::Sheet, pivot: &PivotTable) -> Option<ibis_doc_model::pivot::PivotData> {
+pub fn pivot_source(presentation: &xs_doc_model::Presentation, sheet: &xs_doc_model::Sheet, pivot: &PivotTable) -> Option<xs_doc_model::pivot::PivotData> {
     if let Some(name) = &pivot.source.name {
         // 1. Look for a table matching `name` across all sheets
         for slide in &presentation.slides {
-            if let Some(source_sheet) = slide.shapes.iter().find_map(|sh| if let ibis_doc_model::ShapeKind::Sheet(s) = &sh.kind { Some(s.clone()) } else { None }) {
+            if let Some(source_sheet) = slide.shapes.iter().find_map(|sh| if let xs_doc_model::ShapeKind::Sheet(s) = &sh.kind { Some(s.clone()) } else { None }) {
                 if let Some(tbl) = source_sheet.tables.iter().find(|t| t.name.eq_ignore_ascii_case(name)) {
-                    let range = ibis_doc_model::CellRange {
+                    let range = xs_doc_model::CellRange {
                         first_row: tbl.range.first_row,
                         last_row: tbl.range.last_row.saturating_sub(tbl.totals_rows),
                         first_column: tbl.range.first_column,
                         last_column: tbl.range.last_column,
                     };
-                    return Some(ibis_doc_model::pivot::source_data(&source_sheet, range));
+                    return Some(xs_doc_model::pivot::source_data(&source_sheet, range));
                 }
             }
         }
@@ -406,12 +406,12 @@ pub fn pivot_source(presentation: &ibis_doc_model::Presentation, sheet: &ibis_do
                     if let Some((sh_name, _)) = trimmed.split_once('!') {
                         let clean_sh = sh_name.trim().trim_matches('\'');
                         if let Some(slide) = presentation.slides.iter().find(|s| s.name.as_deref().is_some_and(|n| n.eq_ignore_ascii_case(clean_sh))) {
-                            if let Some(source_sheet) = slide.shapes.iter().find_map(|sh| if let ibis_doc_model::ShapeKind::Sheet(s) = &sh.kind { Some(s.clone()) } else { None }) {
-                                return Some(ibis_doc_model::pivot::source_data(&source_sheet, range));
+                            if let Some(source_sheet) = slide.shapes.iter().find_map(|sh| if let xs_doc_model::ShapeKind::Sheet(s) = &sh.kind { Some(s.clone()) } else { None }) {
+                                return Some(xs_doc_model::pivot::source_data(&source_sheet, range));
                             }
                         }
                     }
-                    return Some(ibis_doc_model::pivot::source_data(sheet, range));
+                    return Some(xs_doc_model::pivot::source_data(sheet, range));
                 }
             }
         }
@@ -421,33 +421,33 @@ pub fn pivot_source(presentation: &ibis_doc_model::Presentation, sheet: &ibis_do
     match &pivot.source.sheet {
         Some(name) => {
             let slide = presentation.slides.iter().find(|s| s.name.as_deref().is_some_and(|n| n.eq_ignore_ascii_case(name)))?;
-            let source = slide.shapes.iter().find_map(|sh| if let ibis_doc_model::ShapeKind::Sheet(s) = &sh.kind { Some(s.clone()) } else { None })?;
-            Some(ibis_doc_model::pivot::source_data(&source, range))
+            let source = slide.shapes.iter().find_map(|sh| if let xs_doc_model::ShapeKind::Sheet(s) = &sh.kind { Some(s.clone()) } else { None })?;
+            Some(xs_doc_model::pivot::source_data(&source, range))
         }
-        None => Some(ibis_doc_model::pivot::source_data(sheet, range)),
+        None => Some(xs_doc_model::pivot::source_data(sheet, range)),
     }
 }
 
 /// The data of the source of the pivot table `index` on `slide`.
-pub fn pivot_data(presentation: &ibis_doc_model::Presentation, slide: ibis_doc_model::SlideId, index: usize) -> Option<ibis_doc_model::pivot::PivotData> {
+pub fn pivot_data(presentation: &xs_doc_model::Presentation, slide: xs_doc_model::SlideId, index: usize) -> Option<xs_doc_model::pivot::PivotData> {
     let s = presentation.slide(slide)?;
-    let sheet = s.shapes.iter().find_map(|sh| if let ibis_doc_model::ShapeKind::Sheet(s) = &sh.kind { Some(s.clone()) } else { None })?;
+    let sheet = s.shapes.iter().find_map(|sh| if let xs_doc_model::ShapeKind::Sheet(s) = &sh.kind { Some(s.clone()) } else { None })?;
     pivot_source(presentation, &sheet, sheet.pivots.get(index)?)
 }
 
 /// The sheet of `slide` with its pivot table `index` built again from its
 /// source (ピボットテーブルの更新), in its style, marked as built again for
 /// the save; `None` when it has no such table or its source cannot be read.
-pub fn refreshed_pivot(presentation: &ibis_doc_model::Presentation, slide: ibis_doc_model::SlideId, index: usize) -> Option<ibis_doc_model::Sheet> {
+pub fn refreshed_pivot(presentation: &xs_doc_model::Presentation, slide: xs_doc_model::SlideId, index: usize) -> Option<xs_doc_model::Sheet> {
     rebuilt_pivot(presentation, slide, index, None)
 }
 
 /// The sheet of `slide` with its pivot table `index` as `pivot` says
 /// (a new one when `index` is past the sheet's; `None`: as it is), built
 /// from its source in its style, marked as built again for the save.
-pub fn rebuilt_pivot(presentation: &ibis_doc_model::Presentation, slide: ibis_doc_model::SlideId, index: usize, pivot: Option<PivotTable>) -> Option<ibis_doc_model::Sheet> {
+pub fn rebuilt_pivot(presentation: &xs_doc_model::Presentation, slide: xs_doc_model::SlideId, index: usize, pivot: Option<PivotTable>) -> Option<xs_doc_model::Sheet> {
     let s = presentation.slide(slide)?;
-    let sheet = s.shapes.iter().find_map(|sh| if let ibis_doc_model::ShapeKind::Sheet(s) = &sh.kind { Some(s.clone()) } else { None })?;
+    let sheet = s.shapes.iter().find_map(|sh| if let xs_doc_model::ShapeKind::Sheet(s) = &sh.kind { Some(s.clone()) } else { None })?;
     let mut out = (*sheet).clone();
     match pivot {
         Some(p) if index < out.pivots.len() => {
@@ -483,8 +483,8 @@ pub fn rebuilt_pivot(presentation: &ibis_doc_model::Presentation, slide: ibis_do
 }
 
 /// The names the user gave fields (`pivotField/@name`) and items (`item/@n`).
-fn aliases_of(table: Node, fields: &[PivotField]) -> ibis_doc_model::PivotAliases {
-    let mut out = ibis_doc_model::PivotAliases::default();
+fn aliases_of(table: Node, fields: &[PivotField]) -> xs_doc_model::PivotAliases {
+    let mut out = xs_doc_model::PivotAliases::default();
     let Some(pfs) = child(table, "pivotFields") else { return out };
     for (i, pf) in children(pfs, "pivotField").enumerate() {
         let Some(field) = fields.get(i) else { break };
@@ -494,7 +494,7 @@ fn aliases_of(table: Node, fields: &[PivotField]) -> ibis_doc_model::PivotAliase
         for it in pf.children().filter(|n| n.is_element() && n.tag_name().name() == "items").flat_map(|n| children(n, "item")) {
             let (Some(n), Some(x)) = (attr(it, "n"), attr_i64(it, "x")) else { continue };
             if let Some(v) = field.shared.get(x.max(0) as usize) {
-                let key = ibis_doc_model::pivot_item_key(v);
+                let key = xs_doc_model::pivot_item_key(v);
                 if key != n {
                     out.items.push((i as u32, key, n.to_string()));
                 }

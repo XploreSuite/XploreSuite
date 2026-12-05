@@ -15,7 +15,7 @@ use std::collections::BTreeMap;
 use std::rc::Rc;
 
 use gpui_kit::*;
-use ibis_doc_model::{Color, Geometry, LineCap, LineJoin, PathOp, Rgb, Shape, ShapeKind, Stroke};
+use xs_doc_model::{Color, Geometry, LineCap, LineJoin, PathOp, Rgb, Shape, ShapeKind, Stroke};
 
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -79,8 +79,8 @@ impl InkEffect {
         }
     }
 
-    pub fn stops(self) -> Vec<ibis_doc_model::GradientStop> {
-        use ibis_doc_model::{Color, GradientStop, Rgb};
+    pub fn stops(self) -> Vec<xs_doc_model::GradientStop> {
+        use xs_doc_model::{Color, GradientStop, Rgb};
         let c = |rgb| Color::opaque(Rgb(rgb));
         match self {
             Self::Rainbow => vec![
@@ -198,7 +198,7 @@ pub(crate) const IDS: &[&str] = &[
 ];
 
 pub fn emu_per_pt() -> i64 {
-    ibis_doc_model::EMU_PER_POINT
+    xs_doc_model::EMU_PER_POINT
 }
 
 /// The points of an ink stroke (absolute sheet EMU), if the shape is one.
@@ -568,7 +568,7 @@ pub fn ink_stroke_with_effect(pen: PenKind, color: Rgb, effect: Option<InkEffect
         if let Some(first) = stops.first() {
             stroke.color = first.color;
         }
-        stroke.fill = Some(ibis_doc_model::Fill::Linear { angle: 0, scaled: false, stops });
+        stroke.fill = Some(xs_doc_model::Fill::Linear { angle: 0, scaled: false, stops });
     }
     stroke
 }
@@ -715,7 +715,7 @@ mod tests {
 
     #[test]
     fn ink_stroke_with_effect_creates_linear_gradient() {
-        use ibis_doc_model::{Fill, Rgb};
+        use xs_doc_model::{Fill, Rgb};
         let solid = super::ink_stroke(super::PenKind::Pen, Rgb(0), 2.25);
         assert_eq!(solid.fill, None);
 

@@ -6,7 +6,7 @@
 //! (`a:srcRect`) and read back; and the numeric crop in the picture panel with a unit and the size left.
 use crate::shell::crop_units::CropUnit;
 use crate::shell::scenario::Scenario;
-use ibis_doc_model::{Block, Crop, FlowPos, FlowRunKind, PictureWrapType, ShapeKind};
+use xs_doc_model::{Block, Crop, FlowPos, FlowRunKind, PictureWrapType, ShapeKind};
 use crate::ext::*;
 
 const REPORT: &str = "test/editing/docx-report.docx";
@@ -27,7 +27,7 @@ struct Seen {
     offset: Option<(i64, i64)>,
 }
 
-fn seen_in(doc: &ibis_doc_model::FlowDocument, para: u32) -> Option<Seen> {
+fn seen_in(doc: &xs_doc_model::FlowDocument, para: u32) -> Option<Seen> {
     let Some(Block::Paragraph(p)) = doc.body.iter().find(|b| matches!(b, Block::Paragraph(p) if p.id == para)) else { return None };
     p.runs.iter().find_map(|r| match &r.kind {
         FlowRunKind::Picture { size, look, .. } => Some(Seen { crop: look.crop, size: (size.width, size.height), offset: None }),
@@ -45,13 +45,13 @@ fn seen(s: &mut Scenario, para: u32) -> Seen {
 
 /// A paragraph of the report with text to put the picture in, and the report's own PNG.
 fn picture_in_the_report(s: &mut Scenario) -> (u32, Vec<u8>) {
-    let data: Vec<u8> = s.with(|e, _| e.presentation().media.iter().find(|m| m.format == ibis_doc_model::MediaFormat::Png).map(|m| m.data.to_vec())).expect("a PNG in the report");
+    let data: Vec<u8> = s.with(|e, _| e.presentation().media.iter().find(|m| m.format == xs_doc_model::MediaFormat::Png).map(|m| m.data.to_vec())).expect("a PNG in the report");
     let id = s.with(|e, _| {
         let doc = e.presentation().flow.as_deref().expect("a document");
         doc.body.iter().filter_map(|b| if let Block::Paragraph(p) = b { Some(p) } else { None }).filter(|p| p.text().chars().count() >= 6).nth(6).map(|p| p.id)
     }).expect("a text paragraph");
     s.update(|e, _, cx| e.set_caret(FlowPos::new(id, 2), false, cx));
-    s.update(|e, _, cx| e.doc_insert_picture(data.clone(), ibis_doc_model::MediaFormat::Png, cx));
+    s.update(|e, _, cx| e.doc_insert_picture(data.clone(), xs_doc_model::MediaFormat::Png, cx));
     (id, data)
 }
 

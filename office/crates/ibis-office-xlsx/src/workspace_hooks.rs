@@ -11,7 +11,7 @@ use crate::shell::editor::{SlideEditor, SlideLayout, WorkspaceContent};
 use crate::shell::palette::rgb;
 use crate::ext::*;
 
-#[ibis_office_macros::editor_ext(WorkspaceHooks)]
+#[xs_office_macros::editor_ext(WorkspaceHooks)]
 impl SlideEditor {
     /// Independent horizontal and vertical scrollbars for each split pane (#135).
     pub(crate) fn render_split_scrollbars(&self, content: WorkspaceContent, cx: &mut Context<Self>) -> Vec<AnyElement> {

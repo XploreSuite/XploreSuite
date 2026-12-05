@@ -5,13 +5,13 @@
 //! (move), the card the pointer shows (a second on the selected cell, a second kept), the formats of the text, and the
 //! file (the text's runs and the box, read back).
 
-use ibis_doc_model::{CellRun, CellUnderline, NoteRect, Rgb, SheetComment, StyleChange, sheet_calc::sheet_of_slide};
+use xs_doc_model::{CellRun, CellUnderline, NoteRect, Rgb, SheetComment, StyleChange, sheet_calc::sheet_of_slide};
 
 use super::SheetSteps;
 use crate::shell::scenario::Scenario;
 use crate::ext::*;
 
-const POINT: i64 = ibis_doc_model::EMU_PER_POINT;
+const POINT: i64 = xs_doc_model::EMU_PER_POINT;
 
 fn note_on(s: &mut Scenario, row: u32, column: u32) -> Option<SheetComment> {
     s.with(move |e, _| e.current_sheet().and_then(|(_, sh)| sh.comment_at(row, column).cloned()))
@@ -22,7 +22,7 @@ fn put_note(s: &mut Scenario, row: u32, column: u32, text: &str) {
     let slide = s.with(|e, _| e.current_slide);
     let comment = SheetComment { row, column, author: "Tester".into(), text: text.into(), ..Default::default() };
     s.update(|e, _, _| {
-        e.document.execute(vec![ibis_doc_model::Command::Sheet(ibis_doc_model::SheetCommand::SetComment { sheet: slide, row, column, comment: Some(comment) })]).unwrap();
+        e.document.execute(vec![xs_doc_model::Command::Sheet(xs_doc_model::SheetCommand::SetComment { sheet: slide, row, column, comment: Some(comment) })]).unwrap();
     });
 }
 

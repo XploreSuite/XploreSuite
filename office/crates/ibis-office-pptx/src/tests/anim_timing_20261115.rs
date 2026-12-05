@@ -6,7 +6,7 @@
 //! effect repeating until the next click or the end of the slide goes on. Frames are read as pixels (the red box's width and height).
 use crate::shell::scenario::Scenario;
 use crate::ext::*;
-use ibis_doc_model::{AnimationLook, AnimationRepeat, Color, Command, Fill, Rgb};
+use xs_doc_model::{AnimationLook, AnimationRepeat, Color, Command, Fill, Rgb};
 
 pub(crate) fn all() -> Vec<(&'static str, fn())> {
     vec![
@@ -119,7 +119,7 @@ fn repeat_indefinitely() {
 }
 
 fn clock_arithmetic() {
-    use ibis_doc_model::{Animation, AnimationAfterEffect, AnimationClass, AnimationStart, AnimationTrigger, ShapeId};
+    use xs_doc_model::{Animation, AnimationAfterEffect, AnimationClass, AnimationStart, AnimationTrigger, ShapeId};
     let anim = |repeat, rev| Animation {
         shape: ShapeId(1),
         class: AnimationClass::Emphasis,
@@ -167,7 +167,7 @@ fn clock_arithmetic() {
 /// ランダム: half way through, the picture is the one of an effect of the gallery (the one `random_effect` draws for the change's number),
 /// not the plain fade it used to be.
 fn random_transition() {
-    use ibis_doc_model::{Color, Command, Fill, Rgb, Transition};
+    use xs_doc_model::{Color, Command, Fill, Rgb, Transition};
     let frame = |transition: Transition| {
         let mut s = Scenario::open("test/editing/pptx-plan.pptx");
         s.size(960., 540.);
@@ -201,18 +201,18 @@ fn random_transition() {
     let (random, changes) = frame(Transition { duration: 2000, ..Transition::new("random") });
     let (fade, _) = frame(Transition { duration: 2000, ..Transition::new("fade") });
     // The show draws with the number of the change that brought the slide in as the seed (as it does when set to a time).
-    let (effect, direction) = ibis_doc_model::transition_plan::random_effect(changes);
+    let (effect, direction) = xs_doc_model::transition_plan::random_effect(changes);
     let (same, _) = frame(Transition { duration: 2000, direction: direction.map(str::to_string), ..Transition::new(effect) });
     assert!(random == same, "the frame is not that of {effect} {direction:?} (seed {changes})");
     let drawn = [changes];
-    let all_fades = drawn.iter().all(|&seed| ibis_doc_model::transition_plan::random_effect(seed).0 == "fade");
+    let all_fades = drawn.iter().all(|&seed| xs_doc_model::transition_plan::random_effect(seed).0 == "fade");
     assert!(all_fades || random != fade, "not the plain fade");
 }
 
 /// 2026-11-15 (PowerPoint's video, 0.0149 squared error at half time before, 0.0005 after): a plain fade at half time is the plain mean of the
 /// two pictures. The new slide's own fill over its paper must not let the old slide through each in turn (opacity on each element).
 fn fade_is_a_plain_mix() {
-    use ibis_doc_model::{Color, Command, Fill, Rgb, Transition};
+    use xs_doc_model::{Color, Command, Fill, Rgb, Transition};
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
     s.size(960., 540.);
     let (first, second) = s.with(|e, _| (e.presentation().slides[0].id, e.presentation().slides[1].id));
@@ -250,7 +250,7 @@ fn fade_is_a_plain_mix() {
 /// 淡色表示 (`p:animClr` of `ppt_c`, `masterRel="nextClick"`, `afterEffect="1"`, the colour in `p:to` `a:srgbClr`, as PowerPoint writes it): the
 /// shape keeps its colours after its own effect and takes the dimming colour when the next click's effect begins; the colour is saved and read back.
 fn dim_at_next_click() {
-    use ibis_doc_model::{AnimationAfterEffect, Color, Command, Fill, Rgb};
+    use xs_doc_model::{AnimationAfterEffect, Color, Command, Fill, Rgb};
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
     s.size(960., 540.);
     let (slide, first, second) = s.with(|e, _| (e.presentation().slides[0].id, e.presentation().slides[0].shapes[0].id, e.presentation().slides[0].shapes[1].id));

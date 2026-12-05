@@ -10,7 +10,7 @@ use gpui_kit::component::{Icon, Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use crate::shell::palette::rgb;
-use ibis_doc_model::{Command, ShapeId};
+use xs_doc_model::{Command, ShapeId};
 
 use crate::shell::chrome::SidebarPanel;
 use crate::shell::editor::SlideEditor;
@@ -23,7 +23,7 @@ pub(crate) struct ReadingOrderPane {
     pub(crate) reorder: crate::shell::chrome::data_table::ListState,
 }
 
-#[ibis_office_macros::editor_ext(ReadingOrderPaneExt)]
+#[xs_office_macros::editor_ext(ReadingOrderPaneExt)]
 impl SlideEditor {
     /// 読み上げ順序ペインの開閉トグル
     pub(crate) fn toggle_reading_order_pane(&mut self, cx: &mut Context<Self>) {

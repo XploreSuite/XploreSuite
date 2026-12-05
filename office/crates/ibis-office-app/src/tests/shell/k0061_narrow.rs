@@ -20,7 +20,7 @@ pub(crate) fn all() -> Vec<(&'static str, fn())> {
 
 /// A window of `width` with a mouse (nothing has touched it).
 fn document(width: f32) -> Scenario {
-    let mut s = Scenario::new_document(ibis_formats::Kind::Document);
+    let mut s = Scenario::new_document(xs_formats::Kind::Document);
     s.size(width, 700.);
     s.settle();
     s

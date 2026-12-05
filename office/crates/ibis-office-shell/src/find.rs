@@ -8,7 +8,7 @@ use gpui_kit::component::menu::PopupMenu;
 use gpui_kit::component::{ActiveTheme as _, Sizable as _, h_flex, v_flex};
 use gpui_kit::*;
 use crate::palette::rgb;
-use ibis_doc_model::{Command, Presentation, ShapeId, ShapeKind, SlideId, TextBody};
+use xs_doc_model::{Command, Presentation, ShapeId, ShapeKind, SlideId, TextBody};
 use crate::shape_state::ContextPopup;
 use crate::chrome::{MenuEntry, MenuItem, SidebarPanel};
 use crate::editor::SlideEditor;

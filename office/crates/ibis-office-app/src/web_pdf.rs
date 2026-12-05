@@ -10,8 +10,8 @@
 //! PDF gets one before it is written (`web_pdf_fonts`): the viewer's own font file, which Chrome's `queryLocalFonts` gives (the user
 //! allows it once), else a font the text system holds that has the character.
 
-use ibis_office_shell::format::PdfJob;
-use ibis_office_shell::web_pdf::{PdfFuture, WebPdf};
+use xs_office_shell::format::PdfJob;
+use xs_office_shell::web_pdf::{PdfFuture, WebPdf};
 
 use crate::export::{Format, finish_pdf, render};
 
@@ -22,7 +22,7 @@ pub(crate) fn make(job: PdfJob, file_name: String, extra_args: Vec<&'static str>
 }
 
 async fn make_now(job: PdfJob, file_name: String, extra_args: Vec<&'static str>) -> Result<WebPdf, String> {
-    let presentation = ibis_odf::read(&job.bytes).map_err(|e| e.to_string())?;
+    let presentation = xs_odf::read(&job.bytes).map_err(|e| e.to_string())?;
     let mut arguments: Vec<String> = vec!["--export".into(), "pdf".into()];
     if let Some(args) = &job.args {
         arguments.extend(args.iter().cloned());

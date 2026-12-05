@@ -9,7 +9,7 @@
 use gpui_kit::component::{ActiveTheme as _, Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
-use ibis_doc_model::{ShapeId, ShapeKind, SlideId};
+use xs_doc_model::{ShapeId, ShapeKind, SlideId};
 
 use crate::shell::chrome::SidebarPanel;
 use crate::shell::editor::SlideEditor;
@@ -72,7 +72,7 @@ impl AccessibilityReport {
 }
 
 /// スライドのタイトル文字列を取得する
-pub(crate) fn slide_title(slide: &ibis_doc_model::Slide) -> Option<String> {
+pub(crate) fn slide_title(slide: &xs_doc_model::Slide) -> Option<String> {
     slide
         .shapes
         .iter()
@@ -161,12 +161,12 @@ fn linear_srgb_component(c: u8) -> f64 {
 }
 
 /// 相対輝度（Relative Luminance: W3C WCAG 2.1 基準）
-pub(crate) fn relative_luminance(rgb: ibis_doc_model::Rgb) -> f64 {
+pub(crate) fn relative_luminance(rgb: xs_doc_model::Rgb) -> f64 {
     0.2126 * linear_srgb_component(rgb.r()) + 0.7152 * linear_srgb_component(rgb.g()) + 0.0722 * linear_srgb_component(rgb.b())
 }
 
 /// 2色のコントラスト比（Contrast Ratio: 1.0..=21.0）
-pub(crate) fn contrast_ratio(c1: ibis_doc_model::Rgb, c2: ibis_doc_model::Rgb) -> f64 {
+pub(crate) fn contrast_ratio(c1: xs_doc_model::Rgb, c2: xs_doc_model::Rgb) -> f64 {
     let l1 = relative_luminance(c1);
     let l2 = relative_luminance(c2);
     let (lighter, darker) = if l1 >= l2 { (l1, l2) } else { (l2, l1) };
@@ -174,7 +174,7 @@ pub(crate) fn contrast_ratio(c1: ibis_doc_model::Rgb, c2: ibis_doc_model::Rgb) -
 }
 
 /// プレゼンテーション全体をスキャンしてアクセシビリティ問題を検査する
-pub(crate) fn check_accessibility(p: &ibis_doc_model::Presentation) -> AccessibilityReport {
+pub(crate) fn check_accessibility(p: &xs_doc_model::Presentation) -> AccessibilityReport {
     let mut errors = Vec::new();
     let mut warnings = Vec::new();
     let mut tips = Vec::new();
@@ -341,19 +341,19 @@ pub(crate) fn check_accessibility(p: &ibis_doc_model::Presentation) -> Accessibi
             if let Some(tb) = shape.text_body() {
                 let shape_fill_rgb = match &shape.kind {
                     ShapeKind::Auto(auto) => match &auto.fill {
-                        ibis_doc_model::Fill::Solid(c) => Some(c.rgb),
+                        xs_doc_model::Fill::Solid(c) => Some(c.rgb),
                         _ => None,
                     },
                     _ => None,
                 };
                 let bg_rgb = shape_fill_rgb.unwrap_or_else(|| {
                     match &slide.background {
-                        ibis_doc_model::Fill::Solid(c) => c.rgb,
-                        _ => ibis_doc_model::Rgb::WHITE,
+                        xs_doc_model::Fill::Solid(c) => c.rgb,
+                        _ => xs_doc_model::Rgb::WHITE,
                     }
                 });
 
-                let mut min_contrast: Option<(f64, f64, ibis_doc_model::Rgb, ibis_doc_model::Rgb)> = None;
+                let mut min_contrast: Option<(f64, f64, xs_doc_model::Rgb, xs_doc_model::Rgb)> = None;
 
                 for p in &tb.paragraphs {
                     for run in &p.runs {
@@ -448,7 +448,7 @@ pub(crate) struct AccessibilityPanel {
     pub(crate) message: String,
 }
 
-#[ibis_office_macros::editor_ext(AccessibilityPanelExt)]
+#[xs_office_macros::editor_ext(AccessibilityPanelExt)]
 impl SlideEditor {
     /// アクセシビリティ チェック パネルを開く
     pub fn open_pptx_accessibility_panel(&mut self, _window: &mut Window, cx: &mut Context<Self>) {
@@ -526,7 +526,7 @@ impl SlideEditor {
         self.jump_to_pptx_accessibility_issue(issue_idx, cx);
         let slide = self.current_slide;
         if let Some(shape) = self.selection {
-            self.run(vec![ibis_doc_model::Command::SetShapeDecorative { slide, shape, decorative: true }], cx);
+            self.run(vec![xs_doc_model::Command::SetShapeDecorative { slide, shape, decorative: true }], cx);
             self.recheck_pptx_accessibility(cx);
         }
     }

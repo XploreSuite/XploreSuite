@@ -6,7 +6,7 @@
 use std::io::Cursor;
 use std::path::{Path, PathBuf};
 
-use ibis_doc_service::{Limits, Service};
+use xs_doc_service::{Limits, Service};
 use serde_json::{Value, json};
 
 fn sandbox(test: &str, files: &[&str]) -> PathBuf {
@@ -23,7 +23,7 @@ fn sandbox(test: &str, files: &[&str]) -> PathBuf {
 fn talk(service: Service, lines: &[String]) -> Vec<Value> {
     let input = lines.join("\n") + "\n";
     let mut output = Vec::new();
-    ibis_mcp::serve(service, Cursor::new(input.into_bytes()), &mut output).unwrap();
+    xs_mcp::serve(service, Cursor::new(input.into_bytes()), &mut output).unwrap();
     String::from_utf8(output).unwrap().lines().map(|l| serde_json::from_str(l).unwrap()).collect()
 }
 
@@ -55,8 +55,8 @@ fn mcp_both_versions_are_answered() {
     assert_eq!(answers.len(), 7, "the notification has no answer");
     assert_eq!(answers[0]["result"]["protocolVersion"], "2025-11-25");
     assert_eq!(answers[0]["result"]["serverInfo"]["name"], "ibisOffice");
-    assert_eq!(answers[0]["result"]["serverInfo"]["version"], ibis_mcp::VERSION);
-    assert!(ibis_mcp::VERSION.starts_with("0.8.") && ibis_mcp::VERSION != "0.8.0", "the app's version (build-version.txt), not the crate's: {}", ibis_mcp::VERSION);
+    assert_eq!(answers[0]["result"]["serverInfo"]["version"], xs_mcp::VERSION);
+    assert!(xs_mcp::VERSION.starts_with("0.8.") && xs_mcp::VERSION != "0.8.0", "the app's version (build-version.txt), not the crate's: {}", xs_mcp::VERSION);
     let tools = answers[1]["result"]["tools"].as_array().unwrap();
     assert_eq!(tools.len(), answers[3]["result"]["tools"].as_array().unwrap().len(), "the same tools in both versions");
     assert!(tools.iter().any(|t| t["name"] == "docx_replace_text" && t["inputSchema"]["type"] == "object"));
@@ -93,8 +93,8 @@ fn mcp_a_document_is_edited_through_tools_call() {
     assert_eq!(first[0]["result"]["_meta"], Value::Null, "opening a document returns no document text");
     // A new service (the first one is gone with its input): the whole conversation goes through one input, ids are read from the previous answers by the test.
     let service = Service::new(&[dir.clone()], false, Limits::default());
-    let mut server = ibis_mcp::Server::new(service);
-    let answer = |server: &mut ibis_mcp::Server, line: String| -> Value { serde_json::from_str(&server.handle(&line).unwrap()).unwrap() };
+    let mut server = xs_mcp::Server::new(service);
+    let answer = |server: &mut xs_mcp::Server, line: String| -> Value { serde_json::from_str(&server.handle(&line).unwrap()).unwrap() };
     let opened = answer(&mut server, call(1, "app_open_document", json!({ "path": dir.join("autospace-letters.docx").to_string_lossy() })));
     let id = opened["result"]["structuredContent"]["document_id"].as_str().unwrap().to_string();
     let read = answer(&mut server, call(2, "docx_list_paragraphs", json!({ "document_id": id, "limit": 1 })));
@@ -117,7 +117,7 @@ fn mcp_a_document_is_edited_through_tools_call() {
 #[test]
 fn mcp_read_only_does_not_list_or_run_what_changes() {
     let service = Service::new(&[], true, Limits::default());
-    let mut server = ibis_mcp::Server::new(service);
+    let mut server = xs_mcp::Server::new(service);
     let list: Value = serde_json::from_str(&server.handle(&request(1, "tools/list", json!({}))).unwrap()).unwrap();
     let tools = list["result"]["tools"].as_array().unwrap();
     assert!(tools.iter().all(|t| t["annotations"]["readOnlyHint"] == true));

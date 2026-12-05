@@ -8,8 +8,8 @@
 
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
-use ibis_doc_model::slicer::{Slicer, layout, PAD};
-use ibis_doc_model::{EMU_PER_POINT, EmuRect};
+use xs_doc_model::slicer::{Slicer, layout, PAD};
+use xs_doc_model::{EMU_PER_POINT, EmuRect};
 
 /// The colour (accent) of a style: Office's accent 1–6, from the style's number.
 pub(crate) fn accent(style: &str) -> u32 {

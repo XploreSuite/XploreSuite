@@ -12,12 +12,12 @@ use gpui_kit::component::input::InputState;
 use gpui_kit::component::{ActiveTheme as _, Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
-use ibis_doc_model::chart::{
+use xs_doc_model::chart::{
     AxisKind, ChartDataTable, ChartText, ChartTitle, DataLabels, ErrorBarType, ErrorBarValueType,
     LabelPosition, Legend, LegendPosition, Marker, MarkerSymbol, Number, Side,
     TrendlineType,
 };
-use ibis_doc_model::{CellRange, Chart, Color, Command, DispBlanksAs, Fill, Rgb, ShapeId, ShapeKind, Stroke};
+use xs_doc_model::{CellRange, Chart, Color, Command, DispBlanksAs, Fill, Rgb, ShapeId, ShapeKind, Stroke};
 
 use crate::shell::chrome::SidebarPanel;
 use crate::shell::chrome::segment_control::{SegmentItem,Mode};
@@ -132,23 +132,23 @@ pub(crate) const MARKER_SYMBOLS: [(&str, MarkerSymbol); 5] = [
 ];
 
 /// The radar chart styles offered, as the panel names them.
-pub(crate) const RADAR_STYLES: [(&str, Option<ibis_doc_model::RadarStyle>); 3] = [
-    ("_xlsx.radar", Some(ibis_doc_model::RadarStyle::Standard)),
-    ("_xlsx.radar-with-markers", Some(ibis_doc_model::RadarStyle::Marker)),
-    ("pptx.common.fill", Some(ibis_doc_model::RadarStyle::Filled)),
+pub(crate) const RADAR_STYLES: [(&str, Option<xs_doc_model::RadarStyle>); 3] = [
+    ("_xlsx.radar", Some(xs_doc_model::RadarStyle::Standard)),
+    ("_xlsx.radar-with-markers", Some(xs_doc_model::RadarStyle::Marker)),
+    ("pptx.common.fill", Some(xs_doc_model::RadarStyle::Filled)),
 ];
 
 /// The ofPie chart kinds offered (pie of pie or bar of pie).
-pub(crate) const OF_PIE_KINDS: [(&str, Option<ibis_doc_model::OfPieKind>); 2] = [
-    ("fix.chart-edit.pie-pie", Some(ibis_doc_model::OfPieKind::Pie)),
-    ("fix.chart-edit.bar-pie", Some(ibis_doc_model::OfPieKind::Bar)),
+pub(crate) const OF_PIE_KINDS: [(&str, Option<xs_doc_model::OfPieKind>); 2] = [
+    ("fix.chart-edit.pie-pie", Some(xs_doc_model::OfPieKind::Pie)),
+    ("fix.chart-edit.bar-pie", Some(xs_doc_model::OfPieKind::Bar)),
 ];
 
 /// The ofPie chart split types offered (position, value, percent).
-pub(crate) const OF_PIE_SPLITS: [(&str, Option<ibis_doc_model::OfPieSplit>); 3] = [
-    ("_shell.position", Some(ibis_doc_model::OfPieSplit::Position)),
-    ("chart.labels.show-value", Some(ibis_doc_model::OfPieSplit::Value)),
-    ("fix.chart-edit.percent", Some(ibis_doc_model::OfPieSplit::Percent)),
+pub(crate) const OF_PIE_SPLITS: [(&str, Option<xs_doc_model::OfPieSplit>); 3] = [
+    ("_shell.position", Some(xs_doc_model::OfPieSplit::Position)),
+    ("chart.labels.show-value", Some(xs_doc_model::OfPieSplit::Value)),
+    ("fix.chart-edit.percent", Some(xs_doc_model::OfPieSplit::Percent)),
 ];
 
 
@@ -185,8 +185,8 @@ pub(crate) fn value_axis(chart:&Chart)->Option<usize>{
     let domain=category_axis(chart);
     let domain_id=domain.map(|i|chart.axes[i].id);
     let horizontal_values=domain.is_some_and(|i|matches!(chart.axes[i].side,Side::Left|Side::Right));
-    let orientation=|a:&ibis_doc_model::chart::Axis|if horizontal_values{matches!(a.side,Side::Bottom|Side::Top)}else{matches!(a.side,Side::Left|Side::Right)};
-    let connected=|a:&ibis_doc_model::chart::Axis|domain_id.is_some_and(|id|a.cross_axis_id==Some(id)||chart.groups.iter().any(|g|g.axes.contains(&id)&&g.axes.contains(&a.id)));
+    let orientation=|a:&xs_doc_model::chart::Axis|if horizontal_values{matches!(a.side,Side::Bottom|Side::Top)}else{matches!(a.side,Side::Left|Side::Right)};
+    let connected=|a:&xs_doc_model::chart::Axis|domain_id.is_some_and(|id|a.cross_axis_id==Some(id)||chart.groups.iter().any(|g|g.axes.contains(&id)&&g.axes.contains(&a.id)));
     chart.axes.iter().enumerate().filter(|(i,a)|Some(*i)!=domain&&!a.deleted&&a.kind==AxisKind::Value)
         .max_by_key(|(_,a)| (connected(a),orientation(a),matches!(a.side,Side::Left|Side::Bottom)))
         .map(|(i,_)|i)
@@ -204,7 +204,7 @@ pub(crate) fn series_axis(chart: &Chart) -> Option<usize> {
 }
 
 fn number_field(n: Option<Number>) -> String {
-    n.map_or(String::new(), |v| ibis_calc::number_to_xml(v.0))
+    n.map_or(String::new(), |v| xs_calc::number_to_xml(v.0))
 }
 
 /// A field's number: `None` when empty (automatic), `Err` when not a number.
@@ -216,7 +216,7 @@ fn parse_field(text: &str) -> Result<Option<Number>, ()> {
     t.parse::<f64>().map(|v| Some(Number(v))).map_err(|_| ())
 }
 
-#[ibis_office_macros::editor_ext(ChartEdit)]
+#[xs_office_macros::editor_ext(ChartEdit)]
 impl SlideEditor {
     /// The chart selected on the current sheet.
     pub(crate) fn sheet_chart(&self) -> Option<(ShapeId, &Chart)> {
@@ -255,12 +255,12 @@ impl SlideEditor {
         let ser_title = ser_axis.and_then(|a| a.title.as_ref()).map_or(String::new(), |t| t.text.clone());
         let (min, max, unit) = (number_field(val_axis.and_then(|a| a.min)), number_field(val_axis.and_then(|a| a.max)), number_field(val_axis.and_then(|a| a.major_unit)));
         let (gap_width, overlap) = chart.groups.iter().find_map(|g| match g.kind {
-            ibis_doc_model::ChartType::Bar { gap_width, overlap, .. } => Some((gap_width.to_string(), overlap.to_string())),
+            xs_doc_model::ChartType::Bar { gap_width, overlap, .. } => Some((gap_width.to_string(), overlap.to_string())),
             _ => None,
         }).unwrap_or_default();
         let (of_pie_split_pos, of_pie_second_size) = chart.groups.iter().find_map(|g| {
-            if matches!(g.kind, ibis_doc_model::ChartType::OfPie { .. }) {
-                let pos = g.of_pie.as_ref().and_then(|op| op.split_position).map_or(String::new(), |p| ibis_calc::number_to_xml(p.0));
+            if matches!(g.kind, xs_doc_model::ChartType::OfPie { .. }) {
+                let pos = g.of_pie.as_ref().and_then(|op| op.split_position).map_or(String::new(), |p| xs_calc::number_to_xml(p.0));
                 let size = g.of_pie.as_ref().and_then(|op| op.second_size).map_or(String::new(), |s| s.to_string());
                 Some((pos, size))
             } else {
@@ -273,14 +273,14 @@ impl SlideEditor {
             input.update(cx, |i, cx| i.set_value(text, window, cx));
             input
         };
-        let range = self.source.as_deref().and_then(|s| s.sheet_chart_refs(id, chart)).and_then(|refs| ibis_formats::refs_range(&refs)).map(|(sheet, range, _)| ibis_formats::format_ref(&sheet, range)).unwrap_or_default();
+        let range = self.source.as_deref().and_then(|s| s.sheet_chart_refs(id, chart)).and_then(|refs| xs_formats::refs_range(&refs)).map(|(sheet, range, _)| xs_formats::format_ref(&sheet, range)).unwrap_or_default();
         let range_input = cx.new(|cx| InputState::new(window, cx));
         range_input.update(cx, |i, cx| i.set_value(range, window, cx));
         let ex = chart.ex_source.as_ref().map(|s| s.0.options()).unwrap_or_default();
-        let ex_width = match ex.bin_by { ibis_doc_model::BinBy::Width(w) => ibis_calc::number_to_xml(w.0), _ => String::new() };
-        let ex_count = match ex.bin_by { ibis_doc_model::BinBy::Count(c) => c.to_string(), _ => String::new() };
-        let ex_under = ex.underflow.map_or(String::new(), |n| ibis_calc::number_to_xml(n.0));
-        let ex_over = ex.overflow.map_or(String::new(), |n| ibis_calc::number_to_xml(n.0));
+        let ex_width = match ex.bin_by { xs_doc_model::BinBy::Width(w) => xs_calc::number_to_xml(w.0), _ => String::new() };
+        let ex_count = match ex.bin_by { xs_doc_model::BinBy::Count(c) => c.to_string(), _ => String::new() };
+        let ex_under = ex.underflow.map_or(String::new(), |n| xs_calc::number_to_xml(n.0));
+        let ex_over = ex.overflow.map_or(String::new(), |n| xs_calc::number_to_xml(n.0));
         let ex_gap = ex.gap_width.map_or(String::new(), |g| g.to_string());
         let domain_scale=(number_field(cat_axis.and_then(|a|a.min)),number_field(cat_axis.and_then(|a|a.max)),number_field(cat_axis.and_then(|a|a.major_unit)));
         let panel = ChartPanel {
@@ -364,15 +364,15 @@ impl SlideEditor {
     }
 
     /// A chartEx chart's settings changed by `edit` (one step to undo): the chart made again from its cells with them.
-    pub(crate) fn set_chart_ex_options(&mut self, edit: impl FnOnce(&mut ibis_doc_model::ChartExOptions), cx: &mut Context<Self>) {
+    pub(crate) fn set_chart_ex_options(&mut self, edit: impl FnOnce(&mut xs_doc_model::ChartExOptions), cx: &mut Context<Self>) {
         let Some((shape, chart)) = self.sheet_chart().map(|(id, c)| (id, c.clone())) else { return };
         let Some(source) = chart.ex_source.clone() else { return };
         let mut options = source.0.options();
         edit(&mut options);
         let Some(changed) = source.0.with_options(&options) else { return };
         let mut next = chart;
-        next.ex_source = Some(ibis_doc_model::ExSourceRef(changed.0, source.1));
-        let next = ibis_doc_model::chart_refresh::rebuilt_ex(self.presentation(), &next);
+        next.ex_source = Some(xs_doc_model::ExSourceRef(changed.0, source.1));
+        let next = xs_doc_model::chart_refresh::rebuilt_ex(self.presentation(), &next);
         let slide = self.current_slide;
         if let Err(err) = self.document.execute(vec![Command::SetShapeKind { slide, shape, kind: Box::new(ShapeKind::Chart(Box::new(next))) }]) {
             log::warn!("chart edit rejected: {err}");
@@ -400,9 +400,9 @@ impl SlideEditor {
         let (width, count, under, over) = (read(&p.ex_bin_width), read(&p.ex_bin_count), read(&p.ex_underflow), read(&p.ex_overflow));
         let number = |t: &str| t.parse::<f64>().ok().filter(|v| v.is_finite());
         let bin_by = match (number(&width).filter(|w| *w > 0.0), count.parse::<u32>().ok().filter(|c| *c >= 1)) {
-            (Some(w), _) => ibis_doc_model::BinBy::Width(Number(w)),
-            (None, Some(c)) => ibis_doc_model::BinBy::Count(c),
-            _ => ibis_doc_model::BinBy::Auto,
+            (Some(w), _) => xs_doc_model::BinBy::Width(Number(w)),
+            (None, Some(c)) => xs_doc_model::BinBy::Count(c),
+            _ => xs_doc_model::BinBy::Auto,
         };
         let (underflow, overflow) = (number(&under).map(Number), number(&over).map(Number));
         self.set_chart_ex_options(
@@ -437,7 +437,7 @@ impl SlideEditor {
         };
         let Some((shape, chart)) = self.sheet_chart().map(|(id, c)| (id, c.clone())) else { return };
         let Some(source) = self.source.clone() else { return };
-        let Some(current) = source.sheet_chart_refs(shape, &chart).and_then(|refs| ibis_formats::refs_range(&refs)) else {
+        let Some(current) = source.sheet_chart_refs(shape, &chart).and_then(|refs| xs_formats::refs_range(&refs)) else {
             return fail(self, "_xlsx.the-data-range-of-this-chart-cannot-be-changed", cx);
         };
         let text = self.wb().chart_edit.as_ref().map(|p| p.range.read(cx).value().trim().trim_start_matches('=').to_string()).unwrap_or_default();
@@ -445,43 +445,43 @@ impl SlideEditor {
             (current.0.clone(), current.1)
         } else {
             let sheet_name = self.slide().name.clone().unwrap_or_default();
-            let typed = if text.contains('!') { text.clone() } else { format!("{}!{text}", ibis_formats::quote_sheet(&sheet_name)) };
-            let Some((sheet, range)) = ibis_formats::parse_ref(&typed) else {
+            let typed = if text.contains('!') { text.clone() } else { format!("{}!{text}", xs_formats::quote_sheet(&sheet_name)) };
+            let Some((sheet, range)) = xs_formats::parse_ref(&typed) else {
                 return fail(self, "_xlsx.cannot-read-the-data-range-example-sheet1-a-3-d", cx);
             };
             (sheet, range)
         };
         let changed = (sheet.as_str(), range) != (current.0.as_str(), current.1);
         // A new range: series in columns when it has no more columns than rows (as Excel does); else the chart's own.
-        let is_xy_or_stock = chart.groups.iter().any(|g| matches!(g.kind, ibis_doc_model::ChartType::Stock { .. } | ibis_doc_model::ChartType::Scatter { .. } | ibis_doc_model::ChartType::Bubble { .. }));
+        let is_xy_or_stock = chart.groups.iter().any(|g| matches!(g.kind, xs_doc_model::ChartType::Stock { .. } | xs_doc_model::ChartType::Scatter { .. } | xs_doc_model::ChartType::Bubble { .. }));
         let by_columns = if switch { !current.2 } else if changed {
             // X-Y and stock charts read their own layout: in columns unless the range is wider than tall.
-            if is_xy_or_stock { range.last_row - range.first_row >= range.last_column - range.first_column } else { ibis_formats::preferred_series_columns(self.presentation(),&sheet,range) }
+            if is_xy_or_stock { range.last_row - range.first_row >= range.last_column - range.first_column } else { xs_formats::preferred_series_columns(self.presentation(),&sheet,range) }
         } else { current.2 };
-        let is_scatter = chart.groups.iter().any(|g| matches!(g.kind, ibis_doc_model::ChartType::Scatter { .. }));
-        let is_bubble = chart.groups.iter().any(|g| matches!(g.kind, ibis_doc_model::ChartType::Bubble { .. }));
-        let stock_kind = if chart.groups.iter().any(|g| matches!(g.kind, ibis_doc_model::ChartType::Stock { .. })) {
+        let is_scatter = chart.groups.iter().any(|g| matches!(g.kind, xs_doc_model::ChartType::Scatter { .. }));
+        let is_bubble = chart.groups.iter().any(|g| matches!(g.kind, xs_doc_model::ChartType::Bubble { .. }));
+        let stock_kind = if chart.groups.iter().any(|g| matches!(g.kind, xs_doc_model::ChartType::Stock { .. })) {
             let total_series: usize = chart.groups.iter().map(|g| g.series.len()).sum();
-            let has_bar = chart.groups.iter().any(|g| matches!(g.kind, ibis_doc_model::ChartType::Bar { .. }));
+            let has_bar = chart.groups.iter().any(|g| matches!(g.kind, xs_doc_model::ChartType::Bar { .. }));
             if has_bar {
-                if total_series <= 4 { Some(ibis_formats::NewChartKind::StockVHLC) } else { Some(ibis_formats::NewChartKind::StockVOHLC) }
+                if total_series <= 4 { Some(xs_formats::NewChartKind::StockVHLC) } else { Some(xs_formats::NewChartKind::StockVOHLC) }
             } else if total_series <= 3 {
-                Some(ibis_formats::NewChartKind::StockHLC)
+                Some(xs_formats::NewChartKind::StockHLC)
             } else {
-                Some(ibis_formats::NewChartKind::StockOHLC)
+                Some(xs_formats::NewChartKind::StockOHLC)
             }
         } else {
             None
         };
-        let get_refs = |by_cols: bool| -> Option<Vec<ibis_formats::SeriesRefs>> {
+        let get_refs = |by_cols: bool| -> Option<Vec<xs_formats::SeriesRefs>> {
             if let Some(kind) = stock_kind {
-                ibis_formats::stock_refs_for_range(self.presentation(), &sheet, range, kind, by_cols)
+                xs_formats::stock_refs_for_range(self.presentation(), &sheet, range, kind, by_cols)
             } else if is_bubble {
-                ibis_formats::bubble_refs_for_range(self.presentation(), &sheet, range, by_cols)
+                xs_formats::bubble_refs_for_range(self.presentation(), &sheet, range, by_cols)
             } else if is_scatter {
-                ibis_formats::scatter_refs_for_range(self.presentation(), &sheet, range, by_cols)
+                xs_formats::scatter_refs_for_range(self.presentation(), &sheet, range, by_cols)
             } else {
-                ibis_formats::refs_for_range(self.presentation(), &sheet, range, by_cols)
+                xs_formats::refs_for_range(self.presentation(), &sheet, range, by_cols)
             }
         };
         let refs = if switch {
@@ -499,18 +499,18 @@ impl SlideEditor {
                 if r.name.is_none() { series.name.clear(); }
             }
         }
-        let target = ibis_formats::sheet_chart_from_data(&renamed, self.presentation(), &refs);
+        let target = xs_formats::sheet_chart_from_data(&renamed, self.presentation(), &refs);
         if target == chart {
             return cx.notify();
         }
-        source.set_chart_data(shape, target.clone(), ibis_formats::ChartData { workbook: Vec::new(), series: refs });
+        source.set_chart_data(shape, target.clone(), xs_formats::ChartData { workbook: Vec::new(), series: refs });
         let slide = self.current_slide;
         if let Err(err) = self.document.execute(vec![Command::SetShapeKind { slide, shape, kind: Box::new(ShapeKind::Chart(Box::new(target))) }]) {
             log::warn!("chart data edit rejected: {err}");
         }
         let input = self.wb().chart_edit.as_ref().map(|p| p.range.clone());
         if let Some(input) = input {
-            let shown = ibis_formats::format_ref(&sheet, range);
+            let shown = xs_formats::format_ref(&sheet, range);
             input.update(cx, |i, cx| i.set_value(shown, window, cx));
         }
         if let Some(p) = self.wb_mut().chart_edit.as_mut() {
@@ -556,15 +556,15 @@ impl SlideEditor {
         refs.swap(series_idx, target_idx);
 
         let group_lens: Vec<usize> = chart.groups.iter().map(|g| g.series.len()).collect();
-        let mut all_series: Vec<ibis_doc_model::Series> = chart.groups.iter_mut().flat_map(|g| g.series.drain(..)).collect();
+        let mut all_series: Vec<xs_doc_model::Series> = chart.groups.iter_mut().flat_map(|g| g.series.drain(..)).collect();
         all_series.swap(series_idx, target_idx);
         let mut iter = all_series.into_iter();
         for (g, len) in chart.groups.iter_mut().zip(group_lens) {
             g.series.extend(iter.by_ref().take(len));
         }
 
-        let target = ibis_formats::sheet_chart_from_data(&chart, self.presentation(), &refs);
-        source.set_chart_data(shape, target.clone(), ibis_formats::ChartData { workbook: Vec::new(), series: refs });
+        let target = xs_formats::sheet_chart_from_data(&chart, self.presentation(), &refs);
+        source.set_chart_data(shape, target.clone(), xs_formats::ChartData { workbook: Vec::new(), series: refs });
         let slide = self.current_slide;
         if let Err(err) = self.document.execute(vec![Command::SetShapeKind { slide, shape, kind: Box::new(ShapeKind::Chart(Box::new(target))) }]) {
             log::warn!("chart series move rejected: {err}");
@@ -608,15 +608,15 @@ impl SlideEditor {
         }
 
         chart.groups.retain(|g|!g.series.is_empty());
-        let target = ibis_formats::sheet_chart_from_data(&chart, self.presentation(), &refs);
-        source.set_chart_data(shape, target.clone(), ibis_formats::ChartData { workbook: Vec::new(), series: refs.clone() });
+        let target = xs_formats::sheet_chart_from_data(&chart, self.presentation(), &refs);
+        source.set_chart_data(shape, target.clone(), xs_formats::ChartData { workbook: Vec::new(), series: refs.clone() });
         let slide = self.current_slide;
         if let Err(err) = self.document.execute(vec![Command::SetShapeKind { slide, shape, kind: Box::new(ShapeKind::Chart(Box::new(target))) }]) {
             log::warn!("chart series delete rejected: {err}");
         }
         if let Some(input) = self.wb().chart_edit.as_ref().map(|p| p.range.clone()) {
-            if let Some((sheet, range, _)) = ibis_formats::refs_range(&refs) {
-                let shown = ibis_formats::format_ref(&sheet, range);
+            if let Some((sheet, range, _)) = xs_formats::refs_range(&refs) {
+                let shown = xs_formats::format_ref(&sheet, range);
                 input.update(cx, |i, cx| i.set_value(shown, window, cx));
             }
         }
@@ -639,9 +639,9 @@ impl SlideEditor {
         let Some(mut refs) = source.sheet_chart_refs(shape, &chart) else {
             return fail(self, "xlsx.chart-series-add-error", cx);
         };
-        let is_bubble = chart.groups.iter().any(|g| matches!(g.kind, ibis_doc_model::ChartType::Bubble { .. }));
-        let new_ref = if let Some((sheet, range, by_columns)) = ibis_formats::refs_range(&refs) {
-            let one = |r0: u32, c0: u32, r1: u32, c1: u32| ibis_formats::format_ref(&sheet, CellRange { first_row: r0, first_column: c0, last_row: r1, last_column: c1 });
+        let is_bubble = chart.groups.iter().any(|g| matches!(g.kind, xs_doc_model::ChartType::Bubble { .. }));
+        let new_ref = if let Some((sheet, range, by_columns)) = xs_formats::refs_range(&refs) {
+            let one = |r0: u32, c0: u32, r1: u32, c1: u32| xs_formats::format_ref(&sheet, CellRange { first_row: r0, first_column: c0, last_row: r1, last_column: c1 });
             let has_header = refs.first().and_then(|r| r.name.as_ref()).is_some();
             if is_bubble {
                 if by_columns {
@@ -652,7 +652,7 @@ impl SlideEditor {
                     } else {
                         (range.first_row, None)
                     };
-                    ibis_formats::SeriesRefs {
+                    xs_formats::SeriesRefs {
                         name,
                         categories: refs.first().and_then(|r| r.categories.clone()),
                         values: Some(one(data_r0, next_col, range.last_row, next_col)),
@@ -666,7 +666,7 @@ impl SlideEditor {
                     } else {
                         (range.first_column, None)
                     };
-                    ibis_formats::SeriesRefs {
+                    xs_formats::SeriesRefs {
                         name,
                         categories: refs.first().and_then(|r| r.categories.clone()),
                         values: Some(one(next_row, data_c0, next_row, range.last_column)),
@@ -680,7 +680,7 @@ impl SlideEditor {
                 } else {
                     (range.first_row, None)
                 };
-                ibis_formats::SeriesRefs {
+                xs_formats::SeriesRefs {
                     name,
                     categories: refs.first().and_then(|r| r.categories.clone()),
                     values: Some(one(data_r0, next_col, range.last_row, next_col)),
@@ -693,7 +693,7 @@ impl SlideEditor {
                 } else {
                     (range.first_column, None)
                 };
-                ibis_formats::SeriesRefs {
+                xs_formats::SeriesRefs {
                     name,
                     categories: refs.first().and_then(|r| r.categories.clone()),
                     values: Some(one(next_row, data_c0, next_row, range.last_column)),
@@ -706,15 +706,15 @@ impl SlideEditor {
             return fail(self, "xlsx.chart-series-add-error", cx);
         };
         refs.push(new_ref);
-        let target = ibis_formats::sheet_chart_from_data(&chart, self.presentation(), &refs);
-        source.set_chart_data(shape, target.clone(), ibis_formats::ChartData { workbook: Vec::new(), series: refs.clone() });
+        let target = xs_formats::sheet_chart_from_data(&chart, self.presentation(), &refs);
+        source.set_chart_data(shape, target.clone(), xs_formats::ChartData { workbook: Vec::new(), series: refs.clone() });
         let slide = self.current_slide;
         if let Err(err) = self.document.execute(vec![Command::SetShapeKind { slide, shape, kind: Box::new(ShapeKind::Chart(Box::new(target))) }]) {
             log::warn!("chart series add rejected: {err}");
         }
         if let Some(input) = self.wb().chart_edit.as_ref().map(|p| p.range.clone()) {
-            if let Some((sheet, range, _)) = ibis_formats::refs_range(&refs) {
-                let shown = ibis_formats::format_ref(&sheet, range);
+            if let Some((sheet, range, _)) = xs_formats::refs_range(&refs) {
+                let shown = xs_formats::format_ref(&sheet, range);
                 input.update(cx, |i, cx| i.set_value(shown, window, cx));
             }
         }
@@ -930,8 +930,8 @@ impl SlideEditor {
                 for series in c.groups.iter_mut().flat_map(|g| g.series.iter_mut()) {
                     series.labels = match (position, series.labels.take()) {
                         (None, _) => None,
-                        (Some(pos), Some(l)) => Some(ibis_doc_model::DataLabels { position: pos, ..l }),
-                        (Some(pos), None) => Some(ibis_doc_model::DataLabels { show_value: true, position: pos, ..Default::default() }),
+                        (Some(pos), Some(l)) => Some(xs_doc_model::DataLabels { position: pos, ..l }),
+                        (Some(pos), None) => Some(xs_doc_model::DataLabels { show_value: true, position: pos, ..Default::default() }),
                     };
                 }
             },
@@ -1045,9 +1045,9 @@ impl SlideEditor {
                 if let Some(i) = category_axis(c) {
                     c.axes[i].date = is_date;
                     c.axes[i].source_kind = if is_date {
-                        ibis_doc_model::chart::AxisSourceKind::Date
+                        xs_doc_model::chart::AxisSourceKind::Date
                     } else {
-                        ibis_doc_model::chart::AxisSourceKind::Category
+                        xs_doc_model::chart::AxisSourceKind::Category
                     };
                 }
             },
@@ -1217,7 +1217,7 @@ impl SlideEditor {
         self.change_sheet_chart(|c| {
             if shown {
                 if c.data_table.is_none() {
-                    c.data_table = Some(ibis_doc_model::ChartDataTable::default());
+                    c.data_table = Some(xs_doc_model::ChartDataTable::default());
                 }
             } else {
                 c.data_table = None;
@@ -1323,7 +1323,7 @@ impl SlideEditor {
                 for series in c.groups.iter_mut().filter(|g|g.kind.supports_series_analysis()).flat_map(|g| g.series.iter_mut()) {
                     if shown {
                         if series.error_bars.is_none() {
-                            series.error_bars = Some(ibis_doc_model::ErrorBars::default());
+                            series.error_bars = Some(xs_doc_model::ErrorBars::default());
                         }
                     } else {
                         series.error_bars = None;
@@ -1520,7 +1520,7 @@ impl SlideEditor {
 
     /// 軸の交点（自動または最大値等）を設定.
     #[allow(dead_code)]
-    pub(crate) fn set_sheet_chart_axis_crosses(&mut self, is_value_axis: bool, crosses: Option<ibis_doc_model::chart::AxisCrosses>, cx: &mut Context<Self>) {
+    pub(crate) fn set_sheet_chart_axis_crosses(&mut self, is_value_axis: bool, crosses: Option<xs_doc_model::chart::AxisCrosses>, cx: &mut Context<Self>) {
         self.change_sheet_chart(
             |c| {
                 let idx = if is_value_axis { value_axis(c) } else { category_axis(c) };
@@ -1538,7 +1538,7 @@ impl SlideEditor {
         self.change_sheet_chart(
             |c| {
                 for group in c.groups.iter_mut() {
-                    if let ibis_doc_model::ChartType::Bar { gap_width: g, overlap: o, .. } = &mut group.kind {
+                    if let xs_doc_model::ChartType::Bar { gap_width: g, overlap: o, .. } = &mut group.kind {
                         if let Some(val) = gap_width {
                             *g = val;
                         }
@@ -1553,11 +1553,11 @@ impl SlideEditor {
     }
 
     /// レーダー チャートのスタイルを設定（標準 / マーカー / 塗りつぶし）.
-    pub(crate) fn set_sheet_chart_radar_style(&mut self, style: Option<ibis_doc_model::RadarStyle>, cx: &mut Context<Self>) {
+    pub(crate) fn set_sheet_chart_radar_style(&mut self, style: Option<xs_doc_model::RadarStyle>, cx: &mut Context<Self>) {
         self.change_sheet_chart(
             |c| {
                 for group in &mut c.groups {
-                    if let ibis_doc_model::ChartType::Radar { style: ref mut s } = group.kind {
+                    if let xs_doc_model::ChartType::Radar { style: ref mut s } = group.kind {
                         *s = style;
                     }
                 }
@@ -1567,11 +1567,11 @@ impl SlideEditor {
     }
 
     /// 補助円・補助棒グラフの種類を設定（補助円 / 補助棒）.
-    pub(crate) fn set_sheet_chart_of_pie_kind(&mut self, kind: Option<ibis_doc_model::OfPieKind>, cx: &mut Context<Self>) {
+    pub(crate) fn set_sheet_chart_of_pie_kind(&mut self, kind: Option<xs_doc_model::OfPieKind>, cx: &mut Context<Self>) {
         self.change_sheet_chart(
             |c| {
                 for group in &mut c.groups {
-                    if let ibis_doc_model::ChartType::OfPie { kind: ref mut k } = group.kind {
+                    if let xs_doc_model::ChartType::OfPie { kind: ref mut k } = group.kind {
                         *k = kind;
                     }
                 }
@@ -1581,12 +1581,12 @@ impl SlideEditor {
     }
 
     /// 補助円・補助棒グラフの分割の基準を設定（位置 / 値 / ％）.
-    pub(crate) fn set_sheet_chart_of_pie_split(&mut self, split: Option<ibis_doc_model::OfPieSplit>, cx: &mut Context<Self>) {
+    pub(crate) fn set_sheet_chart_of_pie_split(&mut self, split: Option<xs_doc_model::OfPieSplit>, cx: &mut Context<Self>) {
         self.change_sheet_chart(
             |c| {
                 for group in &mut c.groups {
-                    if let ibis_doc_model::ChartType::OfPie { .. } = group.kind {
-                        let op = group.of_pie.get_or_insert_with(ibis_doc_model::OfPieSettings::default);
+                    if let xs_doc_model::ChartType::OfPie { .. } = group.kind {
+                        let op = group.of_pie.get_or_insert_with(xs_doc_model::OfPieSettings::default);
                         op.split = split;
                     }
                 }
@@ -1596,12 +1596,12 @@ impl SlideEditor {
     }
 
     /// 補助円・補助棒グラフの分割位置/値を設定.
-    pub(crate) fn set_sheet_chart_of_pie_split_position(&mut self, pos: Option<ibis_doc_model::Number>, cx: &mut Context<Self>) {
+    pub(crate) fn set_sheet_chart_of_pie_split_position(&mut self, pos: Option<xs_doc_model::Number>, cx: &mut Context<Self>) {
         self.change_sheet_chart(
             |c| {
                 for group in &mut c.groups {
-                    if let ibis_doc_model::ChartType::OfPie { .. } = group.kind {
-                        let op = group.of_pie.get_or_insert_with(ibis_doc_model::OfPieSettings::default);
+                    if let xs_doc_model::ChartType::OfPie { .. } = group.kind {
+                        let op = group.of_pie.get_or_insert_with(xs_doc_model::OfPieSettings::default);
                         op.split_position = pos;
                     }
                 }
@@ -1615,8 +1615,8 @@ impl SlideEditor {
         self.change_sheet_chart(
             |c| {
                 for group in &mut c.groups {
-                    if let ibis_doc_model::ChartType::OfPie { .. } = group.kind {
-                        let op = group.of_pie.get_or_insert_with(ibis_doc_model::OfPieSettings::default);
+                    if let xs_doc_model::ChartType::OfPie { .. } = group.kind {
+                        let op = group.of_pie.get_or_insert_with(xs_doc_model::OfPieSettings::default);
                         op.second_size = size;
                     }
                 }
@@ -1630,7 +1630,7 @@ impl SlideEditor {
         self.change_sheet_chart(
             |c| {
                 for group in &mut c.groups {
-                    if let ibis_doc_model::ChartType::Stock { hi_low_lines, .. } = &mut group.kind {
+                    if let xs_doc_model::ChartType::Stock { hi_low_lines, .. } = &mut group.kind {
                         *hi_low_lines = enabled;
                     }
                 }
@@ -1644,7 +1644,7 @@ impl SlideEditor {
         self.change_sheet_chart(
             |c| {
                 for group in &mut c.groups {
-                    if let ibis_doc_model::ChartType::Stock { up_down_bars, .. } = &mut group.kind {
+                    if let xs_doc_model::ChartType::Stock { up_down_bars, .. } = &mut group.kind {
                         *up_down_bars = enabled;
                     }
                 }
@@ -1658,7 +1658,7 @@ impl SlideEditor {
         self.change_sheet_chart(
             |c| {
                 for group in &mut c.groups {
-                    if let ibis_doc_model::ChartType::Stock { drop_lines, .. } = &mut group.kind {
+                    if let xs_doc_model::ChartType::Stock { drop_lines, .. } = &mut group.kind {
                         *drop_lines = enabled;
                     }
                 }
@@ -1672,7 +1672,7 @@ impl SlideEditor {
         self.change_sheet_chart(
             |c| {
                 for group in &mut c.groups {
-                    if let ibis_doc_model::ChartType::Surface { is_3d: s_3d, wireframe: s_wf } = &mut group.kind {
+                    if let xs_doc_model::ChartType::Surface { is_3d: s_3d, wireframe: s_wf } = &mut group.kind {
                         *s_3d = is_3d;
                         *s_wf = wireframe;
                     }
@@ -1705,11 +1705,11 @@ impl SlideEditor {
             |c| {
                 for g in &mut c.groups {
                     if g.three_d.is_some() {
-                        let is_pie = matches!(g.kind, ibis_doc_model::ChartType::Pie { .. });
+                        let is_pie = matches!(g.kind, xs_doc_model::ChartType::Pie { .. });
                         g.three_d = Some(if is_pie {
-                            ibis_doc_model::View3D { rot_x: 30, rot_y: 0, right_angle_axes: false, depth_percent: 100, height_percent: None, series_in_depth: true, gap_depth: 150 }
+                            xs_doc_model::View3D { rot_x: 30, rot_y: 0, right_angle_axes: false, depth_percent: 100, height_percent: None, series_in_depth: true, gap_depth: 150 }
                         } else {
-                            ibis_doc_model::View3D::default()
+                            xs_doc_model::View3D::default()
                         });
                     }
                 }
@@ -1822,7 +1822,7 @@ impl SlideEditor {
                 }
                 if new_gap.is_some() || new_overlap.is_some() {
                     for group in c.groups.iter_mut() {
-                        if let ibis_doc_model::ChartType::Bar { gap_width, overlap, .. } = &mut group.kind {
+                        if let xs_doc_model::ChartType::Bar { gap_width, overlap, .. } = &mut group.kind {
                             if let Some(g) = new_gap { *gap_width = g; }
                             if let Some(o) = new_overlap { *overlap = o; }
                         }
@@ -1830,16 +1830,16 @@ impl SlideEditor {
                 }
                 if let Ok(pos) = parsed_of_pie_pos {
                     for group in c.groups.iter_mut() {
-                        if let ibis_doc_model::ChartType::OfPie { .. } = group.kind {
-                            let op = group.of_pie.get_or_insert_with(ibis_doc_model::OfPieSettings::default);
+                        if let xs_doc_model::ChartType::OfPie { .. } = group.kind {
+                            let op = group.of_pie.get_or_insert_with(xs_doc_model::OfPieSettings::default);
                             op.split_position = pos;
                         }
                     }
                 }
                 if let Ok(sz) = parsed_of_pie_size {
                     for group in c.groups.iter_mut() {
-                        if let ibis_doc_model::ChartType::OfPie { .. } = group.kind {
-                            let op = group.of_pie.get_or_insert_with(ibis_doc_model::OfPieSettings::default);
+                        if let xs_doc_model::ChartType::OfPie { .. } = group.kind {
+                            let op = group.of_pie.get_or_insert_with(xs_doc_model::OfPieSettings::default);
                             op.second_size = sz;
                         }
                     }
@@ -1906,22 +1906,22 @@ impl SlideEditor {
         let ser_titled = ser_axis.is_some_and(|i| chart.axes[i].title.is_some());
         let ser_reversed = ser_axis.is_some_and(|i| chart.axes[i].reversed);
         let ser_gridlines = ser_axis.is_some_and(|i| chart.axes[i].gridlines.is_some());
-        let has_bar = chart.groups.iter().any(|g| matches!(g.kind, ibis_doc_model::ChartType::Bar { .. }));
-        let has_stock = chart.groups.iter().any(|g| matches!(g.kind, ibis_doc_model::ChartType::Stock { .. }));
+        let has_bar = chart.groups.iter().any(|g| matches!(g.kind, xs_doc_model::ChartType::Bar { .. }));
+        let has_stock = chart.groups.iter().any(|g| matches!(g.kind, xs_doc_model::ChartType::Stock { .. }));
         let (stock_hi_low, stock_up_down, stock_drop) = chart.groups.iter().find_map(|g| match g.kind {
-            ibis_doc_model::ChartType::Stock { hi_low_lines, up_down_bars, drop_lines } => Some((hi_low_lines, up_down_bars, drop_lines)),
+            xs_doc_model::ChartType::Stock { hi_low_lines, up_down_bars, drop_lines } => Some((hi_low_lines, up_down_bars, drop_lines)),
             _ => None,
         }).unwrap_or((false, false, false));
         let has_3d = chart.groups.iter().any(|g| g.three_d.is_some());
         let current_v3d = chart.groups.iter().find_map(|g| g.three_d);
         let right_angle_axes = current_v3d.map_or(false, |v| v.right_angle_axes);
-        let has_of_pie = chart.groups.iter().any(|g| matches!(g.kind, ibis_doc_model::ChartType::OfPie { .. }));
+        let has_of_pie = chart.groups.iter().any(|g| matches!(g.kind, xs_doc_model::ChartType::OfPie { .. }));
         let current_of_pie_kind = chart.groups.iter().find_map(|g| match g.kind {
-            ibis_doc_model::ChartType::OfPie { kind } => Some(kind.unwrap_or(ibis_doc_model::OfPieKind::Pie)),
+            xs_doc_model::ChartType::OfPie { kind } => Some(kind.unwrap_or(xs_doc_model::OfPieKind::Pie)),
             _ => None,
         });
         let current_of_pie_split = chart.groups.iter().find_map(|g| match g.kind {
-            ibis_doc_model::ChartType::OfPie { .. } => Some(g.of_pie.as_ref().and_then(|op| op.split).unwrap_or(ibis_doc_model::OfPieSplit::Position)),
+            xs_doc_model::ChartType::OfPie { .. } => Some(g.of_pie.as_ref().and_then(|op| op.split).unwrap_or(xs_doc_model::OfPieSplit::Position)),
             _ => None,
         });
         let mut places = SegmentControlRow::new(Mode::Proportional{width:px(264.)});
@@ -1968,9 +1968,9 @@ impl SlideEditor {
                     .on_click(cx.listener(move |this, _, _, cx| this.set_sheet_chart_disp_blanks_as(opt, cx))),
             );
         }
-        let has_radar = chart.groups.iter().any(|g| matches!(g.kind, ibis_doc_model::ChartType::Radar { .. }));
+        let has_radar = chart.groups.iter().any(|g| matches!(g.kind, xs_doc_model::ChartType::Radar { .. }));
         let current_radar_style = chart.groups.iter().find_map(|g| match g.kind {
-            ibis_doc_model::ChartType::Radar { style } => Some(style.unwrap_or(ibis_doc_model::RadarStyle::Standard)),
+            xs_doc_model::ChartType::Radar { style } => Some(style.unwrap_or(xs_doc_model::RadarStyle::Standard)),
             _ => None,
         });
         let mut radar_style_buttons = crate::shell::chrome::SegmentControlRow::new(crate::shell::chrome::segment_control::Mode::Intrinsic);
@@ -1981,9 +1981,9 @@ impl SlideEditor {
                 crate::shell::chrome::segment_control::SegmentItem::label(("chart-radar-style", i),crate::shell::i18n::text(label),on).disabled(false).on_click(cx.listener(move |this, _, _, cx| this.set_sheet_chart_radar_style(style, cx))),
             );
         }
-        let has_surface = chart.groups.iter().any(|g| matches!(g.kind, ibis_doc_model::ChartType::Surface { .. }));
+        let has_surface = chart.groups.iter().any(|g| matches!(g.kind, xs_doc_model::ChartType::Surface { .. }));
         let current_surface = chart.groups.iter().find_map(|g| match g.kind {
-            ibis_doc_model::ChartType::Surface { is_3d, wireframe } => Some((is_3d, wireframe)),
+            xs_doc_model::ChartType::Surface { is_3d, wireframe } => Some((is_3d, wireframe)),
             _ => None,
         });
         let mut surface_type_buttons = crate::shell::chrome::radio_group().layout(crate::shell::chrome::RadioGroupLayout::Flow);
@@ -2094,7 +2094,7 @@ impl SlideEditor {
             section
         });
         let field = |label: &str, input: crate::shell::chrome::TextField| crate::shell::chrome::text_field_row(label.to_string(), input);
-        let command_font=self.resources.font(&ibis_doc_model::TextStyle::default());
+        let command_font=self.resources.font(&xs_doc_model::TextStyle::default());
         let command_width=["_xlsx.apply-range","_xlsx.switch-row-column","_xlsx.move-chart","_xlsx.save-as-template","_xlsx.apply-template"].iter().map(|key|self.resources.text_width(&crate::shell::i18n::text(key),&command_font,14.)+32.).fold(0.,f32::max);
         let kind_settings=v_flex().gap_2().when_some(ex_section,|b,section|b.child(section))
             .when(has_bar, |b| {

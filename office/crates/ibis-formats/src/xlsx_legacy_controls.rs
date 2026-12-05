@@ -8,7 +8,7 @@
 //! The VML gives the place (`style`: `margin-left`, `margin-top`, `width`, `height` in points, and
 //! `x:Anchor`), the text (`v:textbox`) and the state (`x:FmlaLink`, `x:Checked`, `x:Sel`, `x:Val`, ...).
 
-use ibis_doc_model::{ControlKind, FormControl, Rgb};
+use xs_doc_model::{ControlKind, FormControl, Rgb};
 use roxmltree::{Document, Node};
 
 /// A control found in the VML.

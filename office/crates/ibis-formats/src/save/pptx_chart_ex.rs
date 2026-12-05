@@ -8,8 +8,8 @@
 //! chart: its title and legend are written too (`write_chart_format`); the
 //! rest of its format is not written yet.
 
-use ibis_doc_model::Presentation;
-use ibis_ooxml::{NodeId, Package, XmlDocument};
+use xs_doc_model::Presentation;
+use xs_ooxml::{NodeId, Package, XmlDocument};
 
 use super::pptx_chart::REL_PACKAGE;
 use super::pptx_chart_data::{cells, number, parse_ref, shown, ChartData, SeriesRefs};
@@ -80,7 +80,7 @@ pub(crate) fn write_chart_data(package: &mut Package, chart_part: &str, data: &C
         // Categories over several columns (a treemap's or a sunburst's levels): a `cx:lvl` for each column, the last
         // column (the innermost level) first.
         let rows = parse_ref(f).map_or(list.len(), |(_, r)| (r.last_row - r.first_row + 1) as usize).max(1);
-        let columns: Vec<&[Option<&ibis_doc_model::SheetCell>]> = if !numeric && list.len() > rows { list.chunks(rows).rev().collect() } else { vec![&list[..]] };
+        let columns: Vec<&[Option<&xs_doc_model::SheetCell>]> = if !numeric && list.len() > rows { list.chunks(rows).rev().collect() } else { vec![&list[..]] };
         let p = prefix_of(doc, dim);
         let format = doc.child(dim, "lvl").and_then(|l| doc.attr(l, "formatCode")).map(str::to_string);
         for old in doc.children(dim).to_vec() {
@@ -131,8 +131,8 @@ pub(crate) fn write_chart_data(package: &mut Package, chart_part: &str, data: &C
 
 /// The title and the legend of chartEx chart `part` made those of `after` (from `before`); any other
 /// difference between the two is not written (an error, unless the data was edited: then it is the data's).
-pub(crate) fn write_chart_format(package: &mut Package, part: &str, before: &ibis_doc_model::Chart, after: &ibis_doc_model::Chart, data_edited: bool) -> Result<(), Error> {
-    use ibis_doc_model::LegendPosition;
+pub(crate) fn write_chart_format(package: &mut Package, part: &str, before: &xs_doc_model::Chart, after: &xs_doc_model::Chart, data_edited: bool) -> Result<(), Error> {
+    use xs_doc_model::LegendPosition;
     let mut rest = after.clone();
     rest.title = before.title.clone();
     rest.legend = before.legend.clone();
@@ -234,13 +234,13 @@ fn series_slot(doc: &XmlDocument, series: NodeId, name: &str) -> usize {
     doc.children(series).iter().position(|&c| doc.is_element(c) && rank(doc.local_name(c)) > mine).unwrap_or(doc.children(series).len())
 }
 
-fn solid_fill(rgb: ibis_doc_model::Rgb) -> String {
+fn solid_fill(rgb: xs_doc_model::Rgb) -> String {
     format!("{:06X}", rgb.0 & 0xFF_FFFF)
 }
 
 /// The data labels, the value axis' range and the fills of the series written from `after` (they differ from `before`).
-fn write_format(package: &mut Package, part: &str, before: &ibis_doc_model::ExFormat, after: &ibis_doc_model::ExFormat) -> Result<(), Error> {
-    use ibis_doc_model::LabelPosition;
+fn write_format(package: &mut Package, part: &str, before: &xs_doc_model::ExFormat, after: &xs_doc_model::ExFormat) -> Result<(), Error> {
+    use xs_doc_model::LabelPosition;
     let doc = package.xml_mut(part)?;
     let series = first_series(doc).ok_or_else(|| unsupported("このグラフの変更"))?;
     let p = prefix_of(doc, series);
@@ -285,7 +285,7 @@ fn write_format(package: &mut Package, part: &str, before: &ibis_doc_model::ExFo
         let scaling = doc.children_named(plot, "axis").find_map(|a| doc.child(a, "valScaling")).ok_or_else(|| unsupported("このグラフの軸の変更"))?;
         for (name, v) in [("min", after.axis_min), ("max", after.axis_max), ("majorUnit", after.axis_major)] {
             match v {
-                Some(ibis_doc_model::Number(v)) => doc.set_attr(scaling, name, &super::pptx_chart::number_text(v)),
+                Some(xs_doc_model::Number(v)) => doc.set_attr(scaling, name, &super::pptx_chart::number_text(v)),
                 None => doc.remove_attr(scaling, name),
             }
         }

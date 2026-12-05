@@ -30,7 +30,7 @@
 //! - Two attempts at one version that did not end in that version running
 //!   stop the offers (a window says so once).
 //!
-//! Every step goes to `updater.log` (`ibis_office_updater::log`). Downloading
+//! Every step goes to `updater.log` (`xs_office_updater::log`). Downloading
 //! and unpacking use the system's `curl` and `ditto` (`tar` on Windows; the
 //! hashes `certutil` on Windows, `sha256sum` on Linux).
 //! For the tests: `IBIS_UPDATE_URL_BASE` replaces the GitHub addresses,
@@ -43,8 +43,8 @@ use std::process::{Command, Stdio};
 use std::time::Duration;
 
 use gpui_kit::{App, AsyncApp, ClipboardItem, PromptButton, PromptLevel};
-use ibis_office_updater::log::Log;
-use ibis_office_updater::{paths, version};
+use xs_office_updater::log::Log;
+use xs_office_updater::{paths, version};
 
 use crate::{i18n, settings};
 
@@ -494,7 +494,7 @@ fn user_files_in_install_folder() -> Option<usize> {
         return None;
     }
     let dir = installed_copy().ok()?;
-    Some(ibis_office_updater::swap::user_files(&dir, &ibis_office_updater::swap::parse_list(ibis_office_updater::swap::DISTRIBUTED)).len())
+    Some(xs_office_updater::swap::user_files(&dir, &xs_office_updater::swap::parse_list(xs_office_updater::swap::DISTRIBUTED)).len())
 }
 
 /// The old version an update moved aside (`<installed>.update-backup`) is removed at the first start of a new version (called by the
@@ -504,14 +504,14 @@ fn user_files_in_install_folder() -> Option<usize> {
 pub(crate) fn remove_leftover_backup() {
     let Ok(dir) = installed_copy() else { return };
     std::thread::spawn(move || {
-        let backup = ibis_office_updater::swap::backup_of(&dir);
+        let backup = xs_office_updater::swap::backup_of(&dir);
         if !backup.exists() {
             return;
         }
         #[cfg(target_os = "macos")]
-        let result = ibis_office_updater::swap::cleanup(&dir);
+        let result = xs_office_updater::swap::cleanup(&dir);
         #[cfg(not(target_os = "macos"))]
-        let result = if backup.is_dir() { ibis_office_updater::swap::cleanup_files(&dir) } else { std::fs::remove_file(&backup).map_err(|e| e.to_string()) };
+        let result = if backup.is_dir() { xs_office_updater::swap::cleanup_files(&dir) } else { std::fs::remove_file(&backup).map_err(|e| e.to_string()) };
         if let Some(log) = log_for(env!("IBIS_VERSION")) {
             match result {
                 Ok(()) => log.ok("leftover-backup", &format!("removed {} at the first start of the new version", backup.display())),

@@ -59,7 +59,7 @@ pub(crate) struct XmlMapPropertiesPanel {
     pub(crate) ui: Rc<RefCell<BTreeMap<String, Bounds<Pixels>>>>,
 }
 
-#[ibis_office_macros::editor_ext(XmlMaps)]
+#[xs_office_macros::editor_ext(XmlMaps)]
 impl SlideEditor {
     /// 開発 > XML > ソース: open the XML Source panel.
     pub fn open_xml_source(&mut self, _window: &mut Window, cx: &mut Context<Self>) {

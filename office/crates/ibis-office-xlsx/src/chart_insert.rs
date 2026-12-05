@@ -8,8 +8,8 @@
 
 use gpui_kit::component::{ActiveTheme as _, h_flex, v_flex};
 use gpui_kit::*;
-use ibis_doc_model::{CellRange, CellValue, Command, EmuRect};
-use ibis_formats::NewChartKind;
+use xs_doc_model::{CellRange, CellValue, Command, EmuRect};
+use xs_formats::NewChartKind;
 
 use crate::shell::chrome::{MenuEntry, MenuItem, PRIMARY_BUTTON_BG, SidebarPanel};
 use crate::shell::editor::SlideEditor;
@@ -38,39 +38,39 @@ pub(crate) fn chart_items() -> Vec<MenuEntry> {
 }
 
 /// A chartEx chart over one column: its heading (if text) names the series, the numbers below are its values.
-fn ex_refs_of_column(current: &ibis_doc_model::Presentation, sheet: &str, range: CellRange) -> Option<Vec<ibis_formats::SeriesRefs>> {
+fn ex_refs_of_column(current: &xs_doc_model::Presentation, sheet: &str, range: CellRange) -> Option<Vec<xs_formats::SeriesRefs>> {
     if range.last_column != range.first_column {
         return None;
     }
-    let model = ibis_formats::sheet_of(current, sheet)?;
-    let heading = matches!(model.cell(range.first_row, range.first_column).map(|c| &c.value), Some(ibis_doc_model::CellValue::Text(_)));
+    let model = xs_formats::sheet_of(current, sheet)?;
+    let heading = matches!(model.cell(range.first_row, range.first_column).map(|c| &c.value), Some(xs_doc_model::CellValue::Text(_)));
     let first = range.first_row + u32::from(heading);
     if first > range.last_row {
         return None;
     }
-    let one = |r0: u32, r1: u32| ibis_formats::format_ref(sheet, CellRange { first_row: r0, last_row: r1, ..range });
-    Some(vec![ibis_formats::SeriesRefs { name: heading.then(|| one(range.first_row, range.first_row)), categories: None, values: Some(one(first, range.last_row)), ..Default::default() }])
+    let one = |r0: u32, r1: u32| xs_formats::format_ref(sheet, CellRange { first_row: r0, last_row: r1, ..range });
+    Some(vec![xs_formats::SeriesRefs { name: heading.then(|| one(range.first_row, range.first_row)), categories: None, values: Some(one(first, range.last_row)), ..Default::default() }])
 }
 
 /// A hierarchy for a treemap or a sunburst: a column of text for each level, the last column the sizes, under a
 /// heading row if the sizes' heading is text. The categories are all the columns before the last.
-fn ex_refs_of_hierarchy(current: &ibis_doc_model::Presentation, sheet: &str, range: CellRange) -> Option<Vec<ibis_formats::SeriesRefs>> {
+fn ex_refs_of_hierarchy(current: &xs_doc_model::Presentation, sheet: &str, range: CellRange) -> Option<Vec<xs_formats::SeriesRefs>> {
     if range.last_column <= range.first_column {
         return None;
     }
-    let model = ibis_formats::sheet_of(current, sheet)?;
+    let model = xs_formats::sheet_of(current, sheet)?;
     let size_column = range.last_column;
-    let heading = matches!(model.cell(range.first_row, size_column).map(|c| &c.value), Some(ibis_doc_model::CellValue::Text(_)));
+    let heading = matches!(model.cell(range.first_row, size_column).map(|c| &c.value), Some(xs_doc_model::CellValue::Text(_)));
     let first = range.first_row + u32::from(heading);
     if first > range.last_row {
         return None;
     }
-    let sizes_are_numbers = (first..=range.last_row).all(|r| matches!(model.cell(r, size_column).map(|c| &c.value), Some(ibis_doc_model::CellValue::Number(_)) | None));
+    let sizes_are_numbers = (first..=range.last_row).all(|r| matches!(model.cell(r, size_column).map(|c| &c.value), Some(xs_doc_model::CellValue::Number(_)) | None));
     if !sizes_are_numbers {
         return None;
     }
-    let part = |r0: u32, c0: u32, r1: u32, c1: u32| ibis_formats::format_ref(sheet, CellRange { first_row: r0, first_column: c0, last_row: r1, last_column: c1 });
-    Some(vec![ibis_formats::SeriesRefs {
+    let part = |r0: u32, c0: u32, r1: u32, c1: u32| xs_formats::format_ref(sheet, CellRange { first_row: r0, first_column: c0, last_row: r1, last_column: c1 });
+    Some(vec![xs_formats::SeriesRefs {
         name: heading.then(|| part(range.first_row, size_column, range.first_row, size_column)),
         categories: Some(part(first, range.first_column, range.last_row, size_column - 1)),
         values: Some(part(first, size_column, range.last_row, size_column)),
@@ -82,20 +82,20 @@ fn ex_refs_of_hierarchy(current: &ibis_doc_model::Presentation, sheet: &str, ran
 /// Handles single-column, single-row, headerless numeric ranges, and repeats columns when a chart kind
 /// (such as Bubble or Stock) requires multiple value series.
 fn fallback_series_refs(
-    current: &ibis_doc_model::Presentation,
+    current: &xs_doc_model::Presentation,
     sheet: &str,
     range: CellRange,
     kind: NewChartKind,
     by_columns: bool,
-) -> Option<Vec<ibis_formats::SeriesRefs>> {
-    let model = ibis_formats::sheet_of(current, sheet)?;
+) -> Option<Vec<xs_formats::SeriesRefs>> {
+    let model = xs_formats::sheet_of(current, sheet)?;
     let is_number = |r: u32, c: u32| matches!(model.cell(r, c).map(|x| &x.value), Some(CellValue::Number(_)));
     let has_any_number = (range.first_row..=range.last_row).any(|r| (range.first_column..=range.last_column).any(|c| is_number(r, c)));
     if !has_any_number {
         return None;
     }
     let (r0, c0, r1, c1) = (range.first_row, range.first_column, range.last_row, range.last_column);
-    let one = |ra: u32, ca: u32, rb: u32, cb: u32| ibis_formats::format_ref(sheet, CellRange { first_row: ra, first_column: ca, last_row: rb, last_column: cb });
+    let one = |ra: u32, ca: u32, rb: u32, cb: u32| xs_formats::format_ref(sheet, CellRange { first_row: ra, first_column: ca, last_row: rb, last_column: cb });
 
     if by_columns {
         let has_header = r1 > r0 && (c0..=c1).any(|c| !is_number(r0, c)) && (c0..=c1).any(|c| (r0 + 1..=r1).any(|r| is_number(r, c)));
@@ -125,7 +125,7 @@ fn fallback_series_refs(
             } else {
                 None
             };
-            out.push(ibis_formats::SeriesRefs {
+            out.push(xs_formats::SeriesRefs {
                 name: has_header.then(|| one(r0, c, r0, c)),
                 categories: cat_ref.clone(),
                 values: Some(val_ref),
@@ -146,7 +146,7 @@ fn fallback_series_refs(
         };
         let mut out = Vec::with_capacity(needed);
         for _ in 0..needed {
-            out.push(ibis_formats::SeriesRefs {
+            out.push(xs_formats::SeriesRefs {
                 name: has_header.then(|| one(r0, c0, r0, c0)),
                 categories: None,
                 values: Some(val_ref.clone()),
@@ -164,19 +164,19 @@ const PREVIEW_COLUMNS: u32 = 12;
 type PreviewKey = (String, u32, u64);
 thread_local! {
     /// The charts of `chart_preview`, by kind, shape and cells.
-    static PREVIEWS: std::cell::RefCell<std::collections::HashMap<PreviewKey, Option<std::rc::Rc<ibis_doc_model::Chart>>>> = std::cell::RefCell::new(std::collections::HashMap::new());
+    static PREVIEWS: std::cell::RefCell<std::collections::HashMap<PreviewKey, Option<std::rc::Rc<xs_doc_model::Chart>>>> = std::cell::RefCell::new(std::collections::HashMap::new());
 }
 
 /// The cells a new chart of `kind` is read from, as the series it shows (as 挿入 > グラフ inserts it, and the
 /// recommended-charts panel and the menu's pictures draw it).
-fn refs_for_new_chart(current: &ibis_doc_model::Presentation, sheet: &str, range: CellRange, kind: NewChartKind) -> Vec<ibis_formats::SeriesRefs> {
+fn refs_for_new_chart(current: &xs_doc_model::Presentation, sheet: &str, range: CellRange, kind: NewChartKind) -> Vec<xs_formats::SeriesRefs> {
     // Prefer the orientation supported by the cell types, then point count.
     let scatter = matches!(kind, NewChartKind::Scatter | NewChartKind::ScatterSmooth | NewChartKind::ScatterLines);
     // X-Y charts and stock charts read their own layout (X column, date, high, low, close), so Excel's rule applies: in columns unless the range is wider than tall.
     let by_columns = if scatter || matches!(kind, NewChartKind::Bubble | NewChartKind::StockHLC | NewChartKind::StockOHLC | NewChartKind::StockVHLC | NewChartKind::StockVOHLC) {
         range.last_row - range.first_row >= range.last_column - range.first_column
     } else {
-        ibis_formats::preferred_series_columns(current,sheet,range)
+        xs_formats::preferred_series_columns(current,sheet,range)
     };
     // A scatter chart: the first column the X values, a heading row of text above numbers.
     let bubble = matches!(kind, NewChartKind::Bubble);
@@ -186,28 +186,28 @@ fn refs_for_new_chart(current: &ibis_doc_model::Presentation, sheet: &str, range
         ex_refs_of_hierarchy(current, sheet, range)
     } else if kind.is_chart_ex() {
         // One series: the categories (not for a histogram) and the values; or one column of numbers.
-        ibis_formats::refs_for_range(current, sheet, range, true).or_else(|| ex_refs_of_column(current, sheet, range))
+        xs_formats::refs_for_range(current, sheet, range, true).or_else(|| ex_refs_of_column(current, sheet, range))
     } else if bubble {
-        ibis_formats::bubble_refs_for_range(current, sheet, range, by_columns)
-            .or_else(|| ibis_formats::bubble_refs_for_range(current, sheet, range, !by_columns))
+        xs_formats::bubble_refs_for_range(current, sheet, range, by_columns)
+            .or_else(|| xs_formats::bubble_refs_for_range(current, sheet, range, !by_columns))
     } else if is_stock {
-        ibis_formats::stock_refs_for_range(current, sheet, range, kind, by_columns)
-            .or_else(|| ibis_formats::stock_refs_for_range(current, sheet, range, kind, !by_columns))
+        xs_formats::stock_refs_for_range(current, sheet, range, kind, by_columns)
+            .or_else(|| xs_formats::stock_refs_for_range(current, sheet, range, kind, !by_columns))
     } else {
         if scatter {
-            ibis_formats::scatter_refs_for_range(current, sheet, range, by_columns)
-                .or_else(|| ibis_formats::scatter_refs_for_range(current, sheet, range, !by_columns))
+            xs_formats::scatter_refs_for_range(current, sheet, range, by_columns)
+                .or_else(|| xs_formats::scatter_refs_for_range(current, sheet, range, !by_columns))
         } else {
             None
         }
-        .or_else(|| ibis_formats::refs_for_range(current, sheet, range, by_columns))
-        .or_else(|| ibis_formats::refs_for_range(current, sheet, range, !by_columns))
+        .or_else(|| xs_formats::refs_for_range(current, sheet, range, by_columns))
+        .or_else(|| xs_formats::refs_for_range(current, sheet, range, !by_columns))
     }
     .or_else(|| fallback_series_refs(current, sheet, range, kind, by_columns));
     refs.unwrap_or_default()
 }
 
-#[ibis_office_macros::editor_ext(ChartInsert)]
+#[xs_office_macros::editor_ext(ChartInsert)]
 impl SlideEditor {
     /// The cells a chart is made of: the selected range, or (a single cell
     /// selected) the table around it. If that range has no numeric cells,
@@ -301,7 +301,7 @@ impl SlideEditor {
         let source = match self.source.clone() {
             Some(s) => s,
             None => {
-                let Some(opened) = ibis_formats::blank_file(ibis_formats::Kind::Workbook).ok().and_then(|b| ibis_formats::open(b).ok()) else { return };
+                let Some(opened) = xs_formats::blank_file(xs_formats::Kind::Workbook).ok().and_then(|b| xs_formats::open(b).ok()) else { return };
                 let s = std::sync::Arc::new(opened.source);
                 self.source = Some(s.clone());
                 s
@@ -310,7 +310,7 @@ impl SlideEditor {
         let range = self.chart_source_range().unwrap_or(CellRange { first_row: 0, first_column: 0, last_row: 0, last_column: 0 });
         let slide = self.current_slide;
         let Some(name) = self.presentation().slide(slide).and_then(|s| s.name.clone()) else { return };
-        let sheet = ibis_formats::quote_sheet(&name);
+        let sheet = xs_formats::quote_sheet(&name);
         let current = self.presentation().clone();
         let refs = refs_for_new_chart(&current, &sheet, range, kind);
         // Below the data, as wide as five columns of it can be.
@@ -318,7 +318,7 @@ impl SlideEditor {
         let y = self.current_sheet().map_or(952_500, |(shape, sheet)| shape.frame.y + sheet.row_offsets().get(range.last_row as usize + 1).copied().unwrap_or(0) + 190_500);
         // Not on a chart already there: a half inch down and right of it, as Excel cascades them.
         let (mut x, mut y) = (x, y);
-        while self.slide().shapes.iter().any(|s| matches!(s.kind, ibis_doc_model::ShapeKind::Chart(_)) && (s.frame.x - x).abs() < 100_000 && (s.frame.y - y).abs() < 100_000) {
+        while self.slide().shapes.iter().any(|s| matches!(s.kind, xs_doc_model::ShapeKind::Chart(_)) && (s.frame.x - x).abs() < 100_000 && (s.frame.y - y).abs() < 100_000) {
             x += 457_200;
             y += 457_200;
         }
@@ -333,12 +333,12 @@ impl SlideEditor {
                 return;
             }
         };
-        if let ibis_doc_model::ShapeKind::Chart(chart)=&mut shape.kind {
-            chart.title.get_or_insert_with(||ibis_doc_model::ChartTitle{text:crate::shell::i18n::text("_xlsx.chart-title").to_string(),style:ibis_doc_model::ChartText{size:1400,..Default::default()},at:None});
+        if let xs_doc_model::ShapeKind::Chart(chart)=&mut shape.kind {
+            chart.title.get_or_insert_with(||xs_doc_model::ChartTitle{text:crate::shell::i18n::text("_xlsx.chart-title").to_string(),style:xs_doc_model::ChartText{size:1400,..Default::default()},at:None});
             if !kind.is_chart_ex(){
                 // Existing theme accent colors provide the document's colorful series cycle.
-                let accents=(1..=6).map(|n|current.theme_colors.iter().find(|(key,_)|key==&format!("accent{n}")).map(|(_,c)|*c).unwrap_or(ibis_doc_model::Rgb(COLOR_PALETTES[0].1[n-1]))).collect::<Vec<_>>();
-                for (i,series)in chart.groups.iter_mut().flat_map(|g|&mut g.series).enumerate(){let color=ibis_doc_model::Color::opaque(accents[i%accents.len()]);if !matches!(series.fill,ibis_doc_model::Fill::None){series.fill=ibis_doc_model::Fill::Solid(color);}if let Some(stroke)=series.stroke.as_mut(){stroke.color=color;}if let Some(marker)=series.marker.as_mut(){marker.fill=ibis_doc_model::Fill::Solid(color);}}
+                let accents=(1..=6).map(|n|current.theme_colors.iter().find(|(key,_)|key==&format!("accent{n}")).map(|(_,c)|*c).unwrap_or(xs_doc_model::Rgb(COLOR_PALETTES[0].1[n-1]))).collect::<Vec<_>>();
+                for (i,series)in chart.groups.iter_mut().flat_map(|g|&mut g.series).enumerate(){let color=xs_doc_model::Color::opaque(accents[i%accents.len()]);if !matches!(series.fill,xs_doc_model::Fill::None){series.fill=xs_doc_model::Fill::Solid(color);}if let Some(stroke)=series.stroke.as_mut(){stroke.color=color;}if let Some(marker)=series.marker.as_mut(){marker.fill=xs_doc_model::Fill::Solid(color);}}
             }
 
         }
@@ -378,18 +378,18 @@ impl SlideEditor {
 
     /// The chart `kind` makes of `range` (kept while the cells, the kind and the shape do not change: the menu draws
     /// dozens of them on every frame).
-    fn chart_preview(&self, kind: NewChartKind, range: CellRange, frame: EmuRect, ratio: f32) -> Option<std::rc::Rc<ibis_doc_model::Chart>> {
+    fn chart_preview(&self, kind: NewChartKind, range: CellRange, frame: EmuRect, ratio: f32) -> Option<std::rc::Rc<xs_doc_model::Chart>> {
         let source = self.source.as_ref()?;
         let name = self.slide().name.clone().unwrap_or_default();
         let key = (format!("{kind:?}"), ratio.to_bits(), self.chart_data_fingerprint(&name, range));
         if let Some(found) = PREVIEWS.with(|cache| cache.borrow().get(&key).cloned()) {
             return found;
         }
-        let sheet = ibis_formats::quote_sheet(&name);
+        let sheet = xs_formats::quote_sheet(&name);
         let refs = refs_for_new_chart(self.presentation(), &sheet, range, kind);
-        let made = source.new_sheet_chart_preview(self.presentation(), self.current_slide, ibis_doc_model::ShapeId(u64::MAX), frame, kind, refs, range.last_row).ok();
+        let made = source.new_sheet_chart_preview(self.presentation(), self.current_slide, xs_doc_model::ShapeId(u64::MAX), frame, kind, refs, range.last_row).ok();
         let chart = match made {
-            Some(ibis_doc_model::Shape { kind: ibis_doc_model::ShapeKind::Chart(chart), .. }) => Some(std::rc::Rc::new(*chart)),
+            Some(xs_doc_model::Shape { kind: xs_doc_model::ShapeKind::Chart(chart), .. }) => Some(std::rc::Rc::new(*chart)),
             _ => None,
         };
         PREVIEWS.with(|cache| {
@@ -436,8 +436,8 @@ impl SlideEditor {
         // choice, as in Excel: the dates are the X values and every other column (row) a series over time.
         let time_axis = self.current_sheet().is_some_and(|(_, sheet)| {
             let name = self.slide().name.clone().unwrap_or_default();
-            let by_columns = ibis_formats::preferred_series_columns(self.presentation(), &ibis_formats::quote_sheet(&name), range);
-            ibis_formats::leading_line_is_time_axis(sheet, range, by_columns)
+            let by_columns = xs_formats::preferred_series_columns(self.presentation(), &xs_formats::quote_sheet(&name), range);
+            xs_formats::leading_line_is_time_axis(sheet, range, by_columns)
         });
         if !time_axis && (rows <= 1 || cols <= 1) {
             vec![

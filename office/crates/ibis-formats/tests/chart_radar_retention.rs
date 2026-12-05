@@ -2,8 +2,8 @@
 // Copyright (c) ibis inc.
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! Retention-only Radar tests: no native drawing or editable chart support claim.
-use ibis_doc_model::{CellEdit, CellInput, CellValue, Command, Document, Presentation, ShapeKind, SheetCommand, ChartType, RadarStyle, ChartGroup, Number};
-use ibis_ooxml::{Package, SaveOptions};
+use xs_doc_model::{CellEdit, CellInput, CellValue, Command, Document, Presentation, ShapeKind, SheetCommand, ChartType, RadarStyle, ChartGroup, Number};
+use xs_ooxml::{Package, SaveOptions};
 
 fn chart_xml(style: &str) -> String {
     format!(r#"<c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><c:chart><c:plotArea><c:radarChart>{style}<c:ser><c:idx val="0"/><c:order val="0"/><c:tx><c:v>S1</c:v></c:tx><c:cat><c:strLit><c:ptCount val="1"/><c:pt idx="0"><c:v>A</c:v></c:pt></c:strLit></c:cat><c:val><c:numLit><c:formatCode>General</c:formatCode><c:ptCount val="1"/><c:pt idx="0"><c:v>10</c:v></c:pt></c:numLit></c:val></c:ser><c:axId val="111"/><c:axId val="222"/></c:radarChart></c:plotArea><c:legend><c:legendPos val="b"/><c:overlay val="0"/></c:legend></c:chart><c:extLst><c:ext uri="urn:ibisOffice:retention-test"><keep:opaque xmlns:keep="urn:ibisOffice:test" keep:attribute="unchanged">unknown payload</keep:opaque></c:ext></c:extLst></c:chartSpace>"#)
@@ -40,7 +40,7 @@ fn check_retention(xlsx: bool) {
         let xml = chart_xml(element);
         let (data, part) = fixture(xlsx, &xml);
         let original = Package::open(data.clone()).unwrap().read(part).unwrap();
-        let opened = ibis_formats::open(data.clone()).unwrap();
+        let opened = xs_formats::open(data.clone()).unwrap();
         let group = radar_group(&opened.presentation);
         assert_eq!(group.kind, ChartType::Radar { style: expected });
         assert_eq!(group.axes, vec![111,222]);
@@ -50,8 +50,8 @@ fn check_retention(xlsx: bool) {
         let retained = group.clone();
         assert_eq!(opened.source.save(&opened.presentation, SaveOptions::default()).unwrap(), data);
         let regenerated = opened.source.save(&opened.presentation, SaveOptions { regenerate_xml: true }).unwrap();
-        assert!(ibis_ooxml::canon::diff_packages(&data, &regenerated, &[]).unwrap().is_same());
-        assert_eq!(radar_group(&ibis_formats::read(&regenerated).unwrap()), &retained);
+        assert!(xs_ooxml::canon::diff_packages(&data, &regenerated, &[]).unwrap().is_same());
+        assert_eq!(radar_group(&xs_formats::read(&regenerated).unwrap()), &retained);
         let mut doc = Document::new(opened.presentation.clone());
         let command = if xlsx {
             let slide = doc.presentation().slides.iter().find(|s| s.shapes.iter().any(|sh| matches!(sh.kind, ShapeKind::Chart(_)))).unwrap();
@@ -65,13 +65,13 @@ fn check_retention(xlsx: bool) {
         let saved = opened.source.save(doc.presentation(), SaveOptions::default()).unwrap();
         assert_ne!(saved, data);
         assert_eq!(Package::open(saved.clone()).unwrap().read(part).unwrap(), original);
-        assert_eq!(radar_group(&ibis_formats::read(&saved).unwrap()), &retained);
+        assert_eq!(radar_group(&xs_formats::read(&saved).unwrap()), &retained);
         assert!(doc.undo());
         assert_eq!(radar_group(doc.presentation()), &retained);
         assert_eq!(opened.source.save(doc.presentation(), SaveOptions::default()).unwrap(), data);
         assert!(doc.redo());
         let redone = opened.source.save(doc.presentation(), SaveOptions::default()).unwrap();
-        assert_eq!(radar_group(&ibis_formats::read(&redone).unwrap()), &retained);
+        assert_eq!(radar_group(&xs_formats::read(&redone).unwrap()), &retained);
         assert_eq!(Package::open(redone).unwrap().read(part).unwrap(), original);
     }
 }
@@ -85,7 +85,7 @@ fn xlsx_radar_values_caches_and_opaque_xml_survive_unrelated_edit_undo_save() { 
 fn changed_radar_style_pptx_rejected_and_xlsx_saved() {
     // PPTX: editing radar style is not supported yet, rejected.
     let (data, _) = fixture(false, &chart_xml("<c:radarStyle val=\"standard\"/>"));
-    let opened = ibis_formats::open(data.clone()).unwrap();
+    let opened = xs_formats::open(data.clone()).unwrap();
     let mut current = opened.presentation.clone();
     let chart = current.slides.iter_mut().flat_map(|s| &mut s.shapes).find_map(|s| match &mut s.kind { ShapeKind::Chart(c) => Some(c), _ => None }).unwrap();
     chart.groups[0].kind = ChartType::Radar { style: Some(RadarStyle::Filled) };
@@ -94,7 +94,7 @@ fn changed_radar_style_pptx_rejected_and_xlsx_saved() {
 
     // XLSX: editing radar style is supported and updates <c:radarStyle val="filled"/>
     let (data_xlsx, part) = fixture(true, &chart_xml("<c:radarStyle val=\"standard\"/>"));
-    let opened_xlsx = ibis_formats::open(data_xlsx.clone()).unwrap();
+    let opened_xlsx = xs_formats::open(data_xlsx.clone()).unwrap();
     let initial_chart = opened_xlsx.presentation.slides.iter().flat_map(|s| &s.shapes).find_map(|s| match &s.kind { ShapeKind::Chart(c) => Some((**c).clone()), _ => None }).unwrap();
     let mut current_xlsx = opened_xlsx.presentation.clone();
     {
@@ -105,7 +105,7 @@ fn changed_radar_style_pptx_rejected_and_xlsx_saved() {
     let pkg = Package::open(saved_xlsx.clone()).unwrap();
     let xml = String::from_utf8(pkg.read(part).unwrap()).unwrap();
     assert!(xml.contains(r#"<c:radarStyle val="filled"/>"#), "XML should contain filled radar style: {xml}");
-    let reopened = ibis_formats::open(saved_xlsx).unwrap();
+    let reopened = xs_formats::open(saved_xlsx).unwrap();
     let re_group = radar_group(&reopened.presentation);
     assert_eq!(re_group.kind, ChartType::Radar { style: Some(RadarStyle::Filled) });
 
@@ -137,8 +137,8 @@ fn retained_radar_does_not_advance_supported_series_fallback_palette_or_name() {
         let pure=radar.replace(group,&supported);
         let mixed=radar.replace(group,&format!("{group}{supported}"));
         let find=|p:Presentation|p.slides.iter().flat_map(|s|&s.shapes).find_map(|s|match &s.kind {ShapeKind::Chart(c)=>c.groups.iter().find(|g|matches!(g.kind,ChartType::Bar {..})).cloned(),_=>None}).unwrap();
-        let pure=find(ibis_formats::read(&fixture(xlsx,&pure).0).unwrap());
-        let mixed=find(ibis_formats::read(&fixture(xlsx,&mixed).0).unwrap());
+        let pure=find(xs_formats::read(&fixture(xlsx,&pure).0).unwrap());
+        let mixed=find(xs_formats::read(&fixture(xlsx,&mixed).0).unwrap());
         assert_eq!(mixed,pure,"supported group remains exactly unchanged");
     }
 }
@@ -148,7 +148,7 @@ fn retained_radar_does_not_advance_supported_series_fallback_palette_or_name() {
 fn existing_native_corpus_all_three_styles_have_two_series_and_real_axis_links() {
     let root=std::path::PathBuf::from(std::env::var("IBIS_CHART_CORPUS").expect("existing corpus directory"));
     for file in ["pptx-PCHT.pptx","xlsx-XCHT.xlsx"] {
-        let opened=ibis_formats::open(std::fs::read(root.join(file)).unwrap()).unwrap();
+        let opened=xs_formats::open(std::fs::read(root.join(file)).unwrap()).unwrap();
         let charts:Vec<_>=opened.presentation.slides.iter().flat_map(|s|&s.shapes).filter_map(|s|match &s.kind {ShapeKind::Chart(c) if c.groups.iter().any(|g|matches!(g.kind,ChartType::Radar {..}))=>Some(c),_=>None}).collect();
         assert_eq!(charts.len(),3);
         for (chart,style) in charts.iter().zip([RadarStyle::Standard,RadarStyle::Marker,RadarStyle::Filled]) {
@@ -165,7 +165,7 @@ fn retained_radar_cache_is_not_cut_by_cartesian_category_viewport() {
     let axes = r#"<c:catAx><c:axId val="111"/><c:scaling><c:min val="2"/><c:max val="2"/></c:scaling><c:crossAx val="222"/></c:catAx><c:valAx><c:axId val="222"/><c:crossAx val="111"/></c:valAx>"#;
     let xml=chart_xml("<c:radarStyle val=\"standard\"/>").replace("</c:plotArea>",&format!("{axes}</c:plotArea>"));
     for xlsx in [false,true] {
-        let presentation=ibis_formats::read(&fixture(xlsx,&xml).0).unwrap();
+        let presentation=xs_formats::read(&fixture(xlsx,&xml).0).unwrap();
         let group=radar_group(&presentation);
         assert_eq!(group.series[0].values,vec![Some(Number(10.0))]);
         assert_eq!(group.series[0].categories,vec!["A"]);

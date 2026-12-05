@@ -7,7 +7,7 @@
 
 use crate::ext::*;
 use crate::shell::scenario::Scenario;
-use ibis_doc_model::{CellDirection, EMU_PER_POINT};
+use xs_doc_model::{CellDirection, EMU_PER_POINT};
 
 pub(crate) fn all() -> Vec<(&'static str, fn())> {
     vec![
@@ -20,12 +20,12 @@ const REPORT: &str = "test/editing/docx-report.docx";
 const MARGINS_PT: [i64; 4] = [60, 40, 50, 70]; // left, right, top, bottom
 
 /// The paper `portrait` or landscape, the text `vertical` or across, margins as above and a gutter of `gutter_pt` on the left (`at_top`: on the top).
-fn set(s: &mut Scenario, vertical: bool, portrait: bool, gutter_pt: i64, at_top: bool) -> ibis_doc_model::PageSetup {
+fn set(s: &mut Scenario, vertical: bool, portrait: bool, gutter_pt: i64, at_top: bool) -> xs_doc_model::PageSetup {
     s.update(|e, _, cx| {
         e.set_page(
             |p| {
                 let (a, b) = (p.size.width.min(p.size.height), p.size.width.max(p.size.height));
-                p.size = if portrait { ibis_doc_model::EmuSize { width: a, height: b } } else { ibis_doc_model::EmuSize { width: b, height: a } };
+                p.size = if portrait { xs_doc_model::EmuSize { width: a, height: b } } else { xs_doc_model::EmuSize { width: b, height: a } };
                 p.direction = if vertical { CellDirection::TbRl } else { CellDirection::LrTb };
                 [p.left, p.right, p.top, p.bottom] = MARGINS_PT.map(|m| m * EMU_PER_POINT);
                 p.gutter = gutter_pt * EMU_PER_POINT;
@@ -66,7 +66,7 @@ fn gridlines_follow_direction() {
 
 fn boundary_corners() {
     // A blank document: no header or footer pushes the body in from the margins.
-    let mut s = Scenario::new_document(ibis_formats::Kind::Document);
+    let mut s = Scenario::new_document(xs_formats::Kind::Document);
     s.size(1200.0, 900.0);
     // The body's corners are the margins' corners, whichever way the text and the paper go (#289: they were turned wrongly, outside the paper), and the gutter is
     // where Word puts it (Windows, #287: on the left of across writing, on the right of vertical writing, on the top with 上とじ), and the area of the grid lines (#287)

@@ -8,7 +8,7 @@
 //! Table candidates also use local RFC 0009 observations at 28927abb6b103dc70453f6443a7da961acfccb92.
 //! Rule data follows the independent observations documented in docs/jtd-format-notes.md.
 //! These are incomplete research notes, not a complete specification.
-use ibis_formats::{Error, Kind};
+use xs_formats::{Error, Kind};
 mod decode;
 mod font;
 mod compressed;
@@ -20,7 +20,7 @@ pub use frame::{FrameCandidate, FrameLink, inspect_frame_links};
 pub use thumbnail::{ThumbnailCandidate, decode_thumbnail_bmp, inspect_thumbnail};
 pub use decode::{DecodedText, Diagnostic, Piece, Record, RecordKind, StyleSpan};
 pub use font::FontRecord;
-use ibis_doc_model::{
+use xs_doc_model::{
     Block, BorderStyle, CellDirection, FlowBorder, FlowCell, FlowRow, FlowRowLine, FlowRun,
     FlowRunKind, FlowRunStyle, FlowTable, Presentation, Rgb, RowHeight, RubyAlign,
 };
@@ -75,7 +75,7 @@ pub fn is_native_extension(extension: &str) -> bool {
 fn import_run(kind: FlowRunKind, style: FlowRunStyle) -> FlowRun {
     // Drawn style alone is transient: resolving paragraph styles or saving
     // DOCX uses direct RunFormat. Preserve every attribute decoded here.
-    let format = ibis_doc_model::RunFormat {
+    let format = xs_doc_model::RunFormat {
         font: style.font.clone(),
         east_asian_font: style.east_asian_font.clone(),
         size: Some(style.size),
@@ -98,19 +98,19 @@ fn import_run(kind: FlowRunKind, style: FlowRunStyle) -> FlowRun {
 /// Identify a supported JTD by its container and named document stream.
 pub fn is_jtd(data: &[u8]) -> bool {
     checked_stream(data).is_ok_and(|s| s.starts_with(b"SsmgV.01"))
-        || (data.len() <= MAX_FILE && ibis_ooxml::cfb::stream_path(data, "JSCompDocument").is_ok_and(|s| compressed::is_wrapper(&s)))
+        || (data.len() <= MAX_FILE && xs_ooxml::cfb::stream_path(data, "JSCompDocument").is_ok_and(|s| compressed::is_wrapper(&s)))
 }
 
 fn source_document(data: &[u8]) -> Result<std::borrow::Cow<'_, [u8]>, Error> {
     if data.len() > MAX_FILE { return Err(Error::new("一太郎ファイルが大きすぎます")); }
-    let entries = ibis_ooxml::cfb::directory(data).map_err(|_| Error::new("対応する一太郎コンテナではありません"))?;
+    let entries = xs_ooxml::cfb::directory(data).map_err(|_| Error::new("対応する一太郎コンテナではありません"))?;
     if entries.iter().any(|entry| !entry.is_storage && entry.path == "DocumentText") {
         // A malformed or over-limit root stream must not silently fall back
         // to a second, unrelated compressed document in the same container.
         checked_stream(data)?;
         return Ok(std::borrow::Cow::Borrowed(data));
     }
-    let stream = ibis_ooxml::cfb::stream_path(data, "JSCompDocument")
+    let stream = xs_ooxml::cfb::stream_path(data, "JSCompDocument")
         .map_err(|_| Error::new("一太郎本文がないか、暗号化・未対応の形式です"))?;
     if stream.len() > MAX_STREAM { return Err(Error::new("圧縮一太郎文書が大きすぎます")); }
     let inner = compressed::decompress(&stream, MAX_FILE)?;
@@ -127,7 +127,7 @@ pub fn inspect_fonts(data: &[u8]) -> Result<Vec<FontRecord>, Error> {
 }
 
 fn font_table(data: &[u8]) -> Result<Vec<FontRecord>, Error> {
-    let bytes = ibis_ooxml::cfb::stream_path(data, "Font")
+    let bytes = xs_ooxml::cfb::stream_path(data, "Font")
         .map_err(|_| Error::new("JTDのフォント表がありません"))?;
     font::parse(&bytes)
 }
@@ -159,13 +159,13 @@ fn checked_stream(data: &[u8]) -> Result<Vec<u8>, Error> {
         return Err(Error::new("JTDファイルが大きすぎます"));
     }
     if data.len() < 512
-        || !ibis_ooxml::cfb::is_cfb(data)
+        || !xs_ooxml::cfb::is_cfb(data)
         || !matches!(u16::from_le_bytes([data[30], data[31]]), 9 | 12)
         || u16::from_le_bytes([data[32], data[33]]) != 6
     {
         return Err(Error::new("対応するJTDコンテナではありません"));
     }
-    let stream = ibis_ooxml::cfb::stream_path(data, "DocumentText")
+    let stream = xs_ooxml::cfb::stream_path(data, "DocumentText")
         .map_err(|_| Error::new("JTD本文がないか、暗号化・未対応の形式です"))?;
     if stream.len() > MAX_STREAM {
         return Err(Error::new("JTD本文が大きすぎます"));
@@ -183,7 +183,7 @@ pub struct OmittedContent {
 
 pub fn omitted_content(data: &[u8]) -> Result<OmittedContent, Error> {
     let data = source_document(data)?;
-    let entries = ibis_ooxml::cfb::directory(&data).map_err(|e| Error::new(e.to_string()))?;
+    let entries = xs_ooxml::cfb::directory(&data).map_err(|e| Error::new(e.to_string()))?;
     let mut result = OmittedContent::default();
     for entry in entries {
         let path = entry.path.as_str();
@@ -208,7 +208,7 @@ pub fn read(data: &[u8]) -> Result<Presentation, Error> {
     let data = data.as_ref();
     let stream = checked_stream(data)?;
     let decoded = decode::decode(&stream)?;
-    let mut presentation = ibis_formats::read(&ibis_formats::blank_file(Kind::Document)?)?;
+    let mut presentation = xs_formats::read(&xs_formats::blank_file(Kind::Document)?)?;
     let flow = std::sync::Arc::make_mut(
         presentation
             .flow
@@ -223,7 +223,7 @@ pub fn read(data: &[u8]) -> Result<Presentation, Error> {
     flow.page.right = 30 * 36_000;
     let mut page_lines = 40;
     // Page geometry must be installed before table widths are derived.
-    if let Ok(styles) = ibis_ooxml::cfb::stream_path(data, "DocumentViewStyles") {
+    if let Ok(styles) = xs_ooxml::cfb::stream_path(data, "DocumentViewStyles") {
         apply_view_page(&styles, &mut flow.page);
         if observed_vertical(&styles) {
             flow.page.direction = CellDirection::TbRl;
@@ -236,8 +236,8 @@ pub fn read(data: &[u8]) -> Result<Presentation, Error> {
         flow.page.size.height - flow.page.top - flow.page.bottom
     };
     flow.page.line_pitch = Some(cross_axis / i64::from(page_lines));
-    flow.page.doc_grid_type = ibis_doc_model::DocGridType::Lines;
-    let typography = ibis_ooxml::cfb::stream_path(data, "DocumentViewStyles").unwrap_or_default();
+    flow.page.doc_grid_type = xs_doc_model::DocGridType::Lines;
+    let typography = xs_ooxml::cfb::stream_path(data, "DocumentViewStyles").unwrap_or_default();
     let mut defaults = view_typography(&typography, &mut flow.page);
     if let Ok(fonts) = font_table(data) {
         if let Some(font) = default_font(&typography, &fonts) {
@@ -331,7 +331,7 @@ pub fn read(data: &[u8]) -> Result<Presentation, Error> {
                 if let Some(rules) = &rules {
                     if let Some(pitch) = flow.page.line_pitch {
                         row.height = RowHeight::Exact(match template.line {
-                            ibis_doc_model::LineHeight::Exact(feed) => feed,
+                            xs_doc_model::LineHeight::Exact(feed) => feed,
                             _ => pitch,
                         });
                     }
@@ -363,11 +363,11 @@ pub fn read(data: &[u8]) -> Result<Presentation, Error> {
                     // preserve an explicitly decoded line spacing.
                     if flow.page.direction.vertical()
                         && rules.is_some()
-                        && !matches!(cell_para.line, ibis_doc_model::LineHeight::Exact(_))
+                        && !matches!(cell_para.line, xs_doc_model::LineHeight::Exact(_))
                     {
                         if let RowHeight::Exact(pitch) = row.height {
                             if pitch > 0 {
-                                let spacing = ibis_doc_model::LineHeight::Exact(pitch);
+                                let spacing = xs_doc_model::LineHeight::Exact(pitch);
                                 cell_para.line = spacing;
                                 cell_para.direct.line = Some(spacing);
                             }
@@ -545,7 +545,7 @@ pub fn read(data: &[u8]) -> Result<Presentation, Error> {
 }
 
 /// The table grid is laid out along the text axis before the page is turned.
-fn text_axis_width(page: &ibis_doc_model::PageSetup) -> i64 {
+fn text_axis_width(page: &xs_doc_model::PageSetup) -> i64 {
     if page.direction.vertical() {
         (page.size.height - page.top - page.bottom).max(1)
     } else {
@@ -572,7 +572,7 @@ fn view_records(data: &[u8]) -> Option<Vec<(u16, &[u8])>> {
     (at == end).then_some(records)
 }
 
-fn view_typography(data: &[u8], page: &mut ibis_doc_model::PageSetup) -> FlowRunStyle {
+fn view_typography(data: &[u8], page: &mut xs_doc_model::PageSetup) -> FlowRunStyle {
     let mut result = FlowRunStyle::default();
     let mut columns = Some(80);
     let records = view_records(data);
@@ -609,14 +609,14 @@ fn view_typography(data: &[u8], page: &mut ibis_doc_model::PageSetup) -> FlowRun
     if let Some(columns) = columns.filter(|n| (2..=2000).contains(n)) {
         let pitch = text_axis_width(page) * 2 / i64::from(columns);
         page.char_space = Some(pitch - i64::from(result.size) * 127);
-        page.doc_grid_type = ibis_doc_model::DocGridType::LinesAndChars;
+        page.doc_grid_type = xs_doc_model::DocGridType::LinesAndChars;
     }
     result
 }
 
 /// Apply the documented paper and margin fields only when their enclosing
 /// records and preceding mask fields can be read without guessing.
-fn apply_view_page(data: &[u8], page: &mut ibis_doc_model::PageSetup) {
+fn apply_view_page(data: &[u8], page: &mut xs_doc_model::PageSetup) {
     const EMU_PER_HUNDREDTH_MM: i64 = 360;
     if data.get(..6) != Some(&[0, 1, 0, 2, 0x10, 0]) {
         return;
@@ -817,7 +817,7 @@ fn merge_table_grids(previous: &mut FlowTable, next: &FlowTable) -> bool {
 /// Export the currently recognized model as DOCX. Unsupported JTD features
 /// cannot be represented and the resulting file is not a lossless conversion.
 pub fn export_docx(presentation: &Presentation) -> Result<Vec<u8>, Error> {
-    let blank = ibis_formats::open(ibis_formats::blank_file(Kind::Document)?)?;
+    let blank = xs_formats::open(xs_formats::blank_file(Kind::Document)?)?;
     let mut exported = presentation.clone();
     if let Some(flow) = exported.flow.as_mut() {
         let flow = std::sync::Arc::make_mut(flow);
@@ -828,13 +828,13 @@ pub fn export_docx(presentation: &Presentation) -> Result<Vec<u8>, Error> {
             flow.page.char_space = Some(space + (i64::from(size) - i64::from(rounded)) * 127);
         }
     }
-    blank.source.save(&exported, ibis_formats::SaveOptions::default())
+    blank.source.save(&exported, xs_formats::SaveOptions::default())
 }
 
 /// Export the currently recognized model as standalone UTF-8 HTML.
 /// Unsupported JTD features are omitted, as with [`export_docx`].
 pub fn export_html(presentation: &Presentation) -> Result<Vec<u8>, Error> {
-    ibis_formats::docx_convert::export_docx_to_html(presentation)
+    xs_formats::docx_convert::export_docx_to_html(presentation)
 }
 
 /// Prefer the documented direction flag; the initial record remains an
@@ -921,7 +921,7 @@ fn view_style_direction(data: &[u8]) -> Option<bool> {
 enum Segment {
     Text(String),
     StyledText(String, Box<FlowRunStyle>),
-    ParagraphFormat(ibis_doc_model::ParaFormat),
+    ParagraphFormat(xs_doc_model::ParaFormat),
     Ruby {
         base: String,
         reading: String,
@@ -930,7 +930,7 @@ enum Segment {
     },
     PageBreak,
     RowStart(u16),
-    RowAlignment(ibis_doc_model::FlowAlign),
+    RowAlignment(xs_doc_model::FlowAlign),
     RowRules(RuleLayout),
     CellStart(u16, u16),
     RowEnd,
@@ -939,7 +939,7 @@ enum Segment {
         total: u16,
         strips: bool,
         rules: Option<RuleLayout>,
-        row_alignment: Option<ibis_doc_model::FlowAlign>,
+        row_alignment: Option<xs_doc_model::FlowAlign>,
     },
 }
 
@@ -1360,7 +1360,7 @@ fn run_style(document: &DecodedText, position: usize, defaults: &FlowRunStyle) -
     result.italic = matches!((flags >> 28) & 3, 1 | 2);
     result.underline = flags & 0x10 != 0 && value(13).is_some_and(|n| matches!(n, 1 | 2));
     if value(13) == Some(2) {
-        result.underline_style = ibis_doc_model::UnderlineStyle::Thick;
+        result.underline_style = xs_doc_model::UnderlineStyle::Thick;
     }
     if let Some(color) = value(15).filter(|v| *v != u32::MAX) {
         result.color = Rgb::from_rgb(color as u8, (color >> 8) as u8, (color >> 16) as u8);
@@ -1477,15 +1477,15 @@ fn extract_decoded(
                 // Some old documents have empty ordinary headers. Keep their
                 // source ranges; only complete TLV lists supply layout fields.
                 if let Ok(items) = document.tlv(payload.clone()) {
-                    let mut format = ibis_doc_model::ParaFormat::default();
+                    let mut format = xs_doc_model::ParaFormat::default();
                     for (tag, range) in &items {
                         let values = &document.units[range.clone()];
                         match (*tag, values) {
                             (0x24, [value]) => {
                                 format.align = match value {
-                                    0 => Some(ibis_doc_model::FlowAlign::Left),
-                                    1 => Some(ibis_doc_model::FlowAlign::Center),
-                                    2 => Some(ibis_doc_model::FlowAlign::Right),
+                                    0 => Some(xs_doc_model::FlowAlign::Left),
+                                    1 => Some(xs_doc_model::FlowAlign::Center),
+                                    2 => Some(xs_doc_model::FlowAlign::Right),
                                     _ => None,
                                 }
                             }
@@ -1517,7 +1517,7 @@ fn extract_decoded(
                                     9 => Some(pitch * i64::from(*value) / 1000),
                                     _ => None,
                                 };
-                                format.line = feed.map(ibis_doc_model::LineHeight::Exact);
+                                format.line = feed.map(xs_doc_model::LineHeight::Exact);
                                 if format.line.is_some() {
                                     format.snap = Some(false);
                                 }
@@ -1526,7 +1526,7 @@ fn extract_decoded(
                         }
                     }
                     let row_alignment = format.align;
-                    if format != ibis_doc_model::ParaFormat::default() {
+                    if format != xs_doc_model::ParaFormat::default() {
                         out.push(Segment::ParagraphFormat(format));
                     }
                     for (tag, range) in items {
@@ -1756,8 +1756,8 @@ mod tests {
 
     #[test]
     fn root_text_and_omitted_sheets_and_objects_are_identified_separately() {
-        use ibis_ooxml::cfb::Item;
-        let data = ibis_ooxml::cfb::write(&[
+        use xs_ooxml::cfb::Item;
+        let data = xs_ooxml::cfb::write(&[
             Item::storage("ObjectSheets"),
             Item::storage("ObjectSheets/DocSheet"),
             Item::storage("ObjectSheets/DocSheet/DOCS_0001"),
@@ -1774,40 +1774,40 @@ mod tests {
 
     #[test]
     fn compressed_template_imports_text_and_preserves_omission_diagnostics() {
-        use ibis_ooxml::cfb::Item;
-        let inner = ibis_ooxml::cfb::write(&[
+        use xs_ooxml::cfb::Item;
+        let inner = xs_ooxml::cfb::write(&[
             Item::stream("DocumentText", decode::fixture(&[0x7532, 0x4e59])),
             Item::storage("Embedding 1"),
         ]);
         let wrapper = compressed::fixture(&inner);
-        let outer = ibis_ooxml::cfb::write(&[Item::stream("JSCompDocument", wrapper)]);
+        let outer = xs_ooxml::cfb::write(&[Item::stream("JSCompDocument", wrapper)]);
         assert!(is_extension("JTTC"));
         assert!(is_jtd(&outer));
         assert_eq!(inspect(&outer).unwrap().units, vec![0x7532, 0x4e59]);
         assert_eq!(omitted_content(&outer).unwrap().embedded_objects, 1);
         let doc = read(&outer).unwrap();
         let docx = export_docx(&doc).unwrap();
-        let reopened = ibis_formats::read(&docx).unwrap();
+        let reopened = xs_formats::read(&docx).unwrap();
         assert!(reopened.flow.unwrap().body.iter().any(|block| matches!(block, Block::Paragraph(p) if p.text().contains("甲乙"))));
     }
 
     #[test]
     fn image_only_document_reports_that_embedded_content_is_unsupported() {
-        use ibis_ooxml::cfb::Item;
-        let inner = ibis_ooxml::cfb::write(&[
+        use xs_ooxml::cfb::Item;
+        let inner = xs_ooxml::cfb::write(&[
             Item::stream("DocumentText", decode::fixture(&[10, 10])),
             Item::storage("Embedding 1"),
         ]);
-        let outer = ibis_ooxml::cfb::write(&[Item::stream("JSCompDocument", compressed::fixture(&inner))]);
+        let outer = xs_ooxml::cfb::write(&[Item::stream("JSCompDocument", compressed::fixture(&inner))]);
         let error = match read(&outer) { Ok(_) => panic!("must not present a blank preview as a successful import"), Err(error) => error };
         assert!(error.to_string().contains("埋め込み"));
     }
 
     #[test]
     fn oversized_root_text_does_not_fall_back_to_compressed_content() {
-        use ibis_ooxml::cfb::Item;
-        let inner = ibis_ooxml::cfb::write(&[Item::stream("DocumentText", decode::fixture(&[0x7532]))]);
-        let data = ibis_ooxml::cfb::write(&[
+        use xs_ooxml::cfb::Item;
+        let inner = xs_ooxml::cfb::write(&[Item::stream("DocumentText", decode::fixture(&[0x7532]))]);
+        let data = xs_ooxml::cfb::write(&[
             Item::stream("DocumentText", vec![0; MAX_STREAM + 1]),
             Item::stream("JSCompDocument", compressed::fixture(&inner)),
         ]);
@@ -1816,19 +1816,19 @@ mod tests {
 
     #[test]
     fn explicitly_agreeing_font_references_survive_word_export() {
-        let data = ibis_ooxml::cfb::write(&[
-            ibis_ooxml::cfb::Item::stream("DocumentText", decode::fixture(&[0x7532])),
-            ibis_ooxml::cfb::Item::stream(
+        let data = xs_ooxml::cfb::write(&[
+            xs_ooxml::cfb::Item::stream("DocumentText", decode::fixture(&[0x7532])),
+            xs_ooxml::cfb::Item::stream(
                 "Font",
                 font::fixture(&[
                     (0, "ＭＳ ゴシック", 400, false),
                     (9, "ＭＳ 明朝", 400, false),
                 ]),
             ),
-            ibis_ooxml::cfb::Item::stream("DocumentViewStyles", font_styles(9, 9)),
+            xs_ooxml::cfb::Item::stream("DocumentViewStyles", font_styles(9, 9)),
         ]);
         let model = read(&data).unwrap();
-        let saved = ibis_formats::read(&export_docx(&model).unwrap()).unwrap();
+        let saved = xs_formats::read(&export_docx(&model).unwrap()).unwrap();
         for doc in [&model, &saved] {
             let flow = doc.flow.as_ref().unwrap();
             assert_eq!(
@@ -1855,8 +1855,8 @@ mod tests {
         std::sync::Arc::make_mut(&mut flow.styles).defaults_run.size = Some(1114);
         flow.page.char_space = Some(910);
         let expected = 1114 * 127 + 910;
-        let first = ibis_formats::read(&export_docx(&model).unwrap()).unwrap();
-        let second = ibis_formats::read(&export_docx(&first).unwrap()).unwrap();
+        let first = xs_formats::read(&export_docx(&model).unwrap()).unwrap();
+        let second = xs_formats::read(&export_docx(&first).unwrap()).unwrap();
         for doc in [&first, &second] {
             let flow = doc.flow.as_ref().unwrap();
             let pitch = i64::from(flow.styles.defaults_run.size.unwrap()) * 127
@@ -1880,12 +1880,12 @@ mod tests {
         styles.extend([0xfe, 20, 4, 0x84, 0, 0, 0, 15, 4, 0, 0, 0, 0xff, 0xff, 0]);
         styles.push(0);
         styles.extend(((units.len() - 8) as u32).to_be_bytes());
-        let data = ibis_ooxml::cfb::write(&[ibis_ooxml::cfb::Item::stream(
+        let data = xs_ooxml::cfb::write(&[xs_ooxml::cfb::Item::stream(
             "DocumentText",
             decode::fixture_with_styles(&units, &styles),
         )]);
         let model = read(&data).unwrap();
-        let saved = ibis_formats::read(&export_docx(&model).unwrap()).unwrap();
+        let saved = xs_formats::read(&export_docx(&model).unwrap()).unwrap();
         for doc in [&model, &saved] {
             let Block::Paragraph(p) = &doc.flow.as_ref().unwrap().body[0] else {
                 panic!("paragraph")
@@ -1926,28 +1926,28 @@ mod tests {
         let mut units = vec![0x1c, 0x10, length];
         units.extend(payload);
         units.extend([length, 0, 0x10, 0x1f, 0x7532]);
-        let data = ibis_ooxml::cfb::write(&[ibis_ooxml::cfb::Item::stream(
+        let data = xs_ooxml::cfb::write(&[xs_ooxml::cfb::Item::stream(
             "DocumentText",
             decode::fixture(&units),
         )]);
         let model = read(&data).unwrap();
-        let saved = ibis_formats::read(&export_docx(&model).unwrap()).unwrap();
+        let saved = xs_formats::read(&export_docx(&model).unwrap()).unwrap();
         for doc in [&model, &saved] {
             let Block::Paragraph(p) = &doc.flow.as_ref().unwrap().body[0] else {
                 panic!("paragraph")
             };
-            assert_eq!(p.align, ibis_doc_model::FlowAlign::Center);
+            assert_eq!(p.align, xs_doc_model::FlowAlign::Center);
             assert_eq!(p.left_chars, Some(200));
             assert_eq!(p.first_line_chars, Some(-100));
             assert!(
-                matches!(p.line, ibis_doc_model::LineHeight::Exact(feed) if (feed - 180_000).abs() < 635)
+                matches!(p.line, xs_doc_model::LineHeight::Exact(feed) if (feed - 180_000).abs() < 635)
             );
         }
     }
 
     #[test]
     fn blank_document_and_zero_width_blank_ruled_line_are_kept() {
-        let empty = ibis_ooxml::cfb::write(&[ibis_ooxml::cfb::Item::stream(
+        let empty = xs_ooxml::cfb::write(&[xs_ooxml::cfb::Item::stream(
             "DocumentText",
             decode::fixture(&[]),
         )]);
@@ -1955,7 +1955,7 @@ mod tests {
         assert_eq!(blank.flow.as_ref().unwrap().page.top, 30 * 36_000);
         assert_eq!(
             blank.flow.as_ref().unwrap().page.doc_grid_type,
-            ibis_doc_model::DocGridType::LinesAndChars
+            xs_doc_model::DocGridType::LinesAndChars
         );
         let layout = parse_rules(&[100, 0, 0, 8, 0, 0, 97, 0xffff, 0]).unwrap();
         let rows = table_candidates(vec![
@@ -2001,7 +2001,7 @@ mod tests {
         let style = run_style(&document, 0, &FlowRunStyle::default());
         assert_eq!(style.size, 1199);
         assert!(style.bold && style.italic && style.underline);
-        assert_eq!(style.underline_style, ibis_doc_model::UnderlineStyle::Thick);
+        assert_eq!(style.underline_style, xs_doc_model::UnderlineStyle::Thick);
         assert_eq!(style.color, Rgb::from_rgb(0x11, 0x22, 0x33));
         let mut model = read(&fixture("甲")).unwrap();
         let flow = std::sync::Arc::make_mut(model.flow.as_mut().unwrap());
@@ -2009,7 +2009,7 @@ mod tests {
             panic!("paragraph")
         };
         p.runs[0] = import_run(FlowRunKind::Text("甲".into()), style.clone());
-        let reopened = ibis_formats::read(&export_docx(&model).unwrap()).unwrap();
+        let reopened = xs_formats::read(&export_docx(&model).unwrap()).unwrap();
         let Block::Paragraph(p) = &reopened.flow.as_ref().unwrap().body[0] else {
             panic!("paragraph")
         };
@@ -2030,18 +2030,18 @@ mod tests {
         let mut model = read(&fixture("甲")).unwrap();
         let flow = std::sync::Arc::make_mut(model.flow.as_mut().unwrap());
         std::sync::Arc::make_mut(&mut flow.styles).defaults_run.size = Some(1400);
-        let reopened = ibis_formats::read(&export_docx(&model).unwrap()).unwrap();
+        let reopened = xs_formats::read(&export_docx(&model).unwrap()).unwrap();
         assert_eq!(reopened.flow.unwrap().styles.defaults_run.size, Some(1400));
     }
 
     #[test]
     fn numeric_inline_fields_are_preserved_but_not_serialized_as_xml_controls() {
         let bytes = decode::fixture(&[0x1c, 1, 7, 0, 0, 1, 0x1d, 5, 0x1e, 5, 0, 1, 0x1f, 0x7532]);
-        let data = ibis_ooxml::cfb::write(&[ibis_ooxml::cfb::Item::stream("DocumentText", bytes)]);
+        let data = xs_ooxml::cfb::write(&[xs_ooxml::cfb::Item::stream("DocumentText", bytes)]);
         let decoded = inspect(&data).unwrap();
         assert_eq!(decoded.units[7], 5);
         assert_eq!(decoded.diagnostics.len(), 1);
-        let reopened = ibis_formats::read(&export_docx(&read(&data).unwrap()).unwrap()).unwrap();
+        let reopened = xs_formats::read(&export_docx(&read(&data).unwrap()).unwrap()).unwrap();
         assert!(matches!(&reopened.flow.unwrap().body[0], Block::Paragraph(p) if p.text() == "甲"));
     }
 
@@ -2089,12 +2089,12 @@ mod tests {
             .chunks_exact(2)
             .map(|b| u16::from_be_bytes([b[0], b[1]]))
             .collect();
-        let input = ibis_ooxml::cfb::write(&[ibis_ooxml::cfb::Item::stream(
+        let input = xs_ooxml::cfb::write(&[xs_ooxml::cfb::Item::stream(
             "DocumentText",
             decode::fixture(&units),
         )]);
         let imported = read(&input).unwrap();
-        let saved = ibis_formats::read(&export_docx(&imported).unwrap()).unwrap();
+        let saved = xs_formats::read(&export_docx(&imported).unwrap()).unwrap();
         for doc in [&imported, &saved] {
             let table = doc
                 .flow
@@ -2281,7 +2281,7 @@ mod tests {
             .chunks_exact(2)
             .map(|b| u16::from_be_bytes([b[0], b[1]]))
             .collect();
-        ibis_ooxml::cfb::write(&[ibis_ooxml::cfb::Item::stream(
+        xs_ooxml::cfb::write(&[xs_ooxml::cfb::Item::stream(
             "DocumentText",
             decode::fixture(&units),
         )])
@@ -2311,7 +2311,7 @@ mod tests {
 
     #[test]
     fn html_preserves_combined_table_spans() {
-        use ibis_doc_model::VerticalMerge::{Continue, None, Start};
+        use xs_doc_model::VerticalMerge::{Continue, None, Start};
         let cell = |span, merge| FlowCell { span, merge, ..FlowCell::default() };
         let row = |cells| FlowRow { cells, ..FlowRow::default() };
         let table = FlowTable {
@@ -2349,7 +2349,7 @@ mod tests {
             align: RubyAlign::Center,
         };
         run.style.bold = true;
-        run.link = Some(ibis_doc_model::Link::Url("https://example.com/?a=1&b=2".into()));
+        run.link = Some(xs_doc_model::Link::Url("https://example.com/?a=1&b=2".into()));
         let html = String::from_utf8(export_html(&model).unwrap()).unwrap();
         assert!(html.contains("<a href=\"https://example.com/?a=1&amp;b=2\"><strong><ruby>&lt;&amp;<rt>&gt;&amp;</rt></ruby></strong></a>"));
     }
@@ -2361,7 +2361,7 @@ mod tests {
             .page
             .direction = CellDirection::TbRl;
         let data = export_docx(&presentation).unwrap();
-        let reopened = ibis_formats::read(&data).unwrap();
+        let reopened = xs_formats::read(&data).unwrap();
         let flow = reopened.flow.unwrap();
         assert!(flow.page.direction.vertical());
         assert!(matches!(&flow.body[0], Block::Paragraph(p) if p.text() == "日本語"));
@@ -2387,7 +2387,7 @@ mod tests {
             .chunks_exact(2)
             .map(|b| u16::from_be_bytes([b[0], b[1]]))
             .collect();
-        let input = ibis_ooxml::cfb::write(&[ibis_ooxml::cfb::Item::stream(
+        let input = xs_ooxml::cfb::write(&[xs_ooxml::cfb::Item::stream(
             "DocumentText",
             decode::fixture(&units),
         )]);
@@ -2403,7 +2403,7 @@ mod tests {
             .expect("table");
         assert_eq!(table.rows[0].cells.len(), 3);
         assert!(table.borders.iter().all(|b| *b == Some(None)));
-        let reopened = ibis_formats::read(&export_docx(&doc).unwrap()).unwrap();
+        let reopened = xs_formats::read(&export_docx(&doc).unwrap()).unwrap();
         let saved = reopened.flow.unwrap();
         let table = saved
             .body
@@ -2438,9 +2438,9 @@ mod tests {
         let record = [0x10, 2, 0, 4, 0, 0, 0x10, 1];
         view.extend((record.len() as u32).to_be_bytes());
         view.extend(record);
-        let input = ibis_ooxml::cfb::write(&[
-            ibis_ooxml::cfb::Item::stream("DocumentText", decode::fixture(&units)),
-            ibis_ooxml::cfb::Item::stream("DocumentViewStyles", view.clone()),
+        let input = xs_ooxml::cfb::write(&[
+            xs_ooxml::cfb::Item::stream("DocumentText", decode::fixture(&units)),
+            xs_ooxml::cfb::Item::stream("DocumentViewStyles", view.clone()),
         ]);
         let doc = read(&input).unwrap();
         let flow = doc.flow.as_ref().unwrap();
@@ -2450,14 +2450,14 @@ mod tests {
         assert_eq!(table.rows[0].height, RowHeight::Exact(pitch));
         for cell in &table.rows[0].cells {
             let Block::Paragraph(p) = &cell.blocks[0] else { panic!("cell paragraph") };
-            assert_eq!(p.line, ibis_doc_model::LineHeight::Exact(pitch));
-            assert_eq!(p.direct.line, Some(ibis_doc_model::LineHeight::Exact(pitch)));
+            assert_eq!(p.line, xs_doc_model::LineHeight::Exact(pitch));
+            assert_eq!(p.direct.line, Some(xs_doc_model::LineHeight::Exact(pitch)));
         }
-        let reopened = ibis_formats::read(&export_docx(&doc).unwrap()).unwrap();
+        let reopened = xs_formats::read(&export_docx(&doc).unwrap()).unwrap();
         let table = reopened.flow.as_ref().unwrap().body.iter().find_map(|b| if let Block::Table(t) = b { Some(t) } else { None }).unwrap();
         for cell in &table.rows[0].cells {
             let Block::Paragraph(p) = &cell.blocks[0] else { panic!("saved cell paragraph") };
-            assert!(matches!(p.line, ibis_doc_model::LineHeight::Exact(value) if (value - pitch).abs() < 635));
+            assert!(matches!(p.line, xs_doc_model::LineHeight::Exact(value) if (value - pitch).abs() < 635));
         }
 
         // An explicit source line feed still controls both row and paragraph.
@@ -2467,20 +2467,20 @@ mod tests {
         explicit.extend(payload);
         explicit.extend([length, 0, 0x10, 0x1f]);
         explicit.extend(&units);
-        let input = ibis_ooxml::cfb::write(&[
-            ibis_ooxml::cfb::Item::stream("DocumentText", decode::fixture(&explicit)),
-            ibis_ooxml::cfb::Item::stream("DocumentViewStyles", view),
+        let input = xs_ooxml::cfb::write(&[
+            xs_ooxml::cfb::Item::stream("DocumentText", decode::fixture(&explicit)),
+            xs_ooxml::cfb::Item::stream("DocumentViewStyles", view),
         ]);
         let explicit_doc = read(&input).unwrap();
         let table = explicit_doc.flow.as_ref().unwrap().body.iter().find_map(|b| if let Block::Table(t) = b { Some(t) } else { None }).unwrap();
         assert_eq!(table.rows[0].height, RowHeight::Exact(180_000));
         let Block::Paragraph(p) = &table.rows[0].cells[0].blocks[0] else { panic!("explicit cell paragraph") };
-        assert_eq!(p.line, ibis_doc_model::LineHeight::Exact(180_000));
+        assert_eq!(p.line, xs_doc_model::LineHeight::Exact(180_000));
     }
 
     #[test]
     fn vertical_ruled_rows_do_not_inherit_a_previous_paragraph_alignment() {
-        use ibis_doc_model::FlowAlign;
+        use xs_doc_model::FlowAlign;
 
         // An ordinary right-aligned paragraph is followed by ruled rows.
         // The first has no alignment of its own; the others explicitly set it.
@@ -2512,12 +2512,12 @@ mod tests {
         let record = [0x10, 2, 0, 4, 0, 0, 0x10, 1];
         view.extend((record.len() as u32).to_be_bytes());
         view.extend(record);
-        let input = ibis_ooxml::cfb::write(&[
-            ibis_ooxml::cfb::Item::stream("DocumentText", decode::fixture(&units)),
-            ibis_ooxml::cfb::Item::stream("DocumentViewStyles", view),
+        let input = xs_ooxml::cfb::write(&[
+            xs_ooxml::cfb::Item::stream("DocumentText", decode::fixture(&units)),
+            xs_ooxml::cfb::Item::stream("DocumentViewStyles", view),
         ]);
         let model = read(&input).unwrap();
-        let reopened = ibis_formats::read(&export_docx(&model).unwrap()).unwrap();
+        let reopened = xs_formats::read(&export_docx(&model).unwrap()).unwrap();
         for doc in [&model, &reopened] {
             let flow = doc.flow.as_ref().unwrap();
             assert!(matches!(&flow.body[0], Block::Paragraph(p) if p.align == FlowAlign::Right));
@@ -2530,8 +2530,8 @@ mod tests {
         }
         // The correction is specific to a vertical page. Horizontal ruled
         // rows keep their existing inherited paragraph alignment.
-        let horizontal = ibis_ooxml::cfb::write(&[
-            ibis_ooxml::cfb::Item::stream("DocumentText", decode::fixture(&units)),
+        let horizontal = xs_ooxml::cfb::write(&[
+            xs_ooxml::cfb::Item::stream("DocumentText", decode::fixture(&units)),
         ]);
         let horizontal = read(&horizontal).unwrap();
         let table = horizontal.flow.as_ref().unwrap().body.iter().find_map(|b| {
@@ -2713,7 +2713,7 @@ mod tests {
         styles.extend_from_slice(&(records.len() as u32).to_be_bytes());
         styles.extend(records);
         assert_eq!(view_style_lines(&styles), Some(26));
-        let mut page = ibis_doc_model::PageSetup::default();
+        let mut page = xs_doc_model::PageSetup::default();
         apply_view_page(&styles, &mut page);
         assert_eq!(
             (page.size.width, page.size.height),
@@ -2770,7 +2770,7 @@ mod tests {
             .chunks_exact(2)
             .map(|b| u16::from_be_bytes([b[0], b[1]]))
             .collect();
-        let data = ibis_ooxml::cfb::write(&[ibis_ooxml::cfb::Item::stream(
+        let data = xs_ooxml::cfb::write(&[xs_ooxml::cfb::Item::stream(
             "DocumentText",
             decode::fixture(&units),
         )]);
@@ -2778,7 +2778,7 @@ mod tests {
         assert!(
             matches!(&model.flow.as_ref().unwrap().body[0], Block::Paragraph(p) if p.runs.iter().any(|r| matches!(r.kind, FlowRunKind::PageBreak)))
         );
-        let reopened = ibis_formats::read(&export_docx(&model).unwrap()).unwrap();
+        let reopened = xs_formats::read(&export_docx(&model).unwrap()).unwrap();
         assert!(
             matches!(&reopened.flow.unwrap().body[0], Block::Paragraph(p) if p.runs.iter().any(|r| matches!(r.kind, FlowRunKind::PageBreak)))
         );
@@ -2797,7 +2797,7 @@ mod tests {
             .chunks_exact(2)
             .map(|b| u16::from_be_bytes([b[0], b[1]]))
             .collect();
-        let data = ibis_ooxml::cfb::write(&[ibis_ooxml::cfb::Item::stream(
+        let data = xs_ooxml::cfb::write(&[xs_ooxml::cfb::Item::stream(
             "DocumentText",
             decode::fixture(&units),
         )]);
@@ -2809,7 +2809,7 @@ mod tests {
         let html = String::from_utf8(export_html(&model).unwrap()).unwrap();
         assert!(html.contains("<ruby>漢<rt>かん</rt></ruby>"));
         let docx = export_docx(&model).unwrap();
-        let reopened = ibis_formats::read(&docx).unwrap();
+        let reopened = xs_formats::read(&docx).unwrap();
         assert!(
             matches!(&reopened.flow.unwrap().body[0], Block::Paragraph(p) if p.runs.iter().any(|r| matches!(&r.kind, FlowRunKind::Ruby {base, text, ..} if base == "漢" && text == "かん")))
         );
@@ -2865,7 +2865,7 @@ mod tests {
         if let Some(path) = std::env::var_os("IBIS_JTD_DOCX_OUT") {
             std::fs::write(path, &word).unwrap();
         }
-        let reopened = ibis_formats::read(&word).unwrap();
+        let reopened = xs_formats::read(&word).unwrap();
         let flow = result.flow.unwrap();
         let saved = reopened.flow.unwrap();
         assert_eq!(flow.page.direction, saved.page.direction);
@@ -3060,7 +3060,7 @@ mod tests {
     #[test]
     fn rejects_invalid_and_unsupported() {
         assert!(read(&[]).is_err());
-        let b = ibis_ooxml::cfb::write(&[ibis_ooxml::cfb::Item::stream(
+        let b = xs_ooxml::cfb::write(&[xs_ooxml::cfb::Item::stream(
             "DocumentText",
             b"SsmgV.01".to_vec(),
         )]);

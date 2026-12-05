@@ -7,9 +7,9 @@
 
 use std::collections::HashMap;
 
-use ibis_formats::zip::Archive;
-use ibis_formats::Error;
-use ibis_ooxml::zip::{EntryMeta, Writer};
+use xs_formats::zip::Archive;
+use xs_formats::Error;
+use xs_ooxml::zip::{EntryMeta, Writer};
 use roxmltree::{Document, Node};
 
 const W_NS: &str = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";

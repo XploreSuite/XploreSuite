@@ -3,7 +3,7 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! FontV.01 records from the published format notes, checked against local
 //! stream boundaries. No character-selector-to-font mapping is assumed.
-use ibis_formats::Error;
+use xs_formats::Error;
 use std::collections::BTreeSet;
 
 #[derive(Clone, Debug, PartialEq, Eq)]

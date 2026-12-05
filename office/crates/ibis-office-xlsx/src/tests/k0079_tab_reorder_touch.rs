@@ -11,7 +11,7 @@ use super::SheetSteps;
 use crate::ext::*;
 use crate::shell::scenario::Scenario;
 use gpui_kit::{MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, PlatformInput, TouchEvent, TouchId, TouchPhase, point, px};
-use ibis_doc_model::{Command, SheetCommand, SlideId};
+use xs_doc_model::{Command, SheetCommand, SlideId};
 
 pub(crate) fn all() -> Vec<(&'static str, fn())> {
     vec![
@@ -316,7 +316,7 @@ fn tr9_undo_and_protection() {
     // Protected structure: the mouse's drag is refused (`workbook_protection_refuses`); the finger's carry is as well, and the order stays.
     s.update(|e, _, cx| {
         e.run_sheet(vec![Command::Sheet(SheetCommand::SetWorkbookProtection {
-            protection: Some(ibis_doc_model::sheet::WorkbookProtection { lock_structure: true, lock_windows: false, lock_revision: false, hash: None, legacy: None }),
+            protection: Some(xs_doc_model::sheet::WorkbookProtection { lock_structure: true, lock_windows: false, lock_revision: false, hash: None, legacy: None }),
         })], cx);
     });
     s.settle();

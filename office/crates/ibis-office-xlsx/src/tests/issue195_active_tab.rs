@@ -9,12 +9,12 @@ use super::SheetSteps;
 use crate::ext::*;
 use crate::shell::scenario::Scenario;
 
-fn ids(s: &mut Scenario) -> Vec<ibis_doc_model::SlideId> {
+fn ids(s: &mut Scenario) -> Vec<xs_doc_model::SlideId> {
     s.with(|e, _| e.presentation().workbook.as_ref().unwrap().sheets.iter().filter_map(|sh| sh.slide).collect())
 }
 
 fn part(path: &std::path::Path, name: &str) -> String {
-    ibis_formats::test_files::part_text(&std::fs::read(path).unwrap(), name).unwrap()
+    xs_formats::test_files::part_text(&std::fs::read(path).unwrap(), name).unwrap()
 }
 
 pub(crate) fn active_sheet_and_cell_round_trip_through_the_file() {

@@ -6,13 +6,13 @@
 //! The file PowerPoint saved is outside git (it holds Office's layout
 //! definitions): set IBIS_PSMT to the coverage suite PSMT's office.pptx.
 
-use ibis_doc_model::{Placeholder, ShapeKind};
+use xs_doc_model::{Placeholder, ShapeKind};
 
 #[test]
 #[ignore = "Requires the PSMT file PowerPoint saved; set IBIS_PSMT"]
 fn smartart_shapes_are_read_from_its_drawing() {
     let data = std::fs::read(std::env::var("IBIS_PSMT").unwrap()).unwrap();
-    let p = ibis_formats::read(&data).unwrap();
+    let p = xs_formats::read(&data).unwrap();
     let mut graphics = 0;
     for slide in &p.slides {
         for shape in slide.shapes.iter().filter(|s| matches!(s.kind, ShapeKind::Placeholder(Placeholder::Diagram))) {
@@ -41,7 +41,7 @@ fn smartart_handwritten_pptx_read() {
         return;
     }
     let data = std::fs::read(path).unwrap();
-    let p = ibis_formats::read(&data).unwrap();
+    let p = xs_formats::read(&data).unwrap();
     let first = p.slides[0].shapes.iter().find(|s| matches!(s.kind, ShapeKind::Placeholder(Placeholder::Diagram))).expect("diagram shape");
     let parts = p.slides[0].attached.get(&first.id).cloned().unwrap_or_default();
     assert_eq!(parts.len(), 2, "attached shapes");

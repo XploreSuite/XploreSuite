@@ -20,7 +20,7 @@
 //!   (none was needed) the destination's name stays.
 //! - Pasting values or formats brings no names.
 
-use ibis_doc_model::DefinedName;
+use xs_doc_model::DefinedName;
 
 /// The workbook the cells were copied from, as it was when they were copied.
 #[derive(Clone, Debug)]
@@ -59,11 +59,11 @@ pub(crate) fn rename_in_formula(formula: &str, renames: &[(String, String)]) -> 
     if renames.is_empty() {
         return formula.to_string();
     }
-    let Ok(tokens) = ibis_calc::formula::lexer::tokenize(formula) else { return formula.to_string() };
+    let Ok(tokens) = xs_calc::formula::lexer::tokenize(formula) else { return formula.to_string() };
     let mut out = String::with_capacity(formula.len());
     let mut at = 0;
     for t in &tokens {
-        let ibis_calc::formula::lexer::Token::Word(w) = &t.token else { continue };
+        let xs_calc::formula::lexer::Token::Word(w) = &t.token else { continue };
         let bare = w.rsplit('.').next().filter(|_| w.starts_with("_xl")).unwrap_or(w);
         if let Some((_, new)) = renames.iter().find(|(old, _)| old.eq_ignore_ascii_case(bare)) {
             out.push_str(&formula[at..t.start]);
@@ -104,7 +104,7 @@ pub(crate) fn names_to_bring(
     let mut work: Vec<(String, Option<usize>)> = formulas.iter().map(|f| (f.clone(), source.sheet)).collect();
     let mut seen: Vec<(String, Option<usize>)> = Vec::new();
     while let Some((formula, scope)) = work.pop() {
-        for (written_sheet, word) in ibis_calc::formula::name_candidates(&formula) {
+        for (written_sheet, word) in xs_calc::formula::name_candidates(&formula) {
             if is_internal(&word) {
                 continue;
             }
@@ -158,7 +158,7 @@ pub(crate) fn names_to_bring(
 /// `from` go to the sheet `to`, and, with `book` (another workbook), those to its other sheets name that
 /// workbook.
 pub(crate) fn retarget(formula: &str, from: Option<&String>, to: &str, book: Option<&(String, String)>) -> String {
-    ibis_calc::formula::rewrite_references(formula, |area| {
+    xs_calc::formula::rewrite_references(formula, |area| {
         let mut area = area.clone();
         if let Some(sheet) = area.sheet.as_mut()
             && sheet.book.is_none()

@@ -17,7 +17,7 @@ fn laid_out_again() {
     let before = crate::sheet_view::layouts_kept();
     assert!(before >= 1, "the sheet was laid out");
     let font = std::fs::read(crate::shell::scenario::repo_root().join("crates/ibis-office-render/fonts/carlito/Carlito-Bold.ttf")).expect("a font file");
-    assert!(s.update(move |_, _, cx| ibis_office_render::shape_view::add_fonts_now(cx, vec![font])));
+    assert!(s.update(move |_, _, cx| xs_office_render::shape_view::add_fonts_now(cx, vec![font])));
     s.update(|_, _, cx| cx.refresh_windows());
     s.settle();
     assert!(crate::sheet_view::layouts_kept() > before, "a layout was made again for the new fonts, beside the old one ({before} -> {})", crate::sheet_view::layouts_kept());

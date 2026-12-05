@@ -10,8 +10,8 @@
 use std::collections::HashSet;
 
 use gpui_kit::*;
-use ibis_doc_model::flow_command;
-use ibis_doc_model::{FlowDocument, FlowPos};
+use xs_doc_model::flow_command;
+use xs_doc_model::{FlowDocument, FlowPos};
 
 use super::find::{SearchScope, paragraphs};
 use crate::shell::chrome::SidebarPanel;
@@ -126,7 +126,7 @@ fn suggestions_for(view: &crate::flow_layout::MarkupView, doc: &FlowDocument, is
     crate::spelling::suggestions(&text, start, end + 1, None)
 }
 
-#[ibis_office_macros::editor_ext(SpellingPanel)]
+#[xs_office_macros::editor_ext(SpellingPanel)]
 impl SlideEditor {
     /// ツール > スペル > スペルチェック…: the panel, at the first word.
     pub fn open_doc_spelling(&mut self, _window: &mut Window, cx: &mut Context<Self>) {

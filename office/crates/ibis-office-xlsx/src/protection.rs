@@ -11,8 +11,8 @@
 use gpui_kit::component::input::InputState;
 use gpui_kit::component::{Sizable as _, v_flex};
 use gpui_kit::*;
-use ibis_doc_model::sheet_command::Axis;
-use ibis_doc_model::{CellRange, Command, ProtectedRange, ProtectionAllowed, SheetCommand, SheetProtection, WorkbookProtection};
+use xs_doc_model::sheet_command::Axis;
+use xs_doc_model::{CellRange, Command, ProtectedRange, ProtectionAllowed, SheetCommand, SheetProtection, WorkbookProtection};
 
 use crate::shell::chrome::SidebarPanel;
 use crate::shell::editor::SlideEditor;
@@ -83,7 +83,7 @@ const FLAGS: [Flag; 15] = [
     ("fix.protection.edit-scenarios", |a| &mut a.scenarios),
 ];
 
-#[ibis_office_macros::editor_ext(Protection)]
+#[xs_office_macros::editor_ext(Protection)]
 impl SlideEditor {
     /// The current sheet's protection, if it is protected.
     pub(crate) fn sheet_protection(&self) -> Option<&SheetProtection> {
@@ -241,7 +241,7 @@ impl SlideEditor {
             return;
         }
         let style = self.current_style();
-        let change = if hidden { ibis_doc_model::StyleChange::FormulaHidden(!style.formula_hidden) } else { ibis_doc_model::StyleChange::Locked(style.unlocked) };
+        let change = if hidden { xs_doc_model::StyleChange::FormulaHidden(!style.formula_hidden) } else { xs_doc_model::StyleChange::Locked(style.unlocked) };
         self.format_cells(change, cx);
     }
 
@@ -672,8 +672,8 @@ fn parse_ranges(text: &str) -> Option<Vec<CellRange>> {
     let clean = text.replace(',', " ");
     let ranges: Option<Vec<_>> = clean.split_whitespace().map(|word| {
         let mut ends = word.split(':');
-        let a = ibis_calc::formula::parser::parse_cell(ends.next()?)?;
-        let b = match ends.next() { Some(s) => ibis_calc::formula::parser::parse_cell(s)?, None => a.clone() };
+        let a = xs_calc::formula::parser::parse_cell(ends.next()?)?;
+        let b = match ends.next() { Some(s) => xs_calc::formula::parser::parse_cell(s)?, None => a.clone() };
         if ends.next().is_some() || a.row > b.row || a.column > b.column || b.row >= 1_048_576 || b.column >= 16_384 { return None; }
         Some(CellRange { first_row: a.row, first_column: a.column, last_row: b.row, last_column: b.column })
     }).collect();
@@ -683,9 +683,9 @@ fn parse_ranges(text: &str) -> Option<Vec<CellRange>> {
 fn format_sqref(ranges: &[CellRange]) -> String {
     ranges.iter().map(|r| {
         if r.first_row == r.last_row && r.first_column == r.last_column {
-            ibis_doc_model::cell_name(r.first_column, r.first_row)
+            xs_doc_model::cell_name(r.first_column, r.first_row)
         } else {
-            format!("{}:{}", ibis_doc_model::cell_name(r.first_column, r.first_row), ibis_doc_model::cell_name(r.last_column, r.last_row))
+            format!("{}:{}", xs_doc_model::cell_name(r.first_column, r.first_row), xs_doc_model::cell_name(r.last_column, r.last_row))
         }
     }).collect::<Vec<_>>().join(" ")
 }

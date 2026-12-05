@@ -8,7 +8,7 @@
 //! Where a test clicks a button of the outline bar it uses the places Excel's measured bar puts them (`tasks/doc/requests/2026-11-24-291-outline-measure-result.md`,
 //! 100 %): the buttons are 23 px squares, the row bar's level `n` button starts 2 px + 23 x (n - 1) from the sheet area's left, the − button of a group
 //! is on the row after the group (the summary row). They are the spec: a bar that puts them elsewhere has to say why.
-use ibis_doc_model::sheet_calc::sheet_of_slide;
+use xs_doc_model::sheet_calc::sheet_of_slide;
 
 use crate::shell::scenario::Scenario;
 use super::SheetSteps;
@@ -49,7 +49,7 @@ fn columns_levels(s: &mut Scenario) -> Vec<(u32, u8)> {
 }
 
 fn new_sheet() -> Scenario {
-    let mut s = Scenario::new_document(ibis_formats::Kind::Workbook);
+    let mut s = Scenario::new_document(xs_formats::Kind::Workbook);
     s.size(1200., 800.);
     s.settle();
     for row in 1..=20 {

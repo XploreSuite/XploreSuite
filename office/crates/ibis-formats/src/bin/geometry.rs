@@ -22,7 +22,7 @@
 //! pages by the app). A range's rectangle is on its worksheet's page, from
 //! the top-left corner of cell A1, as ibisOffice sizes the columns and rows.
 
-use ibis_doc_model::{EMU_PER_POINT, ShapeKind};
+use xs_doc_model::{EMU_PER_POINT, ShapeKind};
 
 fn main() -> std::process::ExitCode {
     match run() {
@@ -69,7 +69,7 @@ fn run() -> Result<(), String> {
     }
     let (file, ranges) = args.split_first().ok_or("使い方: ibis-office-geometry [--cells] <file> [<Sheet!A1:C3>...]")?;
     let data = std::fs::read(file).map_err(|e| format!("{file}: {e}"))?;
-    let presentation = ibis_formats::read(&data).map_err(|e| format!("{file}: {e}"))?;
+    let presentation = xs_formats::read(&data).map_err(|e| format!("{file}: {e}"))?;
     let pages: Vec<String> = presentation
         .slides
         .iter()
@@ -122,17 +122,17 @@ fn run() -> Result<(), String> {
                     // whether it is in a hidden row or column (no room:
                     // Excel shows no text there, so only the value counts).
                     let value = match found.map(|f| &f.value) {
-                        Some(ibis_doc_model::CellValue::Number(n)) => quote(&format!("{n}")),
-                        Some(ibis_doc_model::CellValue::Bool(b)) => quote(if *b { "TRUE" } else { "FALSE" }),
-                        Some(ibis_doc_model::CellValue::Empty) | None => quote(""),
-                        Some(ibis_doc_model::CellValue::Text(t)) => quote(t),
-                        Some(ibis_doc_model::CellValue::Error(e)) => quote(e.as_str()),
+                        Some(xs_doc_model::CellValue::Number(n)) => quote(&format!("{n}")),
+                        Some(xs_doc_model::CellValue::Bool(b)) => quote(if *b { "TRUE" } else { "FALSE" }),
+                        Some(xs_doc_model::CellValue::Empty) | None => quote(""),
+                        Some(xs_doc_model::CellValue::Text(t)) => quote(t),
+                        Some(xs_doc_model::CellValue::Error(e)) => quote(e.as_str()),
                     };
                     let hidden = sheet.columns.get(c as usize) == Some(&0) || sheet.rows.get(r as usize) == Some(&0);
                     let extra = format!(",\"value\":{value}{}", if hidden { ",\"hidden\":true" } else { "" });
                     format!(
                         "{{\"address\":{},\"text\":{},\"formula\":{}{extra}}}",
-                        quote(&ibis_doc_model::cell_name(c, r)),
+                        quote(&xs_doc_model::cell_name(c, r)),
                         quote(found.map_or("", |f| f.text.as_str())),
                         found.and_then(|f| f.formula.as_deref()).map_or("null".to_string(), |f| quote(&format!("={f}")))
                     )

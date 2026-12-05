@@ -47,7 +47,7 @@ pub(crate) fn make_mode(name: &str, body: &str, sect_extra: &str, mode: u32) -> 
 /// The same, with the document's `w:characterSpacingControl` (`doNotCompress` or `compressPunctuation`).
 pub(crate) fn make_control(name: &str, body: &str, sect_extra: &str, mode: u32, control: &str) -> String {
     let direction = sect_extra;
-    use ibis_formats::ibis_ooxml::zip::{EntryMeta, Writer};
+    use xs_formats::xs_ooxml::zip::{EntryMeta, Writer};
     let ct = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/settings.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>"#;
     let rels = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -469,13 +469,13 @@ fn the_editors_drop_cap_has_words_size_and_raise() {
     let body = p(r#"<w:spacing w:before="0" w:after="0"/>"#, "", &format!("あ{}", "本".repeat(120)));
     use super::scenarios::DocSteps;
     let mut s = Scenario::open(&make("cap-words", &body));
-    let id = s.with(|e, _| e.flow().unwrap().body.iter().find_map(|b| match b { ibis_doc_model::Block::Paragraph(p) => Some(p.id), _ => None }).unwrap());
-    s.click_text(ibis_doc_model::FlowPos::new(id, 1));
+    let id = s.with(|e, _| e.flow().unwrap().body.iter().find_map(|b| match b { xs_doc_model::Block::Paragraph(p) => Some(p.id), _ => None }).unwrap());
+    s.click_text(xs_doc_model::FlowPos::new(id, 1));
     s.menu("docx.drop-cap.drop");
     let frame = |s: &mut Scenario| {
         s.with(|e, _| {
-            let ibis_doc_model::Block::Paragraph(f) = &e.flow().unwrap().body[0] else { panic!("the frame") };
-            (f.runs[0].format.size, f.runs[0].format.raise, match f.direct.line { Some(ibis_doc_model::LineHeight::Exact(l)) => l as f32 / 12700.0, other => panic!("{other:?}") })
+            let xs_doc_model::Block::Paragraph(f) = &e.flow().unwrap().body[0] else { panic!("the frame") };
+            (f.runs[0].format.size, f.runs[0].format.raise, match f.direct.line { Some(xs_doc_model::LineHeight::Exact(l)) => l as f32 / 12700.0, other => panic!("{other:?}") })
         })
     };
     let (size, raise, line) = frame(&mut s);

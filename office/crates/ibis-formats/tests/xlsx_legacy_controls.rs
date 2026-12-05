@@ -6,14 +6,14 @@
 
 use std::sync::Arc;
 
-use ibis_doc_model::{ControlKind, FormControl, Shape, ShapeKind};
-use ibis_formats::SaveOptions;
+use xs_doc_model::{ControlKind, FormControl, Shape, ShapeKind};
+use xs_formats::SaveOptions;
 
 fn fixture() -> Vec<u8> {
     std::fs::read(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test/editing/xlsx-form-controls-2007.xlsx")).expect("read xlsx-form-controls-2007.xlsx")
 }
 
-fn controls(p: &ibis_doc_model::Presentation) -> Vec<(&Shape, &FormControl, bool)> {
+fn controls(p: &xs_doc_model::Presentation) -> Vec<(&Shape, &FormControl, bool)> {
     let slide = &p.slides[0];
     slide
         .shapes
@@ -26,12 +26,12 @@ fn controls(p: &ibis_doc_model::Presentation) -> Vec<(&Shape, &FormControl, bool
 }
 
 fn zip_text(bytes: &[u8], name: &str) -> String {
-    String::from_utf8(ibis_ooxml::Package::open(bytes.to_vec()).unwrap().read(name).expect("part")).unwrap()
+    String::from_utf8(xs_ooxml::Package::open(bytes.to_vec()).unwrap().read(name).expect("part")).unwrap()
 }
 
 #[test]
 fn reads_the_controls_that_only_the_vml_describes() {
-    let loaded = ibis_formats::open(fixture()).expect("open");
+    let loaded = xs_formats::open(fixture()).expect("open");
     let found = controls(&loaded.presentation);
     let kinds: Vec<ControlKind> = found.iter().map(|(_, c, _)| c.kind).collect();
     assert_eq!(kinds, [ControlKind::Radio, ControlKind::Radio, ControlKind::GroupBox, ControlKind::CheckBox, ControlKind::Drop]);
@@ -55,7 +55,7 @@ fn reads_the_controls_that_only_the_vml_describes() {
 
 #[test]
 fn a_changed_state_is_written_to_the_vml_and_the_ctrl_prop_and_the_rest_is_kept() {
-    let mut loaded = ibis_formats::open(fixture()).expect("open");
+    let mut loaded = xs_formats::open(fixture()).expect("open");
     let id = controls(&loaded.presentation)[1].0.id;
     {
         let slide = loaded.presentation.slides[0].shapes.iter_mut().find(|s| s.id == id).unwrap();
@@ -69,7 +69,7 @@ fn a_changed_state_is_written_to_the_vml_and_the_ctrl_prop_and_the_rest_is_kept(
     assert!(vml.contains("<x:Checked>1</x:Checked>"), "the second option button's VML says it is chosen:\n{vml}");
     assert!(zip_text(&saved, "xl/ctrlProps/ctrlProp2.xml").contains("checked=\"Checked\""));
     // Reading the saved file gives the same controls; the group box is still hidden.
-    let again = ibis_formats::open(saved).expect("reopen");
+    let again = xs_formats::open(saved).expect("reopen");
     let found = controls(&again.presentation);
     assert_eq!(found.len(), 5);
     assert_eq!(found[1].1.checked, 1);
@@ -78,12 +78,12 @@ fn a_changed_state_is_written_to_the_vml_and_the_ctrl_prop_and_the_rest_is_kept(
 
 #[test]
 fn deleting_a_control_takes_its_shape_and_ctrl_prop_with_it() {
-    let mut loaded = ibis_formats::open(fixture()).expect("open");
+    let mut loaded = xs_formats::open(fixture()).expect("open");
     let slide = &mut loaded.presentation.slides[0];
     let at = slide.shapes.iter().position(|s| matches!(&s.kind, ShapeKind::Control(c) if c.kind == ControlKind::CheckBox)).unwrap();
     slide.shapes.remove(at);
     let saved = loaded.source.save(&loaded.presentation, SaveOptions::default()).expect("save");
     assert!(!zip_text(&saved, "xl/drawings/vmlDrawing1.vml").contains("_x0000_s1028"));
-    let again = ibis_formats::open(saved).expect("reopen");
+    let again = xs_formats::open(saved).expect("reopen");
     assert_eq!(controls(&again.presentation).len(), 4);
 }

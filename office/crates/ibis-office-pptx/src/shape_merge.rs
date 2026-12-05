@@ -2,16 +2,16 @@
 // Copyright (c) ibis inc.
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! 図形の結合 (配置 > 図形の結合): the selected shapes made one shape, or
-//! cut into pieces (see `ibis_doc_model::shape_merge`). The first selected
+//! cut into pieces (see `xs_doc_model::shape_merge`). The first selected
 //! shape gives the look; the shapes it replaces are taken off.
 use gpui_kit::*;
-use ibis_doc_model::shape_merge::{merge, shape_polygons, MergeOp};
-use ibis_doc_model::{Command, ShapeId};
+use xs_doc_model::shape_merge::{merge, shape_polygons, MergeOp};
+use xs_doc_model::{Command, ShapeId};
 
 use crate::shell::editor::SlideEditor;
 use crate::ext::*;
 
-#[ibis_office_macros::editor_ext(ShapeMerge)]
+#[xs_office_macros::editor_ext(ShapeMerge)]
 impl SlideEditor {
     /// The selected shapes in the order they were chosen, when two or more
     /// are closed figures that are not placeholders or in a group.
@@ -40,7 +40,7 @@ impl SlideEditor {
         self.end_text_edit(window, cx);
         let Some(chosen) = self.mergeable_selection() else { return };
         let slide = self.slide().clone();
-        let shapes: Vec<&ibis_doc_model::Shape> = chosen.iter().filter_map(|id| slide.shapes.iter().find(|s| s.id == *id)).collect();
+        let shapes: Vec<&xs_doc_model::Shape> = chosen.iter().filter_map(|id| slide.shapes.iter().find(|s| s.id == *id)).collect();
         let mut next = Vec::new();
         for _ in 0..shapes.len().max(3) * 2 {
             next.push(self.document.ids().new_shape_id());

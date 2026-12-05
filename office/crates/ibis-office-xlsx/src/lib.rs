@@ -10,10 +10,10 @@
 
 // The crates below, under the names this crate's code uses (as in ibis-office-app and ibis-office-shell): the shell is a crate of
 // its own (tasks/doc/crate-split-plan.md, 12), and what it took down from the app's root is under the same names here.
-pub(crate) use ibis_office_base::clock;
+pub(crate) use xs_office_base::clock;
 pub(crate) use clock::debug_timing;
-pub(crate) use ibis_office_render as render;
-pub(crate) use ibis_office_shell as shell;
+pub(crate) use xs_office_render as render;
+pub(crate) use xs_office_shell as shell;
 pub(crate) use shell::actions::*;
 pub(crate) use shell::app::*;
 #[cfg(all(not(target_family = "wasm"), feature = "scenarios"))]
@@ -182,7 +182,7 @@ pub use print::PrintWhat;
 use std::collections::{HashMap, HashSet};
 
 use gpui_kit::*;
-use ibis_doc_model::{Presentation, SlideId};
+use xs_doc_model::{Presentation, SlideId};
 
 use crate::shell::editor::{SlideEditor, WorkspaceContent};
 use crate::shell::format::{FormatEditor, FormatState, impl_format_state};
@@ -237,17 +237,17 @@ pub struct State {
     /// A margin handle on the ruler being dragged in page layout view (adjusting page margins).
     pub(crate) ruler_margin_drag: Option<page_layout::RulerMarginDrag>,
     /// Whole columns or rows being selected by dragging along the headers.
-    pub(crate) header_select: Option<ibis_doc_model::sheet_command::Axis>,
+    pub(crate) header_select: Option<xs_doc_model::sheet_command::Axis>,
     /// The pointer is on a header's line (the resize pointer shows).
-    pub(crate) header_hover: Option<ibis_doc_model::sheet_command::Axis>,
+    pub(crate) header_hover: Option<xs_doc_model::sheet_command::Axis>,
     /// The header's menu (the right button), while open.
     pub(crate) header_popup: Option<headers::HeaderPopup>,
     /// The range the fill handle is being dragged from.
-    pub fill_source: Option<ibis_doc_model::CellRange>,
+    pub fill_source: Option<xs_doc_model::CellRange>,
     /// The selection's border being dragged to move or copy it.
     pub(crate) cell_move: Option<fill::CellMove>,
     /// A table's resize handle being dragged (#303): the table and the range it would have.
-    pub(crate) table_resize: Option<(usize, ibis_doc_model::CellRange)>,
+    pub(crate) table_resize: Option<(usize, xs_doc_model::CellRange)>,
     /// Option is held while the fill handle is dragged (a copy, not a series).
     pub(crate) fill_copy: bool,
     /// A range let go over cells with data, waiting for the answer of Excel's question.
@@ -255,7 +255,7 @@ pub struct State {
     /// Where a run of Tabs began (its column) and the cell it reached, for Enter.
     pub(crate) tab_start: Option<(u32, (u32, u32))>,
     /// The formats 書式のコピー picked up (rows of the range), waiting for a range.
-    pub(crate) painter: Option<Vec<Vec<ibis_doc_model::CellStyle>>>,
+    pub(crate) painter: Option<Vec<Vec<xs_doc_model::CellStyle>>>,
     /// The name manager, when open in the sidebar.
     pub(crate) names: Option<names_panel::NamesPanel>,
     /// The data validation panel, when open in the sidebar.
@@ -282,7 +282,7 @@ pub struct State {
     /// グラフの書式, when open in the sidebar.
     pub chart_edit: Option<chart_edit::ChartPanel>,
     /// The last fill (source, the cell dragged to, how), for オートフィル オプション.
-    pub(crate) last_fill: Option<(ibis_doc_model::CellRange, u32, u32, fill::FillMode)>,
+    pub(crate) last_fill: Option<(xs_doc_model::CellRange, u32, u32, fill::FillMode)>,
     /// The last paste of copied cells, for 貼り付けのオプション (`clipboard.rs`).
     pub(crate) last_paste: Option<clipboard::LastPaste>,
     /// 検索と置換, when open in the sidebar.
@@ -308,8 +308,8 @@ pub struct State {
     /// 起動時のリンクの確認: the bar that tells the workbook has links to other workbooks (their values are the
     /// cached ones until updated) shows until dismissed.
     pub(crate) links_notice: bool,
-    pub(crate) border_line: ibis_doc_model::BorderLine,
-    pub border_color: ibis_doc_model::Rgb,
+    pub(crate) border_line: xs_doc_model::BorderLine,
+    pub border_color: xs_doc_model::Rgb,
     /// A sheet tab being dragged.
     pub(crate) tab_drag: Option<sheet_tab_drag::TabDrag>,
     /// What the right pane was last made for (`right_pane.rs`).
@@ -472,8 +472,8 @@ pub struct GestureSnapshot {
     cells: HashMap<SlideId, (u32, u32)>,
     cell_ends: HashMap<SlideId, (u32, u32)>,
     cell_drag: bool,
-    header_select: Option<ibis_doc_model::sheet_command::Axis>,
-    fill_source: Option<ibis_doc_model::CellRange>,
+    header_select: Option<xs_doc_model::sheet_command::Axis>,
+    fill_source: Option<xs_doc_model::CellRange>,
     cell_move: Option<fill::CellMove>,
     fill_copy: bool,
     tab_start: Option<(u32, (u32, u32))>,
@@ -624,9 +624,9 @@ impl crate::shell::format::GestureView for State {
     }
 }
 
-impl_format_state!(State, ibis_formats::Kind::Workbook);
+impl_format_state!(State, xs_formats::Kind::Workbook);
 
-#[ibis_office_macros::editor_ext(Xlsx)]
+#[xs_office_macros::editor_ext(Xlsx)]
 impl SlideEditor {
     /// A workbook's state, when a workbook is open.
     pub fn sheet_state(&self) -> Option<&State> {
@@ -667,11 +667,11 @@ impl SlideEditor {
 
     /// The cells the selection covers: from the selected cell to the other
     /// corner of the range, grown to take in whole merged ranges.
-    pub fn selected_range(&self) -> Option<ibis_doc_model::CellRange> {
+    pub fn selected_range(&self) -> Option<xs_doc_model::CellRange> {
         let (_, sheet) = self.current_sheet()?;
         let (column, row) = self.current_cell()?;
         let (end_column, end_row) = self.sheet_state()?.cell_ends.get(&self.current_slide).copied().unwrap_or((column, row));
-        let mut range = ibis_doc_model::CellRange {
+        let mut range = xs_doc_model::CellRange {
             first_row: row.min(end_row),
             first_column: column.min(end_column),
             last_row: row.max(end_row),
@@ -684,7 +684,7 @@ impl SlideEditor {
                 if !meets {
                     return r;
                 }
-                ibis_doc_model::CellRange {
+                xs_doc_model::CellRange {
                     first_row: r.first_row.min(m.first_row),
                     first_column: r.first_column.min(m.first_column),
                     last_row: r.last_row.max(m.last_row),
@@ -796,7 +796,7 @@ impl FormatEditor for Workbook {
     }
 
     #[cfg(not(target_family = "wasm"))]
-    fn bytes_for_path(editor: &SlideEditor, path: &std::path::Path, source: &ibis_formats::Source, copy: bool) -> Option<Result<crate::shell::format::FileBytes, String>> {
+    fn bytes_for_path(editor: &SlideEditor, path: &std::path::Path, source: &xs_formats::Source, copy: bool) -> Option<Result<crate::shell::format::FileBytes, String>> {
         editor.xlsx_bytes_for_path(path, source, copy)
     }
 
@@ -993,7 +993,7 @@ impl FormatEditor for Workbook {
         editor.ink_press(event.position, cx)
     }
 
-    fn shape_press(editor: &mut SlideEditor, shape: ibis_doc_model::ShapeId, event: &MouseDownEvent, window: &mut Window, cx: &mut Context<SlideEditor>) -> bool {
+    fn shape_press(editor: &mut SlideEditor, shape: xs_doc_model::ShapeId, event: &MouseDownEvent, window: &mut Window, cx: &mut Context<SlideEditor>) -> bool {
         editor.xlsx_shape_press(shape, event, window, cx)
     }
 
@@ -1047,7 +1047,7 @@ impl FormatEditor for Workbook {
         editor.current_sheet().is_some_and(|(_, s)| s.page_break_preview) && !editor.page_layout_shown()
     }
 
-    fn workspace_sheet_frame(editor: &SlideEditor) -> Option<ibis_doc_model::EmuRect> {
+    fn workspace_sheet_frame(editor: &SlideEditor) -> Option<xs_doc_model::EmuRect> {
         editor.current_sheet().map(|(shape, _)| shape.frame)
     }
 
@@ -1091,7 +1091,7 @@ impl FormatEditor for Workbook {
         true
     }
 
-    fn workspace_shape_right_down(editor: &mut SlideEditor, id: ibis_doc_model::ShapeId, event: &MouseDownEvent, window: &mut Window, cx: &mut Context<SlideEditor>) {
+    fn workspace_shape_right_down(editor: &mut SlideEditor, id: xs_doc_model::ShapeId, event: &MouseDownEvent, window: &mut Window, cx: &mut Context<SlideEditor>) {
         editor.on_sheet_shape_right_down(id, event, window, cx);
     }
 
@@ -1170,7 +1170,7 @@ impl FormatEditor for Workbook {
     }
 
     /// The workbook's theme (`xlsx/theme_panel.rs`).
-    fn palette_theme_colors(editor: &SlideEditor) -> [ibis_doc_model::Rgb; 10] {
+    fn palette_theme_colors(editor: &SlideEditor) -> [xs_doc_model::Rgb; 10] {
         editor.current_theme_palette_colors()
     }
 
@@ -1323,7 +1323,7 @@ impl FormatEditor for Workbook {
     }
 
     /// Pasted shapes go to the selected cell; the same data pasted again steps from the last paste.
-    fn place_pasted_shapes(editor: &mut SlideEditor, shapes: &mut [ibis_doc_model::Shape], stamp: u64) {
+    fn place_pasted_shapes(editor: &mut SlideEditor, shapes: &mut [xs_doc_model::Shape], stamp: u64) {
         editor.position_sheet_paste(shapes, stamp);
     }
 
@@ -1375,11 +1375,11 @@ impl FormatEditor for Workbook {
         // The sheets' conditional formats, worked out ahead (they take the
         // longest of drawing a sheet the first time).
         let sheets = presentation.slides.iter().flat_map(|s| s.shapes.iter()).filter_map(|sh| match &sh.kind {
-            ibis_doc_model::ShapeKind::Sheet(sheet) => Some(sheet.clone()),
+            xs_doc_model::ShapeKind::Sheet(sheet) => Some(sheet.clone()),
             _ => None,
         });
         conditional::apply_ahead(sheets.collect());
-        Box::new(State { range_pick: None, range_pick_click_release: false, cells: HashMap::new(), cell_ends: HashMap::new(), cell_drag: false, drag_scroll: None, deselect_drag: None, split_drag: None, jump: sheet_ui::CellJump::new(window, cx), cell_edit: None, bar_bounds: Default::default(), bar_marked_rect: Default::default(), bar_expanded: false, bar_visual_lines: Vec::new(), bar_caret_row:None, bar_shapes:Vec::new(), bar_scroll: ScrollHandle::new(), clip: None, copy_outline: false, header_geometry: Default::default(), header_drag: None, timeline_drag: None, control_drag: None, ruler_margin_drag: None, header_select: None, header_hover: None, header_popup: None, fill_source: None, cell_move: None, table_resize: None, fill_copy: false, move_overwrite: None, tab_start: None, painter: None, names: None, validation: None, validation_warning: None, list_popup: None, validation_choices: None, validation_rejected: None, validation_message_bounds: None, filter_panel: None, comment_hover: None, note_card: Default::default(), comment_scroll: ScrollHandle::new(), comment_popup: Default::default(), table_dialog: None, chart_edit: None, last_fill: None, last_paste: None, find: None, spelling: None, link: None, page_setup: false, print_panel: false, header_footer_edit: None, custom_format: None, format_tab: 0, conditional_edit: None, sort_edit: None, panels: Default::default(), links_notice: crate::shell::settings_dialog::links_warning_enabled() && presentation.workbook.as_ref().is_some_and(|w| w.external_books.iter().any(|b| !b.broken && !b.name.is_empty())), border_line: ibis_doc_model::BorderLine::Thin, border_color: ibis_doc_model::Rgb::BLACK, tab_drag: None, tab_scroll: ScrollHandle::new(), tab_reveal: None, tab_last_click: None, tab_plus_fixed: Default::default(), group: Vec::new(), right_key: None, dialog_pane_open: false, pivot_pane: Default::default(), show_formula_bar: true, validation_circles: false, unlocked_ranges: HashSet::new(), trace_arrows: Vec::new(), calc_warmup_started: false, print_what: PrintWhat::ActiveSheet, always_create_backup: None, show_all_notes: false, design_mode: false, status_summary_mask: STATUS_SUMMARY_DEFAULT, sheet_scrolls: HashMap::new(), pending_view_scroll: None })
+        Box::new(State { range_pick: None, range_pick_click_release: false, cells: HashMap::new(), cell_ends: HashMap::new(), cell_drag: false, drag_scroll: None, deselect_drag: None, split_drag: None, jump: sheet_ui::CellJump::new(window, cx), cell_edit: None, bar_bounds: Default::default(), bar_marked_rect: Default::default(), bar_expanded: false, bar_visual_lines: Vec::new(), bar_caret_row:None, bar_shapes:Vec::new(), bar_scroll: ScrollHandle::new(), clip: None, copy_outline: false, header_geometry: Default::default(), header_drag: None, timeline_drag: None, control_drag: None, ruler_margin_drag: None, header_select: None, header_hover: None, header_popup: None, fill_source: None, cell_move: None, table_resize: None, fill_copy: false, move_overwrite: None, tab_start: None, painter: None, names: None, validation: None, validation_warning: None, list_popup: None, validation_choices: None, validation_rejected: None, validation_message_bounds: None, filter_panel: None, comment_hover: None, note_card: Default::default(), comment_scroll: ScrollHandle::new(), comment_popup: Default::default(), table_dialog: None, chart_edit: None, last_fill: None, last_paste: None, find: None, spelling: None, link: None, page_setup: false, print_panel: false, header_footer_edit: None, custom_format: None, format_tab: 0, conditional_edit: None, sort_edit: None, panels: Default::default(), links_notice: crate::shell::settings_dialog::links_warning_enabled() && presentation.workbook.as_ref().is_some_and(|w| w.external_books.iter().any(|b| !b.broken && !b.name.is_empty())), border_line: xs_doc_model::BorderLine::Thin, border_color: xs_doc_model::Rgb::BLACK, tab_drag: None, tab_scroll: ScrollHandle::new(), tab_reveal: None, tab_last_click: None, tab_plus_fixed: Default::default(), group: Vec::new(), right_key: None, dialog_pane_open: false, pivot_pane: Default::default(), show_formula_bar: true, validation_circles: false, unlocked_ranges: HashSet::new(), trace_arrows: Vec::new(), calc_warmup_started: false, print_what: PrintWhat::ActiveSheet, always_create_backup: None, show_all_notes: false, design_mode: false, status_summary_mask: STATUS_SUMMARY_DEFAULT, sheet_scrolls: HashMap::new(), pending_view_scroll: None })
     }
 
     /// A worksheet at its own zoom, as Excel shows it.
@@ -1394,14 +1394,14 @@ impl FormatEditor for Workbook {
         let mut page = editor.presentation().size_of(editor.slide());
         let headings = editor.current_sheet().map_or(true, |(_, s)| s.headings);
         if let Some((shape, sheet)) = editor.current_sheet() {
-            let default_row = if sheet.default_row > 0 { sheet.default_row } else { 20 * ibis_doc_model::EMU_PER_POINT };
-            let default_col = if sheet.default_column > 0 { sheet.default_column } else { 54 * ibis_doc_model::EMU_PER_POINT };
+            let default_row = if sheet.default_row > 0 { sheet.default_row } else { 20 * xs_doc_model::EMU_PER_POINT };
+            let default_col = if sheet.default_column > 0 { sheet.default_column } else { 54 * xs_doc_model::EMU_PER_POINT };
 
             let scroll_offset = editor.workspace_scroll.offset();
             // Pixels per EMU, as `page_content` works it out (the zoom alone
             // is not it: the scroll was read as EMU, 1/12700 of what it is,
             // and the grid never grew as the wheel went down).
-            let scale = editor.zoom.unwrap_or(1.0) * editor.px_per_inch_at_100() / ibis_doc_model::EMU_PER_INCH as f32;
+            let scale = editor.zoom.unwrap_or(1.0) * editor.px_per_inch_at_100() / xs_doc_model::EMU_PER_INCH as f32;
             // The bottom and right edges of the view, in EMU from the sheet's origin.
             let scroll_emu_x = if scale > 0.0 { ((-f32::from(scroll_offset.x) + f32::from(workspace.width)) / scale).max(0.0) as i64 } else { 0 };
             let scroll_emu_y = if scale > 0.0 { ((-f32::from(scroll_offset.y) + f32::from(workspace.height)) / scale).max(0.0) as i64 } else { 0 };
@@ -1736,7 +1736,7 @@ impl FormatEditor for Workbook {
                 state.calc_warmup_started = true;
                 let presentation = editor.presentation().clone();
                 window.on_next_frame(move |_, _| {
-                    ibis_doc_model::warmup_calc_index_ahead(presentation);
+                    xs_doc_model::warmup_calc_index_ahead(presentation);
                 });
             }
         }
@@ -1792,11 +1792,11 @@ impl FormatEditor for Workbook {
 }
 
 /// A worksheet's own zoom, 1.0 being 100%.
-fn sheet_zoom(sheet: &ibis_doc_model::Sheet) -> f32 {
+fn sheet_zoom(sheet: &xs_doc_model::Sheet) -> f32 {
     sheet.zoom.map_or(1.0, |z| z as f32 / 100.0)
 }
 
-#[ibis_office_macros::editor_ext(Xlsx2)]
+#[xs_office_macros::editor_ext(Xlsx2)]
 impl SlideEditor {
     /// Whether the sheet tabs are shown: always, except in the data grid embedded in a chart's pane, where only a workbook of
     /// several sheets has them (a chart's data is on one sheet, and a new sheet would be out of its series' reach).
@@ -1849,8 +1849,8 @@ impl SlideEditor {
         let headings = self.current_sheet().map_or(true, |(_, s)| s.headings);
         let head_h = if headings { self.current_sheet().map_or(sheet_ui::COLUMN_HEADER_HEIGHT, |(_, s)| crate::shell::sheet_metrics::column_header_height(s)) } else { 0.0 };
         let page = (f32::from(ws.size.height) - head_h).max(1.0);
-        let default_row = self.current_sheet().map_or(20 * ibis_doc_model::EMU_PER_POINT, |(_, s)| {
-            if s.default_row > 0 { s.default_row } else { 20 * ibis_doc_model::EMU_PER_POINT }
+        let default_row = self.current_sheet().map_or(20 * xs_doc_model::EMU_PER_POINT, |(_, s)| {
+            if s.default_row > 0 { s.default_row } else { 20 * xs_doc_model::EMU_PER_POINT }
         });
         let row_h_px = (default_row as f32 * content.scale).max(1.0);
         Some((page, ((page / row_h_px).round() as u32).max(1), default_row))
@@ -1876,7 +1876,7 @@ impl SlideEditor {
         // A screen scrolls with the selection, and the end is then brought into view.
         if let (Some((page, _, _)), Some(ws)) = (self.sheet_page_geometry(), self.workspace_bounds) {
             let offset = self.workspace_scroll.offset();
-            let (default_row, scale) = (self.current_sheet().map_or(20 * ibis_doc_model::EMU_PER_POINT, |(_, s)| s.default_row.max(1)), self.workspace_content().map_or(1.0, |c| c.scale));
+            let (default_row, scale) = (self.current_sheet().map_or(20 * xs_doc_model::EMU_PER_POINT, |(_, s)| s.default_row.max(1)), self.workspace_content().map_or(1.0, |c| c.scale));
             let max = ((sheet_ui::MAX_SHEET_ROWS as i64 * default_row) as f32 * scale - f32::from(ws.size.height)).max(0.0);
             let top = (-f32::from(offset.y) + if forward { page } else { -page }).clamp(0.0, max);
             self.workspace_scroll.set_offset(point(offset.x, px(-top)));

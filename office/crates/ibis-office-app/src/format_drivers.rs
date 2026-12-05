@@ -5,7 +5,7 @@
 //! (`shell::format::driver`) and never names a format; `register_hooks` (`register_hooks.rs`) hands `DRIVERS` over when the app starts. A new format adds its `FormatEditor` (a crate of its own, once the formats are cut out) and one
 //! line here, and its kind in `ibis-formats`.
 
-use ibis_formats::Kind;
+use xs_formats::Kind;
 
 use crate::shell::format::{Driver, FormatDriver};
 use crate::{docx, pptx, xlsx};
@@ -13,7 +13,7 @@ use crate::{docx, pptx, xlsx};
 static PRESENTATION: Driver<pptx::Presentation> = Driver::new();
 static WORKBOOK: Driver<xlsx::Workbook> = Driver::new();
 static DOCUMENT: Driver<docx::Document> = Driver::new();
-static PDF: Driver<ibis_office_pdf::PdfDocument> = Driver::new();
+static PDF: Driver<xs_office_pdf::PdfDocument> = Driver::new();
 
 pub(crate) static DRIVERS: &[(Kind, &dyn FormatDriver)] = &[
     (Kind::Presentation, &PRESENTATION),

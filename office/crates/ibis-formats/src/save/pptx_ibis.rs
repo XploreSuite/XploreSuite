@@ -7,8 +7,8 @@
 //!
 //! * `presentation.xml`: `<ibis:features/>` says the features are on for the file (the user answered the question once).
 //! * a shape's `cNvPr/a:extLst`: `<ibis:shape/>` (its wrap round it, whether its text ignores the wrap, its place in a chain).
-use ibis_doc_model::{IbisShapeExt, ObjectWrap, ObjectWrapKind};
-use ibis_ooxml::{NodeId, XmlDocument};
+use xs_doc_model::{IbisShapeExt, ObjectWrap, ObjectWrapKind};
+use xs_ooxml::{NodeId, XmlDocument};
 
 use super::pptx_new::Prefixes;
 use crate::Error;
@@ -121,7 +121,7 @@ pub(crate) fn shape_ext_from<'a>(attr: impl Fn(&str) -> Option<&'a str>) -> Ibis
             margins: ["marginL", "marginT", "marginR", "marginB"].map(|name| attr(name).or_else(|| attr("margin")).and_then(|v| v.parse().ok()).unwrap_or(ObjectWrap::DEFAULT_MARGIN)),
         },
         ignore_wrap: flag("ignoreWrap"),
-        chain: num("chain").zip(num("order")).map(|(chain, order)| ibis_doc_model::ibis_text::ChainLink { chain, order, joined: flag("joined"), padding: flag("padding") }),
+        chain: num("chain").zip(num("order")).map(|(chain, order)| xs_doc_model::ibis_text::ChainLink { chain, order, joined: flag("joined"), padding: flag("padding") }),
     }
 }
 

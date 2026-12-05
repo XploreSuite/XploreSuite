@@ -10,7 +10,7 @@
 //! so the corners outside the picture stay transparent.
 
 use gpui_kit::SMOOTH_SVG_SCALE_FACTOR;
-use ibis_doc_model::{Crop, EmuRect};
+use xs_doc_model::{Crop, EmuRect};
 
 /// The encoding of a picture that can be embedded in SVG.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -512,9 +512,9 @@ pub struct Look {
     pub luminance: Option<(i32, i32)>,
     /// Dark and light colours (`a:duotone`).
     pub duotone: Option<((u8, u8, u8), (u8, u8, u8))>,
-    pub effects: ibis_doc_model::BlipEffects,
+    pub effects: xs_doc_model::BlipEffects,
     pub soft_edge: Option<i64>,
-    pub artistic_effect: Option<ibis_doc_model::ArtisticEffect>,
+    pub artistic_effect: Option<xs_doc_model::ArtisticEffect>,
     /// The area the picture covers, as insets from the frame in 100 000ths (`a:stretch/a:fillRect`); a turned picture's.
     pub fill_rect: Option<[i32; 4]>,
     /// The picture stays upright while the outline that cuts it turns (`rotWithShape` 0).
@@ -529,7 +529,7 @@ pub struct Look {
     pub device_px_per_emu: f64,
 }
 
-fn rgb_text(c: ibis_doc_model::Rgb) -> String {
+fn rgb_text(c: xs_doc_model::Rgb) -> String {
     format!("rgb({},{},{})", c.r(), c.g(), c.b())
 }
 
@@ -634,7 +634,7 @@ fn filter_primitives(look: &Look) -> String {
         f.push_str(&format!(r#"<feComponentTransfer><feFuncA type="linear" slope="{:.4}"/></feComponentTransfer>"#, a as f64 / 100_000.0));
     }
     if let Some(art) = look.artistic_effect {
-        use ibis_doc_model::ArtisticEffect;
+        use xs_doc_model::ArtisticEffect;
         match art {
             ArtisticEffect::Blur { radius } => {
                 let r = (radius as f64).clamp(1.0, 50.0);

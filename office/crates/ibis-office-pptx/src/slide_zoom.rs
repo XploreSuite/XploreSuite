@@ -7,7 +7,7 @@
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
-use ibis_doc_model::{
+use xs_doc_model::{
     Command, ShapeId, SlideId,
 };
 
@@ -21,7 +21,7 @@ pub struct SlideZoomDialog {
     pub(crate) selected_slide: Option<SlideId>,
 }
 
-#[ibis_office_macros::editor_ext(SlideZoom)]
+#[xs_office_macros::editor_ext(SlideZoom)]
 impl SlideEditor {
     /// Open the Insert Slide Zoom dialog.
     pub fn open_slide_zoom_dialog(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -307,7 +307,7 @@ impl SlideEditor {
 
     /// Whether the shape is a Zoom shape (Slide Zoom or Section Zoom).
     pub(crate) fn is_zoom_shape(&self, shape_id: ShapeId) -> bool {
-        matches!(self.slide().shape_links.get(&shape_id), Some(ibis_doc_model::SlideLink::Slide(_)))
+        matches!(self.slide().shape_links.get(&shape_id), Some(xs_doc_model::SlideLink::Slide(_)))
     }
 
     /// Whether the zoom shape has a custom image (Picture kind).
@@ -317,7 +317,7 @@ impl SlideEditor {
             return zoom.cover_image;
         }
         self.is_zoom_shape(shape_id)
-            && self.slide().shape(shape_id).is_some_and(|s| matches!(s.kind, ibis_doc_model::ShapeKind::Picture(_)))
+            && self.slide().shape(shape_id).is_some_and(|s| matches!(s.kind, xs_doc_model::ShapeKind::Picture(_)))
     }
 
     /// Change the image of the specified zoom shape.
@@ -325,7 +325,7 @@ impl SlideEditor {
         if !self.is_zoom_shape(shape_id) {
             return false;
         }
-        let format = ibis_doc_model::MediaFormat::from_path(name);
+        let format = xs_doc_model::MediaFormat::from_path(name);
         if crate::editing::validated_picture_size(format, &data).is_none() {
             log::warn!("Invalid picture data for zoom image: {name}");
             return false;
@@ -335,33 +335,33 @@ impl SlideEditor {
         let media = self.document.ids().add_media(format, data.clone());
         self.resources.add_picture(media, format, &data);
         // A ズーム object takes the picture as its cover (`imageType="cover"`) and keeps being the object.
-        if let (Some(zoom), ibis_doc_model::ShapeKind::Picture(old)) = (self.slide().zoom_objects.get(&shape_id).cloned(), &shape.kind) {
+        if let (Some(zoom), xs_doc_model::ShapeKind::Picture(old)) = (self.slide().zoom_objects.get(&shape_id).cloned(), &shape.kind) {
             let mut picture = old.clone();
             picture.media = media;
-            let zoom = ibis_doc_model::ZoomObject { cover_image: true, ..zoom };
-            self.run(vec![Command::SetShapeKind { slide: current_slide_id, shape: shape_id, kind: Box::new(ibis_doc_model::ShapeKind::Picture(picture)) }, Command::SetZoomObject { slide: current_slide_id, shape: shape_id, zoom: Some(zoom) }], cx);
+            let zoom = xs_doc_model::ZoomObject { cover_image: true, ..zoom };
+            self.run(vec![Command::SetShapeKind { slide: current_slide_id, shape: shape_id, kind: Box::new(xs_doc_model::ShapeKind::Picture(picture)) }, Command::SetZoomObject { slide: current_slide_id, shape: shape_id, zoom: Some(zoom) }], cx);
             return true;
         }
 
         let stroke = match &shape.kind {
-            ibis_doc_model::ShapeKind::Auto(a) => a.stroke.clone(),
-            ibis_doc_model::ShapeKind::Picture(p) => p.stroke.clone(),
+            xs_doc_model::ShapeKind::Auto(a) => a.stroke.clone(),
+            xs_doc_model::ShapeKind::Picture(p) => p.stroke.clone(),
             _ => None,
         };
         let shadow = match &shape.kind {
-            ibis_doc_model::ShapeKind::Auto(a) => a.shadow,
-            ibis_doc_model::ShapeKind::Picture(p) => p.shadow,
+            xs_doc_model::ShapeKind::Auto(a) => a.shadow,
+            xs_doc_model::ShapeKind::Picture(p) => p.shadow,
             _ => None,
         };
 
-        let mut picture = ibis_doc_model::Picture::new(media);
+        let mut picture = xs_doc_model::Picture::new(media);
         picture.stroke = stroke;
         picture.shadow = shadow;
 
         let cmd = Command::SetShapeKind {
             slide: current_slide_id,
             shape: shape_id,
-            kind: Box::new(ibis_doc_model::ShapeKind::Picture(picture)),
+            kind: Box::new(xs_doc_model::ShapeKind::Picture(picture)),
         };
         self.run(vec![cmd], cx);
         true
@@ -374,16 +374,16 @@ impl SlideEditor {
         }
         let current_slide_id = self.current_slide;
         let target_slide_id = match self.slide().shape_links.get(&shape_id) {
-            Some(ibis_doc_model::SlideLink::Slide(id)) => *id,
+            Some(xs_doc_model::SlideLink::Slide(id)) => *id,
             _ => return false,
         };
         // A ズーム object shows the picture of the slide again (`imageType="preview"`).
-        if let (Some(zoom), Some(ibis_doc_model::ShapeKind::Picture(old))) = (self.slide().zoom_objects.get(&shape_id).cloned(), self.slide().shape(shape_id).map(|s| s.kind.clone())) {
+        if let (Some(zoom), Some(xs_doc_model::ShapeKind::Picture(old))) = (self.slide().zoom_objects.get(&shape_id).cloned(), self.slide().shape(shape_id).map(|s| s.kind.clone())) {
             let media = self.zoom_preview_media(target_slide_id, shape_id);
             let mut picture = old;
             picture.media = media;
-            let zoom = ibis_doc_model::ZoomObject { cover_image: false, ..zoom };
-            self.run(vec![Command::SetShapeKind { slide: current_slide_id, shape: shape_id, kind: Box::new(ibis_doc_model::ShapeKind::Picture(picture)) }, Command::SetZoomObject { slide: current_slide_id, shape: shape_id, zoom: Some(zoom) }], cx);
+            let zoom = xs_doc_model::ZoomObject { cover_image: false, ..zoom };
+            self.run(vec![Command::SetShapeKind { slide: current_slide_id, shape: shape_id, kind: Box::new(xs_doc_model::ShapeKind::Picture(picture)) }, Command::SetZoomObject { slide: current_slide_id, shape: shape_id, zoom: Some(zoom) }], cx);
             return true;
         }
 
@@ -414,25 +414,25 @@ impl SlideEditor {
             format!("🔍 Slide {} (Zoom)\n{}", target_idx + 1, target_title)
         };
 
-        let stroke = ibis_doc_model::Stroke::solid(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0xd0d0d0)), 12_700);
-        let fill = ibis_doc_model::Fill::Solid(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0xffffff)));
-        let body = ibis_doc_model::TextBody::plain(
+        let stroke = xs_doc_model::Stroke::solid(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0xd0d0d0)), 12_700);
+        let fill = xs_doc_model::Fill::Solid(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0xffffff)));
+        let body = xs_doc_model::TextBody::plain(
             &header_text,
-            ibis_doc_model::TextStyle {
+            xs_doc_model::TextStyle {
                 font_size: 14_00,
-                color: ibis_doc_model::Rgb(0x333333),
+                color: xs_doc_model::Rgb(0x333333),
                 bold: true,
                 ..Default::default()
             },
         );
 
-        let mut auto = ibis_doc_model::AutoShape::new(ibis_doc_model::Geometry::Rect, fill, Some(stroke));
+        let mut auto = xs_doc_model::AutoShape::new(xs_doc_model::Geometry::Rect, fill, Some(stroke));
         auto.text = Some(body);
 
         let cmd = Command::SetShapeKind {
             slide: current_slide_id,
             shape: shape_id,
-            kind: Box::new(ibis_doc_model::ShapeKind::Auto(auto)),
+            kind: Box::new(xs_doc_model::ShapeKind::Auto(auto)),
         };
         self.run(vec![cmd], cx);
         true

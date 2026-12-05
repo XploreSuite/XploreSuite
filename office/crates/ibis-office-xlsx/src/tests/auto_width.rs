@@ -6,7 +6,7 @@
 //! guide only: the widths here come from the same measure as "fit to selection".
 
 use super::SheetSteps;
-use ibis_doc_model::{Command, EMU_PER_POINT, SheetCommand, sheet_calc::sheet_of_slide, sheet_command::Axis};
+use xs_doc_model::{Command, EMU_PER_POINT, SheetCommand, sheet_calc::sheet_of_slide, sheet_command::Axis};
 use crate::ext::*;
 
 fn custom(s: &mut crate::shell::scenario::Scenario, column: u32) -> bool {

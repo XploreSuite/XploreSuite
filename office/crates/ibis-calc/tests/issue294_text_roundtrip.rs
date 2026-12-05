@@ -11,10 +11,10 @@
 //! serials of the formats that leave the year out).
 //!
 //! Each test reports all the rows that differ, not only the first.
-use ibis_calc::eval::convert::set_thread_clock;
-use ibis_calc::eval::Book;
-use ibis_calc::recalc::recalculate;
-use ibis_calc::CellValue;
+use xs_calc::eval::convert::set_thread_clock;
+use xs_calc::eval::Book;
+use xs_calc::recalc::recalculate;
+use xs_calc::CellValue;
 
 const DATE_SOURCE: &str = "48485.835429999999";
 const ELAPSED_SOURCE: &str = "1.8354282407407407";
@@ -232,7 +232,7 @@ fn e7_w2_w3_text_to_serial() {
 /// E8: W4, what typing the text into a cell makes (`Range.Formula`): stricter than `--` (`29/1/1`, `32/9`, `2032/9`, `28/5`, `9月` stay text; `2/29` is February 2029).
 #[test]
 fn e8_w4_typed_into_a_cell() {
-    use ibis_calc::input::{parse_input, Typed};
+    use xs_calc::input::{parse_input, Typed};
     let rows = measured("W4");
     set_thread_clock(Some(clock));
     let diffs: Vec<String> = rows
@@ -261,7 +261,7 @@ fn e9_w5_date_system_1904() {
         .filter(|r| r.kind == "dashdash")
         .filter_map(|r| {
             let text = r.input.strip_prefix("--\"").unwrap().strip_suffix('"').unwrap();
-            let got = ibis_calc::eval::convert::parse_date_time(text, true);
+            let got = xs_calc::eval::convert::parse_date_time(text, true);
             (!got.is_some_and(|g| (g - r.value.parse::<f64>().unwrap()).abs() < 1e-9)).then(|| format!("{}: Excel {}, ours {got:?}", r.input, r.value))
         })
         .collect();
@@ -301,7 +301,7 @@ fn evening() -> Vec<Evening> {
 /// year (cell only), `20時` (neither), `20時3分` and `8 PM` (both), the 29th of February.
 #[test]
 fn e11_three_numbers_month_year_hours() {
-    use ibis_calc::input::{parse_input, Typed};
+    use xs_calc::input::{parse_input, Typed};
     let rows = evening();
     let dashes: Vec<&Evening> = rows.iter().filter(|r| r.how == "--").collect();
     let got = evaluate(dashes.iter().map(|r| format!("--{}", quote(&r.input))).collect());

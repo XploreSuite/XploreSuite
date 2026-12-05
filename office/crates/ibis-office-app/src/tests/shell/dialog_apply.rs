@@ -262,19 +262,19 @@ fn prepare(s: &mut Scenario, fmt: &str, key: &str, id: &str) {
         // Imported placeholders inherit effects; use a direct shape for the success path.
         // Rejection of inherited effects has dedicated serializer/snapshot tests.
         s.update(|e, w, cx| {
-            let mut auto = ibis_doc_model::AutoShape::new(
-                ibis_doc_model::Geometry::Rect,
-                ibis_doc_model::Fill::Solid(ibis_doc_model::Color::BLACK),
+            let mut auto = xs_doc_model::AutoShape::new(
+                xs_doc_model::Geometry::Rect,
+                xs_doc_model::Fill::Solid(xs_doc_model::Color::BLACK),
                 None,
             );
-            auto.text = Some(ibis_doc_model::TextBody::plain(
+            auto.text = Some(xs_doc_model::TextBody::plain(
                 "Apply audit",
-                ibis_doc_model::TextStyle::default(),
+                xs_doc_model::TextStyle::default(),
             ));
-            let shape = ibis_doc_model::Shape::new(
+            let shape = xs_doc_model::Shape::new(
                 e.document.ids().new_shape_id(),
-                ibis_doc_model::EmuRect::new(500_000, 500_000, 2_000_000, 1_000_000),
-                ibis_doc_model::ShapeKind::Auto(auto),
+                xs_doc_model::EmuRect::new(500_000, 500_000, 2_000_000, 1_000_000),
+                xs_doc_model::ShapeKind::Auto(auto),
             );
             e.insert_shape(shape, cx);
             if id == "pptx-shadow-apply" {
@@ -328,7 +328,7 @@ fn prepare(s: &mut Scenario, fmt: &str, key: &str, id: &str) {
 }
 
 fn extra_dialogs() {
-    use ibis_doc_model::{CellEdit, CellInput, CellValue, Command, SheetCommand};
+    use xs_doc_model::{CellEdit, CellInput, CellValue, Command, SheetCommand};
     let mut s = Scenario::open("test/editing/xlsx-sales.xlsx");
     s.update(|e, w, cx| {
         e.document
@@ -374,7 +374,7 @@ fn extra_dialogs() {
             e.slide()
                 .shapes
                 .iter()
-                .find(|sh| matches!(sh.kind, ibis_doc_model::ShapeKind::Chart(_)))
+                .find(|sh| matches!(sh.kind, xs_doc_model::ShapeKind::Chart(_)))
                 .map(|s| s.id)
         })
         .unwrap();
@@ -477,7 +477,7 @@ fn extra_dialogs() {
             .merge
             .as_mut()
             .unwrap()
-            .mapping_draft = vec![ibis_doc_model::merge::FieldMapData {
+            .mapping_draft = vec![xs_doc_model::merge::FieldMapData {
             name: "Name".into(),
             mapped_name: "First Name".into(),
             column: 0,

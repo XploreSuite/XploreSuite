@@ -5,7 +5,7 @@
 //! take no click, select nothing and open no text editing.
 
 use crate::shell::scenario::Scenario;
-use ibis_doc_model::{ControlKind, ShapeId, ShapeKind};
+use xs_doc_model::{ControlKind, ShapeId, ShapeKind};
 
 const BOOK: &str = "test/github-issue/96/sim.xlsx";
 

@@ -9,6 +9,6 @@ fn main() {
         eprintln!("usage: odp_export <in.pptx> <out.odp>");
         std::process::exit(2);
     };
-    let presentation = ibis_odf::read(&std::fs::read(input).expect("read")).expect("parse");
-    std::fs::write(output, ibis_odf::write_odp(&presentation).expect("write")).expect("write");
+    let presentation = xs_odf::read(&std::fs::read(input).expect("read")).expect("parse");
+    std::fs::write(output, xs_odf::write_odp(&presentation).expect("write")).expect("write");
 }

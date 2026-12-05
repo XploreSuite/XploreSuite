@@ -56,11 +56,11 @@ pub struct Period {
 pub const LEVELS: u8 = 4;
 
 fn civil(serial: i64) -> (i64, u32, u32) {
-    ibis_calc::eval::convert::civil_from_days(serial - 25_569)
+    xs_calc::eval::convert::civil_from_days(serial - 25_569)
 }
 
 fn serial_of(y: i64, m: i64, d: i64) -> i64 {
-    ibis_calc::eval::convert::days_from_civil(y, m, d) + 25_569
+    xs_calc::eval::convert::days_from_civil(y, m, d) + 25_569
 }
 
 impl Timeline {

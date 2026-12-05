@@ -346,7 +346,7 @@ fn fix_xlsx_new_menu_and_first_right_pane() {
 
 fn cell_text(s: &mut Scenario, column: u32, row: u32) -> String {
     s.with(move |e, _| {
-        ibis_doc_model::sheet_calc::sheet_of_slide(e.slide()).and_then(|sh| sh.cell(row, column)).map(|c| format!("{:?}", c.value)).unwrap_or_default()
+        xs_doc_model::sheet_calc::sheet_of_slide(e.slide()).and_then(|sh| sh.cell(row, column)).map(|c| format!("{:?}", c.value)).unwrap_or_default()
     })
 }
 
@@ -473,7 +473,7 @@ fn fix11_right_pane_tabs() {
         e.apply_sheet_frame_panel(window, cx);
     });
     let fill = s.with(move |e, _| match &e.slide().shape(id).unwrap().kind {
-        ibis_doc_model::ShapeKind::Auto(a) => match &a.fill { ibis_doc_model::Fill::Solid(c) => Some(c.rgb.0), _ => None },
+        xs_doc_model::ShapeKind::Auto(a) => match &a.fill { xs_doc_model::Fill::Solid(c) => Some(c.rgb.0), _ => None },
         _ => None,
     });
     assert_eq!(fill, Some(0xFF0000));
@@ -514,16 +514,16 @@ fn close_modal_panel(s: &mut Scenario) {
 /// DOCX-EDIT-014: 挿入 > 特殊文字… opens the panel of characters; pressing one
 /// puts it at the caret, as one step to undo.
 fn fix_docx_edit014_symbols() {
-    use ibis_doc_model::FlowPos;
+    use xs_doc_model::FlowPos;
     let mut s = Scenario::open("test/editing/docx-report.docx");
     let first = s.with(|e, _| {
         let doc = e.presentation().flow.clone().unwrap();
-        doc.body.iter().find_map(|b| if let ibis_doc_model::Block::Paragraph(p) = b { Some((p.id, p.text())) } else { None }).unwrap()
+        doc.body.iter().find_map(|b| if let xs_doc_model::Block::Paragraph(p) = b { Some((p.id, p.text())) } else { None }).unwrap()
     });
     let text_of = |s: &mut Scenario, id| {
         s.with(move |e, _| {
             let doc = e.presentation().flow.clone().unwrap();
-            doc.body.iter().find_map(|b| if let ibis_doc_model::Block::Paragraph(p) = b && p.id == id { Some(p.text()) } else { None }).unwrap()
+            doc.body.iter().find_map(|b| if let xs_doc_model::Block::Paragraph(p) = b && p.id == id { Some(p.text()) } else { None }).unwrap()
         })
     };
     let (id, before) = first;
@@ -560,7 +560,7 @@ fn start_view_new_and_select() {
     // 新規作成's second page (xlsx), below the section's title.
     s.click((150.0, 140.0));
     s.settle();
-    assert!(s.with(|e, _| e.has_document && e.kind() == ibis_formats::Kind::Workbook && e.path.is_none()));
+    assert!(s.with(|e, _| e.has_document && e.kind() == xs_formats::Kind::Workbook && e.path.is_none()));
     s.screenshot("new-workbook");
 }
 
@@ -772,11 +772,11 @@ fn start_view_version_line() {
 /// DOCX-IMAGE-003/004: the picture at the caret is turned, flipped and cut from
 /// its panel; drawn so (a shape with the turn, flips and crop), kept by saving.
 fn fix_docx_image_look() {
-    use ibis_doc_model::{FlowPos, FlowRunKind, PictureLook};
+    use xs_doc_model::{FlowPos, FlowRunKind, PictureLook};
     let mut s = Scenario::open("test/editing/docx-report.docx");
     let (id, offset) = s.with(|e, _| {
         for b in &e.presentation().flow.as_ref().unwrap().body {
-            if let ibis_doc_model::Block::Paragraph(p) = b {
+            if let xs_doc_model::Block::Paragraph(p) = b {
                 let mut offset = 0;
                 for r in &p.runs {
                     if matches!(r.kind, FlowRunKind::Picture { .. }) {
@@ -801,7 +801,7 @@ fn fix_docx_image_look() {
     let shapes = |s: &mut Scenario| {
         s.with(|e, _| {
             let doc = e.presentation().flow.clone().unwrap();
-            crate::docx::flow_layout::pages(&doc, &e.resources).pages.iter().flat_map(|p| p.items.iter()).filter(|i| matches!(i, crate::docx::flow_layout::Item::Shape { shape, .. } if matches!(shape.kind, ibis_doc_model::ShapeKind::Picture(_)))).count()
+            crate::docx::flow_layout::pages(&doc, &e.resources).pages.iter().flat_map(|p| p.items.iter()).filter(|i| matches!(i, crate::docx::flow_layout::Item::Shape { shape, .. } if matches!(shape.kind, xs_doc_model::ShapeKind::Picture(_)))).count()
         })
     };
     assert_eq!(shapes(&mut s), 0, "an untouched picture is drawn as before");
@@ -809,15 +809,15 @@ fn fix_docx_image_look() {
     let before = doc_of(&mut s);
     s.update(|e, _, cx| e.turn_picture(1, cx));
     s.update(|e, _, cx| e.flip_picture(true, cx));
-    s.update(|e, _, cx| e.change_picture_look(|l| l.crop = ibis_doc_model::Crop { left: 10_000, top: 20_000, right: 0, bottom: 0 }, cx));
+    s.update(|e, _, cx| e.change_picture_look(|l| l.crop = xs_doc_model::Crop { left: 10_000, top: 20_000, right: 0, bottom: 0 }, cx));
     let l = look(&mut s);
     assert_eq!((l.rotation, l.flip_h, l.flip_v, l.crop.left, l.crop.top), (5_400_000, true, false, 10_000, 20_000));
     assert_eq!(shapes(&mut s), 1, "drawn turned");
     s.screenshot("turned");
     s.save_as("image-look.docx");
     let saved = s.reopen();
-    let read = ibis_doc_model::PictureLook { rotation: 5_400_000, flip_h: true, flip_v: false, crop: ibis_doc_model::Crop { left: 10_000, top: 20_000, right: 0, bottom: 0 }, stroke: None, alt_text: Default::default(), decorative: false, name: "図 1".to_string(), ..Default::default() };
-    let found = saved.flow.as_ref().unwrap().body.iter().any(|b| matches!(b, ibis_doc_model::Block::Paragraph(p) if p.runs.iter().any(|r| matches!(&r.kind, FlowRunKind::Picture { look, .. } if look == &read))));
+    let read = xs_doc_model::PictureLook { rotation: 5_400_000, flip_h: true, flip_v: false, crop: xs_doc_model::Crop { left: 10_000, top: 20_000, right: 0, bottom: 0 }, stroke: None, alt_text: Default::default(), decorative: false, name: "図 1".to_string(), ..Default::default() };
+    let found = saved.flow.as_ref().unwrap().body.iter().any(|b| matches!(b, xs_doc_model::Block::Paragraph(p) if p.runs.iter().any(|r| matches!(&r.kind, FlowRunKind::Picture { look, .. } if look == &read))));
     assert!(found, "saved and read again");
     // Three steps to undo, back to the picture as it was.
     for _ in 0..3 {
@@ -858,11 +858,11 @@ fn fix_xlsx_symbols() {
 /// DOCX-PARA-010: タブ位置・配置・リーダー設定パネルでタブ位置を設定・適用し、
 /// 保存と再読み込み、アンドゥを検証する。
 fn fix_docx_tab_stops() {
-    use ibis_doc_model::{FlowPos, TabAlign};
+    use xs_doc_model::{FlowPos, TabAlign};
     let mut s = Scenario::open("test/editing/docx-report.docx");
     let first_id = s.with(|e, _| {
         let doc = e.presentation().flow.clone().unwrap();
-        doc.body.iter().find_map(|b| if let ibis_doc_model::Block::Paragraph(p) = b { Some(p.id) } else { None }).unwrap()
+        doc.body.iter().find_map(|b| if let xs_doc_model::Block::Paragraph(p) = b { Some(p.id) } else { None }).unwrap()
     });
     s.update(|e, _, cx| {
         if let Some(st) = e.doc_state_mut() {
@@ -879,7 +879,7 @@ fn fix_docx_tab_stops() {
     // Set first tab stop: 72.0 pt, Right, leader: true
     s.update(|e, window, cx| {
         e.choose_tab_align(TabAlign::Right, cx);
-        e.choose_tab_leader(ibis_doc_model::TabLeader::Dot, cx);
+        e.choose_tab_leader(xs_doc_model::TabLeader::Dot, cx);
         if let Some(edit) = e.doc_state_mut().and_then(|st| st.tab_edit.as_mut()) {
             let field = edit.pos_field.clone();
             field.update(cx, |i, cx| i.set_value("72", window, cx));
@@ -890,7 +890,7 @@ fn fix_docx_tab_stops() {
     // Set second tab stop: 144.0 pt, Center, leader: false
     s.update(|e, window, cx| {
         e.choose_tab_align(TabAlign::Center, cx);
-        e.choose_tab_leader(ibis_doc_model::TabLeader::None, cx);
+        e.choose_tab_leader(xs_doc_model::TabLeader::None, cx);
         if let Some(edit) = e.doc_state_mut().and_then(|st| st.tab_edit.as_mut()) {
             let field = edit.pos_field.clone();
             field.update(cx, |i, cx| i.set_value("144", window, cx));
@@ -908,7 +908,7 @@ fn fix_docx_tab_stops() {
     let tabs_of = |s: &mut Scenario| {
         s.with(|e, _| {
             let doc = e.presentation().flow.clone().unwrap();
-            doc.body.iter().find_map(|b| if let ibis_doc_model::Block::Paragraph(p) = b && p.id == first_id { Some(p.tabs.clone()) } else { None }).unwrap()
+            doc.body.iter().find_map(|b| if let xs_doc_model::Block::Paragraph(p) = b && p.id == first_id { Some(p.tabs.clone()) } else { None }).unwrap()
         })
     };
     let applied = tabs_of(&mut s);
@@ -923,7 +923,7 @@ fn fix_docx_tab_stops() {
     // Save and reload
     s.save_as("tab-stops.docx");
     let reloaded = s.reopen();
-    let reloaded_tabs = reloaded.flow.as_ref().unwrap().body.iter().find_map(|b| if let ibis_doc_model::Block::Paragraph(p) = b && p.id == first_id { Some(p.tabs.clone()) } else { None }).unwrap();
+    let reloaded_tabs = reloaded.flow.as_ref().unwrap().body.iter().find_map(|b| if let xs_doc_model::Block::Paragraph(p) = b && p.id == first_id { Some(p.tabs.clone()) } else { None }).unwrap();
     assert_eq!(reloaded_tabs.len(), 2, "tab stops kept by saving and reopening");
     assert_eq!(reloaded_tabs[0].position, 72 * 12_700);
     assert_eq!(reloaded_tabs[0].align, TabAlign::Right);
@@ -939,11 +939,11 @@ fn fix_docx_tab_stops() {
 /// パネルでのチェックボックス切り替え・適用、保存と再読み込みでの保持、
 /// アンドゥ、ツールバーメニューからのトグル動作を検証する。
 fn fix_docx_contextual_spacing() {
-    use ibis_doc_model::FlowPos;
+    use xs_doc_model::FlowPos;
     let mut s = Scenario::open("test/editing/docx-report.docx");
     let (id1, _) = s.with(|e, _| {
         let doc = e.presentation().flow.clone().unwrap();
-        let mut paras = doc.body.iter().filter_map(|b| if let ibis_doc_model::Block::Paragraph(p) = b { Some(p.id) } else { None });
+        let mut paras = doc.body.iter().filter_map(|b| if let xs_doc_model::Block::Paragraph(p) = b { Some(p.id) } else { None });
         (paras.next().unwrap(), paras.next().unwrap())
     });
     s.update(|e, _, cx| {
@@ -957,7 +957,7 @@ fn fix_docx_contextual_spacing() {
     let is_contextual = |s: &mut Scenario, id| {
         s.with(move |e, _| {
             let doc = e.presentation().flow.clone().unwrap();
-            doc.body.iter().find_map(|b| if let ibis_doc_model::Block::Paragraph(p) = b && p.id == id { Some(p.contextual_spacing) } else { None }).unwrap()
+            doc.body.iter().find_map(|b| if let xs_doc_model::Block::Paragraph(p) = b && p.id == id { Some(p.contextual_spacing) } else { None }).unwrap()
         })
     };
     let initial = is_contextual(&mut s, id1);
@@ -982,7 +982,7 @@ fn fix_docx_contextual_spacing() {
     // Save as and reload to verify round-trip
     s.save_as("contextual-spacing.docx");
     let reloaded = s.reopen();
-    let reloaded_contextual = reloaded.flow.as_ref().unwrap().body.iter().find_map(|b| if let ibis_doc_model::Block::Paragraph(p) = b && p.id == id1 { Some(p.contextual_spacing) } else { None }).unwrap();
+    let reloaded_contextual = reloaded.flow.as_ref().unwrap().body.iter().find_map(|b| if let xs_doc_model::Block::Paragraph(p) = b && p.id == id1 { Some(p.contextual_spacing) } else { None }).unwrap();
     assert_eq!(reloaded_contextual, !initial, "contextual spacing preserved by save and reload");
 
     // Undo restores to original
@@ -1003,11 +1003,11 @@ fn fix_docx_contextual_spacing() {
 /// メニュー「表示形式 > テキスト > カーニング」からの設定、保存と再読み込みでの保持、
 /// アンドゥ、カーニングなし（0 pt）への設定、設定解除を検証する。
 fn fix_docx_kerning() {
-    use ibis_doc_model::FlowPos;
+    use xs_doc_model::FlowPos;
     let mut s = Scenario::open("test/editing/docx-report.docx");
     let first_id = s.with(|e, _| {
         let doc = e.presentation().flow.clone().unwrap();
-        doc.body.iter().find_map(|b| if let ibis_doc_model::Block::Paragraph(p) = b { Some(p.id) } else { None }).unwrap()
+        doc.body.iter().find_map(|b| if let xs_doc_model::Block::Paragraph(p) = b { Some(p.id) } else { None }).unwrap()
     });
     s.update(|e, _, cx| {
         if let Some(st) = e.doc_state_mut() {
@@ -1020,7 +1020,7 @@ fn fix_docx_kerning() {
     let kern_of = |s: &mut Scenario| {
         s.with(|e, _| {
             let doc = e.presentation().flow.clone().unwrap();
-            doc.body.iter().find_map(|b| if let ibis_doc_model::Block::Paragraph(p) = b && p.id == first_id {
+            doc.body.iter().find_map(|b| if let xs_doc_model::Block::Paragraph(p) = b && p.id == first_id {
                 p.runs.first().and_then(|r| r.format.kern)
             } else { None })
         })
@@ -1033,7 +1033,7 @@ fn fix_docx_kerning() {
     // Save as and reopen to verify OOXML round-trip
     s.save_as("kerning.docx");
     let reloaded = s.reopen();
-    let reloaded_kern = reloaded.flow.as_ref().unwrap().body.iter().find_map(|b| if let ibis_doc_model::Block::Paragraph(p) = b && p.id == first_id {
+    let reloaded_kern = reloaded.flow.as_ref().unwrap().body.iter().find_map(|b| if let xs_doc_model::Block::Paragraph(p) = b && p.id == first_id {
         p.runs.first().and_then(|r| r.format.kern)
     } else { None });
     assert_eq!(reloaded_kern, Some(24), "kerning preserved by save and reload");
@@ -1061,11 +1061,11 @@ fn fix_docx_kerning() {
 /// DOCX-PARA-013（孤立行防止 w:widowControl）および DOCX-PARA-017（行番号の対象除外 w:suppressLineNumbers）
 /// パネルでのトグル・適用、保存と再読み込みでの保持、アンドゥ、メニューからのトグル動作を検証する。
 fn fix_docx_widow_and_suppress_lines() {
-    use ibis_doc_model::FlowPos;
+    use xs_doc_model::FlowPos;
     let mut s = Scenario::open("test/editing/docx-report.docx");
     let first_id = s.with(|e, _| {
         let doc = e.presentation().flow.clone().unwrap();
-        doc.body.iter().find_map(|b| if let ibis_doc_model::Block::Paragraph(p) = b { Some(p.id) } else { None }).unwrap()
+        doc.body.iter().find_map(|b| if let xs_doc_model::Block::Paragraph(p) = b { Some(p.id) } else { None }).unwrap()
     });
     s.update(|e, _, cx| {
         if let Some(st) = e.doc_state_mut() {
@@ -1078,7 +1078,7 @@ fn fix_docx_widow_and_suppress_lines() {
     let flags_of = |s: &mut Scenario| {
         s.with(|e, _| {
             let doc = e.presentation().flow.clone().unwrap();
-            doc.body.iter().find_map(|b| if let ibis_doc_model::Block::Paragraph(p) = b && p.id == first_id {
+            doc.body.iter().find_map(|b| if let xs_doc_model::Block::Paragraph(p) = b && p.id == first_id {
                 Some((p.widow_control, p.suppress_line_numbers))
             } else { None }).unwrap()
         })
@@ -1106,7 +1106,7 @@ fn fix_docx_widow_and_suppress_lines() {
     // Save as and reload to verify OOXML round-trip
     s.save_as("widow-suppress.docx");
     let reloaded = s.reopen();
-    let reloaded_flags = reloaded.flow.as_ref().unwrap().body.iter().find_map(|b| if let ibis_doc_model::Block::Paragraph(p) = b && p.id == first_id {
+    let reloaded_flags = reloaded.flow.as_ref().unwrap().body.iter().find_map(|b| if let xs_doc_model::Block::Paragraph(p) = b && p.id == first_id {
         Some((p.widow_control, p.suppress_line_numbers))
     } else { None }).unwrap();
     assert_eq!(reloaded_flags, (!initial_widow, !initial_suppress), "widow_control and suppress_line_numbers preserved by save and reload");
@@ -1141,7 +1141,7 @@ fn fix_xlsx_headings_and_formula_bar() {
     // Initial states: headings is true, formula bar is true
     assert_eq!(s.menu_state("xlsx.headings"), Some((true, true)));
     assert_eq!(s.menu_state("xlsx.formula-bar"), Some((true, true)));
-    assert!(s.with(|e, _| ibis_doc_model::sheet_calc::sheet_of_slide(e.slide()).unwrap().headings));
+    assert!(s.with(|e, _| xs_doc_model::sheet_calc::sheet_of_slide(e.slide()).unwrap().headings));
     assert!(s.with(|e, _| e.sheet_state().unwrap().show_formula_bar));
 
     // Toggle formula bar off
@@ -1157,26 +1157,26 @@ fn fix_xlsx_headings_and_formula_bar() {
     // Toggle headings off
     s.menu("xlsx.headings");
     assert_eq!(s.menu_state("xlsx.headings"), Some((true, false)));
-    assert!(!s.with(|e, _| ibis_doc_model::sheet_calc::sheet_of_slide(e.slide()).unwrap().headings));
+    assert!(!s.with(|e, _| xs_doc_model::sheet_calc::sheet_of_slide(e.slide()).unwrap().headings));
 
     // Save and reopen
     s.save_as("headings-off.xlsx");
     let reloaded = s.reopen();
-    assert!(!ibis_doc_model::sheet_calc::sheet_of_slide(&reloaded.slides[0]).unwrap().headings, "headings state preserved after save & reopen");
+    assert!(!xs_doc_model::sheet_calc::sheet_of_slide(&reloaded.slides[0]).unwrap().headings, "headings state preserved after save & reopen");
 
     // Undo toggle headings
     s.key("cmd-z");
-    assert!(s.with(|e, _| ibis_doc_model::sheet_calc::sheet_of_slide(e.slide()).unwrap().headings), "headings restored by undo");
+    assert!(s.with(|e, _| xs_doc_model::sheet_calc::sheet_of_slide(e.slide()).unwrap().headings), "headings restored by undo");
     assert_eq!(s.menu_state("xlsx.headings"), Some((true, true)));
 
     // Redo toggle headings
     s.key("cmd-shift-z");
-    assert!(!s.with(|e, _| ibis_doc_model::sheet_calc::sheet_of_slide(e.slide()).unwrap().headings), "headings toggled by redo");
+    assert!(!s.with(|e, _| xs_doc_model::sheet_calc::sheet_of_slide(e.slide()).unwrap().headings), "headings toggled by redo");
     assert_eq!(s.menu_state("xlsx.headings"), Some((true, false)));
 
     // Toggle headings back on via menu
     s.menu("xlsx.headings");
-    assert!(s.with(|e, _| ibis_doc_model::sheet_calc::sheet_of_slide(e.slide()).unwrap().headings));
+    assert!(s.with(|e, _| xs_doc_model::sheet_calc::sheet_of_slide(e.slide()).unwrap().headings));
     assert_eq!(s.menu_state("xlsx.headings"), Some((true, true)));
 }
 
@@ -1186,42 +1186,42 @@ fn fix_xlsx_zoom() {
     let mut s = Scenario::open("test/editing/xlsx-sales.xlsx");
 
     // Initial state: zoom is None (default 100%)
-    assert_eq!(s.with(|e, _| ibis_doc_model::sheet_calc::sheet_of_slide(e.slide()).unwrap().zoom), None);
+    assert_eq!(s.with(|e, _| xs_doc_model::sheet_calc::sheet_of_slide(e.slide()).unwrap().zoom), None);
     assert_eq!(s.with(|e, _| e.zoom), Some(1.0));
 
     // Change zoom to 150%
     s.update(|e, window, cx| e.set_zoom(Some(1.5), window, cx));
-    assert_eq!(s.with(|e, _| ibis_doc_model::sheet_calc::sheet_of_slide(e.slide()).unwrap().zoom), Some(150));
+    assert_eq!(s.with(|e, _| xs_doc_model::sheet_calc::sheet_of_slide(e.slide()).unwrap().zoom), Some(150));
     assert_eq!(s.with(|e, _| e.zoom), Some(1.5));
 
     // Change zoom to 200%
     s.update(|e, window, cx| e.set_zoom(Some(2.0), window, cx));
-    assert_eq!(s.with(|e, _| ibis_doc_model::sheet_calc::sheet_of_slide(e.slide()).unwrap().zoom), Some(200));
+    assert_eq!(s.with(|e, _| xs_doc_model::sheet_calc::sheet_of_slide(e.slide()).unwrap().zoom), Some(200));
     assert_eq!(s.with(|e, _| e.zoom), Some(2.0));
 
     // Save as and reload to verify OOXML round-trip
     s.save_as("zoom-test.xlsx");
     let reloaded = s.reopen();
-    assert_eq!(ibis_doc_model::sheet_calc::sheet_of_slide(&reloaded.slides[0]).unwrap().zoom, Some(200), "zoomScale preserved by save & reopen");
+    assert_eq!(xs_doc_model::sheet_calc::sheet_of_slide(&reloaded.slides[0]).unwrap().zoom, Some(200), "zoomScale preserved by save & reopen");
 
     // Undo restores 150%
     s.key("cmd-z");
-    assert_eq!(s.with(|e, _| ibis_doc_model::sheet_calc::sheet_of_slide(e.slide()).unwrap().zoom), Some(150));
+    assert_eq!(s.with(|e, _| xs_doc_model::sheet_calc::sheet_of_slide(e.slide()).unwrap().zoom), Some(150));
     assert_eq!(s.with(|e, _| e.zoom), Some(1.5));
 
     // Undo restores initial 100% (None)
     s.key("cmd-z");
-    assert_eq!(s.with(|e, _| ibis_doc_model::sheet_calc::sheet_of_slide(e.slide()).unwrap().zoom), None);
+    assert_eq!(s.with(|e, _| xs_doc_model::sheet_calc::sheet_of_slide(e.slide()).unwrap().zoom), None);
     assert_eq!(s.with(|e, _| e.zoom), Some(1.0));
 
     // Redo restores 150%
     s.key("cmd-shift-z");
-    assert_eq!(s.with(|e, _| ibis_doc_model::sheet_calc::sheet_of_slide(e.slide()).unwrap().zoom), Some(150));
+    assert_eq!(s.with(|e, _| xs_doc_model::sheet_calc::sheet_of_slide(e.slide()).unwrap().zoom), Some(150));
     assert_eq!(s.with(|e, _| e.zoom), Some(1.5));
 
     // Zoom back to 100% via set_zoom(Some(1.0))
     s.update(|e, window, cx| e.set_zoom(Some(1.0), window, cx));
-    assert_eq!(s.with(|e, _| ibis_doc_model::sheet_calc::sheet_of_slide(e.slide()).unwrap().zoom), None);
+    assert_eq!(s.with(|e, _| xs_doc_model::sheet_calc::sheet_of_slide(e.slide()).unwrap().zoom), None);
     assert_eq!(s.with(|e, _| e.zoom), Some(1.0));
 }
 
@@ -1231,32 +1231,32 @@ fn fix_xlsx_page_break_preview() {
     let mut s = Scenario::open("test/editing/xlsx-sales.xlsx");
 
     // Initial state: pageBreakPreview is false
-    assert!(!s.with(|e, _| ibis_doc_model::sheet_calc::sheet_of_slide(e.slide()).unwrap().page_break_preview));
+    assert!(!s.with(|e, _| xs_doc_model::sheet_calc::sheet_of_slide(e.slide()).unwrap().page_break_preview));
     assert_eq!(s.menu_state("xlsx.page-break-preview"), Some((true, false)));
 
     // Toggle page break preview on
     s.menu("xlsx.page-break-preview");
     assert_eq!(s.menu_state("xlsx.page-break-preview"), Some((true, true)));
-    assert!(s.with(|e, _| ibis_doc_model::sheet_calc::sheet_of_slide(e.slide()).unwrap().page_break_preview));
+    assert!(s.with(|e, _| xs_doc_model::sheet_calc::sheet_of_slide(e.slide()).unwrap().page_break_preview));
 
     // Save as and reload to verify OOXML round-trip
     s.save_as("page-break-preview.xlsx");
     let reloaded = s.reopen();
-    assert!(ibis_doc_model::sheet_calc::sheet_of_slide(&reloaded.slides[0]).unwrap().page_break_preview, "pageBreakPreview preserved after save & reopen");
+    assert!(xs_doc_model::sheet_calc::sheet_of_slide(&reloaded.slides[0]).unwrap().page_break_preview, "pageBreakPreview preserved after save & reopen");
 
     // Undo toggle
     s.key("cmd-z");
-    assert!(!s.with(|e, _| ibis_doc_model::sheet_calc::sheet_of_slide(e.slide()).unwrap().page_break_preview), "pageBreakPreview restored by undo");
+    assert!(!s.with(|e, _| xs_doc_model::sheet_calc::sheet_of_slide(e.slide()).unwrap().page_break_preview), "pageBreakPreview restored by undo");
     assert_eq!(s.menu_state("xlsx.page-break-preview"), Some((true, false)));
 
     // Redo toggle
     s.key("cmd-shift-z");
-    assert!(s.with(|e, _| ibis_doc_model::sheet_calc::sheet_of_slide(e.slide()).unwrap().page_break_preview), "pageBreakPreview restored by redo");
+    assert!(s.with(|e, _| xs_doc_model::sheet_calc::sheet_of_slide(e.slide()).unwrap().page_break_preview), "pageBreakPreview restored by redo");
     assert_eq!(s.menu_state("xlsx.page-break-preview"), Some((true, true)));
 
     // Toggle back off via menu
     s.menu("xlsx.page-break-preview");
-    assert!(!s.with(|e, _| ibis_doc_model::sheet_calc::sheet_of_slide(e.slide()).unwrap().page_break_preview));
+    assert!(!s.with(|e, _| xs_doc_model::sheet_calc::sheet_of_slide(e.slide()).unwrap().page_break_preview));
     assert_eq!(s.menu_state("xlsx.page-break-preview"), Some((true, false)));
 }
 
@@ -1284,13 +1284,13 @@ fn fix_docx_line_numbers() {
     assert_eq!(s.menu_state("docx.line-numbers.none"), Some((true, false)));
     assert_eq!(s.menu_state("docx.line-numbers.continuous"), Some((true, true)));
     let ln = get_ln(&mut s).expect("line_numbers should be set");
-    assert_eq!(ln.restart, ibis_doc_model::LineNumberRestart::Continuous);
+    assert_eq!(ln.restart, xs_doc_model::LineNumberRestart::Continuous);
 
     // Save as and reload to verify OOXML round-trip
     s.save_as("line-numbers-test.docx");
     let reloaded = s.reopen();
     let reloaded_ln = reloaded.flow.as_ref().unwrap().page.line_numbers.expect("reloaded docx has line_numbers");
-    assert_eq!(reloaded_ln.restart, ibis_doc_model::LineNumberRestart::Continuous, "line_numbers restart preserved after save & reopen");
+    assert_eq!(reloaded_ln.restart, xs_doc_model::LineNumberRestart::Continuous, "line_numbers restart preserved after save & reopen");
 
     // Undo restores None
     s.key("cmd-z");
@@ -1300,12 +1300,12 @@ fn fix_docx_line_numbers() {
 
     // Redo restores continuous
     s.key("cmd-shift-z");
-    assert_eq!(get_ln(&mut s).map(|n| n.restart), Some(ibis_doc_model::LineNumberRestart::Continuous));
+    assert_eq!(get_ln(&mut s).map(|n| n.restart), Some(xs_doc_model::LineNumberRestart::Continuous));
     assert_eq!(s.menu_state("docx.line-numbers.continuous"), Some((true, true)));
 
     // Switch to restart each page
     s.menu("docx.line-numbers.restart-page");
-    assert_eq!(get_ln(&mut s).map(|n| n.restart), Some(ibis_doc_model::LineNumberRestart::NewPage));
+    assert_eq!(get_ln(&mut s).map(|n| n.restart), Some(xs_doc_model::LineNumberRestart::NewPage));
     assert_eq!(s.menu_state("docx.line-numbers.restart-page"), Some((true, true)));
     assert_eq!(s.menu_state("docx.line-numbers.continuous"), Some((true, false)));
 
@@ -1313,7 +1313,7 @@ fn fix_docx_line_numbers() {
     s.save_as("line-numbers-restart-page.docx");
     let reloaded2 = s.reopen();
     let reloaded_ln2 = reloaded2.flow.as_ref().unwrap().page.line_numbers.expect("reloaded docx has restart-page line_numbers");
-    assert_eq!(reloaded_ln2.restart, ibis_doc_model::LineNumberRestart::NewPage);
+    assert_eq!(reloaded_ln2.restart, xs_doc_model::LineNumberRestart::NewPage);
 
     // Turn off line numbering via "none"
     s.menu("docx.line-numbers.none");
@@ -1394,7 +1394,7 @@ fn fix_xlsx_ruler() {
     // 6. 保存と開き直し（OOXML sheetView/@showRuler="0" のラウンドトリップ）
     s.save_as("ruler-off.xlsx");
     let reloaded = s.reopen();
-    let r_sheet = ibis_doc_model::sheet_calc::sheet_of_slide(&reloaded.slides[0]).unwrap();
+    let r_sheet = xs_doc_model::sheet_calc::sheet_of_slide(&reloaded.slides[0]).unwrap();
     assert!(!r_sheet.show_ruler, "show_ruler=false preserved after save and reopen");
     assert!(r_sheet.page_layout, "page_layout preserved");
 
@@ -1460,7 +1460,7 @@ fn fix_xlsx_page_layout_ruler_drag() {
     // 7. 保存・開き直しで変更された余白とページレイアウト表示が保持されることを検証
     s.save_as("ruler-drag-margins.xlsx");
     let reloaded = s.reopen();
-    let r_sheet = ibis_doc_model::sheet_calc::sheet_of_slide(&reloaded.slides[0]).unwrap();
+    let r_sheet = xs_doc_model::sheet_calc::sheet_of_slide(&reloaded.slides[0]).unwrap();
     assert_eq!(r_sheet.print.margins, after_top, "dragged margins preserved across save and reopen");
     assert!(r_sheet.page_layout, "page_layout preserved");
 
@@ -1511,8 +1511,8 @@ fn fix_xlsx_save_copy_and_recent() {
 
     // コピーされたファイルに編集が正しく反映されている
     let copied_bytes = std::fs::read(&copy_path).expect("copied file exists");
-    let copied = ibis_formats::read(&copied_bytes).expect("can read copied xlsx");
-    let sheet = ibis_doc_model::sheet_calc::sheet_of_slide(&copied.slides[0]).expect("sheet exists");
+    let copied = xs_formats::read(&copied_bytes).expect("can read copied xlsx");
+    let sheet = xs_doc_model::sheet_calc::sheet_of_slide(&copied.slides[0]).expect("sheet exists");
     let a1_cell = sheet.cell(0, 0).expect("A1 cell exists");
     assert_eq!(
         a1_cell.text,
@@ -1589,7 +1589,7 @@ fn fix_xlsx_zoom_to_selection() {
 /// 保存・再オープンでの allowBlank の保持、解除を検証。
 fn fix_xlsx_validation_allow_blank() {
     use crate::xlsx::scenarios::SheetSteps as _;
-    use ibis_doc_model::{CellValue, Command, SheetCommand, Validation};
+    use xs_doc_model::{CellValue, Command, SheetCommand, Validation};
 
     let mut s = Scenario::open("test/editing/xlsx-sales.xlsx");
 
@@ -1674,7 +1674,7 @@ fn fix_xlsx_validation_allow_blank() {
     // 3. 保存と再オープンで allowBlank 属性が保持されることを検証
     s.save_as("fix-xlsx-validation-allow-blank.xlsx");
     let presentation = s.reopen();
-    let sheet = presentation.slides.iter().find_map(ibis_doc_model::sheet_calc::sheet_of_slide).expect("sheet exists");
+    let sheet = presentation.slides.iter().find_map(xs_doc_model::sheet_calc::sheet_of_slide).expect("sheet exists");
     let read_rule = sheet.validations.iter().find(|v| v.ranges.iter().any(|r| r.first_row == range.first_row && r.first_column == range.first_column)).expect("rule exists");
     assert_eq!(read_rule.allow_blank, false, "allow_blank: false is preserved through save and reopen");
     assert_eq!(read_rule.kind, "whole");
@@ -1698,7 +1698,7 @@ fn fix_xlsx_validation_allow_blank() {
 /// アンドゥで元の画像に戻り、リドゥで再度置換されること、
 /// 保存と再読み込み後も新しい画像が保持されていることを検証する。
 fn fix_docx_replace_picture() {
-    use ibis_doc_model::{FlowPos, FlowRunKind, MediaFormat};
+    use xs_doc_model::{FlowPos, FlowRunKind, MediaFormat};
 
     const TINY_PNG: &[u8] = &[
         0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A,
@@ -1717,7 +1717,7 @@ fn fix_docx_replace_picture() {
     // 1. テキスト位置ではメニュー「docx.picture.replace」は無効
     let first_id = s.with(|e, _| {
         let doc = e.presentation().flow.clone().unwrap();
-        doc.body.iter().find_map(|b| if let ibis_doc_model::Block::Paragraph(p) = b { Some(p.id) } else { None }).unwrap()
+        doc.body.iter().find_map(|b| if let xs_doc_model::Block::Paragraph(p) = b { Some(p.id) } else { None }).unwrap()
     });
     s.update(|e, _, cx| {
         if let Some(st) = e.doc_state_mut() {
@@ -1731,7 +1731,7 @@ fn fix_docx_replace_picture() {
     // 2. 画像の位置を特定してキャレットを置く
     let (para_id, offset, initial_media, initial_size) = s.with(|e, _| {
         for b in &e.presentation().flow.as_ref().unwrap().body {
-            if let ibis_doc_model::Block::Paragraph(p) = b {
+            if let xs_doc_model::Block::Paragraph(p) = b {
                 let mut offset = 0;
                 for r in &p.runs {
                     if let FlowRunKind::Picture { media, size, .. } = r.kind {
@@ -1759,7 +1759,7 @@ fn fix_docx_replace_picture() {
     let current_media = |s: &mut Scenario| {
         s.with(|e, _| {
             for b in &e.presentation().flow.as_ref().unwrap().body {
-                if let ibis_doc_model::Block::Paragraph(p) = b && p.id == para_id {
+                if let xs_doc_model::Block::Paragraph(p) = b && p.id == para_id {
                     let mut offset = 0;
                     for r in &p.runs {
                         if let FlowRunKind::Picture { media, size, .. } = r.kind {
@@ -1797,7 +1797,7 @@ fn fix_docx_replace_picture() {
     s.save_as("replace-picture.docx");
     let reloaded = s.reopen();
     let reloaded_has_picture = reloaded.flow.as_ref().unwrap().body.iter().any(|b| {
-        if let ibis_doc_model::Block::Paragraph(p) = b && p.id == para_id {
+        if let xs_doc_model::Block::Paragraph(p) = b && p.id == para_id {
             p.runs.iter().any(|r| matches!(r.kind, FlowRunKind::Picture { size, .. } if size == replaced_size))
         } else {
             false
@@ -1844,7 +1844,7 @@ fn fix_xlsx_print_options() {
     // 4. 保存して再オープンし、OOXML (printOptions, pageSetup) に反映されていることを確認
     s.save_as("fix_xlsx_print_options.xlsx");
     let saved = s.reopen();
-    let sheet = ibis_doc_model::sheet_calc::sheet_of_slide(&saved.slides[0]).unwrap().clone();
+    let sheet = xs_doc_model::sheet_calc::sheet_of_slide(&saved.slides[0]).unwrap().clone();
     assert!(sheet.print.grid_lines, "grid_lines should be persisted");
     assert!(sheet.print.headings, "headings should be persisted");
     assert!(sheet.print.black_and_white, "black_and_white should be persisted");
@@ -1929,26 +1929,26 @@ fn fix_xlsx_paper_sizes_and_centering() {
 
     // 1. 初期状態：A4 (210mm x 297mm), centered (false, false)
     let initial = s.with(|e, _| e.current_print().unwrap());
-    assert_eq!(initial.paper, ibis_doc_model::SheetPrint::A4);
+    assert_eq!(initial.paper, xs_doc_model::SheetPrint::A4);
     assert_eq!(initial.centered, (false, false));
 
     // 2. 用紙サイズを「はがき」に変更し、中央配置（水平・垂直）をオンにする
     s.update(|e, _, cx| {
         e.set_print(|p| {
-            p.paper = ibis_doc_model::SheetPrint::HAGAKI;
+            p.paper = xs_doc_model::SheetPrint::HAGAKI;
             p.centered = (true, true);
         }, None, cx);
     });
     let updated = s.with(|e, _| e.current_print().unwrap());
-    assert_eq!(updated.paper, ibis_doc_model::SheetPrint::HAGAKI);
+    assert_eq!(updated.paper, xs_doc_model::SheetPrint::HAGAKI);
     assert_eq!(updated.centered, (true, true));
     s.screenshot("page-setup-hagaki-centered");
 
     // 3. 保存して再オープンし、paperSize（43: はがき）および中央配置が保持されていることを確認
     s.save_as("fix_xlsx_hagaki_centered.xlsx");
     let saved = s.reopen();
-    let sheet = ibis_doc_model::sheet_calc::sheet_of_slide(&saved.slides[0]).unwrap().clone();
-    assert_eq!(sheet.print.paper, ibis_doc_model::SheetPrint::HAGAKI, "HAGAKI paper size should be persisted");
+    let sheet = xs_doc_model::sheet_calc::sheet_of_slide(&saved.slides[0]).unwrap().clone();
+    assert_eq!(sheet.print.paper, xs_doc_model::SheetPrint::HAGAKI, "HAGAKI paper size should be persisted");
     assert_eq!(sheet.print.centered, (true, true), "horizontal and vertical centering should be persisted");
 
     // 4. 用紙サイズを「B4」に変更
@@ -1960,7 +1960,7 @@ fn fix_xlsx_paper_sizes_and_centering() {
     // 5. Undo（cmd-z）で「はがき」に戻ることを確認（ページ設定はモーダルなので、先に閉じる）
     close_modal_panel(&mut s);
     s.key("cmd-z");
-    assert_eq!(s.with(|e, _| e.current_print().unwrap().paper), ibis_doc_model::SheetPrint::HAGAKI);
+    assert_eq!(s.with(|e, _| e.current_print().unwrap().paper), xs_doc_model::SheetPrint::HAGAKI);
 
     // 6. Redo（shift-cmd-z）で「B4」に再適用されることを確認
     s.key("shift-cmd-z");
@@ -2016,12 +2016,12 @@ fn fix_docx_table_alignment_and_indent() {
             .body
             .into_iter()
             .rev()
-            .find_map(|b| if let ibis_doc_model::Block::Table(t) = b { Some(t) } else { None })
+            .find_map(|b| if let xs_doc_model::Block::Table(t) = b { Some(t) } else { None })
             .unwrap()
     };
 
     // 初期状態: 左揃え (Left), インデント 0
-    assert_eq!(table(&mut s).align, ibis_doc_model::FlowAlign::Left);
+    assert_eq!(table(&mut s).align, xs_doc_model::FlowAlign::Left);
     assert_eq!(table(&mut s).indent, 0);
     assert_eq!(s.menu_state("docx.table.align.left"), Some((true, true)));
     assert_eq!(s.menu_state("docx.table.align.center"), Some((true, false)));
@@ -2031,20 +2031,20 @@ fn fix_docx_table_alignment_and_indent() {
 
     // 1. 中央揃えに変更
     s.menu("docx.table.align.center");
-    assert_eq!(table(&mut s).align, ibis_doc_model::FlowAlign::Center);
+    assert_eq!(table(&mut s).align, xs_doc_model::FlowAlign::Center);
     assert_eq!(s.menu_state("docx.table.align.center"), Some((true, true)));
     assert_eq!(s.menu_state("docx.table.align.left"), Some((true, false)));
 
     // 2. 右揃えに変更
     s.menu("docx.table.align.right");
-    assert_eq!(table(&mut s).align, ibis_doc_model::FlowAlign::Right);
+    assert_eq!(table(&mut s).align, xs_doc_model::FlowAlign::Right);
     assert_eq!(s.menu_state("docx.table.align.right"), Some((true, true)));
     assert_eq!(s.menu_state("docx.table.align.center"), Some((true, false)));
 
     // 3. 左揃えに戻し、インデント 10mm (360,000 EMU) を設定
     s.menu("docx.table.align.left");
     s.menu("docx.table.indent.10mm");
-    assert_eq!(table(&mut s).align, ibis_doc_model::FlowAlign::Left);
+    assert_eq!(table(&mut s).align, xs_doc_model::FlowAlign::Left);
     assert_eq!(table(&mut s).indent, 360_000);
     assert_eq!(s.menu_state("docx.table.indent.10mm"), Some((true, true)));
     assert_eq!(s.menu_state("docx.table.indent.none"), Some((true, false)));
@@ -2062,19 +2062,19 @@ fn fix_docx_table_alignment_and_indent() {
     s.save_as("test_table_align_indent.docx");
     let saved = s.reopen();
     let d = saved.flow.expect("document flow");
-    let t_saved = d.body.iter().rev().find_map(|b| if let ibis_doc_model::Block::Table(t) = b { Some(t) } else { None }).unwrap();
-    assert_eq!(t_saved.align, ibis_doc_model::FlowAlign::Left);
+    let t_saved = d.body.iter().rev().find_map(|b| if let xs_doc_model::Block::Table(t) = b { Some(t) } else { None }).unwrap();
+    assert_eq!(t_saved.align, xs_doc_model::FlowAlign::Left);
     // OOXML は twips 単位（1 twip = 635 EMU）で保存されるため 1 twip 未満の丸め誤差を許容
     assert!((t_saved.indent - 360_000).abs() < 635, "indent preserved within 1 twip: {}", t_saved.indent);
 
     // 6. 中央揃えに変更して保存と開き直し (中央揃え w:jc="center")
     s.menu("docx.table.align.center");
-    assert_eq!(table(&mut s).align, ibis_doc_model::FlowAlign::Center);
+    assert_eq!(table(&mut s).align, xs_doc_model::FlowAlign::Center);
     s.save_as("test_table_align_center.docx");
     let saved_center = s.reopen();
     let d_center = saved_center.flow.expect("document flow");
-    let t_saved_center = d_center.body.iter().rev().find_map(|b| if let ibis_doc_model::Block::Table(t) = b { Some(t) } else { None }).unwrap();
-    assert_eq!(t_saved_center.align, ibis_doc_model::FlowAlign::Center);
+    let t_saved_center = d_center.body.iter().rev().find_map(|b| if let xs_doc_model::Block::Table(t) = b { Some(t) } else { None }).unwrap();
+    assert_eq!(t_saved_center.align, xs_doc_model::FlowAlign::Center);
 }
 
 /// DOCX-PAGE-013（段組の段数）および DOCX-PAGE-015（段間罫線）
@@ -2182,11 +2182,11 @@ fn fix_docx_table_selection() {
             .body
             .into_iter()
             .rev()
-            .find_map(|b| if let ibis_doc_model::Block::Table(t) = b { Some(t) } else { None })
+            .find_map(|b| if let xs_doc_model::Block::Table(t) = b { Some(t) } else { None })
             .unwrap()
     };
-    let cell_para = |t: &ibis_doc_model::FlowTable, r: usize, c: usize| {
-        t.rows[r].cells[c].blocks.iter().find_map(|b| if let ibis_doc_model::Block::Paragraph(p) = b { Some(p.clone()) } else { None }).unwrap()
+    let cell_para = |t: &xs_doc_model::FlowTable, r: usize, c: usize| {
+        t.rows[r].cells[c].blocks.iter().find_map(|b| if let xs_doc_model::Block::Paragraph(p) = b { Some(p.clone()) } else { None }).unwrap()
     };
 
     // セル (0, 0) に文字を入力
@@ -2197,7 +2197,7 @@ fn fix_docx_table_selection() {
 
     // 3. セルを選択（docx.table.select.cell）
     s.menu("docx.table.select.cell");
-    assert_eq!(s.selection(), Some((ibis_doc_model::FlowPos::new(p00.id, 0), ibis_doc_model::FlowPos::new(p00.id, p00.len()))));
+    assert_eq!(s.selection(), Some((xs_doc_model::FlowPos::new(p00.id, 0), xs_doc_model::FlowPos::new(p00.id, p00.len()))));
 
     // 選択されたセルに太字（cmd-b）を適用
     s.key("cmd-b");
@@ -2225,7 +2225,7 @@ fn fix_docx_table_selection() {
     let t_row = table(&mut s);
     let p00_cur = cell_para(&t_row, 0, 0);
     let p01_cur = cell_para(&t_row, 0, 1);
-    assert_eq!(s.selection(), Some((ibis_doc_model::FlowPos::new(p00_cur.id, 0), ibis_doc_model::FlowPos::new(p01_cur.id, p01_cur.len()))));
+    assert_eq!(s.selection(), Some((xs_doc_model::FlowPos::new(p00_cur.id, 0), xs_doc_model::FlowPos::new(p01_cur.id, p01_cur.len()))));
 
     // セル (1, 0) へ移動して文字入力
     s.key("tab");
@@ -2236,16 +2236,16 @@ fn fix_docx_table_selection() {
     let t_all = table(&mut s);
     let p_first = cell_para(&t_all, 0, 0);
     let p_last = cell_para(&t_all, 1, 1);
-    assert_eq!(s.selection(), Some((ibis_doc_model::FlowPos::new(p_first.id, 0), ibis_doc_model::FlowPos::new(p_last.id, p_last.len()))));
+    assert_eq!(s.selection(), Some((xs_doc_model::FlowPos::new(p_first.id, 0), xs_doc_model::FlowPos::new(p_last.id, p_last.len()))));
 
     // 6. 保存と再オープンで内容が保たれていることを確認
     s.save_as("fix_docx_table_selection.docx");
     let saved = s.reopen();
     let flow_doc = saved.flow.as_ref().unwrap();
-    let reloaded_table = flow_doc.body.iter().rev().find_map(|b| if let ibis_doc_model::Block::Table(t) = b { Some(t) } else { None }).unwrap();
-    let c00 = reloaded_table.rows[0].cells[0].blocks.iter().find_map(|b| if let ibis_doc_model::Block::Paragraph(p) = b { Some(p.text()) } else { None }).unwrap_or_default();
-    let c01 = reloaded_table.rows[0].cells[1].blocks.iter().find_map(|b| if let ibis_doc_model::Block::Paragraph(p) = b { Some(p.text()) } else { None }).unwrap_or_default();
-    let c10 = reloaded_table.rows[1].cells[0].blocks.iter().find_map(|b| if let ibis_doc_model::Block::Paragraph(p) = b { Some(p.text()) } else { None }).unwrap_or_default();
+    let reloaded_table = flow_doc.body.iter().rev().find_map(|b| if let xs_doc_model::Block::Table(t) = b { Some(t) } else { None }).unwrap();
+    let c00 = reloaded_table.rows[0].cells[0].blocks.iter().find_map(|b| if let xs_doc_model::Block::Paragraph(p) = b { Some(p.text()) } else { None }).unwrap_or_default();
+    let c01 = reloaded_table.rows[0].cells[1].blocks.iter().find_map(|b| if let xs_doc_model::Block::Paragraph(p) = b { Some(p.text()) } else { None }).unwrap_or_default();
+    let c10 = reloaded_table.rows[1].cells[0].blocks.iter().find_map(|b| if let xs_doc_model::Block::Paragraph(p) = b { Some(p.text()) } else { None }).unwrap_or_default();
     assert_eq!(c00, "置換A");
     assert_eq!(c01, "セルB");
     assert_eq!(c10, "セルC");
@@ -2255,7 +2255,7 @@ fn fix_docx_table_selection() {
 /// 入力規則のルールに違反しているセルを検出し、赤い角丸長方形／楕円枠でマーク表示（Circle Invalid Data）
 /// およびマークのクリア（Clear Validation Circles）の動作を検証する。
 fn fix_xlsx_circle_invalid_data() {
-    use ibis_doc_model::{CellRange, CellValue, Command, SheetCommand, Validation};
+    use xs_doc_model::{CellRange, CellValue, Command, SheetCommand, Validation};
     let mut s = Scenario::open("test/editing/xlsx-sales.xlsx");
 
     // 1. セル範囲 (0..=1, 0..=1) 即ち A1:B2 に「10以上100以下の整数」の入力規則を設定
@@ -2281,10 +2281,10 @@ fn fix_xlsx_circle_invalid_data() {
     s.update(|e, _, _| {
         let slide = e.current_slide;
         let mut edits = Vec::new();
-        edits.push(ibis_doc_model::CellEdit { row: 0, column: 0, input: ibis_doc_model::CellInput::Value(CellValue::Number(50.0)) });
-        edits.push(ibis_doc_model::CellEdit { row: 1, column: 0, input: ibis_doc_model::CellInput::Value(CellValue::Number(5.0)) });
-        edits.push(ibis_doc_model::CellEdit { row: 0, column: 1, input: ibis_doc_model::CellInput::Value(CellValue::Number(150.0)) });
-        edits.push(ibis_doc_model::CellEdit { row: 1, column: 1, input: ibis_doc_model::CellInput::Value(CellValue::Number(80.0)) });
+        edits.push(xs_doc_model::CellEdit { row: 0, column: 0, input: xs_doc_model::CellInput::Value(CellValue::Number(50.0)) });
+        edits.push(xs_doc_model::CellEdit { row: 1, column: 0, input: xs_doc_model::CellInput::Value(CellValue::Number(5.0)) });
+        edits.push(xs_doc_model::CellEdit { row: 0, column: 1, input: xs_doc_model::CellInput::Value(CellValue::Number(150.0)) });
+        edits.push(xs_doc_model::CellEdit { row: 1, column: 1, input: xs_doc_model::CellInput::Value(CellValue::Number(80.0)) });
         let _ = e.document.execute(vec![Command::Sheet(SheetCommand::SetCells { sheet: slide, edits })]);
     });
 
@@ -2316,7 +2316,7 @@ fn fix_xlsx_circle_invalid_data() {
     // 8. 保存と再オープンでデータ整合性が保持されていることを確認
     s.save_as("fix_xlsx_circle_invalid_data.xlsx");
     let saved = s.reopen();
-    let sheet = ibis_doc_model::sheet_calc::sheet_of_slide(&saved.slides[0]).unwrap().clone();
+    let sheet = xs_doc_model::sheet_calc::sheet_of_slide(&saved.slides[0]).unwrap().clone();
     assert_eq!(sheet.validations.len(), 1);
     assert_eq!(sheet.cell(0, 0).map(|c| &c.value), Some(&CellValue::Number(50.0)));
     assert_eq!(sheet.cell(1, 0).map(|c| &c.value), Some(&CellValue::Number(5.0)));
@@ -2333,7 +2333,7 @@ fn fix_docx_word_paragraph_selection() {
     let p = doc
         .body
         .iter()
-        .find_map(|b| if let ibis_doc_model::Block::Paragraph(p) = b {
+        .find_map(|b| if let xs_doc_model::Block::Paragraph(p) = b {
             if p.len() >= 15 && !p.text().contains('\u{fffc}') && p.list.is_none() {
                 Some(p.clone())
             } else {
@@ -2347,14 +2347,14 @@ fn fix_docx_word_paragraph_selection() {
     let para_len = p.len();
 
     // 1. 通常クリック（1クリック）: キャレットが指定位置に移動し、範囲選択はない（始点==終点）
-    s.click_text(ibis_doc_model::FlowPos::new(para_id, 2));
+    s.click_text(xs_doc_model::FlowPos::new(para_id, 2));
     let (a, c) = s.selection().expect("selection exists");
-    assert_eq!(a, ibis_doc_model::FlowPos::new(para_id, 2));
-    assert_eq!(c, ibis_doc_model::FlowPos::new(para_id, 2));
+    assert_eq!(a, xs_doc_model::FlowPos::new(para_id, 2));
+    assert_eq!(c, xs_doc_model::FlowPos::new(para_id, 2));
 
     // 2. ダブルクリック（2クリック）: 単語が選択される
     // pos 2 の文字を含む単語が選択されることを確認
-    s.double_click_text(ibis_doc_model::FlowPos::new(para_id, 2));
+    s.double_click_text(xs_doc_model::FlowPos::new(para_id, 2));
     let (sel_start, sel_end) = s.selection().expect("word selected");
     assert_eq!(sel_start.para, para_id);
     assert_eq!(sel_end.para, para_id);
@@ -2362,21 +2362,21 @@ fn fix_docx_word_paragraph_selection() {
     assert!(sel_start.offset < sel_end.offset, "non-empty selection");
 
     // 3. トリプルクリック（3クリック）: 段落全体が選択される (0..para_len)
-    s.triple_click_text(ibis_doc_model::FlowPos::new(para_id, 5));
+    s.triple_click_text(xs_doc_model::FlowPos::new(para_id, 5));
     let (p_start, p_end) = s.selection().expect("paragraph selected");
-    assert_eq!(p_start, ibis_doc_model::FlowPos::new(para_id, 0));
-    assert_eq!(p_end, ibis_doc_model::FlowPos::new(para_id, para_len));
+    assert_eq!(p_start, xs_doc_model::FlowPos::new(para_id, 0));
+    assert_eq!(p_end, xs_doc_model::FlowPos::new(para_id, para_len));
 
     // 選択された段落に太字（cmd-b）を適用
     s.key("cmd-b");
     let doc_bold = s.document();
-    let p_bold = ibis_doc_model::flow_command::paragraph(&doc_bold, para_id).unwrap();
+    let p_bold = xs_doc_model::flow_command::paragraph(&doc_bold, para_id).unwrap();
     assert!(p_bold.runs.iter().all(|r| r.style.bold), "all runs in paragraph are bold");
 
     // 元に戻す（cmd-z）
     s.key("cmd-z");
     let doc_undo = s.document();
-    let p_undo = ibis_doc_model::flow_command::paragraph(&doc_undo, para_id).unwrap();
+    let p_undo = xs_doc_model::flow_command::paragraph(&doc_undo, para_id).unwrap();
     assert_eq!(p_undo.runs.iter().all(|r| r.style.bold), p.runs.iter().all(|r| r.style.bold));
 
     // 4. メニュー「編集 > すべて選択」（edit.select-all）による全文選択
@@ -2384,12 +2384,12 @@ fn fix_docx_word_paragraph_selection() {
     let (all_start, all_end) = s.selection().expect("all selected");
     assert_eq!(all_start.offset, 0);
     let full_doc = s.document();
-    assert_eq!(all_end.offset, ibis_doc_model::flow_command::paragraph(&full_doc, all_end.para).unwrap().len());
+    assert_eq!(all_end.offset, xs_doc_model::flow_command::paragraph(&full_doc, all_end.para).unwrap().len());
     assert_ne!(all_start.para, all_end.para, "multiple paragraphs selected across document");
 
     // 5. キーボードショートカット ⌘A による全文選択
     // 一度クリックでキャレット解除してから cmd-a
-    s.click_text(ibis_doc_model::FlowPos::new(para_id, 0));
+    s.click_text(xs_doc_model::FlowPos::new(para_id, 0));
     let (cur_a, cur_c) = s.selection().unwrap();
     assert_eq!(cur_a, cur_c);
     s.key("cmd-a");
@@ -2438,7 +2438,7 @@ fn fix_docx_word_count_dialog() {
     let p = doc
         .body
         .iter()
-        .find_map(|b| if let ibis_doc_model::Block::Paragraph(p) = b {
+        .find_map(|b| if let xs_doc_model::Block::Paragraph(p) = b {
             if p.len() >= 15 && !p.text().contains('\u{fffc}') && p.list.is_none() {
                 Some(p.clone())
             } else {
@@ -2450,7 +2450,7 @@ fn fix_docx_word_count_dialog() {
         .expect("a plain text paragraph");
 
     // ダブルクリックで単語を選択
-    s.double_click_text(ibis_doc_model::FlowPos::new(p.id, 2));
+    s.double_click_text(xs_doc_model::FlowPos::new(p.id, 2));
     assert!(s.with(|e, _| e.has_selection()));
     let selected_str = s.with(|e, _| e.selected_text());
     assert!(!selected_str.is_empty(), "selected text is not empty");
@@ -2509,7 +2509,7 @@ fn fix_docx_find_special_characters() {
     let p = doc
         .body
         .iter()
-        .find_map(|b| if let ibis_doc_model::Block::Paragraph(p) = b {
+        .find_map(|b| if let xs_doc_model::Block::Paragraph(p) = b {
             if p.len() >= 10 && !p.text().contains('\u{fffc}') && p.list.is_none() {
                 Some(p.clone())
             } else {
@@ -2521,7 +2521,7 @@ fn fix_docx_find_special_characters() {
         .expect("a plain text paragraph");
 
     let p_id = p.id;
-    s.click_text(ibis_doc_model::FlowPos::new(p_id, 0));
+    s.click_text(xs_doc_model::FlowPos::new(p_id, 0));
     // 特殊文字を含むテキストを挿入
     s.type_text("SPEC_NBSP\u{a0}TEST SPEC_HYPH\u{2011}TEST ");
 
@@ -2547,7 +2547,7 @@ fn fix_docx_find_special_characters() {
     assert_eq!(n, 1, "replaced 1 occurrence");
 
     let doc_after = s.document();
-    let p_after = ibis_doc_model::flow_command::paragraph(&doc_after, p_id).expect("paragraph exists");
+    let p_after = xs_doc_model::flow_command::paragraph(&doc_after, p_id).expect("paragraph exists");
     assert!(p_after.text().contains("REPLACED\u{a0}DONE"), "replacement contains NBSP: {:?}", p_after.text());
 
     // 4. 手動改ページ (^m) への置換テスト
@@ -2555,9 +2555,9 @@ fn fix_docx_find_special_characters() {
     assert_eq!(n_page, 1, "replaced 1 occurrence with page break");
 
     let doc_after_page = s.document();
-    let p_after_page = ibis_doc_model::flow_command::paragraph(&doc_after_page, p_id).expect("paragraph exists");
+    let p_after_page = xs_doc_model::flow_command::paragraph(&doc_after_page, p_id).expect("paragraph exists");
     assert!(p_after_page.text().contains("BEFORE\u{c}AFTER"), "replacement contains PageBreak character: {:?}", p_after_page.text());
-    assert!(p_after_page.runs.iter().any(|r| r.kind == ibis_doc_model::FlowRunKind::PageBreak), "runs contain FlowRunKind::PageBreak");
+    assert!(p_after_page.runs.iter().any(|r| r.kind == xs_doc_model::FlowRunKind::PageBreak), "runs contain FlowRunKind::PageBreak");
 
     // 検索テスト: 置換された手動改ページを ^m で検索
     let matches_page = crate::docx::find::find_all(&Default::default(), &doc_after_page, "BEFORE^mAFTER");
@@ -2571,7 +2571,7 @@ fn fix_docx_find_special_characters() {
     s.update(|e, w, cx| e.focus_handle.focus(w, cx));
     s.key("cmd-z");
     let doc_undo1 = s.document();
-    let p_undo1 = ibis_doc_model::flow_command::paragraph(&doc_undo1, p_id).expect("paragraph exists");
+    let p_undo1 = xs_doc_model::flow_command::paragraph(&doc_undo1, p_id).expect("paragraph exists");
     assert!(!p_undo1.text().contains("BEFORE\u{c}AFTER"), "undo removed page break replacement");
 }
 
@@ -2585,7 +2585,7 @@ fn fix_docx_find_whole_words() {
     let p = doc
         .body
         .iter()
-        .find_map(|b| if let ibis_doc_model::Block::Paragraph(p) = b {
+        .find_map(|b| if let xs_doc_model::Block::Paragraph(p) = b {
             if p.len() >= 10 && !p.text().contains('\u{fffc}') && p.list.is_none() {
                 Some(p.clone())
             } else {
@@ -2597,7 +2597,7 @@ fn fix_docx_find_whole_words() {
         .expect("a plain text paragraph");
 
     let p_id = p.id;
-    s.click_text(ibis_doc_model::FlowPos::new(p_id, 0));
+    s.click_text(xs_doc_model::FlowPos::new(p_id, 0));
     // 和文約物・括弧・記号を含むテキストを入力
     // 「テスト」, テスト、, （テスト）, テスト全般（除外対象）, 【テスト】
     s.type_text("「テスト」 テスト、 （テスト） テスト全般 【テスト】 ");
@@ -2625,7 +2625,7 @@ fn fix_docx_find_whole_words() {
     assert_eq!(n, 4, "replaced 4 occurrences");
 
     let doc_replaced = s.document();
-    let p_rep = ibis_doc_model::flow_command::paragraph(&doc_replaced, p_id).expect("paragraph exists");
+    let p_rep = xs_doc_model::flow_command::paragraph(&doc_replaced, p_id).expect("paragraph exists");
     // 置換後: 「成功」 成功、 （成功） テスト全般 【成功】
     assert!(p_rep.text().contains("「成功」 成功、 （成功） テスト全般 【成功】"), "result text: {:?}", p_rep.text());
     assert!(p_rep.text().contains("テスト全般"), "unmatched word part was preserved");
@@ -2634,7 +2634,7 @@ fn fix_docx_find_whole_words() {
     s.update(|e, w, cx| e.focus_handle.focus(w, cx));
     s.key("cmd-z");
     let doc_undo = s.document();
-    let p_undo = ibis_doc_model::flow_command::paragraph(&doc_undo, p_id).expect("paragraph exists");
+    let p_undo = xs_doc_model::flow_command::paragraph(&doc_undo, p_id).expect("paragraph exists");
     assert!(p_undo.text().contains("「テスト」 テスト、 （テスト） テスト全般 【テスト】"), "undo restored original");
 }
 
@@ -2650,7 +2650,7 @@ fn fix_docx_paste_special() {
     let p = doc
         .body
         .iter()
-        .find_map(|b| if let ibis_doc_model::Block::Paragraph(p) = b {
+        .find_map(|b| if let xs_doc_model::Block::Paragraph(p) = b {
             if p.len() >= 10 && !p.text().contains('\u{fffc}') && p.list.is_none() {
                 Some(p.clone())
             } else {
@@ -2664,10 +2664,10 @@ fn fix_docx_paste_special() {
     let p_id = p.id;
 
     // 1. 太字テキストを入力してコピー
-    s.click_text(ibis_doc_model::FlowPos::new(p_id, 0));
+    s.click_text(xs_doc_model::FlowPos::new(p_id, 0));
     s.type_text("PASTE_SRC ");
     // 入力したテキストを選択して太字化
-    s.click_text(ibis_doc_model::FlowPos::new(p_id, 0));
+    s.click_text(xs_doc_model::FlowPos::new(p_id, 0));
     for _ in 0..9 {
         s.key("shift-right");
     }
@@ -2676,12 +2676,12 @@ fn fix_docx_paste_special() {
     s.menu("edit.copy");
 
     // 2. 貼り付け先へ移動
-    s.click_text(ibis_doc_model::FlowPos::new(p_id, 10));
+    s.click_text(xs_doc_model::FlowPos::new(p_id, 10));
 
     // 3. テキストのみ保持して貼り付け（docx.paste-special.text-only）
     s.menu("docx.paste-special.text-only");
     let doc_text_only = s.document();
-    let p_text_only = ibis_doc_model::flow_command::paragraph(&doc_text_only, p_id).expect("paragraph exists");
+    let p_text_only = xs_doc_model::flow_command::paragraph(&doc_text_only, p_id).expect("paragraph exists");
     assert!(p_text_only.text().contains("PASTE_SRC"), "pasted text exists");
 
     // Undo で取り消し
@@ -2691,8 +2691,8 @@ fn fix_docx_paste_special() {
     // 4. 元の書式を保持して貼り付け（docx.paste-special.keep-source）
     s.menu("docx.paste-special.keep-source");
     let doc_keep = s.document();
-    let p_keep = ibis_doc_model::flow_command::paragraph(&doc_keep, p_id).expect("paragraph exists");
-    assert!(p_keep.runs.iter().any(|r| r.style.bold && matches!(&r.kind, ibis_doc_model::FlowRunKind::Text(t) if t.contains("PASTE_SRC"))), "pasted run keeps bold formatting");
+    let p_keep = xs_doc_model::flow_command::paragraph(&doc_keep, p_id).expect("paragraph exists");
+    assert!(p_keep.runs.iter().any(|r| r.style.bold && matches!(&r.kind, xs_doc_model::FlowRunKind::Text(t) if t.contains("PASTE_SRC"))), "pasted run keeps bold formatting");
 
     // Undo で取り消し
     s.update(|e, w, cx| e.focus_handle.focus(w, cx));
@@ -2701,7 +2701,7 @@ fn fix_docx_paste_special() {
     // 5. 貼り付け先の書式に合わせて貼り付け（docx.paste-special.match-format）
     s.menu("docx.paste-special.match-format");
     let doc_match = s.document();
-    let p_match = ibis_doc_model::flow_command::paragraph(&doc_match, p_id).expect("paragraph exists");
+    let p_match = xs_doc_model::flow_command::paragraph(&doc_match, p_id).expect("paragraph exists");
     assert!(p_match.text().contains("PASTE_SRC"), "pasted with match format exists");
 
     // Undo で元に戻る
@@ -2721,7 +2721,7 @@ fn fix_docx_unlink_fields() {
     let p = doc
         .body
         .iter()
-        .find_map(|b| if let ibis_doc_model::Block::Paragraph(p) = b {
+        .find_map(|b| if let xs_doc_model::Block::Paragraph(p) = b {
             if p.len() >= 10 && !p.text().contains('\u{fffc}') && p.list.is_none() {
                 Some(p.clone())
             } else {
@@ -2735,7 +2735,7 @@ fn fix_docx_unlink_fields() {
     let p_id = p.id;
 
     // 2. キャレットを段落の先頭に置き、図表番号（SEQ 図）を挿入
-    s.click_text(ibis_doc_model::FlowPos::new(p_id, 0));
+    s.click_text(xs_doc_model::FlowPos::new(p_id, 0));
     s.menu("docx.caption.figure");
 
     // 挿入された段落を確認（SEQ フィールドが存在する）
@@ -2743,8 +2743,8 @@ fn fix_docx_unlink_fields() {
     let p_caption = doc_after
         .body
         .iter()
-        .find_map(|b| if let ibis_doc_model::Block::Paragraph(p) = b {
-            if p.runs.iter().any(|r| matches!(&r.kind, ibis_doc_model::FlowRunKind::Field { instruction, .. } if instruction.contains("SEQ"))) {
+        .find_map(|b| if let xs_doc_model::Block::Paragraph(p) = b {
+            if p.runs.iter().any(|r| matches!(&r.kind, xs_doc_model::FlowRunKind::Field { instruction, .. } if instruction.contains("SEQ"))) {
                 Some(p.clone())
             } else {
                 None
@@ -2755,17 +2755,17 @@ fn fix_docx_unlink_fields() {
         .expect("caption paragraph with SEQ field");
 
     let cap_id = p_caption.id;
-    assert!(p_caption.runs.iter().any(|r| matches!(&r.kind, ibis_doc_model::FlowRunKind::Field { .. })), "has field run");
+    assert!(p_caption.runs.iter().any(|r| matches!(&r.kind, xs_doc_model::FlowRunKind::Field { .. })), "has field run");
 
     // 3. フィールドの位置（offset 2）にキャレットを置き、メニュー「挿入 > フィールドのリンク解除」（docx.fields.unlink）を実行
-    s.click_text(ibis_doc_model::FlowPos::new(cap_id, 2));
+    s.click_text(xs_doc_model::FlowPos::new(cap_id, 2));
     s.menu("docx.fields.unlink");
 
     // リンク解除後の段落を確認
     let doc_unlinked = s.document();
-    let p_unlinked = ibis_doc_model::flow_command::paragraph(&doc_unlinked, cap_id).expect("paragraph exists");
+    let p_unlinked = xs_doc_model::flow_command::paragraph(&doc_unlinked, cap_id).expect("paragraph exists");
     // 全ての Field がプレーンテキスト化されている
-    assert!(!p_unlinked.runs.iter().any(|r| matches!(&r.kind, ibis_doc_model::FlowRunKind::Field { .. })), "no field run after unlink");
+    assert!(!p_unlinked.runs.iter().any(|r| matches!(&r.kind, xs_doc_model::FlowRunKind::Field { .. })), "no field run after unlink");
     // テキストに図表番号の文字列が含まれている
     assert!(p_unlinked.text().contains("図 1"), "unlinked text preserved content");
 
@@ -2773,15 +2773,15 @@ fn fix_docx_unlink_fields() {
     s.update(|e, w, cx| e.focus_handle.focus(w, cx));
     s.key("cmd-z");
     let doc_undo = s.document();
-    let p_undo = ibis_doc_model::flow_command::paragraph(&doc_undo, cap_id).expect("paragraph exists");
-    assert!(p_undo.runs.iter().any(|r| matches!(&r.kind, ibis_doc_model::FlowRunKind::Field { .. })), "field restored after undo");
+    let p_undo = xs_doc_model::flow_command::paragraph(&doc_undo, cap_id).expect("paragraph exists");
+    assert!(p_undo.runs.iter().any(|r| matches!(&r.kind, xs_doc_model::FlowRunKind::Field { .. })), "field restored after undo");
 
     // 5. Redo で再度リンク解除
     s.update(|e, w, cx| e.focus_handle.focus(w, cx));
     s.key("cmd-shift-z");
     let doc_redo = s.document();
-    let p_redo = ibis_doc_model::flow_command::paragraph(&doc_redo, cap_id).expect("paragraph exists");
-    assert!(!p_redo.runs.iter().any(|r| matches!(&r.kind, ibis_doc_model::FlowRunKind::Field { .. })), "no field run after redo");
+    let p_redo = xs_doc_model::flow_command::paragraph(&doc_redo, cap_id).expect("paragraph exists");
+    assert!(!p_redo.runs.iter().any(|r| matches!(&r.kind, xs_doc_model::FlowRunKind::Field { .. })), "no field run after redo");
     assert!(p_redo.text().contains("図 1"), "redo preserved text");
 
     // 6. 保存と再読込
@@ -2791,7 +2791,7 @@ fn fix_docx_unlink_fields() {
     let p_reread = flow
         .body
         .iter()
-        .find_map(|b| if let ibis_doc_model::Block::Paragraph(p) = b {
+        .find_map(|b| if let xs_doc_model::Block::Paragraph(p) = b {
             if p.text().contains("図 1") {
                 Some(p.clone())
             } else {
@@ -2801,18 +2801,18 @@ fn fix_docx_unlink_fields() {
             None
         })
         .expect("reread unlinked paragraph");
-    assert!(!p_reread.runs.iter().any(|r| matches!(&r.kind, ibis_doc_model::FlowRunKind::Field { .. })), "field remains unlinked after save & reopen");
+    assert!(!p_reread.runs.iter().any(|r| matches!(&r.kind, xs_doc_model::FlowRunKind::Field { .. })), "field remains unlinked after save & reopen");
 
     // 7. ショートカットキー ⇧⌘F9 によるリンク解除と F9 によるフィールド更新の検証
     // 新たに図表番号（表）を挿入
-    s.click_text(ibis_doc_model::FlowPos::new(p_id, 0));
+    s.click_text(xs_doc_model::FlowPos::new(p_id, 0));
     s.menu("docx.caption.table");
     let doc_tbl = s.document();
     let p_tbl_caption = doc_tbl
         .body
         .iter()
-        .find_map(|b| if let ibis_doc_model::Block::Paragraph(p) = b {
-            if p.runs.iter().any(|r| matches!(&r.kind, ibis_doc_model::FlowRunKind::Field { instruction, .. } if instruction.contains("SEQ 表"))) {
+        .find_map(|b| if let xs_doc_model::Block::Paragraph(p) = b {
+            if p.runs.iter().any(|r| matches!(&r.kind, xs_doc_model::FlowRunKind::Field { instruction, .. } if instruction.contains("SEQ 表"))) {
                 Some(p.clone())
             } else {
                 None
@@ -2828,13 +2828,13 @@ fn fix_docx_unlink_fields() {
     s.key("f9");
 
     // ショートカット ⇧⌘F9 (cmd-shift-f9) でリンク解除
-    s.click_text(ibis_doc_model::FlowPos::new(tbl_cap_id, 2));
+    s.click_text(xs_doc_model::FlowPos::new(tbl_cap_id, 2));
     s.update(|e, w, cx| e.focus_handle.focus(w, cx));
     s.key("cmd-shift-f9");
 
     let doc_unlinked2 = s.document();
-    let p_unlinked2 = ibis_doc_model::flow_command::paragraph(&doc_unlinked2, tbl_cap_id).expect("paragraph exists");
-    assert!(!p_unlinked2.runs.iter().any(|r| matches!(&r.kind, ibis_doc_model::FlowRunKind::Field { .. })), "field unlinked via shortcut cmd-shift-f9");
+    let p_unlinked2 = xs_doc_model::flow_command::paragraph(&doc_unlinked2, tbl_cap_id).expect("paragraph exists");
+    assert!(!p_unlinked2.runs.iter().any(|r| matches!(&r.kind, xs_doc_model::FlowRunKind::Field { .. })), "field unlinked via shortcut cmd-shift-f9");
     assert!(p_unlinked2.text().contains("表 1"), "unlinked text preserved content for table caption");
 }
 
@@ -2849,8 +2849,8 @@ fn fix_docx_align_distribute() {
     let p = doc
         .body
         .iter()
-        .find_map(|b| if let ibis_doc_model::Block::Paragraph(p) = b {
-            if p.len() >= 10 && !p.text().contains('\u{fffc}') && p.list.is_none() && p.align != ibis_doc_model::FlowAlign::Distribute {
+        .find_map(|b| if let xs_doc_model::Block::Paragraph(p) = b {
+            if p.len() >= 10 && !p.text().contains('\u{fffc}') && p.list.is_none() && p.align != xs_doc_model::FlowAlign::Distribute {
                 Some(p.clone())
             } else {
                 None
@@ -2864,34 +2864,34 @@ fn fix_docx_align_distribute() {
     let initial_align = p.align;
 
     // 2. キャレットを段落に置き、メニュー「align.distribute」を実行
-    s.click_text(ibis_doc_model::FlowPos::new(p_id, 0));
+    s.click_text(xs_doc_model::FlowPos::new(p_id, 0));
     s.menu("align.distribute");
 
     // 段落の配置が Distribute に変更されたことを確認
     let doc_dist = s.document();
-    let p_dist = ibis_doc_model::flow_command::paragraph(&doc_dist, p_id).expect("paragraph exists");
-    assert_eq!(p_dist.align, ibis_doc_model::FlowAlign::Distribute, "alignment changed to Distribute via menu");
+    let p_dist = xs_doc_model::flow_command::paragraph(&doc_dist, p_id).expect("paragraph exists");
+    assert_eq!(p_dist.align, xs_doc_model::FlowAlign::Distribute, "alignment changed to Distribute via menu");
 
     // 3. Undo で元の配置に戻る
     s.update(|e, w, cx| e.focus_handle.focus(w, cx));
     s.key("cmd-z");
     let doc_undo = s.document();
-    let p_undo = ibis_doc_model::flow_command::paragraph(&doc_undo, p_id).expect("paragraph exists");
+    let p_undo = xs_doc_model::flow_command::paragraph(&doc_undo, p_id).expect("paragraph exists");
     assert_eq!(p_undo.align, initial_align, "alignment restored after undo");
 
     // 4. ショートカットキー ⇧⌘J (cmd-shift-j) で均等割り付けを適用
     s.update(|e, w, cx| e.focus_handle.focus(w, cx));
     s.key("cmd-shift-j");
     let doc_shortcut = s.document();
-    let p_shortcut = ibis_doc_model::flow_command::paragraph(&doc_shortcut, p_id).expect("paragraph exists");
-    assert_eq!(p_shortcut.align, ibis_doc_model::FlowAlign::Distribute, "alignment changed to Distribute via shortcut cmd-shift-j");
+    let p_shortcut = xs_doc_model::flow_command::paragraph(&doc_shortcut, p_id).expect("paragraph exists");
+    assert_eq!(p_shortcut.align, xs_doc_model::FlowAlign::Distribute, "alignment changed to Distribute via shortcut cmd-shift-j");
 
     // 5. 保存と再読込で <w:jc w:val="distribute"/> が維持されることを確認
     s.save_as("test-align-distribute.docx");
     let reread = s.reopen();
     let flow = reread.flow.as_ref().unwrap();
-    let p_reread = ibis_doc_model::flow_command::paragraph(flow, p_id).expect("paragraph exists in reread");
-    assert_eq!(p_reread.align, ibis_doc_model::FlowAlign::Distribute, "alignment remains Distribute after save & reopen");
+    let p_reread = xs_doc_model::flow_command::paragraph(flow, p_id).expect("paragraph exists in reread");
+    assert_eq!(p_reread.align, xs_doc_model::FlowAlign::Distribute, "alignment remains Distribute after save & reopen");
 }
 
 /// DOCX-FIELD-002: フィールドコードの表示/非表示（Shift+F9 / Alt+F9 / docx.fields.toggle / docx.fields.toggle-all）
@@ -2906,7 +2906,7 @@ fn fix_docx_toggle_field_codes() {
     let p = doc
         .body
         .iter()
-        .find_map(|b| if let ibis_doc_model::Block::Paragraph(p) = b {
+        .find_map(|b| if let xs_doc_model::Block::Paragraph(p) = b {
             if p.len() >= 5 && !p.text().contains('\u{fffc}') {
                 Some(p.clone())
             } else {
@@ -2919,7 +2919,7 @@ fn fix_docx_toggle_field_codes() {
     let p_id = p.id;
 
     // キャレットを置き、メニュー「docx.caption.figure」で図表番号を挿入
-    s.click_text(ibis_doc_model::FlowPos::new(p_id, 0));
+    s.click_text(xs_doc_model::FlowPos::new(p_id, 0));
     s.menu("docx.caption.figure");
 
     // 挿入されたキャプション段落（SEQ 図を含む段落）を取得
@@ -2927,8 +2927,8 @@ fn fix_docx_toggle_field_codes() {
     let p_caption = doc_cap
         .body
         .iter()
-        .find_map(|b| if let ibis_doc_model::Block::Paragraph(p) = b {
-            if p.runs.iter().any(|r| matches!(&r.kind, ibis_doc_model::FlowRunKind::Field { instruction, .. } if instruction.contains("SEQ 図"))) {
+        .find_map(|b| if let xs_doc_model::Block::Paragraph(p) = b {
+            if p.runs.iter().any(|r| matches!(&r.kind, xs_doc_model::FlowRunKind::Field { instruction, .. } if instruction.contains("SEQ 図"))) {
                 Some(p.clone())
             } else {
                 None
@@ -2941,18 +2941,18 @@ fn fix_docx_toggle_field_codes() {
 
     // 初期状態: show_field_codes は false、run.show_field_code も false
     assert!(!doc_cap.show_field_codes);
-    let run = p_caption.runs.iter().find(|r| matches!(&r.kind, ibis_doc_model::FlowRunKind::Field { .. })).unwrap();
+    let run = p_caption.runs.iter().find(|r| matches!(&r.kind, xs_doc_model::FlowRunKind::Field { .. })).unwrap();
     assert!(!run.show_field_code);
     assert!(!run.is_field_code_shown(doc_cap.show_field_codes));
     assert_eq!(run.display_field_code(), Some("{ SEQ 図 \\* ARABIC }".into()));
 
     // 2. メニュー「docx.fields.toggle」（Shift+F9）で個別フィールドのコード表示をトグル
-    s.click_text(ibis_doc_model::FlowPos::new(cap_id, 2));
+    s.click_text(xs_doc_model::FlowPos::new(cap_id, 2));
     s.menu("docx.fields.toggle");
 
     let doc_toggled = s.document();
-    let p_toggled = ibis_doc_model::flow_command::paragraph(&doc_toggled, cap_id).expect("caption paragraph exists");
-    let run_toggled = p_toggled.runs.iter().find(|r| matches!(&r.kind, ibis_doc_model::FlowRunKind::Field { .. })).unwrap();
+    let p_toggled = xs_doc_model::flow_command::paragraph(&doc_toggled, cap_id).expect("caption paragraph exists");
+    let run_toggled = p_toggled.runs.iter().find(|r| matches!(&r.kind, xs_doc_model::FlowRunKind::Field { .. })).unwrap();
     assert!(run_toggled.show_field_code, "field's show_field_code is toggled to true");
     assert!(run_toggled.is_field_code_shown(doc_toggled.show_field_codes), "field code is shown");
 
@@ -2960,31 +2960,31 @@ fn fix_docx_toggle_field_codes() {
     s.update(|e, w, cx| e.focus_handle.focus(w, cx));
     s.key("cmd-z");
     let doc_undo = s.document();
-    let p_undo = ibis_doc_model::flow_command::paragraph(&doc_undo, cap_id).expect("caption paragraph exists");
-    let run_undo = p_undo.runs.iter().find(|r| matches!(&r.kind, ibis_doc_model::FlowRunKind::Field { .. })).unwrap();
+    let p_undo = xs_doc_model::flow_command::paragraph(&doc_undo, cap_id).expect("caption paragraph exists");
+    let run_undo = p_undo.runs.iter().find(|r| matches!(&r.kind, xs_doc_model::FlowRunKind::Field { .. })).unwrap();
     assert!(!run_undo.show_field_code, "field code display restored to false after undo");
 
     // 4. Redo (shift-cmd-z) で再度コード表示になる
     s.key("shift-cmd-z");
     let doc_redo = s.document();
-    let p_redo = ibis_doc_model::flow_command::paragraph(&doc_redo, cap_id).expect("caption paragraph exists");
-    let run_redo = p_redo.runs.iter().find(|r| matches!(&r.kind, ibis_doc_model::FlowRunKind::Field { .. })).unwrap();
+    let p_redo = xs_doc_model::flow_command::paragraph(&doc_redo, cap_id).expect("caption paragraph exists");
+    let run_redo = p_redo.runs.iter().find(|r| matches!(&r.kind, xs_doc_model::FlowRunKind::Field { .. })).unwrap();
     assert!(run_redo.show_field_code, "field code display restored to true after redo");
 
     // 5. ショートカットキー shift-f9 で再度トグルして false に戻す
     s.update(|e, w, cx| e.focus_handle.focus(w, cx));
     s.key("shift-f9");
     let doc_s9 = s.document();
-    let p_s9 = ibis_doc_model::flow_command::paragraph(&doc_s9, cap_id).expect("caption paragraph exists");
-    let run_s9 = p_s9.runs.iter().find(|r| matches!(&r.kind, ibis_doc_model::FlowRunKind::Field { .. })).unwrap();
+    let p_s9 = xs_doc_model::flow_command::paragraph(&doc_s9, cap_id).expect("caption paragraph exists");
+    let run_s9 = p_s9.runs.iter().find(|r| matches!(&r.kind, xs_doc_model::FlowRunKind::Field { .. })).unwrap();
     assert!(!run_s9.show_field_code, "toggled back to false via shortcut shift-f9");
 
     // 6. メニュー「docx.fields.toggle-all」（Alt+F9）で文書全体のすべてのフィールドコード表示をトグル
     s.menu("docx.fields.toggle-all");
     let doc_all = s.document();
     assert!(doc_all.show_field_codes, "document-wide show_field_codes is true");
-    let p_all = ibis_doc_model::flow_command::paragraph(&doc_all, cap_id).expect("caption paragraph exists");
-    let run_all = p_all.runs.iter().find(|r| matches!(&r.kind, ibis_doc_model::FlowRunKind::Field { .. })).unwrap();
+    let p_all = xs_doc_model::flow_command::paragraph(&doc_all, cap_id).expect("caption paragraph exists");
+    let run_all = p_all.runs.iter().find(|r| matches!(&r.kind, xs_doc_model::FlowRunKind::Field { .. })).unwrap();
     assert!(run_all.is_field_code_shown(doc_all.show_field_codes), "field code is shown under document-wide toggle");
 
     // 7. ショートカット alt-f9 で文書全体のコード表示をオフに戻す
@@ -3000,8 +3000,8 @@ fn fix_docx_toggle_field_codes() {
     let p_reread = flow
         .body
         .iter()
-        .find_map(|b| if let ibis_doc_model::Block::Paragraph(p) = b {
-            if p.runs.iter().any(|r| matches!(&r.kind, ibis_doc_model::FlowRunKind::Field { instruction, .. } if instruction.contains("SEQ 図"))) {
+        .find_map(|b| if let xs_doc_model::Block::Paragraph(p) = b {
+            if p.runs.iter().any(|r| matches!(&r.kind, xs_doc_model::FlowRunKind::Field { instruction, .. } if instruction.contains("SEQ 図"))) {
                 Some(p.clone())
             } else {
                 None
@@ -3010,7 +3010,7 @@ fn fix_docx_toggle_field_codes() {
             None
         })
         .expect("caption paragraph exists in reread");
-    assert!(p_reread.runs.iter().any(|r| matches!(&r.kind, ibis_doc_model::FlowRunKind::Field { .. })), "field persists after save & reopen");
+    assert!(p_reread.runs.iter().any(|r| matches!(&r.kind, xs_doc_model::FlowRunKind::Field { .. })), "field persists after save & reopen");
 }
 
 /// DOCX-FIELD-004: フィールドのロック (Ctrl+F11 / ⌘F11 / docx.fields.lock) および
@@ -3024,7 +3024,7 @@ fn fix_docx_lock_fields() {
     let p = doc
         .body
         .iter()
-        .find_map(|b| if let ibis_doc_model::Block::Paragraph(p) = b {
+        .find_map(|b| if let xs_doc_model::Block::Paragraph(p) = b {
             if p.len() >= 5 && !p.text().contains('\u{fffc}') {
                 Some(p.clone())
             } else {
@@ -3037,7 +3037,7 @@ fn fix_docx_lock_fields() {
     let p_id = p.id;
 
     // キャレットを置き、メニュー「docx.caption.figure」で図表番号を挿入
-    s.click_text(ibis_doc_model::FlowPos::new(p_id, 0));
+    s.click_text(xs_doc_model::FlowPos::new(p_id, 0));
     s.menu("docx.caption.figure");
 
     // 挿入されたキャプション段落（SEQ 図を含む段落）を取得
@@ -3045,8 +3045,8 @@ fn fix_docx_lock_fields() {
     let p_caption = doc_cap
         .body
         .iter()
-        .find_map(|b| if let ibis_doc_model::Block::Paragraph(p) = b {
-            if p.runs.iter().any(|r| matches!(&r.kind, ibis_doc_model::FlowRunKind::Field { instruction, .. } if instruction.contains("SEQ 図"))) {
+        .find_map(|b| if let xs_doc_model::Block::Paragraph(p) = b {
+            if p.runs.iter().any(|r| matches!(&r.kind, xs_doc_model::FlowRunKind::Field { instruction, .. } if instruction.contains("SEQ 図"))) {
                 Some(p.clone())
             } else {
                 None
@@ -3058,47 +3058,47 @@ fn fix_docx_lock_fields() {
     let cap_id = p_caption.id;
 
     // 初期状態: field_locked は false
-    let run = p_caption.runs.iter().find(|r| matches!(&r.kind, ibis_doc_model::FlowRunKind::Field { .. })).unwrap();
+    let run = p_caption.runs.iter().find(|r| matches!(&r.kind, xs_doc_model::FlowRunKind::Field { .. })).unwrap();
     assert!(!run.field_locked, "initially not locked");
 
     // 2. キャレットをキャプション段落に置き、メニュー「docx.fields.lock」でロック
-    s.click_text(ibis_doc_model::FlowPos::new(cap_id, 2));
+    s.click_text(xs_doc_model::FlowPos::new(cap_id, 2));
     s.menu("docx.fields.lock");
 
     let doc_locked = s.document();
-    let p_locked = ibis_doc_model::flow_command::paragraph(&doc_locked, cap_id).expect("caption paragraph exists");
-    let run_locked = p_locked.runs.iter().find(|r| matches!(&r.kind, ibis_doc_model::FlowRunKind::Field { .. })).unwrap();
+    let p_locked = xs_doc_model::flow_command::paragraph(&doc_locked, cap_id).expect("caption paragraph exists");
+    let run_locked = p_locked.runs.iter().find(|r| matches!(&r.kind, xs_doc_model::FlowRunKind::Field { .. })).unwrap();
     assert!(run_locked.field_locked, "field is locked via menu docx.fields.lock");
 
     // 3. Undo (cmd-z) でロック解除に戻る
     s.update(|e, w, cx| e.focus_handle.focus(w, cx));
     s.key("cmd-z");
     let doc_undo = s.document();
-    let p_undo = ibis_doc_model::flow_command::paragraph(&doc_undo, cap_id).expect("caption paragraph exists");
-    let run_undo = p_undo.runs.iter().find(|r| matches!(&r.kind, ibis_doc_model::FlowRunKind::Field { .. })).unwrap();
+    let p_undo = xs_doc_model::flow_command::paragraph(&doc_undo, cap_id).expect("caption paragraph exists");
+    let run_undo = p_undo.runs.iter().find(|r| matches!(&r.kind, xs_doc_model::FlowRunKind::Field { .. })).unwrap();
     assert!(!run_undo.field_locked, "field lock reverted after undo");
 
     // 4. Redo (shift-cmd-z) で再びロックされる
     s.key("shift-cmd-z");
     let doc_redo = s.document();
-    let p_redo = ibis_doc_model::flow_command::paragraph(&doc_redo, cap_id).expect("caption paragraph exists");
-    let run_redo = p_redo.runs.iter().find(|r| matches!(&r.kind, ibis_doc_model::FlowRunKind::Field { .. })).unwrap();
+    let p_redo = xs_doc_model::flow_command::paragraph(&doc_redo, cap_id).expect("caption paragraph exists");
+    let run_redo = p_redo.runs.iter().find(|r| matches!(&r.kind, xs_doc_model::FlowRunKind::Field { .. })).unwrap();
     assert!(run_redo.field_locked, "field lock re-applied after redo");
 
     // 5. ロック解除（ショートカット shift-cmd-f11）
-    s.click_text(ibis_doc_model::FlowPos::new(cap_id, 2));
+    s.click_text(xs_doc_model::FlowPos::new(cap_id, 2));
     s.key("shift-cmd-f11");
     let doc_unlocked = s.document();
-    let p_unlocked = ibis_doc_model::flow_command::paragraph(&doc_unlocked, cap_id).expect("caption paragraph exists");
-    let run_unlocked = p_unlocked.runs.iter().find(|r| matches!(&r.kind, ibis_doc_model::FlowRunKind::Field { .. })).unwrap();
+    let p_unlocked = xs_doc_model::flow_command::paragraph(&doc_unlocked, cap_id).expect("caption paragraph exists");
+    let run_unlocked = p_unlocked.runs.iter().find(|r| matches!(&r.kind, xs_doc_model::FlowRunKind::Field { .. })).unwrap();
     assert!(!run_unlocked.field_locked, "field unlocked via shift-cmd-f11");
 
     // 6. ショートカット cmd-f11 で再びロック
-    s.click_text(ibis_doc_model::FlowPos::new(cap_id, 2));
+    s.click_text(xs_doc_model::FlowPos::new(cap_id, 2));
     s.key("cmd-f11");
     let doc_relocked = s.document();
-    let p_relocked = ibis_doc_model::flow_command::paragraph(&doc_relocked, cap_id).expect("caption paragraph exists");
-    let run_relocked = p_relocked.runs.iter().find(|r| matches!(&r.kind, ibis_doc_model::FlowRunKind::Field { .. })).unwrap();
+    let p_relocked = xs_doc_model::flow_command::paragraph(&doc_relocked, cap_id).expect("caption paragraph exists");
+    let run_relocked = p_relocked.runs.iter().find(|r| matches!(&r.kind, xs_doc_model::FlowRunKind::Field { .. })).unwrap();
     assert!(run_relocked.field_locked, "field relocked via cmd-f11");
 
     // 7. ファイル保存・再読込でロック状態が保持されることを検証
@@ -3108,8 +3108,8 @@ fn fix_docx_lock_fields() {
     let p_reread = flow
         .body
         .iter()
-        .find_map(|b| if let ibis_doc_model::Block::Paragraph(p) = b {
-            if p.runs.iter().any(|r| matches!(&r.kind, ibis_doc_model::FlowRunKind::Field { instruction, .. } if instruction.contains("SEQ 図"))) {
+        .find_map(|b| if let xs_doc_model::Block::Paragraph(p) = b {
+            if p.runs.iter().any(|r| matches!(&r.kind, xs_doc_model::FlowRunKind::Field { instruction, .. } if instruction.contains("SEQ 図"))) {
                 Some(p.clone())
             } else {
                 None
@@ -3118,7 +3118,7 @@ fn fix_docx_lock_fields() {
             None
         })
         .expect("caption paragraph exists in reread");
-    let field_reread = p_reread.runs.iter().find(|r| matches!(&r.kind, ibis_doc_model::FlowRunKind::Field { .. })).unwrap();
+    let field_reread = p_reread.runs.iter().find(|r| matches!(&r.kind, xs_doc_model::FlowRunKind::Field { .. })).unwrap();
     assert!(field_reread.field_locked, "field_locked persists after save and reopen");
 }
 
@@ -3130,7 +3130,7 @@ fn fix_docx_insert_and_edit_field() {
     let p = doc
         .body
         .iter()
-        .find_map(|b| if let ibis_doc_model::Block::Paragraph(p) = b {
+        .find_map(|b| if let xs_doc_model::Block::Paragraph(p) = b {
             if p.len() >= 5 && !p.text().contains('\u{fffc}') {
                 Some(p.clone())
             } else {
@@ -3143,11 +3143,11 @@ fn fix_docx_insert_and_edit_field() {
     let p_id = p.id;
 
     // 段落先頭に "PAGE" と入力
-    s.click_text(ibis_doc_model::FlowPos::new(p_id, 0));
+    s.click_text(xs_doc_model::FlowPos::new(p_id, 0));
     s.type_text("PAGE ");
 
     // 先頭の "PAGE"（0..4）を選択
-    s.click_text(ibis_doc_model::FlowPos::new(p_id, 0));
+    s.click_text(xs_doc_model::FlowPos::new(p_id, 0));
     for _ in 0..4 {
         s.key("shift-right");
     }
@@ -3156,21 +3156,21 @@ fn fix_docx_insert_and_edit_field() {
     s.key("cmd-f9");
 
     let doc_field = s.document();
-    let p_field = ibis_doc_model::flow_command::paragraph(&doc_field, p_id).expect("paragraph exists");
-    let field_run = p_field.runs.iter().find(|r| matches!(&r.kind, ibis_doc_model::FlowRunKind::Field { instruction, .. } if instruction == "PAGE")).expect("PAGE field inserted");
+    let p_field = xs_doc_model::flow_command::paragraph(&doc_field, p_id).expect("paragraph exists");
+    let field_run = p_field.runs.iter().find(|r| matches!(&r.kind, xs_doc_model::FlowRunKind::Field { instruction, .. } if instruction == "PAGE")).expect("PAGE field inserted");
     assert!(field_run.show_field_code, "field code shown after cmd-f9");
 
     // 3. Undo (cmd-z) で元のテキストに戻る
     s.key("cmd-z");
     let doc_undo = s.document();
-    let p_undo = ibis_doc_model::flow_command::paragraph(&doc_undo, p_id).expect("paragraph exists");
-    assert!(p_undo.runs.iter().any(|r| matches!(&r.kind, ibis_doc_model::FlowRunKind::Text(t) if t.contains("PAGE"))), "reverted to text PAGE");
+    let p_undo = xs_doc_model::flow_command::paragraph(&doc_undo, p_id).expect("paragraph exists");
+    assert!(p_undo.runs.iter().any(|r| matches!(&r.kind, xs_doc_model::FlowRunKind::Text(t) if t.contains("PAGE"))), "reverted to text PAGE");
 
     // 4. Redo (shift-cmd-z) で再びフィールドに戻る
     s.key("shift-cmd-z");
     let doc_redo = s.document();
-    let p_redo = ibis_doc_model::flow_command::paragraph(&doc_redo, p_id).expect("paragraph exists");
-    assert!(p_redo.runs.iter().any(|r| matches!(&r.kind, ibis_doc_model::FlowRunKind::Field { instruction, .. } if instruction == "PAGE")), "field re-created after redo");
+    let p_redo = xs_doc_model::flow_command::paragraph(&doc_redo, p_id).expect("paragraph exists");
+    assert!(p_redo.runs.iter().any(|r| matches!(&r.kind, xs_doc_model::FlowRunKind::Field { instruction, .. } if instruction == "PAGE")), "field re-created after redo");
 
     // 5. メニュー「docx.fields.insert」でフィールドパネルを開く
     s.menu("docx.fields.insert");
@@ -3185,12 +3185,12 @@ fn fix_docx_insert_and_edit_field() {
     });
 
     let doc_inserted = s.document();
-    let p_inserted = ibis_doc_model::flow_command::paragraph(&doc_inserted, p_id).expect("paragraph exists");
-    assert!(p_inserted.runs.iter().any(|r| matches!(&r.kind, ibis_doc_model::FlowRunKind::Field { instruction, .. } if instruction.contains("DATE"))), "DATE field inserted via panel");
+    let p_inserted = xs_doc_model::flow_command::paragraph(&doc_inserted, p_id).expect("paragraph exists");
+    assert!(p_inserted.runs.iter().any(|r| matches!(&r.kind, xs_doc_model::FlowRunKind::Field { instruction, .. } if instruction.contains("DATE"))), "DATE field inserted via panel");
 
     // 6. メニュー「docx.fields.edit」でフィールドコードを編集
-    let date_offset: usize = p_inserted.runs.iter().take_while(|r| !matches!(&r.kind, ibis_doc_model::FlowRunKind::Field { instruction, .. } if instruction.contains("DATE"))).map(|r| r.len()).sum();
-    s.click_text(ibis_doc_model::FlowPos::new(p_id, date_offset));
+    let date_offset: usize = p_inserted.runs.iter().take_while(|r| !matches!(&r.kind, xs_doc_model::FlowRunKind::Field { instruction, .. } if instruction.contains("DATE"))).map(|r| r.len()).sum();
+    s.click_text(xs_doc_model::FlowPos::new(p_id, date_offset));
     s.menu("docx.fields.edit");
     assert!(s.with(|e, _| e.sidebar_open && e.doc_state().and_then(|s| s.helper.field.as_ref()).is_some_and(|f| f.is_edit)), "field panel open in edit mode");
 
@@ -3203,17 +3203,17 @@ fn fix_docx_insert_and_edit_field() {
     });
 
     let doc_edited = s.document();
-    let p_edited = ibis_doc_model::flow_command::paragraph(&doc_edited, p_id).expect("paragraph exists");
-    assert!(p_edited.runs.iter().any(|r| matches!(&r.kind, ibis_doc_model::FlowRunKind::Field { instruction, .. } if instruction == "NUMPAGES")), "field instruction edited to NUMPAGES");
+    let p_edited = xs_doc_model::flow_command::paragraph(&doc_edited, p_id).expect("paragraph exists");
+    assert!(p_edited.runs.iter().any(|r| matches!(&r.kind, xs_doc_model::FlowRunKind::Field { instruction, .. } if instruction == "NUMPAGES")), "field instruction edited to NUMPAGES");
 
     // 7. ファイル保存・再読込でフィールドが保持されることを検証
     s.save_as("test-insert-edit-field.docx");
     let reread = s.reopen();
     let flow = reread.flow.as_ref().unwrap();
-    let p_reread = flow.body.iter().find_map(|b| if let ibis_doc_model::Block::Paragraph(p) = b {
+    let p_reread = flow.body.iter().find_map(|b| if let xs_doc_model::Block::Paragraph(p) = b {
         if p.id == p_id { Some(p.clone()) } else { None }
     } else { None }).expect("paragraph exists in reread");
-    assert!(p_reread.runs.iter().any(|r| matches!(&r.kind, ibis_doc_model::FlowRunKind::Field { instruction, .. } if instruction == "NUMPAGES")), "NUMPAGES field persists after save and reopen");
+    assert!(p_reread.runs.iter().any(|r| matches!(&r.kind, xs_doc_model::FlowRunKind::Field { instruction, .. } if instruction == "NUMPAGES")), "NUMPAGES field persists after save and reopen");
 }
 
 fn fix_docx_caption_labels_and_numbering() {
@@ -3224,7 +3224,7 @@ fn fix_docx_caption_labels_and_numbering() {
     let p = doc
         .body
         .iter()
-        .find_map(|b| if let ibis_doc_model::Block::Paragraph(p) = b {
+        .find_map(|b| if let xs_doc_model::Block::Paragraph(p) = b {
             if p.len() >= 5 && !p.text().contains('\u{fffc}') {
                 Some(p.clone())
             } else {
@@ -3237,7 +3237,7 @@ fn fix_docx_caption_labels_and_numbering() {
     let p_id = p.id;
 
     // カレットを段落末尾に置く
-    s.click_text(ibis_doc_model::FlowPos::new(p_id, p.len()));
+    s.click_text(xs_doc_model::FlowPos::new(p_id, p.len()));
 
     let body_len_before = s.document().body.len();
 
@@ -3247,8 +3247,8 @@ fn fix_docx_caption_labels_and_numbering() {
     let doc = s.document();
     assert_eq!(doc.body.len(), body_len_before + 1, "caption paragraph inserted after text");
     let (_, p_cap1) = doc.body.iter().enumerate().find_map(|(idx, b)| {
-        if let ibis_doc_model::Block::Paragraph(p) = b {
-            if p.runs.iter().any(|r| matches!(&r.kind, ibis_doc_model::FlowRunKind::Field { instruction, .. } if instruction.contains("SEQ 数式"))) {
+        if let xs_doc_model::Block::Paragraph(p) = b {
+            if p.runs.iter().any(|r| matches!(&r.kind, xs_doc_model::FlowRunKind::Field { instruction, .. } if instruction.contains("SEQ 数式"))) {
                 Some((idx, p.clone()))
             } else {
                 None
@@ -3257,10 +3257,10 @@ fn fix_docx_caption_labels_and_numbering() {
             None
         }
     }).expect("caption with 数式 exists");
-    assert!(p_cap1.runs.iter().any(|r| matches!(&r.kind, ibis_doc_model::FlowRunKind::Text(t) if t == "数式 ")), "has 数式 label");
+    assert!(p_cap1.runs.iter().any(|r| matches!(&r.kind, xs_doc_model::FlowRunKind::Text(t) if t == "数式 ")), "has 数式 label");
 
     // 3. カレットをそのキャプションの末尾に置き、メニュー「docx.caption.insert」で図表番号パネルを開く
-    s.click_text(ibis_doc_model::FlowPos::new(p_cap1.id, p_cap1.len()));
+    s.click_text(xs_doc_model::FlowPos::new(p_cap1.id, p_cap1.len()));
     s.menu("docx.caption.insert");
     assert!(s.with(|e, _| e.sidebar_open && e.doc_state().and_then(|s| s.helper.caption.as_ref()).is_some()), "caption panel is open");
 
@@ -3275,7 +3275,7 @@ fn fix_docx_caption_labels_and_numbering() {
         if let Some(panel) = e.doc_state_mut().and_then(|s| s.helper.caption.as_mut()) {
             panel.label.update(cx, |i, cx| i.set_value("グラフ", w, cx));
             panel.text.update(cx, |i, cx| i.set_value("軌道予測", w, cx));
-            panel.format = ibis_doc_model::CaptionNumberFormat::UpperRoman;
+            panel.format = xs_doc_model::CaptionNumberFormat::UpperRoman;
         }
         e.apply_caption_panel(cx);
     });
@@ -3283,8 +3283,8 @@ fn fix_docx_caption_labels_and_numbering() {
     let doc2 = s.document();
     assert_eq!(doc2.body.len(), body_len_before + 2, "second caption paragraph inserted");
     let (cap2_index, p_cap2) = doc2.body.iter().enumerate().find_map(|(idx, b)| {
-        if let ibis_doc_model::Block::Paragraph(p) = b {
-            if p.runs.iter().any(|r| matches!(&r.kind, ibis_doc_model::FlowRunKind::Field { instruction, .. } if instruction.contains("SEQ グラフ"))) {
+        if let xs_doc_model::Block::Paragraph(p) = b {
+            if p.runs.iter().any(|r| matches!(&r.kind, xs_doc_model::FlowRunKind::Field { instruction, .. } if instruction.contains("SEQ グラフ"))) {
                 Some((idx, p.clone()))
             } else {
                 None
@@ -3293,28 +3293,28 @@ fn fix_docx_caption_labels_and_numbering() {
             None
         }
     }).expect("caption with グラフ exists");
-    assert!(p_cap2.runs.iter().any(|r| matches!(&r.kind, ibis_doc_model::FlowRunKind::Text(t) if t == "グラフ ")), "has グラフ label");
-    assert!(p_cap2.runs.iter().any(|r| matches!(&r.kind, ibis_doc_model::FlowRunKind::Field { instruction, shown } if instruction.contains("SEQ グラフ") && shown == "I")), "has SEQ グラフ field with I");
-    assert!(p_cap2.runs.iter().any(|r| matches!(&r.kind, ibis_doc_model::FlowRunKind::Text(t) if t.contains("軌道予測"))), "has 軌道予測 description");
+    assert!(p_cap2.runs.iter().any(|r| matches!(&r.kind, xs_doc_model::FlowRunKind::Text(t) if t == "グラフ ")), "has グラフ label");
+    assert!(p_cap2.runs.iter().any(|r| matches!(&r.kind, xs_doc_model::FlowRunKind::Field { instruction, shown } if instruction.contains("SEQ グラフ") && shown == "I")), "has SEQ グラフ field with I");
+    assert!(p_cap2.runs.iter().any(|r| matches!(&r.kind, xs_doc_model::FlowRunKind::Text(t) if t.contains("軌道予測"))), "has 軌道予測 description");
 
     // 4. ラベル除外オプション（exclude_label = true）の検証
-    s.click_text(ibis_doc_model::FlowPos::new(p_cap2.id, p_cap2.len()));
+    s.click_text(xs_doc_model::FlowPos::new(p_cap2.id, p_cap2.len()));
     s.menu("docx.caption.insert");
     s.update(|e, w, cx| {
         if let Some(panel) = e.doc_state_mut().and_then(|s| s.helper.caption.as_mut()) {
             assert!(panel.presets.contains(&"グラフ".to_string()), "グラフ is now in presets");
             panel.label.update(cx, |i, cx| i.set_value("グラフ", w, cx));
             panel.exclude_label = true;
-            panel.format = ibis_doc_model::CaptionNumberFormat::LowerLetter;
+            panel.format = xs_doc_model::CaptionNumberFormat::LowerLetter;
         }
         e.apply_caption_panel(cx);
     });
 
     let doc3 = s.document();
     assert_eq!(doc3.body.len(), body_len_before + 3, "third caption paragraph inserted");
-    let p_cap3 = if let ibis_doc_model::Block::Paragraph(p) = &doc3.body[cap2_index + 1] { p.clone() } else { panic!() };
-    assert!(!p_cap3.runs.iter().any(|r| matches!(&r.kind, ibis_doc_model::FlowRunKind::Text(t) if t.contains("グラフ"))), "label is excluded");
-    assert!(p_cap3.runs.iter().any(|r| matches!(&r.kind, ibis_doc_model::FlowRunKind::Field { instruction, shown } if instruction.contains("SEQ グラフ") && shown == "b")), "has SEQ グラフ with switch \\* alphabetic (b)");
+    let p_cap3 = if let xs_doc_model::Block::Paragraph(p) = &doc3.body[cap2_index + 1] { p.clone() } else { panic!() };
+    assert!(!p_cap3.runs.iter().any(|r| matches!(&r.kind, xs_doc_model::FlowRunKind::Text(t) if t.contains("グラフ"))), "label is excluded");
+    assert!(p_cap3.runs.iter().any(|r| matches!(&r.kind, xs_doc_model::FlowRunKind::Field { instruction, shown } if instruction.contains("SEQ グラフ") && shown == "b")), "has SEQ グラフ with switch \\* alphabetic (b)");
 
     // 5. Undo (cmd-z) で直前の挿入を取り消す
     s.update(|e, w, cx| e.focus_handle.focus(w, cx));
@@ -3332,7 +3332,7 @@ fn fix_docx_caption_labels_and_numbering() {
     s.save_as("test-caption-labels.docx");
     let reread = s.reopen();
     let flow = reread.flow.as_ref().unwrap();
-    let caps = ibis_doc_model::flow_command::caption_labels(flow);
+    let caps = xs_doc_model::flow_command::caption_labels(flow);
     assert!(caps.contains(&"数式".to_string()), "数式 label found in reread");
     assert!(caps.contains(&"グラフ".to_string()), "グラフ label found in reread");
 }
@@ -3341,7 +3341,7 @@ fn fix_docx_caption_labels_and_numbering() {
 /// `TOC \h \z \c "図"` / `TOC \h \z \c "表"` / `TOC \h \z \c "数式"` の生成・更新、
 /// 右揃えタブリーダー、PageRef リンク、スタイル定義、Undo/Redo、OOXML保存・再読込検証）。
 fn fix_docx_table_of_figures() {
-    use ibis_doc_model::{Block, FlowDocument, FlowParagraph, FlowRunKind, FlowPos, TabAlign};
+    use xs_doc_model::{Block, FlowDocument, FlowParagraph, FlowRunKind, FlowPos, TabAlign};
     let mut s = Scenario::open("test/editing/docx-report.docx");
 
     // 1. 文書末尾にキャプションを追加（図 1, 図 2）
@@ -3379,7 +3379,7 @@ fn fix_docx_table_of_figures() {
         assert!(p.runs.iter().any(|r| matches!(&r.kind, FlowRunKind::Tab)), "has tab run");
         assert!(p.runs.iter().any(|r| matches!(&r.kind, FlowRunKind::PageRef { .. })), "has pageref run");
         // リンク（Anchor）の検証
-        assert!(p.runs.iter().all(|r| matches!(&r.link, Some(ibis_doc_model::Link::Anchor(_)))), "runs link to bookmark");
+        assert!(p.runs.iter().all(|r| matches!(&r.link, Some(xs_doc_model::Link::Anchor(_)))), "runs link to bookmark");
     }
 
     let p0 = &entries[0].1;
@@ -3429,7 +3429,7 @@ fn fix_docx_table_of_figures() {
 
 /// todo-fix #40: the status bar's 「100%▲」 is one button (the pulldown arrow of the toolbar, turned up): a press on the percentage or on the arrow opens the list of zooms (a press again closes it); the hover shows the toolbar buttons' background. In the three formats.
 fn fix_zoom_percent_button() {
-    for kind in [ibis_formats::Kind::Document, ibis_formats::Kind::Workbook, ibis_formats::Kind::Presentation] {
+    for kind in [xs_formats::Kind::Document, xs_formats::Kind::Workbook, xs_formats::Kind::Presentation] {
         let mut s = Scenario::new_document(kind);
         s.settle();
         let bounds = |s: &mut Scenario| s.with(|e, _| e.zoom_trigger_bounds.get()).expect("the zoom button is painted");
@@ -3471,7 +3471,7 @@ fn fix_status_bar_and_zoom_i18n() {
     assert_eq!(i18n::text("status.hint.textbox"), "スライドをクリックまたはドラッグしてテキスト ボックスを配置");
     assert_eq!(i18n::text("status.hint.esc"), "Esc で編集を終了");
 
-    let mut s = Scenario::new_document(ibis_formats::Kind::Presentation);
+    let mut s = Scenario::new_document(xs_formats::Kind::Presentation);
     s.update(|e, _, _| e.tool = Tool::TextBox);
     assert!(s.status_texts().iter().any(|t| t == "スライドをクリックまたはドラッグしてテキスト ボックスを配置"));
 
@@ -3531,7 +3531,7 @@ pub(crate) fn fix21_pptx_sidebar_close_zoom_fit_benchmark() {
 /// pptx の右ペインは、新規作成でも、開いたときでも、閉じた状態で始まる。
 /// ツールバー（view.sidebar）で開ける。docx の右ペインは今までどおり開いている。
 pub(crate) fn pptx_sidebar_starts_closed() {
-    let mut s = Scenario::new_document(ibis_formats::Kind::Presentation);
+    let mut s = Scenario::new_document(xs_formats::Kind::Presentation);
     assert!(!s.with(|e, _| e.sidebar_open), "新しいプレゼンテーションでは右ペインが閉じている");
     let closed_scale = s.with(|e, _| e.slide_layout().map(|l| l.scale)).expect("slide_layout");
     s.menu("view.sidebar");
@@ -3545,7 +3545,7 @@ pub(crate) fn pptx_sidebar_starts_closed() {
     assert!(!s.with(|e, _| e.sidebar_open), "pptx を開いたとき右ペインは閉じている");
     drop(s);
 
-    let mut s = Scenario::new_document(ibis_formats::Kind::Document);
+    let mut s = Scenario::new_document(xs_formats::Kind::Document);
     assert!(s.with(|e, _| e.sidebar_open), "docx の右ペインは開いたまま");
 }
 
@@ -3690,7 +3690,7 @@ fn fix_xlsx_sheet_tabs_scrollbar_and_fixed_add() {
 ///  At Sheet12, + should NOT move to the fixed area prematurely.
 ///  It should remain inline until Sheet14+ approaching the right edge."
 fn fix_xlsx_sheet_add_threshold_blank_workbook() {
-    let mut s = Scenario::new_document(ibis_formats::Kind::Workbook);
+    let mut s = Scenario::new_document(xs_formats::Kind::Workbook);
     s.settle();
     let sheets = |s: &mut Scenario| s.with(|e, _| e.presentation().slides.len());
     let y = 679.0;
@@ -3771,9 +3771,9 @@ fn fix_xlsx_file018_custom_properties() {
         let wb = e.presentation().workbook.as_deref().expect("workbook exists");
         assert_eq!(wb.properties.custom.len(), 2);
         assert_eq!(wb.properties.custom[0].name, "プロジェクト名");
-        assert_eq!(wb.properties.custom[0].value, ibis_doc_model::CustomPropertyValue::Text("次世代オフィス".to_string()));
+        assert_eq!(wb.properties.custom[0].value, xs_doc_model::CustomPropertyValue::Text("次世代オフィス".to_string()));
         assert_eq!(wb.properties.custom[1].name, "承認状態");
-        assert_eq!(wb.properties.custom[1].value, ibis_doc_model::CustomPropertyValue::Text("承認済み".to_string()));
+        assert_eq!(wb.properties.custom[1].value, xs_doc_model::CustomPropertyValue::Text("承認済み".to_string()));
     });
 
     s.screenshot("xlsx-file-custom-properties");
@@ -3784,9 +3784,9 @@ fn fix_xlsx_file018_custom_properties() {
     let wb = reloaded.workbook.as_deref().expect("workbook exists");
     assert_eq!(wb.properties.custom.len(), 2);
     assert_eq!(wb.properties.custom[0].name, "プロジェクト名");
-    assert_eq!(wb.properties.custom[0].value, ibis_doc_model::CustomPropertyValue::Text("次世代オフィス".to_string()));
+    assert_eq!(wb.properties.custom[0].value, xs_doc_model::CustomPropertyValue::Text("次世代オフィス".to_string()));
     assert_eq!(wb.properties.custom[1].name, "承認状態");
-    assert_eq!(wb.properties.custom[1].value, ibis_doc_model::CustomPropertyValue::Text("承認済み".to_string()));
+    assert_eq!(wb.properties.custom[1].value, xs_doc_model::CustomPropertyValue::Text("承認済み".to_string()));
 
     // 5. プロパティの削除と適用
     s.update(|e, _, cx| {
@@ -3823,7 +3823,7 @@ fn fix_xlsx_sec022_alt_text() {
     assert_eq!(s.menu_state("xlsx.alt-text"), Some((false, false)));
 
     // 2. シート1のグラフを選択
-    let index = s.with(|e, _| e.slide().shapes.iter().position(|sh| matches!(sh.kind, ibis_doc_model::ShapeKind::Chart(_)))).unwrap();
+    let index = s.with(|e, _| e.slide().shapes.iter().position(|sh| matches!(sh.kind, xs_doc_model::ShapeKind::Chart(_)))).unwrap();
     let at = s.shape_position(index);
     s.click(at);
 
@@ -3934,7 +3934,7 @@ fn fix_xlsx_sec008_threaded_comments() {
     s.save_as("sec008-threads-test.xlsx");
     let reopened = s.reopen();
     let re_sheet = reopened.slides[0].shapes.iter().find_map(|sh| match &sh.kind {
-        ibis_doc_model::ShapeKind::Sheet(s) => Some(s),
+        xs_doc_model::ShapeKind::Sheet(s) => Some(s),
         _ => None,
     }).unwrap();
     let re_t = re_sheet.thread_at(2, 2).expect("preserved after reload");
@@ -4034,21 +4034,21 @@ fn fix_xlsx_sec021_accessibility_check() {
         let slide = e.document.ids().slides.iter_mut().find(|s| s.id == slide_id).unwrap();
 
         // 代替テキストなしの図形（空のテキストボックス）を追加
-        let new_shape_id = ibis_doc_model::ShapeId(9999);
-        slide.shapes.push(ibis_doc_model::Shape::text_box(
+        let new_shape_id = xs_doc_model::ShapeId(9999);
+        slide.shapes.push(xs_doc_model::Shape::text_box(
             new_shape_id,
-            ibis_doc_model::EmuRect::default(),
+            xs_doc_model::EmuRect::default(),
             "",
         ));
         slide.shape_names.insert(new_shape_id, "テスト図形".into());
 
         // 見出し行なしのテーブルと、不明瞭なハイパーリンクを追加
         for shape in &mut slide.shapes {
-            if let ibis_doc_model::ShapeKind::Sheet(sheet_arc) = &mut shape.kind {
+            if let xs_doc_model::ShapeKind::Sheet(sheet_arc) = &mut shape.kind {
                 let sheet = std::sync::Arc::make_mut(sheet_arc);
-                sheet.tables.push(ibis_doc_model::sheet::SheetTable {
+                sheet.tables.push(xs_doc_model::sheet::SheetTable {
                     name: "Table_NoHeader".into(),
-                    range: ibis_doc_model::sheet::CellRange {
+                    range: xs_doc_model::sheet::CellRange {
                         first_row: 10,
                         first_column: 0,
                         last_row: 15,
@@ -4062,19 +4062,19 @@ fn fix_xlsx_sec021_accessibility_check() {
                     totals: Vec::new(),
                 });
 
-                sheet.cells.push(ibis_doc_model::sheet::SheetCell {
+                sheet.cells.push(xs_doc_model::sheet::SheetCell {
                     row: 20,
                     column: 1,
-                    value: ibis_doc_model::sheet::CellValue::Empty,
+                    value: xs_doc_model::sheet::CellValue::Empty,
                     text: "ここをクリック".into(),
-                    kind: ibis_doc_model::sheet::CellKind::Text,
+                    kind: xs_doc_model::sheet::CellKind::Text,
                     formula: None,
                     style: 0,
                     phonetic: None,
                     runs: None,
                 });
-                sheet.hyperlinks.push(ibis_doc_model::sheet::Hyperlink {
-                    range: ibis_doc_model::sheet::CellRange {
+                sheet.hyperlinks.push(xs_doc_model::sheet::Hyperlink {
+                    range: xs_doc_model::sheet::CellRange {
                         first_row: 20,
                         first_column: 1,
                         last_row: 20,
@@ -4187,7 +4187,7 @@ fn fix_xlsx_sec019_print_targets() {
 
     s.with(|e, _| {
         assert_eq!(e.print_what(), crate::xlsx::PrintWhat::Selection);
-        assert_eq!(e.selected_range(), Some(ibis_doc_model::CellRange { first_row: 1, first_column: 1, last_row: 5, last_column: 3 }));
+        assert_eq!(e.selected_range(), Some(xs_doc_model::CellRange { first_row: 1, first_column: 1, last_row: 5, last_column: 3 }));
     });
 
     let pdf3 = out_dir.join("selection.pdf");
@@ -4387,7 +4387,7 @@ fn fix_xlsx_sec016_custom_header_footer() {
     // 10. 保存・再オープンによる OOXML 往復検証
     s.save_as("fix_xlsx_custom_header_footer.xlsx");
     let saved = s.reopen();
-    let saved_sheet = ibis_doc_model::sheet_calc::sheet_of_slide(&saved.slides[0]).unwrap().clone();
+    let saved_sheet = xs_doc_model::sheet_calc::sheet_of_slide(&saved.slides[0]).unwrap().clone();
     let saved_hf = &saved_sheet.print.header_footer;
     assert_eq!(saved_hf.odd_header.as_deref(), Some("&L&A&C売上報告書&R&P / &N"));
     assert_eq!(saved_hf.odd_footer.as_deref(), Some("&L&D &T&R社外秘"));
@@ -4417,7 +4417,7 @@ fn fix_xlsx_object001_insert_shape_and_textbox() {
     // 初期状態：スライドにはワークシート 1 つのみが存在
     let initial_count = s.with(|e, _| e.slide().shapes.len());
     assert_eq!(initial_count, 1);
-    assert!(matches!(s.with(|e, _| e.slide().shapes[0].kind.clone()), ibis_doc_model::ShapeKind::Sheet(_)));
+    assert!(matches!(s.with(|e, _| e.slide().shapes[0].kind.clone()), xs_doc_model::ShapeKind::Sheet(_)));
 
     // 1. テキストボックスの挿入 (xlsx.insert-textbox)
     s.update(|e, _, cx| {
@@ -4434,8 +4434,8 @@ fn fix_xlsx_object001_insert_shape_and_textbox() {
     let tb_shape = s.with(|e, _| e.slide().shape(tb_id).unwrap().clone());
     // A new text box: a pale yellow fill and a thin black outline (todo-fix #80).
     match &tb_shape.kind {
-        ibis_doc_model::ShapeKind::Auto(a) => {
-            assert!(matches!(&a.fill, ibis_doc_model::Fill::Solid(c) if c.rgb.0 == 0xFFFFE5), "{:?}", a.fill);
+        xs_doc_model::ShapeKind::Auto(a) => {
+            assert!(matches!(&a.fill, xs_doc_model::Fill::Solid(c) if c.rgb.0 == 0xFFFFE5), "{:?}", a.fill);
             assert_eq!(a.stroke.as_ref().map(|s| (s.color.rgb.0, s.width)), Some((0, 9_525)));
             assert!(a.text.is_some());
         }
@@ -4467,7 +4467,7 @@ fn fix_xlsx_object001_insert_shape_and_textbox() {
     let rect_id = s.with(|e, _| e.selected_sheet_shape()).expect("rect shape is selected");
     assert_ne!(rect_id, tb_id);
     let rect_shape = s.with(|e, _| e.slide().shape(rect_id).unwrap().clone());
-    assert!(matches!(rect_shape.kind, ibis_doc_model::ShapeKind::Auto(_)));
+    assert!(matches!(rect_shape.kind, xs_doc_model::ShapeKind::Auto(_)));
     assert_eq!(rect_shape.frame.width, 2_000_000);
     assert_eq!(rect_shape.frame.height, 1_200_000);
 
@@ -4476,25 +4476,25 @@ fn fix_xlsx_object001_insert_shape_and_textbox() {
     let ellipse_id = s.with(|e, _| e.selected_sheet_shape()).expect("ellipse is selected");
     assert_ne!(ellipse_id, rect_id);
     let ellipse_shape = s.with(|e, _| e.slide().shape(ellipse_id).unwrap().clone());
-    assert!(matches!(ellipse_shape.kind, ibis_doc_model::ShapeKind::Auto(_)));
+    assert!(matches!(ellipse_shape.kind, xs_doc_model::ShapeKind::Auto(_)));
 
     // 4. 矢印（右矢印）の挿入 (shape.rightArrow)
     s.menu("shape.rightArrow"); s.place_armed();
     let arrow_id = s.with(|e, _| e.selected_sheet_shape()).expect("arrow is selected");
-    assert!(matches!(s.with(|e, _| e.slide().shape(arrow_id).unwrap().kind.clone()), ibis_doc_model::ShapeKind::Auto(_)));
+    assert!(matches!(s.with(|e, _| e.slide().shape(arrow_id).unwrap().kind.clone()), xs_doc_model::ShapeKind::Auto(_)));
 
     // 5. 直線の挿入 (docx.shape.line)
     s.menu("docx.shape.line"); s.place_armed();
     let line_id = s.with(|e, _| e.selected_sheet_shape()).expect("line is selected");
     let line_shape = s.with(|e, _| e.slide().shape(line_id).unwrap().clone());
-    assert!(matches!(line_shape.kind, ibis_doc_model::ShapeKind::Line(_)));
+    assert!(matches!(line_shape.kind, xs_doc_model::ShapeKind::Line(_)));
     assert_eq!(line_shape.frame.height, 0);
 
     // 6. 矢印線の挿入 (docx.shape.arrow)
     s.menu("docx.shape.arrow"); s.place_armed();
     let arrow_line_id = s.with(|e, _| e.selected_sheet_shape()).expect("arrow line is selected");
     let arrow_line_shape = s.with(|e, _| e.slide().shape(arrow_line_id).unwrap().clone());
-    assert!(matches!(arrow_line_shape.kind, ibis_doc_model::ShapeKind::Line(_)));
+    assert!(matches!(arrow_line_shape.kind, xs_doc_model::ShapeKind::Line(_)));
 
     // 7. 浮動画像の挿入 (insert_sheet_picture)
     // 最小限の 1x1 PNG バイナリ
@@ -4512,7 +4512,7 @@ fn fix_xlsx_object001_insert_shape_and_textbox() {
     let pic_id = s.update(|e, _, cx| {
         e.insert_sheet_picture("sample.png", png_1x1, cx)
     }).expect("picture inserted");
-    assert!(matches!(s.with(|e, _| e.slide().shape(pic_id).unwrap().kind.clone()), ibis_doc_model::ShapeKind::Picture(_)));
+    assert!(matches!(s.with(|e, _| e.slide().shape(pic_id).unwrap().kind.clone()), xs_doc_model::ShapeKind::Picture(_)));
 
     // 8. 前後順（順序）の検証
     // 現在の末尾は pic_id。rect_id を選択して最前面へ移動
@@ -4740,14 +4740,14 @@ fn fix_xlsx_object003_image011_image018_shape_format_and_picture_properties() {
     // 1. 図形（四角形）の挿入
     s.menu("shape.rect"); s.place_armed();
     let rect_id = s.with(|e, _| e.selected_sheet_shape()).expect("rect selected");
-    assert!(matches!(s.with(|e, _| e.slide().shape(rect_id).unwrap().kind.clone()), ibis_doc_model::ShapeKind::Auto(_)));
+    assert!(matches!(s.with(|e, _| e.slide().shape(rect_id).unwrap().kind.clone()), xs_doc_model::ShapeKind::Auto(_)));
 
     // 2. 図形の塗りつぶし変更 (XLSX-OBJECT-003)
     s.menu("xlsx.shape-fill.blue");
     s.with(|e, _| {
         let shape = e.slide().shape(rect_id).unwrap();
-        if let ibis_doc_model::ShapeKind::Auto(a) = &shape.kind {
-            assert_eq!(a.fill, ibis_doc_model::Fill::Solid(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0x2b579a))));
+        if let xs_doc_model::ShapeKind::Auto(a) = &shape.kind {
+            assert_eq!(a.fill, xs_doc_model::Fill::Solid(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0x2b579a))));
         } else {
             panic!("not auto shape");
         }
@@ -4759,12 +4759,12 @@ fn fix_xlsx_object003_image011_image018_shape_format_and_picture_properties() {
     s.menu("xlsx.shape-stroke.dash-dash");
     s.with(|e, _| {
         let shape = e.slide().shape(rect_id).unwrap();
-        if let ibis_doc_model::ShapeKind::Auto(a) = &shape.kind {
+        if let xs_doc_model::ShapeKind::Auto(a) = &shape.kind {
             let stroke = a.stroke.as_ref().expect("has stroke");
-            assert_eq!(stroke.color, ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0xc00000)));
+            assert_eq!(stroke.color, xs_doc_model::Color::opaque(xs_doc_model::Rgb(0xc00000)));
             assert_eq!(stroke.width, 38_100);
             assert!(stroke.dashed);
-            assert_eq!(stroke.dash, ibis_doc_model::LineDash::Dash);
+            assert_eq!(stroke.dash, xs_doc_model::LineDash::Dash);
         } else {
             panic!("not auto shape");
         }
@@ -4774,7 +4774,7 @@ fn fix_xlsx_object003_image011_image018_shape_format_and_picture_properties() {
     s.menu("xlsx.shape-effect.shadow-bottom-right");
     s.with(|e, _| {
         let shape = e.slide().shape(rect_id).unwrap();
-        if let ibis_doc_model::ShapeKind::Auto(a) = &shape.kind {
+        if let xs_doc_model::ShapeKind::Auto(a) = &shape.kind {
             assert!(a.shadow.is_some(), "shadow applied");
         } else {
             panic!("not auto shape");
@@ -4787,8 +4787,8 @@ fn fix_xlsx_object003_image011_image018_shape_format_and_picture_properties() {
     s.menu("xlsx.shape-effect.shadow-none");
     s.with(|e, _| {
         let shape = e.slide().shape(rect_id).unwrap();
-        if let ibis_doc_model::ShapeKind::Auto(a) = &shape.kind {
-            assert_eq!(a.fill, ibis_doc_model::Fill::None);
+        if let xs_doc_model::ShapeKind::Auto(a) = &shape.kind {
+            assert_eq!(a.fill, xs_doc_model::Fill::None);
             assert!(a.stroke.is_none());
             assert!(a.shadow.is_none());
         } else {
@@ -4945,8 +4945,8 @@ fn fix_xlsx_object007_group_and_image012_crop() {
         assert_eq!(groups.len(), 1, "nested group formed");
         assert_eq!(groups[0].name, "グループ 2");
         assert_eq!(groups[0].children.len(), 2);
-        let has_subgroup = groups[0].children.iter().any(|c| matches!(c, ibis_doc_model::GroupMember::Group(_)));
-        let has_star = groups[0].children.iter().any(|c| matches!(c, ibis_doc_model::GroupMember::Shape(id) if *id == star_id));
+        let has_subgroup = groups[0].children.iter().any(|c| matches!(c, xs_doc_model::GroupMember::Group(_)));
+        let has_star = groups[0].children.iter().any(|c| matches!(c, xs_doc_model::GroupMember::Shape(id) if *id == star_id));
         assert!(has_subgroup && has_star, "nested group structure verified");
     });
 
@@ -4980,14 +4980,14 @@ fn fix_xlsx_object007_group_and_image012_crop() {
     // 7. 画像の切抜き検証 (XLSX-IMAGE-012)
     s.update(|e, _, _| e.select_sheet_shape(pic_id));
     s.with(|e, _| {
-        let ibis_doc_model::ShapeKind::Picture(p) = &e.slide().shape(pic_id).unwrap().kind else { panic!("not picture") };
-        assert_eq!(p.crop, ibis_doc_model::Crop::default(), "initial crop is 0");
+        let xs_doc_model::ShapeKind::Picture(p) = &e.slide().shape(pic_id).unwrap().kind else { panic!("not picture") };
+        assert_eq!(p.crop, xs_doc_model::Crop::default(), "initial crop is 0");
     });
 
     // 左を10%切り抜く
     s.menu("xlsx.crop.left");
     s.with(|e, _| {
-        let ibis_doc_model::ShapeKind::Picture(p) = &e.slide().shape(pic_id).unwrap().kind else { panic!("not picture") };
+        let xs_doc_model::ShapeKind::Picture(p) = &e.slide().shape(pic_id).unwrap().kind else { panic!("not picture") };
         assert_eq!(p.crop.left, 10_000);
         assert_eq!(p.crop.top, 0);
     });
@@ -4995,28 +4995,28 @@ fn fix_xlsx_object007_group_and_image012_crop() {
     // 四辺を10%切り抜く
     s.menu("xlsx.crop.center");
     s.with(|e, _| {
-        let ibis_doc_model::ShapeKind::Picture(p) = &e.slide().shape(pic_id).unwrap().kind else { panic!("not picture") };
-        assert_eq!(p.crop, ibis_doc_model::Crop { left: 10_000, top: 10_000, right: 10_000, bottom: 10_000 });
+        let xs_doc_model::ShapeKind::Picture(p) = &e.slide().shape(pic_id).unwrap().kind else { panic!("not picture") };
+        assert_eq!(p.crop, xs_doc_model::Crop { left: 10_000, top: 10_000, right: 10_000, bottom: 10_000 });
     });
 
     // 切り抜きの Undo / Redo
     s.update(|e, window, cx| e.undo(&crate::Undo, window, cx));
     s.with(|e, _| {
-        let ibis_doc_model::ShapeKind::Picture(p) = &e.slide().shape(pic_id).unwrap().kind else { panic!("not picture") };
+        let xs_doc_model::ShapeKind::Picture(p) = &e.slide().shape(pic_id).unwrap().kind else { panic!("not picture") };
         assert_eq!(p.crop.left, 10_000);
         assert_eq!(p.crop.top, 0, "undone to left 10%");
     });
     s.update(|e, window, cx| e.redo(&crate::Redo, window, cx));
     s.with(|e, _| {
-        let ibis_doc_model::ShapeKind::Picture(p) = &e.slide().shape(pic_id).unwrap().kind else { panic!("not picture") };
-        assert_eq!(p.crop, ibis_doc_model::Crop { left: 10_000, top: 10_000, right: 10_000, bottom: 10_000 }, "redone to center crop");
+        let xs_doc_model::ShapeKind::Picture(p) = &e.slide().shape(pic_id).unwrap().kind else { panic!("not picture") };
+        assert_eq!(p.crop, xs_doc_model::Crop { left: 10_000, top: 10_000, right: 10_000, bottom: 10_000 }, "redone to center crop");
     });
 
     // トリミングを解除
     s.menu("xlsx.crop.reset");
     s.with(|e, _| {
-        let ibis_doc_model::ShapeKind::Picture(p) = &e.slide().shape(pic_id).unwrap().kind else { panic!("not picture") };
-        assert_eq!(p.crop, ibis_doc_model::Crop::default(), "crop reset");
+        let xs_doc_model::ShapeKind::Picture(p) = &e.slide().shape(pic_id).unwrap().kind else { panic!("not picture") };
+        assert_eq!(p.crop, xs_doc_model::Crop::default(), "crop reset");
     });
 
     // 8. 全件ロールバック（初期状態へ巻き戻す）
@@ -5056,7 +5056,7 @@ fn fix_xlsx_image013_color_and_image014_effects() {
     // 画像を選択
     s.update(|e, _, _| e.select_sheet_shape(pic_id));
     s.with(|e, _| {
-        let ibis_doc_model::ShapeKind::Picture(p) = &e.slide().shape(pic_id).unwrap().kind else { panic!("not picture") };
+        let xs_doc_model::ShapeKind::Picture(p) = &e.slide().shape(pic_id).unwrap().kind else { panic!("not picture") };
         assert_eq!(p.duotone, None);
         assert_eq!(p.luminance, None);
         assert_eq!(p.corner, 0);
@@ -5066,81 +5066,81 @@ fn fix_xlsx_image013_color_and_image014_effects() {
     // 1. 画像の色効果 (XLSX-IMAGE-013)
     s.menu("xlsx.picture.color.grayscale");
     s.with(|e, _| {
-        let ibis_doc_model::ShapeKind::Picture(p) = &e.slide().shape(pic_id).unwrap().kind else { panic!("not picture") };
-        assert_eq!(p.duotone, Some((ibis_doc_model::Rgb(0x000000), ibis_doc_model::Rgb(0xffffff))), "grayscale duotone");
+        let xs_doc_model::ShapeKind::Picture(p) = &e.slide().shape(pic_id).unwrap().kind else { panic!("not picture") };
+        assert_eq!(p.duotone, Some((xs_doc_model::Rgb(0x000000), xs_doc_model::Rgb(0xffffff))), "grayscale duotone");
     });
 
     s.menu("xlsx.picture.color.sepia");
     s.with(|e, _| {
-        let ibis_doc_model::ShapeKind::Picture(p) = &e.slide().shape(pic_id).unwrap().kind else { panic!("not picture") };
-        assert_eq!(p.duotone, Some((ibis_doc_model::Rgb(0x402000), ibis_doc_model::Rgb(0xffe0c0))), "sepia duotone");
+        let xs_doc_model::ShapeKind::Picture(p) = &e.slide().shape(pic_id).unwrap().kind else { panic!("not picture") };
+        assert_eq!(p.duotone, Some((xs_doc_model::Rgb(0x402000), xs_doc_model::Rgb(0xffe0c0))), "sepia duotone");
     });
 
     s.menu("xlsx.picture.color.none");
     s.with(|e, _| {
-        let ibis_doc_model::ShapeKind::Picture(p) = &e.slide().shape(pic_id).unwrap().kind else { panic!("not picture") };
+        let xs_doc_model::ShapeKind::Picture(p) = &e.slide().shape(pic_id).unwrap().kind else { panic!("not picture") };
         assert_eq!(p.duotone, None, "duotone cleared");
     });
 
     // 2. 画像の補正（明るさ・コントラスト） (XLSX-IMAGE-013)
     s.menu("xlsx.picture.lum.bright-p40");
     s.with(|e, _| {
-        let ibis_doc_model::ShapeKind::Picture(p) = &e.slide().shape(pic_id).unwrap().kind else { panic!("not picture") };
+        let xs_doc_model::ShapeKind::Picture(p) = &e.slide().shape(pic_id).unwrap().kind else { panic!("not picture") };
         assert_eq!(p.luminance, Some((40_000, 0)), "brightness +40%");
     });
 
     s.menu("xlsx.picture.lum.contrast-p20");
     s.with(|e, _| {
-        let ibis_doc_model::ShapeKind::Picture(p) = &e.slide().shape(pic_id).unwrap().kind else { panic!("not picture") };
+        let xs_doc_model::ShapeKind::Picture(p) = &e.slide().shape(pic_id).unwrap().kind else { panic!("not picture") };
         assert_eq!(p.luminance, Some((0, 20_000)), "contrast +20%");
     });
 
     s.menu("xlsx.picture.lum.bright-contrast-high");
     s.with(|e, _| {
-        let ibis_doc_model::ShapeKind::Picture(p) = &e.slide().shape(pic_id).unwrap().kind else { panic!("not picture") };
+        let xs_doc_model::ShapeKind::Picture(p) = &e.slide().shape(pic_id).unwrap().kind else { panic!("not picture") };
         assert_eq!(p.luminance, Some((20_000, 20_000)), "high contrast");
     });
 
     // 3. 画像の角丸効果 (XLSX-IMAGE-014)
     s.menu("xlsx.picture.corner.medium");
     s.with(|e, _| {
-        let ibis_doc_model::ShapeKind::Picture(p) = &e.slide().shape(pic_id).unwrap().kind else { panic!("not picture") };
+        let xs_doc_model::ShapeKind::Picture(p) = &e.slide().shape(pic_id).unwrap().kind else { panic!("not picture") };
         assert_eq!(p.corner, 10_000, "corner 10%");
     });
 
     s.menu("xlsx.picture.corner.large");
     s.with(|e, _| {
-        let ibis_doc_model::ShapeKind::Picture(p) = &e.slide().shape(pic_id).unwrap().kind else { panic!("not picture") };
+        let xs_doc_model::ShapeKind::Picture(p) = &e.slide().shape(pic_id).unwrap().kind else { panic!("not picture") };
         assert_eq!(p.corner, 20_000, "corner 20%");
     });
 
     // 4. 画像の枠線（色・太さ・破線） (XLSX-IMAGE-014)
     s.menu("xlsx.shape-stroke.blue");
     s.with(|e, _| {
-        let ibis_doc_model::ShapeKind::Picture(p) = &e.slide().shape(pic_id).unwrap().kind else { panic!("not picture") };
+        let xs_doc_model::ShapeKind::Picture(p) = &e.slide().shape(pic_id).unwrap().kind else { panic!("not picture") };
         let stroke = p.stroke.as_ref().expect("stroke applied");
-        assert_eq!(stroke.color, ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0x2b579a)));
+        assert_eq!(stroke.color, xs_doc_model::Color::opaque(xs_doc_model::Rgb(0x2b579a)));
     });
 
     s.menu("xlsx.shape-stroke.width-3");
     s.with(|e, _| {
-        let ibis_doc_model::ShapeKind::Picture(p) = &e.slide().shape(pic_id).unwrap().kind else { panic!("not picture") };
+        let xs_doc_model::ShapeKind::Picture(p) = &e.slide().shape(pic_id).unwrap().kind else { panic!("not picture") };
         let stroke = p.stroke.as_ref().expect("stroke applied");
         assert_eq!(stroke.width, 38_100, "3pt stroke");
     });
 
     s.menu("xlsx.shape-stroke.dash-dash");
     s.with(|e, _| {
-        let ibis_doc_model::ShapeKind::Picture(p) = &e.slide().shape(pic_id).unwrap().kind else { panic!("not picture") };
+        let xs_doc_model::ShapeKind::Picture(p) = &e.slide().shape(pic_id).unwrap().kind else { panic!("not picture") };
         let stroke = p.stroke.as_ref().expect("stroke applied");
-        assert_eq!(stroke.dash, ibis_doc_model::LineDash::Dash, "dashed stroke");
+        assert_eq!(stroke.dash, xs_doc_model::LineDash::Dash, "dashed stroke");
     });
 
     // 5. 色と効果のリセット
     s.menu("xlsx.picture.color.blue");
     s.menu("xlsx.picture.reset");
     s.with(|e, _| {
-        let ibis_doc_model::ShapeKind::Picture(p) = &e.slide().shape(pic_id).unwrap().kind else { panic!("not picture") };
+        let xs_doc_model::ShapeKind::Picture(p) = &e.slide().shape(pic_id).unwrap().kind else { panic!("not picture") };
         assert_eq!(p.duotone, None, "duotone reset");
         assert_eq!(p.luminance, None, "luminance reset");
         assert_eq!(p.corner, 0, "corner reset");
@@ -5150,15 +5150,15 @@ fn fix_xlsx_image013_color_and_image014_effects() {
     // 6. Undo / Redo 検証
     s.update(|e, window, cx| e.undo(&crate::Undo, window, cx));
     s.with(|e, _| {
-        let ibis_doc_model::ShapeKind::Picture(p) = &e.slide().shape(pic_id).unwrap().kind else { panic!("not picture") };
-        assert_eq!(p.duotone, Some((ibis_doc_model::Rgb(0x002060), ibis_doc_model::Rgb(0xd9e1f2))), "blue duotone restored");
+        let xs_doc_model::ShapeKind::Picture(p) = &e.slide().shape(pic_id).unwrap().kind else { panic!("not picture") };
+        assert_eq!(p.duotone, Some((xs_doc_model::Rgb(0x002060), xs_doc_model::Rgb(0xd9e1f2))), "blue duotone restored");
         assert_eq!(p.corner, 20_000, "corner restored");
         assert!(p.stroke.is_some(), "stroke restored");
     });
 
     s.update(|e, window, cx| e.redo(&crate::Redo, window, cx));
     s.with(|e, _| {
-        let ibis_doc_model::ShapeKind::Picture(p) = &e.slide().shape(pic_id).unwrap().kind else { panic!("not picture") };
+        let xs_doc_model::ShapeKind::Picture(p) = &e.slide().shape(pic_id).unwrap().kind else { panic!("not picture") };
         assert_eq!(p.duotone, None, "reset redone");
         assert_eq!(p.luminance, None);
         assert_eq!(p.corner, 0);
@@ -5223,14 +5223,14 @@ fn fix_xlsx_object012_object013_text_format_and_textbox_layout() {
     s.menu("xlsx.text.strikethrough");
     s.with(|e, _| {
         let body = e.slide().shape(tb_id).unwrap().text_body().unwrap();
-        assert_ne!(body.paragraphs[0].runs[0].style.strike, ibis_doc_model::Strike::None, "strike applied");
+        assert_ne!(body.paragraphs[0].runs[0].style.strike, xs_doc_model::Strike::None, "strike applied");
     });
 
     // 文字色 (Color)
     s.menu("xlsx.text.color-blue");
     s.with(|e, _| {
         let body = e.slide().shape(tb_id).unwrap().text_body().unwrap();
-        assert_eq!(body.paragraphs[0].runs[0].style.color, Some(ibis_doc_model::Rgb(0x2b579a)), "blue color applied");
+        assert_eq!(body.paragraphs[0].runs[0].style.color, Some(xs_doc_model::Rgb(0x2b579a)), "blue color applied");
     });
 
     // フォントサイズ (Size 24pt = 2400)
@@ -5244,26 +5244,26 @@ fn fix_xlsx_object012_object013_text_format_and_textbox_layout() {
     s.menu("align.center");
     s.with(|e, _| {
         let body = e.slide().shape(tb_id).unwrap().text_body().unwrap();
-        assert_eq!(body.paragraphs[0].align, Some(ibis_doc_model::TextAlign::Center), "center align applied");
+        assert_eq!(body.paragraphs[0].align, Some(xs_doc_model::TextAlign::Center), "center align applied");
     });
 
     s.menu("align.right");
     s.with(|e, _| {
         let body = e.slide().shape(tb_id).unwrap().text_body().unwrap();
-        assert_eq!(body.paragraphs[0].align, Some(ibis_doc_model::TextAlign::Right), "right align applied");
+        assert_eq!(body.paragraphs[0].align, Some(xs_doc_model::TextAlign::Right), "right align applied");
     });
 
     // 4. 上下配置の検証 (XLSX-OBJECT-013)
     s.menu("xlsx.text-vertical.middle");
     s.with(|e, _| {
         let body = e.slide().shape(tb_id).unwrap().text_body().unwrap();
-        assert_eq!(body.anchor, ibis_doc_model::VerticalAnchor::Middle, "vertical middle anchor applied");
+        assert_eq!(body.anchor, xs_doc_model::VerticalAnchor::Middle, "vertical middle anchor applied");
     });
 
     s.menu("xlsx.text-vertical.bottom");
     s.with(|e, _| {
         let body = e.slide().shape(tb_id).unwrap().text_body().unwrap();
-        assert_eq!(body.anchor, ibis_doc_model::VerticalAnchor::Bottom, "vertical bottom anchor applied");
+        assert_eq!(body.anchor, xs_doc_model::VerticalAnchor::Bottom, "vertical bottom anchor applied");
     });
 
     // 5. 文字列の方向の検証 (XLSX-OBJECT-013)
@@ -5283,7 +5283,7 @@ fn fix_xlsx_object012_object013_text_format_and_textbox_layout() {
     s.menu("xlsx.text-insets.none");
     s.with(|e, _| {
         let body = e.slide().shape(tb_id).unwrap().text_body().unwrap();
-        assert_eq!(body.insets, ibis_doc_model::Insets { left: 0, top: 0, right: 0, bottom: 0 }, "zero insets applied");
+        assert_eq!(body.insets, xs_doc_model::Insets { left: 0, top: 0, right: 0, bottom: 0 }, "zero insets applied");
     });
 
     s.menu("xlsx.text-insets.wide");
@@ -5330,7 +5330,7 @@ fn fix_xlsx_object009_object010_image016_shape_placement_and_print() {
 
     // 1. シート上の既存図形・グラフの取得・選択
     let shape_id = s.with(|e, _| {
-        e.slide().shapes.iter().find(|sh| !matches!(sh.kind, ibis_doc_model::ShapeKind::Sheet(_))).unwrap().id
+        e.slide().shapes.iter().find(|sh| !matches!(sh.kind, xs_doc_model::ShapeKind::Sheet(_))).unwrap().id
     });
     s.update(|e, _, _| {
         e.select_sheet_shape(shape_id);
@@ -5343,26 +5343,26 @@ fn fix_xlsx_object009_object010_image016_shape_placement_and_print() {
             e.slide().shape_prints.get(&shape_id).copied().unwrap_or(true),
         )
     });
-    assert_eq!(initial_placement, ibis_doc_model::ObjectPlacement::MoveAndSize);
+    assert_eq!(initial_placement, xs_doc_model::ObjectPlacement::MoveAndSize);
     assert_eq!(initial_print, true);
 
     // 2. メニュー経由での配置変更 (XLSX-OBJECT-009 / XLSX-IMAGE-016)
     // 「セルに合わせて移動するがサイズ変更はしない」
     s.menu("xlsx.placement.move-only");
     s.with(|e, _| {
-        assert_eq!(e.slide().shape_placements.get(&shape_id).copied().unwrap_or_default(), ibis_doc_model::ObjectPlacement::MoveOnly);
+        assert_eq!(e.slide().shape_placements.get(&shape_id).copied().unwrap_or_default(), xs_doc_model::ObjectPlacement::MoveOnly);
     });
 
     // 「セルに合わせて移動やサイズ変更をしない」
     s.menu("xlsx.placement.free");
     s.with(|e, _| {
-        assert_eq!(e.slide().shape_placements.get(&shape_id).copied().unwrap_or_default(), ibis_doc_model::ObjectPlacement::Free);
+        assert_eq!(e.slide().shape_placements.get(&shape_id).copied().unwrap_or_default(), xs_doc_model::ObjectPlacement::Free);
     });
 
     // 「セルに合わせて移動やサイズ変更をする」
     s.menu("xlsx.placement.move-and-size");
     s.with(|e, _| {
-        assert_eq!(e.slide().shape_placements.get(&shape_id).copied().unwrap_or_default(), ibis_doc_model::ObjectPlacement::MoveAndSize);
+        assert_eq!(e.slide().shape_placements.get(&shape_id).copied().unwrap_or_default(), xs_doc_model::ObjectPlacement::MoveAndSize);
     });
 
     // 3. メニュー経由での印刷指定変更 (XLSX-OBJECT-010)
@@ -5383,41 +5383,41 @@ fn fix_xlsx_object009_object010_image016_shape_placement_and_print() {
     s.with(|e, _| {
         assert!(e.sheet_state().unwrap().panels.frame.is_some(), "frame panel opened");
         let panel = e.sheet_state().unwrap().panels.frame.as_ref().unwrap();
-        assert_eq!(panel.placement, ibis_doc_model::ObjectPlacement::MoveAndSize);
+        assert_eq!(panel.placement, xs_doc_model::ObjectPlacement::MoveAndSize);
         assert_eq!(panel.print, true);
     });
 
     // パネル上で MoveOnly + 印刷オフ に切り替えて適用
     s.update(|e, window, cx| {
         if let Some(panel) = e.wb_mut().panels.frame.as_mut() {
-            panel.placement = ibis_doc_model::ObjectPlacement::MoveOnly;
+            panel.placement = xs_doc_model::ObjectPlacement::MoveOnly;
             panel.print = false;
         }
         e.apply_sheet_frame_panel(window, cx);
     });
 
     s.with(|e, _| {
-        assert_eq!(e.slide().shape_placements.get(&shape_id).copied().unwrap_or_default(), ibis_doc_model::ObjectPlacement::MoveOnly);
+        assert_eq!(e.slide().shape_placements.get(&shape_id).copied().unwrap_or_default(), xs_doc_model::ObjectPlacement::MoveOnly);
         assert_eq!(e.slide().shape_prints.get(&shape_id).copied().unwrap_or(true), false);
     });
 
     // 5. Undo / Redo の検証
     s.update(|e, window, cx| e.undo(&crate::Undo, window, cx));
     s.with(|e, _| {
-        assert_eq!(e.slide().shape_placements.get(&shape_id).copied().unwrap_or_default(), ibis_doc_model::ObjectPlacement::MoveAndSize);
+        assert_eq!(e.slide().shape_placements.get(&shape_id).copied().unwrap_or_default(), xs_doc_model::ObjectPlacement::MoveAndSize);
         assert_eq!(e.slide().shape_prints.get(&shape_id).copied().unwrap_or(true), true);
     });
 
     s.update(|e, window, cx| e.redo(&crate::Redo, window, cx));
     s.with(|e, _| {
-        assert_eq!(e.slide().shape_placements.get(&shape_id).copied().unwrap_or_default(), ibis_doc_model::ObjectPlacement::MoveOnly);
+        assert_eq!(e.slide().shape_placements.get(&shape_id).copied().unwrap_or_default(), xs_doc_model::ObjectPlacement::MoveOnly);
         assert_eq!(e.slide().shape_prints.get(&shape_id).copied().unwrap_or(true), false);
     });
 
     // 6. 保存と再読込による永続化の検証
     s.save_as("fix_xlsx_object009_010_saved.xlsx");
     let reopened = s.reopen();
-    assert_eq!(reopened.slides[0].shape_placements.get(&shape_id).copied().unwrap_or_default(), ibis_doc_model::ObjectPlacement::MoveOnly);
+    assert_eq!(reopened.slides[0].shape_placements.get(&shape_id).copied().unwrap_or_default(), xs_doc_model::ObjectPlacement::MoveOnly);
     assert_eq!(reopened.slides[0].shape_prints.get(&shape_id).copied().unwrap_or(true), false);
 
     // 7. 全件ロールバック
@@ -5442,7 +5442,7 @@ fn fix_xlsx_object002_change_shape() {
 
     s.with(|e, _| {
         let shape = e.slide().shape(shape_id).unwrap();
-        let ibis_doc_model::ShapeKind::Auto(a) = &shape.kind else { panic!("not auto") };
+        let xs_doc_model::ShapeKind::Auto(a) = &shape.kind else { panic!("not auto") };
         assert_eq!(a.geometry.preset_name(), Some("rect"));
     });
 
@@ -5450,7 +5450,7 @@ fn fix_xlsx_object002_change_shape() {
     s.menu("xlsx.change-shape.ellipse");
     s.with(|e, _| {
         let shape = e.slide().shape(shape_id).unwrap();
-        let ibis_doc_model::ShapeKind::Auto(a) = &shape.kind else { panic!("not auto") };
+        let xs_doc_model::ShapeKind::Auto(a) = &shape.kind else { panic!("not auto") };
         assert_eq!(a.geometry.preset_name(), Some("ellipse"));
     });
 
@@ -5458,7 +5458,7 @@ fn fix_xlsx_object002_change_shape() {
     s.menu("xlsx.change-shape.star5");
     s.with(|e, _| {
         let shape = e.slide().shape(shape_id).unwrap();
-        let ibis_doc_model::ShapeKind::Auto(a) = &shape.kind else { panic!("not auto") };
+        let xs_doc_model::ShapeKind::Auto(a) = &shape.kind else { panic!("not auto") };
         assert_eq!(a.geometry.preset_name(), Some("star5"));
     });
 
@@ -5466,7 +5466,7 @@ fn fix_xlsx_object002_change_shape() {
     s.menu("xlsx.change-shape.heart");
     s.with(|e, _| {
         let shape = e.slide().shape(shape_id).unwrap();
-        let ibis_doc_model::ShapeKind::Auto(a) = &shape.kind else { panic!("not auto") };
+        let xs_doc_model::ShapeKind::Auto(a) = &shape.kind else { panic!("not auto") };
         assert_eq!(a.geometry.preset_name(), Some("heart"));
     });
 
@@ -5474,21 +5474,21 @@ fn fix_xlsx_object002_change_shape() {
     s.update(|e, window, cx| e.undo(&crate::Undo, window, cx)); // back to star5
     s.with(|e, _| {
         let shape = e.slide().shape(shape_id).unwrap();
-        let ibis_doc_model::ShapeKind::Auto(a) = &shape.kind else { panic!("not auto") };
+        let xs_doc_model::ShapeKind::Auto(a) = &shape.kind else { panic!("not auto") };
         assert_eq!(a.geometry.preset_name(), Some("star5"));
     });
 
     s.update(|e, window, cx| e.undo(&crate::Undo, window, cx)); // back to ellipse
     s.with(|e, _| {
         let shape = e.slide().shape(shape_id).unwrap();
-        let ibis_doc_model::ShapeKind::Auto(a) = &shape.kind else { panic!("not auto") };
+        let xs_doc_model::ShapeKind::Auto(a) = &shape.kind else { panic!("not auto") };
         assert_eq!(a.geometry.preset_name(), Some("ellipse"));
     });
 
     s.update(|e, window, cx| e.redo(&crate::Redo, window, cx)); // redo to star5
     s.with(|e, _| {
         let shape = e.slide().shape(shape_id).unwrap();
-        let ibis_doc_model::ShapeKind::Auto(a) = &shape.kind else { panic!("not auto") };
+        let xs_doc_model::ShapeKind::Auto(a) = &shape.kind else { panic!("not auto") };
         assert_eq!(a.geometry.preset_name(), Some("star5"));
     });
 
@@ -5503,7 +5503,7 @@ fn fix_xlsx_object002_change_shape() {
     s.menu("xlsx.change-shape.callout");
     s.with(|e, _| {
         let shape = e.slide().shape(tb_id).unwrap();
-        let ibis_doc_model::ShapeKind::Auto(a) = &shape.kind else { panic!("converted to auto") };
+        let xs_doc_model::ShapeKind::Auto(a) = &shape.kind else { panic!("converted to auto") };
         assert_eq!(a.geometry.preset_name(), Some("wedgeRectCallout"));
         assert_eq!(a.text.as_ref().unwrap().text(), "Memo");
     });
@@ -5625,7 +5625,7 @@ fn fix_xlsx_image019_copy_as_picture() {
         assert_eq!(e.status.as_deref(), Some("画像を貼り付けました"));
         assert_eq!(e.slide().shapes.len(), initial_shapes + 1, "pasted image inserted as shape");
         let last = e.slide().shapes.last().unwrap();
-        assert!(matches!(last.kind, ibis_doc_model::ShapeKind::Picture(_)), "last shape is picture");
+        assert!(matches!(last.kind, xs_doc_model::ShapeKind::Picture(_)), "last shape is picture");
         last.id
     });
 
@@ -5690,9 +5690,9 @@ fn fix_xlsx_image016_svg_insert_and_color() {
     s.with(|e, _| {
         assert_eq!(e.slide().shapes.len(), initial_shapes + 1, "picture shape added");
         let shape = e.slide().shape(pic_id).expect("shape exists");
-        let ibis_doc_model::ShapeKind::Picture(pic) = &shape.kind else { panic!("expected picture") };
+        let xs_doc_model::ShapeKind::Picture(pic) = &shape.kind else { panic!("expected picture") };
         let media = e.presentation().media(pic.media).expect("media exists");
-        assert_eq!(media.format, ibis_doc_model::MediaFormat::Svg, "media format is SVG");
+        assert_eq!(media.format, xs_doc_model::MediaFormat::Svg, "media format is SVG");
         assert_eq!(media.data.as_ref(), &svg_bytes[..], "media data matches SVG");
         // 160 x 120 px at 96 DPI (9525 EMU/px) = 1_524_000 x 1_143_000 EMU
         assert_eq!(shape.frame.width, 160 * 9525, "width from SVG header");
@@ -5706,45 +5706,45 @@ fn fix_xlsx_image016_svg_insert_and_color() {
     // 青 (blue)
     s.menu("xlsx.picture.color.blue");
     s.with(|e, _| {
-        let ibis_doc_model::ShapeKind::Picture(pic) = &e.slide().shape(pic_id).unwrap().kind else { panic!("picture") };
-        assert_eq!(pic.duotone, Some((ibis_doc_model::Rgb(0x002060), ibis_doc_model::Rgb(0xd9e1f2))), "blue duotone applied");
+        let xs_doc_model::ShapeKind::Picture(pic) = &e.slide().shape(pic_id).unwrap().kind else { panic!("picture") };
+        assert_eq!(pic.duotone, Some((xs_doc_model::Rgb(0x002060), xs_doc_model::Rgb(0xd9e1f2))), "blue duotone applied");
     });
 
     // オレンジ (orange)
     s.menu("xlsx.picture.color.orange");
     s.with(|e, _| {
-        let ibis_doc_model::ShapeKind::Picture(pic) = &e.slide().shape(pic_id).unwrap().kind else { panic!("picture") };
-        assert_eq!(pic.duotone, Some((ibis_doc_model::Rgb(0x803000), ibis_doc_model::Rgb(0xffe6cc))), "orange duotone applied");
+        let xs_doc_model::ShapeKind::Picture(pic) = &e.slide().shape(pic_id).unwrap().kind else { panic!("picture") };
+        assert_eq!(pic.duotone, Some((xs_doc_model::Rgb(0x803000), xs_doc_model::Rgb(0xffe6cc))), "orange duotone applied");
     });
 
     // 紫 (purple)
     s.menu("xlsx.picture.color.purple");
     s.with(|e, _| {
-        let ibis_doc_model::ShapeKind::Picture(pic) = &e.slide().shape(pic_id).unwrap().kind else { panic!("picture") };
-        assert_eq!(pic.duotone, Some((ibis_doc_model::Rgb(0x400060), ibis_doc_model::Rgb(0xf2e6ff))), "purple duotone applied");
+        let xs_doc_model::ShapeKind::Picture(pic) = &e.slide().shape(pic_id).unwrap().kind else { panic!("picture") };
+        assert_eq!(pic.duotone, Some((xs_doc_model::Rgb(0x400060), xs_doc_model::Rgb(0xf2e6ff))), "purple duotone applied");
     });
 
     // グレースケール (grayscale)
     s.menu("xlsx.picture.color.grayscale");
     s.with(|e, _| {
-        let ibis_doc_model::ShapeKind::Picture(pic) = &e.slide().shape(pic_id).unwrap().kind else { panic!("picture") };
-        assert_eq!(pic.duotone, Some((ibis_doc_model::Rgb(0x000000), ibis_doc_model::Rgb(0xffffff))), "grayscale duotone applied");
+        let xs_doc_model::ShapeKind::Picture(pic) = &e.slide().shape(pic_id).unwrap().kind else { panic!("picture") };
+        assert_eq!(pic.duotone, Some((xs_doc_model::Rgb(0x000000), xs_doc_model::Rgb(0xffffff))), "grayscale duotone applied");
     });
 
     // 色効果なし (none) でリセット
     s.menu("xlsx.picture.color.none");
     s.with(|e, _| {
-        let ibis_doc_model::ShapeKind::Picture(pic) = &e.slide().shape(pic_id).unwrap().kind else { panic!("picture") };
+        let xs_doc_model::ShapeKind::Picture(pic) = &e.slide().shape(pic_id).unwrap().kind else { panic!("picture") };
         assert_eq!(pic.duotone, None, "duotone cleared to none");
     });
 
     // 4. 枠線（Graphic Outline）の設定
     s.menu("xlsx.shape-stroke.blue");
     s.with(|e, _| {
-        let ibis_doc_model::ShapeKind::Picture(pic) = &e.slide().shape(pic_id).unwrap().kind else { panic!("picture") };
+        let xs_doc_model::ShapeKind::Picture(pic) = &e.slide().shape(pic_id).unwrap().kind else { panic!("picture") };
         assert!(pic.stroke.is_some(), "stroke applied to SVG picture");
         let stroke = pic.stroke.as_ref().unwrap();
-        assert_eq!(stroke.color, ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0x2b579a)));
+        assert_eq!(stroke.color, xs_doc_model::Color::opaque(xs_doc_model::Rgb(0x2b579a)));
     });
 
     // 5. SVG 画像を図としてコピー（xlsx.copy-as-picture）
@@ -5763,14 +5763,14 @@ fn fix_xlsx_image016_svg_insert_and_color() {
     // undo stroke
     s.update(|e, window, cx| e.undo(&crate::Undo, window, cx));
     s.with(|e, _| {
-        let ibis_doc_model::ShapeKind::Picture(pic) = &e.slide().shape(pic_id).unwrap().kind else { panic!("picture") };
+        let xs_doc_model::ShapeKind::Picture(pic) = &e.slide().shape(pic_id).unwrap().kind else { panic!("picture") };
         assert_eq!(pic.stroke, None, "stroke undone");
     });
 
     // redo stroke
     s.update(|e, window, cx| e.redo(&crate::Redo, window, cx));
     s.with(|e, _| {
-        let ibis_doc_model::ShapeKind::Picture(pic) = &e.slide().shape(pic_id).unwrap().kind else { panic!("picture") };
+        let xs_doc_model::ShapeKind::Picture(pic) = &e.slide().shape(pic_id).unwrap().kind else { panic!("picture") };
         assert!(pic.stroke.is_some(), "stroke redone");
     });
 
@@ -5879,13 +5879,13 @@ fn fix23_pptx_thumbnail_scroll_and_sections() {
 
 /// XLSX-FILE-011: CSVの文字コード（Shift_JIS / UTF-8 BOM）および区切り文字（TSV・カンマ）の読込・保存・エクスポート
 fn fix_xlsx_file011_csv_and_tsv() {
-    use ibis_doc_model::CellValue;
+    use xs_doc_model::CellValue;
 
     let dir = crate::shell::scenario::repo_root().join("target/scenario-input");
     std::fs::create_dir_all(&dir).unwrap();
     let sjis_csv_path = dir.join("file011_sjis.csv");
     let sjis_content = "品名,数量,単価,小計\r\nりんご,5,120,=B2*C2\r\n\"温州,みかん\",3,100,=B3*C3\r\n";
-    let sjis_bytes = ibis_formats::csv::encode_sjis(sjis_content);
+    let sjis_bytes = xs_formats::csv::encode_sjis(sjis_content);
     std::fs::write(&sjis_csv_path, &sjis_bytes).unwrap();
 
     // 1. Shift_JIS CSV を開く
@@ -5913,7 +5913,7 @@ fn fix_xlsx_file011_csv_and_tsv() {
     });
     let out_sjis_bytes = std::fs::read(&out_sjis_path).unwrap();
     assert!(!out_sjis_bytes.starts_with(b"\xEF\xBB\xBF"), "Shift_JIS must not have UTF-8 BOM");
-    let decoded_sjis = ibis_formats::csv::decode(&out_sjis_bytes).expect("decode sjis");
+    let decoded_sjis = xs_formats::csv::decode(&out_sjis_bytes).expect("decode sjis");
     assert!(decoded_sjis.contains("品名,数量,単価,小計\r\n"));
     assert!(decoded_sjis.contains("\"温州,みかん\",3,100"));
 
@@ -5923,7 +5923,7 @@ fn fix_xlsx_file011_csv_and_tsv() {
         e.write_tsv(&out_tsv_path).expect("write_tsv succeeds");
     });
     let out_tsv_bytes = std::fs::read(&out_tsv_path).unwrap();
-    let decoded_tsv = ibis_formats::csv::decode(&out_tsv_bytes).expect("decode tsv");
+    let decoded_tsv = xs_formats::csv::decode(&out_tsv_bytes).expect("decode tsv");
     assert!(decoded_tsv.contains("品名\t数量\t単価\t小計\r\n"));
     assert!(decoded_tsv.contains("りんご\t5\t120"));
 
@@ -6038,10 +6038,10 @@ fn fix31_sheet_100_percent_is_a_point_a_pixel() {
     }
     // A presentation's slide: 72 px an inch at 100% too (1 pt a pixel, as PowerPoint for Mac; todo-fix #41).
     drop(s);
-    let mut p = Scenario::new_document(ibis_formats::Kind::Presentation);
+    let mut p = Scenario::new_document(xs_formats::Kind::Presentation);
     p.update(|e, window, cx| e.set_zoom(Some(1.0), window, cx));
     p.settle();
-    let ratio = p.with(|e, _| e.slide_layout().map(|l| l.scale * ibis_doc_model::EMU_PER_POINT as f32));
+    let ratio = p.with(|e, _| e.slide_layout().map(|l| l.scale * xs_doc_model::EMU_PER_POINT as f32));
     eprintln!("a slide at 100%: {ratio:?} px a point");
     assert!((ratio.unwrap() - 1.0).abs() < 0.01);
 }
@@ -6119,8 +6119,8 @@ fn fix51_cell_edit_and_align_toolbar() {
     // 3. Merged cell A4:E6: F2 + Enter does not change row height.
     s.update(|e, _, _| {
         let slide = e.current_slide;
-        let range = ibis_doc_model::CellRange { first_row: 3, first_column: 0, last_row: 5, last_column: 4 };
-        let _ = e.document.execute(vec![ibis_doc_model::Command::Sheet(ibis_doc_model::SheetCommand::Merge { sheet: slide, range, center: false })]);
+        let range = xs_doc_model::CellRange { first_row: 3, first_column: 0, last_row: 5, last_column: 4 };
+        let _ = e.document.execute(vec![xs_doc_model::Command::Sheet(xs_doc_model::SheetCommand::Merge { sheet: slide, range, center: false })]);
     });
     s.click_cell("A4");
     let h0_m = s.with(|e, _| e.current_sheet().unwrap().1.rows[3]);
@@ -6136,7 +6136,7 @@ fn fix51_cell_edit_and_align_toolbar() {
 
     // 4. Start window menu item exists in xlsx.
     assert!(s.menu_state("file.start-window").is_some());
-    assert_eq!(s.with(|e, _| e.kind()), ibis_formats::Kind::Workbook);
+    assert_eq!(s.with(|e, _| e.kind()), xs_formats::Kind::Workbook);
     drop(s);
 
     // 5. If default.xlsx exists in test/private, verify directly.
@@ -6165,13 +6165,13 @@ fn fix51_cell_edit_and_align_toolbar() {
     {
         let mut s_docx = Scenario::open("test/editing/docx-report.docx");
         assert!(s_docx.menu_state("file.start-window").is_some());
-        assert_eq!(s_docx.with(|e, _| e.kind()), ibis_formats::Kind::Document);
+        assert_eq!(s_docx.with(|e, _| e.kind()), xs_formats::Kind::Document);
     }
 
     {
         let mut s_pptx = Scenario::open("test/editing/pptx-plan.pptx");
         assert!(s_pptx.menu_state("file.start-window").is_some());
-        assert_eq!(s_pptx.with(|e, _| e.kind()), ibis_formats::Kind::Presentation);
+        assert_eq!(s_pptx.with(|e, _| e.kind()), xs_formats::Kind::Presentation);
     }
 }
 
@@ -6231,7 +6231,7 @@ fn fix_pinch_to_zoom() {
         let zoomed = s.with(|e, _| e.current_zoom());
         assert!(zoomed > initial_zoom, "xlsx pinch out should increase zoom");
         // Verify sheet zoom was also updated
-        let sheet_zoom = s.with(|e, _| ibis_doc_model::sheet_calc::sheet_of_slide(e.slide()).unwrap().zoom);
+        let sheet_zoom = s.with(|e, _| xs_doc_model::sheet_calc::sheet_of_slide(e.slide()).unwrap().zoom);
         assert_eq!(sheet_zoom, Some(150), "sheet zoom should reflect 150%");
     }
 
@@ -6310,7 +6310,7 @@ fn fix72_font_dropdown_preview() {
 const CJK_SAMPLE: &str = "直接・骨・写真";
 
 /// A window with a new file of `kind`, as ファイル > 新規 makes it.
-fn new_file(kind: ibis_formats::Kind) -> Scenario {
+fn new_file(kind: xs_formats::Kind) -> Scenario {
     let mut s = Scenario::start_view();
     s.update(|e, window, cx| e.new_file(kind, window, cx));
     s.settle();
@@ -6333,7 +6333,7 @@ fn compose_and_commit(s: &mut Scenario) {
 }
 
 fn fix_cjk_edit_font_xlsx() {
-    let mut s = new_file(ibis_formats::Kind::Workbook);
+    let mut s = new_file(xs_formats::Kind::Workbook);
     s.click_cell("B2");
     s.key("f2");
     compose_and_commit(&mut s);
@@ -6342,7 +6342,7 @@ fn fix_cjk_edit_font_xlsx() {
 }
 
 fn fix_cjk_edit_font_pptx() {
-    let mut s = new_file(ibis_formats::Kind::Presentation);
+    let mut s = new_file(xs_formats::Kind::Presentation);
     s.double_click_shape(0);
     compose_and_commit(&mut s);
     s.key("escape");
@@ -6351,9 +6351,9 @@ fn fix_cjk_edit_font_pptx() {
 }
 
 fn fix_cjk_edit_font_docx() {
-    let mut s = new_file(ibis_formats::Kind::Document);
+    let mut s = new_file(xs_formats::Kind::Document);
     let (id, _) = s.paragraph(0);
-    s.click_text(ibis_doc_model::FlowPos::new(id, 0));
+    s.click_text(xs_doc_model::FlowPos::new(id, 0));
     compose_and_commit(&mut s);
     s.key("enter");
     s.screenshot("committed");
@@ -6500,31 +6500,31 @@ fn fix75_start_window_closes_with_cmd_w() {
 /// An edit in a new file of `kind`, as the user makes it: a cell typed in (not yet entered, as when the window is
 /// closed right after typing), text typed in a document, a text box on a slide.
 /// A new file of `kind`, as ファイル > 新規作成 makes it on the start window.
-fn issue27_new(kind: ibis_formats::Kind) -> Scenario {
+fn issue27_new(kind: xs_formats::Kind) -> Scenario {
     let mut s = Scenario::start_view();
     s.update(|e, window, cx| e.new_file(kind, window, cx));
     s.settle();
     s
 }
 
-fn issue27_make_edit(s: &mut Scenario, kind: ibis_formats::Kind) {
+fn issue27_make_edit(s: &mut Scenario, kind: xs_formats::Kind) {
     match kind {
-        ibis_formats::Kind::Pdf => unreachable!("a PDF is only viewed: the scenarios do not make one"),
-        ibis_formats::Kind::Workbook => {
+        xs_formats::Kind::Pdf => unreachable!("a PDF is only viewed: the scenarios do not make one"),
+        xs_formats::Kind::Workbook => {
             s.click_cell("A1");
             s.type_text("a");
         }
-        ibis_formats::Kind::Document => {
+        xs_formats::Kind::Document => {
             let (id, _) = s.paragraph(0);
-            s.click_text(ibis_doc_model::FlowPos::new(id, 0));
+            s.click_text(xs_doc_model::FlowPos::new(id, 0));
             s.type_text("a");
             assert!(s.paragraph(0).1.contains('a'), "the document takes the typing");
         }
-        ibis_formats::Kind::Presentation => s.update(|e, _, cx| {
+        xs_formats::Kind::Presentation => s.update(|e, _, cx| {
             let slide = e.current_slide;
             let id = e.document.ids().new_shape_id();
-            let frame = ibis_doc_model::EmuRect::new(0, 0, 914_400, 914_400);
-            e.execute(vec![ibis_doc_model::Command::InsertShape { slide, shapes: vec![(0, ibis_doc_model::Shape::text_box(id, frame, "a"))] }], cx);
+            let frame = xs_doc_model::EmuRect::new(0, 0, 914_400, 914_400);
+            e.execute(vec![xs_doc_model::Command::InsertShape { slide, shapes: vec![(0, xs_doc_model::Shape::text_box(id, frame, "a"))] }], cx);
         }),
     }
 }
@@ -6539,7 +6539,7 @@ fn click_client_close(s: &mut Scenario) {
 fn client_close_button_click_asks_to_save() {
     let _controls = crate::shell::chrome::scenario_client_window_controls();
     for compact in [false, true] {
-        for kind in [ibis_formats::Kind::Document, ibis_formats::Kind::Workbook, ibis_formats::Kind::Presentation] {
+        for kind in [xs_formats::Kind::Document, xs_formats::Kind::Workbook, xs_formats::Kind::Presentation] {
             let setup = |s: &mut Scenario| {
                 s.size(1280.0, 800.0);
                 s.update(|e, _, cx| {
@@ -6579,9 +6579,9 @@ fn client_close_button_click_asks_to_save() {
 fn client_close_button_click_saves_then_closes() {
     let _controls = crate::shell::chrome::scenario_client_window_controls();
     for (kind, extension) in [
-        (ibis_formats::Kind::Document, "docx"),
-        (ibis_formats::Kind::Workbook, "xlsx"),
-        (ibis_formats::Kind::Presentation, "pptx"),
+        (xs_formats::Kind::Document, "docx"),
+        (xs_formats::Kind::Workbook, "xlsx"),
+        (xs_formats::Kind::Presentation, "pptx"),
     ] {
         let mut s = issue27_new(kind);
         s.size(1280.0, 800.0);
@@ -6594,20 +6594,20 @@ fn client_close_button_click_saves_then_closes() {
         s.update(|e, window, cx| e.confirm_save_and_close(window, cx));
         assert_eq!(s.window_count(), 0, "{kind:?}: Save finishes the requested close");
         assert!(s.quit_requested());
-        let saved = ibis_formats::read(&std::fs::read(&path).unwrap()).unwrap();
+        let saved = xs_formats::read(&std::fs::read(&path).unwrap()).unwrap();
         match kind {
-            ibis_formats::Kind::Pdf => unreachable!("a PDF is only viewed: the scenarios do not make one"),
-            ibis_formats::Kind::Workbook => {
-                let sheet = ibis_doc_model::sheet_calc::sheet_of_slide(&saved.slides[0]).unwrap();
-                assert_eq!(sheet.cell(0, 0).map(|c| c.value.clone()), Some(ibis_doc_model::CellValue::Text("a".into())), "pending typed cell was saved");
+            xs_formats::Kind::Pdf => unreachable!("a PDF is only viewed: the scenarios do not make one"),
+            xs_formats::Kind::Workbook => {
+                let sheet = xs_doc_model::sheet_calc::sheet_of_slide(&saved.slides[0]).unwrap();
+                assert_eq!(sheet.cell(0, 0).map(|c| c.value.clone()), Some(xs_doc_model::CellValue::Text("a".into())), "pending typed cell was saved");
             }
-            ibis_formats::Kind::Document => {
+            xs_formats::Kind::Document => {
                 assert!(saved.flow.as_ref().unwrap().body.iter().any(|block| match block {
-                    ibis_doc_model::Block::Paragraph(p) => p.runs.iter().any(|r| matches!(&r.kind, ibis_doc_model::FlowRunKind::Text(text) if text.contains('a'))),
+                    xs_doc_model::Block::Paragraph(p) => p.runs.iter().any(|r| matches!(&r.kind, xs_doc_model::FlowRunKind::Text(text) if text.contains('a'))),
                     _ => false,
                 }), "document typing was saved");
             }
-            ibis_formats::Kind::Presentation => {
+            xs_formats::Kind::Presentation => {
                 assert!(saved.slides.iter().flat_map(|slide| &slide.shapes).any(|shape| shape.text_body().is_some_and(|body| body.paragraphs.iter().flat_map(|p| &p.runs).any(|run| run.text.contains('a')))), "inserted text was saved");
             }
         }
@@ -6618,7 +6618,7 @@ fn client_close_button_click_saves_then_closes() {
 /// them, in each format and for a new file; without edits it closes at once; キャンセル keeps the window and the edits;
 /// 保存しない from the close button closes the window (not only the file), and the app ends with its last window.
 fn issue27_close_button_asks_to_save() {
-    for kind in [ibis_formats::Kind::Workbook, ibis_formats::Kind::Document, ibis_formats::Kind::Presentation] {
+    for kind in [xs_formats::Kind::Workbook, xs_formats::Kind::Document, xs_formats::Kind::Presentation] {
         // Nothing typed: the close button closes at once.
         let mut s = issue27_new(kind);
         s.quit_with_last_window();
@@ -6654,7 +6654,7 @@ fn issue27_close_button_asks_to_save() {
         assert!(s.quit_requested(), "{kind:?}: the app ends with its last window");
     }
     // ⌘W closes the window in every format, not showing the start view in it; the app ends with its last window.
-    for kind in [ibis_formats::Kind::Workbook, ibis_formats::Kind::Document, ibis_formats::Kind::Presentation] {
+    for kind in [xs_formats::Kind::Workbook, xs_formats::Kind::Document, xs_formats::Kind::Presentation] {
         let mut s = issue27_new(kind);
         s.quit_with_last_window();
         s.key("cmd-w");
@@ -6693,14 +6693,14 @@ fn issue27_save_answer_writes_then_closes() {
     s.update(|e, window, cx| e.confirm_save_and_close(window, cx));
     assert_eq!(s.window_count(), 0, "保存 closes the window once written");
     assert!(s.quit_requested());
-    let saved = ibis_formats::read(&std::fs::read(&path).unwrap()).unwrap();
-    let sheet = ibis_doc_model::sheet_calc::sheet_of_slide(&saved.slides[0]).unwrap();
-    assert_eq!(sheet.cell(19, 7).map(|c| c.value.clone()), Some(ibis_doc_model::CellValue::Text("issue27".into())), "the typed cell is saved");
+    let saved = xs_formats::read(&std::fs::read(&path).unwrap()).unwrap();
+    let sheet = xs_doc_model::sheet_calc::sheet_of_slide(&saved.slides[0]).unwrap();
+    assert_eq!(sheet.cell(19, 7).map(|c| c.value.clone()), Some(xs_doc_model::CellValue::Text("issue27".into())), "the typed cell is saved");
 }
 
 /// GitHub issue #27: ibisOffice > 終了 (⌘Q) with edits not saved asks instead of ending; without edits it ends.
 fn issue27_quit_asks_to_save() {
-    for kind in [ibis_formats::Kind::Workbook, ibis_formats::Kind::Document, ibis_formats::Kind::Presentation] {
+    for kind in [xs_formats::Kind::Workbook, xs_formats::Kind::Document, xs_formats::Kind::Presentation] {
         let mut s = issue27_new(kind);
         s.quit_with_last_window();
         s.key("cmd-q");
@@ -6731,7 +6731,7 @@ fn close_file_drops_recovery_state() {
     let dir = crate::shell::scenario::repo_root().join("target/scenario-input/close-recovery");
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    for kind in [ibis_formats::Kind::Document, ibis_formats::Kind::Workbook, ibis_formats::Kind::Presentation] {
+    for kind in [xs_formats::Kind::Document, xs_formats::Kind::Workbook, xs_formats::Kind::Presentation] {
         let mut s = issue27_new(kind);
         let snapshot = dir.join(format!("{kind:?}_autorecover_1.tmp"));
         std::fs::write(&snapshot, b"snapshot").unwrap();
@@ -6767,7 +6767,7 @@ fn right_pane_button_follows_the_pane() {
             .expect("表示 > サイドバー")
     });
     // docx: a new document has no panel open.
-    let mut s = issue27_new(ibis_formats::Kind::Document);
+    let mut s = issue27_new(xs_formats::Kind::Document);
     assert_eq!(pane(&mut s), crate::shell::chrome::RightPane { available: false, shown: false }, "docx: nothing to show: off, disabled");
     assert_eq!(menu(&mut s), (false, false), "docx: 表示 > サイドバー unchecked, disabled");
     // A panel opened: on, and the button hides it and shows it again.
@@ -6780,7 +6780,7 @@ fn right_pane_button_follows_the_pane() {
     assert!(pane(&mut s).shown, "docx: shown again");
     drop(s);
     // xlsx and pptx: the pane is there on request.
-    for kind in [ibis_formats::Kind::Workbook, ibis_formats::Kind::Presentation] {
+    for kind in [xs_formats::Kind::Workbook, xs_formats::Kind::Presentation] {
         let mut s = issue27_new(kind);
         let before = pane(&mut s);
         assert!(before.available, "{kind:?}: the pane can be shown");
@@ -6817,7 +6817,7 @@ pub(crate) fn docx_box_win_rect(s: &mut Scenario) -> (f32, f32, f32, f32) {
             .find_map(|(i, pg)| {
                 pg.items.iter().find_map(|item| match item {
                     crate::docx::flow_layout::Item::Shape { shape, x, y, w, h }
-                        if matches!(shape.kind, ibis_doc_model::ShapeKind::TextBox(_)) =>
+                        if matches!(shape.kind, xs_doc_model::ShapeKind::TextBox(_)) =>
                     {
                         Some((i, (*x, *y, *w, *h)))
                     }
@@ -6886,7 +6886,7 @@ fn fix_textbox_02_docx_second_line_large_font_third_line_alignment() {
             te.anchor = 6;
             te.caret = 14;
         }
-        e.apply_box_edit_run_change(&ibis_doc_model::RunChange::Size(2400), cx);
+        e.apply_box_edit_run_change(&xs_doc_model::RunChange::Size(2400), cx);
     });
     s.settle();
 
@@ -7243,8 +7243,8 @@ fn fix_textbox_13_docx_partial_selection_font_size_and_color() {
     s.key("shift-left");
     s.key("shift-left");
     s.update(|e, _, cx| {
-        e.apply_box_edit_run_change(&ibis_doc_model::RunChange::Size(2400), cx);
-        e.apply_box_edit_run_change(&ibis_doc_model::RunChange::Color(ibis_doc_model::Rgb(0xFF0000)), cx);
+        e.apply_box_edit_run_change(&xs_doc_model::RunChange::Size(2400), cx);
+        e.apply_box_edit_run_change(&xs_doc_model::RunChange::Color(xs_doc_model::Rgb(0xFF0000)), cx);
     });
     s.settle();
 
@@ -7257,7 +7257,7 @@ fn fix_textbox_13_docx_partial_selection_font_size_and_color() {
     assert_ne!(runs[0].1, Some(2400));
     assert_eq!(runs[1].0, "BIG");
     assert_eq!(runs[1].1, Some(2400));
-    assert_eq!(runs[1].2, Some(ibis_doc_model::Rgb(0xFF0000)));
+    assert_eq!(runs[1].2, Some(xs_doc_model::Rgb(0xFF0000)));
 }
 
 /// 14. docx: All 8 resize handles are active and resize the text box while remaining in box_edit mode.
@@ -7383,7 +7383,7 @@ fn fix_textbox_19_xlsx_second_line_large_font_third_line_alignment() {
             te.anchor = 5;
             te.caret = 12;
         }
-        e.format_cells(ibis_doc_model::StyleChange::FontSize(2400), cx);
+        e.format_cells(xs_doc_model::StyleChange::FontSize(2400), cx);
     });
     s.settle();
 
@@ -7581,7 +7581,7 @@ fn fix_textbox_25_xlsx_partial_selection_formatting_and_toolbar_sync() {
     s.key("cmd-b");
     s.key("cmd-i");
     s.key("cmd-u");
-    s.update(|e, _, cx| e.format_cells(ibis_doc_model::StyleChange::FontSize(1800), cx));
+    s.update(|e, _, cx| e.format_cells(xs_doc_model::StyleChange::FontSize(1800), cx));
     s.settle();
 
     let (style, runs) = s.with(|e, _| {
@@ -7771,7 +7771,7 @@ fn fix_textbox_30_pptx_second_line_large_font_and_selection_alignment() {
             te.anchor = 6;
             te.caret = 16;
         }
-        e.format_characters(window, cx, ibis_doc_model::CharacterFormat { font_size: Some(2800), ..Default::default() });
+        e.format_characters(window, cx, xs_doc_model::CharacterFormat { font_size: Some(2800), ..Default::default() });
     });
     s.settle();
 
@@ -7947,7 +7947,7 @@ fn fix98_searchable_dropdown_and_sheet_list() {
 
     // Set a tab color on the first sheet and add two more sheets.
     s.update(|e, _, cx| {
-        e.set_tab_color(Some(ibis_doc_model::Rgb(0xe53935)), cx);
+        e.set_tab_color(Some(xs_doc_model::Rgb(0xe53935)), cx);
     });
     s.menu("xlsx.insert-sheet");
     s.menu("xlsx.insert-sheet");
@@ -7957,7 +7957,7 @@ fn fix98_searchable_dropdown_and_sheet_list() {
     let entries = s.with(|e, _| crate::xlsx::sheet_ui::sheet_list_menu_entries(e));
     let items = flatten_menu_entries(&entries);
     assert!(items.len() >= 5, "sheet list has all visible sheets: {}", items.len());
-    assert_eq!(items[0].swatch, Some(ibis_doc_model::Rgb(0xe53935)), "first sheet has red tab swatch");
+    assert_eq!(items[0].swatch, Some(xs_doc_model::Rgb(0xe53935)), "first sheet has red tab swatch");
     assert!(items.iter().any(|it| it.checked), "current sheet is checked");
 
     // Filter by query: partial match, no match ("みつかりません"), and empty query.
@@ -7986,7 +7986,7 @@ fn fix98_searchable_dropdown_and_sheet_list() {
 /// - #101: graphical line-style dropdown (`line_dash_open`, `hovered_dash`, `DASHES`) in docx text box side panel.
 /// - #102: docx inline picture selection shows 8 resize handles, corner drag preserves aspect ratio, and interior move drag does not move inline pictures.
 fn fix99_100_101_102_docx_textbox_panel_and_inline_picture_resize() {
-    use ibis_doc_model::{FlowPos, FlowRunKind, LineDash};
+    use xs_doc_model::{FlowPos, FlowRunKind, LineDash};
     let mut s = Scenario::open("test/editing/docx-report.docx");
 
     // Insert a floating text box and verify the side panel opens (#99, #100, #101).
@@ -8036,13 +8036,13 @@ fn fix99_100_101_102_docx_textbox_panel_and_inline_picture_resize() {
     s.settle();
     assert_eq!(
         s.with(|e, _| e.text_box_at_caret().unwrap().anchor),
-        ibis_doc_model::VerticalAnchor::Middle
+        xs_doc_model::VerticalAnchor::Middle
     );
 
     // #102: Select the inline picture in docx-report.docx and resize it via its corner handle while preserving aspect ratio.
     let pic_pos = s.with(|e, _| {
         for b in &e.presentation().flow.as_ref().unwrap().body {
-            if let ibis_doc_model::Block::Paragraph(p) = b {
+            if let xs_doc_model::Block::Paragraph(p) = b {
                 let mut offset = 0;
                 for r in &p.runs {
                     if matches!(r.kind, FlowRunKind::Picture { .. }) {
@@ -8483,11 +8483,11 @@ fn fix114_115_shape_fill_and_border_color_in_toolbar() {
             if let Some(crate::shell::chrome::MenuEntry::Palette(p)) = entries.first()
                 && let Some(pick) = &p.pick
             {
-                pick(e, Some(ibis_doc_model::Rgb(0xc00000)), window, cx);
+                pick(e, Some(xs_doc_model::Rgb(0xc00000)), window, cx);
             }
         });
         s.settle();
-        assert_eq!(s.with(|e, _| e.wb().border_color), ibis_doc_model::Rgb(0xc00000));
+        assert_eq!(s.with(|e, _| e.wb().border_color), xs_doc_model::Rgb(0xc00000));
         assert!(s.with(|e, _| e.range_edge("top").is_some()), "cell border applied on D4");
 
         // 2) Worksheet shape selected: picking a color from toolbar_border_color_menu updates shape stroke color
@@ -8501,15 +8501,15 @@ fn fix114_115_shape_fill_and_border_color_in_toolbar() {
             if let Some(crate::shell::chrome::MenuEntry::Palette(p)) = entries.first()
                 && let Some(pick) = &p.pick
             {
-                pick(e, Some(ibis_doc_model::Rgb(0x008000)), window, cx);
+                pick(e, Some(xs_doc_model::Rgb(0x008000)), window, cx);
             }
         });
         s.settle();
         let stroke_rgb = s.with(move |e, _| match &e.slide().shape(shape_id).unwrap().kind {
-            ibis_doc_model::ShapeKind::Auto(a) => a.stroke.as_ref().map(|st| st.color.rgb),
+            xs_doc_model::ShapeKind::Auto(a) => a.stroke.as_ref().map(|st| st.color.rgb),
             _ => None,
         });
-        assert_eq!(stroke_rgb, Some(ibis_doc_model::Rgb(0x008000)), "shape stroke color updated via toolbar border-color");
+        assert_eq!(stroke_rgb, Some(xs_doc_model::Rgb(0x008000)), "shape stroke color updated via toolbar border-color");
     }
 }
 
@@ -8523,7 +8523,7 @@ fn fix116_117_clear_formatting_in_xlsx_docx_pptx() {
         s.click_cell("B2");
         s.key("cmd-b");
         s.update(|e, _, cx| {
-            e.format_cells(ibis_doc_model::StyleChange::Fill(Some(ibis_doc_model::Rgb(0xffff00))), cx);
+            e.format_cells(xs_doc_model::StyleChange::Fill(Some(xs_doc_model::Rgb(0xffff00))), cx);
         });
         s.settle();
         assert!(s.with(|e, _| e.current_style().bold));
@@ -8608,10 +8608,10 @@ fn fix118_multi_shape_selection_with_shift_click() {
                     .body
                     .iter()
                     .filter_map(|b| match b {
-                        ibis_doc_model::Block::Paragraph(p) => Some(
+                        xs_doc_model::Block::Paragraph(p) => Some(
                             p.runs
                                 .iter()
-                                .filter(|r| matches!(r.kind, ibis_doc_model::FlowRunKind::Shape(_)))
+                                .filter(|r| matches!(r.kind, xs_doc_model::FlowRunKind::Shape(_)))
                                 .count(),
                         ),
                         _ => None,
@@ -8665,33 +8665,33 @@ fn fix118_multi_shape_selection_with_shift_click() {
         assert_eq!(s.with(|e, _| e.selected_shapes().len()), 2, "2 shapes selected in xlsx");
         s.update(|e, _, cx| {
             e.fill_sheet_shape(
-                ibis_doc_model::Fill::Solid(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0xffc000))),
+                xs_doc_model::Fill::Solid(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0xffc000))),
                 cx,
             );
-            e.stroke_sheet_shape_color(Some(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0xc00000))), cx);
-            e.format_cells(ibis_doc_model::StyleChange::Font(Some("Arial".to_string())), cx);
-            e.format_cells(ibis_doc_model::StyleChange::FontSize(2000), cx);
-            e.format_cells(ibis_doc_model::StyleChange::Bold(true), cx);
-            e.format_cells(ibis_doc_model::StyleChange::Italic(true), cx);
-            e.format_cells(ibis_doc_model::StyleChange::Color(ibis_doc_model::Rgb(0x0070c0)), cx);
-            e.format_cells(ibis_doc_model::StyleChange::HorizontalAlignment(ibis_doc_model::CellAlign::Center), cx);
+            e.stroke_sheet_shape_color(Some(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0xc00000))), cx);
+            e.format_cells(xs_doc_model::StyleChange::Font(Some("Arial".to_string())), cx);
+            e.format_cells(xs_doc_model::StyleChange::FontSize(2000), cx);
+            e.format_cells(xs_doc_model::StyleChange::Bold(true), cx);
+            e.format_cells(xs_doc_model::StyleChange::Italic(true), cx);
+            e.format_cells(xs_doc_model::StyleChange::Color(xs_doc_model::Rgb(0x0070c0)), cx);
+            e.format_cells(xs_doc_model::StyleChange::HorizontalAlignment(xs_doc_model::CellAlign::Center), cx);
             e.step_font_size_selection(true, cx);
         });
         s.settle();
         for id in [id1, id2] {
             let (fill_ok, stroke_ok, text_ok) = s.with(move |e, _| match &e.slide().shape(id).unwrap().kind {
-                ibis_doc_model::ShapeKind::Auto(a) => {
+                xs_doc_model::ShapeKind::Auto(a) => {
                     let t_ok = a.text.as_ref().is_some_and(|b| {
                         b.style.font.as_deref() == Some("Arial")
                             && b.style.font_size == 2400
                             && b.style.bold
                             && b.style.italic
-                            && b.style.color == ibis_doc_model::Rgb(0x0070c0)
-                            && b.style.align == ibis_doc_model::TextAlign::Center
+                            && b.style.color == xs_doc_model::Rgb(0x0070c0)
+                            && b.style.align == xs_doc_model::TextAlign::Center
                     });
                     (
-                        matches!(a.fill, ibis_doc_model::Fill::Solid(c) if c.rgb == ibis_doc_model::Rgb(0xffc000)),
-                        a.stroke.as_ref().is_some_and(|st| st.color.rgb == ibis_doc_model::Rgb(0xc00000)),
+                        matches!(a.fill, xs_doc_model::Fill::Solid(c) if c.rgb == xs_doc_model::Rgb(0xffc000)),
+                        a.stroke.as_ref().is_some_and(|st| st.color.rgb == xs_doc_model::Rgb(0xc00000)),
                         t_ok,
                     )
                 }
@@ -8704,7 +8704,7 @@ fn fix118_multi_shape_selection_with_shift_click() {
 
 /// #119: pptx pictures inserted onto a slide have aspect ratio locked (`aspect_locked`) by default.
 fn fix119_pptx_picture_aspect_ratio_locked_by_default() {
-    use ibis_doc_model::{AutoShape, EmuRect, Fill, Geometry, Shape, ShapeKind};
+    use xs_doc_model::{AutoShape, EmuRect, Fill, Geometry, Shape, ShapeKind};
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
 
     let (pic_id, rect_id) = s.update(|e, _, cx| {
@@ -8773,7 +8773,7 @@ fn fix120_toolbar_font_size_pulldown_and_direct_input() {
 /// while remaining available in the Format menu and shape right-click context menu.
 fn fix121_pptx_change_shape_removed_from_toolbar_kept_in_menus() {
     use crate::shell::chrome::{MenuEntry, ToolItem};
-    use ibis_doc_model::{AutoShape, EmuRect, Fill, Geometry, Shape, ShapeKind};
+    use xs_doc_model::{AutoShape, EmuRect, Fill, Geometry, Shape, ShapeKind};
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
     let shape_id = s.update(|e, _, cx| {
         let id = e.document.ids().new_shape_id();
@@ -8806,17 +8806,17 @@ fn fix121_pptx_change_shape_removed_from_toolbar_kept_in_menus() {
     s.toolbar_menu("change-shape", "change-shape.ellipse");
     s.settle();
     let geom = s.with(move |e, _| match &e.slide().shape(shape_id).unwrap().kind {
-        ibis_doc_model::ShapeKind::Auto(a) => a.geometry.clone(),
+        xs_doc_model::ShapeKind::Auto(a) => a.geometry.clone(),
         _ => panic!("expected auto shape"),
     });
-    assert_eq!(Some(geom), ibis_formats::preset_geometry("ellipse"), "change-shape via menu changed rect to ellipse");
+    assert_eq!(Some(geom), xs_formats::preset_geometry("ellipse"), "change-shape via menu changed rect to ellipse");
 }
 
 /// #122 (GitHub issue #24): xlsx dynamic array spill range outline (solid blue when active,
 /// dashed blue when `#SPILL!` is selected) and gray ghost formula in the formula bar.
 fn fix122_xlsx_dynamic_array_spill_outline_and_ghost_formula() {
     use crate::xlsx::sheet_ui::{active_spill_outlines_on, spilled_ghost_formula_on};
-    use ibis_doc_model::{CellError, CellRange, CellValue, sheet_calc::sheet_of_slide};
+    use xs_doc_model::{CellError, CellRange, CellValue, sheet_calc::sheet_of_slide};
 
     let mut s = Scenario::open("test/editing/xlsx-sales.xlsx");
     s.menu("xlsx.insert-sheet");
@@ -8911,7 +8911,7 @@ fn fix123_no_quick_analysis_button_on_multi_cell_selection() {
     s.settle();
     assert_eq!(
         s.with(|e, _| e.selected_range()),
-        Some(ibis_doc_model::CellRange {
+        Some(xs_doc_model::CellRange {
             first_column: 1,
             first_row: 2,
             last_column: 2,
@@ -8929,7 +8929,7 @@ fn fix123_no_quick_analysis_button_on_multi_cell_selection() {
 
 /// #124: Selecting body text in docx no longer renders the floating mini-toolbar over the page.
 fn fix124_no_mini_toolbar_on_body_text_selection() {
-    use ibis_doc_model::FlowPos;
+    use xs_doc_model::FlowPos;
     let mut s = Scenario::open("test/editing/docx-report.docx");
     let first_para = s.with(|e, _| {
         e.flow()
@@ -8937,7 +8937,7 @@ fn fix124_no_mini_toolbar_on_body_text_selection() {
             .body
             .iter()
             .find_map(|b| match b {
-                ibis_doc_model::Block::Paragraph(p) => Some(p.id),
+                xs_doc_model::Block::Paragraph(p) => Some(p.id),
                 _ => None,
             })
             .unwrap()
@@ -9092,7 +9092,7 @@ fn fix72_infobar_hidden_under_view_only() {
 /// and is still drawn without it.
 fn fix139_compat_infobar_hidden_under_view_only() {
     use crate::shell::embed::resolve_embed_query_options;
-    use ibis_doc_model::flow_command::FlowCommand;
+    use xs_doc_model::flow_command::FlowCommand;
     for mode in [11u32, 12, 14] {
         let mut s = Scenario::open("test/editing/docx-report.docx");
         s.update(|e, _, cx| {
@@ -9134,7 +9134,7 @@ fn compat_bar_old_files_on_three_screens() {
 /// Word 2003 / 2007 / 2010 compatibility modes (saved by Word through COM) show the bar; the current mode (15) does not.
 fn compat_bar_docx_modes_11_12_14_show_15_does_not() {
     use crate::shell::infobar::InfoBarKind;
-    use ibis_doc_model::flow_command::FlowCommand;
+    use xs_doc_model::flow_command::FlowCommand;
     for (path, name) in [("test/editing/legacy-compat-11.docx", "Word 2003"), ("test/editing/legacy-compat-12.docx", "Word 2007"), ("test/editing/legacy-compat-14.docx", "Word 2010")] {
         let mut s = Scenario::open(path);
         assert_eq!(s.with(|e, _| e.infobar_kind()), Some(InfoBarKind::Compatibility), "{path}: the bar");
@@ -9398,7 +9398,7 @@ fn fix135_xlsx_split_view_comprehensive() {
 /// and no 3px black corner protrusion at 400% zoom.
 fn fix157_xlsx_fill_border_gridline_pixel_alignment_across_zooms() {
     use gpui_kit::{point, px};
-    use ibis_doc_model::{Rgb, StyleChange};
+    use xs_doc_model::{Rgb, StyleChange};
 
     let mut s = Scenario::open("test/editing/xlsx-sales.xlsx");
     s.menu("xlsx.insert-sheet");
@@ -9584,7 +9584,7 @@ fn fix11_xlsx_option_hover_cursor_on_border_and_fill_handle() {
 /// formatting (font size direct input, font-larger/smaller `+/-`, and underline styles) applies to all
 /// selected shapes simultaneously across `.pptx`, `.docx`, and `.xlsx`.
 fn fix152_156_multi_shape_text_and_paragraph_formatting() {
-    use ibis_doc_model::{AutoShape, Command, EmuRect, Fill, Geometry, Shape, ShapeKind, TextAlign, TextBody, TextStyle, Underline};
+    use xs_doc_model::{AutoShape, Command, EmuRect, Fill, Geometry, Shape, ShapeKind, TextAlign, TextBody, TextStyle, Underline};
 
     // 1. PowerPoint (.pptx)
     {
@@ -9728,11 +9728,11 @@ fn fix152_156_multi_shape_text_and_paragraph_formatting() {
         s.update(move |e, window, cx| {
             e.run_flow(
                 vec![
-                    ibis_doc_model::flow_command::FlowCommand::SetShapeText {
+                    xs_doc_model::flow_command::FlowCommand::SetShapeText {
                         at: at1,
                         text: "FirstBox".to_string(),
                     },
-                    ibis_doc_model::flow_command::FlowCommand::SetShapeText {
+                    xs_doc_model::flow_command::FlowCommand::SetShapeText {
                         at: at2,
                         text: "SecondBox".to_string(),
                     },
@@ -10003,7 +10003,7 @@ fn fix152_156_multi_shape_text_and_paragraph_formatting() {
 ///   and indent +/- applies to all text of all selected shapes.
 fn fix152_156_xlsx_shape_underline_and_multi_shape_text_format() {
     use crate::shell::chrome::{MenuEntry, ToolItem};
-    use ibis_doc_model::{
+    use xs_doc_model::{
         AutoShape, CellAlign, CellVerticalAlign, Color, EmuRect, Fill, ListKind, Rgb,
         Shape, ShapeKind, Strike, StyleChange, TextAlign, TextBody, TextStyle, Underline,
         VerticalAnchor,
@@ -10074,8 +10074,8 @@ fn fix152_156_xlsx_shape_underline_and_multi_shape_text_format() {
         let idx = e.slide().shapes.len();
         e.run_sheet(
             vec![
-                ibis_doc_model::Command::InsertShape { slide, shapes: vec![(idx, sh1)] },
-                ibis_doc_model::Command::InsertShape { slide, shapes: vec![(idx + 1, sh2)] },
+                xs_doc_model::Command::InsertShape { slide, shapes: vec![(idx, sh1)] },
+                xs_doc_model::Command::InsertShape { slide, shapes: vec![(idx + 1, sh2)] },
             ],
             cx,
         );
@@ -10706,7 +10706,7 @@ fn issue111_write_password_xlsx() {
     // Typing into a cell is refused while locked.
     s.click_cell("D5");
     s.enter("locked-edit", "enter");
-    assert_eq!(s.value("D5"), ibis_doc_model::CellValue::Empty, "no edit while locked");
+    assert_eq!(s.value("D5"), xs_doc_model::CellValue::Empty, "no edit while locked");
     // Overwriting the file is refused; saving under another name is not.
     let own = s.with(|e, _| e.path.clone()).expect("the file has a path");
     let err = s.update(|e, window, _| e.save_to(own.clone(), window)).expect_err("no overwrite while locked");
@@ -10724,7 +10724,7 @@ fn issue111_write_password_xlsx() {
     assert!(s.update(|e, _, cx| e.render_infobar(cx)).is_none(), "no bar once unlocked");
     s.click_cell("D5");
     s.enter("unlocked-edit", "enter");
-    assert_eq!(s.value("D5"), ibis_doc_model::CellValue::Text("unlocked-edit".into()), "editable once unlocked");
+    assert_eq!(s.value("D5"), xs_doc_model::CellValue::Text("unlocked-edit".into()), "editable once unlocked");
     // And the file can be written over.
     s.update(|e, window, _| e.save_to(own, window)).expect("save over once unlocked");
 }
@@ -10733,7 +10733,7 @@ fn issue111_write_password_xlsx() {
 fn issue111_write_password_xlsx_legacy_hash() {
     let mut s = Scenario::open("test/editing/xlsx-write-password-legacy.xlsx");
     let verifier = s.with(|e, _| e.presentation().modify_verifier.clone()).expect("reservationPassword is read");
-    assert_eq!(verifier.algorithm_sid, ibis_doc_model::ModifyVerifier::LEGACY_SID);
+    assert_eq!(verifier.algorithm_sid, xs_doc_model::ModifyVerifier::LEGACY_SID);
     assert_eq!(verifier.hash, "D84E");
     assert!(s.with(|e, _| e.is_modify_locked() && e.is_read_only()));
     assert!(s.update(|e, _, cx| e.unlock_modify("ibis124", cx)).is_err());
@@ -10749,7 +10749,7 @@ fn issue111_write_password_docx() {
     assert!(s.with(|e, _| e.is_modify_locked() && e.is_viewing_mode()), "locked at open");
     assert!(s.update(|e, _, cx| e.render_infobar(cx)).is_some(), "the information bar asks for the password");
     let (id, before) = s.paragraph(0);
-    s.click_text(ibis_doc_model::FlowPos::new(id, 0));
+    s.click_text(xs_doc_model::FlowPos::new(id, 0));
     s.type_text("XYZ");
     assert_eq!(s.paragraph(0).1, before, "no typing while locked");
     let own = s.with(|e, _| e.path.clone()).expect("the file has a path");
@@ -10757,7 +10757,7 @@ fn issue111_write_password_docx() {
     assert!(s.update(|e, _, cx| e.unlock_modify("ibis", cx)).is_err());
     assert!(s.update(|e, _, cx| e.unlock_modify("ibis123", cx)).is_ok());
     assert!(s.with(|e, _| !e.is_modify_locked() && !e.is_viewing_mode()));
-    s.click_text(ibis_doc_model::FlowPos::new(id, 0));
+    s.click_text(xs_doc_model::FlowPos::new(id, 0));
     s.type_text("XYZ");
     assert_eq!(s.paragraph(0).1, format!("XYZ{before}"), "typing once unlocked");
 }

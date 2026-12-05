@@ -5,7 +5,7 @@
 //! wrapping is turned on or off, cells are pasted or a column's width changes. A row sized by hand stays. One undo step each.
 //! And the headers' line is green and 2 px wide where rows or columns are hidden.
 
-use ibis_doc_model::{Command, EMU_PER_POINT, SheetCommand, StyleChange, sheet_calc::sheet_of_slide, sheet_command::Axis};
+use xs_doc_model::{Command, EMU_PER_POINT, SheetCommand, StyleChange, sheet_calc::sheet_of_slide, sheet_command::Axis};
 
 use super::SheetSteps;
 use crate::shell::scenario::Scenario;
@@ -38,7 +38,7 @@ pub(super) fn long_text_grows_the_row() {
     // Text cleared: the row shrinks back (Excel fits it again).
     s.click_cell("B2");
     s.key("delete");
-    s.update(|e, _, cx| e.fit_wrapped_rows(ibis_doc_model::CellRange { first_row: 1, last_row: 1, first_column: 0, last_column: 5 }, cx));
+    s.update(|e, _, cx| e.fit_wrapped_rows(xs_doc_model::CellRange { first_row: 1, last_row: 1, first_column: 0, last_column: 5 }, cx));
     assert_eq!(s.size_pt("2"), normal, "no text: the row is at the default again");
 }
 

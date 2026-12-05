@@ -5,7 +5,7 @@
 //! (`test/github-issue/89/shape-animation-check.pptx`, 291 slides, one effect each; not published: the scenarios return without it).
 use crate::slideshow::{ShapeMotion, motion_at, preset_reveal};
 use crate::shell::scenario::Scenario;
-use ibis_doc_model::{AnimationClass, AnimationLook};
+use xs_doc_model::{AnimationClass, AnimationLook};
 use crate::ext::*;
 
 pub(crate) fn all() -> Vec<(&'static str, fn())> {
@@ -25,7 +25,7 @@ fn present() -> bool {
 }
 
 /// What an effect leaves drawn at `p` of its time: opacity, offset, turn, size, and the area of what a filter shows.
-fn signature(a: &ibis_doc_model::Animation, p: f32) -> [i64; 8] {
+fn signature(a: &xs_doc_model::Animation, p: f32) -> [i64; 8] {
     let frame = (300.0, 200.0, 360.0, 200.0);
     let slide = (960.0, 540.0);
     let from = ShapeMotion::at_rest(if a.class == AnimationClass::Entrance { 0.0 } else { 1.0 });
@@ -42,7 +42,7 @@ fn every_effect_is_drawn() {
         return;
     }
     let data = std::fs::read(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").join(FILE)).unwrap();
-    let p = ibis_formats::read(&data).unwrap();
+    let p = xs_formats::read(&data).unwrap();
     let mut nothing = Vec::new();
     for (i, slide) in p.slides.iter().enumerate() {
         for a in &slide.animations {
@@ -136,9 +136,9 @@ fn frames() {
 /// behaviours, and is saved and read back as it was.
 fn gallery_in_menu() {
     for (class, key_class) in [(AnimationClass::Entrance, "entr"), (AnimationClass::Emphasis, "emph")] {
-        let effect = ibis_formats::animation_catalog::effects_of(class)
-            .filter(|e| !(class == AnimationClass::Entrance && ibis_doc_model::animation_preset::preset_def(e.id).is_some()))
-            .find(|e| ibis_formats::animation_catalog::make(ibis_doc_model::ShapeId(0), class, e.id, e.options[0].0).is_some_and(|a| a.look == AnimationLook::Preset))
+        let effect = xs_formats::animation_catalog::effects_of(class)
+            .filter(|e| !(class == AnimationClass::Entrance && xs_doc_model::animation_preset::preset_def(e.id).is_some()))
+            .find(|e| xs_formats::animation_catalog::make(xs_doc_model::ShapeId(0), class, e.id, e.options[0].0).is_some_and(|a| a.look == AnimationLook::Preset))
             .expect("a gallery effect");
         let mut s = Scenario::open("test/editing/pptx-plan.pptx");
         s.select_shape(0);
@@ -158,7 +158,7 @@ fn looks() {
     let Ok(out) = std::env::var("ANIM89_LOOKS") else { return };
     let file = std::env::var("ANIM89_FILE").unwrap_or_else(|_| FILE.to_string());
     let data = std::fs::read(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").join(&file)).unwrap();
-    let p = ibis_formats::read(&data).unwrap();
+    let p = xs_formats::read(&data).unwrap();
     let mut lines = Vec::new();
     for (i, slide) in p.slides.iter().enumerate() {
         for a in &slide.animations {
@@ -174,7 +174,7 @@ fn probe() {
     let Ok(slide_no) = std::env::var("ANIM89_PROBE") else { return };
     let file = std::env::var("ANIM89_FILE").unwrap_or_else(|_| FILE.to_string());
     let data = std::fs::read(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").join(&file)).unwrap();
-    let p = ibis_formats::read(&data).unwrap();
+    let p = xs_formats::read(&data).unwrap();
     let a = &p.slides[slide_no.parse::<usize>().unwrap() - 1].animations[0];
     let frame = (240.0, 180.0, 480.0, 180.0);
     let from = ShapeMotion::at_rest(if a.class == AnimationClass::Entrance { 0.0 } else { 1.0 });

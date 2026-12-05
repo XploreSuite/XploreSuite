@@ -8,7 +8,7 @@
 use crate::shell::mobile_os::ForcedMobileOs;
 use crate::shell::scenario::{Scenario, button_probe as buttons};
 use gpui_kit::*;
-use ibis_formats::Kind;
+use xs_formats::Kind;
 
 const FILES: [(Kind, &str); 3] = [
     (Kind::Document, "test/editing/docx-report.docx"),

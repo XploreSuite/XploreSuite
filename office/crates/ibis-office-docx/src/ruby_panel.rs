@@ -8,7 +8,7 @@
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::v_flex;
 use gpui_kit::*;
-use ibis_doc_model::{FlowCommand, FlowPos, FlowRunKind, RubyAlign};
+use xs_doc_model::{FlowCommand, FlowPos, FlowRunKind, RubyAlign};
 
 use crate::shell::chrome::SidebarPanel;
 use crate::shell::editor::SlideEditor;
@@ -21,7 +21,7 @@ pub struct RubyState {
     _subscription: Subscription,
 }
 
-#[ibis_office_macros::editor_ext(RubyPanel)]
+#[xs_office_macros::editor_ext(RubyPanel)]
 impl SlideEditor {
     /// The selection in one paragraph: its paragraph, offsets and text, and
     /// the ruby run it is (if it is exactly one).
@@ -30,7 +30,7 @@ impl SlideEditor {
         if start.para != end.para || start == end {
             return None;
         }
-        let p = ibis_doc_model::flow_command::paragraph(self.flow()?, start.para)?;
+        let p = xs_doc_model::flow_command::paragraph(self.flow()?, start.para)?;
         let mut at = 0;
         let mut text = String::new();
         let mut ruby = None;
@@ -45,7 +45,7 @@ impl SlideEditor {
                         ruby = Some(kind.clone());
                     }
                     kind @ FlowRunKind::Field { instruction, .. } if start.offset == at && end.offset == at + len => {
-                        if let Some((_, inner)) = ibis_doc_model::field_format::enclosed(instruction) {
+                        if let Some((_, inner)) = xs_doc_model::field_format::enclosed(instruction) {
                             text.push_str(&inner);
                             ruby = Some(kind.clone());
                         } else {
@@ -66,7 +66,7 @@ impl SlideEditor {
     /// ruby away (an empty `ruby`).
     pub(crate) fn set_ruby(&mut self, ruby: &str, cx: &mut Context<Self>) {
         let Some((para, from, to, base, _)) = self.ruby_selection() else { return };
-        let size = self.flow().and_then(|d| ibis_doc_model::flow_command::paragraph(d, para)).map_or(1050, |p| p.format_at(from + 1).2.size);
+        let size = self.flow().and_then(|d| xs_doc_model::flow_command::paragraph(d, para)).map_or(1050, |p| p.format_at(from + 1).2.size);
         let ruby = ruby.trim();
         let mut commands = vec![FlowCommand::Delete { from: FlowPos::new(para, from), to: FlowPos::new(para, to) }];
         let len = if ruby.is_empty() {
@@ -111,7 +111,7 @@ impl SlideEditor {
     /// 囲い文字の解除: clear the enclosed character back to plain text.
     pub(crate) fn clear_enclosed_character(&mut self, cx: &mut Context<Self>) {
         let Some((para, from, to, text, Some(FlowRunKind::Field { instruction, .. }))) = self.ruby_selection() else { return };
-        if ibis_doc_model::field_format::enclosed(&instruction).is_none() {
+        if xs_doc_model::field_format::enclosed(&instruction).is_none() {
             return;
         }
         let len = text.chars().count();

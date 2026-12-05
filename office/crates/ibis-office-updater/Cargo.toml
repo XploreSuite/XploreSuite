@@ -9,7 +9,7 @@ publish.workspace = true
 # Only std: this runs while ibisOffice is not running, and ships in its bundle.
 
 [lib]
-name = "ibis_office_updater"
+name = "xs_office_updater"
 path = "src/lib.rs"
 
 [[bin]]

@@ -8,7 +8,7 @@
 //! The tests draw frame by frame (one frame at a time, the clock moving 16 ms) and read where the + and the strip are drawn.
 use crate::shell::scenario::{Scenario, button_probe as buttons};
 use crate::ext::*;
-use ibis_formats::Kind;
+use xs_formats::Kind;
 
 pub(crate) fn all() -> Vec<(&'static str, fn())> {
     vec![

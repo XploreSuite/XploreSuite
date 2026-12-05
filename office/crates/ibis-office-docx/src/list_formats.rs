@@ -7,7 +7,7 @@
 //! out of a list, the selected paragraphs made a list in it; what follows
 //! the number: a tab, a space or nothing.
 use gpui_kit::*;
-use ibis_doc_model::{FlowCommand, ListSuffix, ParaChange, flow_command};
+use xs_doc_model::{FlowCommand, ListSuffix, ParaChange, flow_command};
 
 use crate::shell::editor::SlideEditor;
 use crate::ext::*;
@@ -96,7 +96,7 @@ mod tests {
         for ((id, _, text, _), symbol) in BULLET_LIBRARY.iter().zip(BULLET_SYMBOLS) {
             if let Some((face, code)) = symbol {
                 // (➔ of the library is Wingdings' 0xE8, which the reader's table gives as ➡: the same right arrow.)
-                let back = ibis_formats::symbol_font::stand_in(face, code).map(String::from);
+                let back = xs_formats::symbol_font::stand_in(face, code).map(String::from);
                 assert!(back.as_deref() == Some(text) || (*id == "docx.bullet.arrow-right" && back.as_deref() == Some("\u{27a1}")), "{id}: {code:?} in {face} reads back as {back:?}");
             }
         }
@@ -106,10 +106,10 @@ mod tests {
     }
 }
 
-#[ibis_office_macros::editor_ext(ListFormats)]
+#[xs_office_macros::editor_ext(ListFormats)]
 impl SlideEditor {
     /// The caret's list (its number, its level) if it is in one.
-    fn caret_list_ref(&self) -> Option<ibis_doc_model::ListRef> {
+    fn caret_list_ref(&self) -> Option<xs_doc_model::ListRef> {
         let (start, _) = self.ordered_selection()?;
         flow_command::paragraph(self.flow()?, start.para)?.list
     }
@@ -206,7 +206,7 @@ impl SlideEditor {
         let mut out = Vec::new();
         // 1. From styles.styles with kind == Numbering and num_id
         for (id, style) in &doc.styles.styles {
-            if style.kind == ibis_doc_model::StyleKind::Numbering {
+            if style.kind == xs_doc_model::StyleKind::Numbering {
                 if let Some(num_id) = style.num_id {
                     out.push((id.clone(), style.name.clone(), num_id));
                 } else {
@@ -235,7 +235,7 @@ impl SlideEditor {
 
     /// Define a new list style (`DOCX-LIST-011`) with the given name and optional levels,
     /// adding it to both styles.xml and numbering.xml, and applying it to the selection.
-    pub(crate) fn define_list_style(&mut self, name: &str, levels: Option<Vec<ibis_doc_model::ListLevel>>, cx: &mut Context<Self>) -> u32 {
+    pub(crate) fn define_list_style(&mut self, name: &str, levels: Option<Vec<xs_doc_model::ListLevel>>, cx: &mut Context<Self>) -> u32 {
         let Some(doc) = self.flow().cloned() else { return 0 };
         let mut style_id = name.trim().replace(' ', "");
         if style_id.is_empty() {
@@ -249,12 +249,12 @@ impl SlideEditor {
         }
 
         let (numbering, num_id) = doc.styles.numbering.with_new_list_style(&style_id, levels);
-        let list_style = ibis_doc_model::FlowStyle {
-            kind: ibis_doc_model::StyleKind::Numbering,
+        let list_style = xs_doc_model::FlowStyle {
+            kind: xs_doc_model::StyleKind::Numbering,
             name: name.trim().to_string(),
             num_id: Some(num_id),
             quick: true,
-            ..ibis_doc_model::FlowStyle::default()
+            ..xs_doc_model::FlowStyle::default()
         };
 
         let mut commands = vec![
@@ -298,7 +298,7 @@ impl SlideEditor {
         }
         // Check if any style matches num_id
         for style in doc.styles.styles.values() {
-            if style.kind == ibis_doc_model::StyleKind::Numbering && style.num_id == Some(l.num_id) {
+            if style.kind == xs_doc_model::StyleKind::Numbering && style.num_id == Some(l.num_id) {
                 return Some(style.name.clone());
             }
         }

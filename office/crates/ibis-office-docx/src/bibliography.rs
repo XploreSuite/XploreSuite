@@ -5,7 +5,7 @@
 //! 文書内の CITATION フィールド（引用文献）を収集し、文献目録（BIBLIOGRAPHY フィールド）の段落一覧を
 //! 生成・更新する（タグ順ソート、見出し、ぶら下げインデント）。
 
-use ibis_doc_model::{Block, FlowCommand, FlowDocument, FlowParagraph, FlowRun, FlowRunKind, FlowRunStyle, RunFormat};
+use xs_doc_model::{Block, FlowCommand, FlowDocument, FlowParagraph, FlowRun, FlowRunKind, FlowRunStyle, RunFormat};
 
 /// What a CITATION field says: `CITATION Tag \l 1041`
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -152,8 +152,8 @@ pub(crate) fn bibliography_paragraphs(
 }
 
 /// Missing bibliography styles (`bibliography`, `bibliography heading`) defined as Word defaults.
-pub(crate) fn missing_bibliography_styles(styles: &ibis_doc_model::FlowStyles) -> Vec<(String, ibis_doc_model::FlowStyle)> {
-    use ibis_doc_model::{FlowStyle, ParaFormat, StyleKind};
+pub(crate) fn missing_bibliography_styles(styles: &xs_doc_model::FlowStyles) -> Vec<(String, xs_doc_model::FlowStyle)> {
+    use xs_doc_model::{FlowStyle, ParaFormat, StyleKind};
     let normal = styles.default_paragraph.clone();
     let mut out = Vec::new();
     let mut taken: std::collections::HashSet<String> = styles.styles.keys().cloned().collect();

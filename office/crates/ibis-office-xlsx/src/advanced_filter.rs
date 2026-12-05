@@ -12,7 +12,7 @@ use std::rc::Rc;
 use gpui_kit::component::input::InputState;
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::*;
-use ibis_doc_model::{CellRange, Command, SheetCommand, SlideId};
+use xs_doc_model::{CellRange, Command, SheetCommand, SlideId};
 
 use super::dedupe_edit::parse_range;
 use super::sheet_ui::parse_reference;
@@ -34,17 +34,17 @@ pub(crate) struct AdvancedFilterPanel {
 
 fn format_cell_range_a1(r: CellRange) -> String {
     if r.first_row == r.last_row && r.first_column == r.last_column {
-        ibis_doc_model::cell_name(r.first_column, r.first_row)
+        xs_doc_model::cell_name(r.first_column, r.first_row)
     } else {
         format!(
             "{}:{}",
-            ibis_doc_model::cell_name(r.first_column, r.first_row),
-            ibis_doc_model::cell_name(r.last_column, r.last_row)
+            xs_doc_model::cell_name(r.first_column, r.first_row),
+            xs_doc_model::cell_name(r.last_column, r.last_row)
         )
     }
 }
 
-#[ibis_office_macros::editor_ext(AdvancedFilterExt)]
+#[xs_office_macros::editor_ext(AdvancedFilterExt)]
 impl SlideEditor {
     pub(crate) fn resolve_advanced_filter_range(&self, raw: &str) -> Option<CellRange> {
         let t = raw.trim().strip_prefix('=').unwrap_or(raw.trim()).trim();

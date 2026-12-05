@@ -7,7 +7,7 @@ use gpui_kit::component::menu::PopupMenu;
 use gpui_kit::component::v_flex;
 use gpui_kit::*;
 use crate::shell::palette::rgb;
-use ibis_doc_model::{Command, SlideId, Transition};
+use xs_doc_model::{Command, SlideId, Transition};
 use crate::shell::shape_state::ContextPopup;
 use crate::shell::chrome::SidebarPanel;
 use crate::shell::editor::SlideEditor;
@@ -29,7 +29,7 @@ fn milliseconds(value: &str,max:u32) -> Option<u32> {
     (seconds.is_finite() && seconds >= 0. && ms <= max as f64).then_some(ms as u32)
 }
 
-#[ibis_office_macros::editor_ext(TimingPanelExt)]
+#[xs_office_macros::editor_ext(TimingPanelExt)]
 impl SlideEditor {
     pub fn open_timing_panel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.end_text_edit(window, cx);

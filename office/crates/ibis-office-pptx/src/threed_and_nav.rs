@@ -11,7 +11,7 @@ use crate::shell::chrome::Checkbox;
 use gpui_kit::component::{ActiveTheme as _, Sizable as _, h_flex, v_flex};
 use gpui_kit::*;
 use crate::shell::palette::rgb;
-use ibis_doc_model::{
+use xs_doc_model::{
     AnimationClass, AnimationLook, AnimationSide, AutoShape, CameraPreset, Command, EmuRect, Fill,
     Insets, ShapeId, ShapeKind, SlideId, Tilt, Transition,
 };
@@ -144,7 +144,7 @@ fn auto_shape_of(kind: &ShapeKind) -> Option<AutoShape> {
     }
 }
 
-#[ibis_office_macros::editor_ext(ThreedAndNav)]
+#[xs_office_macros::editor_ext(ThreedAndNav)]
 impl SlideEditor {
     pub fn open_3d_model_panel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let (x, y, z) = self.selected_3d_model_rotation_deg();
@@ -423,7 +423,7 @@ impl SlideEditor {
 
     /// PPTX-THREED-011: 3D モデルへのアニメーション効果（到着・ターンテーブル・スイング・ジャンプしてターン・退場）を適用.
     /// The effect of `kind` on `id`.
-    fn threed_animation_of(kind: ThreeDAnimationKind, id: ShapeId) -> ibis_doc_model::Animation {
+    fn threed_animation_of(kind: ThreeDAnimationKind, id: ShapeId) -> xs_doc_model::Animation {
         let mut anim = match kind {
             ThreeDAnimationKind::Arrive => {
                 let mut a = animation_ui::effect(id, AnimationClass::Entrance, AnimationLook::Float(AnimationSide::Bottom));
@@ -594,7 +594,7 @@ impl Default for RecordPreviewPanel {
     }
 }
 
-#[ibis_office_macros::editor_ext(ThreedAndNav2)]
+#[xs_office_macros::editor_ext(ThreedAndNav2)]
 impl SlideEditor {
     pub fn open_record_preview_panel(&mut self, cx: &mut Context<Self>) {
         if let Some(s) = self.pptx_mut() {
@@ -826,7 +826,7 @@ pub(crate) struct PptxScreenReaderState {
     pub(crate) last_announcement: String,
 }
 
-#[ibis_office_macros::editor_ext(ThreedAndNav3)]
+#[xs_office_macros::editor_ext(ThreedAndNav3)]
 impl SlideEditor {
     pub fn open_pptx_screen_reader_panel(&mut self, cx: &mut Context<Self>) {
         let announcement = self.pptx_screen_reader_announce_current();
@@ -1243,7 +1243,7 @@ pub(crate) struct PptxRibbonQatState {
     pub(crate) groups: PptxToolbarGroups,
 }
 
-#[ibis_office_macros::editor_ext(ThreedAndNav4)]
+#[xs_office_macros::editor_ext(ThreedAndNav4)]
 impl SlideEditor {
     pub fn open_pptx_ribbon_qat_panel(&mut self, cx: &mut Context<Self>) {
         let groups = PptxToolbarGroups::load();
@@ -1411,7 +1411,7 @@ pub(crate) struct PptxTrustCenterState {
     pub(crate) open: bool,
 }
 
-#[ibis_office_macros::editor_ext(ThreedAndNav5)]
+#[xs_office_macros::editor_ext(ThreedAndNav5)]
 impl SlideEditor {
     pub fn open_pptx_trust_center_panel(&mut self, cx: &mut Context<Self>) {
         if let Some(s) = self.pptx_mut() {

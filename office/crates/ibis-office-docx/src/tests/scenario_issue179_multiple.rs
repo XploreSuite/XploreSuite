@@ -88,7 +88,7 @@ const PNG: [u8; 69] = [
 /// A document of `body` (the XML of its blocks), the default run of `font` and `half` half points, `grid` the `w:docGrid` linePitch in twips (0 for none), `media`
 /// whether it has the picture of `rId3`.
 fn make(name: &str, font: &str, half: u32, grid: u32, media: bool, body: &str) -> String {
-    use ibis_formats::ibis_ooxml::zip::{EntryMeta, Writer};
+    use xs_formats::xs_ooxml::zip::{EntryMeta, Writer};
     let ct = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/settings.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>"#;
     let rels = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>

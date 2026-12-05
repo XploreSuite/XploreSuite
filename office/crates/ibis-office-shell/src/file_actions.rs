@@ -4,8 +4,8 @@
 //! ファイル > 新規作成 (⌘N for a document) and the file actions every
 //! format shares (コピーを作成…, 書き出し, 印刷…).
 //!
-//! A new file is an empty package written by `ibis_formats::blank_file`,
-//! opened as a file is (`ibis_formats::open`), so it saves as an opened file
+//! A new file is an empty package written by `xs_formats::blank_file`,
+//! opened as a file is (`xs_formats::open`), so it saves as an opened file
 //! does; it has no path until saved (⌘S asks where).
 
 use gpui_kit::*;
@@ -16,9 +16,9 @@ use crate::editor::SlideEditor;
 impl SlideEditor {
     /// A new, empty file of `kind`: in this window when it shows no
     /// document, else in a new window.
-    pub fn new_file(&mut self, kind: ibis_formats::Kind, window: &mut Window, cx: &mut Context<Self>) {
+    pub fn new_file(&mut self, kind: xs_formats::Kind, window: &mut Window, cx: &mut Context<Self>) {
         self.commit_edit(window, cx);
-        let opened = match ibis_formats::blank_file(kind).and_then(ibis_formats::open) {
+        let opened = match xs_formats::blank_file(kind).and_then(xs_formats::open) {
             Ok(opened) => opened,
             Err(err) => {
                 self.status = Some(crate::i18n::format("file.new-failed", &[("error", &err)]).into());
@@ -47,8 +47,8 @@ impl SlideEditor {
 
     /// A new, empty file of `kind` in this window, in place of the document (with a host; the unsaved changes were asked about). The
     /// document is not the host's: the host is told.
-    pub(crate) fn new_file_in_window(&mut self, kind: ibis_formats::Kind, window: &mut Window, cx: &mut Context<Self>) {
-        match ibis_formats::blank_file(kind).and_then(ibis_formats::open) {
+    pub(crate) fn new_file_in_window(&mut self, kind: xs_formats::Kind, window: &mut Window, cx: &mut Context<Self>) {
+        match xs_formats::blank_file(kind).and_then(xs_formats::open) {
             Ok(opened) => {
                 self.show_new(opened, next_new_file_name(kind), window, cx);
                 self.host_document_changed(crate::host::DocumentSource::New);
@@ -58,7 +58,7 @@ impl SlideEditor {
     }
 
     /// Show `opened`, a new file named `name` that has no path yet.
-    fn show_new(&mut self, opened: ibis_formats::Opened, name: SharedString, window: &mut Window, cx: &mut Context<Self>) {
+    fn show_new(&mut self, opened: xs_formats::Opened, name: SharedString, window: &mut Window, cx: &mut Context<Self>) {
         self.load(opened.presentation, name, window, cx);
         self.source = Some(std::sync::Arc::new(opened.source));
         // (A document gets its default design; a new presentation opens without the speaker notes.)
@@ -120,7 +120,7 @@ impl SlideEditor {
                         this.fail_loading(crate::i18n::text("file.jtd-read-only").to_string(), cx);
                         return;
                     }
-                    let name: SharedString = next_new_file_name(ibis_formats::Kind::of(&loaded.presentation));
+                    let name: SharedString = next_new_file_name(xs_formats::Kind::of(&loaded.presentation));
                     this.load(loaded.presentation, name, window, cx);
                     this.set_loaded_source(loaded.source);
                     this.path = None;
@@ -142,7 +142,7 @@ impl SlideEditor {
 }
 
 /// The name a new file shows until it is saved (the first one: 文書 1.docx, Book1.xlsx, Presentation1.pptx).
-pub fn new_file_name(kind: ibis_formats::Kind) -> SharedString {
+pub fn new_file_name(kind: xs_formats::Kind) -> SharedString {
     (crate::format::info(kind).new_file_name)()
 }
 
@@ -151,12 +151,12 @@ thread_local! {
     static NEW_FILES: std::cell::Cell<[u32; 4]> = const { std::cell::Cell::new([0; 4]) };
 }
 
-fn kind_slot(kind: ibis_formats::Kind) -> usize {
+fn kind_slot(kind: xs_formats::Kind) -> usize {
     match kind {
-        ibis_formats::Kind::Document => 0,
-        ibis_formats::Kind::Workbook => 1,
-        ibis_formats::Kind::Presentation => 2,
-        ibis_formats::Kind::Pdf => 3,
+        xs_formats::Kind::Document => 0,
+        xs_formats::Kind::Workbook => 1,
+        xs_formats::Kind::Presentation => 2,
+        xs_formats::Kind::Pdf => 3,
     }
 }
 
@@ -171,7 +171,7 @@ pub(crate) fn numbered_name(name: &str, n: u32) -> String {
 
 /// The name of the next new file of `kind`: the first is 1, then 2, 3… counted per kind over the session. Both the window's title and the
 /// default name of the Save dialog come from it (the file's name until it is saved).
-pub fn next_new_file_name(kind: ibis_formats::Kind) -> SharedString {
+pub fn next_new_file_name(kind: xs_formats::Kind) -> SharedString {
     let n = NEW_FILES.with(|c| {
         let mut counts = c.get();
         counts[kind_slot(kind)] += 1;
@@ -191,13 +191,13 @@ impl SlideEditor {
     pub fn current_bytes(&self) -> Result<Vec<u8>, String> {
         if self.is_jtd_read_only() {
             if self.jtd_gallery { return Err(crate::i18n::text("file.jtd-gallery-export-disabled").to_string()); }
-            return ibis_jtd::export_docx(self.presentation()).map_err(|e| e.to_string());
+            return xs_jtd::export_docx(self.presentation()).map_err(|e| e.to_string());
         }
         if let Some(why) = crate::format::with_format!(self, save_refused(self)) {
             return Err(why);
         }
         let source = self.source.clone().ok_or(crate::i18n::text("_shell.this-file-cannot-be-saved-yet").to_string())?;
-        let bytes = source.save(&self.presentation_for_save(), ibis_formats::SaveOptions::default()).map_err(|e| e.to_string())?;
+        let bytes = source.save(&self.presentation_for_save(), xs_formats::SaveOptions::default()).map_err(|e| e.to_string())?;
         Ok(self.without_signatures(bytes, false).0)
     }
 
@@ -206,7 +206,7 @@ impl SlideEditor {
     pub fn copy_to(&self, path: &std::path::Path) -> Result<(), String> {
 
         if self.is_jtd_read_only() { return Err(crate::i18n::text("file.jtd-read-only").to_string()); }
-        if self.jtd_source_path.as_deref().is_some_and(|original| crate::save::same_file(original, path) || path.extension().and_then(|ext| ext.to_str()).is_some_and(ibis_jtd::is_native_extension)) {
+        if self.jtd_source_path.as_deref().is_some_and(|original| crate::save::same_file(original, path) || path.extension().and_then(|ext| ext.to_str()).is_some_and(xs_jtd::is_native_extension)) {
             return Err(crate::i18n::text("file.jtd-source-protected").to_string());
         }
         if let Some(why) = crate::format::with_format!(self, save_refused(self)) {
@@ -218,7 +218,7 @@ impl SlideEditor {
                 let other = other?;
                 (other.bytes, other.protect)
             }
-            None => (source.save(&self.presentation_for_save(), ibis_formats::SaveOptions::default()).map_err(|e| e.to_string())?, true),
+            None => (source.save(&self.presentation_for_save(), xs_formats::SaveOptions::default()).map_err(|e| e.to_string())?, true),
         };
         // A signed file that was edited: the copy is written without the signatures (as a save is).
         let other_kind = self.path.as_deref().and_then(|own| own.extension()).map(|e| e.to_ascii_lowercase()) != path.extension().map(|e| e.to_ascii_lowercase());
@@ -250,7 +250,7 @@ impl SlideEditor {
             || self.path.as_deref().is_some_and(|original| crate::save::same_file(original, path)) {
             return Err(crate::i18n::text("file.jtd-read-only").to_string());
         }
-        let bytes = ibis_jtd::export_docx(self.presentation()).map_err(|e| e.to_string())?;
+        let bytes = xs_jtd::export_docx(self.presentation()).map_err(|e| e.to_string())?;
         crate::save::write_replacing(path, &bytes).map_err(|e| e.to_string())
     }
 
@@ -273,7 +273,7 @@ impl SlideEditor {
             || self.path.as_deref().is_some_and(|original| crate::save::same_file(original, path)) {
             return Err(crate::i18n::text("file.jtd-read-only").to_string());
         }
-        let bytes = ibis_jtd::export_html(self.presentation()).map_err(|e| e.to_string())?;
+        let bytes = xs_jtd::export_html(self.presentation()).map_err(|e| e.to_string())?;
         crate::save::write_replacing(path, &bytes).map_err(|e| e.to_string())
     }
 
@@ -438,7 +438,7 @@ impl SlideEditor {
     #[cfg(not(target_family = "wasm"))]
     pub fn write_pdf_with(&self, pdf: std::path::PathBuf, printing: bool) -> Result<Box<dyn FnOnce() -> Result<std::path::PathBuf, String> + Send + 'static>, String> {
         // A PDF (or an XPS or OFD file) that is looked at is the PDF to write: its file as it is (made again through the export it would have no pages).
-        if self.kind() == ibis_formats::Kind::Pdf
+        if self.kind() == xs_formats::Kind::Pdf
             && let Some(original) = self.presentation().pdf_bytes.clone()
         {
             return Ok(Box::new(move || {
@@ -516,7 +516,7 @@ impl SlideEditor {
     }
 
     /// ファイル > 書き出し > Web ページ: the document as one HTML page at `target`, its charts and SmartArt as pictures (#208). The work is `--export html` of a copy of the document
-    /// (the one place that draws them: `ibis_office_app::html_export`), a job to run off the window's thread.
+    /// (the one place that draws them: `xs_office_app::html_export`), a job to run off the window's thread.
     #[cfg(not(target_family = "wasm"))]
     pub fn write_html_with_pictures(&self, target: std::path::PathBuf, sheet: Option<usize>) -> Result<Box<dyn FnOnce() -> Result<std::path::PathBuf, String> + Send + 'static>, String> {
         let crate::format::PdfJob { bytes, .. } = with_format!(self, pdf_job(self, false))?;
@@ -733,7 +733,7 @@ impl SlideEditor {
         {
             let (stem, _) = self.name_parts();
             self.ask_path(format!("{stem}.odp"), window, cx, |this, path, _window, cx| {
-                let result = ibis_odf::write_odp(this.presentation()).map_err(|e| e.to_string()).and_then(|bytes| std::fs::write(&path, bytes).map_err(|e| e.to_string()));
+                let result = xs_odf::write_odp(this.presentation()).map_err(|e| e.to_string()).and_then(|bytes| std::fs::write(&path, bytes).map_err(|e| e.to_string()));
                 #[cfg(target_os = "android")]
                 if result.is_ok() {
                     gpui_android::sync_saved_file(&path);
@@ -816,7 +816,7 @@ impl SlideEditor {
                     Some(s) => s,
                     None => return this.report(Err(crate::i18n::text("_shell.saving-new-documents-is-not-yet-supported").to_string()), cx),
                 };
-                let result = source.save_slideshow(this.presentation(), ibis_formats::SaveOptions::default())
+                let result = source.save_slideshow(this.presentation(), xs_formats::SaveOptions::default())
                     .map(|bytes| this.without_signatures(bytes, true).0)
                     .map_err(|e| e.to_string())
                     .and_then(|bytes| crate::save::write_replacing(&path, &bytes).map_err(|e| crate::i18n::format("file.cannot-write", &[("path", &path.display()), ("error", &e)])))
@@ -840,7 +840,7 @@ impl SlideEditor {
                     Some(s) => s,
                     None => return this.report(Err(crate::i18n::text("_shell.saving-new-documents-is-not-yet-supported").to_string()), cx),
                 };
-                let result = source.save_template(this.presentation(), ibis_formats::SaveOptions::default())
+                let result = source.save_template(this.presentation(), xs_formats::SaveOptions::default())
                     .map(|bytes| this.without_signatures(bytes, true).0)
                     .map_err(|e| e.to_string())
                     .and_then(|bytes| crate::save::write_replacing(&path, &bytes).map_err(|e| crate::i18n::format("file.cannot-write", &[("path", &path.display()), ("error", &e)])))
@@ -891,7 +891,7 @@ impl SlideEditor {
                     Some(s) => s,
                     None => return this.report(Err(crate::i18n::text("_shell.saving-new-documents-is-not-yet-supported").to_string()), cx),
                 };
-                let result = source.save_template(this.presentation(), ibis_formats::SaveOptions::default())
+                let result = source.save_template(this.presentation(), xs_formats::SaveOptions::default())
                     .map(|bytes| this.without_signatures(bytes, true).0)
                     .map_err(|e| e.to_string())
                     .and_then(|bytes| crate::save::write_replacing(&path, &bytes).map_err(|e| crate::i18n::format("file.cannot-write", &[("path", &path.display()), ("error", &e)])))
@@ -927,7 +927,7 @@ impl SlideEditor {
                     Some(s) => s,
                     None => return this.report(Err(crate::i18n::text("_shell.saving-new-documents-is-not-yet-supported").to_string()), cx),
                 };
-                let result = source.save_without_macros(this.presentation(), ibis_formats::SaveOptions::default())
+                let result = source.save_without_macros(this.presentation(), xs_formats::SaveOptions::default())
                     .map(|bytes| this.without_signatures(bytes, true).0)
                     .map_err(|e| e.to_string())
                     .and_then(|bytes| crate::save::write_replacing(&path, &bytes).map_err(|e| crate::i18n::format("file.cannot-write", &[("path", &path.display()), ("error", &e)])))
@@ -1040,7 +1040,7 @@ mod running_under_test_tests {
 
     #[test]
     fn test_binaries_are_told_by_their_name() {
-        for name in ["ibis_office_app-0123456789abcdef.exe", "scenarios-0123456789abcdef", "clock_rule-1a2b3c.exe"] {
+        for name in ["xs_office_app-0123456789abcdef.exe", "scenarios-0123456789abcdef", "clock_rule-1a2b3c.exe"] {
             assert!(is_test_binary_name(name), "{name}");
         }
     }

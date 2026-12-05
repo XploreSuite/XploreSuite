@@ -16,7 +16,7 @@ pub use crate::shell::autocorrect::{AutoCorrectPanel, correct_typed};
 use crate::shell::autocorrect::{PanelAccess, render_panel, set_settings};
 use crate::ext::*;
 
-#[ibis_office_macros::editor_ext(Autocorrect)]
+#[xs_office_macros::editor_ext(Autocorrect)]
 impl SlideEditor {
     pub fn open_autocorrect_panel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.commit_cell_edit(cx);

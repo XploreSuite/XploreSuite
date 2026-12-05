@@ -3,8 +3,8 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! Scenarios of the menu search's history ("履歴"/"コマンド", 2026-11-03), the scroll bar of the menus and
 //! submenus, and the grid of pictures of the spreadsheet's 挿入 > グラフ submenu.
-use ibis_doc_model::ShapeKind;
-use ibis_formats::Kind;
+use xs_doc_model::ShapeKind;
+use xs_formats::Kind;
 
 use crate::shell::chrome::{MenuEntry, MenuId, MENU_SEARCH_COMMANDS_HEADING, MENU_SEARCH_HISTORY_HEADING, MENU_SEARCH_HISTORY_ITEM, menu_search_rows};
 use crate::shell::menu_search_history as history;
@@ -289,7 +289,7 @@ fn menu_chart_submenu_grid() {
         (charts.len(), charts.last().and_then(|c| c.groups.first().map(|g| g.grouping)))
     });
     assert_eq!(count, before + 1, "Enter inserted a chart");
-    assert_eq!(grouping, Some(ibis_doc_model::Grouping::Stacked), "the right arrow moved to 積み上げ縦棒 (the second tile)");
+    assert_eq!(grouping, Some(xs_doc_model::Grouping::Stacked), "the right arrow moved to 積み上げ縦棒 (the second tile)");
     assert!(s.with(|e, _| e.open_menu.is_none()), "and the menu closed");
 
     // The pointer: the tile under it is the one inserted (the first column: clustered).
@@ -305,7 +305,7 @@ fn menu_chart_submenu_grid() {
         (charts.len(), charts.last().and_then(|c| c.groups.first().map(|g| g.grouping)))
     });
     assert_eq!(count2, count + 1, "a click inserted a chart");
-    assert_eq!(grouping2, Some(ibis_doc_model::Grouping::Standard));
+    assert_eq!(grouping2, Some(xs_doc_model::Grouping::Standard));
 
     // The second column by the pointer.
     open_insert_menu(&mut s);
@@ -314,7 +314,7 @@ fn menu_chart_submenu_grid() {
     let tile = b("pptx.insert-chart.stacked-column");
     s.click((f32::from(tile.center().x), f32::from(tile.center().y)));
     let grouping3 = s.with(|e, _| e.slide().shapes.iter().rev().find_map(|v| if let ShapeKind::Chart(c) = &v.kind { c.groups.first().map(|g| g.grouping) } else { None }));
-    assert_eq!(grouping3, Some(ibis_doc_model::Grouping::Stacked), "a click on the second column inserted that one");
+    assert_eq!(grouping3, Some(xs_doc_model::Grouping::Stacked), "a click on the second column inserted that one");
 
     // 「おすすめグラフ...」 still opens the panel by the keyboard.
     open_insert_menu(&mut s);
@@ -327,7 +327,7 @@ fn menu_chart_submenu_grid() {
 /// tiles takes no longer than with a small sheet, and the pictures are drawn (of the start of the data).
 fn issue203_chart_submenu_with_a_million_rows() {
     use crate::xlsx::scenarios::SheetSteps as _;
-    use ibis_doc_model::{CellEdit, CellInput, CellValue, Command, SheetCommand};
+    use xs_doc_model::{CellEdit, CellInput, CellValue, Command, SheetCommand};
     let _probe = buttons::Probe::new();
     let mut s = Scenario::open("test/editing/xlsx-sales.xlsx");
     s.size(1200., 900.);

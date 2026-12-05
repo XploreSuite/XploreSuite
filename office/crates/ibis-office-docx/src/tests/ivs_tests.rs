@@ -7,7 +7,7 @@
 //! U+845B U+E0100 U+57CE, U+845B U+57CE, A U+100000 B and U+2460 U+FE00 C.
 use super::scenarios::DocSteps as _;
 use crate::shell::scenario::Scenario;
-use ibis_doc_model::{Block, FlowPos};
+use xs_doc_model::{Block, FlowPos};
 use crate::ext::*;
 
 pub(crate) fn all() -> Vec<(&'static str, fn())> {

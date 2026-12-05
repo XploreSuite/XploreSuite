@@ -4,7 +4,7 @@
 //! Word の手描き注釈・インク描画・インク エディター（DOCX-IMAGE-019, DOCX-INK-001〜007, DOCX-INK-010）。
 
 use gpui_kit::*;
-use ibis_doc_model::{
+use xs_doc_model::{
     Block, Color, EmuSize, FlowCommand, FlowPos, FlowRunKind, FormulaGeometry, Geometry,
     GeometryDef, GeometryPath, Glue, PathFill, PathOp, Rgb, RunChange, Shape, ShapeId, ShapeKind,
     Stroke,
@@ -156,7 +156,7 @@ pub(crate) fn build_ink_geometry(points_pt: &[(f32, f32)]) -> Option<((i64, i64)
     Some(((min_x, min_y), EmuSize::new(w, h), geom))
 }
 
-#[ibis_office_macros::editor_ext(Ink)]
+#[xs_office_macros::editor_ext(Ink)]
 impl SlideEditor {
     /// 描画（インク）サイドバーパネルを開く。
     pub fn open_docx_ink_panel(&mut self, cx: &mut Context<Self>) {
@@ -318,8 +318,8 @@ impl SlideEditor {
         Vec::new()
     }
 
-    fn ink_shape_at_pos(doc: &ibis_doc_model::FlowDocument, pos: FlowPos) -> Option<&Shape> {
-        let p = ibis_doc_model::flow_command::paragraph(doc, pos.para)?;
+    fn ink_shape_at_pos(doc: &xs_doc_model::FlowDocument, pos: FlowPos) -> Option<&Shape> {
+        let p = xs_doc_model::flow_command::paragraph(doc, pos.para)?;
         let mut offset = 0;
         for run in &p.runs {
             if offset == pos.offset {
@@ -502,7 +502,7 @@ impl SlideEditor {
                     Recognized::Triangle => "triangle",
                     Recognized::Line => unreachable!(),
                 };
-                let Some(geometry) = ibis_formats::preset_geometry(preset) else {
+                let Some(geometry) = xs_formats::preset_geometry(preset) else {
                     return false;
                 };
                 let size = EmuSize::new(bbox_size.width.max(12_700), bbox_size.height.max(12_700));
@@ -602,7 +602,7 @@ impl SlideEditor {
         self.delete_ink_at_positions(positions, cx)
     }
 
-    fn find_shape_positions(doc: &ibis_doc_model::FlowDocument, ids: &[ShapeId]) -> Vec<FlowPos> {
+    fn find_shape_positions(doc: &xs_doc_model::FlowDocument, ids: &[ShapeId]) -> Vec<FlowPos> {
         let mut positions = Vec::new();
         for block in &doc.body {
             let Block::Paragraph(p) = block else { continue };
@@ -864,7 +864,7 @@ impl SlideEditor {
                         Recognized::Triangle => "triangle",
                         Recognized::Line => unreachable!(),
                     };
-                    let Some(geometry) = ibis_formats::preset_geometry(preset) else {
+                    let Some(geometry) = xs_formats::preset_geometry(preset) else {
                         continue;
                     };
                     let size = EmuSize::new(

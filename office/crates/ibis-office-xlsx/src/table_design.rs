@@ -9,7 +9,7 @@ use gpui_kit::component::input::{InputState,InputEvent};
 use gpui_kit::component::{Sizable as _, h_flex, v_flex};
 use gpui_kit::*;
 use crate::shell::palette::rgb;
-use ibis_doc_model::{Border, CellInput, CellRange, CellStyle, CellValue, Command, PutCell, Rgb, Sheet, SheetCommand, SheetTable, TableStyleInfo, TableTotal};
+use xs_doc_model::{Border, CellInput, CellRange, CellStyle, CellValue, Command, PutCell, Rgb, Sheet, SheetCommand, SheetTable, TableStyleInfo, TableTotal};
 
 use crate::shell::chrome::SidebarPanel;
 use crate::shell::editor::SlideEditor;
@@ -65,7 +65,7 @@ pub(crate) fn valid_table_name(name: &str) -> bool {
     !looks_like_cell && !matches!(upper.as_str(), "R" | "C")
 }
 
-#[ibis_office_macros::editor_ext(TableDesign)]
+#[xs_office_macros::editor_ext(TableDesign)]
 impl SlideEditor {
     /// The table the selected cell is in.
     pub(crate) fn table_at_selection(&self) -> Option<usize> {
@@ -123,7 +123,7 @@ impl SlideEditor {
             Ok(c) => c,
             Err(message) => return self.table_message(message, cx),
         };
-        let cells = ibis_formats::restyled_cells(&sheet, &old, &table, &theme, &contents);
+        let cells = xs_formats::restyled_cells(&sheet, &old, &table, &theme, &contents);
         self.status = match self.document.execute(vec![Command::Sheet(SheetCommand::SetTable { sheet: slide, index, table: Some(table), cells })]) {
             Ok(_) => None,
             Err(err) => Some(crate::shell::i18n::format("edit.refused", &[("error", &err)]).into()),
@@ -135,7 +135,7 @@ impl SlideEditor {
     pub(crate) fn rename_table(&mut self, cx: &mut Context<Self>) {
         let Some(p) = self.sheet_state().and_then(|s| s.panels.table_design.as_ref()) else { return };
         let (index, name) = (p.index, p.name.read(cx).value().trim().to_string());
-        let taken: Vec<String> = self.presentation().slides.iter().filter_map(ibis_doc_model::sheet_calc::sheet_of_slide).flat_map(|s| s.tables.iter().map(|t| t.name.clone())).collect();
+        let taken: Vec<String> = self.presentation().slides.iter().filter_map(xs_doc_model::sheet_calc::sheet_of_slide).flat_map(|s| s.tables.iter().map(|t| t.name.clone())).collect();
         let names: Vec<String> = self.presentation().workbook.as_ref().map(|w| w.names.iter().map(|n| n.name.clone()).collect()).unwrap_or_default();
         let current = self.current_sheet().and_then(|(_, s)| s.tables.get(index).map(|t| t.name.clone())).unwrap_or_default();
         if name == current {
@@ -318,7 +318,7 @@ impl SlideEditor {
             let row = r.first_row - 1;
             t.range.first_row = row;
             t.header_rows = 1;
-            t.filter = Some(ibis_doc_model::AutoFilter { range: CellRange { last_row: t.range.last_row - t.totals_rows, ..t.range }, columns: Vec::new() });
+            t.filter = Some(xs_doc_model::AutoFilter { range: CellRange { last_row: t.range.last_row - t.totals_rows, ..t.range }, columns: Vec::new() });
             Ok(t.columns.iter().enumerate().map(|(i, name)| (row, r.first_column + i as u32, CellInput::Value(CellValue::Text(name.clone())))).collect())
         }, cx);
     }
@@ -331,7 +331,7 @@ impl SlideEditor {
             }
             t.filter = match t.filter {
                 Some(_) => None,
-                None => Some(ibis_doc_model::AutoFilter { range: CellRange { last_row: t.range.last_row - t.totals_rows, ..t.range }, columns: Vec::new() }),
+                None => Some(xs_doc_model::AutoFilter { range: CellRange { last_row: t.range.last_row - t.totals_rows, ..t.range }, columns: Vec::new() }),
             };
             Ok(Vec::new())
         }, cx);
@@ -625,7 +625,7 @@ impl SlideEditor {
                 t.totals.resize(t.columns.len(), TableTotal::default());
             }
             if t.header_rows > 0 {
-                t.filter = Some(ibis_doc_model::AutoFilter {
+                t.filter = Some(xs_doc_model::AutoFilter {
                     range: CellRange {
                         last_row: t.range.last_row - t.totals_rows,
                         ..t.range
@@ -659,7 +659,7 @@ impl SlideEditor {
             self.run_sheet(
                 vec![Command::Sheet(SheetCommand::Insert {
                     sheet: slide,
-                    axis: ibis_doc_model::sheet_command::Axis::Rows,
+                    axis: xs_doc_model::sheet_command::Axis::Rows,
                     at,
                     count,
                 })],
@@ -691,7 +691,7 @@ impl SlideEditor {
             self.run_sheet(
                 vec![Command::Sheet(SheetCommand::Insert {
                     sheet: slide,
-                    axis: ibis_doc_model::sheet_command::Axis::Rows,
+                    axis: xs_doc_model::sheet_command::Axis::Rows,
                     at,
                     count,
                 })],
@@ -703,7 +703,7 @@ impl SlideEditor {
                 move |_, t| {
                     t.range.last_row += count;
                     if t.header_rows > 0 {
-                        t.filter = Some(ibis_doc_model::AutoFilter {
+                        t.filter = Some(xs_doc_model::AutoFilter {
                             range: CellRange {
                                 last_row: t.range.last_row - t.totals_rows,
                                 ..t.range
@@ -741,7 +741,7 @@ impl SlideEditor {
             self.run_sheet(
                 vec![Command::Sheet(SheetCommand::Insert {
                     sheet: slide,
-                    axis: ibis_doc_model::sheet_command::Axis::Columns,
+                    axis: xs_doc_model::sheet_command::Axis::Columns,
                     at,
                     count,
                 })],
@@ -771,7 +771,7 @@ impl SlideEditor {
             self.run_sheet(
                 vec![Command::Sheet(SheetCommand::Insert {
                     sheet: slide,
-                    axis: ibis_doc_model::sheet_command::Axis::Columns,
+                    axis: xs_doc_model::sheet_command::Axis::Columns,
                     at,
                     count,
                 })],
@@ -797,7 +797,7 @@ impl SlideEditor {
                         }
                     }
                     if t.header_rows > 0 {
-                        t.filter = Some(ibis_doc_model::AutoFilter {
+                        t.filter = Some(xs_doc_model::AutoFilter {
                             range: CellRange {
                                 last_row: t.range.last_row - t.totals_rows,
                                 ..t.range
@@ -837,7 +837,7 @@ impl SlideEditor {
         self.run_sheet(
             vec![Command::Sheet(SheetCommand::Delete {
                 sheet: slide,
-                axis: ibis_doc_model::sheet_command::Axis::Rows,
+                axis: xs_doc_model::sheet_command::Axis::Rows,
                 at: first,
                 count,
             })],
@@ -865,7 +865,7 @@ impl SlideEditor {
         self.run_sheet(
             vec![Command::Sheet(SheetCommand::Delete {
                 sheet: slide,
-                axis: ibis_doc_model::sheet_command::Axis::Columns,
+                axis: xs_doc_model::sheet_command::Axis::Columns,
                 at: first,
                 count,
             })],

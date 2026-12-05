@@ -5,7 +5,7 @@
 
 use std::path::{Path, PathBuf};
 
-use ibis_doc_service::{Limits, Service};
+use xs_doc_service::{Limits, Service};
 use serde_json::{Value, json};
 
 fn sandbox(test: &str, files: &[&str]) -> PathBuf {
@@ -109,13 +109,13 @@ fn mcp_docx_edits_are_one_undo_step_each_and_survive_saving() {
 
 #[test]
 fn mcp_xlsx_formula_reads_respect_sheet_protection() {
-    use ibis_doc_model::sheet::{CellRange, SheetProtection};
-    use ibis_doc_model::sheet_command::{CellEdit, CellInput, SheetCommand, StyleChange};
-    use ibis_doc_model::{Command, Document};
-    use ibis_formats::{Kind, SaveOptions};
+    use xs_doc_model::sheet::{CellRange, SheetProtection};
+    use xs_doc_model::sheet_command::{CellEdit, CellInput, SheetCommand, StyleChange};
+    use xs_doc_model::{Command, Document};
+    use xs_formats::{Kind, SaveOptions};
 
-    let bytes = ibis_formats::blank_file(Kind::Workbook).unwrap();
-    let opened = ibis_formats::open(bytes).unwrap();
+    let bytes = xs_formats::blank_file(Kind::Workbook).unwrap();
+    let opened = xs_formats::open(bytes).unwrap();
     let mut document = Document::new(opened.presentation);
     let sheet_id = document.presentation().slides[0].id;
     document.execute(vec![
@@ -147,7 +147,7 @@ fn mcp_xlsx_formula_reads_respect_sheet_protection() {
 #[test]
 fn mcp_xlsx_cell_inputs_use_shared_rules() {
     let mut t = T::new("xlsx_cell_inputs", &[]);
-    let bytes = ibis_formats::blank_file(ibis_formats::Kind::Workbook).unwrap();
+    let bytes = xs_formats::blank_file(xs_formats::Kind::Workbook).unwrap();
     std::fs::write(t.dir.join("blank.xlsx"), bytes).unwrap();
     let x = t.open("blank.xlsx");
     let sheet = t.call("xlsx_list_sheets", json!({ "document_id": x }))["sheets"][0]["name"].as_str().unwrap().to_string();

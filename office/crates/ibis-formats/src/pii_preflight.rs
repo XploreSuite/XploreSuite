@@ -6,7 +6,7 @@
 
 use std::sync::Arc;
 
-use ibis_doc_model::{Presentation, ShapeKind, SheetState};
+use xs_doc_model::{Presentation, ShapeKind, SheetState};
 
 /// Category of pre-export PII / hidden-data finding.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -130,9 +130,9 @@ pub fn inspect_presentation_pii(presentation: &Presentation) -> PiiPreflightRepo
             });
         }
         let mut number = 0usize;
-        let mut check = |p: &ibis_doc_model::FlowParagraph, report: &mut PiiPreflightReport| {
+        let mut check = |p: &xs_doc_model::FlowParagraph, report: &mut PiiPreflightReport| {
             number += 1;
-            let text: String = p.runs.iter().filter_map(|r| if let ibis_doc_model::FlowRunKind::Text(t) = &r.kind { Some(t.as_str()) } else { None }).collect();
+            let text: String = p.runs.iter().filter_map(|r| if let xs_doc_model::FlowRunKind::Text(t) = &r.kind { Some(t.as_str()) } else { None }).collect();
             if let Some(reason) = detect_sensitive_text(&text) {
                 report.sensitive_pattern_hits += 1;
                 report.findings.push(PiiFinding {
@@ -144,12 +144,12 @@ pub fn inspect_presentation_pii(presentation: &Presentation) -> PiiPreflightRepo
         };
         for block in &flow.body {
             match block {
-                ibis_doc_model::Block::Paragraph(p) => check(p, &mut report),
-                ibis_doc_model::Block::Table(t) => {
+                xs_doc_model::Block::Paragraph(p) => check(p, &mut report),
+                xs_doc_model::Block::Table(t) => {
                     for row in &t.rows {
                         for cell in &row.cells {
                             for b in &cell.blocks {
-                                if let ibis_doc_model::Block::Paragraph(p) = b {
+                                if let xs_doc_model::Block::Paragraph(p) = b {
                                     check(p, &mut report);
                                 }
                             }
@@ -220,8 +220,8 @@ pub fn sanitize_presentation_pii(presentation: &mut Presentation) -> PiiSanitize
 /// What taking the leftovers out is, as commands (so it is one undo step on the screen): the same as [`sanitize_presentation_pii`] but for the comments of a flowing
 /// document too. The summary says what the commands remove. Hidden slides are deleted unless that would leave none (a document keeps one page); hidden sheets go
 /// through the workbook's own delete (which keeps one sheet shown).
-pub fn plan_pii_sanitize(presentation: &Presentation) -> (Vec<ibis_doc_model::Command>, PiiSanitizeSummary) {
-    use ibis_doc_model::{Command, SheetCommand};
+pub fn plan_pii_sanitize(presentation: &Presentation) -> (Vec<xs_doc_model::Command>, PiiSanitizeSummary) {
+    use xs_doc_model::{Command, SheetCommand};
     let mut summary = PiiSanitizeSummary::default();
     let mut commands = Vec::new();
     for slide in &presentation.slides {
@@ -237,7 +237,7 @@ pub fn plan_pii_sanitize(presentation: &Presentation) -> (Vec<ibis_doc_model::Co
     if let Some(flow) = &presentation.flow {
         if !flow.comments.is_empty() {
             summary.removed_comments += flow.comments.len();
-            commands.push(Command::Flow(ibis_doc_model::FlowCommand::SetComments(Vec::new())));
+            commands.push(Command::Flow(xs_doc_model::FlowCommand::SetComments(Vec::new())));
         }
     }
     if let Some(wb) = &presentation.workbook {
@@ -288,7 +288,7 @@ mod tests {
 
         // Add notes and a hidden slide
         opened.presentation.slides[0].notes = "患者ID: 12345678".to_string();
-        let mut hidden_slide = ibis_doc_model::Slide::new(opened.presentation.new_slide_id());
+        let mut hidden_slide = xs_doc_model::Slide::new(opened.presentation.new_slide_id());
         hidden_slide.hidden = true;
         opened.presentation.slides.push(hidden_slide);
 

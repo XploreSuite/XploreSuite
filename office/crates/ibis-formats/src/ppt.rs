@@ -191,7 +191,7 @@ fn blip_fields(ty: u16, inst: u16, body_len: usize) -> Vec<usize> {
 
 /// What the key does to the pictures stream: each field of each blip with the first block's cipher, started anew
 /// (the same both ways).
-fn apply_to_pictures(pictures: &mut [u8], keys: &ibis_ooxml::legacy_crypt::Rc4Keys, decrypting: bool) {
+fn apply_to_pictures(pictures: &mut [u8], keys: &xs_ooxml::legacy_crypt::Rc4Keys, decrypting: bool) {
     let mut at = 0;
     while at + 8 <= pictures.len() {
         let mut header = [0u8; 8];
@@ -217,9 +217,9 @@ fn apply_to_pictures(pictures: &mut [u8], keys: &ibis_ooxml::legacy_crypt::Rc4Ke
 }
 
 /// The streams of an old presentation with a password opened: its `.pptx` bytes.
-pub fn decrypt(data: &[u8], password: &str) -> Result<Vec<u8>, ibis_ooxml::encryption::DecryptError> {
-    use ibis_ooxml::encryption::DecryptError;
-    use ibis_ooxml::legacy_crypt::{Rc4Keys, parse_rc4};
+pub fn decrypt(data: &[u8], password: &str) -> Result<Vec<u8>, xs_ooxml::encryption::DecryptError> {
+    use xs_ooxml::encryption::DecryptError;
+    use xs_ooxml::legacy_crypt::{Rc4Keys, parse_rc4};
     let damaged = |what: &str| DecryptError::Damaged(what.to_string());
     let mut doc = cfb::stream(data, "PowerPoint Document").map_err(|_| damaged("PowerPoint Document"))?;
     let mut current = cfb::stream(data, "Current User").map_err(|_| damaged("Current User"))?;
@@ -2236,7 +2236,7 @@ mod tests {
     /// persist object directory has the persist object of the encryption's parameters too; each persist object and each field of
     /// each picture encrypted. (Only to read back what the reading above takes apart.)
     fn encrypted(data: &[u8], password: &str, key_bits: u32) -> Vec<u8> {
-        use ibis_ooxml::legacy_crypt::{Rc4Keys, make_cryptoapi_info, parse_rc4};
+        use xs_ooxml::legacy_crypt::{Rc4Keys, make_cryptoapi_info, parse_rc4};
         let mut doc = cfb::stream(data, "PowerPoint Document").unwrap();
         let mut current = cfb::stream(data, "Current User").unwrap();
         let mut pictures = cfb::stream(data, "Pictures").unwrap_or_default();
@@ -2275,7 +2275,7 @@ mod tests {
         doc.extend(rec(0, 0, rt::USER_EDIT_ATOM, &edit));
         current[12..16].copy_from_slice(&ENCRYPTED_TOKEN.to_le_bytes());
         current[16..20].copy_from_slice(&(edit_at as u32).to_le_bytes());
-        ibis_ooxml::cfb::write(&[ibis_ooxml::cfb::Item::stream("PowerPoint Document", doc), ibis_ooxml::cfb::Item::stream("Current User", current), ibis_ooxml::cfb::Item::stream("Pictures", pictures)])
+        xs_ooxml::cfb::write(&[xs_ooxml::cfb::Item::stream("PowerPoint Document", doc), xs_ooxml::cfb::Item::stream("Current User", current), xs_ooxml::cfb::Item::stream("Pictures", pictures)])
     }
 
     fn fixture(name: &str) -> Vec<u8> {
@@ -2293,17 +2293,17 @@ mod tests {
             // Without the password the presentation is not read (and says why).
             let err = to_pptx_message(&locked);
             assert!(err.contains("パスワード"), "{err}");
-            assert_eq!(decrypt(&locked, "wrong").unwrap_err(), ibis_ooxml::encryption::DecryptError::WrongPassword);
+            assert_eq!(decrypt(&locked, "wrong").unwrap_err(), xs_ooxml::encryption::DecryptError::WrongPassword);
             let opened = decrypt(&locked, "secret").unwrap();
             // The same presentation as the one that was not locked: the same text, shapes and pictures.
             let (a, b) = (crate::read(&opened).unwrap(), crate::read(&plain).unwrap());
             assert_eq!(a.slides.len(), b.slides.len());
-            let texts = |p: &ibis_doc_model::Presentation| p.slides.iter().map(|s| s.shapes.iter().filter_map(|sh| sh.text_body().map(|t| t.text())).collect::<Vec<_>>()).collect::<Vec<_>>();
+            let texts = |p: &xs_doc_model::Presentation| p.slides.iter().map(|s| s.shapes.iter().filter_map(|sh| sh.text_body().map(|t| t.text())).collect::<Vec<_>>()).collect::<Vec<_>>();
             assert_eq!(texts(&a), texts(&b));
-            let pictures = |p: &ibis_doc_model::Presentation| p.slides.iter().flat_map(|s| &s.shapes).filter(|s| matches!(s.kind, ibis_doc_model::ShapeKind::Picture(_))).count();
+            let pictures = |p: &xs_doc_model::Presentation| p.slides.iter().flat_map(|s| &s.shapes).filter(|s| matches!(s.kind, xs_doc_model::ShapeKind::Picture(_))).count();
             assert_eq!(pictures(&a), pictures(&b));
             assert!(pictures(&a) > 0);
-            let media = |p: &ibis_doc_model::Presentation| p.media.iter().map(|m| m.data.len()).collect::<Vec<_>>();
+            let media = |p: &xs_doc_model::Presentation| p.media.iter().map(|m| m.data.len()).collect::<Vec<_>>();
             assert_eq!(media(&a), media(&b), "the pictures are decrypted");
         }
     }

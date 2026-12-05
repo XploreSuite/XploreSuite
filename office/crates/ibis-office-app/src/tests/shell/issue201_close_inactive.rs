@@ -15,10 +15,10 @@ pub(crate) fn all() -> Vec<(&'static str, fn())> {
 /// An edited document window (the scenario's), then another window opened after it, which is the active one.
 fn edited_behind() -> (Scenario, gpui_kit::AnyWindowHandle) {
     let mut s = Scenario::start_view();
-    s.update(|e, w, cx| e.new_file(ibis_formats::Kind::Document, w, cx));
+    s.update(|e, w, cx| e.new_file(xs_formats::Kind::Document, w, cx));
     s.quit_with_last_window();
     let (id, _) = crate::docx::scenarios::DocSteps::paragraph(&mut s, 0);
-    crate::docx::scenarios::DocSteps::click_text(&mut s, ibis_doc_model::FlowPos::new(id, 0));
+    crate::docx::scenarios::DocSteps::click_text(&mut s, xs_doc_model::FlowPos::new(id, 0));
     s.type_text("unsaved");
     assert!(s.with(|e, _| e.is_dirty()));
     let mine = s.with_app(|app| app.windows()[0]);

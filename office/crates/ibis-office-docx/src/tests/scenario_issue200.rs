@@ -4,7 +4,7 @@
 //! GitHub issue #200: copying a selected shape in the dark appearance turned the chrome light (the picture put on the clipboard is drawn in a headless app of its own,
 //! whose start followed that app's light window appearance and set the process-wide appearance).
 
-use ibis_doc_model::FlowPos;
+use xs_doc_model::FlowPos;
 
 use crate::shell::scenario::Scenario;
 use crate::ext::*;

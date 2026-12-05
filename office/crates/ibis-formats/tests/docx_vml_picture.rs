@@ -3,8 +3,8 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! A picture of the old (VML) kind in the text of a Word document: `w:pict/v:shape` with a `v:imagedata`, such as the
 //! metafile of a form drawn in Excel and pasted in (a table of 15 rows that was not drawn at all).
-use ibis_doc_model::{Block, EmuSize, FlowRunKind, MediaFormat};
-use ibis_ooxml::{Package, SaveOptions};
+use xs_doc_model::{Block, EmuSize, FlowRunKind, MediaFormat};
+use xs_ooxml::{Package, SaveOptions};
 
 /// A 1 x 1 PNG.
 const PNG: &[u8] = &[
@@ -49,7 +49,7 @@ fn docx_with(media: (&str, &[u8], &str), imagedata: &str, style: &str) -> Vec<u8
 
 /// The pictures in the text: their sizes and the formats of their media.
 fn pictures(data: &[u8]) -> Vec<(EmuSize, MediaFormat)> {
-    let presentation = ibis_formats::read(data).unwrap();
+    let presentation = xs_formats::read(data).unwrap();
     let flow = presentation.flow.clone().expect("a Word document");
     flow.body
         .iter()

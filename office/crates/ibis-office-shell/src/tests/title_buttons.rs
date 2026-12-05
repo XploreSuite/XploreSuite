@@ -6,7 +6,7 @@
 //! button by the one rule of the drop-down buttons (the right edges line up when the list does not fit), Alt+D opens it on Windows and
 //! Linux, the menu bar has no Draw, and a narrow window leaves the Draw button out first and then the comments button.
 use gpui_kit::*;
-use ibis_formats::Kind;
+use xs_formats::Kind;
 
 use super::{button_probe as buttons, Scenario};
 use crate::access_key;
@@ -266,7 +266,7 @@ fn design_mode_close_button() {
 /// #299: the menu bar's ids come without building the menu entries (`bar_menu_ids`) and are the ones `bar_items` gives; the widths of the labels are
 /// kept between frames, and a change of language (or of the window's width) makes the bar fold at the width the new labels need.
 fn menu_bar_ids_and_cached_widths() {
-    use ibis_office_base::i18n::{self, Language};
+    use xs_office_base::i18n::{self, Language};
     for (_, name, file) in FILES {
         let mut s = Scenario::open(file);
         let from_items: Vec<String> = s.with(|e, _| e.bar_items().iter().map(|(m, _)| m.key().to_string()).collect());

@@ -3,7 +3,7 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 use crate::shell::scenario::Scenario;
 use gpui_kit::{Bounds, Pixels, point, px, PlatformInput, MouseMoveEvent, MouseDownEvent, MouseUpEvent, MouseButton};
-use ibis_doc_model::{Command, SheetCommand, SlideId};
+use xs_doc_model::{Command, SheetCommand, SlideId};
 use crate::ext::*;
 
 fn geometry(s: &mut Scenario, index: usize) -> (Bounds<Pixels>, Bounds<Pixels>, f32) {

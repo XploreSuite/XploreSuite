@@ -10,7 +10,7 @@
 //! does not drop a drag (it ends the text edit, the tool, or the selection); that is older than the split and is not
 //! what these check. So the two checks of a drag on the slide move the focus to the slide list by hand first.
 use gpui_kit::*;
-use ibis_doc_model::{AutoShape, Color, EmuRect, Fill, Geometry, Shape, ShapeId, ShapeKind};
+use xs_doc_model::{AutoShape, Color, EmuRect, Fill, Geometry, Shape, ShapeId, ShapeKind};
 use crate::shell::scenario::Scenario;
 use crate::shell::shape_state::Drag;
 use crate::ext::*;
@@ -25,7 +25,7 @@ pub(crate) fn all() -> Vec<(&'static str, fn())> {
 
 /// A new presentation with two rectangles put on its slide.
 fn fixture() -> (Scenario, Vec<ShapeId>) {
-    let mut s = Scenario::new_document(ibis_formats::Kind::Presentation);
+    let mut s = Scenario::new_document(xs_formats::Kind::Presentation);
     s.size(1200., 900.);
     let ids = s.update(|e, _, cx| {
         let mut ids = Vec::new();

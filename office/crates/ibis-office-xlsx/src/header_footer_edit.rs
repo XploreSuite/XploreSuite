@@ -55,7 +55,7 @@ pub struct HeaderFooterEditPanel {
     pub(crate) inline_page: Option<usize>,
     /// The undo depth right after the last real-time reflection: the next one replaces that step while nothing
     /// else was done since, so a run of typing is one Undo step (as the sort panel's real-time update).
-    live: Option<(usize, ibis_doc_model::SheetPrint)>,
+    live: Option<(usize, xs_doc_model::SheetPrint)>,
     /// Opened from the page setup dialog: the editor takes the dialog's place and a button goes back to it.
     pub(crate) from_dialog: bool,
     /// The 「コード」 section is folded away until opened.
@@ -73,7 +73,7 @@ const FIELD_BUTTONS: &[(&str, &str, &str)] = &[
     ("hf-field-sheet", "xlsx.hf.insert-sheet", "&A"),
 ];
 
-#[ibis_office_macros::editor_ext(HeaderFooterEdit)]
+#[xs_office_macros::editor_ext(HeaderFooterEdit)]
 impl SlideEditor {
     /// カスタム ヘッダー／フッター編集画面を開く
     pub fn open_header_footer_edit(&mut self, target: HfTarget, window: &mut Window, cx: &mut Context<Self>) {
@@ -331,7 +331,7 @@ impl SlideEditor {
                     kinds.into_iter().map(|(id, label, kind)| crate::shell::chrome::segment_control::SegmentItem::label(id, text(label), page_kind == kind).on_click(cx.listener(move |e, _, w, cx| e.set_hf_page_kind(kind, w, cx))))))
         });
         // An option that takes a kind of page away puts the editor back on the standard pages.
-        let option = |id: &'static str, label: &'static str, on: bool, change: fn(&mut ibis_doc_model::SheetHeaderFooter, bool), cx: &mut Context<Self>| {
+        let option = |id: &'static str, label: &'static str, on: bool, change: fn(&mut xs_doc_model::SheetHeaderFooter, bool), cx: &mut Context<Self>| {
             crate::shell::chrome::checkbox_button(id, text(label), on, false, cx.listener(move |e, _, w, cx| {
                 e.set_print(|p| change(&mut p.header_footer, !on), None, cx);
                 let hf = e.current_print().map(|p| p.header_footer).unwrap_or_default();

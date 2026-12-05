@@ -238,7 +238,7 @@ pub struct MenuItem {
     pub id: &'static str,
     pub icon: Option<&'static str>,
     /// Optional colour swatch drawn at the left of the row (e.g. sheet tab colour in #98).
-    pub swatch: Option<ibis_doc_model::Rgb>,
+    pub swatch: Option<xs_doc_model::Rgb>,
     /// Small previews between the icon column and the words (a theme's six colours, an effect scheme's three samples): `lead_marks.rs`.
     pub lead: Vec<lead_marks::LeadMark>,
     pub label: SharedString,
@@ -309,7 +309,7 @@ impl MenuItem {
         self
     }
 
-    pub fn swatch_opt(mut self, swatch: Option<ibis_doc_model::Rgb>) -> Self {
+    pub fn swatch_opt(mut self, swatch: Option<xs_doc_model::Rgb>) -> Self {
         self.swatch = swatch;
         self
     }
@@ -586,7 +586,7 @@ impl ToolButton {
     /// (else `default`) and shows it as the bar under the icon; the ▼ opens the palette. `id` names the button's
     /// last colour.
     pub fn palette(mut self, editor: &SlideEditor, id: &'static str, default: u32, mut items: Vec<MenuEntry>) -> Self {
-        let last = editor.last_colors.get(id).copied().unwrap_or(ibis_doc_model::Rgb(default));
+        let last = editor.last_colors.get(id).copied().unwrap_or(xs_doc_model::Rgb(default));
         let mut pick = None;
         for entry in &mut items {
             if let MenuEntry::Palette(p) = entry {
@@ -1390,9 +1390,9 @@ pub(crate) fn app_logo_for_height(height:f32)->std::sync::Arc<Image>{
 }
 
 #[cfg(any(target_os = "macos", target_os = "windows"))]
-pub(crate) fn office_app_logo(kind: ibis_formats::Kind) -> std::sync::Arc<Image> {
+pub(crate) fn office_app_logo(kind: xs_formats::Kind) -> std::sync::Arc<Image> {
     // One image per format for the life of the application, made when first shown.
-    static LOGOS: std::sync::Mutex<Vec<(ibis_formats::Kind, std::sync::Arc<Image>)>> = std::sync::Mutex::new(Vec::new());
+    static LOGOS: std::sync::Mutex<Vec<(xs_formats::Kind, std::sync::Arc<Image>)>> = std::sync::Mutex::new(Vec::new());
     let mut logos = LOGOS.lock().unwrap_or_else(|e| e.into_inner());
     if let Some((_, logo)) = logos.iter().find(|(k, _)| *k == kind) {
         return logo.clone();
@@ -3882,7 +3882,7 @@ pub(crate) fn pressed() -> Hsla {
 
 /// Shared 4-button horizontal alignment group for toolbars (`[Left | Center | Right | ▼]`).
 pub fn align_h_toolbar_items(
-    current: Option<ibis_doc_model::TextAlign>,
+    current: Option<xs_doc_model::TextAlign>,
     enabled: bool,
     on_left: Handler,
     on_center: Handler,
@@ -3895,7 +3895,7 @@ pub fn align_h_toolbar_items(
 /// Shared 4-button horizontal alignment group for toolbars (`[Left | Center | Right | ▼]`) with custom dropdown id.
 pub fn align_h_toolbar_items_with_id(
     dropdown_id: &'static str,
-    current: Option<ibis_doc_model::TextAlign>,
+    current: Option<xs_doc_model::TextAlign>,
     enabled: bool,
     on_left: Handler,
     on_center: Handler,
@@ -3904,17 +3904,17 @@ pub fn align_h_toolbar_items_with_id(
 ) -> [ToolItem; 4] {
     let mut left = ToolButton::new("align-left", "format_align_left", "_shell.align-left")
         .segment(SegmentRounding::Left)
-        .on(current == Some(ibis_doc_model::TextAlign::Left))
+        .on(current == Some(xs_doc_model::TextAlign::Left))
         .disabled(!enabled);
     left.handler = enabled.then_some(on_left);
     let mut center = ToolButton::new("align-center", "format_align_center", "_shell.align-center")
         .segment(SegmentRounding::Middle)
-        .on(current == Some(ibis_doc_model::TextAlign::Center))
+        .on(current == Some(xs_doc_model::TextAlign::Center))
         .disabled(!enabled);
     center.handler = enabled.then_some(on_center);
     let mut right = ToolButton::new("align-right", "format_align_right", "_shell.align-right")
         .segment(SegmentRounding::Middle)
-        .on(current == Some(ibis_doc_model::TextAlign::Right))
+        .on(current == Some(xs_doc_model::TextAlign::Right))
         .disabled(!enabled);
     right.handler = enabled.then_some(on_right);
     [
@@ -3931,7 +3931,7 @@ pub fn align_h_toolbar_items_with_id(
 
 /// Shared 4-button vertical alignment group for toolbars (`[Top | Middle | Bottom | ▼]`).
 pub fn align_v_toolbar_items(
-    current: Option<ibis_doc_model::VerticalAnchor>,
+    current: Option<xs_doc_model::VerticalAnchor>,
     enabled: bool,
     on_top: Handler,
     on_middle: Handler,
@@ -3944,7 +3944,7 @@ pub fn align_v_toolbar_items(
 /// Shared 4-button vertical alignment group for toolbars (`[Top | Middle | Bottom | ▼]`) with custom dropdown id.
 pub fn align_v_toolbar_items_with_id(
     dropdown_id: &'static str,
-    current: Option<ibis_doc_model::VerticalAnchor>,
+    current: Option<xs_doc_model::VerticalAnchor>,
     enabled: bool,
     on_top: Handler,
     on_middle: Handler,
@@ -3956,7 +3956,7 @@ pub fn align_v_toolbar_items_with_id(
 
 fn align_v_toolbar_items_with_ids(
     ids: [&'static str; 4],
-    current: Option<ibis_doc_model::VerticalAnchor>,
+    current: Option<xs_doc_model::VerticalAnchor>,
     enabled: bool,
     on_top: Handler,
     on_middle: Handler,
@@ -3965,17 +3965,17 @@ fn align_v_toolbar_items_with_ids(
 ) -> [ToolItem; 4] {
     let mut top = ToolButton::new(ids[0], "vertical_align_top", "docx.cell.valign-top")
         .segment(SegmentRounding::Left)
-        .on(current == Some(ibis_doc_model::VerticalAnchor::Top))
+        .on(current == Some(xs_doc_model::VerticalAnchor::Top))
         .disabled(!enabled);
     top.handler = enabled.then_some(on_top);
     let mut middle = ToolButton::new(ids[1], "vertical_align_center", "docx.cell.valign-center")
         .segment(SegmentRounding::Middle)
-        .on(current == Some(ibis_doc_model::VerticalAnchor::Middle))
+        .on(current == Some(xs_doc_model::VerticalAnchor::Middle))
         .disabled(!enabled);
     middle.handler = enabled.then_some(on_middle);
     let mut bottom = ToolButton::new(ids[2], "vertical_align_bottom", "docx.cell.valign-bottom")
         .segment(SegmentRounding::Middle)
-        .on(current == Some(ibis_doc_model::VerticalAnchor::Bottom))
+        .on(current == Some(xs_doc_model::VerticalAnchor::Bottom))
         .disabled(!enabled);
     bottom.handler = enabled.then_some(on_bottom);
     [
@@ -4030,7 +4030,7 @@ pub fn panel_color_field(id: &'static str, input: &Entity<gpui_kit::component::i
     synced_field::require_registered(input);
     #[cfg(all(feature="scenarios",any(target_os="macos",target_os="linux",windows)))]
     super::scenario::button_probe::record_input(input);
-    let current=u32::from_str_radix(input.read(cx).value().trim_start_matches('#'),16).ok().map(ibis_doc_model::Rgb);
+    let current=u32::from_str_radix(input.read(cx).value().trim_start_matches('#'),16).ok().map(xs_doc_model::Rgb);
     let field=input.clone();
     let pick: crate::color_palette::PickColor=Rc::new(move |e,color,w,cx| {
         if let Some(c)=color {field.update(cx,|i,cx|{i.set_value(format!("{:06X}",c.0),w,cx);cx.emit(gpui_kit::component::input::InputEvent::Change);});e.note_recent_color(c);}cx.notify();
@@ -4065,11 +4065,11 @@ pub fn input_dropdown(id: &'static str, input: &Entity<gpui_kit::component::inpu
 }
 
 /// A color text input paired with a color swatch button that opens a color palette popup.
-pub fn color_text_field(id:&'static str,input:&Entity<gpui_kit::component::input::InputState>,current_rgb:Option<ibis_doc_model::Rgb>,palette_entries:Vec<MenuEntry>,editor:&WeakEntity<SlideEditor>)->ColorTextField {
+pub fn color_text_field(id:&'static str,input:&Entity<gpui_kit::component::input::InputState>,current_rgb:Option<xs_doc_model::Rgb>,palette_entries:Vec<MenuEntry>,editor:&WeakEntity<SlideEditor>)->ColorTextField {
     ColorTextField{id,input:input.clone(),current_rgb,palette_entries,editor:editor.clone(),allow_none:None}
 }
 #[derive(IntoElement)]
-pub struct ColorTextField {id:&'static str,input:Entity<gpui_kit::component::input::InputState>,current_rgb:Option<ibis_doc_model::Rgb>,palette_entries:Vec<MenuEntry>,editor:WeakEntity<SlideEditor>,allow_none:Option<bool>}
+pub struct ColorTextField {id:&'static str,input:Entity<gpui_kit::component::input::InputState>,current_rgb:Option<xs_doc_model::Rgb>,palette_entries:Vec<MenuEntry>,editor:WeakEntity<SlideEditor>,allow_none:Option<bool>}
 impl ColorTextField {pub fn allow_none(mut self,value:bool)->Self{self.allow_none=Some(value);self}}
 impl RenderOnce for ColorTextField {
  fn render(self,_:&mut Window,cx:&mut App)->impl IntoElement {
@@ -4100,7 +4100,7 @@ impl RenderOnce for ColorTextField {
     for entry in &mut palette_entries {
         if let MenuEntry::Palette(p)=entry {
             p.current=current_rgb;
-            if let Some(pick)=&p.pick {p.theme=crate::color_palette::theme_rows(&editor.upgrade().map(|e|{let e=e.read(cx);crate::format::with_format!(e, palette_theme_colors(e))}).unwrap_or([ibis_doc_model::Rgb(0);10]),pick,current_rgb);}
+            if let Some(pick)=&p.pick {p.theme=crate::color_palette::theme_rows(&editor.upgrade().map(|e|{let e=e.read(cx);crate::format::with_format!(e, palette_theme_colors(e))}).unwrap_or([xs_doc_model::Rgb(0);10]),pick,current_rgb);}
             if self.allow_none==Some(false) {p.none=None;}
             else if self.allow_none == Some(true) && p.none.is_none() {
                 if let Some(pick) = p.pick.clone() {
@@ -4499,11 +4499,11 @@ mod tests {
         let btn = ToolButton::new("sheet-list", "menu", "").searchable().single_select();
         assert!(btn.searchable && btn.single_select);
 
-        let mut doc = ibis_doc_model::Document::new(ibis_doc_model::Presentation::new());
+        let mut doc = xs_doc_model::Document::new(xs_doc_model::Presentation::new());
         assert!(!doc.is_dirty());
         let slide = doc.presentation().slides[0].id;
         let shape = doc.ids().new_shape_id();
-        doc.execute(vec![ibis_doc_model::Command::InsertShape { slide, shapes: vec![(0, ibis_doc_model::Shape::text_box(shape, ibis_doc_model::EmuRect::new(0, 0, 100, 50), "a"))] }])
+        doc.execute(vec![xs_doc_model::Command::InsertShape { slide, shapes: vec![(0, xs_doc_model::Shape::text_box(shape, xs_doc_model::EmuRect::new(0, 0, 100, 50), "a"))] }])
         .unwrap();
         assert!(doc.is_dirty());
         doc.mark_clean();

@@ -9,8 +9,8 @@
 use gpui_kit::component::input::InputState;
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::*;
-use ibis_doc_model::flow_command;
-use ibis_doc_model::{Block, FlowAlign, FlowCommand, FlowStyle};
+use xs_doc_model::flow_command;
+use xs_doc_model::{Block, FlowAlign, FlowCommand, FlowStyle};
 
 use crate::shell::chrome::SidebarPanel;
 use crate::shell::editor::SlideEditor;
@@ -43,9 +43,9 @@ pub(crate) struct StyleEditState {
 }
 
 /// Office's default theme typefaces for a document that has no theme part (Japanese Word's: Calibri Light / Calibri, Yu Gothic Light / Yu Mincho, by the typefaces' English family names: no Japanese in the source, as lint-i18n asks).
-fn default_theme_fonts() -> ibis_doc_model::ThemeFonts {
-    let set = |latin: &str, east: &str| ibis_doc_model::FontSet { latin: Some(latin.into()), east_asian: Some(east.into()), complex: None };
-    ibis_doc_model::ThemeFonts { major: set("Calibri Light", "Yu Gothic Light"), minor: set("Calibri", "Yu Mincho") }
+fn default_theme_fonts() -> xs_doc_model::ThemeFonts {
+    let set = |latin: &str, east: &str| xs_doc_model::FontSet { latin: Some(latin.into()), east_asian: Some(east.into()), complex: None };
+    xs_doc_model::ThemeFonts { major: set("Calibri Light", "Yu Gothic Light"), minor: set("Calibri", "Yu Mincho") }
 }
 
 /// The i18n key of a theme font reference's label (Word's +本文のフォント, +見出しの日本語のフォント, ...).
@@ -67,7 +67,7 @@ fn font_text(font: Option<&str>, theme: Option<&str>) -> String {
 }
 
 /// The typeface a theme font reference resolves to in `fonts`.
-fn theme_typeface(fonts: &ibis_doc_model::ThemeFonts, theme: &str) -> Option<String> {
+fn theme_typeface(fonts: &xs_doc_model::ThemeFonts, theme: &str) -> Option<String> {
     let set = if theme.starts_with("major") { &fonts.major } else { &fonts.minor };
     if theme.ends_with("EastAsia") { set.east_asian.clone() } else { set.latin.clone() }
 }
@@ -111,7 +111,7 @@ pub(crate) fn style_font_entries(id: &'static str, input: &Entity<InputState>, t
     (current, entries)
 }
 
-#[ibis_office_macros::editor_ext(StylePanel)]
+#[xs_office_macros::editor_ext(StylePanel)]
 impl SlideEditor {
     /// The paragraph style of the caret's paragraph (its id).
     pub(crate) fn caret_style(&self) -> Option<String> {
@@ -264,7 +264,7 @@ impl SlideEditor {
             && let Ok(c) = u32::from_str_radix(color.trim_start_matches('#'), 16)
             && color.trim_start_matches('#').len() == 6
         {
-            style.run.color = Some(ibis_doc_model::Rgb(c));
+            style.run.color = Some(xs_doc_model::Rgb(c));
             style.run.theme_color = None;
         }
         if bold != initial.1 {
@@ -293,13 +293,13 @@ impl SlideEditor {
         let title = crate::shell::i18n::format("docx.style-panel.modify-style-name", &[("name", &edit.name)]);
         let (current_latin, latin_entries) = style_font_entries("docx-style-font-list-ascii", &font_latin, latin_theme, false, cx);
         let (current_east, east_entries) = style_font_entries("docx-style-font-list-east-asian", &font_east, east_theme, true, cx);
-        let current_color = u32::from_str_radix(color.read(cx).value().trim_start_matches('#'), 16).ok().map(ibis_doc_model::Rgb);
+        let current_color = u32::from_str_radix(color.read(cx).value().trim_start_matches('#'), 16).ok().map(xs_doc_model::Rgb);
         let color_input = color.clone();
         let pick: crate::shell::color_palette::PickColor = std::rc::Rc::new(move |this, chosen, window, cx| {
             if let Some(c) = chosen { this.note_recent_color(c); color_input.update(cx, |s, cx| s.set_value(format!("{:06X}", c.0), window, cx)); }
             cx.notify();
         });
-        let standard_colors: Vec<_> = super::toolbar::COLORS.iter().map(|&(id, label, rgb)| (crate::shell::i18n::text(label), ibis_doc_model::Rgb(rgb), id)).collect();
+        let standard_colors: Vec<_> = super::toolbar::COLORS.iter().map(|&(id, label, rgb)| (crate::shell::i18n::text(label), xs_doc_model::Rgb(rgb), id)).collect();
         let color_entries = crate::shell::color_palette::simple_palette(None, Some(&super::toolbar::THEME_10), &standard_colors, current_color, pick);
         let weak = cx.weak_entity();
         // Size and spacing (pt): applied by 適用 only (Enter does not apply them), so ▲▼ only change the number.

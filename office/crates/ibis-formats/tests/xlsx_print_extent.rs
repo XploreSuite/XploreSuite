@@ -4,8 +4,8 @@
 //! Used cells for printing, including typed values with empty display text.
 use std::sync::Arc;
 
-use ibis_doc_model::{CellValue, ShapeKind, Sheet};
-use ibis_ooxml::{Package, SaveOptions};
+use xs_doc_model::{CellValue, ShapeKind, Sheet};
+use xs_ooxml::{Package, SaveOptions};
 
 fn read_probe(cell: &str, dimension: &str) -> (Arc<Sheet>, (usize, usize)) {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test/editing/xlsx-sales.xlsx");
@@ -16,7 +16,7 @@ fn read_probe(cell: &str, dimension: &str) -> (Arc<Sheet>, (usize, usize)) {
     let xml = format!(r#"<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><dimension ref="{dimension}"/><sheetFormatPr defaultRowHeight="15"/><cols><col min="1" max="3" width="60" customWidth="1"/></cols><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>source</t></is></c></row><row r="70">{cell}</row></sheetData></worksheet>"#);
     package.set_bytes("xl/worksheets/sheet1.xml", xml.into_bytes());
     package.remove("xl/worksheets/_rels/sheet1.xml.rels");
-    let presentation = ibis_formats::read_xlsx(&package.save(SaveOptions::default()).unwrap()).unwrap();
+    let presentation = xs_formats::read_xlsx(&package.save(SaveOptions::default()).unwrap()).unwrap();
     let sheet = presentation.slides[0].shapes.iter().find_map(|shape| match &shape.kind {
         ShapeKind::Sheet(sheet) => Some(Arc::clone(sheet)),
         _ => None,

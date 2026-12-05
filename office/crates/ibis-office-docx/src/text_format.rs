@@ -4,12 +4,12 @@
 //! DOCX character properties and recursive selection replacement.
 //! Use existing paragraph replacement commands to preserve one-step undo.
 use gpui_kit::*;
-use ibis_doc_model::{Block, FlowCommand, InsertFormat, Revision, RevisionKind, RunFormat, UnderlineStyle};
-use ibis_doc_model::flow_command;
+use xs_doc_model::{Block, FlowCommand, InsertFormat, Revision, RevisionKind, RunFormat, UnderlineStyle};
+use xs_doc_model::flow_command;
 use crate::shell::editor::SlideEditor;
 use crate::ext::*;
 
-#[ibis_office_macros::editor_ext(TextFormat)]
+#[xs_office_macros::editor_ext(TextFormat)]
 impl SlideEditor {
     pub fn apply_text_properties(&mut self, properties: RunFormat, cx: &mut Context<Self>) -> bool {
         let Some((start, end)) = self.ordered_selection() else { return false };
@@ -35,7 +35,7 @@ impl SlideEditor {
         let styles = doc.styles.clone();
         let track = doc.track_changes;
         let who = super::comments::comment_author();
-        let apply=|p:&mut ibis_doc_model::FlowParagraph,a:usize,b:usize| {
+        let apply=|p:&mut xs_doc_model::FlowParagraph,a:usize,b:usize| {
             // Paragraph-mark revisions are not represented by the model. Do not
             // leave an untracked mark change behind when run changes are rejected.
             if !track && a == 0 && b == p.len() { update(&mut p.mark_format); }
@@ -49,7 +49,7 @@ impl SlideEditor {
                 let colour = (r.format.color, r.format.theme_color.clone());
                 update(&mut r.format);
                 // A colour given to a whole formula replaces those of its runs, as Word's does.
-                if let ibis_doc_model::FlowRunKind::Math { math, .. } = &mut r.kind && colour != (r.format.color, r.format.theme_color.clone()) {
+                if let xs_doc_model::FlowRunKind::Math { math, .. } = &mut r.kind && colour != (r.format.color, r.format.theme_color.clone()) {
                     *math = math.without_colors();
                 }
             }
@@ -95,7 +95,7 @@ impl SlideEditor {
             // its visible predecessor, or the mark if every run is deleted.
             let offset = if start != end { start.offset + 1 } else { start.offset };
             let (format, char_style, style) = super::editing::visible_format_at(&self.resources.markup_view, p, offset);
-            let source = ibis_doc_model::FlowRun { kind: ibis_doc_model::FlowRunKind::Text(String::new()), format, char_style, style, link: None, revision: None, show_field_code: false, field_locked: false, control: None };
+            let source = xs_doc_model::FlowRun { kind: xs_doc_model::FlowRunKind::Text(String::new()), format, char_style, style, link: None, revision: None, show_field_code: false, field_locked: false, control: None };
             super::clipboard::resolved_format(&source)
         } else {
             let mut offset = 0;
@@ -110,7 +110,7 @@ impl SlideEditor {
         };
         let whole_paragraph = start.para != end.para || start == end || (start.offset == 0 && end.offset >= p.len());
         let para_fmt = if whole_paragraph {
-            Some(ibis_doc_model::ParaFormat {
+            Some(xs_doc_model::ParaFormat {
                 align: Some(p.align),
                 line: Some(p.line),
                 before: Some(p.space_before),
@@ -140,10 +140,10 @@ impl SlideEditor {
             }
             if let Some(para) = &brush.para {
                 let mut changes = Vec::new();
-                if let Some(align) = para.align { changes.push(ibis_doc_model::flow_command::ParaChange::Alignment(align)); }
-                if let Some(before) = para.before { changes.push(ibis_doc_model::flow_command::ParaChange::SpaceBefore(before)); }
-                if let Some(after) = para.after { changes.push(ibis_doc_model::flow_command::ParaChange::SpaceAfter(after)); }
-                if let Some(line) = para.line { changes.push(ibis_doc_model::flow_command::ParaChange::LineSpacing(line)); }
+                if let Some(align) = para.align { changes.push(xs_doc_model::flow_command::ParaChange::Alignment(align)); }
+                if let Some(before) = para.before { changes.push(xs_doc_model::flow_command::ParaChange::SpaceBefore(before)); }
+                if let Some(after) = para.after { changes.push(xs_doc_model::flow_command::ParaChange::SpaceAfter(after)); }
+                if let Some(line) = para.line { changes.push(xs_doc_model::flow_command::ParaChange::LineSpacing(line)); }
                 if !changes.is_empty() {
                     let commands: Vec<_> = changes.into_iter().map(|change| {
                         FlowCommand::SetParagraphFormat { first: start.para, last: end.para, change }
@@ -163,7 +163,7 @@ impl SlideEditor {
         let styles = doc.styles.clone();
         let track = doc.track_changes;
         let who = super::comments::comment_author();
-        let apply = |p: &mut ibis_doc_model::FlowParagraph, a: usize, b: usize| {
+        let apply = |p: &mut xs_doc_model::FlowParagraph, a: usize, b: usize| {
             if !track && a == 0 && b == p.len() { p.mark_format.overlay(&brush.run); }
             let after = p.split_off_runs(b);
             let mut selected = p.split_off_runs(a);
@@ -238,7 +238,7 @@ impl SlideEditor {
         if self.mutate_active_shape_text(
             |body, range| {
                 let (s, e) = range.unwrap_or_else(|| (0, body.text().chars().count()));
-                let fmt = ibis_doc_model::CharacterFormat {
+                let fmt = xs_doc_model::CharacterFormat {
                     underline: Some(style.is_some()),
                     underline_kind: style.map(UnderlineStyle::to_drawing_underline),
                     ..Default::default()
@@ -249,13 +249,13 @@ impl SlideEditor {
         ) {
             return;
         }
-        if self.apply_box_edit_run_change(&ibis_doc_model::RunChange::Underline(style.is_some()), cx) {
+        if self.apply_box_edit_run_change(&xs_doc_model::RunChange::Underline(style.is_some()), cx) {
             return;
         }
         self.apply_text_properties(RunFormat { underline: Some(style.is_some()), underline_style: style, ..Default::default() }, cx);
     }
 
-    pub(crate) fn set_underline_color(&mut self, color: Option<ibis_doc_model::Rgb>, cx: &mut Context<Self>) {
+    pub(crate) fn set_underline_color(&mut self, color: Option<xs_doc_model::Rgb>, cx: &mut Context<Self>) {
         self.apply_text_properties(RunFormat { underline: Some(true), underline_color: Some(color), ..Default::default() }, cx);
     }
 }

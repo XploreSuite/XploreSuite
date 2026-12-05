@@ -67,8 +67,8 @@ pub fn preview_frame() -> Div {
 }
 /// The picture of a pattern: its 8 x 8 `tile` (a row per byte, the high bit the leftmost cell), a pixel to a cell, in `fg` on `bg`.
 /// `None` (a pattern without a tile) draws `label` on white in its place. The xlsx cell patterns and the pptx fill patterns share it.
-pub fn pattern_preview(tile:Option<[u8;8]>,fg:ibis_doc_model::Rgb,bg:ibis_doc_model::Rgb,label:SharedString)->AnyElement {
- let hsla=|c:ibis_doc_model::Rgb|-> Hsla {gpui_kit::rgb(c.0).into()};
+pub fn pattern_preview(tile:Option<[u8;8]>,fg:xs_doc_model::Rgb,bg:xs_doc_model::Rgb,label:SharedString)->AnyElement {
+ let hsla=|c:xs_doc_model::Rgb|-> Hsla {gpui_kit::rgb(c.0).into()};
  let frame=preview_frame().bg(hsla(bg));
  let Some(tile)=tile else {
   return frame.bg(gpui_kit::rgb(0xffffff)).flex().items_center().px(px(4.)).text_size(px(12.)).child(div().min_w_0().truncate().child(label)).into_any_element();

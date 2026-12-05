@@ -326,7 +326,7 @@ impl ImageSample {
     }
 }
 
-/// A pattern fill's 8 x 8 tile of cells (`ibis_doc_model::pattern_tile`: a row a byte, the left cell the high bit), each `cell` window pixels, anchored at `origin`.
+/// A pattern fill's 8 x 8 tile of cells (`xs_doc_model::pattern_tile`: a row a byte, the left cell the high bit), each `cell` window pixels, anchored at `origin`.
 #[derive(Clone, Copy)]
 pub(crate) struct Pattern {
     pub tile: [u8; 8],
@@ -832,7 +832,7 @@ mod tests {
     fn the_time_of_a_mask() {
         let (cols, rows) = (1924usize, 1084usize);
         let coverage: Vec<f32> = (0..cols * rows).map(|i| if (2..cols - 2).contains(&(i % cols)) && (2..rows - 2).contains(&(i / cols)) { 1.0 } else { 0.0 }).collect();
-        let start = ibis_office_base::clock::Instant::now();
+        let start = xs_office_base::clock::Instant::now();
         let mask = mask_of_coverage(&coverage, cols, rows, 12.7 * 2.0);
         let took = start.elapsed();
         println!("mask of {cols} x {rows} cells: {took:?}");
@@ -845,13 +845,13 @@ mod tests {
     fn the_time_of_a_shape_picture() {
         let rect = |x0: f32, y0: f32, x1: f32, y1: f32| -> Vec<Polygons> { vec![vec![vec![(x0, y0), (x1, y0), (x1, y1), (x0, y1)]]] };
         let layers = vec![Layer { outlines: rect(2.0, 2.0, 1922.0, 1082.0), rgba: [1.0, 0.0, 0.0, 1.0], pattern: None, image: None }];
-        let start = ibis_office_base::clock::Instant::now();
+        let start = xs_office_base::clock::Instant::now();
         let image = shape_image(&layers, 0.0, 0.0, 1.0, 1924, 1084, 25.4).expect("a picture");
         println!("shape picture of 1924 x 1084 cells: {:?}", start.elapsed());
         assert_eq!(image.dimensions(), (1924, 1084));
         // The same on a 4K screen (3840 x 2160 and the margin, a soft edge twice as many cells wide).
         let layers = vec![Layer { outlines: rect(2.0, 2.0, 3842.0, 2162.0), rgba: [1.0, 0.0, 0.0, 1.0], pattern: None, image: None }];
-        let start = ibis_office_base::clock::Instant::now();
+        let start = xs_office_base::clock::Instant::now();
         let image = shape_image(&layers, 0.0, 0.0, 1.0, 3844, 2164, 50.8).expect("a picture");
         println!("shape picture of 3844 x 2164 cells: {:?}", start.elapsed());
         assert_eq!(image.dimensions(), (3844, 2164));

@@ -5,7 +5,7 @@
 //! not distributed with the source), named by `IBIS_PRIVATE_PPTX`, when it is
 //! set.
 
-use ibis_doc_model::{Placeholder, ShapeKind};
+use xs_doc_model::{Placeholder, ShapeKind};
 
 
 #[test]
@@ -14,7 +14,7 @@ fn reads_test_asset_pptx() {
         eprintln!("skipped: IBIS_PRIVATE_PPTX is not set or not found");
         return;
     };
-    let p = ibis_formats::read(&data).expect("the test data reads");
+    let p = xs_formats::read(&data).expect("the test data reads");
     assert_eq!(p.slides.len(), 31);
 
     let mut counts = std::collections::BTreeMap::<&str, usize>::new();

@@ -13,7 +13,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use gpui_kit::*;
-use ibis_doc_model::{FontAlign, TextAlign};
+use xs_doc_model::{FontAlign, TextAlign};
 
 use crate::line_break::{Kinsoku, LatinBreaks, may_break};
 use crate::math_view::{self, MathBox};
@@ -27,7 +27,7 @@ const OFFICE_PDF_DEVICE_PIXEL_PT: f32 = 72.0 / 600.0;
 #[derive(Clone, Debug)]
 pub struct Piece {
     /// 縦中横 of vertical writing: `None` sets the digits as PowerPoint does (two by two); `Some` as the run says (Word's).
-    pub tate: Option<ibis_doc_model::TateChuYoko>,
+    pub tate: Option<xs_doc_model::TateChuYoko>,
     /// The run's 文字の拡大縮小 (`w:w`) as a factor: what a 縦中横 run is squeezed by (and all of it; 行の幅に合わせる adds none).
     pub(crate) tate_scale: f32,
     pub text: String,
@@ -41,7 +41,7 @@ pub struct Piece {
     pub color: Hsla,
     pub underline: bool,
     /// How the underline is drawn (`a:rPr/@u`).
-    pub underline_kind: ibis_doc_model::Underline,
+    pub underline_kind: xs_doc_model::Underline,
     /// How far the run is raised above the baseline, in pixels (negative
     /// lowers it).
     pub raise: f32,
@@ -64,18 +64,18 @@ pub struct Piece {
     pub glow: Option<(Hsla, f32, f32)>,
     /// The characters painted with a gradient or a pattern (`a:gradFill`,
     /// `a:pattFill`) instead of `color`, across the run's stretch of a line.
-    pub fill: Option<ibis_doc_model::Fill>,
+    pub fill: Option<xs_doc_model::Fill>,
     /// The font's ascent and descent at `size`, in pixels.
     pub ascent: f32,
     pub descent: f32,
     /// A line through the characters (`a:rPr/@strike`).
-    pub strike: ibis_doc_model::Strike,
+    pub strike: xs_doc_model::Strike,
     /// The run's size the strike is placed for, in pixels (the same for a
     /// small capital as for the capitals around it).
     pub strike_size: f32,
     /// A formula drawn typeset in place of `text` (which stays its one-line
     /// form, so that positions in it still count).
-    pub math: Option<ibis_doc_model::math::Math>,
+    pub math: Option<xs_doc_model::math::Math>,
     /// Run border box (`w:bdr` inside a Word text box): `(color, width_px, space_px)`.
     pub border: Option<(Hsla, f32, f32)>,
     /// Fallback kana advance widths (U+3040..=U+30FF, in `1/256 em`) when
@@ -87,9 +87,9 @@ pub struct Piece {
     /// Whether the piece substitutes an uninstalled proportional Japanese typeface
     /// (`ＭＳ Ｐ`, `HGP`, `Meiryo UI`), so full-width alphanumerics use proportional advances.
     pub(crate) proportional_alnum: bool,
-    /// The East Asian language of the run (`a:rPr/@lang` and `altLang`, `ibis_doc_model::east_asian_language`): which line-start list it follows and
+    /// The East Asian language of the run (`a:rPr/@lang` and `altLang`, `xs_doc_model::east_asian_language`): which line-start list it follows and
     /// whether its 、。 hang with `hangingPunct` (see `Kinsoku`, `hangs`).
-    pub(crate) east_asian_lang: ibis_doc_model::EastAsianLang,
+    pub(crate) east_asian_lang: xs_doc_model::EastAsianLang,
 }
 
 impl Piece {
@@ -117,7 +117,7 @@ pub(crate) const SMALL_CAPS_SCALE: f32 = 0.8;
 /// the run's size it is drawn at. Each character becomes one (a letter whose
 /// capital is several characters, like ß, is kept), so that the characters
 /// keep their positions in the text.
-pub fn capitals(text: &str, caps: ibis_doc_model::Caps) -> Vec<(String, f32)> {
+pub fn capitals(text: &str, caps: xs_doc_model::Caps) -> Vec<(String, f32)> {
     let upper = |c: char| {
         let mut u = c.to_uppercase();
         match (u.next(), u.next()) {
@@ -126,9 +126,9 @@ pub fn capitals(text: &str, caps: ibis_doc_model::Caps) -> Vec<(String, f32)> {
         }
     };
     match caps {
-        ibis_doc_model::Caps::None => vec![(text.to_string(), 1.0)],
-        ibis_doc_model::Caps::All => vec![(text.chars().map(upper).collect(), 1.0)],
-        ibis_doc_model::Caps::Small => {
+        xs_doc_model::Caps::None => vec![(text.to_string(), 1.0)],
+        xs_doc_model::Caps::All => vec![(text.chars().map(upper).collect(), 1.0)],
+        xs_doc_model::Caps::Small => {
             let mut out: Vec<(String, f32)> = Vec::new();
             for c in text.chars() {
                 let small = c.is_lowercase() && upper(c) != c;
@@ -154,9 +154,9 @@ fn strike_rects(piece: &Piece, (x, y): (f32, f32), advance: f32) -> Vec<(f32, f3
     let thickness = (size * STRIKE_THICKNESS).max(0.5);
     let middle = y - size * STRIKE_HEIGHT;
     match piece.strike {
-        ibis_doc_model::Strike::None => Vec::new(),
-        ibis_doc_model::Strike::Single => vec![(x, middle - thickness / 2.0, advance, thickness)],
-        ibis_doc_model::Strike::Double => {
+        xs_doc_model::Strike::None => Vec::new(),
+        xs_doc_model::Strike::Single => vec![(x, middle - thickness / 2.0, advance, thickness)],
+        xs_doc_model::Strike::Double => {
             let gap = size * DOUBLE_STRIKE_GAP / 2.0;
             vec![(x, middle - gap - thickness / 2.0, advance, thickness), (x, middle + gap - thickness / 2.0, advance, thickness)]
         }
@@ -212,8 +212,8 @@ fn underline_position(piece: &Piece, px_per_point: f32) -> f32 {
     if px_per_point > 0.0 { (p / px_per_point).round() * px_per_point } else { p }
 }
 
-fn underline_shape(kind: ibis_doc_model::Underline, t: f32, p: f32, point: f32) -> UnderlineShape {
-    use ibis_doc_model::Underline as U;
+fn underline_shape(kind: xs_doc_model::Underline, t: f32, p: f32, point: f32) -> UnderlineShape {
+    use xs_doc_model::Underline as U;
     const SOLID: &[f32] = &[];
     const DOTTED: &[f32] = &[1.0, 1.0];
     const DASH: &[f32] = &[3.0, 2.0];
@@ -339,7 +339,7 @@ pub enum LineRule {
 /// turned, so its rectangles are given turned too).
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct LineObstacles {
-    pub rects: Vec<(ibis_doc_model::ObjectWrapKind, [f32; 4])>,
+    pub rects: Vec<(xs_doc_model::ObjectWrapKind, [f32; 4])>,
 }
 
 /// Where a line goes among the obstacles: from `offset` along the paragraph's width, `room` wide, after `drop` more space
@@ -359,7 +359,7 @@ impl LineObstacles {
     /// beside the line takes it (as Word's wrap on the larger side); with none wide enough the line goes down to the bottom
     /// of the obstacle that is in its way (and 上下 leaves none beside it).
     fn lane(&self, y: f32, height: f32, width: f32, min_room: f32, x_shift: f32) -> Lane {
-        use ibis_doc_model::ObjectWrapKind;
+        use xs_doc_model::ObjectWrapKind;
         let start = y;
         let mut y = y;
         loop {
@@ -553,7 +553,7 @@ pub(crate) struct TextBlock {
 /// What a text bent to a warp collects while it is painted, in window pixels.
 #[derive(Debug)]
 pub struct Warp {
-    pub geometry: ibis_doc_model::FormulaGeometry,
+    pub geometry: xs_doc_model::FormulaGeometry,
     /// Each glyph's contours with the colour of its text.
     pub glyphs: Vec<(Vec<Vec<(f32, f32)>>, Hsla, usize)>,
     /// Each line's left and right ends, top and bottom, and its baseline.
@@ -561,7 +561,7 @@ pub struct Warp {
 }
 
 impl Warp {
-    pub fn new(geometry: ibis_doc_model::FormulaGeometry) -> Self {
+    pub fn new(geometry: xs_doc_model::FormulaGeometry) -> Self {
         Self { geometry, glyphs: Vec::new(), lines: Vec::new() }
     }
 }
@@ -1064,7 +1064,7 @@ struct Char {
     /// pair (which takes no room), or a digit alone.
     tcy: Tcy,
     /// The piece's run's East Asian language (`Piece::east_asian_lang`).
-    east_asian: ibis_doc_model::EastAsianLang,
+    east_asian: xs_doc_model::EastAsianLang,
 }
 
 /// How an ASCII digit of East Asian vertical writing is set (PowerPoint
@@ -1392,7 +1392,7 @@ impl Element for RichParagraphElement {
             };
             // Where the underline being drawn started on this line (its
             // dashes and waves run on from there across the pieces).
-            let ul_state: std::cell::Cell<Option<(f32, f32, ibis_doc_model::Underline, f32)>> = std::cell::Cell::new(None);
+            let ul_state: std::cell::Cell<Option<(f32, f32, xs_doc_model::Underline, f32)>> = std::cell::Cell::new(None);
             let ul_origin = |piece: &Piece, x: f32| -> f32 {
                 let key = (piece.underline_kind, piece.strike_size);
                 match ul_state.get() {
@@ -1626,7 +1626,7 @@ impl Element for RichParagraphElement {
                 }
                 if let (Some((color, width)), Some(contours)) = (piece.outline, &outline_contours) {
                     let subpaths: Vec<(Vec<Point<Pixels>>, bool)> = contours.iter().map(|c| (c.iter().map(|&(a, b)| point(px(a), px(b))).collect(), true)).collect();
-                    if let Some(path) = crate::shape_view::compound_path_styled(&subpaths, Some(px(width)), ibis_doc_model::LineCap::Flat, ibis_doc_model::LineJoin::Round) {
+                    if let Some(path) = crate::shape_view::compound_path_styled(&subpaths, Some(px(width)), xs_doc_model::LineCap::Flat, xs_doc_model::LineJoin::Round) {
                         window.paint_path(path, color);
                     }
                 }
@@ -1836,7 +1836,7 @@ fn paint_turned(shaped: &ShapedLine, text: &str, chars: &[Char], piece: &Piece, 
                 let total: f32 = chars.iter().filter(|c| c.tcy == Tcy::Whole).map(|c| c.raw).sum();
                 let before: f32 = chars[first..at_char].iter().map(|c| c.raw).sum();
                 let _ = line_height;
-                let squeeze = if matches!(piece.tate, Some(ibis_doc_model::TateChuYoko::Fit | ibis_doc_model::TateChuYoko::Grow)) && total > 0.0 { piece.tate_scale } else { 1.0 };
+                let squeeze = if matches!(piece.tate, Some(xs_doc_model::TateChuYoko::Fit | xs_doc_model::TateChuYoko::Grow)) && total > 0.0 { piece.tate_scale } else { 1.0 };
                 let cell_start = x + chars[..first].iter().map(|c| c.raw).sum::<f32>() + shift[first];
                 let (at, angle) = upright_glyph((cell_start + piece.size / 2.0, gy), piece.size, (-total / 2.0 + before) * squeeze, centre, turn);
                 paint_glyph_scaled(window, at, angle, squeeze, run.font_id, glyph.id, piece.size, piece.color, trace_ref);
@@ -1894,7 +1894,7 @@ fn paint_turned(shaped: &ShapedLine, text: &str, chars: &[Char], piece: &Piece, 
 
     if let (Some((color, width)), true) = (piece.outline, readable) {
         let subpaths: Vec<(Vec<Point<Pixels>>, bool)> = trace.borrow().iter().map(|c| (c.iter().map(|&(a, b)| point(px(a), px(b))).collect(), true)).collect();
-        if let Some(path) = crate::shape_view::compound_path_styled(&subpaths, Some(px(width)), ibis_doc_model::LineCap::Flat, ibis_doc_model::LineJoin::Round) {
+        if let Some(path) = crate::shape_view::compound_path_styled(&subpaths, Some(px(width)), xs_doc_model::LineCap::Flat, xs_doc_model::LineJoin::Round) {
             window.paint_path(path, color);
         }
     }
@@ -1919,7 +1919,7 @@ fn paint_filled(
     shaped: &ShapedLine,
     text: &str,
     piece: &Piece,
-    fill: &ibis_doc_model::Fill,
+    fill: &xs_doc_model::Fill,
     (x, y): (f32, f32),
     (bx, by, bw, bh): (f32, f32, f32, f32),
     turn: Option<Turn>,
@@ -1948,14 +1948,14 @@ fn paint_filled(
             .collect()
     };
     match fill {
-        ibis_doc_model::Fill::Pattern { background, .. } => {
+        xs_doc_model::Fill::Pattern { background, .. } => {
             let windowed: Vec<Vec<Point<Pixels>>> = contours.iter().map(|c| to_window(c)).collect();
             let closed: Vec<(Vec<Point<Pixels>>, bool)> = windowed.iter().map(|c| (c.clone(), true)).collect();
             if let Some(path) = crate::shape_view::compound_path(&closed, None) {
                 window.paint_path(path, crate::shape_view::hsla(*background));
             }
             // The pattern's cells from the area's corner, 1 pt each.
-            let scale = px_per_point.max(0.01) / ibis_doc_model::EMU_PER_POINT as f32;
+            let scale = px_per_point.max(0.01) / xs_doc_model::EMU_PER_POINT as f32;
             let (ox, oy) = turn.map_or((bx, by), |t| t.apply(bx, by));
             crate::shape_view::paint_pattern(window, fill, &windowed, point(px(ox), px(oy)), scale);
         }
@@ -2338,7 +2338,7 @@ fn lay_out_in(paragraph: &RichParagraph, width: Option<f32>, top_above: f32, tex
         if paragraph.upright {
             match piece.tate {
                 None => set_tcy(&mut chars[first_of_piece..], piece.size),
-                Some(ibis_doc_model::TateChuYoko::Off) => {}
+                Some(xs_doc_model::TateChuYoko::Off) => {}
                 Some(_) => {
                     // The cell of one em is shared out between the characters by their widths, so that the caret goes through it
                     // one character at a time.
@@ -2429,7 +2429,7 @@ fn lay_out_in(paragraph: &RichParagraph, width: Option<f32>, top_above: f32, tex
             // Text horizontal in vertical that is not squeezed to the line (行の幅に合わせる off) makes its line as wide as it is.
             let grow = chars[start..end]
                 .iter()
-                .filter(|c| c.tcy == Tcy::Whole && paragraph.pieces[c.piece].tate == Some(ibis_doc_model::TateChuYoko::Grow))
+                .filter(|c| c.tcy == Tcy::Whole && paragraph.pieces[c.piece].tate == Some(xs_doc_model::TateChuYoko::Grow))
                 .map(|c| whole_width(&chars, c.piece) * paragraph.pieces[c.piece].tate_scale)
                 .fold(0.0f32, f32::max);
             // (The line grows on both sides of the text, which stays in the middle of it.)
@@ -2707,8 +2707,8 @@ impl Default for Breaks {
 
 /// Punctuation that may hang past the end of a line (`hangingPunct`): the Japanese and the Latin commas and full stops (PowerPoint's PDFs of
 /// `kinsoku-*-hang1-probe.pptx`; not the closing brackets, nor ｡ ､).
-fn hangs_in(language: ibis_doc_model::EastAsianLang) -> bool {
-    use ibis_doc_model::EastAsianLang::*;
+fn hangs_in(language: xs_doc_model::EastAsianLang) -> bool {
+    use xs_doc_model::EastAsianLang::*;
     // PowerPoint 365 (test/editing/pptx-text-turn-matrix5.pptx, slides 2 and 3): the 。 hangs past the edge in zh-CN and zh-TW text; in ja-JP the 。
     // before a ー goes down with its character (ー may not start a line, so a 。 hung before it would leave ー there); ko-KR and the rest do not
     // hang it (the 。 and the . , start the line). Not measured: ja-JP with a 。 followed by a character that may start a line (the older
@@ -2718,8 +2718,8 @@ fn hangs_in(language: ibis_doc_model::EastAsianLang) -> bool {
 
 /// The lists of characters a line may not start or end with in a run of `language`: PowerPoint's (Japanese) lists for Japanese, those without ー for
 /// Chinese, none for Korean and the others (a line may start with 。, 「.」 and 「,」 there; PowerPoint 365, matrix 5, slides 1 to 3).
-fn kinsoku_of(language: ibis_doc_model::EastAsianLang) -> Option<Kinsoku<'static>> {
-    use ibis_doc_model::EastAsianLang::*;
+fn kinsoku_of(language: xs_doc_model::EastAsianLang) -> Option<Kinsoku<'static>> {
+    use xs_doc_model::EastAsianLang::*;
     match language {
         Japanese => Some(Kinsoku::POWERPOINT),
         Chinese => Some(Kinsoku::POWERPOINT_CHINESE),
@@ -2736,8 +2736,8 @@ fn hangs(c: char) -> bool {
 /// the edge), ja-JP only the comma and full stop, en-US none (the last word goes down); `-` hangs in none. A ko-KR run with a Latin "." or "," after kana does not hang
 /// it: the mark starts the next line (matrix 5, `tasks/doc/m64-text-turn-matrix.md`: 141 pt gives あ…こ／.あ), so in ko-KR the Latin marks hang only after a character
 /// that is not East Asian (the two measurements together; zh-CN with a Latin mark after kana is not measured and keeps hanging).
-fn hangs_char(c: char, language: ibis_doc_model::EastAsianLang, before: Option<char>) -> bool {
-    use ibis_doc_model::EastAsianLang::*;
+fn hangs_char(c: char, language: xs_doc_model::EastAsianLang, before: Option<char>) -> bool {
+    use xs_doc_model::EastAsianLang::*;
     match language {
         Japanese | Chinese if hangs(c) => hangs_in(language),
         Korean if before.is_some_and(is_cjk) => false,
@@ -3053,7 +3053,7 @@ mod tests {
     }
 
     fn chars(text: &str, advance: f32) -> Vec<Char> {
-        text.char_indices().map(|(i, c)| Char { piece: 0, start: i, end: i + c.len_utf8(), c, raw: advance, advance, shift: 0.0, squeeze: 1.0, lift: None, tcy: super::Tcy::No, east_asian: ibis_doc_model::EastAsianLang::Japanese }).collect()
+        text.char_indices().map(|(i, c)| Char { piece: 0, start: i, end: i + c.len_utf8(), c, raw: advance, advance, shift: 0.0, squeeze: 1.0, lift: None, tcy: super::Tcy::No, east_asian: xs_doc_model::EastAsianLang::Japanese }).collect()
     }
 
     /// PowerPoint's vertical text sets the digits two by two upright (found in PowerPoint: 26年 has 26 side by side, 2026年 has 20 and
@@ -3080,10 +3080,10 @@ mod tests {
     /// boxes together (they agree) and of the 155 pt one.
     #[test]
     fn line_breaks_follow_the_language_of_the_character_that_would_start_the_line() {
-        use ibis_doc_model::EastAsianLang::{Chinese, Japanese, Korean, Other};
+        use xs_doc_model::EastAsianLang::{Chinese, Japanese, Korean, Other};
         let ja = "あいうえおかきくけこ";
         // (the runs: text and language, the lines at 141 and 148 pt, at 155 pt)
-        let cases: Vec<(Vec<(String, ibis_doc_model::EastAsianLang)>, Vec<(usize, usize)>, Vec<(usize, usize)>, &str)> = vec![
+        let cases: Vec<(Vec<(String, xs_doc_model::EastAsianLang)>, Vec<(usize, usize)>, Vec<(usize, usize)>, &str)> = vec![
             (vec![(format!("{ja}。ー"), Japanese)], vec![(0, 9), (9, 12)], vec![(0, 9), (9, 12)], "ja-JP: ー may not start a line, so 。 goes down with こ; no hanging"),
             (vec![(format!("{ja}。ー"), Other)], vec![(0, 10), (10, 12)], vec![(0, 11), (11, 12)], "en-US or no lang: no lists"),
             (vec![(format!("{ja}。ー"), Korean)], vec![(0, 10), (10, 12)], vec![(0, 11), (11, 12)], "ko-KR: no lists, no hanging"),
@@ -3119,7 +3119,7 @@ mod tests {
     /// A Latin "." or "," hangs in ko-KR after Latin text (pptx 157's justified lines), not after kana (matrix 5).
     #[test]
     fn korean_latin_marks_hang_only_after_latin_text() {
-        use ibis_doc_model::EastAsianLang::{Chinese, Korean, Other};
+        use xs_doc_model::EastAsianLang::{Chinese, Korean, Other};
         assert!(super::hangs_char('.', Korean, Some('d')));
         assert!(super::hangs_char(',', Korean, Some('d')));
         assert!(!super::hangs_char('.', Korean, Some('こ')));

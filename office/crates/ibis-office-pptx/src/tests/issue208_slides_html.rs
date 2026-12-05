@@ -4,7 +4,7 @@
 //! GitHub issue #208: ファイル > 書き出し > Web ページ writes the shown slides as one HTML page: the menu item, a section for each shown
 //! slide, the text of the slides, and nothing for a hidden slide.
 use crate::shell::scenario::Scenario;
-use ibis_doc_model::{EmuRect, Shape};
+use xs_doc_model::{EmuRect, Shape};
 
 pub(crate) fn all() -> Vec<(&'static str, fn())> {
     vec![

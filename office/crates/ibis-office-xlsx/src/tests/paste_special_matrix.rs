@@ -13,8 +13,8 @@
 use super::SheetSteps;
 use crate::shell::scenario::{Scenario, repo_root};
 use crate::clipboard::{PasteOp, PasteSpecialOptions, PasteType};
-use ibis_doc_model::sheet_command::{Axis, Edge, StyleChange};
-use ibis_doc_model::{Border, BorderLine, CellEdit, CellInput, CellRange, CellValue, Command, Rgb, SheetCommand, SheetComment, Validation, sheet_calc::sheet_of_slide};
+use xs_doc_model::sheet_command::{Axis, Edge, StyleChange};
+use xs_doc_model::{Border, BorderLine, CellEdit, CellInput, CellRange, CellValue, Command, Rgb, SheetCommand, SheetComment, Validation, sheet_calc::sheet_of_slide};
 use std::collections::BTreeMap;
 use crate::ext::*;
 
@@ -153,7 +153,7 @@ fn snapshot_in(s: &mut Scenario, rows: std::ops::RangeInclusive<u32>, columns: s
                 let (fr, fc) = sheet.merges.iter().find(|m| (m.first_row..=m.last_row).contains(&r) && (m.first_column..=m.last_column).contains(&c)).map_or((r, c), |m| (m.first_row, m.first_column));
                 let st = style(fr, fc);
                 let own_style = style(r, c);
-                let own = |f: fn(&ibis_doc_model::CellStyle) -> bool, rr: u32, cc: u32| style(rr, cc).is_some_and(f);
+                let own = |f: fn(&xs_doc_model::CellStyle) -> bool, rr: u32, cc: u32| style(rr, cc).is_some_and(f);
                 let borders = [
                     own(|s| s.left.is_some(), r, c) || (c > 0 && own(|s| s.right.is_some(), r, c - 1)),
                     own(|s| s.top.is_some(), r, c) || (r > 0 && own(|s| s.bottom.is_some(), r - 1, c)),
@@ -167,10 +167,10 @@ fn snapshot_in(s: &mut Scenario, rows: std::ops::RangeInclusive<u32>, columns: s
                     Some(CellValue::Error(e)) => format!("e:{e:?}"),
                     Some(other) => format!("{other:?}"),
                 };
-                let merge = sheet.merges.iter().find(|m| (m.first_row..=m.last_row).contains(&r) && (m.first_column..=m.last_column).contains(&c)).map(|m| format!("{}:{}", ibis_doc_model::cell_name(m.first_column, m.first_row), ibis_doc_model::cell_name(m.last_column, m.last_row)));
+                let merge = sheet.merges.iter().find(|m| (m.first_row..=m.last_row).contains(&r) && (m.first_column..=m.last_column).contains(&c)).map(|m| format!("{}:{}", xs_doc_model::cell_name(m.first_column, m.first_row), xs_doc_model::cell_name(m.last_column, m.last_row)));
                 let validation = sheet.validations.iter().any(|v| v.kind == "whole" && v.ranges.iter().any(|vr| (vr.first_row..=vr.last_row).contains(&r) && (vr.first_column..=vr.last_column).contains(&c)));
                 out.insert(
-                    ibis_doc_model::cell_name(c, r),
+                    xs_doc_model::cell_name(c, r),
                     Snap {
                         formula: cell.and_then(|x| x.formula.clone()).map(|f| norm_formula(&f)),
                         value,
@@ -219,7 +219,7 @@ pub(super) fn truth_of(file: &str) -> (BTreeMap<String, BTreeMap<String, Snap>>,
             let entry = cells.entry(f[0].into()).or_default();
             for r in r0..=r1 {
                 for c in c0..=c1 {
-                    entry.insert(ibis_doc_model::cell_name(c, r), blank.clone());
+                    entry.insert(xs_doc_model::cell_name(c, r), blank.clone());
                 }
             }
             continue;

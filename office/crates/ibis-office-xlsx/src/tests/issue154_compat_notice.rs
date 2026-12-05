@@ -69,7 +69,7 @@ pub(super) fn run() {
     s.save_as("issue154-compat-notice.xlsx");
     let saved = s.reopen();
     assert!(saved.ibis_extensions, "the flag is in the file");
-    let found = saved.slides.iter().filter_map(|sl| ibis_doc_model::sheet_calc::sheet_of_slide(sl)).flat_map(|sh| sh.validations.iter()).any(|v| v.formula1.as_deref() == Some("TRANSPOSE(D1:D3)"));
+    let found = saved.slides.iter().filter_map(|sl| xs_doc_model::sheet_calc::sheet_of_slide(sl)).flat_map(|sh| sh.validations.iter()).any(|v| v.formula1.as_deref() == Some("TRANSPOSE(D1:D3)"));
     assert!(found, "the rule is in the file");
 }
 
@@ -98,6 +98,6 @@ pub(super) fn formula_list_keeps_its_equals_issue_260() {
     // The file has the formula without `=`, and reads back the same.
     s.save_as("issue260-formula-list.xlsx");
     let saved = s.reopen();
-    let rules: Vec<_> = saved.slides.iter().filter_map(|sl| ibis_doc_model::sheet_calc::sheet_of_slide(sl)).flat_map(|sh| sh.validations.iter()).collect();
+    let rules: Vec<_> = saved.slides.iter().filter_map(|sl| xs_doc_model::sheet_calc::sheet_of_slide(sl)).flat_map(|sh| sh.validations.iter()).collect();
     assert!(rules.iter().any(|v| v.kind == "list" && v.formula1.as_deref() == Some("OFFSET(D1,0,0,3,1)")), "{rules:?}");
 }

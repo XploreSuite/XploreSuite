@@ -2,10 +2,10 @@
 // Copyright (c) ibis inc. and masanork (contributed under the ibisOffice CLA, https://github.com/ibisjp/ibis-office/issues/80#issuecomment-6868471583)
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
-use ibis_calc::eval::Book;
-use ibis_calc::formula::to_file;
-use ibis_calc::recalc::evaluate;
-use ibis_calc::{CellError, CellValue};
+use xs_calc::eval::Book;
+use xs_calc::formula::to_file;
+use xs_calc::recalc::evaluate;
+use xs_calc::{CellError, CellValue};
 
 struct Sheet {
     date1904: bool,

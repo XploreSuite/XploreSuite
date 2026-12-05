@@ -2,8 +2,8 @@
 // Copyright (c) ibis inc.
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //
-// The loader's side of embedding ibisOffice in a host's page (`?host=1`): it accepts the host's functions, and offers the host the
-// editor's operations (`IbisOfficeHandle`). The editor itself (wasm) is reached through `LoaderHooks`, which main.ts fills in once it
+// The loader's side of embedding the editor in a host's page (`?host=1`): it accepts the host's functions, and offers the host the
+// editor's operations (`XsOfficeHandle`). The editor itself (wasm) is reached through `LoaderHooks`, which main.ts fills in once it
 // runs; this file does not import the wasm, so it is tested on its own (www/test/).
 //
 // Two forms (see office-host.ts and publish/docs/web-embedding.md):
@@ -16,13 +16,13 @@ import {
   OFFICE_HOST_PROTOCOL,
   type HostDocument,
   type HostFailure,
-  type IbisOfficeBridgeFunctions,
-  type IbisOfficeEvent,
-  type IbisOfficeHandle,
-  type IbisOfficeHost,
-  type IbisOfficeLoader,
-  type IbisOfficeMount,
-  type IbisOfficeOptions,
+  type XsOfficeBridgeFunctions,
+  type XsOfficeEvent,
+  type XsOfficeHandle,
+  type XsOfficeHost,
+  type XsOfficeLoader,
+  type XsOfficeMount,
+  type XsOfficeOptions,
 } from './office-host.js';
 
 /** The editor's operations, set by main.ts when the wasm runs. The handle given to the host waits for them. */
@@ -39,13 +39,13 @@ export interface LoaderHooks {
 
 /** What the editor (Rust) calls: the host's functions as a session. */
 export interface HostSession {
-  readonly options: IbisOfficeOptions;
+  readonly options: XsOfficeOptions;
   /** The names of the host's functions that exist. */
   readonly capabilities: readonly string[];
   /** Calls a host function (`bytes`: the file's contents for saveFile, saveFileAs and printPdf). Never rejects: a failure is a `HostFailure`. */
   call(method: string, params: Record<string, unknown>, bytes?: ArrayBuffer): Promise<unknown>;
   /** A notice to the host (no answer). */
-  event(event: IbisOfficeEvent): void;
+  event(event: XsOfficeEvent): void;
 }
 
 export interface HostLoader {
@@ -63,7 +63,7 @@ export interface HostLoader {
  * (the loader's page), so that a relative address of the host's own server works. Each is decided on its own: one that cannot be made absolute is left out (the editor then uses the
  * public repository's list for it). Nothing else changes.
  */
-export function resolveOptionUrls(options: IbisOfficeOptions, base: string): IbisOfficeOptions {
+export function resolveOptionUrls(options: XsOfficeOptions, base: string): XsOfficeOptions {
   const resources = options.resources;
   if (resources === undefined) {
     return options;
@@ -94,7 +94,7 @@ export interface LoaderWindow {
   addEventListener(type: 'message', listener: (event: { origin: string; source: unknown; data: unknown; ports: readonly MessagePort[] }) => void): void;
   /** Optional: the tests' fake windows have no such event. */
   addEventListener(type: 'beforeunload', listener: (event: { preventDefault(): void; returnValue: unknown }) => void): void;
-  XploreSuiteOffice?: IbisOfficeLoader;
+  XploreSuiteOffice?: XsOfficeLoader;
 }
 
 export interface LoaderTuning {
@@ -172,10 +172,10 @@ class Session implements HostSession {
   private closed = false;
 
   constructor(
-    readonly options: IbisOfficeOptions,
+    readonly options: XsOfficeOptions,
     readonly capabilities: readonly string[],
     private invoke: Invoke,
-    private emit: (event: IbisOfficeEvent) => void,
+    private emit: (event: XsOfficeEvent) => void,
     private scale: number,
   ) {}
 
@@ -214,7 +214,7 @@ class Session implements HostSession {
     }
   }
 
-  event(event: IbisOfficeEvent): void {
+  event(event: XsOfficeEvent): void {
     if (!this.closed) {
       this.emit(event);
     }
@@ -308,7 +308,7 @@ export function installHostLoader(win: LoaderWindow, search: string, tuning: Loa
       }
     });
   };
-  const noteDirty = (event: IbisOfficeEvent): void => {
+  const noteDirty = (event: XsOfficeEvent): void => {
     if (event.type === 'dirty') {
       unsaved = event.dirty;
     }
@@ -323,16 +323,16 @@ export function installHostLoader(win: LoaderWindow, search: string, tuning: Loa
       protocol: OFFICE_HOST_PROTOCOL,
       ready: Promise.resolve(),
       // Direct embedding (the host in this very page): the editor fills the page, so the container is only the host's own handle on it.
-      mount(_container: unknown, init: IbisOfficeMount): Promise<IbisOfficeHandle> {
-        return (win.XploreSuiteOffice as IbisOfficeLoader).connect(init);
+      mount(_container: unknown, init: XsOfficeMount): Promise<XsOfficeHandle> {
+        return (win.XploreSuiteOffice as XsOfficeLoader).connect(init);
       },
-      connect(init: IbisOfficeMount & { bridge?: IbisOfficeBridgeFunctions }): Promise<IbisOfficeHandle> {
+      connect(init: XsOfficeMount & { bridge?: XsOfficeBridgeFunctions }): Promise<XsOfficeHandle> {
         if (connected) {
           return Promise.reject(new Error('office: already connected'));
         }
         connected = true;
         installUnloadGuard();
-        let host: IbisOfficeHost | undefined = init.host;
+        let host: XsOfficeHost | undefined = init.host;
         let onEvent = init.onEvent;
         let bridge = init.bridge;
         const capabilities = (['listFolder', 'checkSaveTarget', 'openFile', 'saveFile', 'saveFileAs', 'renameFile', 'getFileLocation', 'openUrl', 'printPdf', 'listRecentFiles', 'addRecentFile'] as const).filter(
@@ -357,7 +357,7 @@ export function installHostLoader(win: LoaderWindow, search: string, tuning: Loa
         if (pendingFailure !== null) {
           sendError(pendingFailure);
         }
-        const handle: IbisOfficeHandle = {
+        const handle: XsOfficeHandle = {
           ...operations,
           destroy(): void {
             // The host's functions are let go, so they do not stay in the iframe's memory.
@@ -375,7 +375,7 @@ export function installHostLoader(win: LoaderWindow, search: string, tuning: Loa
   } else {
     // ---- another origin: hello, then one port ----
     win.addEventListener('message', (event) => {
-      const data = event.data as { source?: string; type?: string; protocol?: number; options?: IbisOfficeOptions; capabilities?: string[] } | null;
+      const data = event.data as { source?: string; type?: string; protocol?: number; options?: XsOfficeOptions; capabilities?: string[] } | null;
       if (event.origin !== origin || !data || typeof data !== 'object' || data.source !== 'xs-office-host' || data.type !== 'connect') {
         return;
       }

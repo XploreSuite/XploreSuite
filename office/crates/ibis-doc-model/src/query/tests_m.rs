@@ -354,7 +354,7 @@ fn a_code_step_can_use_the_clock() {
 /// same clock (both read it from `ibis-calc`).
 #[test]
 fn the_date_windows_of_a_filter_run_the_same_in_the_interpreter() {
-    let today = ibis_calc::eval::convert::today_serial(false).expect("a clock") as f64;
+    let today = xs_calc::eval::convert::today_serial(false).expect("a clock") as f64;
     let dates: Vec<f64> = (-40..=40).map(|k| today + f64::from(k) * 3.0).chain([today, today - 1.0, today + 1.0, today - 7.0, today + 7.0]).collect();
     let table = QTable {
         columns: vec![QColumn { name: s("日付"), ty: QType::Date }, QColumn { name: s("i"), ty: QType::Whole }],
@@ -400,7 +400,7 @@ fn nan_and_infinity_are_num_errors_in_a_sheet_and_nothing_in_a_whole_column() {
 /// `DateTimeZone.ToLocal` and `SwitchZone` change the clock time.
 #[test]
 fn a_datetimezone_in_a_cell_is_the_clock_time_as_written() {
-    ibis_calc::eval::convert::set_thread_clock(Some(|| (1_700_000_000_000, 9 * 3600)));
+    xs_calc::eval::convert::set_thread_clock(Some(|| (1_700_000_000_000, 9 * 3600)));
     let book: [(String, QTable); 0] = [];
     for (expr, want) in [
         ("#datetimezone(2026,11,17,13,5,9,9,0)", 46343.5452430556),
@@ -428,5 +428,5 @@ fn a_datetimezone_in_a_cell_is_the_clock_time_as_written() {
         let CellValue::Number(n) = got.rows[0][0] else { panic!("{expr}: {:?}", got.rows[0][0]) };
         assert!((n - want).abs() < 1e-9, "{expr}: want {want}, got {n}");
     }
-    ibis_calc::eval::convert::set_thread_clock(None);
+    xs_calc::eval::convert::set_thread_clock(None);
 }

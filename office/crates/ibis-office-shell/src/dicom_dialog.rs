@@ -7,7 +7,7 @@
 //! a rectangle moves it; the list on the right (with the number fields of the chosen one) adds, chooses, deletes. Under the list: the
 //! dates to take out, and more tags to take out. When the file says patient information is burned into the pixels (`BurnedInAnnotation`),
 //! a warning stands on top. 挿入 makes the picture again from the file with the rectangles painted into the pixels
-//! (`ibis_formats::dicom::anonymize_and_extract`: the PNG holds only the blacked-out pixels, the original ones are in no file) and puts it
+//! (`xs_formats::dicom::anonymize_and_extract`: the PNG holds only the blacked-out pixels, the original ones are in no file) and puts it
 //! where the screen puts a picture (`FormatEditor::insert_made_picture`), as one step that one undo takes back.
 //! Everything happens on this machine; nothing is sent.
 
@@ -18,7 +18,7 @@ use std::sync::Arc;
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::*;
-use ibis_formats::dicom::{DicomAnonymizationProfile, RedactionRect};
+use xs_formats::dicom::{DicomAnonymizationProfile, RedactionRect};
 
 use crate::chrome::{self, ActionButtonKind, ActionDefinition, ButtonGroupItem, Shown, ShownNumber, ShownText, SidebarPanel, SpinnerSpec, Typed};
 use crate::editor::SlideEditor;
@@ -117,12 +117,12 @@ impl SlideEditor {
 
     /// The dialog for the DICOM file `bytes` called `name`; a message box says so when it cannot give a picture.
     pub fn open_dicom_dialog(&mut self, name: &str, bytes: Vec<u8>, window: &mut Window, cx: &mut Context<Self>) {
-        if !ibis_formats::dicom::is_dicom(&bytes) {
+        if !xs_formats::dicom::is_dicom(&bytes) {
             self.show_alert(dialog_title(), text("dicom.insert.not-dicom").to_string().into(), cx);
             return;
         }
         // The picture as it is (no rectangles): what the left side shows. It is not kept as a file.
-        let asset = match ibis_formats::dicom::anonymize_and_extract(&bytes, &DicomAnonymizationProfile::default()) {
+        let asset = match xs_formats::dicom::anonymize_and_extract(&bytes, &DicomAnonymizationProfile::default()) {
             Ok(asset) => asset,
             Err(error) => {
                 self.show_alert(dialog_title(), format("dicom.insert.read-failed", &[("error", &error.to_string())]).into(), cx);
@@ -134,7 +134,7 @@ impl SlideEditor {
             self.show_alert(dialog_title(), format("dicom.insert.no-image", &[("reason", &reason)]).into(), cx);
             return;
         };
-        let size = ibis_formats::dicom::png_size(&png).unwrap_or((1, 1));
+        let size = xs_formats::dicom::png_size(&png).unwrap_or((1, 1));
         let preview = Arc::new(Image::from_bytes(ImageFormat::Png, png));
         self.end_text_edit(window, cx);
         if self.dialog.active {
@@ -342,9 +342,9 @@ impl SlideEditor {
     }
 
     /// The tags typed in the field under the list, and the pieces that are not tags.
-    fn dicom_tags(&self, cx: &App) -> (Vec<ibis_formats::dicom::Tag>, Vec<String>) {
+    fn dicom_tags(&self, cx: &App) -> (Vec<xs_formats::dicom::Tag>, Vec<String>) {
         let Some(state) = self.dicom_dialog.as_ref() else { return Default::default() };
-        ibis_formats::dicom::parse_tag_list(&state.tags_input.read(cx).value())
+        xs_formats::dicom::parse_tag_list(&state.tags_input.read(cx).value())
     }
 
     /// The picture the dialog would insert: the file anonymised with the dialog's choices, the rectangles painted into the pixels. The
@@ -353,7 +353,7 @@ impl SlideEditor {
         let state = self.dicom_dialog.as_ref().ok_or_else(String::new)?;
         let (tags, _) = self.dicom_tags(cx);
         let profile = DicomAnonymizationProfile { extra_strip_tags: tags, strip_dates: state.strip_dates, roi_masks: state.rects.clone() };
-        let asset = ibis_formats::dicom::anonymize_and_extract(&state.data, &profile).map_err(|e| e.to_string())?;
+        let asset = xs_formats::dicom::anonymize_and_extract(&state.data, &profile).map_err(|e| e.to_string())?;
         asset.png_bytes.ok_or_else(|| asset.warnings.join("\n"))
     }
 

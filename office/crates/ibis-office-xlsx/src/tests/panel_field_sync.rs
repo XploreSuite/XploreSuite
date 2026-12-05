@@ -11,7 +11,7 @@ use crate::shell::chrome::synced_field::SyncedFields;
 use crate::shell::scenario::{Scenario, button_probe as buttons};
 use crate::{Redo, Undo};
 use gpui_kit::AppContext as _;
-use ibis_doc_model::StyleChange;
+use xs_doc_model::StyleChange;
 use crate::ext::*;
 
 fn open() -> Scenario {
@@ -54,7 +54,7 @@ fn focus(s: &mut Scenario, id: &str) {
     s.update(move |_, window, cx| input.update(cx, |i, cx| i.focus(window, cx)));
     s.settle();
 }
-fn style(s: &mut Scenario) -> ibis_doc_model::CellStyle {
+fn style(s: &mut Scenario) -> xs_doc_model::CellStyle {
     s.with(|e, _| e.current_style())
 }
 
@@ -69,8 +69,8 @@ pub(crate) fn fields_follow_undo_and_redo() {
         ("size", StyleChange::FontSize(2050), "20.5"),
         ("rotation", StyleChange::Rotation(135), "-45"),
         ("indent", StyleChange::IndentLevel(3), "3"),
-        ("font-color", StyleChange::Color(ibis_doc_model::Rgb(0x112233)), "112233"),
-        ("fill-color", StyleChange::Fill(Some(ibis_doc_model::Rgb(0xAABBCC))), "AABBCC"),
+        ("font-color", StyleChange::Color(xs_doc_model::Rgb(0x112233)), "112233"),
+        ("fill-color", StyleChange::Fill(Some(xs_doc_model::Rgb(0xAABBCC))), "AABBCC"),
     ];
     let before: Vec<String> = changes.iter().map(|(id, _, _)| text(&mut s, id)).collect();
     for (id, change, shown) in &changes {
@@ -86,11 +86,11 @@ pub(crate) fn fields_follow_undo_and_redo() {
         assert_eq!(&text(&mut s, id), shown, "{id} after Redo");
     }
     // The pattern colour (a pattern gives it a value) and the border colour (the workbook's, which the toolbar sets).
-    apply(&mut s, StyleChange::Pattern(Some(("gray125".into(), ibis_doc_model::Rgb(0x445566), ibis_doc_model::Rgb(0xFFFFFF)))));
+    apply(&mut s, StyleChange::Pattern(Some(("gray125".into(), xs_doc_model::Rgb(0x445566), xs_doc_model::Rgb(0xFFFFFF)))));
     assert_eq!(text(&mut s, "pattern-color"), "445566");
     undo(&mut s);
     assert_eq!(text(&mut s, "pattern-color"), "");
-    s.update(|e, _, cx| { e.wb_mut().border_color = ibis_doc_model::Rgb(0x778899); cx.notify(); });
+    s.update(|e, _, cx| { e.wb_mut().border_color = xs_doc_model::Rgb(0x778899); cx.notify(); });
     in_step(&mut s, "border colour set from outside");
     assert_eq!(text(&mut s, "border-color"), "778899");
     s.screenshot("after-undo-redo");
@@ -101,7 +101,7 @@ pub(crate) fn fields_follow_selection_range_and_sheet() {
     let _probe = buttons::Probe::new();
     let mut s = open();
     apply(&mut s, StyleChange::FontSize(2000));
-    apply(&mut s, StyleChange::Fill(Some(ibis_doc_model::Rgb(0x00FF00))));
+    apply(&mut s, StyleChange::Fill(Some(xs_doc_model::Rgb(0x00FF00))));
     assert_eq!(text(&mut s, "size"), "20");
     s.click_cell("D9");
     in_step(&mut s, "another cell");

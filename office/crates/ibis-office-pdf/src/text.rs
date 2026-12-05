@@ -3,8 +3,8 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! Plain text export for the fixed-layout viewer: the characters of each page as lines, nothing else.
 
-use ibis_pdf::text_layout::{TextLayout, page_text};
-use ibis_pdf::{Error, Result};
+use xs_pdf::text_layout::{TextLayout, page_text};
+use xs_pdf::{Error, Result};
 
 use crate::{PdfViewerState, ViewerSource};
 
@@ -12,13 +12,13 @@ use crate::{PdfViewerState, ViewerSource};
 /// `pdftotext` ends it. No Markdown escape, no drawing; for a PDF nothing is drawn or decoded but the characters.
 /// None means the input is not a fixed-layout document.
 pub fn export(bytes: &[u8], layout: TextLayout) -> Result<Option<String>> {
-    if !bytes.starts_with(b"%PDF-") && !ibis_ofd::is_ofd(bytes) && !ibis_xps::is_xps(bytes) {
+    if !bytes.starts_with(b"%PDF-") && !xs_ofd::is_ofd(bytes) && !xs_xps::is_xps(bytes) {
         return Ok(None);
     }
     let mut text = String::new();
     if bytes.starts_with(b"%PDF-") {
-        let mut container = ibis_pdf::PdfContainer::from_bytes(bytes.to_vec())?;
-        ibis_pdf::interpret::visit_text_scenes(&mut container, |scene| {
+        let mut container = xs_pdf::PdfContainer::from_bytes(bytes.to_vec())?;
+        xs_pdf::interpret::visit_text_scenes(&mut container, |scene| {
             text.push_str(&page_text(&scene.text_index, layout));
             text.push('\u{c}');
             Ok(())

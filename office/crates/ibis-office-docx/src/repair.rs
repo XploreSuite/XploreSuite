@@ -13,7 +13,7 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use crate::shell::palette::rgb;
 
-use ibis_formats::repair::{repair_document, RepairLogLevel, RepairMode, RepairReport};
+use xs_formats::repair::{repair_document, RepairLogLevel, RepairMode, RepairReport};
 
 use crate::shell::chrome::SidebarPanel;
 use crate::shell::editor::SlideEditor;
@@ -92,7 +92,7 @@ impl RepairDocumentPanel {
     }
 }
 
-#[ibis_office_macros::editor_ext(RepairExt)]
+#[xs_office_macros::editor_ext(RepairExt)]
 impl SlideEditor {
     /// ファイル/ツール > 破損文書の修復…: the panel for the document that could not be opened.
     pub(crate) fn open_docx_repair_damaged(&mut self, window: &mut Window, cx: &mut Context<Self>) {

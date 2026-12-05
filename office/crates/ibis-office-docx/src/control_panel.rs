@@ -9,7 +9,7 @@
 use gpui_kit::component::input::InputState;
 use gpui_kit::component::v_flex;
 use gpui_kit::*;
-use ibis_doc_model::{ControlInfo, ControlLock, FlowCommand, FlowPos};
+use xs_doc_model::{ControlInfo, ControlLock, FlowCommand, FlowPos};
 
 use crate::shell::chrome::SidebarPanel;
 use crate::shell::editor::SlideEditor;
@@ -26,25 +26,25 @@ pub(crate) struct ControlState {
     pub(crate) repeating_fields: Option<(Entity<InputState>, bool)>,
 }
 
-#[ibis_office_macros::editor_ext(ControlPanel)]
+#[xs_office_macros::editor_ext(ControlPanel)]
 impl SlideEditor {
     /// The content control the caret is in (or at the end of): its
     /// paragraph, first position, what it says about itself, optional gallery meta, and optional repeating section meta.
     pub(crate) fn control_at_caret(&self) -> Option<(u32, usize, ControlInfo, Option<(String, String)>, Option<(String, bool)>)> {
         let (start, _) = self.ordered_selection()?;
-        let p = ibis_doc_model::flow_command::paragraph(self.flow()?, start.para)?;
+        let p = xs_doc_model::flow_command::paragraph(self.flow()?, start.para)?;
         let mut at = 0;
         for run in &p.runs {
             let len = run.len();
             if run.is_content_control() && start.offset >= at && start.offset <= at + len {
                 let gallery_meta = match &run.kind {
-                    ibis_doc_model::FlowRunKind::BuildingBlockGallery { gallery, category, .. } => {
+                    xs_doc_model::FlowRunKind::BuildingBlockGallery { gallery, category, .. } => {
                         Some((gallery.clone(), category.clone()))
                     }
                     _ => None,
                 };
                 let repeating_meta = match &run.kind {
-                    ibis_doc_model::FlowRunKind::RepeatingSection { section_title, do_not_allow_insert_delete, .. } => {
+                    xs_doc_model::FlowRunKind::RepeatingSection { section_title, do_not_allow_insert_delete, .. } => {
                         Some((section_title.clone(), *do_not_allow_insert_delete))
                     }
                     _ => None,
@@ -113,12 +113,12 @@ impl SlideEditor {
         let info = if info == ControlInfo::default() { None } else { Some(Box::new(info)) };
         let mut cmds = vec![FlowCommand::SetControlInfo { at: FlowPos::new(para, at), info }];
         if let Some((gallery, category)) = gallery_meta {
-            let gallery = if gallery.is_empty() { ibis_doc_model::DEFAULT_BUILDING_BLOCK_GALLERY_NAME.to_string() } else { gallery };
-            let category = if category.is_empty() { ibis_doc_model::DEFAULT_BUILDING_BLOCK_GALLERY_CATEGORY.to_string() } else { category };
+            let gallery = if gallery.is_empty() { xs_doc_model::DEFAULT_BUILDING_BLOCK_GALLERY_NAME.to_string() } else { gallery };
+            let category = if category.is_empty() { xs_doc_model::DEFAULT_BUILDING_BLOCK_GALLERY_CATEGORY.to_string() } else { category };
             cmds.push(FlowCommand::SetBuildingBlockGalleryMeta { at: FlowPos::new(para, at), gallery, category });
         }
         if let Some((section_title, do_not_allow_insert_delete)) = repeating_meta {
-            let section_title = if section_title.is_empty() { ibis_doc_model::DEFAULT_REPEATING_SECTION_TITLE.to_string() } else { section_title };
+            let section_title = if section_title.is_empty() { xs_doc_model::DEFAULT_REPEATING_SECTION_TITLE.to_string() } else { section_title };
             cmds.push(FlowCommand::SetRepeatingSectionMeta { at: FlowPos::new(para, at), section_title, do_not_allow_insert_delete });
         }
         self.run_flow(cmds, cx);

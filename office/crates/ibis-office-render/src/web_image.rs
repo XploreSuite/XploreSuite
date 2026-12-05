@@ -47,11 +47,11 @@ pub enum Failure {
 
 impl Failure {
     /// The error the cell shows.
-    pub fn error(self) -> ibis_calc::CellError {
+    pub fn error(self) -> xs_calc::CellError {
         match self {
-            Failure::Connect => ibis_calc::CellError::Connect,
-            Failure::NotHttps => ibis_calc::CellError::Blocked,
-            Failure::Unresolved | Failure::NotImage | Failure::NotUrl => ibis_calc::CellError::Value,
+            Failure::Connect => xs_calc::CellError::Connect,
+            Failure::NotHttps => xs_calc::CellError::Blocked,
+            Failure::Unresolved | Failure::NotImage | Failure::NotUrl => xs_calc::CellError::Value,
         }
     }
 }
@@ -115,20 +115,20 @@ const NOTICE_MS: u64 = 6_000;
 
 /// Curl could not be started: the status bar says so for a few seconds.
 pub fn note_curl_missing() {
-    NO_CURL_AT.store(ibis_office_base::clock::unix_millis().max(1), Ordering::Relaxed);
+    NO_CURL_AT.store(xs_office_base::clock::unix_millis().max(1), Ordering::Relaxed);
 }
 
 /// Whether the status bar tells that curl is not found.
 pub fn curl_missing_notice() -> bool {
     let at = NO_CURL_AT.load(Ordering::Relaxed);
-    at != 0 && ibis_office_base::clock::unix_millis().saturating_sub(at) < NOTICE_MS
+    at != 0 && xs_office_base::clock::unix_millis().saturating_sub(at) < NOTICE_MS
 }
 
 /// Where `url` stands, without starting a fetch (an address not asked for yet is pending).
 pub fn status(url: &str) -> Status {
     match state().entries.get(url) {
         Some(Entry::Bytes(_)) => Status::Ready,
-        Some(Entry::Failed(at, f)) if ibis_office_base::clock::unix_millis().saturating_sub(*at) < RETRY_MS => Status::Failed(*f),
+        Some(Entry::Failed(at, f)) if xs_office_base::clock::unix_millis().saturating_sub(*at) < RETRY_MS => Status::Failed(*f),
         _ => Status::Pending,
     }
 }
@@ -173,7 +173,7 @@ pub fn pending() -> usize {
 
 /// The picture at `url`: starts fetching it the first time it is asked for.
 pub fn poll(url: &str, cx: &gpui_kit::App) -> Poll {
-    let now = ibis_office_base::clock::unix_millis();
+    let now = xs_office_base::clock::unix_millis();
     let mut s = state();
     match s.entries.get(url) {
         Some(Entry::Pending) => return Poll::Pending,
@@ -193,7 +193,7 @@ pub fn poll(url: &str, cx: &gpui_kit::App) -> Poll {
                 d.insert(url.to_string(), image.clone());
                 if image.is_none() {
                     // A broken picture: the cell shows the error (laid out again).
-                    state().entries.insert(url.to_string(), Entry::Failed(ibis_office_base::clock::unix_millis(), Failure::NotImage));
+                    state().entries.insert(url.to_string(), Entry::Failed(xs_office_base::clock::unix_millis(), Failure::NotImage));
                     GENERATION.fetch_add(1, Ordering::AcqRel);
                 }
                 image.map_or(Poll::Failed, Poll::Ready)
@@ -237,7 +237,7 @@ fn finish(url: &str, result: Result<Vec<u8>, Failure>) {
             s.total += b.len();
             Entry::Bytes(Arc::new(b))
         }
-        Err(f) => Entry::Failed(ibis_office_base::clock::unix_millis(), f),
+        Err(f) => Entry::Failed(xs_office_base::clock::unix_millis(), f),
     };
     s.entries.insert(url.to_string(), entry);
     // The oldest go when there are too many, or too many bytes (never the ones on their way).

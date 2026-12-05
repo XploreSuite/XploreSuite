@@ -4,7 +4,7 @@
 //! PDFs encrypted with the Standard security handler and the empty user password (synthetic fixtures made with
 //! pymupdf: one page "Encrypted text 0190001", the title "Synthetic title").
 
-use ibis_pdf::{CosObj, PdfContainer, SaveMode};
+use xs_pdf::{CosObj, PdfContainer, SaveMode};
 
 const FIXTURES: [(&str, &[u8]); 4] = [
     ("RC4 40-bit, R2", include_bytes!("fixtures/encrypted/rc4-40.pdf")),
@@ -32,7 +32,7 @@ fn strings_of_an_encrypted_file_are_decrypted() {
 fn streams_of_an_encrypted_file_are_decrypted() {
     for (name, bytes) in FIXTURES {
         let mut container = PdfContainer::from_bytes(bytes.to_vec()).unwrap();
-        let pages = ibis_pdf::scene::collect_pages(&mut container).unwrap_or_else(|e| panic!("{name}: {e}"));
+        let pages = xs_pdf::scene::collect_pages(&mut container).unwrap_or_else(|e| panic!("{name}: {e}"));
         let page = container.resolve(pages[0].object_id).unwrap();
         let mut contents = container.deref(page.as_dict().unwrap().get(b"Contents").unwrap()).unwrap();
         if let CosObj::Array(parts) = &contents {
@@ -71,8 +71,8 @@ fn the_text_of_an_encrypted_file_is_read() {
     for (name, bytes) in FIXTURES {
         let mut container = PdfContainer::from_bytes(bytes.to_vec()).unwrap();
         let mut text = String::new();
-        ibis_pdf::interpret::visit_text_scenes(&mut container, |scene| {
-            text.push_str(&ibis_pdf::text_layout::page_text(&scene.text_index, ibis_pdf::text_layout::TextLayout::Reading));
+        xs_pdf::interpret::visit_text_scenes(&mut container, |scene| {
+            text.push_str(&xs_pdf::text_layout::page_text(&scene.text_index, xs_pdf::text_layout::TextLayout::Reading));
             Ok(())
         })
         .unwrap_or_else(|e| panic!("{name}: {e}"));

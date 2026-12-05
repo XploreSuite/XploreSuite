@@ -5,8 +5,8 @@
 
 use std::sync::Arc;
 
-use ibis_pdf::{Error, ObjectId, PageInfo, PageScene, PdfRect, Result};
-use ibis_xdw_read::Document;
+use xs_pdf::{Error, ObjectId, PageInfo, PageScene, PdfRect, Result};
+use xs_xdw_read::Document;
 
 const POINTS_PER_UNIT: f32 = 72.0 / 2540.0;
 
@@ -62,8 +62,8 @@ impl XdwContainer {
     }
 }
 
-fn map_error(error: ibis_xdw_read::Error) -> Error {
-    use ibis_xdw_read::Error::*;
+fn map_error(error: xs_xdw_read::Error) -> Error {
+    use xs_xdw_read::Error::*;
     Error::new(match error {
         Invalid => "Invalid DocuWorks document",
         Protected => "This DocuWorks document is protected",
@@ -87,7 +87,7 @@ mod tests {
         assert_eq!(scene.info, pages[1]);
         assert!(matches!(
             scene.display_list.as_slice(),
-            [ibis_pdf::DisplayCmd::DrawImage {
+            [xs_pdf::DisplayCmd::DrawImage {
                 width: 48,
                 height: 32,
                 ..

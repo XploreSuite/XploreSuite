@@ -7,7 +7,7 @@
 //! `x14:slicerCacheDefinition`) that say what each one filters. The drawing
 //! (`sle:slicer`) places it on the sheet.
 
-use ibis_doc_model::slicer::{Slicer, SlicerSource};
+use xs_doc_model::slicer::{Slicer, SlicerSource};
 use roxmltree::Node;
 
 use crate::xml::{attr, attr_bool, attr_i64, child, children, elements};

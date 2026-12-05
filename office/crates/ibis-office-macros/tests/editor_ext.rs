@@ -61,7 +61,7 @@ mod docx {
             Hooks { key_down: SlideEditor::key_down, word_count: SlideEditor::word_count }
         }
 
-        #[ibis_office_macros::editor_ext(Keys)]
+        #[xs_office_macros::editor_ext(Keys)]
         impl SlideEditor {
             /// A key: the letter is counted, the panel of another file is opened, the shell is told.
             pub(crate) fn key_down(&mut self, key: &str, cx: &mut Context<Self>) -> bool {
@@ -158,7 +158,7 @@ mod docx {
     pub mod panel {
         use crate::shell::{Context, SlideEditor};
 
-        #[ibis_office_macros::editor_ext(Panel)]
+        #[xs_office_macros::editor_ext(Panel)]
         impl SlideEditor {
             pub(crate) fn open_panel(&mut self, cx: &mut Context<Self>) {
                 self.words.push(self.panel_title().to_string());
@@ -172,7 +172,7 @@ mod docx {
 
         /// A second block of the file, under a `cfg` of its own.
         #[cfg(not(any()))]
-        #[ibis_office_macros::editor_ext(Panel2)]
+        #[xs_office_macros::editor_ext(Panel2)]
         impl SlideEditor {
             pub(crate) fn close_panel(&mut self) -> bool {
                 self.words.pop().is_some()
@@ -181,7 +181,7 @@ mod docx {
 
         /// A block the `cfg` takes away leaves nothing behind (no trait to import).
         #[cfg(any())]
-        #[ibis_office_macros::editor_ext(Panel3)]
+        #[xs_office_macros::editor_ext(Panel3)]
         impl SlideEditor {
             pub(crate) fn never_built(&mut self) {}
         }
@@ -207,7 +207,7 @@ mod xlsx {
         use crate::shell::{Context, SlideEditor};
 
         // The same names as the document's: each format has its own traits, and a file sees the ones it imports.
-        #[ibis_office_macros::editor_ext(Cells)]
+        #[xs_office_macros::editor_ext(Cells)]
         impl SlideEditor {
             pub(crate) fn key_down(&mut self, key: &str, cx: &mut Context<Self>) -> bool {
                 self.touch(cx);
@@ -278,7 +278,7 @@ mod unused {
     mod for_the_crate {
         use super::SlideEditor;
 
-        #[ibis_office_macros::editor_ext(Unused)]
+        #[xs_office_macros::editor_ext(Unused)]
         impl SlideEditor {
             pub(crate) fn nobody_calls_this(&self) {}
         }
@@ -288,7 +288,7 @@ mod unused {
     mod for_the_file {
         use super::SlideEditor;
 
-        #[ibis_office_macros::editor_ext(Unused)]
+        #[xs_office_macros::editor_ext(Unused)]
         impl SlideEditor {
             fn nobody_calls_this_either(&self) {}
         }
@@ -298,7 +298,7 @@ mod unused {
     mod in_a_body {
         use super::SlideEditor;
 
-        #[ibis_office_macros::editor_ext(Body)]
+        #[xs_office_macros::editor_ext(Body)]
         impl SlideEditor {
             pub(crate) fn has_a_variable_nobody_reads(&self) -> usize {
                 #[expect(unused_variables)]

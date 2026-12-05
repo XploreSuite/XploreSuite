@@ -7,7 +7,7 @@
 use super::SheetSteps;
 use crate::shell::scenario::Scenario;
 use gpui_kit::{MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, PlatformInput, point, px};
-use ibis_doc_model::{Command, SheetCommand, SlideId};
+use xs_doc_model::{Command, SheetCommand, SlideId};
 use crate::ext::*;
 
 fn order(s: &mut Scenario) -> Vec<SlideId> {
@@ -156,7 +156,7 @@ pub(super) fn tab_drag_scrolling_strip_and_protection() {
     // A workbook whose structure is protected: the tabs do not move.
     s.update(|e, _, cx| {
         e.run_sheet(vec![Command::Sheet(SheetCommand::SetWorkbookProtection {
-            protection: Some(ibis_doc_model::sheet::WorkbookProtection { lock_structure: true, lock_windows: false, lock_revision: false, hash: None, legacy: None }),
+            protection: Some(xs_doc_model::sheet::WorkbookProtection { lock_structure: true, lock_windows: false, lock_revision: false, hash: None, legacy: None }),
         })], cx);
         e.wb().tab_scroll.set_offset(point(px(0.), px(0.)));
         cx.notify();
@@ -266,7 +266,7 @@ pub(super) fn shift_arrows_follow_the_moving_end() {
 
 /// Hidden rows and columns, and a merged range at the end that moves.
 pub(super) fn shift_arrows_follow_past_hidden_and_merged() {
-    use ibis_doc_model::{CellRange, sheet_command::Axis};
+    use xs_doc_model::{CellRange, sheet_command::Axis};
     let mut s = super::new_sheet();
     s.size(900., 700.);
     s.update(|e, _, cx| {

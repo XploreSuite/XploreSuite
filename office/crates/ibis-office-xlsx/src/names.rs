@@ -8,7 +8,7 @@
 //! and deletes names.
 
 use gpui_kit::*;
-use ibis_doc_model::{Command, SheetCommand};
+use xs_doc_model::{Command, SheetCommand};
 
 use crate::shell::editor::SlideEditor;
 use crate::ext::*;
@@ -75,19 +75,19 @@ pub(crate) fn sanitize_name(text: &str) -> Option<String> {
     }
 }
 
-#[ibis_office_macros::editor_ext(Names)]
+#[xs_office_macros::editor_ext(Names)]
 impl SlideEditor {
     /// The selected range as a name's formula: `Sheet!$A$1:$B$3`.
     pub(crate) fn selection_formula(&self) -> Option<String> {
         let range = self.selected_range()?;
         let name = self.slide().name.clone()?;
-        let a = |c: u32, r: u32| format!("${}${}", ibis_doc_model::cell_name(c, 0).trim_end_matches('1'), r + 1);
+        let a = |c: u32, r: u32| format!("${}${}", xs_doc_model::cell_name(c, 0).trim_end_matches('1'), r + 1);
         let area = if (range.first_row, range.first_column) == (range.last_row, range.last_column) {
             a(range.first_column, range.first_row)
         } else {
             format!("{}:{}", a(range.first_column, range.first_row), a(range.last_column, range.last_row))
         };
-        Some(format!("{}!{area}", ibis_calc::formula::quote_sheet(&name)))
+        Some(format!("{}!{area}", xs_calc::formula::quote_sheet(&name)))
     }
 
     /// Return the workbook sheet index of the currently active slide.
@@ -104,10 +104,10 @@ impl SlideEditor {
         let target = if clean.is_empty() {
             self.selection_formula().unwrap_or_default()
         } else {
-            let qualified = ibis_calc::formula::rewrite_references(&clean, |area| {
+            let qualified = xs_calc::formula::rewrite_references(&clean, |area| {
                 if area.sheet.is_none() {
                     let mut a = area.clone();
-                    a.sheet = Some(ibis_calc::formula::SheetRef { first: current_sheet.clone(), last: None, book: None, path: None });
+                    a.sheet = Some(xs_calc::formula::SheetRef { first: current_sheet.clone(), last: None, book: None, path: None });
                     a.start.row_fixed = true;
                     a.start.column_fixed = true;
                     a.end.row_fixed = true;
@@ -117,7 +117,7 @@ impl SlideEditor {
                     Some(area.clone())
                 }
             });
-            ibis_calc::formula::strip_formula_spaces(&qualified)
+            xs_calc::formula::strip_formula_spaces(&qualified)
         };
         (!target.is_empty()).then_some(target)
     }
@@ -188,7 +188,7 @@ impl SlideEditor {
         let Some(range) = self.selected_range() else { return 0 };
         let Some((_, sheet)) = self.current_sheet() else { return 0 };
         let sheet_name = match &self.slide().name {
-            Some(n) => ibis_calc::formula::quote_sheet(n),
+            Some(n) => xs_calc::formula::quote_sheet(n),
             None => return 0,
         };
         let mut commands = Vec::new();
@@ -196,13 +196,13 @@ impl SlideEditor {
 
         let cell_text = |col: u32, row: u32| -> Option<String> {
             sheet.cell(row, col).and_then(|c| match &c.value {
-                ibis_doc_model::CellValue::Text(t) => Some(t.clone()),
-                ibis_doc_model::CellValue::Number(n) => Some(n.to_string()),
+                xs_doc_model::CellValue::Text(t) => Some(t.clone()),
+                xs_doc_model::CellValue::Number(n) => Some(n.to_string()),
                 _ => None,
             })
         };
 
-        let col_name = |c: u32| ibis_doc_model::cell_name(c, 0).trim_end_matches('1').to_string();
+        let col_name = |c: u32| xs_doc_model::cell_name(c, 0).trim_end_matches('1').to_string();
 
         if top_row && last_row > first_row {
             let data_first_row = first_row + 1;

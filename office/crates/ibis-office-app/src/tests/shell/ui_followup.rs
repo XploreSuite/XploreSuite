@@ -25,7 +25,7 @@ fn sidebar_shot(s:&mut Scenario,name:&str){
 }
 fn effects(){
  let _probe=buttons::Probe::new();let mut s=Scenario::open("test/editing/docx-report.docx");s.size(1200.,900.);
- let(id,_)=s.paragraph(0);s.click_text(ibis_doc_model::FlowPos::new(id,0));s.menu("insert.text-box");
+ let(id,_)=s.paragraph(0);s.click_text(xs_doc_model::FlowPos::new(id,0));s.menu("insert.text-box");
  let tab=buttons::all().into_iter().find(|k|k.contains("docx-shape-format-tabs")&&k.ends_with(", 1)")).expect("decoration tab");buttons::click(&mut s,&tab);
  assert!(s.with(|e,_|e.doc_state().unwrap().text_box.as_ref().unwrap().effects.open.iter().all(|b|!*b)));
  sidebar_shot(&mut s,"shape-decoration-collapsed");
@@ -35,17 +35,17 @@ fn effects(){
   if index==0 {sidebar_shot(&mut s,"shape-decoration-gradient");}
  }
  s.update(|e,w,cx|{let field=e.doc_state().unwrap().text_box.as_ref().unwrap().effects.fields["shadow-distance"].clone();field.update(cx,|i,cx|{i.set_value("12",w,cx);cx.emit(InputEvent::Change);});});
- let info=s.with(|e,_|e.text_box_at_caret().unwrap());assert!(matches!(info.effects.fill,ibis_doc_model::Fill::Linear{..}));assert_eq!(info.effects.shadow.as_ref().unwrap().distance,12*12700);assert!(info.effects.glow.is_some()&&info.effects.soft.is_some()&&info.effects.reflection.is_some());
+ let info=s.with(|e,_|e.text_box_at_caret().unwrap());assert!(matches!(info.effects.fill,xs_doc_model::Fill::Linear{..}));assert_eq!(info.effects.shadow.as_ref().unwrap().distance,12*12700);assert!(info.effects.glow.is_some()&&info.effects.soft.is_some()&&info.effects.reflection.is_some());
  s.update(|e,_,cx|{let x=e.doc_state_mut().unwrap().text_box.as_mut().unwrap();x.effects.open=[false;8];x.effects.open[1]=true;cx.notify();});
  sidebar_shot(&mut s,"shape-decoration-shadow-live");
  s.save_as("decoration-live.docx");let reloaded=s.reopen();
- let at=info.at;let effects=reloaded.flow.as_ref().unwrap().body.iter().find_map(|b|if let ibis_doc_model::Block::Paragraph(p)=b{if p.id==at.para{p.runs.iter().find_map(|r|if let ibis_doc_model::FlowRunKind::Shape(shape)=&r.kind{if let ibis_doc_model::ShapeKind::Auto(a)=&shape.kind{Some(a)}else{None}}else{None})}else{None}}else{None});
+ let at=info.at;let effects=reloaded.flow.as_ref().unwrap().body.iter().find_map(|b|if let xs_doc_model::Block::Paragraph(p)=b{if p.id==at.para{p.runs.iter().find_map(|r|if let xs_doc_model::FlowRunKind::Shape(shape)=&r.kind{if let xs_doc_model::ShapeKind::Auto(a)=&shape.kind{Some(a)}else{None}}else{None})}else{None}}else{None});
  assert!(effects.is_some(),"saved shape survives reopen");
  let saved=effects.unwrap();assert_eq!(saved.fill,info.effects.fill);assert_eq!(saved.shadow,info.effects.shadow);assert_eq!(saved.glow,info.effects.glow);assert_eq!(saved.soft_edge,info.effects.soft);assert_eq!(saved.reflection,info.effects.reflection);
 }
 fn text_tab(){
  let _probe=buttons::Probe::new();let mut s=Scenario::open("test/editing/docx-report.docx");s.size(1200.,900.);
- let(id,_)=s.paragraph(0);s.click_text(ibis_doc_model::FlowPos::new(id,0));s.menu("insert.text-box");
+ let(id,_)=s.paragraph(0);s.click_text(xs_doc_model::FlowPos::new(id,0));s.menu("insert.text-box");
  s.update(|e,w,cx|{let t=e.doc_state().unwrap().text_box.as_ref().unwrap().text.clone();t.update(cx,|i,cx|i.replace_all("Sample text",w,cx));});
  let tab=buttons::all().into_iter().find(|k|k.contains("docx-shape-format-tabs")&&k.ends_with(", 2)")).expect("text tab");buttons::click(&mut s,&tab);
  sidebar_shot(&mut s,"docx-text-tab-collapsed");
@@ -61,8 +61,8 @@ fn text_tab(){
   let c=e.doc_state().unwrap().text_box.as_ref().unwrap().color.clone();c.update(cx,|i,cx|{i.set_value("0070C0",w,cx);cx.emit(InputEvent::Change);});
  });
  let info=s.with(|e,_|e.text_box_at_caret().unwrap());
- let outline=info.effects.text_outline.expect("outline");assert_eq!((outline.0.rgb,outline.1),(ibis_doc_model::Rgb(0xFF0000),2*12700));
- let glow=info.effects.text_glow.expect("glow");assert_eq!((glow.0.rgb,glow.1),(ibis_doc_model::Rgb(0x00B050),8*12700));
+ let outline=info.effects.text_outline.expect("outline");assert_eq!((outline.0.rgb,outline.1),(xs_doc_model::Rgb(0xFF0000),2*12700));
+ let glow=info.effects.text_glow.expect("glow");assert_eq!((glow.0.rgb,glow.1),(xs_doc_model::Rgb(0x00B050),8*12700));
  assert_eq!(info.effects.text_shadow.as_ref().expect("shadow").distance,6*12700);
  assert_eq!(info.color,"0070C0");
  let on=|s:&mut Scenario|s.with(|e,_|e.doc_state().unwrap().text_box.as_ref().unwrap().text_enabled);assert_eq!(on(&mut s),[true;3]);
@@ -73,12 +73,12 @@ fn text_tab(){
  // The effects reach the characters of the text box on the page.
  s.screenshot("docx-text-tab-page");
  s.save_as("text-tab-live.docx");let reloaded=s.reopen();
- let shape=reloaded.flow.as_ref().unwrap().body.iter().find_map(|b|if let ibis_doc_model::Block::Paragraph(p)=b{if p.id==info.at.para{p.runs.iter().find_map(|r|if let ibis_doc_model::FlowRunKind::Shape(shape)=&r.kind{Some((**shape).clone())}else{None})}else{None}}else{None}).expect("the saved box");
- let ibis_doc_model::ShapeKind::Auto(a)=&shape.kind else{panic!("an auto shape")};
+ let shape=reloaded.flow.as_ref().unwrap().body.iter().find_map(|b|if let xs_doc_model::Block::Paragraph(p)=b{if p.id==info.at.para{p.runs.iter().find_map(|r|if let xs_doc_model::FlowRunKind::Shape(shape)=&r.kind{Some((**shape).clone())}else{None})}else{None}}else{None}).expect("the saved box");
+ let xs_doc_model::ShapeKind::Auto(a)=&shape.kind else{panic!("an auto shape")};
  let run=&a.text.as_ref().unwrap().paragraphs[0].runs[0];
  assert_eq!(run.style.outline,info.effects.text_outline);assert_eq!(run.style.glow,info.effects.text_glow);
  assert_eq!(run.style.shadow.as_ref().map(|x|(x.blur,x.distance,x.direction)),info.effects.text_shadow.as_ref().map(|x|(x.blur,x.distance,x.direction)));
- assert_eq!(run.style.color,Some(ibis_doc_model::Rgb(0x0070C0)));
+ assert_eq!(run.style.color,Some(xs_doc_model::Rgb(0x0070C0)));
  // Switching the outline off clears it.
  s.update(|e,_,cx|{let x=e.doc_state_mut().unwrap().text_box.as_mut().unwrap();x.effects.open=[false;8];x.effects.open[5]=true;cx.notify();});
  let key=buttons::all().into_iter().find(|k|k.contains("shape-effect-enable")&&k.ends_with(", 5)")).unwrap();buttons::click(&mut s,&key);

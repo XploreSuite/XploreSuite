@@ -142,7 +142,7 @@ const SECTION_BACKGROUNDS: [&str; 4] = ["#eef2ff", "#ffffff", "#fefce8", "#f0fdf
 pub(super) fn render_gantt_svg(source: &str, config: &MermaidConfig) -> Option<(Vec<u8>, u32, u32)> {
     // Today from the calculator's clock (the crate's rule: no direct clock call, wasm has none); without a clock no marker.
     // 25569 is the serial of 1970-01-01.
-    let now = ibis_calc::eval::convert::today_serial(false).map_or(i64::MIN, |serial| (serial - 25_569) * 86_400);
+    let now = xs_calc::eval::convert::today_serial(false).map_or(i64::MIN, |serial| (serial - 25_569) * 86_400);
     render_gantt_svg_at(source, config, now)
 }
 

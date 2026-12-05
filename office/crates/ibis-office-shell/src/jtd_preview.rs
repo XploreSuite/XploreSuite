@@ -2,15 +2,15 @@
 // Copyright (c) ibis inc. and masanork (contributed under the ibisOffice CLA, https://github.com/ibisjp/ibis-office/issues/80#issuecomment-6868471583)
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! Explicitly labelled auxiliary previews for JTD documents.
-use ibis_doc_model::{
+use xs_doc_model::{
     Block, EmuSize, FlowParagraph, FlowRun, FlowRunKind, FlowRunStyle, MediaFormat, PictureLook,
     Presentation,
 };
 
 pub fn read(data: &[u8]) -> Result<(Presentation, bool), String> {
-    match ibis_jtd::read_preview(data).map_err(|e| e.to_string())? {
-        ibis_jtd::Preview::Document(document) => Ok((document, false)),
-        ibis_jtd::Preview::UnplacedImages(images) => {
+    match xs_jtd::read_preview(data).map_err(|e| e.to_string())? {
+        xs_jtd::Preview::Document(document) => Ok((document, false)),
+        xs_jtd::Preview::UnplacedImages(images) => {
             gallery(images, "view.jtd-gallery-unavailable").map(|document| (document, true))
         }
     }
@@ -18,19 +18,19 @@ pub fn read(data: &[u8]) -> Result<(Presentation, bool), String> {
 
 /// Inspect unplaced images separately even when the document has body text.
 pub fn images(data: &[u8]) -> Result<Presentation, String> {
-    let images = ibis_jtd::inspect_embedded_metafiles(data).map_err(|e| e.to_string())?;
+    let images = xs_jtd::inspect_embedded_metafiles(data).map_err(|e| e.to_string())?;
     gallery(images, "view.jtd-no-embedded-images")
 }
 
 /// An embedded snapshot, which may be stale and is not a reconstructed page.
 pub fn thumbnail(data: &[u8]) -> Result<Presentation, String> {
-    let bmp = ibis_jtd::decode_thumbnail_bmp(data)
+    let bmp = xs_jtd::decode_thumbnail_bmp(data)
         .map_err(|e| e.to_string())?
         .ok_or_else(|| crate::i18n::text("view.jtd-thumbnail-unavailable").to_string())?;
     let (width, height) = crate::shape_items::validated_picture_size(MediaFormat::Bmp, &bmp)
         .ok_or_else(|| crate::i18n::text("view.jtd-thumbnail-unavailable").to_string())?;
-    let bytes = ibis_formats::blank_file(ibis_formats::Kind::Document).map_err(|e| e.to_string())?;
-    let mut document = ibis_formats::read(&bytes).map_err(|e| e.to_string())?;
+    let bytes = xs_formats::blank_file(xs_formats::Kind::Document).map_err(|e| e.to_string())?;
+    let mut document = xs_formats::read(&bytes).map_err(|e| e.to_string())?;
     let media = document.add_media(MediaFormat::Bmp, bmp);
     let longest = u64::from(width.max(height).max(1));
     let scale = |value: u32| ((u64::from(value) * (5 * 914_400)) / longest).max(1) as i64;
@@ -43,9 +43,9 @@ pub fn thumbnail(data: &[u8]) -> Result<Presentation, String> {
     Ok(document)
 }
 
-fn gallery(mut images: ibis_jtd::EmbeddedMetafileInspection, empty_key: &str) -> Result<Presentation, String> {
-    let bytes = ibis_formats::blank_file(ibis_formats::Kind::Document).map_err(|e| e.to_string())?;
-    let mut document = ibis_formats::read(&bytes).map_err(|e| e.to_string())?;
+fn gallery(mut images: xs_jtd::EmbeddedMetafileInspection, empty_key: &str) -> Result<Presentation, String> {
+    let bytes = xs_formats::blank_file(xs_formats::Kind::Document).map_err(|e| e.to_string())?;
+    let mut document = xs_formats::read(&bytes).map_err(|e| e.to_string())?;
     images.metafiles.sort_by_key(|entry| entry.embedding_index);
     let candidate_count = images.metafiles.len() + images.rejected;
     let mut blocks = vec![paragraph(

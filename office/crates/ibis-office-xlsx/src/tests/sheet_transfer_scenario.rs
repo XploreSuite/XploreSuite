@@ -57,15 +57,15 @@ fn formula_in(s: &mut Scenario, ed: &Entity<SlideEditor>, sheet: usize, row: u32
     s.with(|_, app| {
         let p = ed.read(app).presentation();
         let slide = p.workbook.as_ref().unwrap().sheets[sheet].slide?;
-        ibis_doc_model::sheet_calc::sheet_of_slide(p.slide(slide)?)?.cell(row, column)?.formula.clone()
+        xs_doc_model::sheet_calc::sheet_of_slide(p.slide(slide)?)?.cell(row, column)?.formula.clone()
     })
 }
 
-fn value_in(s: &mut Scenario, ed: &Entity<SlideEditor>, sheet: usize, row: u32, column: u32) -> ibis_doc_model::CellValue {
+fn value_in(s: &mut Scenario, ed: &Entity<SlideEditor>, sheet: usize, row: u32, column: u32) -> xs_doc_model::CellValue {
     s.with(|_, app| {
         let p = ed.read(app).presentation();
         let slide = p.workbook.as_ref().unwrap().sheets[sheet].slide.unwrap();
-        ibis_doc_model::sheet_calc::sheet_of_slide(p.slide(slide).unwrap()).unwrap().cell(row, column).map(|c| c.value.clone()).unwrap_or(ibis_doc_model::CellValue::Empty)
+        xs_doc_model::sheet_calc::sheet_of_slide(p.slide(slide).unwrap()).unwrap().cell(row, column).map(|c| c.value.clone()).unwrap_or(xs_doc_model::CellValue::Empty)
     })
 }
 
@@ -187,8 +187,8 @@ pub(super) fn copy_sheet_to_another_workbook() {
     assert!(other.contains("[issue100-names-src.xlsx]Sheet2") && other.ends_with("!$A$1"), "{other}");
     // The sheet's cells: names kept, the other sheet of the source named as the source's.
     assert_eq!(formula_in(&mut s, &ed2, 2, 0, 2).as_deref(), Some("MyRng*2"));
-    assert_eq!(value_in(&mut s, &ed2, 2, 0, 2), ibis_doc_model::CellValue::Number(10.0));
-    assert_eq!(value_in(&mut s, &ed2, 2, 3, 2), ibis_doc_model::CellValue::Number(43.0));
+    assert_eq!(value_in(&mut s, &ed2, 2, 0, 2), xs_doc_model::CellValue::Number(10.0));
+    assert_eq!(value_in(&mut s, &ed2, 2, 3, 2), xs_doc_model::CellValue::Number(43.0));
     // The source is as it was.
     assert_eq!(s.with(|e, _| e.presentation().workbook.as_ref().unwrap().sheets.len()), 2);
     assert_eq!(s.formula("C1").as_deref(), Some("MyRng*2"));

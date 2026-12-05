@@ -70,9 +70,9 @@ fn offer_update_again(_cx: &mut App) {
 }
 
 /// XploreSuite: the product's version line, as the About dialog shows it (brand/brand.json "version", generated into
-/// `ibis_doc_model::xploresuite_brand::VERSION`). The editor's own version (`version_line`) is not shown.
+/// `xs_doc_model::xploresuite_brand::VERSION`). The editor's own version (`version_line`) is not shown.
 pub fn product_version_line() -> String {
-    i18n::format("about.version", &[("version", &ibis_doc_model::xploresuite_brand::VERSION)])
+    i18n::format("about.version", &[("version", &xs_doc_model::xploresuite_brand::VERSION)])
 }
 
 /// The version line, as shown.

@@ -8,7 +8,7 @@
 /// editor keeps as they are: a comment's range and mark, a tracked
 /// insertion and deletion, a footnote's mark and a simple field.
 pub fn docx_with_complex_paragraph(data: &[u8]) -> Vec<u8> {
-    let mut package = ibis_ooxml::Package::open(data.to_vec()).unwrap();
+    let mut package = xs_ooxml::Package::open(data.to_vec()).unwrap();
     let main = "word/document.xml";
     let xml = String::from_utf8(package.read(main).unwrap()).unwrap();
     let paragraph = concat!(
@@ -36,13 +36,13 @@ pub fn docx_with_complex_paragraph(data: &[u8]) -> Vec<u8> {
     if !package.relationships(main).unwrap().iter().any(|r| !r.external && r.kind.ends_with("/footnotes") && r.target == "footnotes.xml") {
         package.add_relationship(main, "http://schemas.openxmlformats.org/officeDocument/2006/relationships/footnotes", "footnotes.xml", false).unwrap();
     }
-    package.save(ibis_ooxml::SaveOptions::default()).unwrap()
+    package.save(xs_ooxml::SaveOptions::default()).unwrap()
 }
 
 /// A document (`data`) with a paragraph with a formula in its text (`m:oMath`: a fraction) and one with a displayed
 /// formula (`m:oMathPara`: a square root), each between texts.
 pub fn docx_with_math(data: &[u8]) -> Vec<u8> {
-    let mut package = ibis_ooxml::Package::open(data.to_vec()).unwrap();
+    let mut package = xs_ooxml::Package::open(data.to_vec()).unwrap();
     let main = "word/document.xml";
     let xml = String::from_utf8(package.read(main).unwrap()).unwrap();
     let m = r#"xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math""#;
@@ -56,43 +56,43 @@ pub fn docx_with_math(data: &[u8]) -> Vec<u8> {
     let at = xml.rfind("<w:sectPr").unwrap();
     let xml = format!("{}{}{}", &xml[..at], paragraphs, &xml[at..]);
     package.set_bytes(main, xml.into_bytes());
-    package.save(ibis_ooxml::SaveOptions::default()).unwrap()
+    package.save(xs_ooxml::SaveOptions::default()).unwrap()
 }
 
 /// A document (`data`) whose first picture has an outer shadow and a reflection (`a:effectLst` of its `pic:spPr`).
 pub fn docx_with_picture_effects(data: &[u8]) -> Vec<u8> {
-    let mut package = ibis_ooxml::Package::open(data.to_vec()).unwrap();
+    let mut package = xs_ooxml::Package::open(data.to_vec()).unwrap();
     let main = "word/document.xml";
     let xml = String::from_utf8(package.read(main).unwrap()).unwrap();
     let effects = r#"<a:effectLst><a:outerShdw blurRad="50800" dist="38100" dir="2700000" algn="tl" rotWithShape="0"><a:srgbClr val="000000"><a:alpha val="40000"/></a:srgbClr></a:outerShdw><a:reflection blurRad="6350" stA="50000" endA="300" endPos="35000" dir="5400000" sy="-100000" algn="bl" rotWithShape="0"/></a:effectLst>"#;
     let at = xml.find("</pic:spPr>").unwrap();
     let xml = format!("{}{}{}", &xml[..at], effects, &xml[at..]);
     package.set_bytes(main, xml.into_bytes());
-    package.save(ibis_ooxml::SaveOptions::default()).unwrap()
+    package.save(xs_ooxml::SaveOptions::default()).unwrap()
 }
 
 /// The text of part `name` of a package (`word/document.xml`).
 pub fn part_text(data: &[u8], name: &str) -> Option<String> {
-    let package = ibis_ooxml::Package::open(data.to_vec()).ok()?;
+    let package = xs_ooxml::Package::open(data.to_vec()).ok()?;
     String::from_utf8(package.read(name).ok()?).ok()
 }
 
 /// A content-controlled paragraph in the second cell: a bounded merge rejects it.
 pub fn docx_with_wrapped_cell_paragraph(data:&[u8])->Vec<u8> {
-    let mut package=ibis_ooxml::Package::open(data.to_vec()).unwrap();
-    let mut xml=ibis_ooxml::XmlDocument::parse(&package.read("word/document.xml").unwrap()).unwrap();
+    let mut package=xs_ooxml::Package::open(data.to_vec()).unwrap();
+    let mut xml=xs_ooxml::XmlDocument::parse(&package.read("word/document.xml").unwrap()).unwrap();
     let body=xml.child(xml.root_element().unwrap(),"body").unwrap();let tbl=xml.child(body,"tbl").unwrap();let tr=xml.child(tbl,"tr").unwrap();
     let cells:Vec<_>=xml.children_named(tr,"tc").collect();let tc=cells[1];let p=xml.child(tc,"p").unwrap();
     let index=xml.children(tc).iter().position(|&n|n==p).unwrap();xml.detach(p);
     let sdt=xml.insert_element(tc,index,"w:sdt");let content=xml.append_element(sdt,"w:sdtContent");xml.insert(content,0,p);
-    package.set_xml("word/document.xml",xml);package.save(ibis_ooxml::SaveOptions::default()).unwrap()
+    package.set_xml("word/document.xml",xml);package.save(xs_ooxml::SaveOptions::default()).unwrap()
 }
 
 /// A horizontally spanned content-controlled cell, preserving its wrapped paragraph.
 pub fn docx_with_wrapped_spanned_cell(data:&[u8])->Vec<u8> {
     let wrapped=docx_with_wrapped_cell_paragraph(data);
-    let mut package=ibis_ooxml::Package::open(wrapped).unwrap();
-    let mut xml=ibis_ooxml::XmlDocument::parse(&package.read("word/document.xml").unwrap()).unwrap();
+    let mut package=xs_ooxml::Package::open(wrapped).unwrap();
+    let mut xml=xs_ooxml::XmlDocument::parse(&package.read("word/document.xml").unwrap()).unwrap();
     let body=xml.child(xml.root_element().unwrap(),"body").unwrap();let tbl=xml.child(body,"tbl").unwrap();
     let grid=xml.child(tbl,"tblGrid").unwrap();let cols:Vec<_>=xml.children_named(grid,"gridCol").collect();
     let width: i64=cols[1..3].iter().map(|&c|xml.attr_local(c,"w").unwrap().parse::<i64>().unwrap()).sum();
@@ -100,13 +100,13 @@ pub fn docx_with_wrapped_spanned_cell(data:&[u8])->Vec<u8> {
     let tcw=xml.child(pr,"tcW").unwrap();xml.set_attr(tcw,"w:w",&width.to_string());
     let index=xml.children(pr).iter().position(|&n|n==tcw).unwrap()+1;
     let span=xml.insert_element(pr,index,"w:gridSpan");xml.set_attr(span,"w:val","2");xml.detach(cells[2]);
-    package.set_xml("word/document.xml",xml);package.save(ibis_ooxml::SaveOptions::default()).unwrap()
+    package.set_xml("word/document.xml",xml);package.save(xs_ooxml::SaveOptions::default()).unwrap()
 }
 
 /// A nested table within the first cell, retaining its final paragraph.
 pub fn docx_with_nested_table(data:&[u8])->Vec<u8> {
-    let mut package=ibis_ooxml::Package::open(data.to_vec()).unwrap();
-    let mut xml=ibis_ooxml::XmlDocument::parse(&package.read("word/document.xml").unwrap()).unwrap();
+    let mut package=xs_ooxml::Package::open(data.to_vec()).unwrap();
+    let mut xml=xs_ooxml::XmlDocument::parse(&package.read("word/document.xml").unwrap()).unwrap();
     let body=xml.child(xml.root_element().unwrap(),"body").unwrap();let tbl=xml.child(body,"tbl").unwrap();
     let row=xml.child(tbl,"tr").unwrap();let tc=xml.child(row,"tc").unwrap();let p=xml.child(tc,"p").unwrap();
     let pristine=xml.clone();let nested=xml.import(&pristine,tbl);
@@ -114,7 +114,7 @@ pub fn docx_with_nested_table(data:&[u8])->Vec<u8> {
     let drawings:Vec<_>=xml.descendants(nested).into_iter().filter(|&n|matches!(xml.local_name(n),"drawing"|"pict"|"AlternateContent")).collect();
     for n in drawings {xml.detach(n);}
     xml.insert_before(p,nested);
-    package.set_xml("word/document.xml",xml);package.save(ibis_ooxml::SaveOptions::default()).unwrap()
+    package.set_xml("word/document.xml",xml);package.save(xs_ooxml::SaveOptions::default()).unwrap()
 }
 
 /// Raw old history for comparing ZIP XML before and after replacement.
@@ -122,50 +122,50 @@ pub const ORIGINAL_DELETION_XML: &str = r#"<w:del w:id="841" w:author="Test" w:d
 
 /// An actual source ZIP containing unmodeled deletion attributes/children.
 pub fn docx_with_original_deletion_history(data: &[u8]) -> Vec<u8> {
-    let mut package = ibis_ooxml::Package::open(data.to_vec()).unwrap();
+    let mut package = xs_ooxml::Package::open(data.to_vec()).unwrap();
     let xml = String::from_utf8(package.read("word/document.xml").unwrap()).unwrap();
     let paragraph = format!("<w:p><w:r><w:t>ab</w:t></w:r>{ORIGINAL_DELETION_XML}<w:r><w:t>cd</w:t></w:r></w:p>");
     let at = xml.rfind("<w:sectPr").unwrap();
     package.set_bytes("word/document.xml", format!("{}{}{}", &xml[..at], paragraph, &xml[at..]).into_bytes());
-    package.save(ibis_ooxml::SaveOptions::default()).unwrap()
+    package.save(xs_ooxml::SaveOptions::default()).unwrap()
 }
 
 /// Fixed prefix/suffix/all-deleted scopes and two visible crossing matches.
 pub fn docx_with_search_history_edges(data: &[u8]) -> Vec<u8> {
-    let mut package = ibis_ooxml::Package::open(data.to_vec()).unwrap();
+    let mut package = xs_ooxml::Package::open(data.to_vec()).unwrap();
     let xml = String::from_utf8(package.read("word/document.xml").unwrap()).unwrap();
     let history = |id: &str| ORIGINAL_DELETION_XML.replace("841", id);
     let paragraphs = format!("<w:p>{}<w:r><w:t>pq</w:t></w:r></w:p><w:p><w:r><w:t>rs</w:t></w:r>{}</w:p><w:p>{}</w:p><w:p><w:r><w:t>ab</w:t></w:r>{}<w:r><w:t xml:space=\"preserve\">cd ab</w:t></w:r>{}<w:r><w:t>cd</w:t></w:r></w:p>", history("843"), history("844"), history("845"), history("841"), history("842"));
     let at = xml.rfind("<w:sectPr").unwrap();
     package.set_bytes("word/document.xml", format!("{}{}{}", &xml[..at], paragraphs, &xml[at..]).into_bytes());
-    package.save(ibis_ooxml::SaveOptions::default()).unwrap()
+    package.save(xs_ooxml::SaveOptions::default()).unwrap()
 }
 
 /// A field immediately after a two-run original deletion container.
 pub const HISTORY_ADJACENT_FIELD_XML: &str = r#"<w:fldSimple w:instr=" PAGE "><w:r><w:t>1</w:t></w:r></w:fldSimple>"#;
 pub fn docx_with_history_adjacent_field(data: &[u8]) -> Vec<u8> {
-    let mut package=ibis_ooxml::Package::open(docx_with_original_deletion_history(data)).unwrap();
+    let mut package=xs_ooxml::Package::open(docx_with_original_deletion_history(data)).unwrap();
     let xml=String::from_utf8(package.read("word/document.xml").unwrap()).unwrap();
     let tail="<w:r><w:t>cd</w:t></w:r></w:p>";
     assert_eq!(xml.matches(tail).count(),1);
     package.set_bytes("word/document.xml",xml.replace(tail,&format!("<w:r><w:t>cd</w:t></w:r>{HISTORY_ADJACENT_FIELD_XML}</w:p>")).into_bytes());
-    package.save(ibis_ooxml::SaveOptions::default()).unwrap()
+    package.save(xs_ooxml::SaveOptions::default()).unwrap()
 }
 
 /// A real footnote source containing the same raw two-run deletion scope.
 pub fn docx_with_note_deletion_history(data: &[u8]) -> Vec<u8> {
-    let mut package=ibis_ooxml::Package::open(docx_with_complex_paragraph(data)).unwrap();
+    let mut package=xs_ooxml::Package::open(docx_with_complex_paragraph(data)).unwrap();
     let xml=String::from_utf8(package.read("word/footnotes.xml").unwrap()).unwrap();
     let old=r#"<w:r><w:t xml:space="preserve"> 脚注の文</w:t></w:r>"#;
     assert_eq!(xml.matches(old).count(),1);
     let text=format!(r#"<w:r><w:t xml:space="preserve"> ab</w:t></w:r>{ORIGINAL_DELETION_XML}<w:r><w:t>cd</w:t></w:r>"#);
     package.set_bytes("word/footnotes.xml",xml.replace(old,&text).into_bytes());
-    package.save(ibis_ooxml::SaveOptions::default()).unwrap()
+    package.save(xs_ooxml::SaveOptions::default()).unwrap()
 }
 
 /// Qualified footnote id alongside an ignored foreign id, with original history.
 pub fn docx_with_note_id_namespace(data: &[u8], variant: usize) -> Vec<u8> {
-    let mut package=ibis_ooxml::Package::open(docx_with_note_deletion_history(data)).unwrap();
+    let mut package=xs_ooxml::Package::open(docx_with_note_deletion_history(data)).unwrap();
     let xml=String::from_utf8(package.read("word/footnotes.xml").unwrap()).unwrap();
     let doc=roxmltree::Document::parse(&xml).unwrap();
     let ns="http://schemas.openxmlformats.org/wordprocessingml/2006/main";
@@ -174,7 +174,7 @@ pub fn docx_with_note_id_namespace(data: &[u8], variant: usize) -> Vec<u8> {
     let id=note.attribute((ns,"id")).unwrap();let proper=format!("w:id=\"{id}\"");let foreign="f:id=\"424242\"";
     let attrs=match variant {0=>format!("{proper} {foreign}"),1=>format!("{foreign} {proper}"),2=>format!("{foreign} x:id=\"{id}\""),_=>panic!("unsupported note namespace variant")};
     let changed=xml[begin..end].replace(&proper,&attrs)+" xmlns:f=\"urn:ibis:test:foreign\" xmlns:x=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" mc:Ignorable=\"f\"";
-    let updated=format!("{}{}{}",&xml[..begin],changed,&xml[end..]);package.set_bytes("word/footnotes.xml",updated.into_bytes());package.save(ibis_ooxml::SaveOptions::default()).unwrap()
+    let updated=format!("{}{}{}",&xml[..begin],changed,&xml[end..]);package.set_bytes("word/footnotes.xml",updated.into_bytes());package.save(xs_ooxml::SaveOptions::default()).unwrap()
 }
 
 pub fn positive_footnote_ids(xml: &str) -> Vec<u32> {
@@ -185,18 +185,18 @@ pub fn positive_footnote_ids(xml: &str) -> Vec<u32> {
 /// Fixed source deletion followed by a hyperlink, for visible typing across both.
 pub fn docx_with_linked_history_tail(data: &[u8]) -> Vec<u8> {
     let original = docx_with_original_deletion_history(data);
-    let mut package = ibis_ooxml::Package::open(original).unwrap();
+    let mut package = xs_ooxml::Package::open(original).unwrap();
     let rid = package.add_relationship("word/document.xml", "http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink", "https://example.com/history-tail", true).unwrap();
     let xml = String::from_utf8(package.read("word/document.xml").unwrap()).unwrap();
     let tail = "<w:r><w:t>cd</w:t></w:r></w:p>";
     assert_eq!(xml.matches(tail).count(), 1);
     package.set_bytes("word/document.xml", xml.replace(tail, &format!("<w:hyperlink r:id=\"{rid}\"><w:r><w:t>cd</w:t></w:r></w:hyperlink></w:p>")).into_bytes());
-    package.save(ibis_ooxml::SaveOptions::default()).unwrap()
+    package.save(xs_ooxml::SaveOptions::default()).unwrap()
 }
 
 /// The original direct insertion scope carries the same extra XML metadata.
 pub fn docx_with_original_insertion_history(data: &[u8]) -> Vec<u8> {
-    let mut package = ibis_ooxml::Package::open(docx_with_original_deletion_history(data)).unwrap();
+    let mut package = xs_ooxml::Package::open(docx_with_original_deletion_history(data)).unwrap();
     let xml = String::from_utf8(package.read("word/document.xml").unwrap()).unwrap();
     let insertion = ORIGINAL_DELETION_XML
         .replace("w:delText", "w:t")
@@ -207,13 +207,13 @@ pub fn docx_with_original_insertion_history(data: &[u8]) -> Vec<u8> {
         "word/document.xml",
         xml.replace(ORIGINAL_DELETION_XML, &insertion).into_bytes(),
     );
-    package.save(ibis_ooxml::SaveOptions::default()).unwrap()
+    package.save(xs_ooxml::SaveOptions::default()).unwrap()
 }
 
 /// Legal ignored foreign attributes alongside qualified source-history attributes.
 pub fn docx_with_history_namespace_attributes(data: &[u8], variant: usize) -> Vec<u8> {
     let mut package =
-        ibis_ooxml::Package::open(docx_with_original_insertion_history(data)).unwrap();
+        xs_ooxml::Package::open(docx_with_original_insertion_history(data)).unwrap();
     let xml = String::from_utf8(package.read("word/document.xml").unwrap()).unwrap();
     let old = ORIGINAL_DELETION_XML
         .replace("w:delText", "w:t")
@@ -236,7 +236,7 @@ pub fn docx_with_history_namespace_attributes(data: &[u8], variant: usize) -> Ve
         "word/document.xml",
         xml.replace(&old, &changed).into_bytes(),
     );
-    package.save(ibis_ooxml::SaveOptions::default()).unwrap()
+    package.save(xs_ooxml::SaveOptions::default()).unwrap()
 }
 
 /// Expanded-name IDs, also rejecting malformed duplicate expanded attributes.
@@ -256,7 +256,7 @@ pub fn word_revision_ids(xml: &str) -> Vec<u64> {
 /// A non-modeled comment inside a source insertion run, for save refusal.
 pub fn docx_with_insertion_run_comment(data: &[u8]) -> Vec<u8> {
     let mut package =
-        ibis_ooxml::Package::open(docx_with_original_insertion_history(data)).unwrap();
+        xs_ooxml::Package::open(docx_with_original_insertion_history(data)).unwrap();
     let xml = String::from_utf8(package.read("word/document.xml").unwrap()).unwrap();
     let run = "<w:r w:rsidR=\"12345678\">";
     assert_eq!(xml.matches(run).count(), 1);
@@ -265,7 +265,7 @@ pub fn docx_with_insertion_run_comment(data: &[u8]) -> Vec<u8> {
         xml.replace(run, &format!("{run}<!--original run payload-->"))
             .into_bytes(),
     );
-    package.save(ibis_ooxml::SaveOptions::default()).unwrap()
+    package.save(xs_ooxml::SaveOptions::default()).unwrap()
 }
 
 /// A complex PAGE can legally belong wholly to an insertion scope.
@@ -279,7 +279,7 @@ pub fn docx_with_insertion_page_field(data: &[u8]) -> Vec<u8> {
 /// Position the wholly owned field before, between, or after the text runs.
 pub fn docx_with_insertion_page_field_at(data: &[u8], at: usize) -> Vec<u8> {
     let mut package =
-        ibis_ooxml::Package::open(docx_with_original_insertion_history(data)).unwrap();
+        xs_ooxml::Package::open(docx_with_original_insertion_history(data)).unwrap();
     let xml = String::from_utf8(package.read("word/document.xml").unwrap()).unwrap();
     let insertion = ORIGINAL_DELETION_XML
         .replace("w:delText", "w:t")
@@ -302,13 +302,13 @@ pub fn docx_with_insertion_page_field_at(data: &[u8], at: usize) -> Vec<u8> {
         "word/document.xml",
         xml.replace(&insertion, &with_field).into_bytes(),
     );
-    package.save(ibis_ooxml::SaveOptions::default()).unwrap()
+    package.save(xs_ooxml::SaveOptions::default()).unwrap()
 }
 
 /// A source insertion under one hyperlink, with parent attributes to retain.
 pub fn docx_with_linked_insertion_history(data: &[u8]) -> Vec<u8> {
     let mut package =
-        ibis_ooxml::Package::open(docx_with_original_insertion_history(data)).unwrap();
+        xs_ooxml::Package::open(docx_with_original_insertion_history(data)).unwrap();
     let rid = package
         .add_relationship(
             "word/document.xml",
@@ -330,7 +330,7 @@ pub fn docx_with_linked_insertion_history(data: &[u8]) -> Vec<u8> {
         "word/document.xml",
         xml.replace(&insertion, &link).into_bytes(),
     );
-    package.save(ibis_ooxml::SaveOptions::default()).unwrap()
+    package.save(xs_ooxml::SaveOptions::default()).unwrap()
 }
 
 
@@ -359,7 +359,7 @@ pub fn docx_with_all_story_relationship_namespaces(data: &[u8], variant: usize) 
 }
 
 fn story_relationship_namespace_fixture(data: &[u8], variant: usize, all_types: bool) -> Vec<u8> {
-    let mut package = ibis_ooxml::Package::open(data.to_vec()).unwrap();
+    let mut package = xs_ooxml::Package::open(data.to_vec()).unwrap();
     let mut xml = String::from_utf8(package.read("word/document.xml").unwrap()).unwrap();
     let ns = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
     let rns = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
@@ -413,7 +413,7 @@ fn story_relationship_namespace_fixture(data: &[u8], variant: usize, all_types: 
         }
     }
     package.set_bytes("word/document.xml", xml.into_bytes());
-    package.save(ibis_ooxml::SaveOptions::default()).unwrap()
+    package.save(xs_ooxml::SaveOptions::default()).unwrap()
 }
 
 /// An image embed with an opposing ignored id pointing to distinct PNG bytes.
@@ -422,7 +422,7 @@ pub fn docx_with_picture_relationship_namespace(
     foreign_png: &[u8],
     variant: usize,
 ) -> Vec<u8> {
-    let mut package = ibis_ooxml::Package::open(data.to_vec()).unwrap();
+    let mut package = xs_ooxml::Package::open(data.to_vec()).unwrap();
     assert_ne!(package.read("word/media/image1.png").unwrap(), foreign_png);
     package.set_bytes("word/media/namespace-foreign.png", foreign_png.to_vec());
     let wrong = package
@@ -451,12 +451,12 @@ pub fn docx_with_picture_relationship_namespace(
         "word/document.xml",
         format!("{}{}{}", &xml[..begin], attrs, &xml[end..]).into_bytes(),
     );
-    package.save(ibis_ooxml::SaveOptions::default()).unwrap()
+    package.save(xs_ooxml::SaveOptions::default()).unwrap()
 }
 
 /// Opposing ignored relationship id alongside a legal source hyperlink id.
 pub fn docx_with_link_relationship_namespace(data: &[u8], variant: usize) -> Vec<u8> {
-    let mut package = ibis_ooxml::Package::open(docx_with_linked_insertion_history(data)).unwrap();
+    let mut package = xs_ooxml::Package::open(docx_with_linked_insertion_history(data)).unwrap();
     let wrong = package.add_relationship("word/document.xml", "http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink", "https://example.com/foreign-link", true).unwrap();
     let xml = String::from_utf8(package.read("word/document.xml").unwrap()).unwrap();
     let begin = xml.find("<w:hyperlink r:id=\"").unwrap() + "<w:hyperlink ".len();
@@ -472,13 +472,13 @@ pub fn docx_with_link_relationship_namespace(data: &[u8], variant: usize) -> Vec
     let attrs = format!("{attrs} xmlns:f=\"urn:ibis:test:foreign\" xmlns:q=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" mc:Ignorable=\"f\"");
     let changed = format!("{}{}{}", &xml[..begin], attrs, &xml[end..]);
     package.set_bytes("word/document.xml", changed.into_bytes());
-    package.save(ibis_ooxml::SaveOptions::default()).unwrap()
+    package.save(xs_ooxml::SaveOptions::default()).unwrap()
 }
 
 
 pub fn docx_with_linked_deletion_history(data: &[u8]) -> Vec<u8> {
     let linked = docx_with_linked_insertion_history(data);
-    let mut package = ibis_ooxml::Package::open(linked).unwrap();
+    let mut package = xs_ooxml::Package::open(linked).unwrap();
     let original = ORIGINAL_DELETION_XML
         .replace("w:delText", "w:t")
         .replace("w:del", "w:ins")
@@ -489,12 +489,12 @@ pub fn docx_with_linked_deletion_history(data: &[u8]) -> Vec<u8> {
         "word/document.xml",
         xml.replace(&original, ORIGINAL_DELETION_XML).into_bytes(),
     );
-    package.save(ibis_ooxml::SaveOptions::default()).unwrap()
+    package.save(xs_ooxml::SaveOptions::default()).unwrap()
 }
 
 /// Adjacent equal URLs have separate parent metadata and source revision IDs.
 pub fn docx_with_distinct_link_frames(data: &[u8]) -> Vec<u8> {
-    let mut package = ibis_ooxml::Package::open(docx_with_linked_insertion_history(data)).unwrap();
+    let mut package = xs_ooxml::Package::open(docx_with_linked_insertion_history(data)).unwrap();
     let xml = String::from_utf8(package.read("word/document.xml").unwrap()).unwrap();
     let scope = ORIGINAL_DELETION_XML
         .replace("w:delText", "w:t")
@@ -520,7 +520,7 @@ pub fn docx_with_distinct_link_frames(data: &[u8]) -> Vec<u8> {
         "word/document.xml",
         xml.replace(link, &format!("{first}{second}")).into_bytes(),
     );
-    package.save(ibis_ooxml::SaveOptions::default()).unwrap()
+    package.save(xs_ooxml::SaveOptions::default()).unwrap()
 }
 
 /// An effect `p:par`: class, preset, subtype, node type, delay, the shape,
@@ -567,35 +567,35 @@ fn anim_timing() -> String {
 /// out.
 pub fn pptx_with_animations(data: &[u8]) -> Vec<u8> {
     let data = data.to_vec();
-    let mut package = ibis_ooxml::Package::open(data).unwrap();
+    let mut package = xs_ooxml::Package::open(data).unwrap();
     let slide = String::from_utf8(package.read("ppt/slides/slide1.xml").unwrap()).unwrap();
     let slide = slide.replacen("<p:clrMapOvr>", &format!("{}<p:clrMapOvr>", anim_timing()), 1);
     package.set_bytes("ppt/slides/slide1.xml", slide.into_bytes());
-    package.save(ibis_ooxml::SaveOptions::default()).unwrap()
+    package.save(xs_ooxml::SaveOptions::default()).unwrap()
 }
 
 
 /// The bytes of part `name` of a package.
 pub fn part_bytes(data: &[u8], name: &str) -> Option<Vec<u8>> {
-    ibis_ooxml::Package::open(data.to_vec()).ok()?.read(name).ok()
+    xs_ooxml::Package::open(data.to_vec()).ok()?.read(name).ok()
 }
 
 /// A Word document (`data`) made a .docm: its main part's content type
 /// the macro-enabled one and `vba` as word/vbaProject.bin related to it.
 pub fn docx_with_macros(data: &[u8], vba: &[u8]) -> Vec<u8> {
-    let mut package = ibis_ooxml::Package::open(data.to_vec()).unwrap();
+    let mut package = xs_ooxml::Package::open(data.to_vec()).unwrap();
     package.set_override("word/document.xml", "application/vnd.ms-word.document.macroEnabled.main+xml").unwrap();
     package.set_bytes("word/vbaProject.bin", vba.to_vec());
     package.set_override("word/vbaProject.bin", "application/vnd.ms-office.vbaProject").unwrap();
     package.add_relationship("word/document.xml", "http://schemas.microsoft.com/office/2006/relationships/vbaProject", "vbaProject.bin", false).unwrap();
-    package.save(ibis_ooxml::SaveOptions::default()).unwrap()
+    package.save(xs_ooxml::SaveOptions::default()).unwrap()
 }
 
 /// A Word document (`data`) whose footers end with a paragraph
 /// 「PAGE / NUMPAGES (SECTIONPAGES \* ROMAN)」, the fields' saved results
 /// 「1 / 9 (IX)」.
 pub fn docx_with_page_count_footer(data: &[u8]) -> Vec<u8> {
-    let mut package = ibis_ooxml::Package::open(data.to_vec()).unwrap();
+    let mut package = xs_ooxml::Package::open(data.to_vec()).unwrap();
     let field = |code: &str, shown: &str| {
         format!(
             r#"<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> {code} </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>{shown}</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r>"#
@@ -613,14 +613,14 @@ pub fn docx_with_page_count_footer(data: &[u8]) -> Vec<u8> {
         let at = xml.rfind("</w:ftr>").unwrap();
         package.set_bytes(name, format!("{}{}{}", &xml[..at], paragraph, &xml[at..]).into_bytes());
     }
-    package.save(ibis_ooxml::SaveOptions::default()).unwrap()
+    package.save(xs_ooxml::SaveOptions::default()).unwrap()
 }
 
 /// `data` (a .docx) whose headers hold five paragraphs of exactly 18 pt
 /// lines (90 pt) under a top margin of 45 pt and a header distance of
 /// 42.5 pt (GitHub issue #10): the header ends below the margin.
 pub fn docx_with_tall_header(data: &[u8]) -> Vec<u8> {
-    let mut package = ibis_ooxml::Package::open(data.to_vec()).unwrap();
+    let mut package = xs_ooxml::Package::open(data.to_vec()).unwrap();
     let mut xml = String::from_utf8(package.read("word/document.xml").unwrap()).unwrap();
     while let Some(at) = xml.find("<w:pgMar") {
         let end = at + xml[at..].find("/>").unwrap() + 2;
@@ -635,14 +635,14 @@ pub fn docx_with_tall_header(data: &[u8]) -> Vec<u8> {
         let at = xml.rfind("</w:hdr>").unwrap();
         package.set_bytes(&name, format!("{}{}{}", &xml[..at], paragraph, &xml[at..]).into_bytes());
     }
-    package.save(ibis_ooxml::SaveOptions::default()).unwrap()
+    package.save(xs_ooxml::SaveOptions::default()).unwrap()
 }
 
 /// `data` (a .docx) with its last section in two columns with a line
 /// between (`w:cols w:num="2" w:sep="1"`), and 80 numbered paragraphs at
 /// its end (more than a column holds).
 pub fn docx_with_two_columns(data: &[u8]) -> Vec<u8> {
-    let mut package = ibis_ooxml::Package::open(data.to_vec()).unwrap();
+    let mut package = xs_ooxml::Package::open(data.to_vec()).unwrap();
     let mut xml = String::from_utf8(package.read("word/document.xml").unwrap()).unwrap();
     let at = xml.rfind("<w:sectPr").unwrap();
     let lines: String = (1..=80).map(|i| format!("<w:p><w:r><w:t>段組みの行 {i}</w:t></w:r></w:p>")).collect();
@@ -659,14 +659,14 @@ pub fn docx_with_two_columns(data: &[u8]) -> Vec<u8> {
     }
     xml.replace_range(sect.., &tail);
     package.set_bytes("word/document.xml", xml.into_bytes());
-    package.save(ibis_ooxml::SaveOptions::default()).unwrap()
+    package.save(xs_ooxml::SaveOptions::default()).unwrap()
 }
 
 /// A presentation (`data`) whose charts each get an embedded workbook (an
 /// empty Sheet1, as their data's references name), related from the chart
 /// part as PowerPoint relates it (`package`), for the chart data's cells.
 pub fn pptx_with_embedded_chart_data(data: &[u8]) -> Vec<u8> {
-    let mut package = ibis_ooxml::Package::open(data.to_vec()).unwrap();
+    let mut package = xs_ooxml::Package::open(data.to_vec()).unwrap();
     let charts: Vec<String> = package.names().filter(|n| n.starts_with("ppt/charts/chart") && n.ends_with(".xml")).map(str::to_string).collect();
     let book = crate::csv::workbook_from("", "Sheet1").unwrap();
     for (i, chart) in charts.iter().enumerate() {
@@ -677,14 +677,14 @@ pub fn pptx_with_embedded_chart_data(data: &[u8]) -> Vec<u8> {
             .add_relationship(chart, "http://schemas.openxmlformats.org/officeDocument/2006/relationships/package", &format!("../embeddings/Microsoft_Excel_Worksheet{i}.xlsx"), false)
             .unwrap();
     }
-    package.save(ibis_ooxml::SaveOptions::default()).unwrap()
+    package.save(xs_ooxml::SaveOptions::default()).unwrap()
 }
 
 /// `data` (a .docx) with a table style formatting the heading row (blue,
 /// bold) and the rows' bands (green), and a 3 × 2 table of it at the end
 /// (the heading row and the bands on).
 pub fn docx_with_styled_table(data: &[u8]) -> Vec<u8> {
-    let mut package = ibis_ooxml::Package::open(data.to_vec()).unwrap();
+    let mut package = xs_ooxml::Package::open(data.to_vec()).unwrap();
     let style = r#"<w:style w:type="table" w:styleId="Banded"><w:name w:val="Banded"/><w:tblPr><w:tblStyleRowBandSize w:val="1"/><w:tblBorders><w:top w:val="single" w:sz="4" w:space="0" w:color="808080"/><w:bottom w:val="single" w:sz="4" w:space="0" w:color="808080"/><w:insideH w:val="single" w:sz="4" w:space="0" w:color="808080"/></w:tblBorders></w:tblPr><w:tblStylePr w:type="firstRow"><w:rPr><w:b/></w:rPr><w:tcPr><w:shd w:val="clear" w:color="auto" w:fill="4472C4"/></w:tcPr></w:tblStylePr><w:tblStylePr w:type="band1Horz"><w:tcPr><w:shd w:val="clear" w:color="auto" w:fill="E2EFDA"/></w:tcPr></w:tblStylePr></w:style>"#;
     let styles = String::from_utf8(package.read("word/styles.xml").unwrap()).unwrap();
     let at = styles.rfind("</w:styles>").unwrap();
@@ -695,21 +695,21 @@ pub fn docx_with_styled_table(data: &[u8]) -> Vec<u8> {
     let xml = String::from_utf8(package.read("word/document.xml").unwrap()).unwrap();
     let at = xml.rfind("<w:sectPr").unwrap();
     package.set_bytes("word/document.xml", format!("{}{table}{}", &xml[..at], &xml[at..]).into_bytes());
-    package.save(ibis_ooxml::SaveOptions::default()).unwrap()
+    package.save(xs_ooxml::SaveOptions::default()).unwrap()
 }
 
 /// A workbook (`data`) with part `chart_part` replaced with `chart_xml`.
 pub fn xlsx_with_chart_xml(data: &[u8], chart_part: &str, chart_xml: &str) -> Vec<u8> {
-    let mut package = ibis_ooxml::Package::open(data.to_vec()).unwrap();
+    let mut package = xs_ooxml::Package::open(data.to_vec()).unwrap();
     package.set_bytes(chart_part, chart_xml.as_bytes().to_vec());
-    package.save(ibis_ooxml::SaveOptions::default()).unwrap()
+    package.save(xs_ooxml::SaveOptions::default()).unwrap()
 }
 
 
 /// `data` (a .docx) with a list of picture bullets (`w:numPicBullet`, the report's first
 /// picture at 9 pt) as its last two paragraphs of the body: "画像の行頭文字 1" and "2".
 pub fn docx_with_picture_bullet(data: &[u8]) -> Vec<u8> {
-    let mut package = ibis_ooxml::Package::open(data.to_vec()).unwrap();
+    let mut package = xs_ooxml::Package::open(data.to_vec()).unwrap();
     let mut numbering = String::from_utf8(package.read("word/numbering.xml").unwrap()).unwrap();
     let bullet = r##"<w:numPicBullet w:numPicBulletId="0"><w:pict><v:shape id="_x0000_i1025" type="#_x0000_t75" style="width:9pt;height:9pt" o:bullet="t" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><v:imagedata r:id="rIdPicBullet" o:title=""/></v:shape></w:pict></w:numPicBullet>"##;
     let at = numbering.find("<w:abstractNum ").unwrap();
@@ -731,13 +731,13 @@ pub fn docx_with_picture_bullet(data: &[u8]) -> Vec<u8> {
     let at = xml.rfind("<w:sectPr").unwrap();
     xml.insert_str(at, &format!("{}{}", item("画像の行頭文字 1"), item("画像の行頭文字 2")));
     package.set_bytes("word/document.xml", xml.into_bytes());
-    package.save(ibis_ooxml::SaveOptions::default()).unwrap()
+    package.save(xs_ooxml::SaveOptions::default()).unwrap()
 }
 
 /// `data` (the editing report .docx, whose heading styles have the ids 1 to 9) with an outline
 /// at the end of its body: 章A (heading 1), A本文, 節A-1 (heading 2), A-1本文, 章B (heading 1), B本文.
 pub fn docx_with_outline(data: &[u8]) -> Vec<u8> {
-    let mut package = ibis_ooxml::Package::open(data.to_vec()).unwrap();
+    let mut package = xs_ooxml::Package::open(data.to_vec()).unwrap();
     let mut xml = String::from_utf8(package.read("word/document.xml").unwrap()).unwrap();
     let paragraph = |style: Option<&str>, text: &str| match style {
         Some(s) => format!(r#"<w:p><w:pPr><w:pStyle w:val="{s}"/></w:pPr><w:r><w:t>{text}</w:t></w:r></w:p>"#),
@@ -747,13 +747,13 @@ pub fn docx_with_outline(data: &[u8]) -> Vec<u8> {
     let at = xml.rfind("<w:sectPr").unwrap();
     xml.insert_str(at, &outline);
     package.set_bytes("word/document.xml", xml.into_bytes());
-    package.save(ibis_ooxml::SaveOptions::default()).unwrap()
+    package.save(xs_ooxml::SaveOptions::default()).unwrap()
 }
 
 /// `data` (the editing report .docx) with the result of an `INCLUDEPICTURE` field for `file`: the first picture of its body
 /// (the run with a `w:drawing`) in the field's result.
 pub fn docx_with_include_picture(data: &[u8], file: &str) -> Vec<u8> {
-    let mut package = ibis_ooxml::Package::open(data.to_vec()).unwrap();
+    let mut package = xs_ooxml::Package::open(data.to_vec()).unwrap();
     let mut xml = String::from_utf8(package.read("word/document.xml").unwrap()).unwrap();
     let drawing = xml.find("<w:drawing").expect("a picture");
     let start = xml[..drawing].rfind("<w:r>").or_else(|| xml[..drawing].rfind("<w:r ")).unwrap();
@@ -764,13 +764,13 @@ pub fn docx_with_include_picture(data: &[u8], file: &str) -> Vec<u8> {
     );
     xml.replace_range(start..end, &wrapped);
     package.set_bytes("word/document.xml", xml.into_bytes());
-    package.save(ibis_ooxml::SaveOptions::default()).unwrap()
+    package.save(xs_ooxml::SaveOptions::default()).unwrap()
 }
 
 /// `data` (the editing report .docx) with a tracked move at the end of its body: a paragraph whose text "移動前" is a `w:moveFrom` and
 /// one whose text "移動後" is a `w:moveTo` (the same words as when Word moves a text), then a plain one.
 pub fn docx_with_tracked_move(data: &[u8]) -> Vec<u8> {
-    let mut package = ibis_ooxml::Package::open(data.to_vec()).unwrap();
+    let mut package = xs_ooxml::Package::open(data.to_vec()).unwrap();
     let mut xml = String::from_utf8(package.read("word/document.xml").unwrap()).unwrap();
     let attrs = r#"w:author="Tester" w:date="2026-10-14T00:00:00Z""#;
     let moved = format!(
@@ -779,7 +779,7 @@ pub fn docx_with_tracked_move(data: &[u8]) -> Vec<u8> {
     let at = xml.rfind("<w:sectPr").unwrap();
     xml.insert_str(at, &moved);
     package.set_bytes("word/document.xml", xml.into_bytes());
-    package.save(ibis_ooxml::SaveOptions::default()).unwrap()
+    package.save(xs_ooxml::SaveOptions::default()).unwrap()
 }
 
 /// `data` (a .docx) with a table of contents (`TOC \o "1-3" \h \z \u`, in a content control of the "Table of Contents"
@@ -787,7 +787,7 @@ pub fn docx_with_tracked_move(data: &[u8]) -> Vec<u8> {
 /// Word writes it (GitHub issue #112): `result` is the text shown in it (empty for none), and `dirty` marks the field
 /// `w:dirty="true"`; `update_fields` adds `w:updateFields` to the settings.
 pub fn docx_with_unupdated_toc(data: &[u8], result: &str, dirty: bool, update_fields: bool) -> Vec<u8> {
-    let mut package = ibis_ooxml::Package::open(data.to_vec()).unwrap();
+    let mut package = xs_ooxml::Package::open(data.to_vec()).unwrap();
     let mut xml = String::from_utf8(package.read("word/document.xml").unwrap()).unwrap();
     let dirty = if dirty { r#" w:dirty="true""# } else { "" };
     let shown = if result.is_empty() { String::new() } else { format!("<w:r><w:t>{result}</w:t></w:r>") };
@@ -804,14 +804,14 @@ pub fn docx_with_unupdated_toc(data: &[u8], result: &str, dirty: bool, update_fi
         let settings = format!("{}><w:updateFields w:val=\"true\"/>{}", &settings[..end], &settings[end + 1..]);
         package.set_bytes("word/settings.xml", settings.into_bytes());
     }
-    package.save(ibis_ooxml::SaveOptions::default()).unwrap()
+    package.save(xs_ooxml::SaveOptions::default()).unwrap()
 }
 
 /// A document (`data`) with a SmartArt graphic (図表) of three boxes in its own paragraph, as Word saves one: the graphic's frame in the body (`dgm:relIds`), its data
 /// part and the drawing part Word keeps of it (`dsp:drawing`, whose shapes the data part's `dsp:dataModelExt` names by relationship). The texts are 計画, 設計, 実装;
 /// the frame is 12 cm by 6 cm.
 pub fn docx_with_smartart(data: &[u8]) -> Vec<u8> {
-    let mut package = ibis_ooxml::Package::open(data.to_vec()).unwrap();
+    let mut package = xs_ooxml::Package::open(data.to_vec()).unwrap();
     let main = "word/document.xml";
     let data_part = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?><dgm:dataModel xmlns:dgm="http://schemas.openxmlformats.org/drawingml/2006/diagram" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><dgm:ptLst/><dgm:cxnLst/><dgm:bg/><dgm:whole/><dgm:extLst><a:ext uri="http://schemas.microsoft.com/office/drawing/2008/diagram"><dsp:dataModelExt xmlns:dsp="http://schemas.microsoft.com/office/drawing/2008/diagram" relId="rIdSmartDrawing" minVer="http://schemas.openxmlformats.org/drawingml/2006/diagram"/></a:ext></dgm:extLst></dgm:dataModel>"#;
     // Three rounded boxes of 3.2 cm by 2 cm, 1.2 cm apart, in the frame of 12 cm by 6 cm.
@@ -842,5 +842,5 @@ pub fn docx_with_smartart(data: &[u8]) -> Vec<u8> {
     let at = xml.rfind("<w:sectPr").unwrap();
     let xml = format!("{}{}{}", &xml[..at], paragraph, &xml[at..]);
     package.set_bytes(main, xml.into_bytes());
-    package.save(ibis_ooxml::SaveOptions::default()).unwrap()
+    package.save(xs_ooxml::SaveOptions::default()).unwrap()
 }

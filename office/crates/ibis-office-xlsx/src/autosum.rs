@@ -6,7 +6,7 @@
 //! left open to confirm with Enter; on a range, each column's total goes
 //! under it (into the range's last row when that row is empty).
 
-use ibis_doc_model::{CellEdit, CellInput, CellRange, CellValue, Command, SheetCell, SheetCommand, StyleChange, cell_name};
+use xs_doc_model::{CellEdit, CellInput, CellRange, CellValue, Command, SheetCell, SheetCommand, StyleChange, cell_name};
 
 use gpui_kit::*;
 
@@ -26,7 +26,7 @@ fn range_text(first_row: u32, first_column: u32, last_row: u32, last_column: u32
     if (first_row, first_column) == (last_row, last_column) { a } else { format!("{a}:{}", cell_name(last_column, last_row)) }
 }
 
-#[ibis_office_macros::editor_ext(Autosum)]
+#[xs_office_macros::editor_ext(Autosum)]
 impl SlideEditor {
     pub(crate) fn auto_function(&mut self, function: &str, cx: &mut Context<Self>) {
         self.commit_cell_edit(cx);

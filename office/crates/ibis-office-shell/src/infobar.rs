@@ -117,7 +117,7 @@ impl InfoBarKind {
 impl SlideEditor {
     /// XLSX: the workbook is marked as final (`_MarkAsFinal` in docProps/custom.xml, Excel's 最終版にする).
     pub fn is_xlsx_mark_as_final(&self) -> bool {
-        use ibis_doc_model::CustomPropertyValue;
+        use xs_doc_model::CustomPropertyValue;
         self.presentation().workbook.as_deref().is_some_and(|w| w.properties.custom.iter().any(|p| p.name == "_MarkAsFinal" && matches!(p.value, CustomPropertyValue::Bool(true))))
     }
 
@@ -126,7 +126,7 @@ impl SlideEditor {
         let Some(wb) = self.presentation().workbook.as_deref() else { return };
         let mut properties = wb.properties.clone();
         properties.custom.retain(|p| p.name != "_MarkAsFinal");
-        if let Err(err) = self.document.execute(vec![ibis_doc_model::Command::Sheet(ibis_doc_model::SheetCommand::SetDocumentProperties(properties))]) {
+        if let Err(err) = self.document.execute(vec![xs_doc_model::Command::Sheet(xs_doc_model::SheetCommand::SetDocumentProperties(properties))]) {
             log::warn!("edit anyway rejected: {err}");
         }
         cx.notify();

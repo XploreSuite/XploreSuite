@@ -5,7 +5,7 @@
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::v_flex;
 use gpui_kit::*;
-use ibis_doc_model::math::{Math, parse_latex, parse_linear};
+use xs_doc_model::math::{Math, parse_latex, parse_linear};
 use super::chrome::{self, ActionDefinition, SidebarPanel};
 use super::editor::SlideEditor;
 use super::i18n::text;

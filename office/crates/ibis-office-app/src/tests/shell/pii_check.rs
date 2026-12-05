@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) ibis inc.
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
-//! GitHub issue #246: 校閲 > 個人情報の消し忘れの検査… (`review.pii-check`) on the three screens: a menu line that runs `ibis_formats::pii_preflight` over the open document and
+//! GitHub issue #246: 校閲 > 個人情報の消し忘れの検査… (`review.pii-check`) on the three screens: a menu line that runs `xs_formats::pii_preflight` over the open document and
 //! shows what it found in a message box.
 
 use super::Scenario;
 use crate::shell::chrome::MenuEntry;
-use ibis_doc_model::Command;
+use xs_doc_model::Command;
 
 pub(crate) fn all() -> Vec<(&'static str, fn())> {
     vec![

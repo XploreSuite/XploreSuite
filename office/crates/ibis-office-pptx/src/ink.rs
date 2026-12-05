@@ -9,8 +9,8 @@
 //! pens, the colours and the recognizing are those of the worksheet's Draw panel (`xlsx/ink.rs`).
 use gpui_kit::component::menu::PopupMenu;
 use gpui_kit::*;
-use ibis_doc_model::math::parse_linear;
-use ibis_doc_model::{
+use xs_doc_model::math::parse_linear;
+use xs_doc_model::{
     AnimationClass, AnimationLook, AnimationStart, Color, Command, EmuRect, LineCap, LineJoin, Paragraph, Rgb, Run,
     RunStyle, Shape, ShapeId, ShapeKind, Stroke, TextBody, TextStyle,
 };
@@ -210,10 +210,10 @@ impl Ruler {
 }
 
 fn emu_per_pt() -> i64 {
-    ibis_doc_model::EMU_PER_POINT
+    xs_doc_model::EMU_PER_POINT
 }
 
-#[ibis_office_macros::editor_ext(Ink)]
+#[xs_office_macros::editor_ext(Ink)]
 impl SlideEditor {
     /// 挿入 > 描画…: the Draw panel opened.
     pub fn open_pptx_ink_panel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -598,7 +598,7 @@ impl SlideEditor {
                 let mut s = super::editing::new_shape(id, preset, frame);
                 if let (ShapeKind::Auto(auto), Some(stroke)) = (&mut s.kind, stroke) {
                     auto.stroke = Some(stroke);
-                    auto.fill = ibis_doc_model::Fill::None;
+                    auto.fill = xs_doc_model::Fill::None;
                     if let ShapeKind::Auto(old_auto) = &shape.kind {
                         auto.glow = old_auto.glow;
                     }

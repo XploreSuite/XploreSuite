@@ -4,12 +4,12 @@
 //! フォントの置換 on a workbook (the panel is the shell's, `shell/replace_fonts.rs`): the fonts of the cells' formats
 //! and the commands that replace one of them.
 
-use ibis_doc_model::{CellRange, Command, ShapeKind, SheetCommand, StyleChange};
+use xs_doc_model::{CellRange, Command, ShapeKind, SheetCommand, StyleChange};
 
 use crate::shell::replace_fonts::same_font;
 
 /// The typefaces the cells' formats of the workbook use (a cell on the workbook's default font names none).
-pub(crate) fn workbook_used_fonts(presentation: &ibis_doc_model::Presentation) -> Vec<String> {
+pub(crate) fn workbook_used_fonts(presentation: &xs_doc_model::Presentation) -> Vec<String> {
     let mut fonts = std::collections::BTreeSet::new();
     for slide in &presentation.slides {
         for shape in &slide.shapes {
@@ -29,7 +29,7 @@ pub(crate) fn workbook_used_fonts(presentation: &ibis_doc_model::Presentation) -
 }
 
 /// The displayed text of the workbook's cells: the characters its fonts have to draw.
-pub(crate) fn workbook_used_text(presentation: &ibis_doc_model::Presentation) -> String {
+pub(crate) fn workbook_used_text(presentation: &xs_doc_model::Presentation) -> String {
     let mut text = String::new();
     for slide in &presentation.slides {
         for shape in &slide.shapes {
@@ -45,7 +45,7 @@ pub(crate) fn workbook_used_text(presentation: &ibis_doc_model::Presentation) ->
 
 /// The commands that set `replacement` as the font of the cells formatted in `target` (adjacent cells of a row in one range),
 /// and how many cells they change.
-pub(crate) fn workbook_replace_commands(presentation: &ibis_doc_model::Presentation, target: &str, replacement: &str) -> (Vec<Command>, usize) {
+pub(crate) fn workbook_replace_commands(presentation: &xs_doc_model::Presentation, target: &str, replacement: &str) -> (Vec<Command>, usize) {
     let mut commands = Vec::new();
     let mut count = 0;
     if target.trim().is_empty() || replacement.trim().is_empty() || same_font(target, replacement) {

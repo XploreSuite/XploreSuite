@@ -6,7 +6,7 @@
 //! names, `docx/chart_insert.rs`). What inserting a kind does is the format's (`insert`).
 
 use gpui_kit::*;
-use ibis_formats::NewChartKind;
+use xs_formats::NewChartKind;
 
 use crate::chrome::{MenuEntry, MenuItem};
 use crate::editor::SlideEditor;
@@ -107,10 +107,10 @@ pub fn chart_items_with_thumbs(insert: fn(&mut SlideEditor, NewChartKind, &mut W
 /// The picture of `chart` in a menu's grid (`menu_tiles.rs`): `width` pixels wide and `ratio` (height over width) tall, drawn by
 /// the charts' own view. The 挿入 > グラフ menus of every screen and the sheet's recommended-charts panel draw their pictures with
 /// this one part (a sheet's chart is of the selected cells; a document's and a presentation's is of the fixed data below).
-pub fn chart_preview_view(editor: &SlideEditor, chart: &ibis_doc_model::Chart, width: f32, ratio: f32) -> AnyElement {
+pub fn chart_preview_view(editor: &SlideEditor, chart: &xs_doc_model::Chart, width: f32, ratio: f32) -> AnyElement {
     const WIDTH_EMU: i64 = 4_572_000;
-    let frame = ibis_doc_model::EmuRect::new(0, 0, WIDTH_EMU, (WIDTH_EMU as f32 * ratio).round() as i64);
-    ibis_office_render::chart_view::chart_element(chart, frame, width / WIDTH_EMU as f32, &editor.resources).into_any_element()
+    let frame = xs_doc_model::EmuRect::new(0, 0, WIDTH_EMU, (WIDTH_EMU as f32 * ratio).round() as i64);
+    xs_office_render::chart_view::chart_element(chart, frame, width / WIDTH_EMU as f32, &editor.resources).into_any_element()
 }
 
 /// The data a menu's picture of a chart kind shows, fixed in the code (not the document's): chosen so that the picture shows what the
@@ -175,8 +175,8 @@ fn preview_data(kind: NewChartKind) -> PreviewData {
 
 /// `template` (a new chart of `kind` as a document or presentation makes it) with the fixed data of the menu's picture instead of its sample
 /// data, and no title, legend or data table that would crowd a picture of a hundred pixels. A chart of the new kinds (chartEx) is kept as it is.
-pub fn chart_with_preview_data(mut template: ibis_doc_model::Chart, kind: NewChartKind) -> ibis_doc_model::Chart {
-    use ibis_doc_model::Number;
+pub fn chart_with_preview_data(mut template: xs_doc_model::Chart, kind: NewChartKind) -> xs_doc_model::Chart {
+    use xs_doc_model::Number;
     template.title = None;
     template.legend = None;
     template.data_table = None;
@@ -219,15 +219,15 @@ pub fn chart_with_preview_data(mut template: ibis_doc_model::Chart, kind: NewCha
 
 thread_local! {
     /// The pictures of 挿入 > グラフ made from the fixed data, by screen and kind: made once, as the data does not depend on the document.
-    static KIND_CHARTS: std::cell::RefCell<std::collections::HashMap<(&'static str, String), std::rc::Rc<ibis_doc_model::Chart>>> = std::cell::RefCell::new(std::collections::HashMap::new());
+    static KIND_CHARTS: std::cell::RefCell<std::collections::HashMap<(&'static str, String), std::rc::Rc<xs_doc_model::Chart>>> = std::cell::RefCell::new(std::collections::HashMap::new());
     /// An empty presentation, for the screens that have none of their own to ask for a new chart of a kind (a sheet's menu: `fixed_kind_chart`).
-    static BLANK: std::cell::RefCell<Option<std::rc::Rc<ibis_formats::Opened>>> = const { std::cell::RefCell::new(None) };
+    static BLANK: std::cell::RefCell<Option<std::rc::Rc<xs_formats::Opened>>> = const { std::cell::RefCell::new(None) };
 }
 
 /// The picture of the chart `kind` in the 挿入 > グラフ menu with the fixed data (`chart_with_preview_data`): the one function the three
 /// screens draw it with (K0032). `make` makes the chart of the kind as the screen's document would insert it (a new chart, whose own look
 /// the picture shows), asked once per `screen` and kind; a kind that cannot be made now (no caret yet) is asked again the next time.
-pub fn kind_thumbnail(editor: &SlideEditor, screen: &'static str, kind: NewChartKind, width: f32, make: impl FnOnce() -> Option<ibis_doc_model::Chart>) -> AnyElement {
+pub fn kind_thumbnail(editor: &SlideEditor, screen: &'static str, kind: NewChartKind, width: f32, make: impl FnOnce() -> Option<xs_doc_model::Chart>) -> AnyElement {
     let key = (screen, format!("{kind:?}"));
     let cached = KIND_CHARTS.with(|c| c.borrow().get(&key).cloned());
     let chart = cached.or_else(|| {
@@ -243,26 +243,26 @@ pub fn kind_thumbnail(editor: &SlideEditor, screen: &'static str, kind: NewChart
 
 /// A new chart of `kind` as a presentation makes it (its sample data for the kinds of chartEx), over an empty presentation of the app's own:
 /// what a sheet's menu draws when no cells are chosen to draw (the same pictures as a presentation's and a document's menus, K0032).
-pub fn blank_presentation_chart(kind: NewChartKind) -> Option<ibis_doc_model::Chart> {
+pub fn blank_presentation_chart(kind: NewChartKind) -> Option<xs_doc_model::Chart> {
     let opened = BLANK.with(|b| {
         let mut b = b.borrow_mut();
         if b.is_none() {
-            *b = ibis_formats::new_presentation().ok().and_then(|bytes| ibis_formats::open(bytes).ok()).map(std::rc::Rc::new);
+            *b = xs_formats::new_presentation().ok().and_then(|bytes| xs_formats::open(bytes).ok()).map(std::rc::Rc::new);
         }
         b.clone()
     })?;
     let slide = opened.presentation.slides.first()?.id;
     let size = opened.presentation.size_of(opened.presentation.slide(slide)?);
-    let frame = ibis_doc_model::EmuRect::new(0, 0, size.width * 3 / 4, size.height * 3 / 4);
-    match opened.source.new_chart_kind(&opened.presentation, slide, ibis_doc_model::ShapeId(u64::MAX), frame, kind).ok()?.kind {
-        ibis_doc_model::ShapeKind::Chart(chart) => Some(*chart),
+    let frame = xs_doc_model::EmuRect::new(0, 0, size.width * 3 / 4, size.height * 3 / 4);
+    match opened.source.new_chart_kind(&opened.presentation, slide, xs_doc_model::ShapeId(u64::MAX), frame, kind).ok()?.kind {
+        xs_doc_model::ShapeKind::Chart(chart) => Some(*chart),
         _ => None,
     }
 }
 
 /// A chart of the cells a sheet's menu draws, with what the other screens' pictures leave out (the title, the legend and the data table that
 /// would crowd a picture of a hundred pixels).
-pub fn chart_without_preview_chrome(mut chart: ibis_doc_model::Chart) -> ibis_doc_model::Chart {
+pub fn chart_without_preview_chrome(mut chart: xs_doc_model::Chart) -> xs_doc_model::Chart {
     chart.title = None;
     chart.legend = None;
     chart.data_table = None;

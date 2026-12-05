@@ -8,7 +8,7 @@ use std::sync::Arc;
 
 use gpui_kit::{Context, TextSystem};
 use crate::shell::palette::rgb;
-use ibis_doc_model::{CellStyle, Command, EMU_PER_POINT, Presentation, Shape, ShapeId, ShapeKind, Sheet, SheetCommand, SlideId};
+use xs_doc_model::{CellStyle, Command, EMU_PER_POINT, Presentation, Shape, ShapeId, ShapeKind, Sheet, SheetCommand, SlideId};
 
 use crate::render::shape_view::Resources;
 use crate::shell::chrome::{MenuEntry, MenuItem};
@@ -55,7 +55,7 @@ pub fn fit_built_pivots(presentation: &mut Presentation, res: &Resources, ts: &T
 
 /// Puts the widths a pivot table was fitted to in the sheet. They are written to the file (Excel saves them, with `customWidth`),
 /// so the sheet marks them as the file's own and a drawing anchored to a cell stays where it was.
-fn set_fitted_widths(sheet: &mut Sheet, widths: Vec<(u32, ibis_doc_model::Emu)>) {
+fn set_fitted_widths(sheet: &mut Sheet, widths: Vec<(u32, xs_doc_model::Emu)>) {
     for (column, width) in widths {
         if let Some(w) = sheet.columns.get_mut(column as usize)
             && *w > 0
@@ -66,12 +66,12 @@ fn set_fitted_widths(sheet: &mut Sheet, widths: Vec<(u32, ibis_doc_model::Emu)>)
     }
 }
 
-fn fitted(sheet: &Sheet, default_size: f32, res: &Resources, ts: &TextSystem) -> Vec<(u32, ibis_doc_model::Emu)> {
+fn fitted(sheet: &Sheet, default_size: f32, res: &Resources, ts: &TextSystem) -> Vec<(u32, xs_doc_model::Emu)> {
     let built: Vec<usize> = (0..sheet.pivots.len()).filter(|&i| sheet.pivots[i].refresh_on_load).collect();
     fitted_for(sheet, &built, default_size, res, ts)
 }
 
-fn fitted_for(sheet: &Sheet, which: &[usize], default_size: f32, res: &Resources, ts: &TextSystem) -> Vec<(u32, ibis_doc_model::Emu)> {
+fn fitted_for(sheet: &Sheet, which: &[usize], default_size: f32, res: &Resources, ts: &TextSystem) -> Vec<(u32, xs_doc_model::Emu)> {
     let mut out = Vec::new();
     for p in which.iter().filter_map(|&i| sheet.pivots.get(i)) {
         let loc = p.location;
@@ -104,14 +104,14 @@ fn fitted_for(sheet: &Sheet, which: &[usize], default_size: f32, res: &Resources
             if widest > 0.0 {
                 // Whole points, as Excel's widths of whole pixels.
                 let pt = (widest + PADDING).ceil();
-                out.push((column, (pt * EMU_PER_POINT as f32) as ibis_doc_model::Emu));
+                out.push((column, (pt * EMU_PER_POINT as f32) as xs_doc_model::Emu));
             }
         }
     }
     out
 }
 
-#[ibis_office_macros::editor_ext(Pivot)]
+#[xs_office_macros::editor_ext(Pivot)]
 impl SlideEditor {
     /// The pivot table the selected cell is in (or in its report filters).
     pub(crate) fn pivot_at_selection(&self) -> Option<usize> {
@@ -208,7 +208,7 @@ impl SlideEditor {
         let ts = cx.text_system().clone();
         let mut changed: Vec<SlideId> = Vec::new();
         for (slide, index) in targets {
-            let Some(mut sheet) = ibis_formats::refreshed_pivot(&work, slide, index) else { continue };
+            let Some(mut sheet) = xs_formats::refreshed_pivot(&work, slide, index) else { continue };
             let before = work.slide(slide).and_then(|s| s.shapes.iter().find_map(|sh| if let ShapeKind::Sheet(s) = &sh.kind { Some(s.clone()) } else { None }));
             if before.is_some_and(|old| covers_others(&old, &sheet, index)) {
                 return self.refuse_overlap(cx);
@@ -378,7 +378,7 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::component::input::InputState;
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::{AppContext as _, Entity, IntoElement as _, ParentElement as _, SharedString, Styled as _, Window, div, px};
-use ibis_doc_model::{PivotAxis, PivotSource, PivotTable};
+use xs_doc_model::{PivotAxis, PivotSource, PivotTable};
 
 use crate::shell::chrome::SidebarPanel;
 use crate::shell::i18n::text;
@@ -425,7 +425,7 @@ pub(crate) enum PivotReportLayout {
     Tabular,
 }
 
-#[ibis_office_macros::editor_ext(Pivot2)]
+#[xs_office_macros::editor_ext(Pivot2)]
 impl SlideEditor {
     fn sheet_name_of(&self, slide: SlideId) -> Option<String> {
         self.presentation().slide(slide).and_then(|s| s.name.clone())
@@ -463,7 +463,7 @@ impl SlideEditor {
             state.update(cx, |i, cx| i.set_value(t, window, cx));
             state
         };
-        let at = self.current_cell().map(|(c, r)| format!("{}!{}", quote_sheet(&sheet), ibis_doc_model::cell_name(c, r))).unwrap_or_default();
+        let at = self.current_cell().map(|(c, r)| format!("{}!{}", quote_sheet(&sheet), xs_doc_model::cell_name(c, r))).unwrap_or_default();
         let create = CreatePivot { source: input(source, window, cx), new_sheet: true, at: input(at, window, cx) };
         self.show_pivot_panel(PivotPanel { create: Some(create), change_source: None, move_pivot: None, target: None, value: None, value_name: None, field_selected: None, message: String::new(), ui: None }, cx);
     }
@@ -573,7 +573,7 @@ impl SlideEditor {
                     let sh_name = s.name.clone().unwrap_or_default();
                     if let Some(sh) = s.shapes.iter().find_map(|sh| if let ShapeKind::Sheet(sheet) = &sh.kind { Some(sheet.clone()) } else { None }) {
                         if let Some(tbl) = sh.tables.iter().find(|t| t.name.eq_ignore_ascii_case(name)) {
-                            let r = ibis_doc_model::CellRange {
+                            let r = xs_doc_model::CellRange {
                                 first_row: tbl.range.first_row,
                                 last_row: tbl.range.last_row.saturating_sub(tbl.totals_rows),
                                 first_column: tbl.range.first_column,
@@ -616,7 +616,7 @@ impl SlideEditor {
             return self.pivot_message(text("_xlsx.the-data-range-is-not-valid"), cx);
         };
         let Some(data_sheet) = self.presentation().slide(source_slide).and_then(|s| s.shapes.iter().find_map(|sh| if let ShapeKind::Sheet(s) = &sh.kind { Some(s.clone()) } else { None })) else { return };
-        let data = ibis_doc_model::pivot::source_data(&data_sheet, range);
+        let data = xs_doc_model::pivot::source_data(&data_sheet, range);
         if range.last_row <= range.first_row || data.headings.iter().any(|h| h.trim().is_empty()) {
             return self.pivot_message(text("_xlsx.select-a-range-of-two-or-more-rows-with-a-headin"), cx);
         }
@@ -625,10 +625,10 @@ impl SlideEditor {
         new_pivot.source = PivotSource { sheet: Some(source_sheet), range: Some(range), name: source_name };
         for h in &data.headings {
             if !new_pivot.fields.iter().any(|f| f.name.eq_ignore_ascii_case(h)) {
-                new_pivot.fields.push(ibis_doc_model::PivotField { name: h.clone(), ..Default::default() });
+                new_pivot.fields.push(xs_doc_model::PivotField { name: h.clone(), ..Default::default() });
             }
         }
-        let Some(mut sheet) = ibis_formats::rebuilt_pivot(self.presentation(), slide, index, Some(new_pivot)) else {
+        let Some(mut sheet) = xs_formats::rebuilt_pivot(self.presentation(), slide, index, Some(new_pivot)) else {
             return self.pivot_message(text("_xlsx.the-data-range-is-not-valid"), cx);
         };
         let default_size = self.presentation().workbook.as_ref().and_then(|w| w.default_style.as_ref()).map_or(11.0, |s| s.font_size as f32 / 100.0);
@@ -682,7 +682,7 @@ impl SlideEditor {
         self.change_pivot(
             (slide, index),
             move |pivot| {
-                let style = pivot.style.get_or_insert_with(|| ibis_doc_model::pivot::PivotStyleInfo {
+                let style = pivot.style.get_or_insert_with(|| xs_doc_model::pivot::PivotStyleInfo {
                     name: "PivotStyleLight16".into(),
                     row_headers: true,
                     col_headers: true,
@@ -711,7 +711,7 @@ impl SlideEditor {
         self.change_pivot(
             (slide, index),
             move |pivot| {
-                let style = pivot.style.get_or_insert_with(|| ibis_doc_model::pivot::PivotStyleInfo {
+                let style = pivot.style.get_or_insert_with(|| xs_doc_model::pivot::PivotStyleInfo {
                     name: "PivotStyleLight16".into(),
                     row_headers: true,
                     col_headers: true,
@@ -737,7 +737,7 @@ impl SlideEditor {
             if is_none {
                 p.style = None;
             } else {
-                let st = p.style.get_or_insert_with(|| ibis_doc_model::pivot::PivotStyleInfo {
+                let st = p.style.get_or_insert_with(|| xs_doc_model::pivot::PivotStyleInfo {
                     name: style_name.to_string(),
                     row_headers: true,
                     col_headers: true,
@@ -971,7 +971,7 @@ impl SlideEditor {
         self.change_pivot((slide, index), |p| {
             let width = p.location.last_column.saturating_sub(p.location.first_column);
             let height = p.location.last_row.saturating_sub(p.location.first_row);
-            p.location = ibis_doc_model::CellRange {
+            p.location = xs_doc_model::CellRange {
                 first_column: col,
                 first_row: row,
                 last_column: col + width,
@@ -998,7 +998,7 @@ impl SlideEditor {
         self.change_pivot(
             (slide, index),
             move |pivot| {
-                let style = pivot.style.get_or_insert_with(|| ibis_doc_model::pivot::PivotStyleInfo {
+                let style = pivot.style.get_or_insert_with(|| xs_doc_model::pivot::PivotStyleInfo {
                     name: "PivotStyleLight16".into(),
                     row_headers: true,
                     col_headers: true,
@@ -1027,7 +1027,7 @@ impl SlideEditor {
         self.change_pivot(
             (slide, index),
             move |pivot| {
-                let style = pivot.style.get_or_insert_with(|| ibis_doc_model::pivot::PivotStyleInfo {
+                let style = pivot.style.get_or_insert_with(|| xs_doc_model::pivot::PivotStyleInfo {
                     name: "PivotStyleLight16".into(),
                     row_headers: true,
                     col_headers: true,
@@ -1081,7 +1081,7 @@ impl SlideEditor {
             return cx.notify();
         };
         let sheet = self.sheet_name_of(self.current_slide).unwrap_or_default();
-        let at = self.current_cell().map(|(c, r)| format!("{}!{}", quote_sheet(&sheet), ibis_doc_model::cell_name(c, r))).unwrap_or_default();
+        let at = self.current_cell().map(|(c, r)| format!("{}!{}", quote_sheet(&sheet), xs_doc_model::cell_name(c, r))).unwrap_or_default();
         let destination = cx.new(|cx| {
             let mut s = InputState::new(window, cx);
             s.set_value(at, window, cx);
@@ -1114,7 +1114,7 @@ impl SlideEditor {
                 (range.first_column, range.first_row)
             }
             _ => {
-                if let Some(c) = ibis_calc::formula::parser::parse_cell(&destination) {
+                if let Some(c) = xs_calc::formula::parser::parse_cell(&destination) {
                     (c.column, c.row)
                 } else {
                     self.pivot_message(text("_xlsx.where-to-place-the-pivottable"), cx);
@@ -1181,7 +1181,7 @@ impl SlideEditor {
                     let sh_name = slide.name.clone().unwrap_or_default();
                     if let Some(sh) = slide.shapes.iter().find_map(|sh| if let ShapeKind::Sheet(s) = &sh.kind { Some(s.clone()) } else { None }) {
                         if let Some(tbl) = sh.tables.iter().find(|t| t.name.eq_ignore_ascii_case(name)) {
-                            let r = ibis_doc_model::CellRange {
+                            let r = xs_doc_model::CellRange {
                                 first_row: tbl.range.first_row,
                                 last_row: tbl.range.last_row.saturating_sub(tbl.totals_rows),
                                 first_column: tbl.range.first_column,
@@ -1222,7 +1222,7 @@ impl SlideEditor {
         };
         let Some(source_slide) = self.slide_named(&source_sheet) else { return self.pivot_message(text("_xlsx.the-data-range-is-not-valid"), cx) };
         let Some(data_sheet) = self.presentation().slide(source_slide).and_then(|s| s.shapes.iter().find_map(|sh| if let ShapeKind::Sheet(s) = &sh.kind { Some(s.clone()) } else { None })) else { return };
-        let data = ibis_doc_model::pivot::source_data(&data_sheet, range);
+        let data = xs_doc_model::pivot::source_data(&data_sheet, range);
         if range.last_row <= range.first_row || data.headings.iter().any(|h| h.trim().is_empty()) {
             return self.pivot_message(text("_xlsx.select-a-range-of-two-or-more-rows-with-a-headin"), cx);
         }
@@ -1237,7 +1237,7 @@ impl SlideEditor {
             let mut n = wb.sheets.len() + 1;
             let sheet_name = loop {
                 let name = format!("Sheet{n}");
-                if ibis_doc_model::sheet_ops::valid_sheet_name(self.presentation(), &name, None) {
+                if xs_doc_model::sheet_ops::valid_sheet_name(self.presentation(), &name, None) {
                     break name;
                 }
                 n += 1;
@@ -1256,7 +1256,7 @@ impl SlideEditor {
         };
         let pivot = PivotTable::new(&name, source, &data, row, column);
         let index = self.presentation().slide(slide).and_then(|s| s.shapes.iter().find_map(|sh| if let ShapeKind::Sheet(s) = &sh.kind { Some(s.pivots.len()) } else { None })).unwrap_or(0);
-        let Some(sheet) = ibis_formats::rebuilt_pivot(self.presentation(), slide, index, Some(pivot)) else { return };
+        let Some(sheet) = xs_formats::rebuilt_pivot(self.presentation(), slide, index, Some(pivot)) else { return };
         if !new_sheet && self.current_sheet_of(slide).is_some_and(|old| covers_others(&old, &sheet, index) || old.cell(row, column).is_some_and(|c| !c.value.is_empty())) {
             return self.refuse_overlap(cx);
         }
@@ -1295,7 +1295,7 @@ impl SlideEditor {
             return;
         };
         let Some((_, data_sheet)) = self.current_sheet() else { return };
-        let data = ibis_doc_model::pivot::source_data(&data_sheet, range);
+        let data = xs_doc_model::pivot::source_data(&data_sheet, range);
         if range.last_row <= range.first_row || data.headings.iter().any(|h| h.trim().is_empty()) {
             self.status = Some(text("_xlsx.select-a-range-of-two-or-more-rows-with-a-headin").into());
             cx.notify();
@@ -1313,7 +1313,7 @@ impl SlideEditor {
         let mut n = wb.sheets.len() + 1;
         let sheet_name = loop {
             let name = format!("Sheet{n}");
-            if ibis_doc_model::sheet_ops::valid_sheet_name(self.presentation(), &name, None) {
+            if xs_doc_model::sheet_ops::valid_sheet_name(self.presentation(), &name, None) {
                 break name;
             }
             n += 1;
@@ -1331,7 +1331,7 @@ impl SlideEditor {
         let mut num_cols = Vec::new();
         let mut cat_cols = Vec::new();
         for (i, _) in data.headings.iter().enumerate() {
-            let num_count = data.records.iter().filter(|r| matches!(r.get(i), Some(ibis_doc_model::CellValue::Number(_)))).count();
+            let num_count = data.records.iter().filter(|r| matches!(r.get(i), Some(xs_doc_model::CellValue::Number(_)))).count();
             if num_count > data.records.len() / 2 {
                 num_cols.push(i);
             } else {
@@ -1347,7 +1347,7 @@ impl SlideEditor {
 
         if let Some(&num_col) = num_cols.first() {
             let h = &data.headings[num_col];
-            pivot.data_fields.push(ibis_doc_model::PivotDataField {
+            pivot.data_fields.push(xs_doc_model::PivotDataField {
                 name: crate::shell::i18n::format("xlsx.pivot.sum-of", &[("name", h)]),
                 field: num_col as u32,
                 function: "sum".to_string(),
@@ -1357,7 +1357,7 @@ impl SlideEditor {
         } else {
             let target_col = if cat_cols.len() > 1 { cat_cols[1] } else { 0 };
             let h = &data.headings[target_col];
-            pivot.data_fields.push(ibis_doc_model::PivotDataField {
+            pivot.data_fields.push(xs_doc_model::PivotDataField {
                 name: crate::shell::i18n::format("xlsx.pivot.count-of", &[("name", h)]),
                 field: target_col as u32,
                 function: "count".to_string(),
@@ -1367,7 +1367,7 @@ impl SlideEditor {
         }
 
         let pivot_index = self.presentation().slide(slide).and_then(|s| s.shapes.iter().find_map(|sh| if let ShapeKind::Sheet(s) = &sh.kind { Some(s.pivots.len()) } else { None })).unwrap_or(0);
-        let Some(mut sheet) = ibis_formats::rebuilt_pivot(self.presentation(), slide, pivot_index, Some(pivot)) else { return };
+        let Some(mut sheet) = xs_formats::rebuilt_pivot(self.presentation(), slide, pivot_index, Some(pivot)) else { return };
 
         let default_size = self.presentation().workbook.as_ref().and_then(|w| w.default_style.as_ref()).map_or(11.0, |s| s.font_size as f32 / 100.0);
         let ts = cx.text_system().clone();
@@ -1391,11 +1391,11 @@ impl SlideEditor {
     pub(crate) fn change_pivot(&mut self, target: (SlideId, usize), change: impl FnOnce(&mut PivotTable), cx: &mut Context<Self>) {
         let (slide, index) = target;
         let Some(mut pivot) = self.presentation().slide(slide).and_then(|s| s.shapes.iter().find_map(|sh| if let ShapeKind::Sheet(s) = &sh.kind { s.pivots.get(index).cloned() } else { None })) else { return };
-        if let Some(data) = ibis_formats::pivot_data(self.presentation(), slide, index) {
+        if let Some(data) = xs_formats::pivot_data(self.presentation(), slide, index) {
             pivot.fill_shared(&data);
         }
         change(&mut pivot);
-        let Some(mut sheet) = ibis_formats::rebuilt_pivot(self.presentation(), slide, index, Some(pivot)) else { return };
+        let Some(mut sheet) = xs_formats::rebuilt_pivot(self.presentation(), slide, index, Some(pivot)) else { return };
         if self.current_sheet_of(slide).is_some_and(|old| covers_others(&old, &sheet, index)) {
             return self.refuse_overlap(cx);
         }
@@ -1421,11 +1421,11 @@ impl SlideEditor {
     fn sync_pivot_charts_commands(&self, pivot_slide: SlideId, sheet: &Sheet, pivot: &PivotTable) -> Vec<Command> {
         let pivot_sheet_name = self.sheet_name_of(pivot_slide);
         // Most tables have no PivotChart: building the table again only for the charts would be for nothing.
-        let linked = |c: &ibis_doc_model::Chart| ibis_doc_model::pivot::pivot_source_matches(c.pivot_source.as_deref(), pivot_sheet_name.as_deref(), &pivot.name);
+        let linked = |c: &xs_doc_model::Chart| xs_doc_model::pivot::pivot_source_matches(c.pivot_source.as_deref(), pivot_sheet_name.as_deref(), &pivot.name);
         if !self.presentation().slides.iter().flat_map(|s| &s.shapes).any(|sh| matches!(&sh.kind, ShapeKind::Chart(c) if linked(c))) {
             return Vec::new();
         }
-        let Some(data) = ibis_formats::pivot_source(self.presentation(), sheet, pivot) else {
+        let Some(data) = xs_formats::pivot_source(self.presentation(), sheet, pivot) else {
             return Vec::new();
         };
         let built = pivot.build(&data);
@@ -1433,9 +1433,9 @@ impl SlideEditor {
         for s in &self.presentation().slides {
             for sh in &s.shapes {
                 if let ShapeKind::Chart(c) = &sh.kind {
-                    if ibis_doc_model::pivot::pivot_source_matches(c.pivot_source.as_deref(), pivot_sheet_name.as_deref(), &pivot.name) {
+                    if xs_doc_model::pivot::pivot_source_matches(c.pivot_source.as_deref(), pivot_sheet_name.as_deref(), &pivot.name) {
                         let mut updated_chart = (**c).clone();
-                        ibis_doc_model::pivot::update_chart_from_pivot(&mut updated_chart, pivot, &built);
+                        xs_doc_model::pivot::update_chart_from_pivot(&mut updated_chart, pivot, &built);
                         if &updated_chart != c.as_ref() {
                             commands.push(Command::SetShapeKind {
                                 slide: s.id,
@@ -1456,12 +1456,12 @@ impl SlideEditor {
         let s = self.presentation().slide(slide)?;
         let pivot = s.shapes.iter().find_map(|sh| if let ShapeKind::Sheet(s) = &sh.kind { s.pivots.get(index).cloned() } else { None })?;
         let sheet = s.shapes.iter().find_map(|sh| if let ShapeKind::Sheet(s) = &sh.kind { Some(s) } else { None })?;
-        let data = ibis_formats::pivot_source(self.presentation(), sheet, &pivot)?;
+        let data = xs_formats::pivot_source(self.presentation(), sheet, &pivot)?;
         let built = pivot.build(&data);
-        let chart = ibis_doc_model::pivot::chart_from_pivot(&pivot, &built);
+        let chart = xs_doc_model::pivot::chart_from_pivot(&pivot, &built);
 
         let (x, y) = self.sheet_insertion_origin();
-        let frame = ibis_doc_model::EmuRect::new(x, y, 4_500_000, 3_000_000);
+        let frame = xs_doc_model::EmuRect::new(x, y, 4_500_000, 3_000_000);
         let id = self.document.ids().new_shape_id();
         let shape_index = self.slide().shapes.len();
         let shape = Shape {
@@ -1514,7 +1514,7 @@ impl SlideEditor {
             if p.place_of(f).is_some() {
                 p.place(f, None, 0);
             } else {
-                let numbers = p.fields[f].shared.iter().filter(|v| !matches!(v, ibis_doc_model::CellValue::Empty)).all(|v| matches!(v, ibis_doc_model::CellValue::Number(_)));
+                let numbers = p.fields[f].shared.iter().filter(|v| !matches!(v, xs_doc_model::CellValue::Empty)).all(|v| matches!(v, xs_doc_model::CellValue::Number(_)));
                 let area = if numbers { PivotAxis::Values } else { PivotAxis::Row };
                 p.place(f, Some(area), usize::MAX);
             }
@@ -1630,12 +1630,12 @@ fn subtotals_of(p: &PivotTable) -> Subtotals {
 }
 
 /// The cells a pivot table covers: its place and its report filters'.
-fn pivot_area(p: &ibis_doc_model::PivotTable) -> Vec<ibis_doc_model::CellRange> {
+fn pivot_area(p: &xs_doc_model::PivotTable) -> Vec<xs_doc_model::CellRange> {
     let loc = p.location;
     let pages = p.page_fields.len() as u32;
     let mut out = vec![loc];
     if pages > 0 {
-        out.push(ibis_doc_model::CellRange { first_row: loc.first_row.saturating_sub(pages + 1), last_row: loc.first_row.saturating_sub(1), first_column: loc.first_column, last_column: loc.first_column + 1 });
+        out.push(xs_doc_model::CellRange { first_row: loc.first_row.saturating_sub(pages + 1), last_row: loc.first_row.saturating_sub(1), first_column: loc.first_column, last_column: loc.first_column + 1 });
     }
     out
 }
@@ -1645,10 +1645,10 @@ fn pivot_area(p: &ibis_doc_model::PivotTable) -> Vec<ibis_doc_model::CellRange> 
 /// pivot table over them).
 fn covers_others(old: &Sheet, new: &Sheet, index: usize) -> bool {
     let Some(p) = new.pivots.get(index) else { return false };
-    let inside = |areas: &[ibis_doc_model::CellRange], r: u32, c: u32| areas.iter().any(|a| (a.first_row..=a.last_row).contains(&r) && (a.first_column..=a.last_column).contains(&c));
+    let inside = |areas: &[xs_doc_model::CellRange], r: u32, c: u32| areas.iter().any(|a| (a.first_row..=a.last_row).contains(&r) && (a.first_column..=a.last_column).contains(&c));
     let area = pivot_area(p);
     let own = old.pivots.get(index).map(pivot_area).unwrap_or_default();
-    let others: Vec<ibis_doc_model::CellRange> = old.pivots.iter().enumerate().filter(|(i, _)| *i != index).flat_map(|(_, q)| pivot_area(q)).collect();
+    let others: Vec<xs_doc_model::CellRange> = old.pivots.iter().enumerate().filter(|(i, _)| *i != index).flat_map(|(_, q)| pivot_area(q)).collect();
     if others.iter().any(|o| area.iter().any(|a| a.first_row <= o.last_row && o.first_row <= a.last_row && a.first_column <= o.last_column && o.first_column <= a.last_column)) {
         return true;
     }
@@ -1665,9 +1665,9 @@ fn quote_sheet(name: &str) -> String {
 }
 
 /// `$A$1:$G$41`.
-fn absolute(r: ibis_doc_model::CellRange) -> String {
+fn absolute(r: xs_doc_model::CellRange) -> String {
     let cell = |c: u32, row: u32| {
-        let name = ibis_doc_model::cell_name(c, row);
+        let name = xs_doc_model::cell_name(c, row);
         let split = name.find(|ch: char| ch.is_ascii_digit()).unwrap_or(name.len());
         format!("${}${}", &name[..split], &name[split..])
     };
@@ -1757,21 +1757,21 @@ fn item_labels(p: &PivotTable, f: usize) -> Vec<(usize, String)> {
         .filter(|(_, it)| it.kind.is_none())
         .filter_map(|(i, it)| {
             let v = field.shared.get(it.x? as usize)?;
-            let t = ibis_doc_model::sheet_command::display_text(v, &Default::default(), false);
+            let t = xs_doc_model::sheet_command::display_text(v, &Default::default(), false);
             Some((i, if t.is_empty() { crate::shell::i18n::text("_xlsx.blank-2").to_string() } else { t }))
         })
         .collect()
 }
 
-#[ibis_office_macros::editor_ext(Pivot3)]
+#[xs_office_macros::editor_ext(Pivot3)]
 impl SlideEditor {
     pub(crate) fn pivot_def(&self, target: (SlideId, usize)) -> Option<PivotTable> {
         self.current_sheet_of(target.0).and_then(|s| s.pivots.get(target.1).cloned())
     }
 
     /// A pivot button pressed: its panel, for `button`.
-    pub(crate) fn open_pivot_popup(&mut self, target: (SlideId, usize), button: ibis_doc_model::pivot::PivotButton, position: gpui_kit::Point<gpui_kit::Pixels>, window: &mut Window, cx: &mut Context<Self>) {
-        use ibis_doc_model::pivot::PivotButton as B;
+    pub(crate) fn open_pivot_popup(&mut self, target: (SlideId, usize), button: xs_doc_model::pivot::PivotButton, position: gpui_kit::Point<gpui_kit::Pixels>, window: &mut Window, cx: &mut Context<Self>) {
+        use xs_doc_model::pivot::PivotButton as B;
         self.commit_cell_edit(cx);
         let Some(p) = self.pivot_def(target) else { return };
         let real = |list: &[i32]| list.iter().filter(|&&f| f >= 0).map(|&f| f as usize).collect::<Vec<_>>();
@@ -1958,7 +1958,7 @@ impl SlideEditor {
             return self.with_pivot_dialog(cx, |d| d.error = Some(e));
         }
         self.close_pivot_popup(cx);
-        let filter = ibis_doc_model::PivotFilter { field, kind: kind.to_string(), measure, value: a, value2: between.then_some(b), top };
+        let filter = xs_doc_model::PivotFilter { field, kind: kind.to_string(), measure, value: a, value2: between.then_some(b), top };
         self.change_pivot(target, move |p| {
             p.filters.retain(|f| !(f.field == field && f.is_label() == label));
             p.filters.push(filter);
@@ -1991,13 +1991,13 @@ impl SlideEditor {
                 let Some(&(_, _, right)) = g.columns.iter().find(|c| c.0 == column) else { continue };
                 let side = (bottom - top).clamp(12.0, 18.0);
                 let filtered = match button {
-                    ibis_doc_model::pivot::PivotButton::Page(i) => p.page_fields.get(i).is_some_and(|pf| pf.item.is_some()),
+                    xs_doc_model::pivot::PivotButton::Page(i) => p.page_fields.get(i).is_some_and(|pf| pf.item.is_some()),
                     _ => {
                         let fields: Vec<usize> = match button {
-                            ibis_doc_model::pivot::PivotButton::Rows => p.row_fields.iter().filter(|&&f| f >= 0).map(|&f| f as usize).collect(),
-                            ibis_doc_model::pivot::PivotButton::Columns => p.col_fields.iter().filter(|&&f| f >= 0).map(|&f| f as usize).collect(),
-                            ibis_doc_model::pivot::PivotButton::Field(f) => vec![f],
-                            ibis_doc_model::pivot::PivotButton::Page(_) => Vec::new(),
+                            xs_doc_model::pivot::PivotButton::Rows => p.row_fields.iter().filter(|&&f| f >= 0).map(|&f| f as usize).collect(),
+                            xs_doc_model::pivot::PivotButton::Columns => p.col_fields.iter().filter(|&&f| f >= 0).map(|&f| f as usize).collect(),
+                            xs_doc_model::pivot::PivotButton::Field(f) => vec![f],
+                            xs_doc_model::pivot::PivotButton::Page(_) => Vec::new(),
                         };
                         fields.iter().any(|&f| p.fields.get(f).is_some_and(|fl| fl.items.iter().any(|i| i.hidden)) || p.filters.iter().any(|x| x.field as usize == f))
                     }

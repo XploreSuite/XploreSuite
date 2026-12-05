@@ -38,7 +38,7 @@ pub(crate) struct TableFormulaState {
     _subscriptions: Vec<Subscription>,
 }
 
-#[ibis_office_macros::editor_ext(TableFormulaPanel)]
+#[xs_office_macros::editor_ext(TableFormulaPanel)]
 impl SlideEditor {
     /// キャレット位置が表の中にあるとき、「表の計算式」サイドバーを開く。
     pub fn open_table_formula(&mut self, window: &mut Window, cx: &mut Context<Self>) {

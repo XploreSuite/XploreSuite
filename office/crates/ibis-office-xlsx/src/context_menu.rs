@@ -10,10 +10,10 @@
 use crate::shell::chrome::{MenuEntry, MenuItem, Submenu};
 use crate::shell::editor::SlideEditor;
 use gpui_kit::*;
-use ibis_doc_model::ColumnFilter;
+use xs_doc_model::ColumnFilter;
 use crate::ext::*;
 
-#[ibis_office_macros::editor_ext(XlsxContextMenu)]
+#[xs_office_macros::editor_ext(XlsxContextMenu)]
 impl SlideEditor {
     /// The right button on the sheet.
     pub(crate) fn on_sheet_right_down(&mut self, event: &MouseDownEvent, window: &mut Window, cx: &mut Context<Self>) {
@@ -58,7 +58,7 @@ impl SlideEditor {
         let has_cell_icon = self
             .current_cell()
             .zip(self.current_sheet())
-            .is_some_and(|((c, r), (_, sheet))| ibis_doc_model::sheet_command::cell_icon(sheet, r, c).is_some());
+            .is_some_and(|((c, r), (_, sheet))| xs_doc_model::sheet_command::cell_icon(sheet, r, c).is_some());
         out.push(
             Submenu::new(
                 "xlsx.cell-filter",
@@ -416,7 +416,7 @@ impl SlideEditor {
                     let has_blank = p
                         .fields
                         .iter()
-                        .filter(|f| f.axis == Some(ibis_doc_model::PivotAxis::Row))
+                        .filter(|f| f.axis == Some(xs_doc_model::PivotAxis::Row))
                         .any(|f| f.insert_blank_row);
                     (
                         p.row_grand_totals,
@@ -775,7 +775,7 @@ impl SlideEditor {
         }
         if let Some((_, sp_group)) = self.sparkline_group_at_selection() {
             use super::sparkline_dialog::{SPARKLINE_STYLES, SparklinePointKind as SPK};
-            use ibis_doc_model::SparklineKind as SK;
+            use xs_doc_model::SparklineKind as SK;
             let active_preset = SPARKLINE_STYLES.iter().position(|p| {
                 sp_group.series == Some(p.series)
                     && sp_group.negative == Some(p.negative)
@@ -995,9 +995,9 @@ impl SlideEditor {
             .collect();
 
             let empty_items: Vec<MenuEntry> = [
-                ("xlsx.cell-sparkline-empty-gap", "_xlsx.gaps", ibis_doc_model::SparklineEmpty::Gap),
-                ("xlsx.cell-sparkline-empty-zero", "_xlsx.zeros", ibis_doc_model::SparklineEmpty::Zero),
-                ("xlsx.cell-sparkline-empty-span", "_xlsx.connect-data-points-with-line", ibis_doc_model::SparklineEmpty::Span),
+                ("xlsx.cell-sparkline-empty-gap", "_xlsx.gaps", xs_doc_model::SparklineEmpty::Gap),
+                ("xlsx.cell-sparkline-empty-zero", "_xlsx.zeros", xs_doc_model::SparklineEmpty::Zero),
+                ("xlsx.cell-sparkline-empty-span", "_xlsx.connect-data-points-with-line", xs_doc_model::SparklineEmpty::Span),
             ]
             .into_iter()
             .map(|(id, label, empty_mode)| {
@@ -1099,42 +1099,42 @@ impl SlideEditor {
                             .into(),
                         MenuEntry::Separator,
                         MenuItem::new("xlsx.cell-sparkline-min-individual", "xlsx.sparkline-min-individual")
-                            .checked(matches!(sp_group.min_axis, ibis_doc_model::SparklineAxis::Individual))
+                            .checked(matches!(sp_group.min_axis, xs_doc_model::SparklineAxis::Individual))
                             .on(|this, window, cx| {
-                                this.set_selected_sparklines_min_axis(ibis_doc_model::SparklineAxis::Individual, cx);
+                                this.set_selected_sparklines_min_axis(xs_doc_model::SparklineAxis::Individual, cx);
                                 this.focus_handle.focus(window, cx);
                             })
                             .into(),
                         MenuItem::new("xlsx.cell-sparkline-min-group", "xlsx.sparkline-min-group")
-                            .checked(matches!(sp_group.min_axis, ibis_doc_model::SparklineAxis::Group))
+                            .checked(matches!(sp_group.min_axis, xs_doc_model::SparklineAxis::Group))
                             .on(|this, window, cx| {
-                                this.set_selected_sparklines_min_axis(ibis_doc_model::SparklineAxis::Group, cx);
+                                this.set_selected_sparklines_min_axis(xs_doc_model::SparklineAxis::Group, cx);
                                 this.focus_handle.focus(window, cx);
                             })
                             .into(),
                         MenuItem::new("xlsx.cell-sparkline-min-custom", "xlsx.sparkline-min-custom")
-                            .checked(matches!(sp_group.min_axis, ibis_doc_model::SparklineAxis::Custom(_)))
+                            .checked(matches!(sp_group.min_axis, xs_doc_model::SparklineAxis::Custom(_)))
                             .on(|this, window, cx| {
                                 this.open_sparkline_panel(None, window, cx);
                             })
                             .into(),
                         MenuEntry::Separator,
                         MenuItem::new("xlsx.cell-sparkline-max-individual", "xlsx.sparkline-max-individual")
-                            .checked(matches!(sp_group.max_axis, ibis_doc_model::SparklineAxis::Individual))
+                            .checked(matches!(sp_group.max_axis, xs_doc_model::SparklineAxis::Individual))
                             .on(|this, window, cx| {
-                                this.set_selected_sparklines_max_axis(ibis_doc_model::SparklineAxis::Individual, cx);
+                                this.set_selected_sparklines_max_axis(xs_doc_model::SparklineAxis::Individual, cx);
                                 this.focus_handle.focus(window, cx);
                             })
                             .into(),
                         MenuItem::new("xlsx.cell-sparkline-max-group", "xlsx.sparkline-max-group")
-                            .checked(matches!(sp_group.max_axis, ibis_doc_model::SparklineAxis::Group))
+                            .checked(matches!(sp_group.max_axis, xs_doc_model::SparklineAxis::Group))
                             .on(|this, window, cx| {
-                                this.set_selected_sparklines_max_axis(ibis_doc_model::SparklineAxis::Group, cx);
+                                this.set_selected_sparklines_max_axis(xs_doc_model::SparklineAxis::Group, cx);
                                 this.focus_handle.focus(window, cx);
                             })
                             .into(),
                         MenuItem::new("xlsx.cell-sparkline-max-custom", "xlsx.sparkline-max-custom")
-                            .checked(matches!(sp_group.max_axis, ibis_doc_model::SparklineAxis::Custom(_)))
+                            .checked(matches!(sp_group.max_axis, xs_doc_model::SparklineAxis::Custom(_)))
                             .on(|this, window, cx| {
                                 this.open_sparkline_panel(None, window, cx);
                             })
@@ -1352,7 +1352,7 @@ impl SlideEditor {
                         .into(),
                 );
                 let goto_ref = match scope.and_then(|s| sheet_names.get(s)) {
-                    Some(sh_name) => format!("{}!{name}", ibis_calc::formula::quote_sheet(sh_name)),
+                    Some(sh_name) => format!("{}!{name}", xs_calc::formula::quote_sheet(sh_name)),
                     None => name,
                 };
                 goto_items.push(
@@ -1610,7 +1610,7 @@ impl SlideEditor {
     /// The right button on the tab of sheet `id`: the sheet is shown, and
     /// its menu opens (Excel for Mac's: 挿入, 削除, 名前の変更, 移動または
     /// コピー, シートの保護, タブの色, 非表示, 再表示).
-    pub(crate) fn on_tab_right_down(&mut self, id: ibis_doc_model::SlideId, event: &MouseDownEvent, window: &mut Window, cx: &mut Context<Self>) {
+    pub(crate) fn on_tab_right_down(&mut self, id: xs_doc_model::SlideId, event: &MouseDownEvent, window: &mut Window, cx: &mut Context<Self>) {
         cx.stop_propagation();
         if self.current_slide != id {
             self.select_slide(id, window, cx);
@@ -1660,7 +1660,7 @@ impl SlideEditor {
                 .on(|this, window, cx| {
                     let Some((_, sheet)) = this.current_sheet() else { return };
                     let (slide, shown) = (this.current_slide, !sheet.grid_lines);
-                    this.run_sheet(vec![ibis_doc_model::Command::Sheet(ibis_doc_model::SheetCommand::SetGridLines { sheet: slide, shown })], cx);
+                    this.run_sheet(vec![xs_doc_model::Command::Sheet(xs_doc_model::SheetCommand::SetGridLines { sheet: slide, shown })], cx);
                     this.focus_handle.focus(window, cx);
                 })
                 .into(),
@@ -1671,7 +1671,7 @@ impl SlideEditor {
                 .on(|this, window, cx| {
                     let Some((_, sheet)) = this.current_sheet() else { return };
                     let (slide, shown) = (this.current_slide, !sheet.headings);
-                    this.run_sheet(vec![ibis_doc_model::Command::Sheet(ibis_doc_model::SheetCommand::SetHeadings { sheet: slide, shown })], cx);
+                    this.run_sheet(vec![xs_doc_model::Command::Sheet(xs_doc_model::SheetCommand::SetHeadings { sheet: slide, shown })], cx);
                     this.focus_handle.focus(window, cx);
                 })
                 .into(),
@@ -1695,7 +1695,7 @@ impl SlideEditor {
     /// sheet: it is selected (unless it is among those selected) and its menu
     /// opens: 切り取り, コピー, 貼り付け, 削除, 順序, グループ化, 代替テキスト,
     /// サイズとプロパティ.
-    pub(crate) fn on_sheet_shape_right_down(&mut self, shape: ibis_doc_model::ShapeId, event: &MouseDownEvent, window: &mut Window, cx: &mut Context<Self>) {
+    pub(crate) fn on_sheet_shape_right_down(&mut self, shape: xs_doc_model::ShapeId, event: &MouseDownEvent, window: &mut Window, cx: &mut Context<Self>) {
         cx.stop_propagation();
         self.commit_edit(window, cx);
         self.focus_handle.focus(window, cx);
@@ -1714,7 +1714,7 @@ impl SlideEditor {
         // K0027: 図形の書式設定… is the first item for a shape, a picture or a text box (selected, or its text being edited): it opens the
         // shared 図形の書式 pane on the right.
         let formattable = self.editing.as_ref().map(|e| e.shape).or_else(|| self.selected_sheet_shape()).and_then(|id| self.slide().shape(id)).is_some_and(|s| {
-            matches!(s.kind, ibis_doc_model::ShapeKind::Auto(_) | ibis_doc_model::ShapeKind::TextBox(_) | ibis_doc_model::ShapeKind::Line(_) | ibis_doc_model::ShapeKind::Picture(_))
+            matches!(s.kind, xs_doc_model::ShapeKind::Auto(_) | xs_doc_model::ShapeKind::TextBox(_) | xs_doc_model::ShapeKind::Line(_) | xs_doc_model::ShapeKind::Picture(_))
         });
         if formattable {
             out.push(crate::shell::shape_format_pane::shape_format_menu_item(|e, w, cx| e.open_sheet_frame_panel(w, cx)));
@@ -1734,7 +1734,7 @@ impl SlideEditor {
 
         if let Some(shape_id) = self.selected_sheet_shape() {
             if let Some(shape) = self.slide().shapes.iter().find(|s| s.id == shape_id) {
-                if matches!(shape.kind, ibis_doc_model::ShapeKind::Picture(_)) {
+                if matches!(shape.kind, xs_doc_model::ShapeKind::Picture(_)) {
                     let is_in_cell = self.current_sheet().is_some_and(|(_, sheet)| {
                         let xs = sheet.column_offsets();
                         let ys = sheet.row_offsets();
@@ -1763,7 +1763,7 @@ impl SlideEditor {
                     out.extend(menus.find_entry("xlsx.picture.correction"));
                     out.extend(menus.find_entry("xlsx.picture.reset"));
                     out.push(MenuEntry::Separator);
-                } else if matches!(shape.kind, ibis_doc_model::ShapeKind::Chart(_)) {
+                } else if matches!(shape.kind, xs_doc_model::ShapeKind::Chart(_)) {
                     for id in [
                         "xlsx.chart-format",
                         "xlsx.chart-type",
@@ -1781,7 +1781,7 @@ impl SlideEditor {
                         out.extend(menus.find_entry(id));
                     }
                     out.push(MenuEntry::Separator);
-                } else if let ibis_doc_model::ShapeKind::Slicer(slicer) = &shape.kind {
+                } else if let xs_doc_model::ShapeKind::Slicer(slicer) = &shape.kind {
                     let all_selected = slicer.items.iter().all(|i| i.selected);
                     let slicer_clone = (**slicer).clone();
                     let label = crate::shell::i18n::format(
@@ -1926,7 +1926,7 @@ impl SlideEditor {
                                         this.update_slicer(
                                             shape_id,
                                             move |s| {
-                                                if let ibis_doc_model::slicer::SlicerSource::Pivot { pivots, .. } =
+                                                if let xs_doc_model::slicer::SlicerSource::Pivot { pivots, .. } =
                                                     &mut s.source
                                                 {
                                                     if let Some(pos) = pivots.iter().position(|n| *n == p_name_click) {
@@ -1957,7 +1957,7 @@ impl SlideEditor {
                     }
                     out.extend(menus.find_entry("xlsx.slicer-settings"));
                     out.push(MenuEntry::Separator);
-                } else if let ibis_doc_model::ShapeKind::Timeline(timeline) = &shape.kind {
+                } else if let xs_doc_model::ShapeKind::Timeline(timeline) = &shape.kind {
                     let is_cleared = timeline.selection.is_none();
                     let timeline_clone = (**timeline).clone();
                     let label = crate::shell::i18n::format(
@@ -2063,7 +2063,7 @@ impl SlideEditor {
                         .presentation()
                         .slides
                         .iter()
-                        .filter_map(ibis_doc_model::sheet_calc::sheet_of_slide)
+                        .filter_map(xs_doc_model::sheet_calc::sheet_of_slide)
                         .flat_map(|s| s.pivots.iter().map(|p| p.name.clone()))
                         .collect();
                     if !all_pivots.is_empty() {
@@ -2155,7 +2155,7 @@ impl SlideEditor {
                         .into(),
                     );
                     out.push(MenuEntry::Separator);
-                } else if matches!(shape.kind, ibis_doc_model::ShapeKind::Control(_)) {
+                } else if matches!(shape.kind, xs_doc_model::ShapeKind::Control(_)) {
                     for id in [
                         "xlsx.control-properties",
                         "xlsx.design-mode",
@@ -2166,7 +2166,7 @@ impl SlideEditor {
                     out.push(MenuEntry::Separator);
                 } else if matches!(
                     shape.kind,
-                    ibis_doc_model::ShapeKind::Auto(_) | ibis_doc_model::ShapeKind::TextBox(_)
+                    xs_doc_model::ShapeKind::Auto(_) | xs_doc_model::ShapeKind::TextBox(_)
                 ) {
                     for id in [
                         "xlsx.change-shape",
@@ -2193,7 +2193,7 @@ impl SlideEditor {
     /// フィルター > 選択したセルの値（色）でフィルター: the table (or the sheet's
     /// filter, made if there is none) shows the rows whose cell in this
     /// column shows what the selected cell shows.
-    pub(crate) fn filter_by_selected(&mut self, cx: &mut Context<Self>, make: impl Fn(&str, &ibis_doc_model::CellStyle) -> ColumnFilter) {
+    pub(crate) fn filter_by_selected(&mut self, cx: &mut Context<Self>, make: impl Fn(&str, &xs_doc_model::CellStyle) -> ColumnFilter) {
         let Some((column, row)) = self.current_cell() else { return };
         let Some((_, sheet)) = self.current_sheet() else { return };
         let text = sheet.cell(row, column).map(|c| c.text.clone()).unwrap_or_default();
@@ -2223,7 +2223,7 @@ impl SlideEditor {
     pub(crate) fn filter_by_selected_icon(&mut self, cx: &mut Context<Self>) {
         let Some((column, row)) = self.current_cell() else { return };
         let Some((_, sheet)) = self.current_sheet() else { return };
-        let Some((icon_set, icon_id)) = ibis_doc_model::sheet_command::cell_icon(sheet, row, column) else {
+        let Some((icon_set, icon_id)) = xs_doc_model::sheet_command::cell_icon(sheet, row, column) else {
             return;
         };
         self.filter_by_selected(cx, move |_, _| ColumnFilter::Icon {

@@ -13,10 +13,10 @@
 //! What cannot follow yet (tables, pivot tables, an array formula cut by
 //! the change) is an error, and nothing is written.
 
-use ibis_calc::formula::{Axis, adjust_references};
-use ibis_doc_model::sheet_ops::{StructureEdit, move_index, move_range};
-use ibis_doc_model::{CellRange, Presentation, Sheet, cell_name};
-use ibis_ooxml::{NodeId, Package, XmlDocument};
+use xs_calc::formula::{Axis, adjust_references};
+use xs_doc_model::sheet_ops::{StructureEdit, move_index, move_range};
+use xs_doc_model::{CellRange, Presentation, Sheet, cell_name};
+use xs_ooxml::{NodeId, Package, XmlDocument};
 
 use super::SourceMap;
 use crate::save::unsupported;
@@ -33,7 +33,7 @@ const CT_WORKSHEET: &str = "application/vnd.openxmlformats-officedocument.spread
 fn model_sheet(p: &Presentation, index: usize) -> Option<&Sheet> {
     let ws = p.workbook.as_ref()?.sheets.get(index)?;
     match ws.slide {
-        Some(id) => p.slide(id).and_then(ibis_doc_model::sheet_calc::sheet_of_slide).map(|a| &**a),
+        Some(id) => p.slide(id).and_then(xs_doc_model::sheet_calc::sheet_of_slide).map(|a| &**a),
         None => ws.hidden.as_deref(),
     }
 }
@@ -760,12 +760,12 @@ fn add_sheet(package: &mut Package, map: &mut SourceMap, index: usize, name: &st
     let view = doc.append_element(views, "sheetView");
     doc.set_attr(view, "workbookViewId", "0");
     let format = doc.append_element(root, "sheetFormatPr");
-    let row_pt = content.default_row as f64 / ibis_doc_model::EMU_PER_POINT as f64;
+    let row_pt = content.default_row as f64 / xs_doc_model::EMU_PER_POINT as f64;
     doc.set_attr(format, "defaultRowHeight", &format!("{}", (row_pt * 100.0).round() / 100.0));
     // The columns' width as the model has it (the first sheet's), which a
     // new sheet in Excel would not have otherwise.
     if content.default_column > 0 && map.digit > 0.0 {
-        let chars = content.default_column as f64 / ibis_doc_model::EMU_PER_POINT as f64 / map.digit;
+        let chars = content.default_column as f64 / xs_doc_model::EMU_PER_POINT as f64 / map.digit;
         doc.set_attr(format, "defaultColWidth", &format!("{}", (chars * 256.0).round() / 256.0));
     }
     doc.append_element(root, "sheetData");
@@ -824,7 +824,7 @@ fn delete_sheet(package: &mut Package, map: &mut SourceMap, before: &Presentatio
     map.sheet_parts.remove(index);
     map.sheet_ids.remove(index);
     if let Some(part) = &part {
-        let rels = ibis_ooxml::package::relationships_part(part);
+        let rels = xs_ooxml::package::relationships_part(part);
         package.remove(part);
         package.remove_override(part)?;
         if package.contains(&rels) {
@@ -832,7 +832,7 @@ fn delete_sheet(package: &mut Package, map: &mut SourceMap, before: &Presentatio
         }
     }
     // References to it become #REF!.
-    rewrite_all(package, map, &|f| ibis_calc::formula::remove_sheet(f, &name))?;
+    rewrite_all(package, map, &|f| xs_calc::formula::remove_sheet(f, &name))?;
     // Its entries of the calculation chain.
     if let (Some(chain), Some(sid)) = (&map.calc_chain, sheet_id)
         && package.contains(chain)
@@ -981,7 +981,7 @@ fn hide_sheet(package: &mut Package, map: &mut SourceMap, index: usize, hidden: 
         && let Some(Some(part)) = map.sheet_parts.get(index).cloned()
     {
         let doc = package.xml_mut(&part)?;
-        let views: Vec<_> = doc.descendants(doc.root_element().unwrap_or(ibis_ooxml::XmlDocument::ROOT)).into_iter().filter(|&n| doc.local_name(n) == "sheetView").collect();
+        let views: Vec<_> = doc.descendants(doc.root_element().unwrap_or(xs_ooxml::XmlDocument::ROOT)).into_iter().filter(|&n| doc.local_name(n) == "sheetView").collect();
         for v in views {
             doc.remove_attr(v, "tabSelected");
         }
@@ -997,7 +997,7 @@ fn rename_sheet(package: &mut Package, map: &mut SourceMap, before: &Presentatio
     let element = *list.get(index).ok_or_else(|| Error::new("シートが見つかりません"))?;
     doc.set_attr(element, "name", name);
     let new = name.to_string();
-    rewrite_all(package, map, &|f| ibis_calc::formula::rename_sheet(f, &old, &new))?;
+    rewrite_all(package, map, &|f| xs_calc::formula::rename_sheet(f, &old, &new))?;
     update_app(package, |names| {
         if let Some(n) = names.get_mut(index) {
             *n = new.clone();

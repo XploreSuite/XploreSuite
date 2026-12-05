@@ -9,7 +9,7 @@
 //! keep a 16-bit hash (`password`), checked too. SHA-512 and Base64 are
 //! written here (FIPS 180-4, RFC 4648) rather than added as dependencies.
 
-use ibis_doc_model::{PasswordHash, SheetProtection};
+use xs_doc_model::{PasswordHash, SheetProtection};
 
 /// Excel's rounds.
 pub(crate) const SPIN_COUNT: u32 = 100_000;
@@ -175,7 +175,7 @@ pub fn opens(protection: &SheetProtection, password: &str) -> bool {
 }
 
 /// Whether `password` unprotects the workbook (no password: any, even empty).
-pub fn opens_workbook(protection: &ibis_doc_model::WorkbookProtection, password: &str) -> bool {
+pub fn opens_workbook(protection: &xs_doc_model::WorkbookProtection, password: &str) -> bool {
     if let Some(h) = &protection.hash {
         if !h.algorithm.eq_ignore_ascii_case("SHA-512") {
             return false;
@@ -190,7 +190,7 @@ pub fn opens_workbook(protection: &ibis_doc_model::WorkbookProtection, password:
 }
 
 /// Whether `password` unprotects the range (no password: any, even empty).
-pub fn opens_range(range: &ibis_doc_model::ProtectedRange, password: &str) -> bool {
+pub fn opens_range(range: &xs_doc_model::ProtectedRange, password: &str) -> bool {
     if let Some(h) = &range.hash {
         if !h.algorithm.eq_ignore_ascii_case("SHA-512") {
             return false;
@@ -241,9 +241,9 @@ mod tests {
         assert_eq!(legacy_hash("password"), "83AF");
         assert!(opens(&SheetProtection::default(), ""));
 
-        let wb_p = ibis_doc_model::WorkbookProtection { hash: password_hash("wb_secret"), lock_structure: true, ..Default::default() };
+        let wb_p = xs_doc_model::WorkbookProtection { hash: password_hash("wb_secret"), lock_structure: true, ..Default::default() };
         assert!(opens_workbook(&wb_p, "wb_secret"));
         assert!(!opens_workbook(&wb_p, "wrong"));
-        assert!(opens_workbook(&ibis_doc_model::WorkbookProtection::default(), ""));
+        assert!(opens_workbook(&xs_doc_model::WorkbookProtection::default(), ""));
     }
 }

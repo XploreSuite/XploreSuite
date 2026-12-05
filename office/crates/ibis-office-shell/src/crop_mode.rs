@@ -18,7 +18,7 @@
 
 use gpui_kit::*;
 use crate::palette::rgb;
-use ibis_doc_model::{Command, Crop, EmuRect, ResizeHandle, Shape, ShapeId, ShapeKind, SlideId};
+use xs_doc_model::{Command, Crop, EmuRect, ResizeHandle, Shape, ShapeId, ShapeKind, SlideId};
 
 use crate::editor::SlideEditor;
 use crate::format::with_format;

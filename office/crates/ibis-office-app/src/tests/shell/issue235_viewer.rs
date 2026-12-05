@@ -6,7 +6,7 @@
 use crate::shell::i18n::{self, Language};
 use crate::shell::infobar::InfoBarKind;
 use crate::shell::scenario::Scenario;
-use ibis_formats::ibis_ooxml::zip::{EntryMeta, Writer};
+use xs_formats::xs_ooxml::zip::{EntryMeta, Writer};
 
 pub(crate) fn all() -> Vec<(&'static str, fn())> {
     vec![
@@ -119,16 +119,16 @@ fn clipboard(s: &mut Scenario) -> Option<String> {
 }
 
 fn position(s: &mut Scenario, page: usize, index: usize) -> (f32, f32) {
-    s.with(|e, _| ibis_office_pdf::editor::char_position(e, page, index)).expect("the page was drawn")
+    s.with(|e, _| xs_office_pdf::editor::char_position(e, page, index)).expect("the page was drawn")
 }
 
 fn picks_and_copies(file: &str, first: &str, all: &str) {
     let mut s = Scenario::open(file);
-    assert_eq!(s.with(|e, _| e.kind()), ibis_formats::Kind::Pdf);
+    assert_eq!(s.with(|e, _| e.kind()), xs_formats::Kind::Pdf);
     assert_eq!(s.menu_state("edit.copy").map(|m| m.0), Some(false), "{file}: nothing picked, the copy is grey");
     let (a, b) = (position(&mut s, 0, 0), position(&mut s, 0, first.chars().count() - 1));
     s.drag(a, b);
-    assert_eq!(s.with(|e, _| ibis_office_pdf::editor::selected_text(e)), first, "{file}");
+    assert_eq!(s.with(|e, _| xs_office_pdf::editor::selected_text(e)), first, "{file}");
     s.menu("edit.copy");
     assert_eq!(clipboard(&mut s).as_deref(), Some(first), "{file}");
     s.menu("edit.select-all");

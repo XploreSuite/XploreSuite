@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) ibis inc.
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
-use ibis_doc_model::{CellKind, CellRange, CellStyle, CellValue, EmuRect, Shape, ShapeId, ShapeKind, Sheet, SheetCell, Slide, SlideId};
+use xs_doc_model::{CellKind, CellRange, CellStyle, CellValue, EmuRect, Shape, ShapeId, ShapeKind, Sheet, SheetCell, Slide, SlideId};
 
 const U: i64 = 12_700;
 fn rect(x: i64, y: i64, w: i64, h: i64) -> EmuRect { EmuRect::new(x * U, y * U, w * U, h * U) }
@@ -59,7 +59,7 @@ fn print_pagination_uses_print_area_fills_merges_and_repeated_titles() {
         std::sync::Arc::make_mut(sheet).print_area = Some(CellRange { first_row: 0, last_row: 1, first_column: 0, last_column: 2 });
     }
     assert_eq!(pages(&slide, (None, None)).len(), 6);
-    let slide = probe(Some(cell(1, 2, CellValue::Empty, None, 0)), CellStyle { fill: Some(ibis_doc_model::Rgb(0xFFFFFF)), ..CellStyle::default() });
+    let slide = probe(Some(cell(1, 2, CellValue::Empty, None, 0)), CellStyle { fill: Some(xs_doc_model::Rgb(0xFFFFFF)), ..CellStyle::default() });
     assert_eq!(pages(&slide, (None, None)).len(), 6);
     let mut slide = probe(None, CellStyle::default());
     if let ShapeKind::Sheet(sheet) = &mut slide.shapes[0].kind {
@@ -89,7 +89,7 @@ fn print_pagination_shapes_must_be_visible_and_printable() {
 /// do (4015.7 px).
 #[test]
 fn printed_columns_are_whole_printer_pixels_and_fit_by_them() {
-    let px = ibis_doc_model::EMU_PER_INCH / 600;
+    let px = xs_doc_model::EMU_PER_INCH / 600;
     let factor = 46.0 * 0.12 / 6.0; // the printed digit (46 px of 0.12 pt) over the screen one (8 px of 0.75 pt)
     for (screen, printed) in [(21, 121), (67, 385), (104, 598)] {
         assert_eq!(super::printed_column(screen * 9525, factor), printed * px);
@@ -112,7 +112,7 @@ fn printed_columns_are_whole_printer_pixels_and_fit_by_them() {
 /// orientations, margins in fractions of a pixel, 10 to 200 %, 7 Normal fonts): the 7 and the roundings do not change with them.
 #[test]
 fn a_page_holds_the_columns_and_7_pixels_in_the_paper_less_the_rounded_margins() {
-    let px = ibis_doc_model::EMU_PER_INCH / 600;
+    let px = xs_doc_model::EMU_PER_INCH / 600;
     // (paper in EMU, left, right, columns' px that fill a page less 7)
     let fits_on = |paper: i64, left: i64, right: i64, total_px: i64| -> usize {
         let mut sheet = Sheet::default();
@@ -131,7 +131,7 @@ fn a_page_holds_the_columns_and_7_pixels_in_the_paper_less_the_rounded_margins()
         slide.shapes.push(Shape::new(ShapeId(1), EmuRect::new(0, 0, width, 60 * U), ShapeKind::Sheet(std::sync::Arc::new(sheet))));
         super::sheet_pages(&slide, EmuRect::new(0, 0, width, 60 * U), (None, None), (0.0, 0.0)).unwrap().2.len()
     };
-    let inch = ibis_doc_model::EMU_PER_INCH;
+    let inch = xs_doc_model::EMU_PER_INCH;
     // A4 (210 mm = 4960.6 px, a page of 4961), 0.7 inch (420 px) margins: 4961 - 840 - 7 = 4114 px fit.
     let a4 = 7_560_000 + 310;
     assert_eq!(fits_on(a4, inch * 7 / 10, inch * 7 / 10, 4114), 1);

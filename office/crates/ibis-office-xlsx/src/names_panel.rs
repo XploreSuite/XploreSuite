@@ -12,7 +12,7 @@ use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
-use ibis_doc_model::{CellEdit, CellInput, CellValue, Command, SheetCommand};
+use xs_doc_model::{CellEdit, CellInput, CellValue, Command, SheetCommand};
 
 use super::names_list::{LambdaParam, NameFilter, NameKind, NameProblem, NameRow, ScopeFilter, Sort, SortColumn, classify, lambda_parts, lambda_summary, name_problem, paste_table, plain_formula, shown_rows};
 use super::sheet_ui::parse_reference;
@@ -77,7 +77,7 @@ fn plain_icon_button(id: impl Into<ElementId>, name: &'static str, tooltip: Shar
         .tooltip(move |window, cx| gpui_kit::component::tooltip::Tooltip::new(tooltip.clone()).build(window, cx))
 }
 
-#[ibis_office_macros::editor_ext(NamesPanelExt)]
+#[xs_office_macros::editor_ext(NamesPanelExt)]
 impl SlideEditor {
     fn names_panel_state(&self) -> Option<&NamesPanel> {
         self.sheet_state()?.names.as_ref()
@@ -152,7 +152,7 @@ impl SlideEditor {
             NameKind::Range => {
                 let Some((slide, range)) = parse_reference(formula).and_then(|r| self.resolve_reference(&r)) else { return "#REF!".to_string() };
                 let Some((_, sheet)) = self.presentation().slides.iter().find(|s| s.id == slide).and_then(crate::shell::editor::sheet_of) else { return String::new() };
-                let cell = |row: u32, column: u32| sheet.cell(row, column).map(|c| ibis_doc_model::query::value_text(&c.value)).unwrap_or_default();
+                let cell = |row: u32, column: u32| sheet.cell(row, column).map(|c| xs_doc_model::query::value_text(&c.value)).unwrap_or_default();
                 if (range.first_row, range.first_column) == (range.last_row, range.last_column) {
                     return cell(range.first_row, range.first_column);
                 }
@@ -177,9 +177,9 @@ impl SlideEditor {
                 }
                 let Some(wb) = self.presentation().workbook.as_ref() else { return String::new() };
                 let sheet = scope.or_else(|| wb.sheets.iter().position(|s| s.slide == Some(self.current_slide))).unwrap_or(0);
-                let view = ibis_doc_model::sheet_calc::BookView::new(self.presentation());
-                let (value, unsupported) = ibis_calc::recalc::evaluate(&view, (sheet, 0, 0), formula);
-                if unsupported { String::new() } else { ibis_doc_model::query::value_text(&value) }
+                let view = xs_doc_model::sheet_calc::BookView::new(self.presentation());
+                let (value, unsupported) = xs_calc::recalc::evaluate(&view, (sheet, 0, 0), formula);
+                if unsupported { String::new() } else { xs_doc_model::query::value_text(&value) }
             }
         }
     }
@@ -249,7 +249,7 @@ impl SlideEditor {
     pub(crate) fn names_insert(&mut self, key: (String, Option<usize>), window: &mut Window, cx: &mut Context<Self>) {
         let Some(row) = self.names_find(&key) else { return };
         let text = match row.sheet {
-            Some(i) if self.current_workbook_sheet_index() != Some(i) => format!("{}!{}", ibis_calc::formula::quote_sheet(&self.scope_label(Some(i))), row.name),
+            Some(i) if self.current_workbook_sheet_index() != Some(i) => format!("{}!{}", xs_calc::formula::quote_sheet(&self.scope_label(Some(i))), row.name),
             _ => row.name.clone(),
         };
         if let Some(p) = self.names_panel_mut() {
@@ -334,7 +334,7 @@ impl SlideEditor {
         }
         let slide = self.current_slide;
         self.run_sheet(vec![Command::Sheet(SheetCommand::SetCells { sheet: slide, edits })], cx);
-        let cell = ibis_doc_model::cell_name(column, row);
+        let cell = xs_doc_model::cell_name(column, row);
         self.status = Some(format("xlsx.names.toast.pasted", &[("n", &rows_written.saturating_sub(1).to_string()), ("cell", &cell)]).into());
         cx.notify();
     }
@@ -697,7 +697,7 @@ impl SlideEditor {
         let filter_menu = Dropdown::with_button("names-filter", filter_button, items.into_iter().map(|i| i.menu().into()).collect(), false, 0, &owner).checkmarks(true).searchable(false);
 
         // The "more" menu.
-        let cell = self.current_cell().map(|(c, r)| ibis_doc_model::cell_name(c, r)).unwrap_or_default();
+        let cell = self.current_cell().map(|(c, r)| xs_doc_model::cell_name(c, r)).unwrap_or_default();
         let more_items: Vec<DropdownItem> = vec![
             DropdownItem::new(format("xlsx.names.menu.paste", &[("n", &shown.len().to_string()), ("cell", &cell)])).icon("content_paste").on_select(Rc::new(|e: &mut SlideEditor, _, cx| e.names_paste_list(cx))),
             DropdownItem::new(text("xlsx.names.menu.copy")).icon("content_copy").on_select(Rc::new(|e: &mut SlideEditor, _, cx| e.names_copy_tsv(cx))),

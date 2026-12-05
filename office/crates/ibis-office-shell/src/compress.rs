@@ -12,7 +12,7 @@ use gpui_kit::component::v_flex;
 use gpui_kit::*;
 #[cfg(all(any(target_os = "macos", windows, target_os = "linux"), feature = "export"))]
 use image::{ImageEncoder as _, ImageFormat};
-use ibis_doc_model::{Command, Crop, MediaFormat, MediaId, ShapeId, ShapeKind};
+use xs_doc_model::{Command, Crop, MediaFormat, MediaId, ShapeId, ShapeKind};
 
 use crate::chrome::SidebarPanel;
 use crate::editor::SlideEditor;
@@ -169,7 +169,7 @@ impl SlideEditor {
     pub fn compress_pictures(&mut self, resolution: Resolution, delete_crop: bool, selected_only: bool, cx: &mut Context<Self>) -> (usize, usize, usize) {
         let selected: Vec<ShapeId> = self.selected_ids();
         // Every use of each medium: slide, shape, frame size, crop.
-        let mut uses: Vec<(MediaId, ibis_doc_model::SlideId, ShapeId, i64, i64, Crop)> = Vec::new();
+        let mut uses: Vec<(MediaId, xs_doc_model::SlideId, ShapeId, i64, i64, Crop)> = Vec::new();
         for slide in &self.presentation().slides {
             for shape in &slide.shapes {
                 if let ShapeKind::Picture(p) = &shape.kind {

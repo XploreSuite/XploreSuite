@@ -6,6 +6,9 @@ version.workspace = true
 edition.workspace = true
 publish = false
 
+[lib]
+name = "xs_xdw_read"
+
 [dependencies]
 delharc = { version = "0.8", default-features = false }
 ibis-pdf = { path = "../ibis-pdf" }

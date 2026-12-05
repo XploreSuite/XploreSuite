@@ -12,8 +12,8 @@ use crate::shell::editor::SlideEditor;
 use gpui_kit::component::input::InputState;
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::*;
-use ibis_calc::input::{Typed, parse_date_in_order, parse_imported};
-use ibis_doc_model::{CellEdit, CellInput, CellRange, CellValue, Command, SheetCommand, SlideId, StyleChange};
+use xs_calc::input::{Typed, parse_date_in_order, parse_imported};
+use xs_doc_model::{CellEdit, CellInput, CellRange, CellValue, Command, SheetCommand, SlideId, StyleChange};
 use super::import_text::ColumnType;
 use crate::ext::*;
 
@@ -26,7 +26,7 @@ pub(crate) fn convert_parts(
     destination_column: u32,
     source_range: Option<CellRange>,
     date1904: bool,
-    sheet: Option<&ibis_doc_model::Sheet>,
+    sheet: Option<&xs_doc_model::Sheet>,
 ) -> (Vec<CellEdit>, Vec<(CellRange, String)>) {
     let mut edits = Vec::new();
     let mut formats = Vec::new();
@@ -52,7 +52,7 @@ pub(crate) fn convert_parts(
                 }
                 ColumnType::Date(order) => {
                     if let Some(serial) = parse_date_in_order(part, order, date1904) {
-                        formats.push((one, ibis_calc::regional::current().short_date.into()));
+                        formats.push((one, xs_calc::regional::current().short_date.into()));
                         CellInput::Value(CellValue::Number(serial))
                     } else {
                         formats.push((one, "@".into()));
@@ -208,7 +208,7 @@ impl TextColumnsPanel {
     }
 }
 
-#[ibis_office_macros::editor_ext(TextColumns)]
+#[xs_office_macros::editor_ext(TextColumns)]
 impl SlideEditor {
     pub(crate) fn set_text_columns_type(&mut self, index: usize, kind: ColumnType, cx: &mut Context<Self>) {
         if let Some(p) = self.wb_mut().panels.text_columns.as_mut() {
@@ -240,7 +240,7 @@ impl SlideEditor {
             breaks: input(String::new(), "3, 8", window, cx),
             as_text: false,
             columns: Vec::new(),
-            destination: input(ibis_doc_model::cell_name(source.first_column, source.first_row), "A1", window, cx),
+            destination: input(xs_doc_model::cell_name(source.first_column, source.first_row), "A1", window, cx),
             confirm: false,
             message: if source.first_column != source.last_column { crate::shell::i18n::text("fix.text-columns.only-one-column-can-converted").into() } else { String::new() },
             ui: Default::default(),
@@ -401,7 +401,7 @@ impl SlideEditor {
             };
             mark(id, control)
         };
-        let source = format!("{}:{}", ibis_doc_model::cell_name(p.source.first_column, p.source.first_row), ibis_doc_model::cell_name(p.source.last_column, p.source.last_row));
+        let source = format!("{}:{}", xs_doc_model::cell_name(p.source.first_column, p.source.first_row), xs_doc_model::cell_name(p.source.last_column, p.source.last_row));
         let mut body = v_flex()
             .gap_2()
             .px(px(18.))
@@ -511,8 +511,8 @@ mod tests {
     #[test]
     fn column_conversion_types_and_skipping() {
         use super::super::import_text::ColumnType;
-        use ibis_calc::input::DateOrder;
-        use ibis_doc_model::{CellInput, CellValue};
+        use xs_calc::input::DateOrder;
+        use xs_doc_model::{CellInput, CellValue};
 
         let parts = vec![
             "2026/10/17".to_string(),
@@ -557,7 +557,7 @@ mod tests {
     #[test]
     fn skip_first_column_clears_source_when_in_place() {
         use super::super::import_text::ColumnType;
-        use ibis_doc_model::{CellInput, CellRange, CellValue};
+        use xs_doc_model::{CellInput, CellRange, CellValue};
 
         let parts = vec!["raw_text".to_string(), "second".to_string()];
         let columns = vec![ColumnType::Skip, ColumnType::Standard];

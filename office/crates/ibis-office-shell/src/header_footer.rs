@@ -12,7 +12,7 @@ use crate::chrome::Checkbox;
 use gpui_kit::component::input::InputState;
 use gpui_kit::component::v_flex;
 use gpui_kit::*;
-use ibis_doc_model::{AutoShape, Command, Fill, Geometry, Run, RunStyle, Shape, ShapeKind, Slide, SlideId, SlidePlaceholder, TextBody, TextField};
+use xs_doc_model::{AutoShape, Command, Fill, Geometry, Run, RunStyle, Shape, ShapeKind, Slide, SlideId, SlidePlaceholder, TextBody, TextField};
 
 use crate::chrome::SidebarPanel;
 use crate::editor::SlideEditor;
@@ -118,7 +118,7 @@ impl SlideEditor {
     pub fn apply_header_footer(&mut self, all: bool, window: &mut Window, cx: &mut Context<Self>) {
         let Some(p) = self.shape_edit.header_footer.as_ref() else { return };
         let auto_date = p.auto_date;
-        let today = ibis_doc_model::date_field::slide_date_text(1, date_field() == TextField::DateTime { format: 1, east_asian: true }, &crate::clock::local_now()).unwrap_or_default();
+        let today = xs_doc_model::date_field::slide_date_text(1, date_field() == TextField::DateTime { format: 1, east_asian: true }, &crate::clock::local_now()).unwrap_or_default();
         let wanted = [
             p.date.then(|| if auto_date { today.clone() } else { p.date_text.read(cx).value().to_string() }),
             p.footer.then(|| p.footer_text.read(cx).value().to_string()),
@@ -127,10 +127,10 @@ impl SlideEditor {
         let not_on_title = p.not_on_title;
         // すべてに適用 marks the presentation as PowerPoint does (the header
         // is the notes' and handouts', not offered here: not shown).
-        let marks = all.then(|| ibis_doc_model::model::HeaderFooterMarks { on_title_slides: !not_on_title, header: false, date: p.date, footer: p.footer, number: p.number });
+        let marks = all.then(|| xs_doc_model::model::HeaderFooterMarks { on_title_slides: !not_on_title, header: false, date: p.date, footer: p.footer, number: p.number });
         let targets: Vec<SlideId> = if all { self.presentation().slides.iter().map(|s| s.id).collect() } else { vec![self.current_slide] };
         let mut current = self.presentation().clone();
-        let mut changed: Vec<(SlideId, Vec<ibis_doc_model::ShapeId>)> = Vec::new();
+        let mut changed: Vec<(SlideId, Vec<xs_doc_model::ShapeId>)> = Vec::new();
         for id in targets {
             let Some(slide) = current.slide(id).cloned() else { continue };
             let layout = slide.layout.and_then(|l| current.layout(l)).cloned();

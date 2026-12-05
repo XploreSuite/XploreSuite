@@ -2,8 +2,8 @@
 // Copyright (c) ibis inc.
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! A picture in a sheet's drawing whose `xdr:spPr` has no `a:xfrm` (some makers leave it out) is placed by its anchor.
-use ibis_doc_model::ShapeKind;
-use ibis_ooxml::{Package, SaveOptions};
+use xs_doc_model::ShapeKind;
+use xs_ooxml::{Package, SaveOptions};
 
 /// A 1 x 1 PNG.
 const PNG: &[u8] = &[
@@ -28,7 +28,7 @@ fn a_one_cell_anchored_picture_without_xfrm_is_on_the_sheet() {
     let xml = xml.replacen("</worksheet>", &format!(r#"<drawing xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:id="{rid}"/></worksheet>"#), 1);
     package.set_bytes(sheet, xml.into_bytes());
     let data = package.save(SaveOptions::default()).unwrap();
-    let p = ibis_formats::read(&data).unwrap();
+    let p = xs_formats::read(&data).unwrap();
     let pictures: Vec<_> = p.slides.iter().flat_map(|s| &s.shapes).filter(|s| matches!(s.kind, ShapeKind::Picture(_))).collect();
     assert_eq!(pictures.len(), 1, "the picture is on the sheet");
     assert_eq!((pictures[0].frame.width, pictures[0].frame.height), (1_905_000, 952_500));
@@ -39,7 +39,7 @@ fn a_one_cell_anchored_picture_without_xfrm_is_on_the_sheet() {
 fn a_sheet_chart_without_caches_reads_its_cells() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test/editing");
     let bytes = std::fs::read(root.join("xlsx-sales.xlsx")).unwrap();
-    let series_of = |p: &ibis_doc_model::Presentation| -> Vec<(Vec<Option<f64>>, Vec<String>)> {
+    let series_of = |p: &xs_doc_model::Presentation| -> Vec<(Vec<Option<f64>>, Vec<String>)> {
         p.slides
             .iter()
             .flat_map(|s| &s.shapes)
@@ -50,7 +50,7 @@ fn a_sheet_chart_without_caches_reads_its_cells() {
             .flat_map(|c| c.groups.iter().flat_map(|g| g.series.iter().map(|s| (s.values.iter().map(|v| v.map(|n| n.0)).collect(), s.categories.clone()))))
             .collect()
     };
-    let with_caches = series_of(&ibis_formats::read(&bytes).unwrap());
+    let with_caches = series_of(&xs_formats::read(&bytes).unwrap());
     assert!(with_caches.iter().any(|(v, _)| v.iter().any(Option::is_some)), "the file's chart has data");
     let mut package = Package::open(bytes).unwrap();
     let part = "xl/charts/chart1.xml";
@@ -61,6 +61,6 @@ fn a_sheet_chart_without_caches_reads_its_cells() {
         }
     }
     package.set_bytes(part, xml.into_bytes());
-    let without = series_of(&ibis_formats::read(&package.save(SaveOptions::default()).unwrap()).unwrap());
+    let without = series_of(&xs_formats::read(&package.save(SaveOptions::default()).unwrap()).unwrap());
     assert_eq!(without, with_caches, "the cells give the same data the caches did");
 }

@@ -165,7 +165,7 @@ pub(crate) fn track_start_window(id:gpui_kit::EntityId,handle:Option<gpui_kit::A
     if cx.try_global::<StartWindows>().is_none(){cx.set_global(StartWindows::default());}
     cx.update_global::<StartWindows,_>(|windows,_|{if let Some(handle)=handle{windows.0.insert(id,(handle,start));}else if let Some((_,state))=windows.0.get_mut(&id){*state=start;}});
 }
-pub fn open_editor(document: Option<(ibis_doc_model::Presentation, SharedString)>, slide: Option<usize>, cx: &mut App) {
+pub fn open_editor(document: Option<(xs_doc_model::Presentation, SharedString)>, slide: Option<usize>, cx: &mut App) {
     if document.is_none(){
         let alive=cx.windows();
         if cx.try_global::<StartWindows>().is_some(){cx.update_global::<StartWindows,_>(|s,_|s.0.retain(|_,(w,_)|alive.contains(w)));}
@@ -267,7 +267,7 @@ fn open_window_sized(width: f32, remember: bool, cx: &mut App, setup: impl FnOnc
     cx.open_window(options, |window, cx| {
         crate::palette::watch(window, cx);
         let view = cx.new(|cx| {
-            let mut editor = SlideEditor::new(ibis_doc_model::Presentation::new(), window, cx);
+            let mut editor = SlideEditor::new(xs_doc_model::Presentation::new(), window, cx);
             setup(&mut editor, window, cx);
             editor
         });
@@ -321,7 +321,7 @@ pub fn open_path_in_app(path: std::path::PathBuf, cx: &mut App) {
 
 /// The Web version, opened as `?new=<ext>` (a new tab of ファイル > 新規作成): the page's editor shows a new file of `kind` (K0016).
 #[cfg(target_family = "wasm")]
-pub fn new_file_in_page(kind: ibis_formats::Kind, cx: &mut App) {
+pub fn new_file_in_page(kind: xs_formats::Kind, cx: &mut App) {
     for window in cx.windows() {
         let Some(root) = window.downcast::<Root>() else { continue };
         let editor = root.update(cx, |root, _, _| root.view().clone().downcast::<SlideEditor>().ok()).ok().flatten();

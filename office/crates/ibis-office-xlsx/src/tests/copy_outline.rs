@@ -6,7 +6,7 @@
 
 use super::SheetSteps;
 use crate::shell::scenario::Scenario;
-use ibis_doc_model::CellValue;
+use xs_doc_model::CellValue;
 use crate::ext::*;
 
 fn outlined(s: &mut Scenario) -> bool {

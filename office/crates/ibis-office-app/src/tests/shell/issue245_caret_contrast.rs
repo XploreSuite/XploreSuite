@@ -14,7 +14,7 @@ use crate::docx::scenarios::DocSteps;
 use crate::shell::palette;
 use crate::xlsx::ext::*;
 use crate::xlsx::scenarios::SheetSteps;
-use ibis_doc_model::{Block, Color, Fill, FlowPos, Rgb};
+use xs_doc_model::{Block, Color, Fill, FlowPos, Rgb};
 
 pub(crate) fn all() -> Vec<(&'static str, fn())> {
     vec![
@@ -188,7 +188,7 @@ fn d2_page_colour() {
     for (name, color) in [("black", 0x000000), ("light yellow", 0xffffcc), ("dark blue", 0x203864)] {
         for page_dark in [false, true] {
             let mut s = new_doc();
-            s.update(|e, _, cx| e.run_flow(vec![ibis_doc_model::FlowCommand::SetPageColor(Some(Rgb(color)))], cx));
+            s.update(|e, _, cx| e.run_flow(vec![xs_doc_model::FlowCommand::SetPageColor(Some(Rgb(color)))], cx));
             dark_page(&mut s, page_dark);
             check(&format!("docx, {name} page colour, dark page {page_dark}"), &mut s, &mut f, docx_place, docx_nudge);
         }
@@ -196,18 +196,18 @@ fn d2_page_colour() {
     report("D2", f);
 }
 
-fn caret_in(s: &mut Scenario, para_of: impl Fn(&ibis_doc_model::FlowDocument) -> Option<u32>) {
+fn caret_in(s: &mut Scenario, para_of: impl Fn(&xs_doc_model::FlowDocument) -> Option<u32>) {
     s.size(1200., 900.);
     let id = s.with(|e, _| para_of(e.flow().unwrap())).expect("a paragraph");
     s.update(|e, _, cx| e.set_caret(FlowPos::new(id, 0), false, cx));
     s.settle();
 }
 
-fn first_cell_paragraph(d: &ibis_doc_model::FlowDocument) -> Option<u32> {
+fn first_cell_paragraph(d: &xs_doc_model::FlowDocument) -> Option<u32> {
     d.body.iter().find_map(|b| if let Block::Table(t) = b { t.rows[0].cells[0].blocks.iter().find_map(|b| if let Block::Paragraph(p) = b { Some(p.id) } else { None }) } else { None })
 }
 
-fn first_paragraph(d: &ibis_doc_model::FlowDocument) -> Option<u32> {
+fn first_paragraph(d: &xs_doc_model::FlowDocument) -> Option<u32> {
     d.body.iter().find_map(|b| if let Block::Paragraph(p) = b { Some(p.id) } else { None })
 }
 
@@ -280,7 +280,7 @@ fn p1_pptx() {
             let mut s = Scenario::open("test/editing/pptx-plan.pptx");
             app_appearance(&mut s, app_dark);
             let (slide, shape) = s.with(|e, _| (e.slide().id, e.slide().shapes[0].id));
-            s.update(|e, _, cx| e.run(vec![ibis_doc_model::Command::SetBackground { slide, fill: Fill::Solid(background) }, ibis_doc_model::Command::SetFill { slide, shape, fill }], cx));
+            s.update(|e, _, cx| e.run(vec![xs_doc_model::Command::SetBackground { slide, fill: Fill::Solid(background) }, xs_doc_model::Command::SetFill { slide, shape, fill }], cx));
             s.double_click_shape(0);
             assert!(s.with(|e, _| e.text_editing().is_some()), "the text is being edited");
             check(&format!("pptx {name}, dark app {app_dark}"), &mut s, &mut f, pptx_place, keys_nudge);
@@ -291,7 +291,7 @@ fn p1_pptx() {
 
 /// X1: a cell being edited: no fill, a dark fill, a light fill, in the light and dark app.
 fn x1_xlsx() {
-    use ibis_doc_model::{CellRange, Command, SheetCommand, StyleChange};
+    use xs_doc_model::{CellRange, Command, SheetCommand, StyleChange};
     let mut f = Vec::new();
     for app_dark in [false, true] {
         for (name, fill) in [("no fill", None), ("dark fill", Some(Rgb(0x203864))), ("light fill", Some(Rgb(0xffff99)))] {

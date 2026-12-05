@@ -12,7 +12,7 @@ use crate::xlsx::threaded_comments::XlsxComments;
 use crate::docx::comments::DocxComments;
 use crate::docx::scenarios::DocSteps;
 use crate::pptx::comments::PptxComments;
-use ibis_doc_model::FlowPos;
+use xs_doc_model::FlowPos;
 use crate::docx::ext::*;
 use crate::xlsx::ext::*;
 
@@ -79,7 +79,7 @@ fn threads(s: &mut Scenario) -> Vec<(String, usize, bool)> {
     s.with(|e, _| XlsxComments::threads(e).into_iter().map(|t| (t.anchor.unwrap_or_default(), t.posts.len(), t.resolved)).collect())
 }
 
-fn thread_at(s: &mut Scenario, cell: (u32, u32)) -> Option<ibis_doc_model::ThreadedComment> {
+fn thread_at(s: &mut Scenario, cell: (u32, u32)) -> Option<xs_doc_model::ThreadedComment> {
     s.with(|e, _| e.current_sheet().unwrap().1.thread_at(cell.1, cell.0).cloned())
 }
 
@@ -287,9 +287,9 @@ fn scroll_reset() {
         let slide = e.current_slide;
         let commands = (4..20u32)
             .map(|row| {
-                let post = ibis_doc_model::ThreadPost { author: "Tester".into(), date: "2026-11-01T09:00:00.00".into(), text: format!("Thread on row {row}") };
-                let thread = ibis_doc_model::ThreadedComment { id: format!("{{00000000-0000-4000-8000-{row:012}}}"), row, column: 3, posts: vec![post], done: false };
-                ibis_doc_model::Command::Sheet(ibis_doc_model::SheetCommand::SetThreadedComment { sheet: slide, row, column: 3, thread: Some(thread) })
+                let post = xs_doc_model::ThreadPost { author: "Tester".into(), date: "2026-11-01T09:00:00.00".into(), text: format!("Thread on row {row}") };
+                let thread = xs_doc_model::ThreadedComment { id: format!("{{00000000-0000-4000-8000-{row:012}}}"), row, column: 3, posts: vec![post], done: false };
+                xs_doc_model::Command::Sheet(xs_doc_model::SheetCommand::SetThreadedComment { sheet: slide, row, column: 3, thread: Some(thread) })
             })
             .collect();
         e.document.execute(commands).unwrap();
@@ -333,9 +333,9 @@ fn hover_mark() {
     // A long thread: the card is not taller than its limit, and scrolls.
     s.update(|e, _, _| {
         let slide = e.current_slide;
-        let posts = (0..14).map(|i| ibis_doc_model::ThreadPost { author: "Tester".into(), date: "2026-11-01T09:00:00.00".into(), text: format!("Post number {i} of a long thread") }).collect();
-        let thread = ibis_doc_model::ThreadedComment { id: "{00000000-0000-4000-8000-000000000001}".into(), row: 1, column: 1, posts, done: false };
-        e.document.execute(vec![ibis_doc_model::Command::Sheet(ibis_doc_model::SheetCommand::SetThreadedComment { sheet: slide, row: 1, column: 1, thread: Some(thread) })]).unwrap();
+        let posts = (0..14).map(|i| xs_doc_model::ThreadPost { author: "Tester".into(), date: "2026-11-01T09:00:00.00".into(), text: format!("Post number {i} of a long thread") }).collect();
+        let thread = xs_doc_model::ThreadedComment { id: "{00000000-0000-4000-8000-000000000001}".into(), row: 1, column: 1, posts, done: false };
+        e.document.execute(vec![xs_doc_model::Command::Sheet(xs_doc_model::SheetCommand::SetThreadedComment { sheet: slide, row: 1, column: 1, thread: Some(thread) })]).unwrap();
     });
     s.hover((x - 3., y + 3.));
     s.settle();
@@ -347,11 +347,11 @@ fn hover_mark() {
 // ----- Round 2 (2026-11-03): the popup's hover, the pinned field, the card to the top, own and others' posts ---------
 
 /// A thread on column D (`3`) of `row`: one post by someone else, one by the user.
-fn thread_on(slide: ibis_doc_model::SlideId, row: u32) -> ibis_doc_model::Command {
-    let other = ibis_doc_model::ThreadPost { author: "Tester".into(), date: "2026-11-01T09:00:00.00".into(), text: format!("Thread on row {row}") };
-    let own = ibis_doc_model::ThreadPost { author: crate::shell::user_name::user_name(), date: "2026-11-01T09:30:00.00".into(), text: "My answer".into() };
-    let thread = ibis_doc_model::ThreadedComment { id: format!("{{00000000-0000-4000-8000-{row:012}}}"), row, column: 3, posts: vec![other, own], done: false };
-    ibis_doc_model::Command::Sheet(ibis_doc_model::SheetCommand::SetThreadedComment { sheet: slide, row, column: 3, thread: Some(thread) })
+fn thread_on(slide: xs_doc_model::SlideId, row: u32) -> xs_doc_model::Command {
+    let other = xs_doc_model::ThreadPost { author: "Tester".into(), date: "2026-11-01T09:00:00.00".into(), text: format!("Thread on row {row}") };
+    let own = xs_doc_model::ThreadPost { author: crate::shell::user_name::user_name(), date: "2026-11-01T09:30:00.00".into(), text: "My answer".into() };
+    let thread = xs_doc_model::ThreadedComment { id: format!("{{00000000-0000-4000-8000-{row:012}}}"), row, column: 3, posts: vec![other, own], done: false };
+    xs_doc_model::Command::Sheet(xs_doc_model::SheetCommand::SetThreadedComment { sheet: slide, row, column: 3, thread: Some(thread) })
 }
 
 fn shown(s: &mut Scenario) -> Option<(u32, u32)> {
@@ -422,9 +422,9 @@ fn round2_popup() {
     // A long thread: the popup is as tall as the window holds (8 px of margin at both ends), at the margin, and scrolls.
     s.update(|e, _, _| {
         let slide = e.current_slide;
-        let posts = (0..40).map(|i| ibis_doc_model::ThreadPost { author: if i % 3 == 2 { crate::shell::user_name::user_name() } else { "Tester".into() }, date: "2026-11-01T09:00:00.00".into(), text: format!("Post number {i} of a long thread") }).collect();
-        let thread = ibis_doc_model::ThreadedComment { id: "{00000000-0000-4000-8000-000000000001}".into(), row: 1, column: 1, posts, done: false };
-        e.document.execute(vec![ibis_doc_model::Command::Sheet(ibis_doc_model::SheetCommand::SetThreadedComment { sheet: slide, row: 1, column: 1, thread: Some(thread) })]).unwrap();
+        let posts = (0..40).map(|i| xs_doc_model::ThreadPost { author: if i % 3 == 2 { crate::shell::user_name::user_name() } else { "Tester".into() }, date: "2026-11-01T09:00:00.00".into(), text: format!("Post number {i} of a long thread") }).collect();
+        let thread = xs_doc_model::ThreadedComment { id: "{00000000-0000-4000-8000-000000000001}".into(), row: 1, column: 1, posts, done: false };
+        e.document.execute(vec![xs_doc_model::Command::Sheet(xs_doc_model::SheetCommand::SetThreadedComment { sheet: slide, row: 1, column: 1, thread: Some(thread) })]).unwrap();
     });
     s.hover(on_mark);
     s.wait(100);

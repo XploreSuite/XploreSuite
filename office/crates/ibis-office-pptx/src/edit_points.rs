@@ -7,9 +7,9 @@
 //! unturned, its curves kept: a vertex has handles to drag (the curve through
 //! it), and is made a smooth, straight or corner point.
 use gpui_kit::*;
-use ibis_doc_model::shape_geometry::Node;
-use ibis_doc_model::shape_merge::{move_handle, move_node, node_kind, nodes_polylines, nearest_on_segment_curve, reshaped_nodes, set_node_kind, shape_nodes, shape_polygons, split_segment, NodeKind, Nodes, Polygons};
-use ibis_doc_model::{Command, ShapeId};
+use xs_doc_model::shape_geometry::Node;
+use xs_doc_model::shape_merge::{move_handle, move_node, node_kind, nodes_polylines, nearest_on_segment_curve, reshaped_nodes, set_node_kind, shape_nodes, shape_polygons, split_segment, NodeKind, Nodes, Polygons};
+use xs_doc_model::{Command, ShapeId};
 
 use crate::interaction::HANDLE_HIT_PX;
 use crate::shell::editor::SlideEditor;
@@ -31,14 +31,14 @@ pub(crate) const PART_IN: u8 = 1;
 pub(crate) const PART_OUT: u8 = 2;
 
 /// The outline of `shape` as vertices with their handles: its curves where it has them, else its lines.
-fn nodes_of(shape: &ibis_doc_model::Shape) -> Option<Nodes> {
+fn nodes_of(shape: &xs_doc_model::Shape) -> Option<Nodes> {
     shape_nodes(shape).or_else(|| shape_polygons(shape).map(|polygons| polygons.into_iter().map(|p| p.into_iter().map(Node::corner).collect()).collect()))
 }
 
-#[ibis_office_macros::editor_ext(EditPointsExt)]
+#[xs_office_macros::editor_ext(EditPointsExt)]
 impl SlideEditor {
     /// The shape whose vertices are edited, if any.
-    fn edit_points_shape(&self) -> Option<&ibis_doc_model::Shape> {
+    fn edit_points_shape(&self) -> Option<&xs_doc_model::Shape> {
         let id = self.pptx()?.edit_points.as_ref()?.shape;
         self.slide().shape(id)
     }
@@ -64,7 +64,7 @@ impl SlideEditor {
         let Some(nodes) = nodes_of(&shape) else { return };
         let id = shape.id;
         // A freeform, unturned (a turned shape's outline is as drawn).
-        let unchanged = matches!(&shape.kind, ibis_doc_model::ShapeKind::Auto(a) if matches!(&a.geometry, ibis_doc_model::Geometry::Formula(f) if f.preset.is_none())) && shape.rotation == 0 && !shape.flip_h && !shape.flip_v;
+        let unchanged = matches!(&shape.kind, xs_doc_model::ShapeKind::Auto(a) if matches!(&a.geometry, xs_doc_model::Geometry::Formula(f) if f.preset.is_none())) && shape.rotation == 0 && !shape.flip_h && !shape.flip_v;
         if !unchanged && !self.replace_nodes(&shape, &nodes, true, cx) {
             return;
         }
@@ -82,7 +82,7 @@ impl SlideEditor {
     }
 
     /// `shape` with `nodes` as its outline (`unturn`: its rotation and flips taken off).
-    fn replace_nodes(&mut self, shape: &ibis_doc_model::Shape, nodes: &Nodes, unturn: bool, cx: &mut Context<Self>) -> bool {
+    fn replace_nodes(&mut self, shape: &xs_doc_model::Shape, nodes: &Nodes, unturn: bool, cx: &mut Context<Self>) -> bool {
         let Some(new) = reshaped_nodes(shape, nodes) else { return false };
         let slide = self.current_slide;
         let mut commands = vec![Command::SetShapeKind { slide, shape: shape.id, kind: Box::new(new.kind.clone()) }, Command::SetFrame { slide, frames: vec![(shape.id, new.frame)], with_attached: true }];
@@ -266,8 +266,8 @@ impl SlideEditor {
 
 #[cfg(test)]
 mod tests {
-    use ibis_doc_model::shape_geometry::Node;
-    use ibis_doc_model::shape_merge::nearest_on_segment_curve;
+    use xs_doc_model::shape_geometry::Node;
+    use xs_doc_model::shape_merge::nearest_on_segment_curve;
 
     #[test]
     fn nearest_points() {

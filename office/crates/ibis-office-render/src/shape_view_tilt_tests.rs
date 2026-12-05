@@ -8,7 +8,7 @@ use super::tilted_frame;
 /// vertical axis shortens the width and moves it to the left.
 #[test]
 fn an_orthographic_turn_shortens_by_the_cosine_and_the_lift_moves_by_the_sine() {
-    let tilt = |lat_deg: i32, lon_deg: i32| ibis_doc_model::Tilt { lat: lat_deg * 60_000, lon: lon_deg * 60_000, depth: 76_200, ..ibis_doc_model::Tilt::new(0, 0, 0) };
+    let tilt = |lat_deg: i32, lon_deg: i32| xs_doc_model::Tilt { lat: lat_deg * 60_000, lon: lon_deg * 60_000, depth: 76_200, ..xs_doc_model::Tilt::new(0, 0, 0) };
     let (w, h) = (833_562.0, 200_055.0);
     let (x, y, tw, th) = tilted_frame(tilt(75, 0), w, h, 1.0);
     assert!((th - h * 75f32.to_radians().cos()).abs() < 1.0 && (tw - w).abs() < 1e-3 && x.abs() < 1e-3);

@@ -14,12 +14,12 @@ use std::cell::RefCell;
 use std::sync::Arc;
 
 use gpui_kit::*;
-use ibis_doc_model::{
+use xs_doc_model::{
     Block, CellAnchor, PreferredWidth, EMU_PER_POINT, Emu, FlowAlign, FlowBorder, FlowDocument, FlowParagraph, FlowRunKind, FlowRunStyle,
     FlowTable, LineHeight, ListSuffix, MediaId, Rgb, RowHeight, SectionBreak, ShadingPattern, TabAlign, TextStyle, UnderlineStyle, VerticalMerge, VerticalPosition,
 };
 
-use ibis_doc_model::flow::{CarryInput, FallbackCarry, FontSlot};
+use xs_doc_model::flow::{CarryInput, FallbackCarry, FontSlot};
 use crate::art_border::{self, ArtPart};
 use crate::render::shape_view::{Resources, hsla};
 
@@ -40,9 +40,9 @@ pub enum Item {
     Rect { x: f32, y: f32, w: f32, h: f32, color: Hsla },
     /// A picture of an art page border, `image_w` × `image_h` from (`x`,
     /// `y`), cut to the `w` × `h` there; `tint` recolours a grey one.
-    Art { art: ibis_doc_model::ArtBorder, part: ArtPart, x: f32, y: f32, w: f32, h: f32, image_w: f32, image_h: f32, tint: Option<Rgb> },
+    Art { art: xs_doc_model::ArtBorder, part: ArtPart, x: f32, y: f32, w: f32, h: f32, image_w: f32, image_h: f32, tint: Option<Rgb> },
     Picture { media: MediaId, x: f32, y: f32, w: f32, h: f32 },
-    Shape { shape: Box<ibis_doc_model::Shape>, x: f32, y: f32, w: f32, h: f32 },
+    Shape { shape: Box<xs_doc_model::Shape>, x: f32, y: f32, w: f32, h: f32 },
     /// A straight line from (`x`, `y`) to (`x2`, `y2`), `w` wide.
     Stroke { x: f32, y: f32, x2: f32, y2: f32, w: f32, color: Hsla },
     /// Not drawn: where the positions of a line of paragraph `para` are,
@@ -112,7 +112,7 @@ const DEFAULT_TYPEFACE: &str = "Yu Mincho";
 
 
 // The markup display types are in the drawing crate (`Resources::markup_view` holds one): ibis-office-render/src/markup_view.rs.
-pub use ibis_office_render::markup_view::{MarkupDisplayMode, MarkupView};
+pub use xs_office_render::markup_view::{MarkupDisplayMode, MarkupView};
 
 pub fn clear_layout_caches() {
     PIECES.with(|c| c.borrow_mut().clear());
@@ -120,20 +120,20 @@ pub fn clear_layout_caches() {
 }
 
 /// The colour tracked changes are shown in (Word's first author's).
-const REVISION_COLOR: ibis_doc_model::Rgb = ibis_doc_model::Rgb(0xC00000);
+const REVISION_COLOR: xs_doc_model::Rgb = xs_doc_model::Rgb(0xC00000);
 /// The colour tracked moves are shown in (Word's standard green).
-pub(crate) const MOVE_REVISION_COLOR: ibis_doc_model::Rgb = ibis_doc_model::Rgb(0x008000);
+pub(crate) const MOVE_REVISION_COLOR: xs_doc_model::Rgb = xs_doc_model::Rgb(0x008000);
 
 /// The highlight colour for commented text ranges (Word-compatible pale amber/yellow).
-pub(crate) const COMMENT_HIGHLIGHT_COLOR: ibis_doc_model::Color = ibis_doc_model::Color { rgb: ibis_doc_model::Rgb(0xfff2ac), alpha: 180, theme: None };
+pub(crate) const COMMENT_HIGHLIGHT_COLOR: xs_doc_model::Color = xs_doc_model::Color { rgb: xs_doc_model::Rgb(0xfff2ac), alpha: 180, theme: None };
 /// The background colour of the comment indicator bubble in the margin.
 #[allow(dead_code)]
-pub(crate) const COMMENT_BUBBLE_BG: ibis_doc_model::Rgb = ibis_doc_model::Rgb(0xfef7e0);
+pub(crate) const COMMENT_BUBBLE_BG: xs_doc_model::Rgb = xs_doc_model::Rgb(0xfef7e0);
 /// The border colour of the comment indicator bubble in the margin.
 #[allow(dead_code)]
-pub(crate) const COMMENT_BUBBLE_BORDER: ibis_doc_model::Rgb = ibis_doc_model::Rgb(0xf9ab00);
+pub(crate) const COMMENT_BUBBLE_BORDER: xs_doc_model::Rgb = xs_doc_model::Rgb(0xf9ab00);
 /// The icon colour inside the comment indicator bubble in the margin.
-pub(crate) const COMMENT_BUBBLE_ICON: ibis_doc_model::Rgb = ibis_doc_model::Rgb(0xd9822b);
+pub(crate) const COMMENT_BUBBLE_ICON: xs_doc_model::Rgb = xs_doc_model::Rgb(0xd9822b);
 
 /// Whether a unit is the rest of a 組み文字 (a combined run: its first character holds the room of all of them, the others have none): a line
 /// never breaks there, nor does it break back to it, even when the whole is wider than the line (Word's PDF of corpus document 020: a combined
@@ -199,13 +199,13 @@ fn fixed_width(name: &str) -> bool {
 }
 
 /// The added pitch of a section's character grid (when it sets the characters: 文字数と行数を指定).
-fn char_space_of(page: &ibis_doc_model::PageSetup) -> Option<Emu> {
-    matches!(page.doc_grid_type, ibis_doc_model::DocGridType::LinesAndChars | ibis_doc_model::DocGridType::SnapToChars).then_some(page.char_space).flatten()
+fn char_space_of(page: &xs_doc_model::PageSetup) -> Option<Emu> {
+    matches!(page.doc_grid_type, xs_doc_model::DocGridType::LinesAndChars | xs_doc_model::DocGridType::SnapToChars).then_some(page.char_space).flatten()
 }
 
 /// Whether a section sets the characters on a grid (文字数と行数を指定, or 文字数のみ), whatever its added pitch.
-fn char_grid_of(page: &ibis_doc_model::PageSetup) -> bool {
-    matches!(page.doc_grid_type, ibis_doc_model::DocGridType::LinesAndChars | ibis_doc_model::DocGridType::SnapToChars)
+fn char_grid_of(page: &xs_doc_model::PageSetup) -> bool {
+    matches!(page.doc_grid_type, xs_doc_model::DocGridType::LinesAndChars | xs_doc_model::DocGridType::SnapToChars)
 }
 
 /// What Word's line of an East Asian typeface has more than the typeface's Windows height `S = usWinAscent + usWinDescent` (font units): the 0.3 of its 1.3 is split in two halves
@@ -353,7 +353,7 @@ fn yu_space_fallback_em(name: &str, c: char) -> Option<f32> {
 
 /// The advance (em) of `c` in typeface `font` (`None`: the default), as this layout sets it: a fixed-width Japanese face is half
 /// or one em, a stand-in for an uninstalled ＭＳ Ｐ face has Word's widths, any other face its own glyph. It is what 縦中横's
-/// 行の幅に合わせる (`ibis_doc_model::tate_chu_yoko_fit_scale`) measures a run by.
+/// 行の幅に合わせる (`xs_doc_model::tate_chu_yoko_fit_scale`) measures a run by.
 pub(crate) fn advance_em(res: &Resources, font: Option<&str>, c: char) -> f32 {
     const EM: f32 = 100.0;
     match font {
@@ -493,7 +493,7 @@ enum Unit {
     ListTab,
     /// `ee_top` and `ee_bottom`: the room the picture's effects (`wp:effectExtent`) take above and below it, which sits on the baseline with them.
     Picture { media: MediaId, w: f32, h: f32, ee_top: f32, ee_bottom: f32 },
-    Shape { shape: Box<ibis_doc_model::Shape>, w: f32, h: f32 },
+    Shape { shape: Box<xs_doc_model::Shape>, w: f32, h: f32 },
     /// A typeset formula (`w`, `h` its width and height, `descent` the part of `h` below its baseline).
     Math { boxed: Arc<crate::render::math_view::MathBox>, w: f32, h: f32, descent: f32, font: Font, color: Hsla, display: bool },
     LineBreak,
@@ -532,7 +532,7 @@ struct WrapObstacle {
     y_top: f32,
     y_bottom: f32,
     wrap_text: String,
-    wrap_polygon: Option<(ibis_doc_model::WrapPolygon, f32, f32, f32, f32, f32, f32)>,
+    wrap_polygon: Option<(xs_doc_model::WrapPolygon, f32, f32, f32, f32, f32, f32)>,
     /// A floating table's (stacked tables are one obstacle: a table that joins them takes the place of the earlier ones).
     float_table: bool,
 }
@@ -544,12 +544,12 @@ struct WrapObstacleInPara {
     rel_top: f32,
     rel_bottom: f32,
     wrap_text: String,
-    wrap_polygon: Option<(ibis_doc_model::WrapPolygon, f32, f32, f32, f32, f32, f32)>,
-    shape_to_emit: Option<(ibis_doc_model::Shape, f32, f32, f32, f32, bool)>,
+    wrap_polygon: Option<(xs_doc_model::WrapPolygon, f32, f32, f32, f32, f32, f32)>,
+    shape_to_emit: Option<(xs_doc_model::Shape, f32, f32, f32, f32, bool)>,
 }
 
 /// The shapes of a paragraph that the text wraps round (a paragraph can anchor more than one).
-fn square_shapes(p: &FlowParagraph) -> impl Iterator<Item = &ibis_doc_model::Shape> {
+fn square_shapes(p: &FlowParagraph) -> impl Iterator<Item = &xs_doc_model::Shape> {
     p.runs.iter().filter_map(|r| match &r.kind {
         FlowRunKind::Shape(shape) if shape.floating.as_ref().is_some_and(|f| matches!(f.wrap.as_str(), "square" | "tight" | "through")) => Some(&**shape),
         _ => None,
@@ -559,7 +559,7 @@ fn square_shapes(p: &FlowParagraph) -> impl Iterator<Item = &ibis_doc_model::Sha
 /// A drop cap's frame paragraph, as Word writes it (`w:framePr w:dropCap`): the paragraph is the capital, takes no height of its own, and the paragraph
 /// after it goes round it. The editor makes its drop caps in this form too (`edit_drop_cap`).
 fn is_cap_frame(p: &FlowParagraph) -> bool {
-    p.drop_cap.is_some_and(|d| d.location != ibis_doc_model::DropCapLocation::None)
+    p.drop_cap.is_some_and(|d| d.location != xs_doc_model::DropCapLocation::None)
 }
 
 /// What Word's `w:sz` and `w:position` of a drop cap's capital are worked from, in ems of the typeface: its Windows ascent and descent (`OS/2`), GDI's external leading, and the
@@ -615,7 +615,7 @@ pub(crate) fn drop_cap_face(res: &Resources, name: &str, c: char) -> Option<Drop
 }
 
 /// A shape set from the page (not from its paragraph or line): its place does not depend on where the paragraph is.
-fn is_page_shape(shape: &ibis_doc_model::Shape) -> bool {
+fn is_page_shape(shape: &xs_doc_model::Shape) -> bool {
     shape.floating.as_ref().is_some_and(|f| f.relative_v != "paragraph" && f.relative_v != "line")
 }
 
@@ -633,7 +633,7 @@ struct FloatGeometry {
 }
 
 impl FloatGeometry {
-    fn new(page: &ibis_doc_model::PageSetup, content_w: f32, page_number: u32) -> Self {
+    fn new(page: &xs_doc_model::PageSetup, content_w: f32, page_number: u32) -> Self {
         Self {
             page_w: pt(page.size.width),
             page_h: pt(page.size.height),
@@ -649,7 +649,7 @@ impl FloatGeometry {
 
 /// The size an alignment places and the offset kept from it: a shape that follows a frame (`frame_size`) is aligned as the frame is, and lies its offset from the frame's
 /// corner; any other shape is aligned by its own size.
-fn aligned_size(f: &ibis_doc_model::FloatingAnchor, sw: f32, sh: f32) -> (f32, f32, f32, f32) {
+fn aligned_size(f: &xs_doc_model::FloatingAnchor, sw: f32, sh: f32) -> (f32, f32, f32, f32) {
     match f.frame_size {
         Some((w, h)) => {
             let (ax, ay) = (f.align_h.is_some(), f.align_v.is_some());
@@ -661,7 +661,7 @@ fn aligned_size(f: &ibis_doc_model::FloatingAnchor, sw: f32, sh: f32) -> (f32, f
 
 /// Where a floating shape's left edge is on the page, from its anchor's horizontal position (the one place this is worked out: the text round it, the
 /// obstacle it leaves on the page and the drawing of it all take it from here).
-fn float_x(f: &ibis_doc_model::FloatingAnchor, sw: f32, g: &FloatGeometry, char_x: f32) -> f32 {
+fn float_x(f: &xs_doc_model::FloatingAnchor, sw: f32, g: &FloatGeometry, char_x: f32) -> f32 {
     let (aw, _, rx, _) = aligned_size(f, sw, 0.0);
     let (base_x0, base_w) = match f.relative_h.as_str() {
         "page" => (0.0, g.page_w),
@@ -696,7 +696,7 @@ fn float_x(f: &ibis_doc_model::FloatingAnchor, sw: f32, g: &FloatGeometry, char_
 
 /// Where a floating shape's top is on the page, from its anchor's vertical position: `para_top` is the top of its paragraph, `line_h` the height of
 /// its line (what `paragraph` and `line` mean).
-fn float_y(f: &ibis_doc_model::FloatingAnchor, sh: f32, g: &FloatGeometry, para_top: f32, line_h: f32) -> f32 {
+fn float_y(f: &xs_doc_model::FloatingAnchor, sh: f32, g: &FloatGeometry, para_top: f32, line_h: f32) -> f32 {
     let (_, sh, _, ry) = aligned_size(f, 0.0, sh);
     let (base_y0, base_h) = match f.relative_v.as_str() {
         "page" => (0.0, g.page_h),
@@ -721,7 +721,7 @@ fn float_y(f: &ibis_doc_model::FloatingAnchor, sh: f32, g: &FloatGeometry, para_
 
 /// A shape that wraps the text: where it is (`sx` from the left margin, `abs_y` on the page), its size and the room the text keeps from it.
 struct FloatBox<'a> {
-    shape: &'a ibis_doc_model::Shape,
+    shape: &'a xs_doc_model::Shape,
     sx: f32,
     abs_y: f32,
     sw: f32,
@@ -732,7 +732,7 @@ struct FloatBox<'a> {
     db: f32,
     wrap_text: String,
     /// The outline the text follows (`tight` and `through`).
-    polygon: Option<ibis_doc_model::WrapPolygon>,
+    polygon: Option<xs_doc_model::WrapPolygon>,
 }
 
 impl FloatBox<'_> {
@@ -836,7 +836,7 @@ pub(crate) struct Layouter<'r> {
 fn map_comment_runs(doc: &FlowDocument) -> std::collections::HashMap<(u32, usize), Vec<u32>> {
     let mut map: std::collections::HashMap<(u32, usize), Vec<u32>> = std::collections::HashMap::new();
     let mut active: Vec<u32> = Vec::new();
-    for p in ibis_doc_model::all_paragraphs(doc) {
+    for p in xs_doc_model::all_paragraphs(doc) {
         for (idx, r) in p.runs.iter().enumerate() {
             match r.kind {
                 FlowRunKind::CommentStart(id) => {
@@ -930,7 +930,7 @@ fn run_border_items(
     y_bottom: f32,
 ) -> Vec<Item> {
     // A wave is a line along each side, as a paragraph's.
-    if matches!(b.style, ibis_doc_model::BorderStyle::Wave | ibis_doc_model::BorderStyle::DoubleWave) {
+    if matches!(b.style, xs_doc_model::BorderStyle::Wave | xs_doc_model::BorderStyle::DoubleWave) {
         let half = pt(b.total()) / 2.0;
         let mut out = border_items(b, true, true, y_top + half, x_left, x_right, true, true, false);
         out.extend(border_items(b, true, false, y_bottom - half, x_left, x_right, true, true, false));
@@ -938,7 +938,7 @@ fn run_border_items(
         out.extend(border_items(b, false, false, x_right - half, y_top, y_bottom, true, true, false));
         return out;
     }
-    let color = hsla(ibis_doc_model::Color::opaque(b.color));
+    let color = hsla(xs_doc_model::Color::opaque(b.color));
     let mut out = Vec::new();
     let dashes = b.dashes().map(|d| d.into_iter().map(pt).collect::<Vec<f32>>());
     let mut offset = 0.0;
@@ -1091,7 +1091,7 @@ fn squeeze_items(items: &mut Vec<Item>, from: usize, squeeze: f32) {
 
 fn push_styled_text_items(
     items: &mut Vec<Item>,
-    s: &ibis_doc_model::FlowRunStyle,
+    s: &xs_doc_model::FlowRunStyle,
     x0: f32,
     y_base: f32,
     text: String,
@@ -1103,8 +1103,8 @@ fn push_styled_text_items(
     // Word 2010's effects: a glow and a shadow behind, the outline around (a ring of copies), a gradient fill
     // by the character.
     if let Some(e) = &s.effects {
-        let rgba = |rgb: ibis_doc_model::Rgb, alpha: u8| {
-            let mut c = hsla(ibis_doc_model::Color::opaque(rgb));
+        let rgba = |rgb: xs_doc_model::Rgb, alpha: u8| {
+            let mut c = hsla(xs_doc_model::Color::opaque(rgb));
             c.a *= alpha as f32 / 255.0;
             c
         };
@@ -1144,7 +1144,7 @@ fn push_styled_text_items(
         if let Some((stops, _angle)) = &e.gradient {
             // The colour at a position across the run (left to right).
             let total = offsets.last().copied().unwrap_or(0.0).max(0.001);
-            let at = |t: f32| -> ibis_doc_model::Rgb {
+            let at = |t: f32| -> xs_doc_model::Rgb {
                 let t = (t * 100_000.0).clamp(0.0, 100_000.0);
                 let upper = stops.iter().position(|(p, _)| *p as f32 >= t).unwrap_or(stops.len() - 1);
                 if upper == 0 {
@@ -1154,7 +1154,7 @@ fn push_styled_text_items(
                 let (p1, c1) = stops[upper];
                 let f = if p1 > p0 { ((t - p0 as f32) / (p1 - p0) as f32).clamp(0.0, 1.0) } else { 0.0 };
                 let mix = |a: u32, b: u32| ((a as f32) * (1.0 - f) + (b as f32) * f).round() as u32;
-                ibis_doc_model::Rgb((mix(c0.0 >> 16 & 255, c1.0 >> 16 & 255) << 16) | (mix(c0.0 >> 8 & 255, c1.0 >> 8 & 255) << 8) | mix(c0.0 & 255, c1.0 & 255))
+                xs_doc_model::Rgb((mix(c0.0 >> 16 & 255, c1.0 >> 16 & 255) << 16) | (mix(c0.0 >> 8 & 255, c1.0 >> 8 & 255) << 8) | mix(c0.0 & 255, c1.0 & 255))
             };
             for ((i, c), start) in text.char_indices().zip(offsets.iter()) {
                 let _ = i;
@@ -1176,12 +1176,12 @@ fn push_styled_text_items(
         for (ox, oy) in [(-od, 0.0), (od, 0.0), (0.0, -od), (0.0, od)] {
             items.push(Item::Text { x: x0 + ox, y: y_base + oy, text: text.clone().into(), offsets: offsets.clone().into(), font: font.clone(), size, color });
         }
-        items.push(Item::Text { x: x0, y: y_base, text: text.into(), offsets: offsets.into(), font, size, color: hsla(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0xffffff))) });
+        items.push(Item::Text { x: x0, y: y_base, text: text.into(), offsets: offsets.into(), font, size, color: hsla(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0xffffff))) });
     } else if s.emboss || s.imprint {
         // Word's PDF: the text in its colour with a copy of it in 60 % grey (#999999) a point down and right (an
         // emboss) or up and left (an imprint), behind it.
         let ed = if s.emboss { 1.0f32 } else { -1.0f32 };
-        items.push(Item::Text { x: x0 + ed, y: y_base + ed, text: text.clone().into(), offsets: offsets.clone().into(), font: font.clone(), size, color: hsla(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0x999999))) });
+        items.push(Item::Text { x: x0 + ed, y: y_base + ed, text: text.clone().into(), offsets: offsets.clone().into(), font: font.clone(), size, color: hsla(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0x999999))) });
         // The strokes of the text itself are heavier than plain text's (a third more black on the page).
         for (ox, oy) in [(-0.3f32, -0.3f32), (0.3, -0.3), (-0.3, 0.3)] {
             items.push(Item::Text { x: x0 + ox, y: y_base + oy, text: text.clone().into(), offsets: offsets.clone().into(), font: font.clone(), size, color });
@@ -1257,7 +1257,7 @@ impl<'r> Layouter<'r> {
                 .items
                 .iter()
                 .filter_map(|item| match item {
-                    Item::Shape { shape, y, .. } if shape.floating.is_none() && matches!(shape.kind, ibis_doc_model::ShapeKind::Placeholder(ibis_doc_model::Placeholder::Diagram)) => Some((shape.id, *y)),
+                    Item::Shape { shape, y, .. } if shape.floating.is_none() && matches!(shape.kind, xs_doc_model::ShapeKind::Placeholder(xs_doc_model::Placeholder::Diagram)) => Some((shape.id, *y)),
                     _ => None,
                 })
                 .collect();
@@ -1265,9 +1265,9 @@ impl<'r> Layouter<'r> {
                 continue;
             }
             for group in &self.doc.shape_groups {
-                let Some(ibis_doc_model::GroupMember::Shape(frame)) = group.children.first() else { continue };
+                let Some(xs_doc_model::GroupMember::Shape(frame)) = group.children.first() else { continue };
                 let Some(&frame_y) = frames.get(frame) else { continue };
-                let members: std::collections::HashSet<_> = group.children.iter().skip(1).filter_map(|m| if let ibis_doc_model::GroupMember::Shape(id) = m { Some(*id) } else { None }).collect();
+                let members: std::collections::HashSet<_> = group.children.iter().skip(1).filter_map(|m| if let xs_doc_model::GroupMember::Shape(id) = m { Some(*id) } else { None }).collect();
                 for item in &mut page.items {
                     if let Item::Shape { shape, y, .. } = item
                         && members.contains(&shape.id)
@@ -1292,8 +1292,8 @@ impl<'r> Layouter<'r> {
                         continue;
                     }
                     match &mut shape.kind {
-                        ibis_doc_model::ShapeKind::Auto(a) => a.text = Some(composing.clone()),
-                        ibis_doc_model::ShapeKind::TextBox(body) => *body = composing.clone(),
+                        xs_doc_model::ShapeKind::Auto(a) => a.text = Some(composing.clone()),
+                        xs_doc_model::ShapeKind::TextBox(body) => *body = composing.clone(),
                         _ => {}
                     }
                 }
@@ -1307,7 +1307,7 @@ impl<'r> Layouter<'r> {
             .iter()
             .flat_map(|page| page.items.iter())
             .filter_map(|item| match item {
-                Item::Shape { shape, .. } if matches!(shape.kind, ibis_doc_model::ShapeKind::Placeholder(ibis_doc_model::Placeholder::Diagram)) => Some(shape.id),
+                Item::Shape { shape, .. } if matches!(shape.kind, xs_doc_model::ShapeKind::Placeholder(xs_doc_model::Placeholder::Diagram)) => Some(shape.id),
                 _ => None,
             })
             .collect();
@@ -1315,10 +1315,10 @@ impl<'r> Layouter<'r> {
             .doc
             .shape_groups
             .iter()
-            .filter(|g| matches!(g.children.first(), Some(ibis_doc_model::GroupMember::Shape(id)) if diagram_frames.contains(id)))
+            .filter(|g| matches!(g.children.first(), Some(xs_doc_model::GroupMember::Shape(id)) if diagram_frames.contains(id)))
             .flat_map(|g| g.children.iter().skip(1))
             .filter_map(|m| match m {
-                ibis_doc_model::GroupMember::Shape(id) => Some(*id),
+                xs_doc_model::GroupMember::Shape(id) => Some(*id),
                 _ => None,
             })
             .collect();
@@ -1329,8 +1329,8 @@ impl<'r> Layouter<'r> {
                     continue;
                 }
                 let body = match &mut shape.kind {
-                    ibis_doc_model::ShapeKind::Auto(a) => a.text.as_mut(),
-                    ibis_doc_model::ShapeKind::TextBox(body) => Some(body),
+                    xs_doc_model::ShapeKind::Auto(a) => a.text.as_mut(),
+                    xs_doc_model::ShapeKind::TextBox(body) => Some(body),
                     _ => None,
                 };
                 let Some(body) = body else { continue };
@@ -1340,11 +1340,11 @@ impl<'r> Layouter<'r> {
                 let mut shift: Option<f32> = None;
                 let vertical = body.vertical;
                 for paragraph in &mut body.paragraphs {
-                    if matches!(paragraph.line_spacing, Some(ibis_doc_model::LineSpacing::Points(_))) {
+                    if matches!(paragraph.line_spacing, Some(xs_doc_model::LineSpacing::Points(_))) {
                         continue;
                     }
                     let multiple = match paragraph.line_spacing {
-                        Some(ibis_doc_model::LineSpacing::Percent(n)) => n as f32 / 100_000.0,
+                        Some(xs_doc_model::LineSpacing::Percent(n)) => n as f32 / 100_000.0,
                         _ => 1.0,
                     };
                     // The tallest line of the runs: its ascent, its line, the room Word leaves below it
@@ -1370,7 +1370,7 @@ impl<'r> Layouter<'r> {
                     } else {
                         (((line + lead) * multiple - 0.01) / pitch).floor() * pitch + pitch
                     };
-                    paragraph.line_spacing = Some(ibis_doc_model::LineSpacing::Points((snapped * 100.0).round() as u32));
+                    paragraph.line_spacing = Some(xs_doc_model::LineSpacing::Points((snapped * 100.0).round() as u32));
                     if vertical {
                         // A vertical box's lines are columns: whole pitches wide, the text in the middle of each (Word's PDF); the baseline
                         // of a horizontal line has no part in it.
@@ -1398,7 +1398,7 @@ impl<'r> Layouter<'r> {
     /// #191 request 5: after three "あ" of 10.5 pt the shape is 21 pt in, after the 20th 199.5 pt, a tab before it is the tab's stop), and, where
     /// nothing comes before it, the left edge of the character after it (the text's start). Taken from the lines the layout itself sets, so that the
     /// indents, a list item's number, tabs and where the line breaks are as in the text. 0 where the paragraph has no characters.
-    fn anchor_x(&self, p: &FlowParagraph, shape: &ibis_doc_model::Shape, page_number: u32, width: f32) -> f32 {
+    fn anchor_x(&self, p: &FlowParagraph, shape: &xs_doc_model::Shape, page_number: u32, width: f32) -> f32 {
         let (units, _) = self.units(p, page_number);
         let mut before = 0usize;
         let mut found = false;
@@ -1438,7 +1438,7 @@ impl<'r> Layouter<'r> {
         x.copied().filter(|x| *x <= width).unwrap_or(0.0)
     }
 
-    fn float_box<'a>(&self, p: &FlowParagraph, page_number: u32, shape: &'a ibis_doc_model::Shape, g: &FloatGeometry, para_top: f32, line_h: f32) -> FloatBox<'a> {
+    fn float_box<'a>(&self, p: &FlowParagraph, page_number: u32, shape: &'a xs_doc_model::Shape, g: &FloatGeometry, para_top: f32, line_h: f32) -> FloatBox<'a> {
         let f = shape.floating.as_ref().expect("a floating shape");
         let sw = pt(shape.frame.width);
         let sh = self.fitted_shape_height(shape);
@@ -1463,15 +1463,15 @@ impl<'r> Layouter<'r> {
     /// A floating text box with `spAutoFit` is as high as its text where it keeps the text off the lines (the height the file
     /// saved can be Word's default for a box, 110 pt, of which the text fills one line: corpus 063, whose date line
     /// wrapped round the room that is not there).
-    fn fitted_shape_height(&self, shape: &ibis_doc_model::Shape) -> f32 {
+    fn fitted_shape_height(&self, shape: &xs_doc_model::Shape) -> f32 {
         let h = pt(shape.frame.height);
         let body = match &shape.kind {
-            ibis_doc_model::ShapeKind::Auto(a) => a.text.as_ref(),
-            ibis_doc_model::ShapeKind::TextBox(body) => Some(body),
+            xs_doc_model::ShapeKind::Auto(a) => a.text.as_ref(),
+            xs_doc_model::ShapeKind::TextBox(body) => Some(body),
             _ => None,
         };
         let Some(body) = body else { return h };
-        if body.autofit != ibis_doc_model::TextAutofit::ResizeShape || body.vertical || body.sideways != 0 || shape.rotation != 0 {
+        if body.autofit != xs_doc_model::TextAutofit::ResizeShape || body.vertical || body.sideways != 0 || shape.rotation != 0 {
             return h;
         }
         let inner = pt(shape.frame.width) - (body.insets.left + body.insets.right) as f32 / 12_700.0;
@@ -1491,12 +1491,12 @@ impl<'r> Layouter<'r> {
             for item in &mut page.items {
                 let Item::Shape { shape, w, h, .. } = item else { continue };
                 let body = match &shape.kind {
-                    ibis_doc_model::ShapeKind::Auto(a) => a.text.as_ref(),
-                    ibis_doc_model::ShapeKind::TextBox(body) => Some(body),
+                    xs_doc_model::ShapeKind::Auto(a) => a.text.as_ref(),
+                    xs_doc_model::ShapeKind::TextBox(body) => Some(body),
                     _ => None,
                 };
                 let Some(body) = body else { continue };
-                if body.autofit != ibis_doc_model::TextAutofit::ResizeShape || body.vertical || body.sideways != 0 || shape.rotation != 0 {
+                if body.autofit != xs_doc_model::TextAutofit::ResizeShape || body.vertical || body.sideways != 0 || shape.rotation != 0 {
                     continue;
                 }
                 let inner = *w - (body.insets.left + body.insets.right) as f32 / 12_700.0;
@@ -1514,7 +1514,7 @@ impl<'r> Layouter<'r> {
 
     /// The height (points) of a text body's lines wrapped at `width`, with the room
     /// between its paragraphs (an estimate: characters wrapped one by one).
-    fn text_body_height(&self, body: &ibis_doc_model::TextBody, width: f32) -> f32 {
+    fn text_body_height(&self, body: &xs_doc_model::TextBody, width: f32) -> f32 {
         let mut total = 0.0f32;
         for paragraph in &body.paragraphs {
             let default_size = body.style.font_size.max(100) as f32 / 100.0;
@@ -1543,8 +1543,8 @@ impl<'r> Layouter<'r> {
                 tall = tall.max(size * 1.2);
             }
             let line = match paragraph.line_spacing {
-                Some(ibis_doc_model::LineSpacing::Percent(n)) => tall * n as f32 / 100_000.0,
-                Some(ibis_doc_model::LineSpacing::Points(p)) => p as f32 / 100.0,
+                Some(xs_doc_model::LineSpacing::Percent(n)) => tall * n as f32 / 100_000.0,
+                Some(xs_doc_model::LineSpacing::Points(p)) => p as f32 / 100.0,
                 None => tall,
             };
             total += line * lines as f32 + (paragraph.space_before + paragraph.space_after) as f32 / 100.0;
@@ -1555,7 +1555,7 @@ impl<'r> Layouter<'r> {
     /// A shape in a line (`Unit::Shape`): a floating one at the place its anchor says (its
     /// `x`, `y` from the margin and the line), one in the line at `x` on the baseline, which
     /// moves on by its width.
-    fn emit_unit_shape(&self, shape: &Box<ibis_doc_model::Shape>, w: &f32, h: &f32, x_at: &mut f32, width: f32, line: &mut LineBox, page_number: u32) {
+    fn emit_unit_shape(&self, shape: &Box<xs_doc_model::Shape>, w: &f32, h: &f32, x_at: &mut f32, width: f32, line: &mut LineBox, page_number: u32) {
         let mut x = *x_at;
             if let Some(f) = &shape.floating {
                 if f.wrap == "topAndBottom" {
@@ -1653,7 +1653,7 @@ impl<'r> Layouter<'r> {
             } else {
                 // A turned picture's own frame is centred in the room its turn takes.
                 let (fw, fh) = (pt(shape.frame.width), pt(shape.frame.height));
-                let turned = matches!(shape.kind, ibis_doc_model::ShapeKind::Picture(_)) && shape.rotation != 0;
+                let turned = matches!(shape.kind, xs_doc_model::ShapeKind::Picture(_)) && shape.rotation != 0;
                 let (fx, fy, fw, fh) = if turned { (x + (*w - fw) / 2.0, line.baseline - h + (*h - fh) / 2.0, fw, fh) } else { (x, line.baseline - h, *w, *h) };
                 line.items.push(Item::Shape { shape: shape.clone(), x: fx, y: fy, w: fw, h: fh });
                 x += w;
@@ -1809,7 +1809,7 @@ impl<'r> Layouter<'r> {
         (h, 0.0)
     }
 
-    /// The typeface Word draws `c` in when the typeface `name` of its font slot has no glyph for it (`ibis_doc_model::flow::fallback_typeface`), where that
+    /// The typeface Word draws `c` in when the typeface `name` of its font slot has no glyph for it (`xs_doc_model::flow::fallback_typeface`), where that
     /// is known and installed; else `name` (the typeface's own, or what the system gives a character it lacks). Whether `name` has the glyph: the installed
     /// typeface's own cmap; not installed (a stand-in draws it), the table of its font file (`office_has_glyph`), and where there is none the character is taken
     /// as in it (no typeface is looked for). `c` stands apart from its neighbours (a list's mark).
@@ -1826,9 +1826,9 @@ impl<'r> Layouter<'r> {
         // any slot (not Times New Roman for the Latin ones). Its glyphs decide whether a fallback typeface is looked for (❤ is in none of its blocks: Segoe UI
         // Symbol, not the colour emoji typeface the system's fallback gives a typeface-less run). The run's own `name` stays `None` when no fallback is chosen.
         let have = name.unwrap_or(DEFAULT_TYPEFACE);
-        let slot = ibis_doc_model::flow::font_slot(c, style.east_asia_hint);
+        let slot = xs_doc_model::flow::font_slot(c, style.east_asia_hint);
         // Whether `have` has the glyph matters only where a fallback typeface could be chosen (the character is in the table, or one is waiting to be carried).
-        let looked_at = slot == FontSlot::HAnsi && (ibis_doc_model::flow::fallback_typeface(c).is_some() || carry.is_carrying());
+        let looked_at = slot == FontSlot::HAnsi && (xs_doc_model::flow::fallback_typeface(c).is_some() || carry.is_carrying());
         // Whether `have` has the glyph is the question Word asks of its own (Windows') typeface, so the table of the typeface's file (`office_has_glyph`, the cmap of the
         // Windows font) answers it where it has the typeface; an installed typeface of another version (a Mac's Century has a glyph of ‒ the Windows one lacks) is asked only
         // where the table has none, and where there is none either the character is taken as in it (no typeface is looked for).
@@ -1919,7 +1919,7 @@ impl<'r> Layouter<'r> {
     /// The baseline: the dots over the line lower it by `e` (the room is above), unless the room is taken: a multiple's room is below the baseline (still `e`), an `atLeast`
     /// line's is above it (0; and underDot lifts it `e`). On a line grid the taken room is placed by `H + 2e` centred in the grid line (below).
     fn emphasis_adjust<'u>(&self, p: &FlowParagraph, units: impl Iterator<Item = &'u Unit>, height: f32, grid: f32) -> (f32, f32) {
-        use ibis_doc_model::EmphasisMark;
+        use xs_doc_model::EmphasisMark;
         if matches!(p.line, LineHeight::Exact(_)) {
             return (0.0, 0.0);
         }
@@ -2347,7 +2347,7 @@ impl<'r> Layouter<'r> {
     /// The horizontal scale Word draws a 縦中横 run's digits with for its `w:w`: `floor(w / 100 * X) / X`, `X` the face's average character width (OS/2 `xAvgCharWidth`: 0.5 em of
     /// ＭＳ 明朝 and ＭＳ ゴシック, 1984/2048 of 游明朝) at the size in pixels of 600 dpi, rounded (Windows Word's XPS of 180 runs and 153 more of `w:w` 10 to 200, within 5e-6:
     /// `tasks/doc/requests/2026-11-18-188-tate-chu-yoko-fit-result.md` 2; why 600 dpi is a guess). A face whose average width is not known takes `w / 100`.
-    fn tate_chu_yoko_scale(&self, style: &ibis_doc_model::FlowRunStyle, name: Option<&str>, size: f32) -> f32 {
+    fn tate_chu_yoko_scale(&self, style: &xs_doc_model::FlowRunStyle, name: Option<&str>, size: f32) -> f32 {
         let plain = style.scale as f32 / 100.0;
         let avg_em = match name.map(str::trim) {
             Some(n) if fixed_width(n) || n.starts_with("ＭＳ") || n.starts_with("MS ") => 0.5, // i18n-ok（フォント名の判定（ＭＳ 系）。訳さない）
@@ -2359,7 +2359,7 @@ impl<'r> Layouter<'r> {
     }
 
     /// The width of a 縦中横 run's digits across the line: their advances at the size, times the run's `w:w`.
-    fn tate_chu_yoko_across(&self, style: &ibis_doc_model::FlowRunStyle, units: &[Unit]) -> f32 {
+    fn tate_chu_yoko_across(&self, style: &xs_doc_model::FlowRunStyle, units: &[Unit]) -> f32 {
         let name = units.iter().find_map(unit_char).and_then(|c| style.font_for(c));
         let size = units.iter().find_map(|u| if let Unit::Char { size, .. } = u { Some(*size) } else { None }).unwrap_or(0.0);
         units.iter().filter_map(|u| match u {
@@ -2371,7 +2371,7 @@ impl<'r> Layouter<'r> {
     /// A 縦中横 run on an across line (the page is turned a quarter afterwards, `turn_page_items`): its digits turned anticlockwise, one
     /// by one when `w:w` squeezes them (each takes its advance times the squeeze). They are centred on the kana's box (Word's PDFs: the same
     /// middle, 行の幅に合わせる's squeezed digits and 行を広げる's wider ones alike) and in the middle of the run's cell down the line.
-    fn tate_chu_yoko_items(&self, style: &ibis_doc_model::FlowRunStyle, text: &str, x0: f32, y_base: f32, size: f32, font: &Font, color: Hsla) -> Vec<Item> {
+    fn tate_chu_yoko_items(&self, style: &xs_doc_model::FlowRunStyle, text: &str, x0: f32, y_base: f32, size: f32, font: &Font, color: Hsla) -> Vec<Item> {
         let xscale = self.tate_chu_yoko_scale(style, text.chars().next().and_then(|c| style.font_for(c)), size);
         let advances: Vec<f32> = text.chars().map(|c| advance_em(self.res, style.font_for(c), c) * size * xscale).collect();
         let across: f32 = advances.iter().sum();
@@ -2400,12 +2400,12 @@ impl<'r> Layouter<'r> {
     /// 囲い文字 (an `EQ \o` field): its character, smaller, in the middle
     /// of its enclosure drawn from `x0` (`width` wide) on baseline `y`.
     #[allow(clippy::too_many_arguments)]
-    fn enclosed_items(&self, s: &FlowRunStyle, run: &ibis_doc_model::FlowRun, x0: f32, y: f32, width: f32, size: f32, color: Hsla) -> Vec<Item> {
+    fn enclosed_items(&self, s: &FlowRunStyle, run: &xs_doc_model::FlowRun, x0: f32, y: f32, width: f32, size: f32, color: Hsla) -> Vec<Item> {
         if run.is_field_code_shown(self.doc.show_field_codes) {
             return Vec::new();
         }
         let FlowRunKind::Field { instruction, .. } = &run.kind else { return Vec::new() };
-        let Some((_, inner)) = ibis_doc_model::field_format::enclosed(instruction.as_str()) else { return Vec::new() };
+        let Some((_, inner)) = xs_doc_model::field_format::enclosed(instruction.as_str()) else { return Vec::new() };
         let count = inner.chars().count();
         let small = match s.enclosure_sizes {
             Some((_, inner_size)) => inner_size as f32 / 100.0,
@@ -2426,8 +2426,8 @@ impl<'r> Layouter<'r> {
     /// The blank room of a 重ね書き (EQ \o\ad, \o\al, \o\ar): the second
     /// argument's width when it spreads the first, else the widest
     /// argument's (as spaces of about that width).
-    fn overstrike_room(&self, align: ibis_doc_model::field_format::OverstrikeAlign, args: &[(String, f32)]) -> String {
-        use ibis_doc_model::field_format::OverstrikeAlign;
+    fn overstrike_room(&self, align: xs_doc_model::field_format::OverstrikeAlign, args: &[(String, f32)]) -> String {
+        use xs_doc_model::field_format::OverstrikeAlign;
         let blank = |text: &str| -> String { text.chars().map(|c| if c.is_whitespace() { c } else if (c as u32) >= 0x2E80 { '\u{3000}' } else { ' ' }).collect() };
         let pick = match align {
             OverstrikeAlign::Distribute => args.get(1).or(args.first()),
@@ -2455,13 +2455,13 @@ impl<'r> Layouter<'r> {
     /// the first spread over the room (\ad), or each from the left (\al) or
     /// the right (\ar), raised by its `\s\up n`.
     #[allow(clippy::too_many_arguments)]
-    fn overstrike_items(&self, s: &FlowRunStyle, run: &ibis_doc_model::FlowRun, x0: f32, y: f32, width: f32, size: f32, color: Hsla) -> Vec<Item> {
-        use ibis_doc_model::field_format::OverstrikeAlign;
+    fn overstrike_items(&self, s: &FlowRunStyle, run: &xs_doc_model::FlowRun, x0: f32, y: f32, width: f32, size: f32, color: Hsla) -> Vec<Item> {
+        use xs_doc_model::field_format::OverstrikeAlign;
         if run.is_field_code_shown(self.doc.show_field_codes) {
             return Vec::new();
         }
         let FlowRunKind::Field { instruction, .. } = &run.kind else { return Vec::new() };
-        let Some((align, args)) = ibis_doc_model::field_format::overstrike(instruction.as_str()) else { return Vec::new() };
+        let Some((align, args)) = xs_doc_model::field_format::overstrike(instruction.as_str()) else { return Vec::new() };
         let mut out = Vec::new();
         let shown: &[(String, f32)] = if align == OverstrikeAlign::Distribute { &args[..args.len().min(1)] } else { &args };
         for (k, (text, raise)) in shown.iter().enumerate() {
@@ -2509,12 +2509,12 @@ impl<'r> Layouter<'r> {
     /// 組み文字's room: its characters in two lines of half `size` (the
     /// first half, rounded up, on the first), the wider of them, and its
     /// brackets at `size`.
-    fn combine_width(&self, s: &FlowRunStyle, chars: &[char], size: f32, c: ibis_doc_model::Combine) -> f32 {
+    fn combine_width(&self, s: &FlowRunStyle, chars: &[char], size: f32, c: xs_doc_model::Combine) -> f32 {
         self.combine_part_width(s, chars, size, c, true, true)
     }
 
     /// `combine_width` of a part of a 割注 that a line parts: its opening bracket is on the first part (`open`), its closing one on the last (`close`).
-    fn combine_part_width(&self, s: &FlowRunStyle, chars: &[char], size: f32, c: ibis_doc_model::Combine, open: bool, close: bool) -> f32 {
+    fn combine_part_width(&self, s: &FlowRunStyle, chars: &[char], size: f32, c: xs_doc_model::Combine, open: bool, close: bool) -> f32 {
         let measure = |list: &[char], at: f32| list.iter().map(|ch| self.res.text_width(&ch.to_string(), &self.font(s, s.font_for(*ch)), at)).sum::<f32>();
         let first = chars.len().div_ceil(2);
         let block = measure(&chars[..first], combine_size(size)).max(measure(&chars[first..], combine_size(size)));
@@ -2582,7 +2582,7 @@ impl<'r> Layouter<'r> {
     /// 0.517 em above, the second's 0.186 em below (Word's PDF of DW14 at
     /// 14 pt), between its brackets at the text's size.
     #[allow(clippy::too_many_arguments)]
-    fn combine_items(&self, s: &FlowRunStyle, c: ibis_doc_model::Combine, text: &str, x0: f32, y: f32, size: f32, color: Hsla, (with_open, with_close): (bool, bool)) -> Vec<Item> {
+    fn combine_items(&self, s: &FlowRunStyle, c: xs_doc_model::Combine, text: &str, x0: f32, y: f32, size: f32, color: Hsla, (with_open, with_close): (bool, bool)) -> Vec<Item> {
         let chars: Vec<char> = text.chars().filter(|ch| *ch != '\u{200b}').collect();
         let half = combine_size(size);
         let first = chars.len().div_ceil(2);
@@ -2673,7 +2673,7 @@ impl<'r> Layouter<'r> {
     /// base's left and the last at its right; 1-2-1: equal room around
     /// each), as Word's PDF of DW14 places them.
     fn ruby_items(&self, s: &FlowRunStyle, kind: &FlowRunKind, x0: f32, y: f32, width: f32, color: Hsla) -> Vec<Item> {
-        use ibis_doc_model::RubyAlign;
+        use xs_doc_model::RubyAlign;
         let FlowRunKind::Ruby { text, size, raise, align, .. } = kind else { return Vec::new() };
         if text.is_empty() {
             return Vec::new();
@@ -2719,7 +2719,7 @@ impl<'r> Layouter<'r> {
     /// (0.166, 0.154 and 0.199 em to the left), none over spaces.
     #[allow(clippy::too_many_arguments)]
     fn emphasis_marks(&self, s: &FlowRunStyle, label: bool, x0: f32, y: f32, size: f32, text: &str, offsets: &[f32], color: Hsla) -> Vec<Item> {
-        use ibis_doc_model::EmphasisMark;
+        use xs_doc_model::EmphasisMark;
         // In a column (the page is turned afterwards: `up` is then to the right of the base's centre, `left` back along the column from the base's
         // middle) Word's PDFs (XPS) of GitHub issue #188 D5c and many-patterns 3 (6 faces x 8..36 pt) put a mark's box centre `up` right of the column's
         // centre — dot and comma 0.3955, circle 0.352, underDot -0.889 of the size (±0.01; the vertical forms of the dot and the comma and the ring
@@ -2793,14 +2793,14 @@ impl<'r> Layouter<'r> {
     /// its saved result): `PAGE` with its switches, the page counts and the
     /// section once known, a formula over them, `DATE` and `TIME`.
     fn field_text(&self, instruction: &str, page_number: u32) -> Option<String> {
-        use ibis_doc_model::field_format::{compare_field_text, format_field_number, formula_text, if_field_text};
+        use xs_doc_model::field_format::{compare_field_text, format_field_number, formula_text, if_field_text};
         let expanded_storage;
         let t = if instruction.contains('{') && instruction.contains('}') {
-            expanded_storage = ibis_doc_model::expand_nested_fields(instruction, |inner| {
+            expanded_storage = xs_doc_model::expand_nested_fields(instruction, |inner| {
                 match inner.split_whitespace().next() {
                     Some("PAGE") if !inner.contains('\\') => Some(page_number.to_string()),
                     _ => self.field_text(inner, page_number).or_else(|| {
-                        Some(ibis_doc_model::flow_command::evaluate_field_instruction(inner, self.doc, ibis_doc_model::FlowPos::new(0, 0)))
+                        Some(xs_doc_model::flow_command::evaluate_field_instruction(inner, self.doc, xs_doc_model::FlowPos::new(0, 0)))
                     }),
                 }
             });
@@ -2811,8 +2811,8 @@ impl<'r> Layouter<'r> {
         if t.starts_with('=') {
             if let Some((table_id, row, col)) = self.current_cell.get() {
                 if let Some(table) = Self::find_table_by_id(self.doc, table_id) {
-                    let resolver = ibis_doc_model::FlowTableCellResolver { table, row, col };
-                    return ibis_doc_model::formula_text_with_resolver(t, Some(&resolver));
+                    let resolver = xs_doc_model::FlowTableCellResolver { table, row, col };
+                    return xs_doc_model::formula_text_with_resolver(t, Some(&resolver));
                 }
             }
             return formula_text(t);
@@ -2828,7 +2828,7 @@ impl<'r> Layouter<'r> {
         let n = match t.split_whitespace().next()? {
             "PAGE" => {
                 let text = format_field_number(page_number.into(), t).unwrap_or_else(|| match &*self.page_format.borrow() {
-                    Some(f) => ibis_doc_model::format_page_number(page_number, f),
+                    Some(f) => xs_doc_model::format_page_number(page_number, f),
                     None => page_number.to_string(),
                 });
                 return Some(format!("{}{text}", self.chapter_prefix.borrow()));
@@ -2838,26 +2838,26 @@ impl<'r> Layouter<'r> {
             "SECTION" => counts.map_or(self.body_section.get() as u32 + 1, |c| c.2),
             // DATE and TIME show the time now, as Word updates them when it
             // shows or prints the document.
-            "DATE" | "TIME" => return ibis_doc_model::date_field::date_field_text(t, &crate::clock::local_now()),
+            "DATE" | "TIME" => return xs_doc_model::date_field::date_field_text(t, &crate::clock::local_now()),
             "CREATEDATE" => return self.doc.created_date_text(t),
             "SAVEDATE" => return self.doc.saved_date_text(t),
             "PRINTDATE" => return self.doc.print_date_text(t),
-            "AUTHOR" => return Some(ibis_doc_model::apply_instruction_text_switches(self.doc.author_text(t), t)),
-            "TITLE" => return Some(ibis_doc_model::apply_instruction_text_switches(self.doc.title_text(t), t)),
-            "SUBJECT" => return Some(ibis_doc_model::apply_instruction_text_switches(self.doc.subject_text(t), t)),
-            "COMMENTS" => return Some(ibis_doc_model::apply_instruction_text_switches(self.doc.comments_text(t), t)),
-            "DOCPROPERTY" => return self.doc.doc_property_text(t).map(|v| ibis_doc_model::apply_instruction_text_switches(v, t)),
-            "NOTEREF" => return self.doc.noteref_text(t).map(|v| ibis_doc_model::apply_instruction_text_switches(v, t)),
-            "STYLEREF" => return self.doc.styleref_text_at(t, self.field_paragraph.get()).map(|v| ibis_doc_model::apply_instruction_text_switches(v, t)),
+            "AUTHOR" => return Some(xs_doc_model::apply_instruction_text_switches(self.doc.author_text(t), t)),
+            "TITLE" => return Some(xs_doc_model::apply_instruction_text_switches(self.doc.title_text(t), t)),
+            "SUBJECT" => return Some(xs_doc_model::apply_instruction_text_switches(self.doc.subject_text(t), t)),
+            "COMMENTS" => return Some(xs_doc_model::apply_instruction_text_switches(self.doc.comments_text(t), t)),
+            "DOCPROPERTY" => return self.doc.doc_property_text(t).map(|v| xs_doc_model::apply_instruction_text_switches(v, t)),
+            "NOTEREF" => return self.doc.noteref_text(t).map(|v| xs_doc_model::apply_instruction_text_switches(v, t)),
+            "STYLEREF" => return self.doc.styleref_text_at(t, self.field_paragraph.get()).map(|v| xs_doc_model::apply_instruction_text_switches(v, t)),
             "FILESIZE" => return Some(self.doc.file_size_text(t)),
             "DOCVARIABLE" => return Some(self.doc.doc_variable_text(t)),
             "USERNAME" => {
                 let name = self.doc.properties.creator.clone().unwrap_or_else(crate::shell::user_name::user_name);
-                return Some(ibis_doc_model::format_user_name(&name, t));
+                return Some(xs_doc_model::format_user_name(&name, t));
             }
             "USERINITIALS" => {
-                let inits = self.doc.properties.creator.as_deref().map(ibis_doc_model::field_format::initials_from_name).unwrap_or_else(crate::shell::user_name::user_initials);
-                return Some(ibis_doc_model::format_user_initials(&inits, t));
+                let inits = self.doc.properties.creator.as_deref().map(xs_doc_model::field_format::initials_from_name).unwrap_or_else(crate::shell::user_name::user_initials);
+                return Some(xs_doc_model::format_user_initials(&inits, t));
             }
             "USERADDRESS" => return Some(self.doc.user_address_text(t)),
             "QUOTE" => return Some(self.doc.quote_text(t)),
@@ -2872,10 +2872,10 @@ impl<'r> Layouter<'r> {
             "KEYWORDS" | "LASTSAVEDBY" | "NUMCHARS" | "NUMWORDS" | "REVNUM" => return self.doc.bare_info_text(t),
             "ASK" => return Some(String::new()),
             "FILLIN" | "FILL-IN" => return Some(self.doc.fillin_text(t)),
-            "AUTOTEXT" => return Some(ibis_doc_model::field_format::format_autotext(t)),
-            "AUTOTEXTLIST" => return Some(ibis_doc_model::field_format::format_autotextlist(t)),
-            "CITATION" => return Some(ibis_doc_model::field_format::format_citation(t)),
-            "BIBLIOGRAPHY" => return Some(ibis_doc_model::field_format::format_bibliography(t)),
+            "AUTOTEXT" => return Some(xs_doc_model::field_format::format_autotext(t)),
+            "AUTOTEXTLIST" => return Some(xs_doc_model::field_format::format_autotextlist(t)),
+            "CITATION" => return Some(xs_doc_model::field_format::format_citation(t)),
+            "BIBLIOGRAPHY" => return Some(xs_doc_model::field_format::format_bibliography(t)),
             _ => return None,
         };
         Some(format_field_number(n.into(), t).unwrap_or_else(|| n.to_string()))
@@ -2884,11 +2884,11 @@ impl<'r> Layouter<'r> {
     /// A text box in the text that does not wrap its text (`wrap="none"`) is as wide as its longest line (and its
     /// margins) when that is less than its width, as Word draws it (DTXB: a 2-character box is 33 pt wide
     /// whatever the extent says); a longer line wraps at the extent.
-    fn fit_unwrapped_text_box(&self, shape: &mut ibis_doc_model::Shape) {
+    fn fit_unwrapped_text_box(&self, shape: &mut xs_doc_model::Shape) {
         let frame_width = shape.frame.width;
         let body = match &mut shape.kind {
-            ibis_doc_model::ShapeKind::Auto(a) => a.text.as_mut(),
-            ibis_doc_model::ShapeKind::TextBox(body) => Some(body),
+            xs_doc_model::ShapeKind::Auto(a) => a.text.as_mut(),
+            xs_doc_model::ShapeKind::TextBox(body) => Some(body),
             _ => None,
         };
         let Some(body) = body else { return };
@@ -2923,7 +2923,7 @@ impl<'r> Layouter<'r> {
 
     /// A formula as a unit: typeset at the run's size in the run's typeface, as wide and as high as it comes. Word's math typeface
     /// is Cambria Math (the shared alias table finds a substitute for it).
-    fn math_unit(&self, math: &ibis_doc_model::math::Math, display: bool, style: &ibis_doc_model::FlowRunStyle, size: f32) -> Unit {
+    fn math_unit(&self, math: &xs_doc_model::math::Math, display: bool, style: &xs_doc_model::FlowRunStyle, size: f32) -> Unit {
         let font = self.font(style, Some("Cambria Math"));
         let mut measure = |text: &str, size: f32, italic: bool| {
             let mut f = font.clone();
@@ -2935,7 +2935,7 @@ impl<'r> Layouter<'r> {
         };
         let boxed = crate::render::math_view::typeset(math, size, &mut measure);
         let (w, h, descent) = (boxed.width, boxed.ascent + boxed.descent, boxed.descent);
-        let color = hsla(ibis_doc_model::Color::opaque(style.color));
+        let color = hsla(xs_doc_model::Color::opaque(style.color));
         Unit::Math { boxed: Arc::new(boxed), w, h, descent, font, color, display }
     }
 
@@ -2947,7 +2947,7 @@ impl<'r> Layouter<'r> {
             .iter()
             .map(|piece| match piece {
                 Piece::Text { x: dx, y, text, size, italic, color: own } => {
-                    let color = own.map_or(color, |c| hsla(ibis_doc_model::Color::opaque(c)));
+                    let color = own.map_or(color, |c| hsla(xs_doc_model::Color::opaque(c)));
                     let mut f = font.clone();
                     if *italic {
                         f.style = FontStyle::Italic;
@@ -2960,8 +2960,8 @@ impl<'r> Layouter<'r> {
                     }
                     Item::Text { x: x + dx, y: baseline + y, text: SharedString::from(text.clone()), offsets: offsets.into(), font: f, size: *size, color }
                 }
-                Piece::Rule { x: dx, y, w, h, color: own } => Item::Rect { x: x + dx, y: baseline + y, w: *w, h: *h, color: own.map_or(color, |c| hsla(ibis_doc_model::Color::opaque(c))) },
-                Piece::Line { x0, y0, x1, y1, t, color: own } => Item::Stroke { x: x + x0, y: baseline + y0, x2: x + x1, y2: baseline + y1, w: *t, color: own.map_or(color, |c| hsla(ibis_doc_model::Color::opaque(c))) },
+                Piece::Rule { x: dx, y, w, h, color: own } => Item::Rect { x: x + dx, y: baseline + y, w: *w, h: *h, color: own.map_or(color, |c| hsla(xs_doc_model::Color::opaque(c))) },
+                Piece::Line { x0, y0, x1, y1, t, color: own } => Item::Stroke { x: x + x0, y: baseline + y0, x2: x + x1, y2: baseline + y1, w: *t, color: own.map_or(color, |c| hsla(xs_doc_model::Color::opaque(c))) },
             })
             .collect()
     }
@@ -3100,7 +3100,7 @@ impl<'r> Layouter<'r> {
                     // of the typeface in its own cell (its PDFs of `fullwidth-symbols-all.docx`, #M125 and #M136: 5.28 pt of ＭＳ 明朝's 10.56 pt text, 7.5 pt of 游明朝's, in a line and
                     // in a vertical column, where the characters after it move), so it is laid out and drawn as the hyphen-minus.
                     let c = match c {
-                        ibis_doc_model::OPTIONAL_HYPHEN => '\u{ad}',
+                        xs_doc_model::OPTIONAL_HYPHEN => '\u{ad}',
                         '\u{ad}' => '-',
                         _ => c,
                     };
@@ -3413,7 +3413,7 @@ impl<'r> Layouter<'r> {
                     }
                 }
                 FlowRunKind::FormField(field) => match &field.kind {
-                    ibis_doc_model::FormFieldKind::TextInput { value, default, .. } => {
+                    xs_doc_model::FormFieldKind::TextInput { value, default, .. } => {
                         let text = if value.is_empty() {
                             if !default.is_empty() {
                                 default.as_str()
@@ -3429,11 +3429,11 @@ impl<'r> Layouter<'r> {
                             push_text(text, &mut out);
                         }
                     }
-                    ibis_doc_model::FormFieldKind::CheckBox { checked, .. } => {
+                    xs_doc_model::FormFieldKind::CheckBox { checked, .. } => {
                         let ch = if *checked { '☒' } else { '☐' };
                         push_text(&ch.to_string(), &mut out);
                     }
-                    ibis_doc_model::FormFieldKind::DropDown { items, selected, .. } => {
+                    xs_doc_model::FormFieldKind::DropDown { items, selected, .. } => {
                         let text = items.get(*selected).map(|s| s.as_str()).unwrap_or("");
                         if hidden {
                             push_text(&"\u{200b}".repeat(text.chars().count()), &mut out);
@@ -3445,7 +3445,7 @@ impl<'r> Layouter<'r> {
                 FlowRunKind::PageNumber if show_code => push_text("{ PAGE }", &mut out),
                 FlowRunKind::PageNumber => {
                     let text = match &*self.page_format.borrow() {
-                        Some(f) => ibis_doc_model::format_page_number(page_number, f),
+                        Some(f) => xs_doc_model::format_page_number(page_number, f),
                         None => page_number.to_string(),
                     };
                     push_text(&format!("{}{text}", self.chapter_prefix.borrow()), &mut out)
@@ -3460,7 +3460,7 @@ impl<'r> Layouter<'r> {
                     Some(text) => push_text(&text, &mut out),
                     // 囲い文字: its enclosure takes the room (the character
                     // is drawn over it).
-                    None => match ibis_doc_model::field_format::enclosed(instruction) {
+                    None => match xs_doc_model::field_format::enclosed(instruction) {
                         Some((enclosure, _)) => {
                             let ring = enclosure.chars().next().unwrap_or('○');
                             match style.enclosure_sizes {
@@ -3476,12 +3476,12 @@ impl<'r> Layouter<'r> {
                                 None => push_text(&ring.to_string(), &mut out),
                             }
                         }
-                        None => match ibis_doc_model::field_format::overstrike(instruction) {
+                        None => match xs_doc_model::field_format::overstrike(instruction) {
                             // 重ね書き (EQ \o\ad, \o\al): room as wide as the second
                             // argument (spread) or the widest one, left blank (the
                             // arguments are drawn over it).
                             // A stack with no switch: one cell as wide as the widest argument at its own size (the sizes the runs of the code give).
-                            Some((ibis_doc_model::field_format::OverstrikeAlign::Center, args)) => {
+                            Some((xs_doc_model::field_format::OverstrikeAlign::Center, args)) => {
                                 let before = out.len();
                                 push_text("\u{3000}", &mut out);
                                 let room = self.overstrike_widths(style, &args, size).into_iter().fold(0.0f32, f32::max);
@@ -3492,7 +3492,7 @@ impl<'r> Layouter<'r> {
                             }
                             Some((align, args)) => push_text(&self.overstrike_room(align, &args), &mut out),
                             // An EQ field of fractions, roots, scripts…: typeset as a formula.
-                            None => match ibis_doc_model::eq_field::eq_math(instruction) {
+                            None => match xs_doc_model::eq_field::eq_math(instruction) {
                                 Some(math) => out.push(self.math_unit(&math, false, style, size)),
                                 None => push_text(shown, &mut out),
                             },
@@ -3530,14 +3530,14 @@ impl<'r> Layouter<'r> {
                     let angle = look.rotation as f32 / 60_000.0 * std::f32::consts::PI / 180.0;
                     let (sin, cos) = (angle.sin().abs(), angle.cos().abs());
                     let (w, h) = (pt(size.width), pt(size.height));
-                    let picture = ibis_doc_model::Picture { media: *media, crop: look.crop, stroke: look.stroke.clone(), corner: 0, duotone: look.duotone, clear: look.clear, luminance: look.luminance, clip: None, alt_text: look.alt_text.clone(), decorative: look.decorative, name: look.name.clone(), shadow: look.shadow, reflection: look.reflection.clone(), soft_edge: look.soft_edge, geometry: look.geometry.clone(), effects: look.effects.clone(), tile: None, fill_rect: None, artistic_effect: None };
-                    let shape = ibis_doc_model::Shape {
-                        id: ibis_doc_model::ShapeId(0),
-                        frame: ibis_doc_model::EmuRect::new(0, 0, size.width, size.height),
+                    let picture = xs_doc_model::Picture { media: *media, crop: look.crop, stroke: look.stroke.clone(), corner: 0, duotone: look.duotone, clear: look.clear, luminance: look.luminance, clip: None, alt_text: look.alt_text.clone(), decorative: look.decorative, name: look.name.clone(), shadow: look.shadow, reflection: look.reflection.clone(), soft_edge: look.soft_edge, geometry: look.geometry.clone(), effects: look.effects.clone(), tile: None, fill_rect: None, artistic_effect: None };
+                    let shape = xs_doc_model::Shape {
+                        id: xs_doc_model::ShapeId(0),
+                        frame: xs_doc_model::EmuRect::new(0, 0, size.width, size.height),
                         rotation: look.rotation,
                         flip_h: look.flip_h,
                         flip_v: look.flip_v,
-                        kind: ibis_doc_model::ShapeKind::Picture(picture),
+                        kind: xs_doc_model::ShapeKind::Picture(picture),
                         floating: None,
                     };
                     out.push(Unit::Shape { shape: Box::new(shape), w: w * cos + h * sin, h: w * sin + h * cos });
@@ -3572,7 +3572,7 @@ impl<'r> Layouter<'r> {
             // ruby is drawn over the box from its left (`ruby_items`), so the room is shared by the first and the last character of the base.
             // A ruby at the base's right (`rubyAlign="rightVertical"`, across a line): the base's characters are 0.9 em apart and the column of the ruby's stacked characters
             // (`right_vertical_column`) follows the last (Word's XPS, many-patterns-3: the base's advance 0.8955 to 0.9000 of its size in 6 typefaces at 8 to 24 pt).
-            if let FlowRunKind::Ruby { size: ruby_size, align: ibis_doc_model::RubyAlign::RightVertical, .. } = &run.kind
+            if let FlowRunKind::Ruby { size: ruby_size, align: xs_doc_model::RubyAlign::RightVertical, .. } = &run.kind
                 && out.len() > before
                 && !self.vertical.get()
             {
@@ -3611,7 +3611,7 @@ impl<'r> Layouter<'r> {
                 && out[before..].iter().filter_map(unit_char).any(|c| !c.is_whitespace())
             {
                 let room = pt(b.total()) + pt(b.space);
-                let continues = |other: Option<&ibis_doc_model::FlowRun>| other.is_some_and(|r| r.style.border.as_ref() == Some(b));
+                let continues = |other: Option<&xs_doc_model::FlowRun>| other.is_some_and(|r| r.style.border.as_ref() == Some(b));
                 if !continues(index.checked_sub(1).and_then(|i| p.runs.get(i)))
                     && let Some(Unit::Char { width, inset, .. }) = out[before..].iter_mut().find(|u| matches!(u, Unit::Char { .. }))
                 {
@@ -3924,7 +3924,7 @@ impl<'r> Layouter<'r> {
     /// The room `W` of the border of unit `i` when the unit and the one after it are in the same bordered box (a run, or runs in a row with the same border; the box's
     /// two ends have their room already, `units_cut`), else none.
     fn border_room_between(&self, p: &FlowParagraph, units: &[Unit], i: usize) -> Option<f32> {
-        let border_of = |u: &Unit| -> Option<&ibis_doc_model::FlowBorder> {
+        let border_of = |u: &Unit| -> Option<&xs_doc_model::FlowBorder> {
             let Unit::Char { style, .. } = u else { return None };
             if *style == LABEL {
                 return None;
@@ -4974,24 +4974,24 @@ impl<'r> Layouter<'r> {
                             let is_hidden_dotted = p.runs.get(style).is_some_and(|r| r.style.hidden && !self.res.print && self.res.markup_view.show_hidden_text && style != LABEL);
                             let active_rev = p.runs.get(style).and_then(|r| r.revision.as_ref()).filter(|r| self.res.markup_view.is_reviewer_shown(&r.author));
                             let s = match active_rev.map(|r| &r.kind).filter(|_| is_all_markup) {
-                                Some(ibis_doc_model::RevisionKind::Insert) if style != LABEL => {
-                                    revised = ibis_doc_model::FlowRunStyle { underline: true, underline_style: ibis_doc_model::UnderlineStyle::Single, color: REVISION_COLOR, ..s.clone() };
+                                Some(xs_doc_model::RevisionKind::Insert) if style != LABEL => {
+                                    revised = xs_doc_model::FlowRunStyle { underline: true, underline_style: xs_doc_model::UnderlineStyle::Single, color: REVISION_COLOR, ..s.clone() };
                                     &revised
                                 }
-                                Some(ibis_doc_model::RevisionKind::Delete) if style != LABEL => {
-                                    revised = ibis_doc_model::FlowRunStyle { strike: true, color: REVISION_COLOR, ..s.clone() };
+                                Some(xs_doc_model::RevisionKind::Delete) if style != LABEL => {
+                                    revised = xs_doc_model::FlowRunStyle { strike: true, color: REVISION_COLOR, ..s.clone() };
                                     &revised
                                 }
-                                Some(ibis_doc_model::RevisionKind::MoveTo) if style != LABEL => {
-                                    revised = ibis_doc_model::FlowRunStyle { underline: true, underline_style: ibis_doc_model::UnderlineStyle::Single, color: MOVE_REVISION_COLOR, ..s.clone() };
+                                Some(xs_doc_model::RevisionKind::MoveTo) if style != LABEL => {
+                                    revised = xs_doc_model::FlowRunStyle { underline: true, underline_style: xs_doc_model::UnderlineStyle::Single, color: MOVE_REVISION_COLOR, ..s.clone() };
                                     &revised
                                 }
-                                Some(ibis_doc_model::RevisionKind::MoveFrom) if style != LABEL => {
-                                    revised = ibis_doc_model::FlowRunStyle { strike: true, color: MOVE_REVISION_COLOR, ..s.clone() };
+                                Some(xs_doc_model::RevisionKind::MoveFrom) if style != LABEL => {
+                                    revised = xs_doc_model::FlowRunStyle { strike: true, color: MOVE_REVISION_COLOR, ..s.clone() };
                                     &revised
                                 }
                                 _ if is_hidden_dotted => {
-                                    revised = ibis_doc_model::FlowRunStyle { underline: true, underline_style: ibis_doc_model::UnderlineStyle::Dotted, ..s.clone() };
+                                    revised = xs_doc_model::FlowRunStyle { underline: true, underline_style: xs_doc_model::UnderlineStyle::Dotted, ..s.clone() };
                                     &revised
                                 }
                                 _ => s,
@@ -5006,10 +5006,10 @@ impl<'r> Layouter<'r> {
                             let (run_ascent, run_line) = self.line_metrics(font_name, &font, s_size);
                             let run_descent = run_line - run_ascent;
                             let align_shift = match p.text_alignment {
-                                ibis_doc_model::FontAlign::Top => run_ascent - text_ascent,
-                                ibis_doc_model::FontAlign::Center => ((run_ascent - run_descent) - (text_ascent - (text_line - text_ascent))) / 2.0,
-                                ibis_doc_model::FontAlign::Bottom => (text_line - text_ascent) - run_descent,
-                                ibis_doc_model::FontAlign::Baseline | ibis_doc_model::FontAlign::Auto => 0.0,
+                                xs_doc_model::FontAlign::Top => run_ascent - text_ascent,
+                                xs_doc_model::FontAlign::Center => ((run_ascent - run_descent) - (text_ascent - (text_line - text_ascent))) / 2.0,
+                                xs_doc_model::FontAlign::Bottom => (text_line - text_ascent) - run_descent,
+                                xs_doc_model::FontAlign::Baseline | xs_doc_model::FontAlign::Auto => 0.0,
                             };
                             let y_base = line.baseline + line.text_dy + raise + align_shift;
                             let end = offsets.last().copied().unwrap_or(0.0);
@@ -5025,7 +5025,7 @@ impl<'r> Layouter<'r> {
                                     } else {
                                         dec.highlights.push(Item::Rect { x: x0, y: 0.0, w: end, h: line.height, color });
                                     }
-                                    let comment_ucolor = hsla(ibis_doc_model::Color::opaque(COMMENT_BUBBLE_ICON));
+                                    let comment_ucolor = hsla(xs_doc_model::Color::opaque(COMMENT_BUBBLE_ICON));
                                     if let Some(last_u) = dec.underlines.last_mut()
                                         && last_u.style == UnderlineStyle::Dash
                                         && last_u.color == comment_ucolor
@@ -5048,7 +5048,7 @@ impl<'r> Layouter<'r> {
                                 }
                             }
                             if let Some(h) = s.highlight && end > 0.0 {
-                                let color = hsla(ibis_doc_model::Color::opaque(h));
+                                let color = hsla(xs_doc_model::Color::opaque(h));
                                 if let Some(Item::Rect { x: last_x, w: last_w, color: last_c, .. }) = dec.highlights.last_mut()
                                     && *last_c == color
                                     && (*last_x + *last_w - x0).abs() < 0.02
@@ -5059,7 +5059,7 @@ impl<'r> Layouter<'r> {
                                 }
                                 // A stripe or a grid over the fill.
                                 if let Some((pattern, pattern_color)) = s.shd_pattern {
-                                    dec.highlights.push(Item::Shading { pattern, color: hsla(ibis_doc_model::Color::opaque(pattern_color)), x: x0, y: 0.0, w: end, h: line.height });
+                                    dec.highlights.push(Item::Shading { pattern, color: hsla(xs_doc_model::Color::opaque(pattern_color)), x: x0, y: 0.0, w: end, h: line.height });
                                 }
                             }
                             if let Some(ref b) = s.border && end > 0.0 && !text.chars().all(char::is_whitespace) {
@@ -5083,9 +5083,9 @@ impl<'r> Layouter<'r> {
                                     });
                                 }
                             }
-                            let color = hsla(ibis_doc_model::Color::opaque(s.color));
+                            let color = hsla(xs_doc_model::Color::opaque(s.color));
                             if s.underline && end > 0.0 {
-                                let ucolor = s.underline_color.map_or(color, |c| hsla(ibis_doc_model::Color::opaque(c)));
+                                let ucolor = s.underline_color.map_or(color, |c| hsla(xs_doc_model::Color::opaque(c)));
                                 let mut spans = Vec::new();
                                 if s.underline_style == UnderlineStyle::Words {
                                     let mut start: Option<f32> = None;
@@ -5220,7 +5220,7 @@ impl<'r> Layouter<'r> {
                                 if stop_list.first().is_some_and(|t| t.leader.is_some()) {
                                     let size = p.runs.first().map_or(10.5, |r| r.style.size as f32 / 100.0);
                                     let (step, dot) = (size * 0.3, (size * 0.08).max(0.5));
-                                    let color = hsla(ibis_doc_model::Color::opaque(p.runs.first().map_or(ibis_doc_model::Rgb::BLACK, |r| r.style.color)));
+                                    let color = hsla(xs_doc_model::Color::opaque(p.runs.first().map_or(xs_doc_model::Rgb::BLACK, |r| r.style.color)));
                                     let mut d = (from / step).ceil() * step + step / 2.0;
                                     while d + dot < x - step / 2.0 {
                                         line.items.push(Item::Rect { x: d, y: line.baseline - dot, w: dot, h: dot, color });
@@ -5242,7 +5242,7 @@ impl<'r> Layouter<'r> {
                                 if *leader {
                                     let size = p.runs.first().map_or(10.5, |r| r.style.size as f32 / 100.0);
                                     let (step, dot) = (size * 0.3, (size * 0.08).max(0.5));
-                                    let color = hsla(ibis_doc_model::Color::opaque(p.runs.first().map_or(ibis_doc_model::Rgb::BLACK, |r| r.style.color)));
+                                    let color = hsla(xs_doc_model::Color::opaque(p.runs.first().map_or(xs_doc_model::Rgb::BLACK, |r| r.style.color)));
                                     let mut d = (from / step).ceil() * step + step / 2.0;
                                     while d + dot < x - step / 2.0 {
                                         line.items.push(Item::Rect { x: d, y: line.baseline - dot, w: dot, h: dot, color });
@@ -5462,24 +5462,24 @@ impl<'r> Layouter<'r> {
                     let is_hidden_dotted = p.runs.get(style).is_some_and(|r| r.style.hidden && !self.res.print && self.res.markup_view.show_hidden_text && style != LABEL);
                     let active_rev = p.runs.get(style).and_then(|r| r.revision.as_ref()).filter(|r| self.res.markup_view.is_reviewer_shown(&r.author));
                     let s = match active_rev.map(|r| &r.kind).filter(|_| is_all_markup) {
-                        Some(ibis_doc_model::RevisionKind::Insert) if style != LABEL => {
-                            revised = ibis_doc_model::FlowRunStyle { underline: true, underline_style: ibis_doc_model::UnderlineStyle::Single, color: REVISION_COLOR, ..s.clone() };
+                        Some(xs_doc_model::RevisionKind::Insert) if style != LABEL => {
+                            revised = xs_doc_model::FlowRunStyle { underline: true, underline_style: xs_doc_model::UnderlineStyle::Single, color: REVISION_COLOR, ..s.clone() };
                             &revised
                         }
-                        Some(ibis_doc_model::RevisionKind::Delete) if style != LABEL => {
-                            revised = ibis_doc_model::FlowRunStyle { strike: true, color: REVISION_COLOR, ..s.clone() };
+                        Some(xs_doc_model::RevisionKind::Delete) if style != LABEL => {
+                            revised = xs_doc_model::FlowRunStyle { strike: true, color: REVISION_COLOR, ..s.clone() };
                             &revised
                         }
-                        Some(ibis_doc_model::RevisionKind::MoveTo) if style != LABEL => {
-                            revised = ibis_doc_model::FlowRunStyle { underline: true, underline_style: ibis_doc_model::UnderlineStyle::Single, color: MOVE_REVISION_COLOR, ..s.clone() };
+                        Some(xs_doc_model::RevisionKind::MoveTo) if style != LABEL => {
+                            revised = xs_doc_model::FlowRunStyle { underline: true, underline_style: xs_doc_model::UnderlineStyle::Single, color: MOVE_REVISION_COLOR, ..s.clone() };
                             &revised
                         }
-                        Some(ibis_doc_model::RevisionKind::MoveFrom) if style != LABEL => {
-                            revised = ibis_doc_model::FlowRunStyle { strike: true, color: MOVE_REVISION_COLOR, ..s.clone() };
+                        Some(xs_doc_model::RevisionKind::MoveFrom) if style != LABEL => {
+                            revised = xs_doc_model::FlowRunStyle { strike: true, color: MOVE_REVISION_COLOR, ..s.clone() };
                             &revised
                         }
                         _ if is_hidden_dotted => {
-                            revised = ibis_doc_model::FlowRunStyle { underline: true, underline_style: ibis_doc_model::UnderlineStyle::Dotted, ..s.clone() };
+                            revised = xs_doc_model::FlowRunStyle { underline: true, underline_style: xs_doc_model::UnderlineStyle::Dotted, ..s.clone() };
                             &revised
                         }
                         _ => s,
@@ -5494,10 +5494,10 @@ impl<'r> Layouter<'r> {
                     let (run_ascent, run_line) = self.line_metrics(font_name, &font, s_size);
                     let run_descent = run_line - run_ascent;
                     let align_shift = match p.text_alignment {
-                        ibis_doc_model::FontAlign::Top => run_ascent - text_ascent,
-                        ibis_doc_model::FontAlign::Center => ((run_ascent - run_descent) - (text_ascent - (text_line - text_ascent))) / 2.0,
-                        ibis_doc_model::FontAlign::Bottom => (text_line - text_ascent) - run_descent,
-                        ibis_doc_model::FontAlign::Baseline | ibis_doc_model::FontAlign::Auto => 0.0,
+                        xs_doc_model::FontAlign::Top => run_ascent - text_ascent,
+                        xs_doc_model::FontAlign::Center => ((run_ascent - run_descent) - (text_ascent - (text_line - text_ascent))) / 2.0,
+                        xs_doc_model::FontAlign::Bottom => (text_line - text_ascent) - run_descent,
+                        xs_doc_model::FontAlign::Baseline | xs_doc_model::FontAlign::Auto => 0.0,
                     };
                     let y_base = line.baseline + line.text_dy + raise + align_shift;
                     let end = offsets.last().copied().unwrap_or(0.0);
@@ -5513,7 +5513,7 @@ impl<'r> Layouter<'r> {
                             } else {
                                 dec.highlights.push(Item::Rect { x: x0, y: 0.0, w: end, h: line.height, color });
                             }
-                            let comment_ucolor = hsla(ibis_doc_model::Color::opaque(COMMENT_BUBBLE_ICON));
+                            let comment_ucolor = hsla(xs_doc_model::Color::opaque(COMMENT_BUBBLE_ICON));
                             if let Some(last_u) = dec.underlines.last_mut()
                                 && last_u.style == UnderlineStyle::Dash
                                 && last_u.color == comment_ucolor
@@ -5536,7 +5536,7 @@ impl<'r> Layouter<'r> {
                         }
                     }
                     if let Some(h) = s.highlight && end > 0.0 {
-                        let color = hsla(ibis_doc_model::Color::opaque(h));
+                        let color = hsla(xs_doc_model::Color::opaque(h));
                         if let Some(Item::Rect { x: last_x, w: last_w, color: last_c, .. }) = dec.highlights.last_mut()
                             && *last_c == color
                             && (*last_x + *last_w - x0).abs() < 0.02
@@ -5547,7 +5547,7 @@ impl<'r> Layouter<'r> {
                         }
                         // A stripe or a grid over the fill.
                         if let Some((pattern, pattern_color)) = s.shd_pattern {
-                            dec.highlights.push(Item::Shading { pattern, color: hsla(ibis_doc_model::Color::opaque(pattern_color)), x: x0, y: 0.0, w: end, h: line.height });
+                            dec.highlights.push(Item::Shading { pattern, color: hsla(xs_doc_model::Color::opaque(pattern_color)), x: x0, y: 0.0, w: end, h: line.height });
                         }
                     }
                     if let Some(ref b) = s.border && end > 0.0 && !text.chars().all(char::is_whitespace) {
@@ -5571,9 +5571,9 @@ impl<'r> Layouter<'r> {
                             });
                         }
                     }
-                    let color = hsla(ibis_doc_model::Color::opaque(s.color));
+                    let color = hsla(xs_doc_model::Color::opaque(s.color));
                     if s.underline && end > 0.0 {
-                        let ucolor = s.underline_color.map_or(color, |c| hsla(ibis_doc_model::Color::opaque(c)));
+                        let ucolor = s.underline_color.map_or(color, |c| hsla(xs_doc_model::Color::opaque(c)));
                         // The spans underlined: all of it, or the words.
                         let mut spans = Vec::new();
                         if s.underline_style == UnderlineStyle::Words {
@@ -5724,7 +5724,7 @@ impl<'r> Layouter<'r> {
                         if stop_list.first().is_some_and(|t| t.leader.is_some()) {
                             let size = p.runs.first().map_or(10.5, |r| r.style.size as f32 / 100.0);
                             let (step, dot) = (size * 0.3, (size * 0.08).max(0.5));
-                            let color = hsla(ibis_doc_model::Color::opaque(p.runs.first().map_or(ibis_doc_model::Rgb::BLACK, |r| r.style.color)));
+                            let color = hsla(xs_doc_model::Color::opaque(p.runs.first().map_or(xs_doc_model::Rgb::BLACK, |r| r.style.color)));
                             let mut d = (from / step).ceil() * step + step / 2.0;
                             while d + dot < x - step / 2.0 {
                                 line.items.push(Item::Rect { x: d, y: line.baseline - dot, w: dot, h: dot, color });
@@ -5746,7 +5746,7 @@ impl<'r> Layouter<'r> {
                         if *leader {
                             let size = p.runs.first().map_or(10.5, |r| r.style.size as f32 / 100.0);
                             let (step, dot) = (size * 0.3, (size * 0.08).max(0.5));
-                            let color = hsla(ibis_doc_model::Color::opaque(p.runs.first().map_or(ibis_doc_model::Rgb::BLACK, |r| r.style.color)));
+                            let color = hsla(xs_doc_model::Color::opaque(p.runs.first().map_or(xs_doc_model::Rgb::BLACK, |r| r.style.color)));
                             let mut d = (from / step).ceil() * step + step / 2.0;
                             while d + dot < x - step / 2.0 {
                                 line.items.push(Item::Rect { x: d, y: line.baseline - dot, w: dot, h: dot, color });
@@ -6122,7 +6122,7 @@ impl Layouter<'_> {
         {
             let vertical = self.vertical.get();
             // A ruby at the base's right (`rightVertical`, across a line) is no higher than its base: the line keeps the base's own (Word's XPS, many-patterns-3).
-            if !vertical && *align == ibis_doc_model::RubyAlign::RightVertical {
+            if !vertical && *align == xs_doc_model::RubyAlign::RightVertical {
                 return (line, ascent);
             }
             let ruby_size = *rs as f32 / 100.0;
@@ -6211,7 +6211,7 @@ struct AnchoredCell {
     items: Vec<Item>,
     content: f32,
     across: f32,
-    direction: ibis_doc_model::CellDirection,
+    direction: xs_doc_model::CellDirection,
     anchor: CellAnchor,
     left: f32,
     right: f32,
@@ -6247,7 +6247,7 @@ impl AnchoredCell {
                     CellAnchor::Center => ((room - self.content) / 2.0).max(0.0),
                     CellAnchor::Bottom => (room - self.content).max(0.0),
                 };
-            if self.direction == ibis_doc_model::CellDirection::LrTbV {
+            if self.direction == xs_doc_model::CellDirection::LrTbV {
                 turn_japanese(self.items.iter().cloned().map(|it| offset(it, dx, dy)))
             } else {
                 self.items.iter().cloned().map(|it| offset(it, dx, dy)).collect()
@@ -6289,15 +6289,15 @@ struct SplitCell {
 /// them left to right (`BtLr`, all turned anticlockwise); its vertical
 /// alignment is across the lines (Word's PDF of DCTD: 上 is right for
 /// `TbRl` and `TbRlV`, left for the others).
-fn turn_cell_text(items: &[Item], direction: ibis_doc_model::CellDirection, anchor: CellAnchor, (bx, by, bw, bh): (f32, f32, f32, f32), across: f32, advance: &dyn Fn(char, &Font, f32) -> f32) -> Vec<Item> {
+fn turn_cell_text(items: &[Item], direction: xs_doc_model::CellDirection, anchor: CellAnchor, (bx, by, bw, bh): (f32, f32, f32, f32), across: f32, advance: &dyn Fn(char, &Font, f32) -> f32) -> Vec<Item> {
     turn_cell_text_in_lines(items, &|_, _| None, direction, anchor, (bx, by, bw, bh), across, advance)
 }
 
 /// `turn_cell_text` where `largest(u, v)` may give the largest size of the line the text at (`u` along, baseline `v`) is the main text of, which the upright characters of the
 /// line stand by (the page's lines, `turn_page_items`); `None` keeps them by their own size.
 #[allow(clippy::too_many_arguments)]
-fn turn_cell_text_in_lines(items: &[Item], largest: &dyn Fn(f32, f32) -> Option<f32>, direction: ibis_doc_model::CellDirection, anchor: CellAnchor, (bx, by, bw, bh): (f32, f32, f32, f32), across: f32, advance: &dyn Fn(char, &Font, f32) -> f32) -> Vec<Item> {
-    use ibis_doc_model::CellDirection;
+fn turn_cell_text_in_lines(items: &[Item], largest: &dyn Fn(f32, f32) -> Option<f32>, direction: xs_doc_model::CellDirection, anchor: CellAnchor, (bx, by, bw, bh): (f32, f32, f32, f32), across: f32, advance: &dyn Fn(char, &Font, f32) -> f32) -> Vec<Item> {
+    use xs_doc_model::CellDirection;
     let room = (bw - across).max(0.0);
     let shift = match anchor {
         CellAnchor::Top => 0.0,
@@ -6639,7 +6639,7 @@ impl<'r> Layouter<'r> {
                 let text_right = width - pt(p.right);
                 let inner_left = text_left - left.map_or(0.0, |b| pt(b.space));
                 let inner_right = text_right + right.map_or(0.0, |b| pt(b.space));
-                let top_shapes: Vec<&Box<ibis_doc_model::Shape>> = p.runs.iter().filter_map(|r| match &r.kind {
+                let top_shapes: Vec<&Box<xs_doc_model::Shape>> = p.runs.iter().filter_map(|r| match &r.kind {
                     FlowRunKind::Shape(shape) if shape.floating.as_ref().is_some_and(|f| f.wrap == "topAndBottom") => Some(shape),
                     _ => None,
                 }).collect();
@@ -6708,7 +6708,7 @@ impl<'r> Layouter<'r> {
                                     y: before + above,
                                     w: 1.5,
                                     h: l.height,
-                                    color: hsla(ibis_doc_model::Color::opaque(REVISION_COLOR)),
+                                    color: hsla(xs_doc_model::Color::opaque(REVISION_COLOR)),
                                 });
                             }
                             if (mode == MarkupDisplayMode::All || mode == MarkupDisplayMode::Simple) && !l.comment_marks.is_empty() && !in_table {
@@ -6825,7 +6825,7 @@ impl<'r> Layouter<'r> {
                                 y: 0.0,
                                 w: 1.5,
                                 h: l.height,
-                                color: hsla(ibis_doc_model::Color::opaque(REVISION_COLOR)),
+                                color: hsla(xs_doc_model::Color::opaque(REVISION_COLOR)),
                             });
                         }
                         if (mode == MarkupDisplayMode::All || mode == MarkupDisplayMode::Simple) && !l.comment_marks.is_empty() && !in_table {
@@ -7259,7 +7259,7 @@ impl<'r> Layouter<'r> {
         }
         // A cell's blocks laid out `inner` wide (a vertical cell's: with
         // its paragraphs left aligned, to measure its natural length).
-        let lay_cell = |cell: &ibis_doc_model::FlowCell, r_idx: usize, col: usize, inner: f32, natural: bool| -> (Vec<Item>, f32) {
+        let lay_cell = |cell: &xs_doc_model::FlowCell, r_idx: usize, col: usize, inner: f32, natural: bool| -> (Vec<Item>, f32) {
             let mut y = 0.0;
             let mut items = Vec::new();
             // A floating table in the cell: (top, bottom, left, right) of what the text keeps off, and how low it reaches.
@@ -7292,7 +7292,7 @@ impl<'r> Layouter<'r> {
                     if let Block::Table(inner_table) = block
                         && let Some(f) = inner_table.floating
                     {
-                        use ibis_doc_model::TableAlign;
+                        use xs_doc_model::TableAlign;
                         let pieces = self.pieces(block, inner, page_number, &[], true);
                         let h: f32 = pieces.iter().map(|q| q.height).sum();
                         let (mut lo, mut hi) = (f32::MAX, f32::MIN);
@@ -7590,7 +7590,7 @@ impl<'r> Layouter<'r> {
                         let bw = (right - left - pt(cell.margins[1]) - pt(cell.margins[3]) - border_left - border_right).max(0.0);
                         let bh = (cell_h - pt(cell.margins[0]) - pt(cell.margins[2]) - border).max(0.0);
                         cell_items.extend(turn_cell_text(&laid.items, cell.direction, cell.anchor, (bx, by, bw, bh), laid.across, &|_, _, size| size));
-                    } else if cell.direction == ibis_doc_model::CellDirection::LrTbV {
+                    } else if cell.direction == xs_doc_model::CellDirection::LrTbV {
                         cell_items.extend(turn_japanese(laid.items.iter().cloned().map(|it| offset(it, dx, dy))));
                     } else {
                     cell_items.extend(laid.items.iter().cloned().map(|it| offset(it, dx, dy)).filter(|it| {
@@ -7610,7 +7610,7 @@ impl<'r> Layouter<'r> {
                         split_cells.push(SplitCell {
                             left,
                             right,
-                            fill: cell.shading.or(cell.style_fill).map(|f| hsla(ibis_doc_model::Color::opaque(f))),
+                            fill: cell.shading.or(cell.style_fill).map(|f| hsla(xs_doc_model::Color::opaque(f))),
                             content: laid.items.iter().cloned().map(|it| offset(it, dx, dy_top)).collect(),
                             anchor: cell.anchor,
                             top: dy_top,
@@ -7667,7 +7667,7 @@ impl<'r> Layouter<'r> {
                     let diag_bottom = if spacing > 0.0 { h - half_sp } else { h };
                     for (i, d) in cell.diagonals.iter().enumerate() {
                         if let Some(d) = d {
-                            let color = hsla(ibis_doc_model::Color::opaque(d.color));
+                            let color = hsla(xs_doc_model::Color::opaque(d.color));
                             let (x, x2) = if i == 0 { (left, right) } else { (right, left) };
                             items.push(Item::Stroke { x, y: row_top, x2, y2: diag_bottom, w: pt(d.width).max(0.25), color });
                         }
@@ -7710,7 +7710,7 @@ impl<'r> Layouter<'r> {
                 items.push(Item::Stroke {
                     x: x0 + x1, y: y1, x2: x0 + x2, y2,
                     w: pt(line.border.width).max(0.25),
-                    color: hsla(ibis_doc_model::Color::opaque(line.border.color)),
+                    color: hsla(xs_doc_model::Color::opaque(line.border.color)),
                 });
             }
             let min_height = if let RowHeight::AtLeast(h) = row.height { pt(h) + joint_above[r] + spacing } else { 0.0 };
@@ -7746,18 +7746,18 @@ impl<'r> Layouter<'r> {
     }
 
     fn lay_out(&self) -> Pagination {
-        use ibis_doc_model::flow_command;
+        use xs_doc_model::flow_command;
         // The sections: their setup and what their headers and footers show.
         let ids = flow_command::sections(self.doc);
-        let mut setups: Vec<ibis_doc_model::SectionSetup> = ids.iter().map(|id| flow_command::section_setup(self.doc, *id).unwrap_or_default()).collect();
+        let mut setups: Vec<xs_doc_model::SectionSetup> = ids.iter().map(|id| flow_command::section_setup(self.doc, *id).unwrap_or_default()).collect();
         // 縦書き: a section of vertical writing is laid out as across text on
         // a page turned a quarter (see `turn_page_items`).
-        let directions: Vec<ibis_doc_model::CellDirection> = setups.iter().map(|s| s.page.direction).collect();
+        let directions: Vec<xs_doc_model::CellDirection> = setups.iter().map(|s| s.page.direction).collect();
         // The paper's left margin, and the right margin with the gutter (which a vertical section has on the right), before they are turned with the page: the
         // running heads and feet of a vertical section stay across and are laid out in the paper (see below).
         let paper_margins: Vec<(f32, f32)> = setups.iter().map(|s| (pt(s.page.left), pt(s.page.right + s.page.gutter))).collect();
         for setup in &mut setups {
-            use ibis_doc_model::CellDirection;
+            use xs_doc_model::CellDirection;
             let page = &mut setup.page;
             let (t, r, b, l) = (page.top, page.right, page.bottom, page.left);
             match page.direction {
@@ -7770,11 +7770,11 @@ impl<'r> Layouter<'r> {
                 CellDirection::BtLr => (page.top, page.right, page.bottom, page.left) = (l, t, r, b),
                 _ => continue,
             }
-            page.size = ibis_doc_model::EmuSize { width: page.size.height, height: page.size.width };
+            page.size = xs_doc_model::EmuSize { width: page.size.height, height: page.size.width };
             page.borders = [None; 4];
             page.gutter = 0;
         }
-        let parts: Vec<[Vec<Block>; 6]> = ids.iter().map(|id| std::array::from_fn(|k| flow_command::resolved_part(self.doc, *id, ibis_doc_model::PartKind::ALL[k]))).collect();
+        let parts: Vec<[Vec<Block>; 6]> = ids.iter().map(|id| std::array::from_fn(|k| flow_command::resolved_part(self.doc, *id, xs_doc_model::PartKind::ALL[k]))).collect();
         // A header taller than the top margin (or a footer than the bottom
         // one) pushes the body down (up), as Word does: the body starts at
         // the larger of the margin and where the header ends (GitHub issue
@@ -7979,7 +7979,7 @@ impl<'r> Layouter<'r> {
                 self.line_pitch.set(setups[at].page.line_pitch);
                 self.char_space.set(char_space_of(&setups[at].page));
                 self.char_grid.set(char_grid_of(&setups[at].page));
-                self.snap_chars.set(setups[at].page.doc_grid_type == ibis_doc_model::DocGridType::SnapToChars);
+                self.snap_chars.set(setups[at].page.doc_grid_type == xs_doc_model::DocGridType::SnapToChars);
                 self.vertical.set(setups[at].page.direction.vertical());
             }
             let note_width = frame_of(at).width;
@@ -8001,7 +8001,7 @@ impl<'r> Layouter<'r> {
         }
         // The separator above the notes: a line of the normal style.
         let separator_h = {
-            let mut p = FlowParagraph { direct: ibis_doc_model::ParaFormat { before: Some(0), after: Some(0), line: Some(ibis_doc_model::LineHeight::Auto(240)), ..Default::default() }, ..FlowParagraph::default() };
+            let mut p = FlowParagraph { direct: xs_doc_model::ParaFormat { before: Some(0), after: Some(0), line: Some(xs_doc_model::LineHeight::Auto(240)), ..Default::default() }, ..FlowParagraph::default() };
             p.resolve(&self.doc.styles);
             self.pieces(&Block::Paragraph(p), note_width, 1, &[], true).iter().map(|p| p.height).sum::<f32>()
         };
@@ -8193,7 +8193,7 @@ impl<'r> Layouter<'r> {
                     for c in 1..cols.len() {
                         if col_fill.get(c).is_some_and(|&f| f > col_top + 0.01) {
                             let x = left + (cols[c - 1].0 + cols[c - 1].1 + cols[c].0) / 2.0;
-                            page.items.push(Item::Rect { x: x - 0.25, y: col_top, w: 0.5, h: bottom - col_top, color: hsla(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb::BLACK)) });
+                            page.items.push(Item::Rect { x: x - 0.25, y: col_top, w: 0.5, h: bottom - col_top, color: hsla(xs_doc_model::Color::opaque(xs_doc_model::Rgb::BLACK)) });
                         }
                     }
                 }
@@ -8235,7 +8235,7 @@ impl<'r> Layouter<'r> {
             self.line_pitch.set(setups[s].page.line_pitch);
             self.char_space.set(char_space_of(&setups[s].page));
             self.char_grid.set(char_grid_of(&setups[s].page));
-            self.snap_chars.set(setups[s].page.doc_grid_type == ibis_doc_model::DocGridType::SnapToChars);
+            self.snap_chars.set(setups[s].page.doc_grid_type == xs_doc_model::DocGridType::SnapToChars);
             self.vertical.set(setups[s].page.direction.vertical());
             // A section that starts a page (after a page-breaking one) takes
             // over the page it starts on.
@@ -8317,7 +8317,7 @@ impl<'r> Layouter<'r> {
             let obstacles_for_block: Vec<WrapObstacleInPara> = if let Block::Paragraph(p) = block {
                 let pad = |b: Option<FlowBorder>| b.map_or(0.0, |b| pt(b.space) + pt(b.total()));
                 let before_pad = self.space_before(p) + pad(p.borders[0]);
-                let shapes: Vec<&ibis_doc_model::Shape> = square_shapes(p).collect();
+                let shapes: Vec<&xs_doc_model::Shape> = square_shapes(p).collect();
                 if shapes.is_empty() {
                     // What an earlier paragraph's shape or table leaves on the page, as far as it reaches this one.
                     let para_top = y + before_pad;
@@ -8377,16 +8377,16 @@ impl<'r> Layouter<'r> {
                 _ => para_frame.map(|f| f.float),
             };
             if let Some(f) = floating {
-                use ibis_doc_model::{TableAlign, TableAnchor};
+                use xs_doc_model::{TableAlign, TableAnchor};
                 // (A frame without a width is as wide as its widest line, up to the text's width.)
                 let frame_width = para_frame.map_or(frame.width, |f| if f.width > 0 { pt(f.width) } else { self.content_widths(std::slice::from_ref(block), number).1.min(frame.width) });
                 let mut pieces = self.pieces(block, frame_width, number, &[], false);
                 place_anchored_on_one_page(&mut pieces);
                 // A frame's height (`w:h`): exact, the lines that start below it are not drawn; at least, the frame is as high as it says when its lines are lower.
                 let mut frame_extra = 0.0f32;
-                if let Some(tf) = para_frame && tf.height > 0 && tf.height_rule != ibis_doc_model::FrameHeightRule::Auto {
+                if let Some(tf) = para_frame && tf.height > 0 && tf.height_rule != xs_doc_model::FrameHeightRule::Auto {
                     let (hh, content): (f32, f32) = (pt(tf.height), pieces.iter().map(|p| p.height).sum());
-                    if tf.height_rule == ibis_doc_model::FrameHeightRule::Exact {
+                    if tf.height_rule == xs_doc_model::FrameHeightRule::Exact {
                         let mut top_of = 0.0f32;
                         pieces.retain(|p| {
                             let keep = top_of < hh;
@@ -8510,11 +8510,11 @@ impl<'r> Layouter<'r> {
                 at += frame_extra;
                 let (top, h) = (chunk_top, at - chunk_top);
                 // A frame the text does not go round (`w:wrap="none"`) is drawn over it: nothing keeps the text off.
-                if para_frame.is_some_and(|f| f.wrap == ibis_doc_model::FrameWrap::None) {
+                if para_frame.is_some_and(|f| f.wrap == xs_doc_model::FrameWrap::None) {
                     continue;
                 }
                 // One it goes round only above and below (`notBeside`) takes the whole width of the text.
-                let (left, w, dl, dr) = if para_frame.is_some_and(|f| f.wrap == ibis_doc_model::FrameWrap::NotBeside) { (text.left, text.width, 0.0, 0.0) } else { (left, w, dl, dr) };
+                let (left, w, dl, dr) = if para_frame.is_some_and(|f| f.wrap == xs_doc_model::FrameWrap::NotBeside) { (text.left, text.width, 0.0, 0.0) } else { (left, w, dl, dr) };
                 // Tables stacked one under the other are one obstacle to the text.
                 let (from, a, z) = joined.map_or((top, left, left + w), |(from, a, z)| (from, a.min(left), z.max(left + w)));
                 last_float = Some((pages.len() - 1, a, z, from, top + h + db));
@@ -8927,7 +8927,7 @@ impl<'r> Layouter<'r> {
         let mut doc_endnotes: Vec<u32> = Vec::new();
         for (s, id) in endnotes_with_section {
             let pos = setups.get(s).map_or(self.doc.page.endnotes.position, |st| st.page.endnotes.position);
-            if pos == ibis_doc_model::NotePosition::SectionEnd {
+            if pos == xs_doc_model::NotePosition::SectionEnd {
                 sect_endnotes.entry(s).or_default().push(id);
             } else {
                 doc_endnotes.push(id);
@@ -8953,7 +8953,7 @@ impl<'r> Layouter<'r> {
                 // `endnotes-overflow.docx`: the last text line's box ends at 712.1, the first note's line starts 13.6 below, the separator's line's height).
                 let mut note_y = body_bottom.min(frame.bottom);
                 if let Some(w) = separator_width(self.doc.note_separators[0], frame.width) {
-                    pages[pg_idx].items.push(Item::Rect { x: frame.left, y: note_y + separator_h / 2.0, w, h: 0.5, color: hsla(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb::BLACK)) });
+                    pages[pg_idx].items.push(Item::Rect { x: frame.left, y: note_y + separator_h / 2.0, w, h: 0.5, color: hsla(xs_doc_model::Color::opaque(xs_doc_model::Rgb::BLACK)) });
                 }
                 note_y += separator_h;
                 for id in ids {
@@ -9006,7 +9006,7 @@ impl<'r> Layouter<'r> {
         if !doc_endnotes.is_empty() {
             let s = setups.len() - 1;
             let mut queue: Vec<Piece> = Vec::new();
-            let end_separator: Vec<Item> = separator_width(self.doc.note_separators[1], frame.width).map(|w| Item::Rect { x: 0.0, y: separator_h / 2.0, w, h: 0.5, color: hsla(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb::BLACK)) }).into_iter().collect();
+            let end_separator: Vec<Item> = separator_width(self.doc.note_separators[1], frame.width).map(|w| Item::Rect { x: 0.0, y: separator_h / 2.0, w, h: 0.5, color: hsla(xs_doc_model::Color::opaque(xs_doc_model::Rgb::BLACK)) }).into_iter().collect();
             queue.push(Piece { height: separator_h, items: end_separator, page_break: false, column_break: false, keep_with_next: true, header: false, split: None, ..Default::default() });
             for id in &doc_endnotes {
                 queue.extend(note_pieces(true, *id));
@@ -9030,7 +9030,7 @@ impl<'r> Layouter<'r> {
             let frame = frame_of(pg.section);
             let pos = setups.get(pg.section).map_or(self.doc.page.footnotes.position, |s| s.page.footnotes.position);
             let mut y = match pos {
-                ibis_doc_model::NotePosition::BeneathText => {
+                xs_doc_model::NotePosition::BeneathText => {
                     let body_bottom = pg
                         .items
                         .iter()
@@ -9047,7 +9047,7 @@ impl<'r> Layouter<'r> {
                 _ => frame.bottom - notes_room(pg),
             };
             if let Some(w) = separator_width(self.doc.note_separators[0], frame.width) {
-                pg.items.push(Item::Rect { x: frame.left, y: y + separator_h / 2.0, w, h: 0.5, color: hsla(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb::BLACK)) });
+                pg.items.push(Item::Rect { x: frame.left, y: y + separator_h / 2.0, w, h: 0.5, color: hsla(xs_doc_model::Color::opaque(xs_doc_model::Rgb::BLACK)) });
             }
             y += separator_h;
             // The notes' pieces fill the columns of the section (the same as the body's) one after another, each as high as the tallest of them needs.
@@ -9090,8 +9090,8 @@ impl<'r> Layouter<'r> {
                 .fold(f32::MIN, f32::max);
             let room = frame.bottom - used;
             let dy = match page.v_align {
-                ibis_doc_model::PageVAlign::Center if used > f32::MIN && room > 0.0 => room / 2.0,
-                ibis_doc_model::PageVAlign::Bottom if used > f32::MIN && room > 0.0 => room,
+                xs_doc_model::PageVAlign::Center if used > f32::MIN && room > 0.0 => room / 2.0,
+                xs_doc_model::PageVAlign::Bottom if used > f32::MIN && room > 0.0 => room,
                 _ => 0.0,
             };
             let dx = mirror_dx(pg.section, pg.number);
@@ -9106,7 +9106,7 @@ impl<'r> Layouter<'r> {
         // distance, from the text; "continuous" goes on from the section
         // before when that had numbers, whatever its restarting).
         {
-            use ibis_doc_model::LineNumberRestart;
+            use xs_doc_model::LineNumberRestart;
             // Each numbered paragraph's section.
             let mut numbered: std::collections::HashMap<u32, usize> = std::collections::HashMap::new();
             for (b, block) in self.doc.body.iter().enumerate() {
@@ -9175,7 +9175,7 @@ impl<'r> Layouter<'r> {
                         offsets.push(at);
                         at += self.res.text_width(&c.to_string(), &font, size);
                     }
-                    pg.items.push(Item::Text { x: right - w, y: baseline, text: label.into(), offsets: offsets.into(), font: font.clone(), size, color: hsla(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb::BLACK)) });
+                    pg.items.push(Item::Text { x: right - w, y: baseline, text: label.into(), offsets: offsets.into(), font: font.clone(), size, color: hsla(xs_doc_model::Color::opaque(xs_doc_model::Rgb::BLACK)) });
                 }
             }
         }
@@ -9186,12 +9186,12 @@ impl<'r> Layouter<'r> {
         // 章番号つきのページ番号: each page's chapter, the number of the first heading of the chapter
         // style that starts on it, else the one before (`w:pgNumType/@w:chapStyle`).
         let heading_levels: std::collections::HashMap<u32, u32> = self.doc.body.iter().filter_map(|b| match b {
-            Block::Paragraph(p) => ibis_doc_model::flow_command::heading_level(&self.doc.styles, p).map(|l| (p.id, l)),
+            Block::Paragraph(p) => xs_doc_model::flow_command::heading_level(&self.doc.styles, p).map(|l| (p.id, l)),
             _ => None,
         }).collect();
         // The number part only (第1章 -> 1), from the numbering levels' formats, not the label's text. Before the first chapter heading of the
         // level, the page carries the number of the first one after it (Word 365: 1.1-1 on a page before the first heading 2).
-        let chapter_numbers = ibis_doc_model::chapter_numbers(&self.doc);
+        let chapter_numbers = xs_doc_model::chapter_numbers(&self.doc);
         let mut chapter_now: Option<String> = pages.iter().find_map(|pg| {
             let (level, _) = setups[pg.section].page_chapter.as_ref()?;
             self.doc.body.iter().find_map(|b| match b {
@@ -9233,7 +9233,7 @@ impl<'r> Layouter<'r> {
             self.line_pitch.set(setup.page.line_pitch);
             self.char_space.set(char_space_of(&setup.page));
             self.char_grid.set(char_grid_of(&setup.page));
-            self.snap_chars.set(setup.page.doc_grid_type == ibis_doc_model::DocGridType::SnapToChars);
+            self.snap_chars.set(setup.page.doc_grid_type == xs_doc_model::DocGridType::SnapToChars);
             self.vertical.set(setup.page.direction.vertical());
             let (header, footer) = if setup.title_page && pg.first_in_section {
                 (&parts[s][2], &parts[s][3])
@@ -9380,7 +9380,7 @@ impl<'r> Layouter<'r> {
             pg.items = expanded;
         }
         for pg in &mut pages {
-            if matches!(directions[pg.section], ibis_doc_model::CellDirection::TbRl | ibis_doc_model::CellDirection::BtLr) {
+            if matches!(directions[pg.section], xs_doc_model::CellDirection::TbRl | xs_doc_model::CellDirection::BtLr) {
                 let direction = directions[pg.section];
                 // The paper: the across page's height is its width.
                 let (w, h) = (pg.height, pg.width);
@@ -9388,7 +9388,7 @@ impl<'r> Layouter<'r> {
                 (pg.width, pg.height) = (w, h);
                 // The marks of the text boundaries are in the paper too (#289): the body's corners turned with the page.
                 let [l, t, r, b] = pg.text_area;
-                let at = |x: f32, y: f32| if direction == ibis_doc_model::CellDirection::TbRl { (w - y, x) } else { (y, h - x) };
+                let at = |x: f32, y: f32| if direction == xs_doc_model::CellDirection::TbRl { (w - y, x) } else { (y, h - x) };
                 let ((ax, ay), (bx, by)) = (at(l, t), at(r, b));
                 pg.text_area = [ax.min(bx), ay.min(by), ax.max(bx), ay.max(by)];
             }
@@ -9422,8 +9422,8 @@ trait HasCol {
 /// pushPinNote1 は、Mac の Word（2026-10-05 ユーザーが印刷レイアウトの画面で確認）が
 /// 描かない。PDF の書き出しにも出ない（網羅試験 DPGB の正解 PDF、9/30 に Mac の Word で作成）。
 /// Windows の Word では未確認。
-fn art_border_drawn(art: ibis_doc_model::ArtBorder) -> bool {
-    use ibis_doc_model::ArtBorder::*;
+fn art_border_drawn(art: xs_doc_model::ArtBorder) -> bool {
+    use xs_doc_model::ArtBorder::*;
     !matches!(art, CandyCorn | CheckedBarColor | ConfettiOutline | CornerTriangles | DecoArchColor | PushPinNote1)
 }
 
@@ -9432,7 +9432,7 @@ fn art_border_drawn(art: ibis_doc_model::ArtBorder) -> bool {
 /// picture as long as the page (a strip in the zip) is drawn once, sz thick
 /// and cut at the corners; a shorter one is repeated, sz thick and as many as
 /// fit at its own proportions, stretched to fill the edge evenly.
-fn draw_art_edge(fb: &FlowBorder, art: ibis_doc_model::ArtBorder, part: ArtPart, from: f32, to: f32, across: f32, horizontal: bool, items: &mut Vec<Item>) {
+fn draw_art_edge(fb: &FlowBorder, art: xs_doc_model::ArtBorder, part: ArtPart, from: f32, to: f32, across: f32, horizontal: bool, items: &mut Vec<Item>) {
     if !art_border_drawn(art) {
         return;
     }
@@ -9509,11 +9509,11 @@ fn draw_art_edge(fb: &FlowBorder, art: ibis_doc_model::ArtBorder, part: ArtPart,
 /// centred on the edge; its lines are extended by half its width at the
 /// ends, so the corners meet.
 /// The width (points) of the line above the notes: the short line is 2 inches, the full one the text's width; none for no line.
-fn separator_width(kind: ibis_doc_model::NoteSeparator, text_width: f32) -> Option<f32> {
+fn separator_width(kind: xs_doc_model::NoteSeparator, text_width: f32) -> Option<f32> {
     match kind {
-        ibis_doc_model::NoteSeparator::Standard => Some(144.0),
-        ibis_doc_model::NoteSeparator::Full => Some(text_width),
-        ibis_doc_model::NoteSeparator::Hidden => None,
+        xs_doc_model::NoteSeparator::Standard => Some(144.0),
+        xs_doc_model::NoteSeparator::Full => Some(text_width),
+        xs_doc_model::NoteSeparator::Hidden => None,
     }
 }
 
@@ -9538,7 +9538,7 @@ fn border_items(
     extend_end: bool,
     table: bool,
 ) -> Vec<Item> {
-    let color = hsla(ibis_doc_model::Color::opaque(b.color));
+    let color = hsla(xs_doc_model::Color::opaque(b.color));
     // Word draws the bands of an uneven double line in the same order on
     // every side, from the top or the left (measured on its PDF of DTBB:
     // thinThickSmallGap has its thick line first, top to bottom and left to
@@ -9580,7 +9580,7 @@ fn border_items(
             }
             // A wave is a sine line (Word's: 2.5 pt high, 5.75 pt long, measured on its PDF of DBRD); a double
             // wave is two of them, a half turn apart, one above the other.
-            if matches!(b.style, ibis_doc_model::BorderStyle::Wave | ibis_doc_model::BorderStyle::DoubleWave) {
+            if matches!(b.style, xs_doc_model::BorderStyle::Wave | xs_doc_model::BorderStyle::DoubleWave) {
                 let (line, amplitude) = (0.5f32, (t - 0.75) / 2.0);
                 let length = 5.75f32;
                 let centre = across + t / 2.0;
@@ -9604,8 +9604,8 @@ fn border_items(
                 continue;
             }
             // dashDotStroked: short lines slanted across the band, in pairs, over the band's white strip.
-            if b.style == ibis_doc_model::BorderStyle::DashDotStroked {
-                let bg = hsla(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb::WHITE));
+            if b.style == xs_doc_model::BorderStyle::DashDotStroked {
+                let bg = hsla(xs_doc_model::Color::opaque(xs_doc_model::Rgb::WHITE));
                 out.push(if horizontal {
                     Item::Rect { x: start, y: across, w: (end - start).max(0.0), h: t, color: bg }
                 } else {
@@ -9742,10 +9742,10 @@ fn note_numbers(doc: &FlowDocument) -> std::collections::HashMap<(bool, u32), St
             }
         }
     }
-    let ids = ibis_doc_model::flow_command::sections(doc);
-    let settings: Vec<(ibis_doc_model::NoteSettings, ibis_doc_model::NoteSettings)> = ids
+    let ids = xs_doc_model::flow_command::sections(doc);
+    let settings: Vec<(xs_doc_model::NoteSettings, xs_doc_model::NoteSettings)> = ids
         .iter()
-        .map(|id| ibis_doc_model::flow_command::section_setup(doc, *id).map_or((doc.page.footnotes, doc.page.endnotes), |s| (s.page.footnotes, s.page.endnotes)))
+        .map(|id| xs_doc_model::flow_command::section_setup(doc, *id).map_or((doc.page.footnotes, doc.page.endnotes), |s| (s.page.footnotes, s.page.endnotes)))
         .collect();
     let mut order = Vec::new();
     let mut section = 0usize;
@@ -9773,7 +9773,7 @@ fn note_numbers(doc: &FlowDocument) -> std::collections::HashMap<(bool, u32), St
             }
             let (foot, end) = settings.get(s).or(settings.last()).copied().unwrap_or((doc.page.footnotes, doc.page.endnotes));
             let (set, count, seen) = if endnote { (end, &mut e, &mut e_section) } else { (foot, &mut f, &mut f_section) };
-            if *seen == usize::MAX || (set.restart == ibis_doc_model::NoteRestart::EachSection && *seen != s) {
+            if *seen == usize::MAX || (set.restart == xs_doc_model::NoteRestart::EachSection && *seen != s) {
                 *count = set.start.max(1) - 1;
             }
             *seen = s;
@@ -9822,13 +9822,13 @@ fn contextual_spacing(doc: &FlowDocument) -> std::collections::HashMap<u32, (boo
 
 /// Whether any section or the document has footnotes restarting each page.
 pub(crate) fn has_each_page_notes(doc: &FlowDocument) -> bool {
-    if doc.page.footnotes.restart == ibis_doc_model::NoteRestart::EachPage {
+    if doc.page.footnotes.restart == xs_doc_model::NoteRestart::EachPage {
         return true;
     }
-    let ids = ibis_doc_model::flow_command::sections(doc);
+    let ids = xs_doc_model::flow_command::sections(doc);
     for id in ids {
-        if let Some(s) = ibis_doc_model::flow_command::section_setup(doc, id) {
-            if s.page.footnotes.restart == ibis_doc_model::NoteRestart::EachPage {
+        if let Some(s) = xs_doc_model::flow_command::section_setup(doc, id) {
+            if s.page.footnotes.restart == xs_doc_model::NoteRestart::EachPage {
                 return true;
             }
         }
@@ -9842,16 +9842,16 @@ pub(crate) fn note_numbers_with_pages(
     doc: &FlowDocument,
     pages: &[Page],
 ) -> std::collections::HashMap<(bool, u32), String> {
-    let ids = ibis_doc_model::flow_command::sections(doc);
-    let settings: Vec<(ibis_doc_model::NoteSettings, ibis_doc_model::NoteSettings)> = ids
+    let ids = xs_doc_model::flow_command::sections(doc);
+    let settings: Vec<(xs_doc_model::NoteSettings, xs_doc_model::NoteSettings)> = ids
         .iter()
-        .map(|id| ibis_doc_model::flow_command::section_setup(doc, *id).map_or((doc.page.footnotes, doc.page.endnotes), |s| (s.page.footnotes, s.page.endnotes)))
+        .map(|id| xs_doc_model::flow_command::section_setup(doc, *id).map_or((doc.page.footnotes, doc.page.endnotes), |s| (s.page.footnotes, s.page.endnotes)))
         .collect();
 
     let mut map = note_numbers(doc);
     for pg in pages {
         let (foot_set, _) = settings.get(pg.section).or(settings.last()).copied().unwrap_or((doc.page.footnotes, doc.page.endnotes));
-        if foot_set.restart == ibis_doc_model::NoteRestart::EachPage {
+        if foot_set.restart == xs_doc_model::NoteRestart::EachPage {
             let mut count = foot_set.start.max(1) - 1;
             for &note_id in &pg.notes {
                 if doc.footnotes.iter().any(|n| n.id == note_id && n.custom_mark) {
@@ -9869,7 +9869,7 @@ pub(crate) fn note_numbers_with_pages(
 pub(crate) fn paginate(doc: &FlowDocument, res: &Resources) -> Pagination {
     // 差し込み印刷's 結果のプレビュー: the merge fields show a record's values.
     if let Some(values) = &res.merge_values {
-        let merged = ibis_doc_model::merge::merged_view(doc, values);
+        let merged = xs_doc_model::merge::merged_view(doc, values);
         return paginate_collapsed(&merged, res);
     }
     paginate_collapsed(doc, res)
@@ -9886,15 +9886,15 @@ fn with_deleted_marks_joined(doc: &FlowDocument, res: &Resources) -> Option<Flow
         })
     }
     let mode = if res.print && !res.print_markup { MarkupDisplayMode::None } else { res.markup_view.mode };
-    let joins = |p: &ibis_doc_model::FlowParagraph| -> bool {
+    let joins = |p: &xs_doc_model::FlowParagraph| -> bool {
         match p.mark_revision.as_ref() {
             Some(r) if r.kind.is_delete() => !res.markup_view.is_reviewer_shown(&r.author) || matches!(mode, MarkupDisplayMode::Simple | MarkupDisplayMode::None),
             _ => false,
         }
     };
-    fn join(blocks: &mut Vec<Block>, joins: &dyn Fn(&ibis_doc_model::FlowParagraph) -> bool, styles: &std::sync::Arc<ibis_doc_model::FlowStyles>) {
+    fn join(blocks: &mut Vec<Block>, joins: &dyn Fn(&xs_doc_model::FlowParagraph) -> bool, styles: &std::sync::Arc<xs_doc_model::FlowStyles>) {
         let mut out: Vec<Block> = Vec::with_capacity(blocks.len());
-        let mut chain: Vec<ibis_doc_model::FlowParagraph> = Vec::new();
+        let mut chain: Vec<xs_doc_model::FlowParagraph> = Vec::new();
         for block in std::mem::take(blocks) {
             match block {
                 Block::Paragraph(p) => {
@@ -9919,13 +9919,13 @@ fn with_deleted_marks_joined(doc: &FlowDocument, res: &Resources) -> Option<Flow
         flush(&mut chain, &mut out, styles);
         *blocks = out;
     }
-    fn flush(chain: &mut Vec<ibis_doc_model::FlowParagraph>, out: &mut Vec<Block>, styles: &std::sync::Arc<ibis_doc_model::FlowStyles>) {
+    fn flush(chain: &mut Vec<xs_doc_model::FlowParagraph>, out: &mut Vec<Block>, styles: &std::sync::Arc<xs_doc_model::FlowStyles>) {
         match chain.len() {
             0 => {}
             1 => out.push(Block::Paragraph(chain.remove(0))),
             _ => {
-                let refs: Vec<&ibis_doc_model::FlowParagraph> = chain.iter().collect();
-                let mut joined = ibis_doc_model::flow_command::join_marked(&refs, false);
+                let refs: Vec<&xs_doc_model::FlowParagraph> = chain.iter().collect();
+                let mut joined = xs_doc_model::flow_command::join_marked(&refs, false);
                 joined.resolve(styles);
                 joined.normalize();
                 out.push(Block::Paragraph(joined));
@@ -9947,8 +9947,8 @@ fn with_deleted_marks_joined(doc: &FlowDocument, res: &Resources) -> Option<Flow
 fn with_ime_text(doc: &FlowDocument, res: &Resources) -> Option<FlowDocument> {
     let (para, offset, text) = res.ime_marked.as_ref()?;
     let mut view = doc.clone();
-    let at = ibis_doc_model::FlowPos::new(*para, *offset);
-    ibis_doc_model::flow_command::apply_to(&mut view, ibis_doc_model::FlowCommand::InsertText { at, text: text.to_string(), format: None }).ok()?;
+    let at = xs_doc_model::FlowPos::new(*para, *offset);
+    xs_doc_model::flow_command::apply_to(&mut view, xs_doc_model::FlowCommand::InsertText { at, text: text.to_string(), format: None }).ok()?;
     Some(view)
 }
 
@@ -9978,20 +9978,20 @@ fn paginate_collapsed_view(doc: &FlowDocument, res: &Resources) -> Pagination {
 }
 
 fn paginate_whole(doc: &FlowDocument, res: &Resources) -> Pagination {
-    let ids = ibis_doc_model::flow_command::sections(doc);
-    let first_pitch = ids.first().and_then(|id| ibis_doc_model::flow_command::section_setup(doc, *id)).and_then(|s| s.page.line_pitch);
+    let ids = xs_doc_model::flow_command::sections(doc);
+    let first_pitch = ids.first().and_then(|id| xs_doc_model::flow_command::section_setup(doc, *id)).and_then(|s| s.page.line_pitch);
     let lay_out = |known_pages: Option<(u32, Vec<u32>)>, known_notes: Option<std::collections::HashMap<(bool, u32), String>>, anchors: Option<std::collections::HashMap<usize, usize>>| {
         let layouter = Layouter {
             res,
             doc,
-            labels: ibis_doc_model::list_labels(doc),
+            labels: xs_doc_model::list_labels(doc),
             page_format: std::cell::RefCell::new(doc.page_number_format.clone()),
             chapter_prefix: std::cell::RefCell::new(String::new()),
             line_pitch: std::cell::Cell::new(first_pitch),
-            char_space: std::cell::Cell::new(ids.first().and_then(|id| ibis_doc_model::flow_command::section_setup(doc, *id)).and_then(|s| char_space_of(&s.page))),
-            snap_chars: std::cell::Cell::new(ids.first().and_then(|id| ibis_doc_model::flow_command::section_setup(doc, *id)).is_some_and(|s| s.page.doc_grid_type == ibis_doc_model::DocGridType::SnapToChars)),
-            char_grid: std::cell::Cell::new(ids.first().and_then(|id| ibis_doc_model::flow_command::section_setup(doc, *id)).is_some_and(|s| char_grid_of(&s.page))),
-            vertical: std::cell::Cell::new(ids.first().and_then(|id| ibis_doc_model::flow_command::section_setup(doc, *id)).map_or(doc.page.direction.vertical(), |s| s.page.direction.vertical())),
+            char_space: std::cell::Cell::new(ids.first().and_then(|id| xs_doc_model::flow_command::section_setup(doc, *id)).and_then(|s| char_space_of(&s.page))),
+            snap_chars: std::cell::Cell::new(ids.first().and_then(|id| xs_doc_model::flow_command::section_setup(doc, *id)).is_some_and(|s| s.page.doc_grid_type == xs_doc_model::DocGridType::SnapToChars)),
+            char_grid: std::cell::Cell::new(ids.first().and_then(|id| xs_doc_model::flow_command::section_setup(doc, *id)).is_some_and(|s| char_grid_of(&s.page))),
+            vertical: std::cell::Cell::new(ids.first().and_then(|id| xs_doc_model::flow_command::section_setup(doc, *id)).map_or(doc.page.direction.vertical(), |s| s.page.direction.vertical())),
             line_room: std::cell::Cell::new(f32::MAX),
             page_counts: std::cell::Cell::new(None),
             known_pages,
@@ -10052,7 +10052,7 @@ thread_local! {
     /// Pagination of the documents open, by the document (held so its
     /// address is not reused).
     #[allow(clippy::type_complexity)]
-    static PAGINATIONS: std::cell::RefCell<Vec<(Arc<FlowDocument>, Arc<Pagination>, u64, bool, bool, bool, Arc<std::collections::BTreeSet<u32>>, Option<Arc<std::collections::HashMap<String, String>>>, MarkupView, Option<(u32, usize, Arc<str>)>, Option<(ibis_doc_model::ShapeId, ibis_doc_model::TextBody)>)>> = const { std::cell::RefCell::new(Vec::new()) };
+    static PAGINATIONS: std::cell::RefCell<Vec<(Arc<FlowDocument>, Arc<Pagination>, u64, bool, bool, bool, Arc<std::collections::BTreeSet<u32>>, Option<Arc<std::collections::HashMap<String, String>>>, MarkupView, Option<(u32, usize, Arc<str>)>, Option<(xs_doc_model::ShapeId, xs_doc_model::TextBody)>)>> = const { std::cell::RefCell::new(Vec::new()) };
 }
 
 /// The pages of `doc`, laid out once.
@@ -10063,7 +10063,7 @@ pub fn pages(doc: &Arc<FlowDocument>, res: &Resources) -> Arc<Pagination> {
         // Laid out again when art borders' pictures have come since (the
         // web version fetches them).
         // Or when fonts came since (the browser version reads the downloaded fonts behind the first drawing, GitHub issue #157): the widths changed.
-        let fonts = ibis_office_render::shape_view::fonts_generation();
+        let fonts = xs_office_render::shape_view::fonts_generation();
         if FONTS_SEEN.replace(fonts) != fonts {
             PIECES.with(|c| c.borrow_mut().clear());
         }
@@ -10118,7 +10118,7 @@ fn order_floating_shapes(pagination: &mut Pagination) {
 fn add_genko(doc: &FlowDocument, pagination: &mut Pagination) {
     let Some(genko) = &doc.genko else { return };
     let m = &doc.page;
-    let vertical = m.direction == ibis_doc_model::CellDirection::TbRl;
+    let vertical = m.direction == xs_doc_model::CellDirection::TbRl;
     let left = m.left + if m.gutter_at_top { 0 } else { m.gutter };
     let top = m.top + if m.gutter_at_top { m.gutter } else { 0 };
     let (width, height) = ((m.size.width - left - m.right).max(1), (m.size.height - top - m.bottom).max(1));
@@ -10128,12 +10128,12 @@ fn add_genko(doc: &FlowDocument, pagination: &mut Pagination) {
         let mut items = Vec::new();
         for (n, part) in parts.iter().enumerate() {
             let (x, y, w, h, thick, is_line) = match *part {
-                ibis_doc_model::GenkoPart::Rect { x, y, w, h, thick } => (x, y, w, h, thick, false),
-                ibis_doc_model::GenkoPart::Line { x, y, w, h } => (x, y, w, h, false, true),
+                xs_doc_model::GenkoPart::Rect { x, y, w, h, thick } => (x, y, w, h, thick, false),
+                xs_doc_model::GenkoPart::Line { x, y, w, h } => (x, y, w, h, false, true),
             };
-            let stroke = ibis_doc_model::Stroke::solid(ibis_doc_model::Color::opaque(genko.color), if thick { 12_700 } else { 6_350 });
-            let kind = if is_line { ibis_doc_model::ShapeKind::Line(stroke) } else { ibis_doc_model::ShapeKind::Auto(ibis_doc_model::AutoShape::new(ibis_doc_model::Geometry::Rect, ibis_doc_model::Fill::None, Some(stroke))) };
-            let shape = ibis_doc_model::Shape::new(ibis_doc_model::ShapeId(n as u64), ibis_doc_model::EmuRect::new(0, 0, w, h), kind);
+            let stroke = xs_doc_model::Stroke::solid(xs_doc_model::Color::opaque(genko.color), if thick { 12_700 } else { 6_350 });
+            let kind = if is_line { xs_doc_model::ShapeKind::Line(stroke) } else { xs_doc_model::ShapeKind::Auto(xs_doc_model::AutoShape::new(xs_doc_model::Geometry::Rect, xs_doc_model::Fill::None, Some(stroke))) };
+            let shape = xs_doc_model::Shape::new(xs_doc_model::ShapeId(n as u64), xs_doc_model::EmuRect::new(0, 0, w, h), kind);
             items.push(Item::Shape { shape: Box::new(shape), x: ox + pt(x), y: oy + pt(y), w: pt(w), h: pt(h) });
         }
         page.items.splice(0..0, items);
@@ -10147,7 +10147,7 @@ fn add_watermark(doc: &FlowDocument, pagination: &mut Pagination) {
     if doc.watermark.is_none() && doc.section_watermarks.is_empty() {
         return;
     }
-    let ids = ibis_doc_model::flow_command::sections(doc);
+    let ids = xs_doc_model::flow_command::sections(doc);
     let m = &doc.page;
     for page in &mut pagination.pages {
         let own = ids.get(page.section).and_then(|id| doc.section_watermarks.iter().find(|(s, _)| s == id)).map(|(_, w)| w.as_ref());
@@ -10180,19 +10180,19 @@ fn add_watermark(doc: &FlowDocument, pagination: &mut Pagination) {
         let centre = (left + area.0 / 2.0, top + area.1 / 2.0);
         let mut items = Vec::new();
         for (i, piece) in pieces.iter().enumerate() {
-            let style = ibis_doc_model::TextStyle { font_size: (size * 100.0) as u32, color, font: (!w.font.is_empty()).then(|| w.font.clone()), ..Default::default() };
-            let mut body = ibis_doc_model::TextBody::plain(piece, style);
-            body.paragraphs.iter_mut().for_each(|p| p.align = Some(ibis_doc_model::TextAlign::Center));
-            body.anchor = ibis_doc_model::VerticalAnchor::Middle;
+            let style = xs_doc_model::TextStyle { font_size: (size * 100.0) as u32, color, font: (!w.font.is_empty()).then(|| w.font.clone()), ..Default::default() };
+            let mut body = xs_doc_model::TextBody::plain(piece, style);
+            body.paragraphs.iter_mut().for_each(|p| p.align = Some(xs_doc_model::TextAlign::Center));
+            body.anchor = xs_doc_model::VerticalAnchor::Middle;
             // The ink's middle, not the line's: CJK glyphs sit low in the
             // line (Latin capitals about at its middle).
             let down = if wide { 0.2 } else { 0.0 };
-            body.insets = ibis_doc_model::Insets { left: 0, top: (size * down * EMU_PER_POINT as f32) as i64, right: 0, bottom: 0 };
+            body.insets = xs_doc_model::Insets { left: 0, top: (size * down * EMU_PER_POINT as f32) as i64, right: 0, bottom: 0 };
             body.wrap = false;
             let emu = |v: f32| (v * EMU_PER_POINT as f32).round() as i64;
-            let mut shape = ibis_doc_model::Shape::new(ibis_doc_model::ShapeId(0), ibis_doc_model::EmuRect::new(0, 0, emu(slot), emu(sh)), ibis_doc_model::ShapeKind::TextBox(body));
+            let mut shape = xs_doc_model::Shape::new(xs_doc_model::ShapeId(0), xs_doc_model::EmuRect::new(0, 0, emu(slot), emu(sh)), xs_doc_model::ShapeKind::TextBox(body));
             shape.rotation = turn * 60_000;
-            shape.floating = Some(ibis_doc_model::FloatingAnchor {
+            shape.floating = Some(xs_doc_model::FloatingAnchor {
                 offset_x: 0,
                 offset_y: 0,
                 align_h: Some("center".into()),
@@ -10209,7 +10209,7 @@ fn add_watermark(doc: &FlowDocument, pagination: &mut Pagination) {
                 locked: false,
                 allow_overlap: true,
                 layout_in_cell: true,
-                relative_height: ibis_doc_model::FloatingAnchor::DEFAULT_RELATIVE_HEIGHT,
+                relative_height: xs_doc_model::FloatingAnchor::DEFAULT_RELATIVE_HEIGHT,
                 wrap_polygon: None,
                 glue: Default::default(),
                 frame_size: None,
@@ -10225,13 +10225,13 @@ fn add_watermark(doc: &FlowDocument, pagination: &mut Pagination) {
 
 /// A document's captions' numbers, cross-references and the like brought up to date as it is opened or exported (Word
 /// does so when it opens the document: a figure added at the front is not 1-1 twice). Not an edit: no undo step.
-pub fn update_fields_on_open(presentation: &mut ibis_doc_model::Presentation, res: &Resources) {
+pub fn update_fields_on_open(presentation: &mut xs_doc_model::Presentation, res: &Resources) {
     let Some(doc) = presentation.flow.as_mut() else { return };
-    let commands = ibis_doc_model::flow_command::updated_fields(doc);
+    let commands = xs_doc_model::flow_command::updated_fields(doc);
     if !commands.is_empty() {
         let doc = Arc::make_mut(doc);
         for command in commands {
-            let _ = ibis_doc_model::flow_command::apply_to(doc, command);
+            let _ = xs_doc_model::flow_command::apply_to(doc, command);
         }
     }
     make_marked_tocs(doc, res);
@@ -10251,7 +10251,7 @@ pub fn update_fields_on_open(presentation: &mut ibis_doc_model::Presentation, re
         let commands = super::index_fields::index_commands(doc, first, true, &instruction, &page_of);
         let doc = Arc::make_mut(doc);
         for command in commands {
-            let _ = ibis_doc_model::flow_command::apply_to(doc, command);
+            let _ = xs_doc_model::flow_command::apply_to(doc, command);
         }
     }
 }
@@ -10261,8 +10261,8 @@ pub fn update_fields_on_open(presentation: &mut ibis_doc_model::Presentation, re
 /// inside a content control or not; with `w:updateFields` in the settings every TOC is; one with neither is left as it is,
 /// even if its result is empty). The pages are those the document lays out, twice: the table moves the pages after it.
 /// Not an edit: no undo step.
-fn make_marked_tocs(doc: &mut Arc<ibis_doc_model::FlowDocument>, res: &Resources) {
-    use ibis_doc_model::flow_command::{self, FlowCommand};
+fn make_marked_tocs(doc: &mut Arc<xs_doc_model::FlowDocument>, res: &Resources) {
+    use xs_doc_model::flow_command::{self, FlowCommand};
     let all = doc.update_fields;
     let wanted: Vec<(u32, String)> = doc
         .body
@@ -10337,7 +10337,7 @@ const LINK_REACH: f32 = 3.0 * LINK_PIXEL;
 /// What a linked stretch of a paragraph is linked to.
 #[derive(Clone)]
 enum LinkTo {
-    Link(ibis_doc_model::flow::Link),
+    Link(xs_doc_model::flow::Link),
     /// The reference to a footnote or an endnote (Word links it to the note without a `w:hyperlink`).
     Note { endnote: bool, id: u32 },
 }
@@ -10347,7 +10347,7 @@ enum LinkTo {
 /// pixels out, on the pixel grid when the line starts on it; the line's whole height, the space before a paragraph's first line and the one after its last line included);
 /// for a picture or a shape the box that holds it. A bookmark's or a note's place is the point 3 pixels left of its paragraph's first line, at the paragraph's top.
 pub fn page_links(doc: &Arc<FlowDocument>, res: &Resources) -> Vec<Vec<PageLinkRect>> {
-    use ibis_doc_model::flow::Link;
+    use xs_doc_model::flow::Link;
     let pagination = pages(doc, res);
     use std::collections::HashMap;
     let mut spans: HashMap<u32, Vec<(usize, usize, LinkTo)>> = HashMap::new();
@@ -10361,7 +10361,7 @@ pub fn page_links(doc: &Arc<FlowDocument>, res: &Resources) -> Vec<Vec<PageLinkR
         if !seen.insert(*para) {
             continue;
         }
-        let Some(p) = ibis_doc_model::flow_command::paragraph(doc, *para) else { continue };
+        let Some(p) = xs_doc_model::flow_command::paragraph(doc, *para) else { continue };
         for (k, name) in p.bookmarks.iter().enumerate() {
             anchors.entry(name.clone()).or_insert((*para, p.bookmark_at.get(k).copied().unwrap_or(0).min(p.len())));
         }
@@ -10428,7 +10428,7 @@ pub fn page_links(doc: &Arc<FlowDocument>, res: &Resources) -> Vec<Vec<PageLinkR
             LinkTo::Note { endnote, id } => {
                 let notes = if *endnote { &doc.endnotes } else { &doc.footnotes };
                 let first = notes.iter().find(|n| n.id == *id)?.blocks.iter().find_map(|b| match b {
-                    ibis_doc_model::flow::Block::Paragraph(p) => Some(p.id),
+                    xs_doc_model::flow::Block::Paragraph(p) => Some(p.id),
                     _ => None,
                 })?;
                 place_of_para(first, 0)
@@ -10488,8 +10488,8 @@ pub fn page_links(doc: &Arc<FlowDocument>, res: &Resources) -> Vec<Vec<PageLinkR
         // 36 with text none, 18 without all there; the reason is not known).
         if let FlowRunKind::Shape(shape) = kind {
             let holds_text = match &shape.kind {
-                ibis_doc_model::ShapeKind::TextBox(_) => true,
-                ibis_doc_model::ShapeKind::Auto(auto) => auto.text.is_some(),
+                xs_doc_model::ShapeKind::TextBox(_) => true,
+                xs_doc_model::ShapeKind::Auto(auto) => auto.text.is_some(),
                 _ => false,
             };
             if holds_text && shape.rotation == 0 && !shape.flip_h && !shape.flip_v {
@@ -10507,7 +10507,7 @@ pub fn page_links(doc: &Arc<FlowDocument>, res: &Resources) -> Vec<Vec<PageLinkR
                 let rect = match (kind, item) {
                     (FlowRunKind::Shape(shape), Item::Shape { shape: placed, x, y, w, h }) if placed.id == shape.id => {
                         let emu = |v: f32| (v * EMU_PER_POINT as f32).round() as i64;
-                        let [l, t, r, b] = placed.link_box(ibis_doc_model::EmuRect::new(emu(*x), emu(*y), emu(*w), emu(*h)));
+                        let [l, t, r, b] = placed.link_box(xs_doc_model::EmuRect::new(emu(*x), emu(*y), emu(*w), emu(*h)));
                         let pt = |v: f64| v as f32 / EMU_PER_POINT as f32;
                         Some((pt(l), pt(t), pt(r - l), pt(b - t)))
                     }
@@ -10544,7 +10544,7 @@ pub fn page_links(doc: &Arc<FlowDocument>, res: &Resources) -> Vec<Vec<PageLinkR
 
 /// Give a presentation read from a flowing document one slide per page.
 /// `file_name` is shown by `FILENAME` fields.
-pub fn expand_pages(presentation: &mut ibis_doc_model::Presentation, res: &Resources, file_name: Option<&str>) {
+pub fn expand_pages(presentation: &mut xs_doc_model::Presentation, res: &Resources, file_name: Option<&str>) {
     let Some(mut doc) = presentation.flow.take() else { return };
     if file_name.is_some() {
         Arc::make_mut(&mut doc).file_name = file_name.map(str::to_string);
@@ -10555,25 +10555,25 @@ pub fn expand_pages(presentation: &mut ibis_doc_model::Presentation, res: &Resou
     // The pages are the paper's size (after a page setup, too): each its
     // section's.
     let size_of = |i: usize| {
-        pagination.pages.get(i).filter(|p| p.width > 0.0).map_or(doc.page.size, |p| ibis_doc_model::EmuSize::new((p.width * EMU_PER_POINT as f32).round() as i64, (p.height * EMU_PER_POINT as f32).round() as i64))
+        pagination.pages.get(i).filter(|p| p.width > 0.0).map_or(doc.page.size, |p| xs_doc_model::EmuSize::new((p.width * EMU_PER_POINT as f32).round() as i64, (p.height * EMU_PER_POINT as f32).round() as i64))
     };
     presentation.slide_size = size_of(0);
     let mut slides = Vec::with_capacity(count);
     for index in 0..count {
         let id = presentation.new_slide_id();
-        let mut slide = ibis_doc_model::Slide::new(id);
+        let mut slide = xs_doc_model::Slide::new(id);
         let size = size_of(index);
         if size != presentation.slide_size {
             slide.size = Some(size);
         }
         let shape = presentation.new_shape_id();
-        slide.shapes.push(ibis_doc_model::Shape {
+        slide.shapes.push(xs_doc_model::Shape {
             id: shape,
-            frame: ibis_doc_model::EmuRect::new(0, 0, size.width, size.height),
+            frame: xs_doc_model::EmuRect::new(0, 0, size.width, size.height),
             rotation: 0,
             flip_h: false,
             flip_v: false,
-            kind: ibis_doc_model::ShapeKind::Page { document: doc.clone(), index },
+            kind: xs_doc_model::ShapeKind::Page { document: doc.clone(), index },
             floating: None,
         });
         slides.push(slide);
@@ -10704,14 +10704,14 @@ fn shading_items(
     }
     // 1. Background fill
     if let Some(f) = fill {
-        items.push(Item::Rect { x, y, w, h, color: hsla(ibis_doc_model::Color::opaque(f)) });
+        items.push(Item::Rect { x, y, w, h, color: hsla(xs_doc_model::Color::opaque(f)) });
     }
     // 2. Pattern placeholder (expanded into absolute page coordinates before rendering)
     if let Some(pat) = pattern {
         let c = pat_color.unwrap_or(Rgb::BLACK);
         items.push(Item::Shading {
             pattern: pat,
-            color: hsla(ibis_doc_model::Color::opaque(c)),
+            color: hsla(xs_doc_model::Color::opaque(c)),
             x,
             y,
             w,
@@ -10879,7 +10879,7 @@ trait HasSpan {
 /// A border's weight where two meet (ECMA-376 §17.4.66): its width in
 /// eighths of a point times the style's number in `ST_Border`.
 fn weight(b: Option<FlowBorder>) -> i64 {
-    use ibis_doc_model::BorderStyle::*;
+    use xs_doc_model::BorderStyle::*;
     let Some(b) = b else { return 0 };
     let number = match b.style {
         Single => 1,
@@ -10919,8 +10919,8 @@ fn weight(b: Option<FlowBorder>) -> i64 {
 /// `tbRl` upright when Japanese and turned clockwise otherwise (as a
 /// vertical cell's text, `turn_cell_text`), those of `btLr` all turned
 /// anticlockwise.
-fn turn_page_items(items: Vec<Item>, direction: ibis_doc_model::CellDirection, w: f32, h: f32, advance: &dyn Fn(char, &Font, f32) -> f32) -> Vec<Item> {
-    use ibis_doc_model::CellDirection;
+fn turn_page_items(items: Vec<Item>, direction: xs_doc_model::CellDirection, w: f32, h: f32, advance: &dyn Fn(char, &Font, f32) -> f32) -> Vec<Item> {
+    use xs_doc_model::CellDirection;
     let tb = direction == CellDirection::TbRl;
     // A vertical page sets its Japanese upright, as a `tbRlV` cell does (a `tbRl` cell lays it down).
     let page_as_cell = if tb { CellDirection::TbRlV } else { direction };
@@ -11009,7 +11009,7 @@ mod turn_japanese_tests {
     #[test]
     fn a_squeezed_character_of_a_vertical_page_turns_with_the_page() {
         let scaled = Item::Scaled { x: 10.0, y: 20.0, text: "Å".into(), font: gpui_kit::font("Test"), size: 14.0, color: gpui_kit::black(), xscale: 0.5 };
-        let out = super::turn_page_items(vec![scaled], ibis_doc_model::CellDirection::TbRl, 800.0, 600.0, &|_, _, size| size);
+        let out = super::turn_page_items(vec![scaled], xs_doc_model::CellDirection::TbRl, 800.0, 600.0, &|_, _, size| size);
         assert!(matches!(&out[..], [Item::Turned { xscale, .. }] if (*xscale - 0.5).abs() < 1e-6), "{out:?}");
     }
     // Hiragino sets ‘ ’ “ ” proportionally (0.29 and 0.49 em): upright in a vertical line, Word centres the advance on the column (the user's Mac Word
@@ -11017,7 +11017,7 @@ mod turn_japanese_tests {
     #[test]
     fn a_narrow_upright_character_of_a_vertical_page_is_centred_on_the_column() {
         let text = |c: &str| Item::Text { x: 10.0, y: 20.0, text: c.to_string().into(), offsets: Arc::from([0.0f32]), font: gpui_kit::font("Test"), size: 20.0, color: gpui_kit::black() };
-        let place = |c: &str, advance: f32| match &super::turn_page_items(vec![text(c)], ibis_doc_model::CellDirection::TbRl, 800.0, 600.0, &move |_, _, _| advance)[..] {
+        let place = |c: &str, advance: f32| match &super::turn_page_items(vec![text(c)], xs_doc_model::CellDirection::TbRl, 800.0, 600.0, &move |_, _, _| advance)[..] {
             [Item::Text { x, .. }] => *x,
             other => panic!("{other:?}"),
         };
@@ -11031,7 +11031,7 @@ mod turn_japanese_tests {
 #[cfg(test)]
 mod table_border_thickness_tests {
     use super::{Item, border_items};
-    use ibis_doc_model::{BorderStyle, FlowBorder, Rgb};
+    use xs_doc_model::{BorderStyle, FlowBorder, Rgb};
 
     fn thickness(sz: i64, table: bool) -> f32 {
         // `w:sz` is in eighths of a point: 1/8 pt = 1587.5 EMU.

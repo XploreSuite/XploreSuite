@@ -10,7 +10,7 @@
 use gpui_kit::component::{ActiveTheme as _, Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
-use ibis_doc_model::{ChartType, Geometry, Presentation, ShapeId, ShapeKind, SlideId};
+use xs_doc_model::{ChartType, Geometry, Presentation, ShapeId, ShapeKind, SlideId};
 
 use crate::shell::chrome::SidebarPanel;
 use crate::shell::editor::SlideEditor;
@@ -90,7 +90,7 @@ pub(crate) fn check_presentation_compatibility(p: &Presentation) -> Compatibilit
 
                     // 2. SVG 形式の画像
                     if let Some(media) = p.media(pic.media) {
-                        if media.format == ibis_doc_model::MediaFormat::Svg {
+                        if media.format == xs_doc_model::MediaFormat::Svg {
                             significant.push(CompatibilityIssue {
                                 severity: CompatibilitySeverity::SignificantLoss,
                                 slide_id: slide.id,
@@ -194,7 +194,7 @@ pub(crate) struct CompatibilityPanel {
     pub(crate) message: Option<String>,
 }
 
-#[ibis_office_macros::editor_ext(CompatibilityPanelExt)]
+#[xs_office_macros::editor_ext(CompatibilityPanelExt)]
 impl SlideEditor {
     /// 互換性チェックパネルを開く
     pub fn open_pptx_compatibility_panel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -291,20 +291,20 @@ impl SlideEditor {
                 }
                 _ => {}
             }
-            self.run(vec![ibis_doc_model::Command::SetSlide { slide }], cx);
+            self.run(vec![xs_doc_model::Command::SetSlide { slide }], cx);
         } else if issue_title == warp_title {
             if let Some(tb) = shape.text_body_mut() {
                 tb.warp = None;
             }
-            self.run(vec![ibis_doc_model::Command::SetSlide { slide }], cx);
+            self.run(vec![xs_doc_model::Command::SetSlide { slide }], cx);
         } else if issue_title == cust_geom_title {
             if let ShapeKind::Auto(auto) = &mut shape.kind {
                 auto.geometry = Geometry::Rect;
             }
-            self.run(vec![ibis_doc_model::Command::SetSlide { slide }], cx);
+            self.run(vec![xs_doc_model::Command::SetSlide { slide }], cx);
         } else {
             self.run(
-                vec![ibis_doc_model::Command::DeleteShape { slide: slide_id, shapes: vec![shape_id], with_attached: true }],
+                vec![xs_doc_model::Command::DeleteShape { slide: slide_id, shapes: vec![shape_id], with_attached: true }],
                 cx,
             );
         }
@@ -324,7 +324,7 @@ impl SlideEditor {
         };
         self.current_slide = slide_id;
         self.run(
-            vec![ibis_doc_model::Command::DeleteShape { slide: slide_id, shapes: vec![shape_id], with_attached: true }],
+            vec![xs_doc_model::Command::DeleteShape { slide: slide_id, shapes: vec![shape_id], with_attached: true }],
             cx,
         );
         self.recheck_pptx_compatibility(cx);

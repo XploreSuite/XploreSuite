@@ -5,7 +5,7 @@
 //! a file uses one (キャンセル / OK, saved in the file), and the text wrap round pictures and videos (laid out, saved, read).
 use crate::shell::dialog::InteractionLayer;
 use crate::shell::scenario::Scenario;
-use ibis_doc_model::{EmuRect, ObjectWrapKind, Shape, ShapeId};
+use xs_doc_model::{EmuRect, ObjectWrapKind, Shape, ShapeId};
 use crate::ext::*;
 
 pub(crate) fn all() -> Vec<(&'static str, fn())> {
@@ -42,7 +42,7 @@ fn picture_and_text(s: &mut Scenario, vertical: bool) -> (ShapeId, ShapeId) {
             body.wrap = true;
             if vertical {
                 body.vertical = true;
-                body.vertical_kind = ibis_doc_model::VerticalKind::EastAsian;
+                body.vertical_kind = xs_doc_model::VerticalKind::EastAsian;
             }
         }
         e.insert_shape(shape, cx);
@@ -213,7 +213,7 @@ fn wrap_round_trip() {
     assert_eq!(slide.ibis_wrap_ignore.len(), 1);
     // PowerPoint skips what it does not know: the extensions are `ext` elements with a uri of their own, inside the
     // `extLst` of the presentation and of the shapes' `cNvPr`; the rest of the part is as before.
-    let package = ibis_formats::ibis_ooxml::Package::open(std::fs::read(&path).unwrap()).unwrap();
+    let package = xs_formats::xs_ooxml::Package::open(std::fs::read(&path).unwrap()).unwrap();
     let presentation = String::from_utf8(package.read("ppt/presentation.xml").unwrap()).unwrap();
     assert!(presentation.contains("{1B15C0DE-0001-4B15-9E77-1B15A0F0C001}") && presentation.contains("ibis:features"), "{presentation}");
     let part = (1..=20).filter_map(|n| package.read(&format!("ppt/slides/slide{n}.xml")).ok()).map(|b| String::from_utf8(b).unwrap()).find(|x| x.contains("ibis:shape")).expect("a slide with the shapes' extension");
@@ -224,7 +224,7 @@ fn wrap_round_trip() {
     s.update(|e, _, _| e.set_selection(vec![text]));
     s.update(|e, _, cx| e.toggle_selected_ignore_wrap(cx));
     let path = s.save_as("ibis-wrap-off.pptx");
-    let package = ibis_formats::ibis_ooxml::Package::open(std::fs::read(&path).unwrap()).unwrap();
+    let package = xs_formats::xs_ooxml::Package::open(std::fs::read(&path).unwrap()).unwrap();
     assert!((1..=20).filter_map(|n| package.read(&format!("ppt/slides/slide{n}.xml")).ok()).all(|b| !String::from_utf8(b).unwrap().contains("ibis:shape")));
 }
 
@@ -343,7 +343,7 @@ fn chain_auto_and_copies() {
         let slide = e.slide().id;
         let mut frame = e.slide().shape(a).unwrap().frame;
         frame.height = 2_400_000;
-        e.run(vec![ibis_doc_model::Command::SetFrame { slide, frames: vec![(a, frame)], with_attached: true }], cx);
+        e.run(vec![xs_doc_model::Command::SetFrame { slide, frames: vec![(a, frame)], with_attached: true }], cx);
     });
     let after = paragraphs_of(&mut s, a).join("").chars().count();
     assert!(after > before, "{before} {after}");
@@ -385,13 +385,13 @@ fn wrap_anchor_and_turned() {
         let slide = e.slide().id;
         let mut shape = e.slide().shape(text).unwrap().clone();
         if let Some(body) = shape.text_body_mut() {
-            body.anchor = ibis_doc_model::VerticalAnchor::Middle;
+            body.anchor = xs_doc_model::VerticalAnchor::Middle;
             body.paragraphs.truncate(1);
             let words: String = SENTENCE.repeat(3);
             body.set_text(&words);
         }
         let paragraphs = shape.text_body().unwrap().paragraphs.clone();
-        e.run(vec![ibis_doc_model::Command::SetTextChains { slide, chains: Vec::new(), bodies: vec![(text, paragraphs)] }], cx);
+        e.run(vec![xs_doc_model::Command::SetTextChains { slide, chains: Vec::new(), bodies: vec![(text, paragraphs)] }], cx);
     });
     s.update(|e, _, _| e.set_selection(vec![picture]));
     wrap_with(&mut s, ObjectWrapKind::Square);
@@ -403,7 +403,7 @@ fn wrap_anchor_and_turned() {
     s.update(|e, _, cx| {
         let slide = e.slide().id;
         let sh = e.slide().shape(text).unwrap().clone();
-        e.run(vec![ibis_doc_model::Command::SetTransform { slide, shape: text, rotation: 180 * 60_000, flip_h: sh.flip_h, flip_v: sh.flip_v }], cx);
+        e.run(vec![xs_doc_model::Command::SetTransform { slide, shape: text, rotation: 180 * 60_000, flip_h: sh.flip_h, flip_v: sh.flip_v }], cx);
     });
     let turned = painted(&mut s, text);
     assert!(!turned.is_empty());
@@ -452,7 +452,7 @@ fn panel_distances() {
     let saved = s.reopen();
     let slide = saved.slides.iter().find(|sl| !sl.ibis_wrap.is_empty()).expect("a wrap is read");
     assert_eq!(slide.ibis_wrap.values().next().unwrap().margins, [1_800_000, 0, 1_800_000, 270_000]);
-    let package = ibis_formats::ibis_ooxml::Package::open(std::fs::read(&path).unwrap()).unwrap();
+    let package = xs_formats::xs_ooxml::Package::open(std::fs::read(&path).unwrap()).unwrap();
     let part = (1..=20).filter_map(|n| package.read(&format!("ppt/slides/slide{n}.xml")).ok()).map(|b| String::from_utf8(b).unwrap()).find(|x| x.contains("ibis:shape")).unwrap();
     assert!(part.contains("marginL=\"1800000\"") && part.contains("marginT=\"0\"") && part.contains("marginR=\"1800000\"") && part.contains("marginB=\"270000\""), "{part}");
 }
@@ -471,7 +471,7 @@ fn columns_box(s: &mut Scenario, vertical: bool, columns: u32) -> (ShapeId, Shap
         }
         let paragraphs = shape.text_body().unwrap().paragraphs.clone();
         let _ = paragraphs;
-        e.run(vec![ibis_doc_model::Command::SetTextBody { slide, shape: text, body: shape.text_body().unwrap().clone() }], cx);
+        e.run(vec![xs_doc_model::Command::SetTextBody { slide, shape: text, body: shape.text_body().unwrap().clone() }], cx);
     });
     s.update(|e, _, _| e.set_selection(vec![picture]));
     (picture, text)

@@ -3,14 +3,14 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! アウトラインの欄 (GitHub issue #291): the rows (columns) that are grouped (データ > グループ化) show a bracket line at the left (top) of the
 //! headers, a − button at the row (column) after each group that hides it (a + button when it is hidden), and the level buttons 1, 2, … at the
-//! corner that show the groups down to that level. The sizes are Excel's, measured (`ibis_office_shell::sheet_metrics::outline_button_size`).
+//! corner that show the groups down to that level. The sizes are Excel's, measured (`xs_office_shell::sheet_metrics::outline_button_size`).
 
 use std::collections::BTreeMap;
 
 use gpui_kit::*;
-use ibis_doc_model::sheet::Sheet;
-use ibis_doc_model::sheet_command::{Axis, outline_summary_line};
-use ibis_doc_model::{Command, SheetCommand};
+use xs_doc_model::sheet::Sheet;
+use xs_doc_model::sheet_command::{Axis, outline_summary_line};
+use xs_doc_model::{Command, SheetCommand};
 
 use crate::ext::*;
 use crate::shell::editor::SlideEditor;
@@ -58,7 +58,7 @@ fn hidden(sizes: &[i64], i: u32) -> bool {
 }
 
 /// The command a press does: the model works out what is hidden, shown and marked collapsed (`SheetCommand::CollapseGroup`, `ShowOutlineLevel`).
-pub(crate) fn command_for(slide: ibis_doc_model::SlideId, action: OutlineAction) -> Command {
+pub(crate) fn command_for(slide: xs_doc_model::SlideId, action: OutlineAction) -> Command {
     Command::Sheet(match action {
         OutlineAction::Toggle { axis, first, last, hide } => SheetCommand::CollapseGroup { sheet: slide, axis, first, last, collapse: hide },
         OutlineAction::Level { axis, level } => SheetCommand::ShowOutlineLevel { sheet: slide, axis, level },
@@ -264,7 +264,7 @@ pub(crate) fn paint(
     buttons
 }
 
-#[ibis_office_macros::editor_ext(OutlineGutter)]
+#[xs_office_macros::editor_ext(OutlineGutter)]
 impl SlideEditor {
     /// A press in the outline's area: the button under the pointer does what it says (one undo step).
     pub(crate) fn on_outline_down(&mut self, event: &MouseDownEvent, cx: &mut Context<Self>) {
@@ -286,7 +286,7 @@ impl SlideEditor {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ibis_doc_model::SlideId;
+    use xs_doc_model::SlideId;
 
     fn sheet_with(rows: &[(u32, u8)], hidden_rows: &[u32]) -> Sheet {
         let mut sheet = Sheet { rows: vec![240_000; 12], ..Sheet::default() };

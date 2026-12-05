@@ -3,8 +3,8 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! Write section names, order and slide membership into the original extension.
 use std::collections::{BTreeSet,HashMap};
-use ibis_doc_model::Presentation;
-use ibis_ooxml::{NodeId,Package,XmlDocument};
+use xs_doc_model::Presentation;
+use xs_ooxml::{NodeId,Package,XmlDocument};
 use super::{pptx_new::{self as new,Prefixes},unsupported};
 use crate::Error;
 const S:&str="http://schemas.microsoft.com/office/powerpoint/2010/main";

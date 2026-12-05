@@ -6,7 +6,7 @@
 //! selected cell's marked, and the field for a new comment (the cell has none) or an answer.
 //! This part is the workbook's side of it: the model's operations and the order of the list.
 
-use ibis_doc_model::{Command, SheetCommand, ThreadPost, ThreadedComment};
+use xs_doc_model::{Command, SheetCommand, ThreadPost, ThreadedComment};
 use gpui_kit::*;
 
 use crate::shell::chrome::SidebarPanel;
@@ -69,7 +69,7 @@ impl CommentFormat for XlsxComments {
         all.into_iter()
             .map(|t| CommentThread {
                 id: thread_key(t),
-                anchor: Some(ibis_doc_model::cell_name(t.column, t.row)),
+                anchor: Some(xs_doc_model::cell_name(t.column, t.row)),
                 posts: t
                     .posts
                     .iter()
@@ -87,7 +87,7 @@ impl CommentFormat for XlsxComments {
     }
 
     fn new_prompt(_editor: &SlideEditor, anchor: Option<&(u32, u32)>) -> SharedString {
-        comments::cell_prompt(&anchor.map(|&(c, r)| ibis_doc_model::cell_name(c, r)).unwrap_or_default())
+        comments::cell_prompt(&anchor.map(|&(c, r)| xs_doc_model::cell_name(c, r)).unwrap_or_default())
     }
 
     /// The field follows the selected cell (`live_target`): it is never fixed when the panel opens.
@@ -146,7 +146,7 @@ impl CommentFormat for XlsxComments {
     }
 }
 
-#[ibis_office_macros::editor_ext(ThreadedComments)]
+#[xs_office_macros::editor_ext(ThreadedComments)]
 impl SlideEditor {
     /// Open the comments' panel on the selected cell (the cell's thread, or the field for a new one).
     pub fn open_threaded_comment_panel(&mut self, window: &mut Window, cx: &mut Context<Self>) {

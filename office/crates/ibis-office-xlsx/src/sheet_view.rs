@@ -13,7 +13,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use gpui_kit::*;
-use ibis_doc_model::{
+use xs_doc_model::{
     BorderLine, CellAlign, CellKind, CellRange, CellStyle, CellUnderline, CellVerticalAlign, EMU_PER_POINT, EmuRect, Sheet, TextStyle, VerticalPosition,
 };
 
@@ -27,9 +27,9 @@ const CELL_PADDING_PT: f32 = 2.0;
 /// A column's width counts 5 pixels of padding besides its characters (ECMA-376 Part 1 18.3.1.13: 2 px a
 /// side and 1 for the grid line), so a text has the column less 5 px: 2.5 px = 1.875 pt a side on Windows
 /// (0.75 pt a pixel). Excel for Mac counts a pixel as a point and 4 pt in all.
-const ROOM_PADDING_PT: f32 = match ibis_formats::EXCEL_METRICS {
-    ibis_formats::ExcelMetrics::Windows => 2.5 * 0.75,
-    ibis_formats::ExcelMetrics::Mac => 2.0,
+const ROOM_PADDING_PT: f32 = match xs_formats::EXCEL_METRICS {
+    xs_formats::ExcelMetrics::Windows => 2.5 * 0.75,
+    xs_formats::ExcelMetrics::Mac => 2.0,
 };
 /// Where a printed cell's text starts: 21 of the printer's pixels (1/600 inch) from the column's left, whatever the Normal font (Excel for
 /// Windows' PDFs of `pad-*.xlsx`: Calibri 11 and 20, ＭＳ Ｐゴシック 11, 游ゴシック 11, Arial 10).
@@ -129,7 +129,7 @@ fn whole_point_advances(line: &mut ShapedLine, px_per_point: f32, printed: bool)
         return;
     }
     // Excel for Windows rounds to a whole pixel (0.75 pt) on the screen and to the printer's (0.12 pt) in print, the Mac's to a point.
-    let unit = px_per_point * if printed { 72.0 / 600.0 } else { ibis_formats::EXCEL_METRICS.pixel_pt() as f32 };
+    let unit = px_per_point * if printed { 72.0 / 600.0 } else { xs_formats::EXCEL_METRICS.pixel_pt() as f32 };
     let old: Vec<f32> = line.runs.iter().flat_map(|r| r.glyphs.iter().map(|g| f32::from(g.position.x))).collect();
     if old.is_empty() {
         return;
@@ -281,7 +281,7 @@ pub fn sheet_element(sheet: &Arc<Sheet>, frame: EmuRect, scale: f32, res: &Resou
                     }
                 }
                 if !print && sheet.grid_lines {
-                    let color = hsla(opaque(ibis_doc_model::Rgb(GRID_COLOR)));
+                    let color = hsla(opaque(xs_doc_model::Rgb(GRID_COLOR)));
                     let default_row_px = sheet.default_row as f32 * scale;
                     let default_col_px = sheet.default_column as f32 * scale;
                     let xs = &sheet_layout.column_offsets;
@@ -403,7 +403,7 @@ pub fn sheet_element(sheet: &Arc<Sheet>, frame: EmuRect, scale: f32, res: &Resou
                 let items = layout.items.borrow();
                 let measured = layout.measured.borrow();
                 // The hyperlinks of the cells shown: where their text is drawn is kept for the pointer (`link_text_at`).
-                let links: Vec<&ibis_doc_model::Hyperlink> = if print || sheet.hyperlinks.is_empty() {
+                let links: Vec<&xs_doc_model::Hyperlink> = if print || sheet.hyperlinks.is_empty() {
                     Vec::new()
                 } else {
                     let rows = found.iter().map(|&i| layout.cell_ids[i as usize].0);
@@ -833,7 +833,7 @@ pub fn sheet_element(sheet: &Arc<Sheet>, frame: EmuRect, scale: f32, res: &Resou
 /// Where a picture of IMAGE goes in its cell of `cw` x `ch` pixels, from the cell's left and top: its width and
 /// height and the offset of its left and top. `natural` is the picture's own size in pixels (96 to the inch),
 /// `px_per_point` the screen pixels in a point.
-fn picture_box(spec: &ibis_calc::eval::ImageSpec, natural: (f32, f32), (cw, ch): (f32, f32), px_per_point: f32) -> (f32, f32, f32, f32) {
+fn picture_box(spec: &xs_calc::eval::ImageSpec, natural: (f32, f32), (cw, ch): (f32, f32), px_per_point: f32) -> (f32, f32, f32, f32) {
     let (iw, ih) = natural;
     // A pixel of the picture is 0.75 point.
     let own = |w: f32, h: f32| (w * 0.75 * px_per_point, h * 0.75 * px_per_point);
@@ -860,7 +860,7 @@ fn picture_box(spec: &ibis_calc::eval::ImageSpec, natural: (f32, f32), (cw, ch):
 }
 
 /// The cells' places in pixels from the sheet's corner, with what each shows.
-fn web_pictures(layout: &SheetLayout, scale: f32) -> Vec<((f32, f32, f32, f32), ibis_calc::eval::ImageSpec)> {
+fn web_pictures(layout: &SheetLayout, scale: f32) -> Vec<((f32, f32, f32, f32), xs_calc::eval::ImageSpec)> {
     if layout.images.is_empty() {
         return Vec::new();
     }
@@ -901,10 +901,10 @@ pub fn release_layouts() {
 }
 
 /// The text displayed for a cell on screen: evaluates show_formulas and show_zeros.
-pub(crate) fn cell_shown_text(sheet: &Sheet, cell: &ibis_doc_model::SheetCell) -> String {
+pub(crate) fn cell_shown_text(sheet: &Sheet, cell: &xs_doc_model::SheetCell) -> String {
     if let Some(formula) = sheet.show_formulas.then(|| sheet.shown_formula(cell)).flatten() {
         formula
-    } else if !sheet.show_zeros && matches!(cell.value, ibis_doc_model::CellValue::Number(n) if n == 0.0) {
+    } else if !sheet.show_zeros && matches!(cell.value, xs_doc_model::CellValue::Number(n) if n == 0.0) {
         String::new()
     } else {
         cell.text.clone()
@@ -1003,7 +1003,7 @@ struct SheetLayout {
     merges: Vec<(u32, u32)>,
     parts: std::cell::RefCell<HashMap<u32, Rc<Layout>>>,
     /// The pictures IMAGE shows in cells.
-    images: Vec<((u32, u32), ibis_calc::eval::ImageSpec)>,
+    images: Vec<((u32, u32), xs_calc::eval::ImageSpec)>,
 }
 
 impl SheetLayout {
@@ -1014,7 +1014,7 @@ impl SheetLayout {
         };
         let fonts = sheet_fonts(sheet, res);
         // What the calculation asked IMAGE for, of the cells that still hold a formula.
-        let images: Vec<((u32, u32), ibis_calc::eval::ImageSpec)> = source.web_images.iter().filter(|((r, c), _)| source.cell(*r, *c).is_some_and(|x| x.formula.is_some())).map(|(k, v)| (*k, v.clone())).collect();
+        let images: Vec<((u32, u32), xs_calc::eval::ImageSpec)> = source.web_images.iter().filter(|((r, c), _)| source.cell(*r, *c).is_some_and(|x| x.formula.is_some())).map(|(k, v)| (*k, v.clone())).collect();
         let context = LayoutContext { print: res.print, print_scale: res.print_scale.get(), breaks: res.print_breaks.borrow().clone(), fonts, sheets: res.sheets.clone(), images: images.iter().map(|(k, i)| (*k, i.source.clone())).collect() };
         let column_offsets = sheet.column_offsets();
         let row_offsets = sheet.row_offsets();
@@ -1079,7 +1079,7 @@ impl SheetLayout {
 struct Layout {
     fills: Vec<Quad>,
     /// Gradient fills: the rectangle (left, top, width, height) and drawing Fill.
-    gradients: Vec<((f32, f32, f32, f32), ibis_doc_model::Fill)>,
+    gradients: Vec<((f32, f32, f32, f32), xs_doc_model::Fill)>,
     grid: Vec<Quad>,
     /// The cells' text, laid out at the first paint (by shaped widths).
     cells: Vec<CellText>,
@@ -1194,7 +1194,7 @@ type Diagonal = ((f32, f32), (f32, f32), f32, Hsla);
 /// Empty contiguous Fill cells repeat the entry to their left. Do not cross
 /// unstyled gaps, values, formulas with an empty result, or merged cells.
 /// `cells` are whole rows of the sheet (a part's), in order: the entries stay within a row.
-fn fill_sources<'a>(sheet: &Sheet, cells: &'a [ibis_doc_model::SheetCell]) -> HashMap<(u32, u32), &'a ibis_doc_model::SheetCell> {
+fn fill_sources<'a>(sheet: &Sheet, cells: &'a [xs_doc_model::SheetCell]) -> HashMap<(u32, u32), &'a xs_doc_model::SheetCell> {
     let mut sources = HashMap::new();
     let mut previous = None;
     let mut source = None;
@@ -1223,7 +1223,7 @@ fn layout(sheet: &Sheet, scale: f32, ctx: &LayoutContext, overlay: Option<&super
         Part::Base => false,
         Part::Rows(from, to) => from <= row && row < to,
     };
-    let part_cells: &[ibis_doc_model::SheetCell] = match part {
+    let part_cells: &[xs_doc_model::SheetCell] = match part {
         Part::All => &sheet.cells,
         Part::Base => &[],
         Part::Rows(from, to) => {
@@ -1330,7 +1330,7 @@ fn layout(sheet: &Sheet, scale: f32, ctx: &LayoutContext, overlay: Option<&super
         // Printed by Excel for Windows, a fill runs from its cell's top and left edge to one pixel of the printer (1/600 inch) past the
         // bottom and right edge, over the grid line after it, and not back over the line before it (its PDFs of 40 probes with a fill
         // in each cell, 100, 95 and 75 %: a fill 12.36 pt high in a row of 12.24).
-        let win_print = ctx.print && *sheet.printed && ibis_formats::EXCEL_METRICS == ibis_formats::ExcelMetrics::Windows && ctx.print_scale > 0.0;
+        let win_print = ctx.print && *sheet.printed && xs_formats::EXCEL_METRICS == xs_formats::ExcelMetrics::Windows && ctx.print_scale > 0.0;
         let (grow_left, grow_top) = if win_print { (0.0, 0.0) } else { (grow_left, grow_top) };
         let fill_past = if win_print { (72.0 / 600.0 / ctx.print_scale) as f32 * px_per_point } else { 0.0 };
         let fill_left = if range.first_column == 0 { left } else { left - grow_left * fill_unit };
@@ -1343,7 +1343,7 @@ fn layout(sheet: &Sheet, scale: f32, ctx: &LayoutContext, overlay: Option<&super
         } else if let Some((preset, fg, bg)) = &style.pattern {
             out.fills.push(Quad { rect: (fill_left, fill_top, right + fill_past - fill_left, bottom + fill_past - fill_top), color: hsla(opaque(*bg)) });
             // Excel's tiles for a cell's patterns (not PowerPoint's), 1 pt per cell.
-            let tile = ibis_doc_model::spreadsheet_pattern_of_preset(preset).and_then(ibis_doc_model::spreadsheet_pattern_tile).or_else(|| ibis_doc_model::pattern_tile(preset));
+            let tile = xs_doc_model::spreadsheet_pattern_of_preset(preset).and_then(xs_doc_model::spreadsheet_pattern_tile).or_else(|| xs_doc_model::pattern_tile(preset));
             if let Some(tile) = tile {
                 let fg_color = hsla(opaque(*fg));
                 // Printed, the tile is anchored at the paper's corner and its cells are paper points (not the sheet's, which
@@ -1397,7 +1397,7 @@ fn layout(sheet: &Sheet, scale: f32, ctx: &LayoutContext, overlay: Option<&super
         // While it is fetched Excel shows #BUSY!.
         let image_failure = ctx.images.get(&(cell.row, cell.column)).and_then(|u| match crate::render::web_image::status(u) {
             crate::render::web_image::Status::Failed(f) => Some(f.error()),
-            crate::render::web_image::Status::Pending => Some(ibis_calc::CellError::Busy),
+            crate::render::web_image::Status::Pending => Some(xs_calc::CellError::Busy),
             crate::render::web_image::Status::Ready => None,
         });
         let hidden_by_image = ctx.images.contains_key(&(cell.row, cell.column)) && image_failure.is_none();
@@ -1432,13 +1432,13 @@ fn layout(sheet: &Sheet, scale: f32, ctx: &LayoutContext, overlay: Option<&super
             if !is_formula_display {
                 // A number format names a colour only in brackets ([Red], [Color 3]): without a bracket there is nothing to work out.
                 if style.number_format.contains('[')
-                    && let Some(c) = ibis_calc::numfmt::format(&display.value, &style.number_format, false).color
+                    && let Some(c) = xs_calc::numfmt::format(&display.value, &style.number_format, false).color
                 {
-                    style.color = ibis_doc_model::Rgb(c.rgb());
+                    style.color = xs_doc_model::Rgb(c.rgb());
                 }
             }
             let general = match display.value {
-                ibis_doc_model::CellValue::Number(n) if !is_formula_display && style.number_format.eq_ignore_ascii_case("General") => Some(n),
+                xs_doc_model::CellValue::Number(n) if !is_formula_display && style.number_format.eq_ignore_ascii_case("General") => Some(n),
                 _ => None,
             };
             let pivot_pad = pivot_pads.get(&(cell.row, cell.column)).map(|pt| {
@@ -1473,7 +1473,7 @@ fn layout(sheet: &Sheet, scale: f32, ctx: &LayoutContext, overlay: Option<&super
             // A logical value in a cell with the check box format shows as a check box, in the room of one character
             // (the text is a placeholder for the layout).
             let checkbox = match display.value {
-                ibis_doc_model::CellValue::Bool(on) if style.checkbox && !is_formula_display && image_failure.is_none() => Some(on),
+                xs_doc_model::CellValue::Bool(on) if style.checkbox && !is_formula_display && image_failure.is_none() => Some(on),
                 _ => None,
             };
             out.cell_ids.push((cell.row, cell.column));
@@ -1554,7 +1554,7 @@ fn layout(sheet: &Sheet, scale: f32, ctx: &LayoutContext, overlay: Option<&super
                 };
                 out.diagonal_shapes.push((outline(pw, ph), px_per_point, hsla(opaque(b.color))));
                 if b.line == BorderLine::Double {
-                    let gap = style.fill.unwrap_or(ibis_doc_model::Rgb::WHITE);
+                    let gap = style.fill.unwrap_or(xs_doc_model::Rgb::WHITE);
                     out.diagonal_shapes.push((outline(1.0, 0.0), px_per_point, hsla(opaque(gap))));
                 }
                 continue;
@@ -1563,7 +1563,7 @@ fn layout(sheet: &Sheet, scale: f32, ctx: &LayoutContext, overlay: Option<&super
             // stroked) filled with the paper's checkerboard of points, as
             // the straight hair line (Excel's PDFs of xlsx-XBRD: a pattern
             // fill of that outline).
-            if ibis_formats::EXCEL_METRICS == ibis_formats::ExcelMetrics::Mac
+            if xs_formats::EXCEL_METRICS == xs_formats::ExcelMetrics::Mac
                 && let (BorderLine::Hair, Some((sc, kx, ky))) = (b.line, PRINT_GRID.with(|g| g.get()))
             {
                 let p = px_per_point;
@@ -1788,7 +1788,7 @@ fn layout(sheet: &Sheet, scale: f32, ctx: &LayoutContext, overlay: Option<&super
     }
     let row_break = |r: u32| ctx.print && r > 0 && (r as usize) < ys.len() && ctx.breaks.0.contains(&ys[r as usize]);
     let col_break = |c: u32| ctx.print && c > 0 && (c as usize) < xs.len() && ctx.breaks.1.contains(&xs[c as usize]);
-    let side_of = |s: &CellStyle, edge: u8| -> Option<ibis_doc_model::Border> {
+    let side_of = |s: &CellStyle, edge: u8| -> Option<xs_doc_model::Border> {
         match edge {
             0 => s.top,
             1 => s.bottom,
@@ -1796,7 +1796,7 @@ fn layout(sheet: &Sheet, scale: f32, ctx: &LayoutContext, overlay: Option<&super
             _ => s.right,
         }
     };
-    let border_at = |r: Option<u32>, c: Option<u32>, edge: u8| -> Option<ibis_doc_model::Border> {
+    let border_at = |r: Option<u32>, c: Option<u32>, edge: u8| -> Option<xs_doc_model::Border> {
         let (r, c) = (r?, c?);
         if let Some(m) = in_merge.get(&(r, c)) {
             let on_perimeter = match edge {
@@ -1821,7 +1821,7 @@ fn layout(sheet: &Sheet, scale: f32, ctx: &LayoutContext, overlay: Option<&super
         }
         sheet.cell(r, c).and_then(|cell| side_of(style_of(cell.style), edge))
     };
-    let neighbour_edge = |r: u32, c: u32, edge: u8| -> Option<ibis_doc_model::Border> {
+    let neighbour_edge = |r: u32, c: u32, edge: u8| -> Option<xs_doc_model::Border> {
         match edge {
             0 => (!row_break(r)).then(|| border_at(r.checked_sub(1), Some(c), 1)).flatten(),
             1 => (!row_break(r + 1)).then(|| border_at(Some(r + 1), Some(c), 0)).flatten(),
@@ -1829,7 +1829,7 @@ fn layout(sheet: &Sheet, scale: f32, ctx: &LayoutContext, overlay: Option<&super
             _ => (!col_break(c + 1)).then(|| border_at(Some(r), Some(c + 1), 2)).flatten(),
         }
     };
-    let beaten = |own: &Option<ibis_doc_model::Border>, other: Option<ibis_doc_model::Border>, other_first: bool| match (own, other) {
+    let beaten = |own: &Option<xs_doc_model::Border>, other: Option<xs_doc_model::Border>, other_first: bool| match (own, other) {
         (Some(o), Some(n)) => {
             let (a, b) = (border_rank(o.line), border_rank(n.line));
             b > a || (b == a && other_first)
@@ -1856,8 +1856,8 @@ fn layout(sheet: &Sheet, scale: f32, ctx: &LayoutContext, overlay: Option<&super
         let effective_bottom_border = own_bottom.or_else(|| neighbour_edge(r, c, 1));
         let border_unit = if ctx.print { px_per_point } else { 1.0 };
         let line_units = |line: BorderLine| if ctx.print { line.width() } else { screen_border_pixels(line) };
-        let near = |b: &Option<ibis_doc_model::Border>| b.map_or(1.0, |b| line_units(b.line).min(2.0).max(1.0)) * border_unit;
-        let far = |b: &Option<ibis_doc_model::Border>| b.map_or(0.0, |b| (line_units(b.line) - line_units(b.line).min(2.0)).max(0.0)) * border_unit;
+        let near = |b: &Option<xs_doc_model::Border>| b.map_or(1.0, |b| line_units(b.line).min(2.0).max(1.0)) * border_unit;
+        let far = |b: &Option<xs_doc_model::Border>| b.map_or(0.0, |b| (line_units(b.line) - line_units(b.line).min(2.0)).max(0.0)) * border_unit;
         // Where lines meet, the left one reaches over the top one's end
         // and the top one starts at the grid line; the right one starts
         // under the top line, which runs on over it (Excel's PDF of
@@ -1870,7 +1870,7 @@ fn layout(sheet: &Sheet, scale: f32, ctx: &LayoutContext, overlay: Option<&super
         let v_to = bottom + far(&effective_bottom_border);
         let h_from = if effective_left_line.is_some() { left + far(&effective_left_line) } else { left - border_unit };
         let h_to = right + far(&effective_right_line);
-        let win_ends = (ctx.print && ibis_formats::EXCEL_METRICS == ibis_formats::ExcelMetrics::Windows && ctx.print_scale > 0.0).then_some(ctx.print_scale as f32);
+        let win_ends = (ctx.print && xs_formats::EXCEL_METRICS == xs_formats::ExcelMetrics::Windows && ctx.print_scale > 0.0).then_some(ctx.print_scale as f32);
         let edges = [
             (&own_top, true, row_break(r), top, h_from, h_to, beaten(&own_top, neighbour_edge(r, c, 0), true)),
             (&own_bottom, true, false, bottom, h_from, h_to, beaten(&own_bottom, neighbour_edge(r, c, 1), false)),
@@ -1880,7 +1880,7 @@ fn layout(sheet: &Sheet, scale: f32, ctx: &LayoutContext, overlay: Option<&super
         // Where two double lines meet, Excel draws two boxes: the outer
         // lines run on to the outer corner, the inner ones stop at the inner
         // one (its PDF of xlsx-XBRD, "double all").
-        let is_double = |b: &Option<ibis_doc_model::Border>| b.is_some_and(|b| b.line == BorderLine::Double);
+        let is_double = |b: &Option<xs_doc_model::Border>| b.is_some_and(|b| b.line == BorderLine::Double);
         let effective_left = own_left.or_else(|| neighbour_edge(r, c, 2));
         let effective_right = own_right.or_else(|| neighbour_edge(r, c, 3));
         let corners = [
@@ -1899,7 +1899,7 @@ fn layout(sheet: &Sheet, scale: f32, ctx: &LayoutContext, overlay: Option<&super
                 // Excel for Windows: the ends follow the lines that meet at each corner (`win_corner_end`).
                 let (from, to) = if let Some(s) = win_ends {
                     // The line that shows on a shared edge (the one that wins the cell's own and its neighbour's).
-                    let shown = |own: Option<ibis_doc_model::Border>, other: Option<ibis_doc_model::Border>, other_first: bool| match (own, other) {
+                    let shown = |own: Option<xs_doc_model::Border>, other: Option<xs_doc_model::Border>, other_first: bool| match (own, other) {
                         (Some(_), Some(n)) if beaten(&own, Some(n), other_first) => Some(n.line),
                         (Some(o), _) => Some(o.line),
                         (None, n) => n.map(|n| n.line),
@@ -1917,7 +1917,7 @@ fn layout(sheet: &Sheet, scale: f32, ctx: &LayoutContext, overlay: Option<&super
                 };
                 if b.line == BorderLine::Double && (start_double || end_double) && win_ends.is_none() {
                     // Excel for Windows prints each of the two lines (and the gap) as round(8 s) printer pixels (see `border_quads`).
-                    let win_unit = (ctx.print && ibis_formats::EXCEL_METRICS == ibis_formats::ExcelMetrics::Windows && ctx.print_scale > 0.0).then(|| {
+                    let win_unit = (ctx.print && xs_formats::EXCEL_METRICS == xs_formats::ExcelMetrics::Windows && ctx.print_scale > 0.0).then(|| {
                         let s = ctx.print_scale as f32;
                         (8.0 * s + 0.5).floor().max(1.0) * (72.0 / 600.0) * border_unit / s
                     });
@@ -1930,7 +1930,7 @@ fn layout(sheet: &Sheet, scale: f32, ctx: &LayoutContext, overlay: Option<&super
                     let (lo, hi) = if horizontal { (left, right) } else { (top, bottom) };
                     let at_shifted = if at_page_start { at + 2.0 * p } else { at };
                     // Excel for Windows centres the pair on the grid line ([at − 1½, at − ½] and [at + ½, at + 1½]; see `border_quads`).
-                    let win_print = ctx.print && ibis_formats::EXCEL_METRICS == ibis_formats::ExcelMetrics::Windows && !at_page_start;
+                    let win_print = ctx.print && xs_formats::EXCEL_METRICS == xs_formats::ExcelMetrics::Windows && !at_page_start;
                     let offsets = if win_print { [(-1.5, first_outer), (0.5, !first_outer)] } else { [(-2.0, first_outer), (0.0, !first_outer)] };
                     for (offset, outer) in offsets {
                         let a = if start_double { if outer { lo - 2.0 * p } else { lo } } else if horizontal || win_print { from } else { from - p };
@@ -1950,8 +1950,8 @@ fn layout(sheet: &Sheet, scale: f32, ctx: &LayoutContext, overlay: Option<&super
     // Adjacent cells with identical borders along an edge are grouped into contiguous segments.
     for m in sheet.merges.iter().filter(|m| in_part(m.first_row)) {
         // Excel for Windows: a merged range's outer lines end by the lines that meet at its corners (`win_corner_end`).
-        let win_ends = (ctx.print && ibis_formats::EXCEL_METRICS == ibis_formats::ExcelMetrics::Windows && ctx.print_scale > 0.0).then_some(ctx.print_scale as f32);
-        let shown_at = |r: u32, c: u32, edge: u8| -> Option<ibis_doc_model::Border> {
+        let win_ends = (ctx.print && xs_formats::EXCEL_METRICS == xs_formats::ExcelMetrics::Windows && ctx.print_scale > 0.0).then_some(ctx.print_scale as f32);
+        let shown_at = |r: u32, c: u32, edge: u8| -> Option<xs_doc_model::Border> {
             let own = border_at(Some(r), Some(c), edge);
             let other = neighbour_edge(r, c, edge);
             if beaten(&own, other, edge % 2 == 0) { other } else { own.or(other) }
@@ -1959,7 +1959,7 @@ fn layout(sheet: &Sheet, scale: f32, ctx: &LayoutContext, overlay: Option<&super
         let (left_line, right_line) = (shown_at(m.first_row, m.first_column, 2).map(|b| b.line), shown_at(m.first_row, m.last_column, 3).map(|b| b.line));
         let (top_line, bottom_line) = (shown_at(m.first_row, m.first_column, 0).map(|b| b.line), shown_at(m.last_row, m.first_column, 1).map(|b| b.line));
         // The shift of an edge's first and last coordinate: [start, end] for the border (of the edge's own style) at those cells.
-        let ends = |first: Option<ibis_doc_model::Border>, last: Option<ibis_doc_model::Border>, start_line: Option<BorderLine>, end_line: Option<BorderLine>, start_tie: bool| -> (f32, f32) {
+        let ends = |first: Option<xs_doc_model::Border>, last: Option<xs_doc_model::Border>, start_line: Option<BorderLine>, end_line: Option<BorderLine>, start_tie: bool| -> (f32, f32) {
             match win_ends {
                 Some(s) => (
                     first.map_or(0.0, |b| win_corner_end(b.line, start_line, true, start_tie, s, px_per_point)),
@@ -2044,7 +2044,7 @@ fn layout(sheet: &Sheet, scale: f32, ctx: &LayoutContext, overlay: Option<&super
     if show_grid && whole {
         // Printed, black and round the sheet's edge too (Excel for Mac's
         // PDF of xlsx-XPAGE-26: 1 pt black lines, a box round the cells).
-        let color = hsla(opaque(ibis_doc_model::Rgb(if ctx.print { 0 } else { GRID_COLOR })));
+        let color = hsla(opaque(xs_doc_model::Rgb(if ctx.print { 0 } else { GRID_COLOR })));
         let first = if ctx.print { 0 } else { 1 };
         let extra_cols = if !ctx.print { 50 } else { 0 };
         let extra_rows = if !ctx.print { 1000 } else { 0 };
@@ -2093,7 +2093,7 @@ fn layout(sheet: &Sheet, scale: f32, ctx: &LayoutContext, overlay: Option<&super
             // Excel 365's purple mark (its colour and size not measured);
             // a resolved thread's in grey.
             let size = 6.0 * px_per_point;
-            let color = hsla(opaque(ibis_doc_model::Rgb(if thread.done { 0xA6A6A6 } else { 0x7B3FBF })));
+            let color = hsla(opaque(xs_doc_model::Rgb(if thread.done { 0xA6A6A6 } else { 0x7B3FBF })));
             out.comments.push(((right, top), (right - size, top), (right, top + size), color));
         }
         for comment in sheet.comments.iter().filter(|c| !threaded(c.row, c.column)) {
@@ -2106,7 +2106,7 @@ fn layout(sheet: &Sheet, scale: f32, ctx: &LayoutContext, overlay: Option<&super
             let right = x(range.last_column + 1);
             let top = y(range.first_row);
             let size = 4.5 * px_per_point;
-            let red = hsla(opaque(ibis_doc_model::Rgb(0xED1C24)));
+            let red = hsla(opaque(xs_doc_model::Rgb(0xED1C24)));
             out.comments.push(((right, top), (right - size, top), (right, top + size), red));
         }
     }
@@ -2115,10 +2115,10 @@ fn layout(sheet: &Sheet, scale: f32, ctx: &LayoutContext, overlay: Option<&super
     // check of every cell of a sheet at once took 0.5 to 1 s for each sheet
     // of a large workbook switched to).
     if !ctx.print && !whole {
-        let green = hsla(opaque(ibis_doc_model::Rgb(0x00B050)));
+        let green = hsla(opaque(xs_doc_model::Rgb(0x00B050)));
         let size = 4.5 * px_per_point;
         super::error_check::ensure_rules();
-        for (row, column, _) in ibis_doc_model::error_check::flagged_among(sheet, part_cells) {
+        for (row, column, _) in xs_doc_model::error_check::flagged_among(sheet, part_cells) {
             let range = merge_at.get(&(row, column)).copied().unwrap_or(CellRange { first_row: row, first_column: column, last_row: row, last_column: column });
             let (left, top) = (x(range.first_column), y(range.first_row));
             if x(range.last_column + 1) <= left || y(range.last_row + 1) <= top {
@@ -2393,16 +2393,16 @@ fn screen_border_pixels(line: BorderLine) -> f32 {
     }
 }
 
-fn border_quads(b: &ibis_doc_model::Border, horizontal: bool, at_page_start: bool, at: f32, from: f32, to: f32, px_per_point: f32, out: &mut Vec<Quad>) {
+fn border_quads(b: &xs_doc_model::Border, horizontal: bool, at_page_start: bool, at: f32, from: f32, to: f32, px_per_point: f32, out: &mut Vec<Quad>) {
     // On the screen (not printed) a fixed number of pixels, whatever the zoom.
     let screen = PRINT_GRID.with(|g| g.get()).is_none() && !crate::render::chart_view::VECTOR_EXPORT.with(|v| v.get());
-    let win_printed_hair = !screen && b.line == BorderLine::Hair && ibis_formats::EXCEL_METRICS == ibis_formats::ExcelMetrics::Windows;
+    let win_printed_hair = !screen && b.line == BorderLine::Hair && xs_formats::EXCEL_METRICS == xs_formats::ExcelMetrics::Windows;
     // Excel for Windows prints a border 8 (thin, dotted, dashed, each line of a double), 16 (medium) or 24 (thick)
     // printer pixels (600 dpi) wide at 100 %, and at another scale rounds that count to whole pixels, at least 1: its
     // PDFs of 4-side borders at every scale from 10 % to 150 % (141 files, tasks/doc/xls-goal-20261112.md 9.) have
     // thin, medium and thick lines of round(8 s), round(16 s) and round(24 s) pixels, a double line's two lines and the
     // gap between them of round(8 s) each (a printer pixel is 72/600 pt).
-    let win_print_scale = PRINT_GRID.with(|g| g.get()).filter(|_| ibis_formats::EXCEL_METRICS == ibis_formats::ExcelMetrics::Windows).map(|(s, _, _)| s.max(0.01));
+    let win_print_scale = PRINT_GRID.with(|g| g.get()).filter(|_| xs_formats::EXCEL_METRICS == xs_formats::ExcelMetrics::Windows).map(|(s, _, _)| s.max(0.01));
     let win_pixels = |per_full: f32| win_print_scale.map(|s| (per_full * s + 0.5).floor().max(1.0) * (72.0 / 600.0) * px_per_point / s);
     let t = if screen {
         screen_border_pixels(b.line)
@@ -2433,7 +2433,7 @@ fn border_quads(b: &ibis_doc_model::Border, horizontal: bool, at_page_start: boo
     // thick [g - 1.44, g + 1.44], double two lines [g - 1.44, g - 0.48] and [g + 0.48, g + 1.44], the dashes and dots
     // likewise; the cell's fill starts at g). The sheet's first row and column keep their lines on the sheet, from g
     // (the page shows nothing above or left of its cells).
-    let win_print = PRINT_GRID.with(|g| g.get()).is_some() && ibis_formats::EXCEL_METRICS == ibis_formats::ExcelMetrics::Windows;
+    let win_print = PRINT_GRID.with(|g| g.get()).is_some() && xs_formats::EXCEL_METRICS == xs_formats::ExcelMetrics::Windows;
     // A column's line starts a unit above its top end on Excel for Mac (below); Excel for Windows' ends are set by the caller (`win_corner_end`).
     let v_back = if win_print { 0.0 } else { border_unit };
     let grid = at;
@@ -2445,7 +2445,7 @@ fn border_quads(b: &ibis_doc_model::Border, horizontal: bool, at_page_start: boo
             (lo.max(0.0), a, t, z - a)
         }
     };
-    if (b.line == BorderLine::Dotted || (b.line == BorderLine::Hair && ibis_formats::EXCEL_METRICS == ibis_formats::ExcelMetrics::Mac))
+    if (b.line == BorderLine::Dotted || (b.line == BorderLine::Hair && xs_formats::EXCEL_METRICS == xs_formats::ExcelMetrics::Mac))
         && let Some(grid) = PRINT_GRID.with(|g| g.get())
     {
         // Printed: a 1 pt line, on the paper's points (Excel for Windows: 8 printer pixels at 100 %, rounded at another scale).
@@ -2578,9 +2578,9 @@ fn draw_contiguous_borders<F, G>(
     out: &mut Vec<Quad>,
 ) where
     F: Fn(u32) -> f32,
-    G: Fn(u32) -> Option<ibis_doc_model::Border>,
+    G: Fn(u32) -> Option<xs_doc_model::Border>,
 {
-    let mut current_border: Option<ibis_doc_model::Border> = None;
+    let mut current_border: Option<xs_doc_model::Border> = None;
     let mut start_idx = start;
 
     for idx in start..=end {
@@ -2653,16 +2653,16 @@ fn push_segmented_line(
 }
 
 
-fn mix_white(c: ibis_doc_model::Rgb, t: f32) -> ibis_doc_model::Rgb {
+fn mix_white(c: xs_doc_model::Rgb, t: f32) -> xs_doc_model::Rgb {
     let ch = |shift: u32| {
         let v = ((c.0 >> shift) & 0xff) as f32;
         ((v + (255.0 - v) * t).round() as u32) << shift
     };
-    ibis_doc_model::Rgb(ch(16) | ch(8) | ch(0))
+    xs_doc_model::Rgb(ch(16) | ch(8) | ch(0))
 }
 
-fn opaque(rgb: ibis_doc_model::Rgb) -> ibis_doc_model::Color {
-    ibis_doc_model::Color::opaque(rgb)
+fn opaque(rgb: xs_doc_model::Rgb) -> xs_doc_model::Color {
+    xs_doc_model::Color::opaque(rgb)
 }
 
 /// A cell's text and what laying it out needs.
@@ -2682,7 +2682,7 @@ struct CellText {
     /// baseline the row's such lines share (`row_gaps`).
     row_gap: Option<f32>,
     /// The text's parts in their own fonts (rich text).
-    runs: Option<Arc<Vec<ibis_doc_model::CellRun>>>,
+    runs: Option<Arc<Vec<xs_doc_model::CellRun>>>,
     /// The phonetic reading of the cell (furigana/ruby), when the cell shows it (`Sheet::phonetic_shown`).
     phonetic: Option<CellPhonetic>,
     /// A check box in place of the text (the cell has the check box format and a logical value): ticked or not.
@@ -2996,7 +2996,7 @@ fn rotated_box_margin(font: &CellFont, size_pt: f32) -> f32 {
 /// widths are not measured yet.
 fn sparkline_marks(
     sheet: &Sheet,
-    group: &ibis_doc_model::SparklineGroup,
+    group: &xs_doc_model::SparklineGroup,
     x: &dyn Fn(u32) -> f32,
     y: &dyn Fn(u32) -> f32,
     drawn: &dyn Fn(u32) -> bool,
@@ -3004,7 +3004,7 @@ fn sparkline_marks(
     sheets: &HashMap<String, Arc<Sheet>>,
     out: &mut Layout,
 ) {
-    use ibis_doc_model::{CellValue, Rgb, SparklineAxis, SparklineEmpty, SparklineKind};
+    use xs_doc_model::{CellValue, Rgb, SparklineAxis, SparklineEmpty, SparklineKind};
     let target_sheet = |s: Option<&str>| -> &Sheet {
         match s {
             None => sheet,
@@ -3017,7 +3017,7 @@ fn sparkline_marks(
             }
         }
     };
-    let values = |sp: &ibis_doc_model::Sparkline| -> Vec<Option<f64>> {
+    let values = |sp: &xs_doc_model::Sparkline| -> Vec<Option<f64>> {
         let src_sheet = target_sheet(sp.sheet.as_deref());
         let d = &sp.data;
         let cells: Vec<(u32, u32)> = if d.first_row == d.last_row {
@@ -3043,7 +3043,7 @@ fn sparkline_marks(
         }
         v
     };
-    let ours: Vec<&ibis_doc_model::Sparkline> = group.sparklines.iter().collect();
+    let ours: Vec<&xs_doc_model::Sparkline> = group.sparklines.iter().collect();
     let all: Vec<Vec<Option<f64>>> = ours.iter().map(|s| values(s)).collect();
     let group_range = all.iter().flatten().flatten().fold((f64::MAX, f64::MIN), |(a, b), v| (a.min(*v), b.max(*v)));
     let custom = |a: &SparklineAxis| match a {
@@ -3306,7 +3306,7 @@ fn row_gaps(cells: &mut [CellText]) {
 /// colour and the tick is in `tick`; not ticked, it is an outline.
 fn paint_checkbox(window: &mut Window, baseline_at: Point<Pixels>, size: f32, on: bool, color: Hsla, tick: Hsla) {
     use crate::render::shape_view::{polygon, polygon_styled};
-    use ibis_doc_model::{LineCap, LineJoin};
+    use xs_doc_model::{LineCap, LineJoin};
     let (x0, y0) = (f32::from(baseline_at.x), f32::from(baseline_at.y) - size);
     let rounded = |inset: f32, radius: f32| -> Vec<Point<Pixels>> {
         let (l, t, r, b) = (x0 + inset, y0 + inset, x0 + size - inset, y0 + size - inset);
@@ -3457,7 +3457,7 @@ fn text_items(cell: &CellText, px_per_point: f32, measure: &dyn Fn(&str, &Font, 
         && widths[0] > room + 0.01
     {
         for w in (1..11).rev() {
-            let t = ibis_calc::numfmt::general(v, w);
+            let t = xs_calc::numfmt::general(v, w);
             let tw = width(&t, k);
             if tw <= room + 0.01 {
                 lines[0] = t;
@@ -3684,7 +3684,7 @@ fn text_items(cell: &CellText, px_per_point: f32, measure: &dyn Fn(&str, &Font, 
 
         // Along a line turned 90 degrees (Excel for Windows): its box is `pl` from the grid line at the top and `pl` less 1.8 pt from the one at the bottom, the grid lines being
         // 0.48 pt above the printed lines' centres, where this cell's edges are.
-        let win_turned_90 = ibis_formats::EXCEL_METRICS == ibis_formats::ExcelMetrics::Windows;
+        let win_turned_90 = xs_formats::EXCEL_METRICS == xs_formats::ExcelMetrics::Windows;
         let (room_top, room_bottom) = if win_turned_90 {
             let pl = 1.0 + size_pt / 8.0 + half_e;
             ((pl - WIN_GRID_ABOVE_LINE_CENTRE_PT) * px_per_point, (pl - ROTATED_90_BOTTOM_LESS_PT + WIN_GRID_ABOVE_LINE_CENTRE_PT) * px_per_point)
@@ -3822,7 +3822,7 @@ fn text_items(cell: &CellText, px_per_point: f32, measure: &dyn Fn(&str, &Font, 
         // top, the next one down (its PDFs of xlsx-XALN: top, centred and
         // bottom lines in 48 pt rows at 13, 28 and 43 pt where these are
         // 12.73, 27.75 and 42.78).
-        if !is_vertical && (line_count == 1 || ibis_formats::EXCEL_METRICS != ibis_formats::ExcelMetrics::Windows || matches!(vertical, CellVerticalAlign::Justify | CellVerticalAlign::Distributed)) {
+        if !is_vertical && (line_count == 1 || xs_formats::EXCEL_METRICS != xs_formats::ExcelMetrics::Windows || matches!(vertical, CellVerticalAlign::Justify | CellVerticalAlign::Distributed)) {
             baseline = (baseline / px_per_point - 1e-3).ceil() * px_per_point;
         }
         // (Fitted to Excel's PDFs of xlsx-XBASE and XFNT; the cause not
@@ -3950,7 +3950,7 @@ fn text_items(cell: &CellText, px_per_point: f32, measure: &dyn Fn(&str, &Font, 
             rotation: style.rotation,
             printed: cell.printed,
             // The tick is the cell's fill (white on a cell without one), as Excel draws it.
-            checkbox: cell.checkbox.map(|on| (on, style.fill.map_or(hsla(opaque(ibis_doc_model::Rgb(0xFFFFFF))), |c| hsla(opaque(c))), descent * base)),
+            checkbox: cell.checkbox.map(|on| (on, style.fill.map_or(hsla(opaque(xs_doc_model::Rgb(0xFFFFFF))), |c| hsla(opaque(c))), descent * base)),
         });
     }
     if let Some(ruby) = cell.phonetic.as_ref().filter(|p| !p.parts.is_empty()) && !is_vertical && style.rotation == 0 {
@@ -4005,7 +4005,7 @@ pub(crate) struct CellPhonetic {
 impl CellPhonetic {
     /// The reading of `cell` as the file lays it out (`Sheet::phonetic_info`), or, for a reading set in the app, as one part from the
     /// first character in the size of the sheet's `phoneticPr` font.
-    pub(crate) fn of(sheet: &Sheet, cell: &ibis_doc_model::SheetCell) -> Option<Self> {
+    pub(crate) fn of(sheet: &Sheet, cell: &xs_doc_model::SheetCell) -> Option<Self> {
         let text = cell.phonetic.as_deref().filter(|t| !t.is_empty())?;
         if let Some(d) = sheet.phonetic_info.cells.get(&(cell.row, cell.column))
             && d.parts.iter().map(|p| p.text.as_str()).collect::<String>() == text
@@ -4080,7 +4080,7 @@ impl EditLayout {
 }
 
 /// The fill the cell at (`row`, `column`) is drawn with: the conditional formats' (a rule's fill, a colour scale) over its own style's.
-pub(crate) fn drawn_fill(sheet: &Arc<Sheet>, default_style: Option<&CellStyle>, row: u32, column: u32) -> Option<ibis_doc_model::Rgb> {
+pub(crate) fn drawn_fill(sheet: &Arc<Sheet>, default_style: Option<&CellStyle>, row: u32, column: u32) -> Option<xs_doc_model::Rgb> {
     match super::conditional::applied(sheet).as_ref() {
         Some((drawn, _)) => cell_or_default_style(drawn, default_style, row, column).fill,
         None => cell_or_default_style(sheet, default_style, row, column).fill,
@@ -4104,7 +4104,7 @@ pub(crate) fn cell_or_default_style(sheet: &Sheet, default_style: Option<&CellSt
 
 /// `text` typed into the cell at (`row`, `column`) whose box is `cell` (width, height) pixels, `px_per_point`
 /// pixels to a point, laid out as `text_items` lays out that cell's shown text.
-pub(crate) fn edit_layout(ts: &WindowTextSystem, sheet: &Sheet, default_style: Option<&CellStyle>, res: &Resources, row: u32, column: u32, text: &str, runs: Option<Arc<Vec<ibis_doc_model::CellRun>>>, origin: (f32, f32), cell: (f32, f32), px_per_point: f32, max_width: f32) -> EditLayout {
+pub(crate) fn edit_layout(ts: &WindowTextSystem, sheet: &Sheet, default_style: Option<&CellStyle>, res: &Resources, row: u32, column: u32, text: &str, runs: Option<Arc<Vec<xs_doc_model::CellRun>>>, origin: (f32, f32), cell: (f32, f32), px_per_point: f32, max_width: f32) -> EditLayout {
     let own = sheet.cell(row, column);
     let mut style = cell_or_default_style(sheet, default_style, row, column);
     // What is typed is text, whatever the cell held: laid out as a number or a logical value it would not wrap, and show as
@@ -4342,14 +4342,14 @@ fn piece_spans(text: &str, start: usize, end: usize, lengths: impl Iterator<Item
 }
 
 /// The parts of `runs` between the characters `from` and `to` of their text.
-pub(crate) fn runs_between(runs: &[ibis_doc_model::CellRun], from: usize, to: usize) -> Vec<ibis_doc_model::CellRun> {
+pub(crate) fn runs_between(runs: &[xs_doc_model::CellRun], from: usize, to: usize) -> Vec<xs_doc_model::CellRun> {
     let mut out = Vec::new();
     let mut at = 0;
     for run in runs {
         let n = run.text.chars().count();
         let (a, b) = (from.max(at), to.min(at + n));
         if a < b {
-            out.push(ibis_doc_model::CellRun { text: run.text.chars().skip(a - at).take(b - a).collect(), ..run.clone() });
+            out.push(xs_doc_model::CellRun { text: run.text.chars().skip(a - at).take(b - a).collect(), ..run.clone() });
         }
         at += n;
     }
@@ -4420,7 +4420,7 @@ fn proportional_japanese(typeface: Option<&str>) -> bool {
 pub(crate) fn line_pitch(typeface: Option<&str>, japanese: bool) -> Option<f32> {
     let name = typeface?;
     if name.starts_with("ＭＳ") || name.starts_with("MS ") { // i18n-ok（フォント名の判定（表示名ではなく、フォント名の接頭辞））
-        Some(if ibis_formats::EXCEL_METRICS == ibis_formats::ExcelMetrics::Windows { 13.5 / 11.0 } else { 13.0 / 9.0 })
+        Some(if xs_formats::EXCEL_METRICS == xs_formats::ExcelMetrics::Windows { 13.5 / 11.0 } else { 13.0 / 9.0 })
     } else if name.starts_with("Meiryo") || name.starts_with("メイリオ") { // i18n-ok（フォント名の判定（表示名ではなく、フォント名の接頭辞））
         Some(11.0 / 8.0)
     } else if name.starts_with("Calibri") || name.starts_with("Carlito") {
@@ -4479,7 +4479,7 @@ fn wrap(text: &str, room: f32, width: impl Fn(&str) -> f32) -> Vec<(String, bool
 #[cfg(test)]
 mod tests {
     use super::{Bands, CellText, CellFont, text_items, fill_sources, wrap};
-    use ibis_doc_model::{CellAlign, CellKind, CellStyle};
+    use xs_doc_model::{CellAlign, CellKind, CellStyle};
     use gpui_kit::font;
 
     /// The lines of `text` wrapped in `room` characters (each one wide).
@@ -4563,7 +4563,7 @@ mod tests {
         for rotation in [30u8, 45, 60, 89] {
             let cell = CellText { runs: None, phonetic: None, checkbox: None, printed: false, text_extra: 0.0,
                 text: "回転文字".into(), kind: CellKind::Text, general: None,
-                style: CellStyle { align: CellAlign::Center, vertical: ibis_doc_model::CellVerticalAlign::Center, rotation, font_size: 1100, ..Default::default() },
+                style: CellStyle { align: CellAlign::Center, vertical: xs_doc_model::CellVerticalAlign::Center, rotation, font_size: 1100, ..Default::default() },
                 font: CellFont { font: font("Arial"), plain: font("Arial"), latin_scale: 1., ascent: 0.9849, descent: 0.3022, rise: 0.9849, leading: 0.0, win_ascent: 0.0, runs: std::sync::Arc::default(), ruby: std::sync::Arc::default() },
                 rect: (0., 0., 84.6, 80.), spans: [(0., 84.6); 3], row_gap: None,
             };
@@ -4590,7 +4590,7 @@ mod tests {
         let at = |rotation: u8, align: CellAlign, leading: f32| {
             let cell = CellText { runs: None, phonetic: None, checkbox: None, printed: false, text_extra: 0.0,
                 text: "回転文字".into(), kind: CellKind::Text, general: None,
-                style: CellStyle { align, vertical: ibis_doc_model::CellVerticalAlign::Center, rotation, font_size: 1050, ..Default::default() },
+                style: CellStyle { align, vertical: xs_doc_model::CellVerticalAlign::Center, rotation, font_size: 1050, ..Default::default() },
                 font: CellFont { font: font("Arial"), plain: font("Arial"), latin_scale: 1., ascent: 0.9849, descent: 0.3022, rise: 0.9849, leading, win_ascent: 0.0, runs: std::sync::Arc::default(), ruby: std::sync::Arc::default() },
                 rect: (0., 0., 84.6, 80.), spans: [(0., 84.6); 3], row_gap: None,
             };
@@ -4646,7 +4646,7 @@ mod tests {
 
     #[test]
     fn vertical_justify_places_single_line_at_top_and_spreads_multiple_lines() {
-        use ibis_doc_model::CellVerticalAlign;
+        use xs_doc_model::CellVerticalAlign;
         let make = |text: &str| CellText { runs: None, phonetic: None, checkbox: None, printed: false, text_extra: 0.0,
             text: text.into(), kind: CellKind::Text, general: None,
             style: CellStyle { vertical: CellVerticalAlign::Justify, wrap: true, font_size: 1000, ..Default::default() },
@@ -4668,7 +4668,7 @@ mod tests {
 
     #[test]
     fn vertical_distributed_places_single_line_at_center_and_spreads_multiple_lines() {
-        use ibis_doc_model::CellVerticalAlign;
+        use xs_doc_model::CellVerticalAlign;
         let make = |text: &str| CellText { runs: None, phonetic: None, checkbox: None, printed: false, text_extra: 0.0,
             text: text.into(), kind: CellKind::Text, general: None,
             style: CellStyle { vertical: CellVerticalAlign::Distributed, wrap: true, font_size: 1000, ..Default::default() },
@@ -4688,7 +4688,7 @@ mod tests {
 
     #[test]
     fn fill_continues_only_through_adjacent_empty_fill_cells() {
-        use ibis_doc_model::{Sheet, SheetCell, CellValue, CellRange};
+        use xs_doc_model::{Sheet, SheetCell, CellValue, CellRange};
         let mut sheet = Sheet::default();
         sheet.styles = vec![CellStyle::default(), CellStyle { align: CellAlign::Fill, ..Default::default() }];
         for column in 0..7 {
@@ -4707,7 +4707,7 @@ mod tests {
 
     #[test]
     fn wrapped_text_keeps_its_parts_on_each_line() {
-        use ibis_doc_model::CellRun;
+        use xs_doc_model::CellRun;
         let run = |t: &str, bold: bool| CellRun { text: t.into(), font: None, size: None, bold: Some(bold), italic: None, underline: None, strike: None, color: None };
         let runs = vec![run("AAAA BBBB ", true), run("CCCC DDDD", false)];
         let cell = CellText { runs: Some(std::sync::Arc::new(runs.clone())), phonetic: None, checkbox: None, printed: false, text_extra: 0.0,
@@ -4762,7 +4762,7 @@ mod tests {
     #[test]
     fn draw_contiguous_borders_merges_identical_adjacent_borders() {
         use super::{draw_contiguous_borders, Quad};
-        use ibis_doc_model::{Border, BorderLine, Rgb};
+        use xs_doc_model::{Border, BorderLine, Rgb};
 
         let border = Border { line: BorderLine::Thin, color: Rgb(0x000000) };
         let coords = [0.0, 50.0, 100.0, 150.0];
@@ -4792,7 +4792,7 @@ mod tests {
     #[test]
     fn draw_contiguous_borders_splits_differing_borders_and_handles_gaps() {
         use super::{draw_contiguous_borders, Quad};
-        use ibis_doc_model::{Border, BorderLine, Rgb};
+        use xs_doc_model::{Border, BorderLine, Rgb};
 
         let b1 = Border { line: BorderLine::Thin, color: Rgb(0x111111) };
         let b2 = Border { line: BorderLine::Double, color: Rgb(0x222222) };
@@ -4893,7 +4893,7 @@ mod tests {
 
     #[test]
     fn broken_lines_show_unwrapped_as_far_as_the_cell_goes() {
-        use ibis_doc_model::CellVerticalAlign;
+        use xs_doc_model::CellVerticalAlign;
         // Issue #17: a cell of a text file, its lines broken but not wrapped, shows them one under another.
         let make = |vert: CellVerticalAlign, height: f32| CellText { runs: None, phonetic: None, checkbox: None, printed: false, text_extra: 0.0,
             text: "Line 1\nLine 2\nLine 3\nLine 4".into(),
@@ -4919,7 +4919,7 @@ mod tests {
 
     #[test]
     fn vertical_overflow_places_center_and_bottom_without_clamping_to_top() {
-        use ibis_doc_model::CellVerticalAlign;
+        use xs_doc_model::CellVerticalAlign;
         let make = |vert: CellVerticalAlign| CellText { runs: None, phonetic: None, checkbox: None, printed: false, text_extra: 0.0,
             text: "Line 1\nLine 2\nLine 3".into(),
             kind: CellKind::Text,
@@ -4954,7 +4954,7 @@ mod tests {
 
     #[test]
     fn shrink_to_fit_bottom_align_maintains_original_font_size_baseline() {
-        use ibis_doc_model::CellVerticalAlign;
+        use xs_doc_model::CellVerticalAlign;
         let make = |shrink: bool, text_len: usize| CellText { runs: None, phonetic: None, checkbox: None, printed: false, text_extra: 0.0,
             text: "A".repeat(text_len),
             kind: CellKind::Text,
@@ -5029,7 +5029,7 @@ mod tests {
 
     #[test]
     fn ruby_phonetic_rendered_when_present() {
-        use ibis_doc_model::CellVerticalAlign;
+        use xs_doc_model::CellVerticalAlign;
         let mut cell = CellText {
             runs: None,
             phonetic: Some(crate::sheet_view::CellPhonetic { parts: vec![("トウキョウ".to_string(), 0)], font: None, size_pt: None }),
@@ -5108,12 +5108,12 @@ mod tests {
 
     /// What `border_quads` draws of a border along a row or a column: the rectangles (the screen) and the dashed lines
     /// (printed) it makes.
-    fn border_marks(line: ibis_doc_model::BorderLine, horizontal: bool, printed: bool, scale: f32, length: f32) -> (usize, Vec<super::DashedLine>) {
+    fn border_marks(line: xs_doc_model::BorderLine, horizontal: bool, printed: bool, scale: f32, length: f32) -> (usize, Vec<super::DashedLine>) {
         use super::{BORDER_DASHES, PRINT_GRID, border_quads};
         BORDER_DASHES.with(|d| d.borrow_mut().clear());
         PRINT_GRID.with(|g| g.set(printed.then_some((1.0, 0.0, 0.0))));
         let mut quads = Vec::new();
-        let border = ibis_doc_model::Border { line, color: ibis_doc_model::Rgb(0x808080) };
+        let border = xs_doc_model::Border { line, color: xs_doc_model::Rgb(0x808080) };
         border_quads(&border, horizontal, false, 100.0 * scale, 10.0 * scale, (10.0 + length) * scale, scale, &mut quads);
         PRINT_GRID.with(|g| g.set(None));
         (quads.len(), BORDER_DASHES.with(|d| std::mem::take(&mut *d.borrow_mut())))
@@ -5123,7 +5123,7 @@ mod tests {
     /// line, not a rectangle for each dash; on the screen each dash is a rectangle.
     #[test]
     fn a_printed_dashed_border_is_one_dashed_line_and_a_screen_one_is_rectangles() {
-        use ibis_doc_model::BorderLine::*;
+        use xs_doc_model::BorderLine::*;
         for line in [Dashed, Dotted, DashDot, DashDotDot, MediumDashed, MediumDashDot, MediumDashDotDot] {
             for horizontal in [true, false] {
                 for scale in [1.0f32, 2.0] {
@@ -5151,14 +5151,14 @@ mod tests {
     /// `scale` paper points; the pixels here are those of a sheet point, 1 each) and reaches 0.07 pt past each end of its range (the stroke's square caps); thin follows the zoom.
     #[test]
     fn a_printed_hair_border_is_a_solid_line_of_014_pt_at_any_zoom() {
-        use ibis_doc_model::BorderLine::{Hair, Thin};
+        use xs_doc_model::BorderLine::{Hair, Thin};
         use super::{PRINT_GRID, border_quads};
         for scale in [1.0f32, 0.75, 0.5] {
             for horizontal in [true, false] {
                 let draw = |line| {
                     PRINT_GRID.with(|g| g.set(Some((scale, 0.0, 0.0))));
                     let mut quads = Vec::new();
-                    let border = ibis_doc_model::Border { line, color: ibis_doc_model::Rgb(0) };
+                    let border = xs_doc_model::Border { line, color: xs_doc_model::Rgb(0) };
                     // A sheet point is 10 pixels (a 10 times larger picture) so that the thin part is not under a floor.
                     border_quads(&border, horizontal, false, 1000.0, 100.0, 600.0, 10.0, &mut quads);
                     PRINT_GRID.with(|g| g.set(None));
@@ -5175,13 +5175,13 @@ mod tests {
                 assert!((across_at + across / 2.0 - 1000.0).abs() < 1e-3, "{what}: centred on the grid line, at {across_at}");
                 // Along a row the range is 100 to 600; along a column it starts a unit (10 pixels) earlier on Excel for Mac (Excel for
                 // Windows: the caller sets the ends, `win_corner_end`).
-                let back = if ibis_formats::EXCEL_METRICS == ibis_formats::ExcelMetrics::Windows { 0.0 } else { 10.0 };
+                let back = if xs_formats::EXCEL_METRICS == xs_formats::ExcelMetrics::Windows { 0.0 } else { 10.0 };
                 let (len, start) = if horizontal { (500.0 + want, 100.0 - want / 2.0) } else { (500.0 + back + want, 100.0 - back - want / 2.0) };
                 assert!((along - len).abs() < 1e-2 && (along_at - start).abs() < 1e-2, "{what}: along {along_at} {along}, want {start} {len}");
                 let thin = draw(Thin);
                 let thin_across = if horizontal { thin[0].rect.3 } else { thin[0].rect.2 };
                 // Excel for Windows: round(8 s) printer pixels of 0.12 pt (`border_quads`).
-                let thin_want = if ibis_formats::EXCEL_METRICS == ibis_formats::ExcelMetrics::Windows { (8.0 * scale + 0.5).floor().max(1.0) * 0.12 / scale * 10.0 } else { Thin.width() * 10.0 };
+                let thin_want = if xs_formats::EXCEL_METRICS == xs_formats::ExcelMetrics::Windows { (8.0 * scale + 0.5).floor().max(1.0) * 0.12 / scale * 10.0 } else { Thin.width() * 10.0 };
                 assert!((thin_across - thin_want).abs() < 1e-2, "{what}: thin follows the zoom in sheet points, {thin_across}");
             }
         }
@@ -5191,7 +5191,7 @@ mod tests {
     /// `dashed`, 9 and 3 for `mediumDashed`, 9 3 3 3 for a dash-dot, at any size.
     #[test]
     fn the_dashes_of_a_dashed_border_are_its_patterns() {
-        use ibis_doc_model::BorderLine::*;
+        use xs_doc_model::BorderLine::*;
         for (line, pattern) in [(Dashed, vec![3.0f32, 1.0]), (MediumDashed, vec![9.0, 3.0]), (DashDot, vec![9.0, 3.0, 3.0, 3.0]), (MediumDashDotDot, vec![9.0, 3.0, 3.0, 3.0, 3.0, 3.0])] {
             for scale in [1.0f32, 2.0] {
                 let (_, lines) = border_marks(line, true, true, scale, 120.0);
@@ -5205,7 +5205,7 @@ mod tests {
     /// and 200 %: dots and gaps of 0.48 paper points, starting where the tile does on the paper.
     #[test]
     fn a_printed_dotted_border_is_the_excel_tile_at_any_size() {
-        use ibis_doc_model::BorderLine::Dotted;
+        use xs_doc_model::BorderLine::Dotted;
         for scale in [1.0f32, 2.0] {
             for horizontal in [true, false] {
                 let (_, lines) = border_marks(Dotted, horizontal, true, scale, 100.0);
@@ -5214,7 +5214,7 @@ mod tests {
                 assert!(l.pattern.iter().all(|v| (v - 0.48 * scale).abs() < 1e-3 * scale), "scale {scale} horizontal {horizontal}: {:?}", l.pattern);
                 assert!(l.phase >= 0.0 && l.phase < 0.96 * scale, "the phase is in the tile: {}", l.phase);
                 // The line starts 10 sheet points along (a column starts a point earlier on Excel for Mac: 9), which is 0.4 (0.36) into a tile.
-                let want = if horizontal || ibis_formats::EXCEL_METRICS == ibis_formats::ExcelMetrics::Windows { 0.4 } else { 0.36 };
+                let want = if horizontal || xs_formats::EXCEL_METRICS == xs_formats::ExcelMetrics::Windows { 0.4 } else { 0.36 };
                 assert!((l.phase - want * scale).abs() < 1e-3 * scale, "scale {scale} horizontal {horizontal}: phase {}", l.phase);
             }
         }
@@ -5228,7 +5228,7 @@ mod tests {
     fn fill_border_and_grid_snap_to_identical_device_pixels_across_zooms() {
         use super::{PRINT_GRID, border_quads, on_pixels_bounds, snap_fill_bounds};
         use gpui_kit::{Bounds, point, px, size};
-        use ibis_doc_model::{Border, BorderLine, Rgb};
+        use xs_doc_model::{Border, BorderLine, Rgb};
 
         PRINT_GRID.with(|g| g.set(None));
         let thin = Border {

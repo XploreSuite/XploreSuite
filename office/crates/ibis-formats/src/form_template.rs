@@ -8,7 +8,7 @@ use std::{
     sync::Arc,
 };
 
-use ibis_ooxml::zip::{Archive, Writer};
+use xs_ooxml::zip::{Archive, Writer};
 use roxmltree::{Document, Node};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
@@ -161,7 +161,7 @@ impl FieldSpec {
             _ => {
                 let n = parse_number(value).ok_or(Violation::Invalid)?;
                 let code = self.format.as_deref().unwrap_or("General");
-                ibis_calc::numfmt::format_text_only(&ibis_calc::value::CellValue::Number(n), code, false)
+                xs_calc::numfmt::format_text_only(&xs_calc::value::CellValue::Number(n), code, false)
             }
         })
     }

@@ -5,9 +5,9 @@
 
 #![cfg(feature = "interpret")]
 
-use ibis_pdf::PdfContainer;
-use ibis_pdf::interpret::interpret_page_scene;
-use ibis_pdf::scene::DisplayCmd;
+use xs_pdf::PdfContainer;
+use xs_pdf::interpret::interpret_page_scene;
+use xs_pdf::scene::DisplayCmd;
 
 fn pdf_with(shading: &str, content: &str) -> Vec<u8> {
     let objects = [

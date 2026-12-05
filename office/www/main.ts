@@ -21,7 +21,7 @@ import { installHostLoader, resolveOptionUrls, waitForEditor, type HostSession }
 import { APP_VERSION } from './build-info.js';
 import { loadChunkedWasm, readManifest, type ChunkedEnv, type Manifest } from './chunked-fetch.js';
 import { SubsetLoader, subsetsOf, type BlockStore } from './subset-fetch.js';
-import type { IbisOfficeEvent } from './office-host.js';
+import type { XsOfficeEvent } from './office-host.js';
 import { migrateLegacyStorage } from './storage-migrate.js';
 
 /** A file chosen by the user or loaded at startup. */
@@ -32,7 +32,7 @@ interface PickedFile {
 
 /**
  * How a page that embeds the editor (a cloud service's preview) sets it up.
- * Read before the editor starts, from `window.ibisOfficeOptions` (set by a
+ * Read before the editor starts, from `window.xsOfficeOptions` (set by a
  * script before main.js) over the URL's parameters. See
  * publish/docs/web-embedding.md.
  */
@@ -65,53 +65,53 @@ interface EmbedOptions {
 declare global {
   interface Window {
     /** Called from Rust for ファイル → 開く. */
-    ibisOfficePickFile: () => Promise<PickedFile | null>;
+    xsOfficePickFile: () => Promise<PickedFile | null>;
     /** Called from Rust for the CMYK profile setting (ICC file picker, kept in IndexedDB). */
-    ibisOfficePickIcc: () => Promise<PickedFile | null>;
-    ibisOfficeIccSave: (name: string, bytes: Uint8Array) => void;
-    ibisOfficeIccForget: () => void;
-    ibisOfficeIccLoad: () => Promise<PickedFile | null>;
+    xsOfficePickIcc: () => Promise<PickedFile | null>;
+    xsOfficeIccSave: (name: string, bytes: Uint8Array) => void;
+    xsOfficeIccForget: () => void;
+    xsOfficeIccLoad: () => Promise<PickedFile | null>;
     /** Called from Rust for セットアップ (the fonts that can be downloaded; kept in IndexedDB in chunks). */
-    ibisOfficeFontFetchText: (url: string) => Promise<string>;
-    ibisOfficeFontsInstalled: () => Promise<{ file: string; size: number }[]>;
-    ibisOfficeFontDownload: (file: string, url: string, size: number) => Promise<number>;
-    ibisOfficeFontsLoad: () => Promise<Uint8Array[]>;
+    xsOfficeFontFetchText: (url: string) => Promise<string>;
+    xsOfficeFontsInstalled: () => Promise<{ file: string; size: number }[]>;
+    xsOfficeFontDownload: (file: string, url: string, size: number) => Promise<number>;
+    xsOfficeFontsLoad: () => Promise<Uint8Array[]>;
     /**
      * Called from Rust for the blocks of the fonts (GitHub issue #157, stage 2): what `loader-manifest.json` lists (a JSON text of the fonts, their typefaces and each block's
      * family and ranges), and one block's bytes by the font's id and the block's key. Nothing about a document's characters goes to the server: a block is asked for by name.
      */
-    ibisOfficeSubsetsInfo: () => string;
-    ibisOfficeSubsetFetch: (fontId: string, key: string) => Promise<Uint8Array>;
+    xsOfficeSubsetsInfo: () => string;
+    xsOfficeSubsetFetch: (fontId: string, key: string) => Promise<Uint8Array>;
     /** Called from Rust for the PDF's fallback font: the one font kept under `file` in IndexedDB, or `null`. */
-    ibisOfficeFontLoadOne: (file: string) => Promise<Uint8Array | null>;
+    xsOfficeFontLoadOne: (file: string) => Promise<Uint8Array | null>;
     /** Called from Rust when the close or the download button is pressed. */
-    ibisOfficeDownloadDocx: (name: string, bytes: Uint8Array) => void;
-    ibisOfficeDownloadHtml: (name: string, bytes: Uint8Array) => void;
-    ibisOfficeEmbedAction: (kind: string, name: string, bytes?: Uint8Array) => void;
+    xsOfficeDownloadDocx: (name: string, bytes: Uint8Array) => void;
+    xsOfficeDownloadHtml: (name: string, bytes: Uint8Array) => void;
+    xsOfficeEmbedAction: (kind: string, name: string, bytes?: Uint8Array) => void;
     /** Called from Rust for exports (HTML and the like): the browser saves `bytes` as the file `name`. */
-    ibisOfficeSaveFile: (name: string, mime: string, bytes: Uint8Array) => void;
+    xsOfficeSaveFile: (name: string, mime: string, bytes: Uint8Array) => void;
     /** Called from Rust at a print click, before the PDF is made: a blank tab opened while the click still counts (the popup blocker lets it). `null` when the browser refused. */
-    ibisOfficeBlankTab: () => Window | null;
+    xsOfficeBlankTab: () => Window | null;
     /** Called from Rust when the print's PDF is made: shown in `tab` (a Blob URL), or in a new tab when `tab` is `null`; a tab left over is closed with `bytes` empty. */
-    ibisOfficeShowPdf: (tab: Window | null, bytes: Uint8Array) => void;
+    xsOfficeShowPdf: (tab: Window | null, bytes: Uint8Array) => void;
     /** Called from Rust at a PDF click: asks the browser for the fonts of the viewer's PC (Chrome's queryLocalFonts; its permission prompt needs the click). */
-    ibisOfficeLocalFontsStart: () => void;
+    xsOfficeLocalFontsStart: () => void;
     /** Called from Rust when the PDF is made: the font file of the family's face nearest the weight and style, `{ bytes, postscriptName }`, or `null` (no such font, no permission, no such browser). */
-    ibisOfficeLocalFontFace: (family: string, weight: number, italic: boolean) => Promise<{ bytes: Uint8Array; postscriptName: string } | null>;
+    xsOfficeLocalFontFace: (family: string, weight: number, italic: boolean) => Promise<{ bytes: Uint8Array; postscriptName: string } | null>;
     /** Set by the embedding page before main.js. */
-    ibisOfficeOptions?: EmbedOptions;
+    xsOfficeOptions?: EmbedOptions;
     /** Called from Rust (host mode): a function of the host. `bytes` is the file's contents for saveFile, saveFileAs and printPdf. Resolves to the host's answer (or a HostFailure). */
-    ibisOfficeHostCall: (method: string, params: Record<string, unknown>, bytes?: Uint8Array) => Promise<unknown>;
+    xsOfficeHostCall: (method: string, params: Record<string, unknown>, bytes?: Uint8Array) => Promise<unknown>;
     /** Called from Rust (host mode): a notice to the host (`bytes` for 'download'). */
-    ibisOfficeHostEvent: (event: Record<string, unknown>, bytes?: Uint8Array) => void;
+    xsOfficeHostEvent: (event: Record<string, unknown>, bytes?: Uint8Array) => void;
     /** XploreSuite: the painted layers of the editor's chrome (`host_layout`). */
     XploreSuiteOfficeLayout?: () => Record<string, { x: number; y: number; w: number; h: number }>;
   }
 }
 
-/** `ibisOfficeOptions.chunk` over `?chunk=<MiB>`: what the page's server says about the parts of the wasm (a number of MiB; 0 means none). */
+/** `xsOfficeOptions.chunk` over `?chunk=<MiB>`: what the page's server says about the parts of the wasm (a number of MiB; 0 means none). */
 function chunkArgument(): number | undefined {
-  const value = window.ibisOfficeOptions?.chunk ?? new URLSearchParams(location.search).get('chunk');
+  const value = window.xsOfficeOptions?.chunk ?? new URLSearchParams(location.search).get('chunk');
   if (value === undefined || value === null || value === '') {
     return undefined;
   }
@@ -131,7 +131,7 @@ function flag(params: URLSearchParams, name: string): boolean | undefined {
 /** The embedding options: JavaScript's over the URL's, and everything off by default. */
 function embedOptions(): Required<Omit<EmbedOptions, 'eventTarget' | 'chunk'>> & Pick<EmbedOptions, 'eventTarget'> {
   const params = new URLSearchParams(location.search);
-  const js = window.ibisOfficeOptions ?? {};
+  const js = window.xsOfficeOptions ?? {};
   const view = js.view ?? flag(params, 'view') ?? false;
   return {
     close: js.close ?? flag(params, 'close') ?? false,
@@ -181,7 +181,7 @@ function embedAction(kind: string, name: string, bytes?: Uint8Array): void {
   if (window.parent !== window) {
     const origin = parentOrigin(options.targetOrigin);
     if (origin === null) {
-      console.warn('office: no target origin for the parent window (set ?origin=… or ibisOfficeOptions.targetOrigin); nothing was posted to it.');
+      console.warn('office: no target origin for the parent window (set ?origin=… or xsOfficeOptions.targetOrigin); nothing was posted to it.');
       return;
     }
     // The parent gets its own copy of the bytes (transferred), so the event's listeners keep theirs.
@@ -700,29 +700,29 @@ function showStatus(text: string): void {
   }
 }
 
-window.ibisOfficePickFile = () => pickFile();
-window.ibisOfficePickIcc = pickIcc;
-window.ibisOfficeIccSave = iccSave;
-window.ibisOfficeIccForget = iccForget;
-window.ibisOfficeIccLoad = iccLoad;
-window.ibisOfficeFontFetchText = fontFetchText;
-window.ibisOfficeSubsetsInfo = () => {
+window.xsOfficePickFile = () => pickFile();
+window.xsOfficePickIcc = pickIcc;
+window.xsOfficeIccSave = iccSave;
+window.xsOfficeIccForget = iccForget;
+window.xsOfficeIccLoad = iccLoad;
+window.xsOfficeFontFetchText = fontFetchText;
+window.xsOfficeSubsetsInfo = () => {
   // A host that turned font downloads off (`features.fontDownload`) gets none of the blocks.
   if (!subsetLoader || hostSession?.options.features?.fontDownload === false) {
     return '';
   }
   return JSON.stringify({ fonts: subsetLoader.subsets.fonts.map((f) => ({ id: f.id, typeface: f.typeface, blocks: f.blocks.map((b) => ({ key: b.key, family: b.family, ranges: b.ranges, boot: b.boot === true })) })) });
 };
-window.ibisOfficeSubsetFetch = (fontId, key) => {
+window.xsOfficeSubsetFetch = (fontId, key) => {
   if (!subsetLoader) {
     return Promise.reject(new Error('no blocks of fonts'));
   }
   return subsetLoader.fetchBlock(fontId, key);
 };
-window.ibisOfficeFontsInstalled = fontsInstalled;
-window.ibisOfficeFontDownload = fontDownload;
-window.ibisOfficeFontsLoad = fontsLoad;
-window.ibisOfficeFontLoadOne = fontLoadOne;
+window.xsOfficeFontsInstalled = fontsInstalled;
+window.xsOfficeFontDownload = fontDownload;
+window.xsOfficeFontsLoad = fontsLoad;
+window.xsOfficeFontLoadOne = fontLoadOne;
 function downloadJtdConversion(name: string, bytes: Uint8Array, type: string): void {
   const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type }));
   const link = document.createElement('a');
@@ -731,18 +731,18 @@ function downloadJtdConversion(name: string, bytes: Uint8Array, type: string): v
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
-window.ibisOfficeDownloadDocx = (name, bytes) => downloadJtdConversion(name, bytes, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
-window.ibisOfficeDownloadHtml = (name, bytes) => downloadJtdConversion(name, bytes, 'text/html;charset=utf-8');
+window.xsOfficeDownloadDocx = (name, bytes) => downloadJtdConversion(name, bytes, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+window.xsOfficeDownloadHtml = (name, bytes) => downloadJtdConversion(name, bytes, 'text/html;charset=utf-8');
 
-window.ibisOfficeEmbedAction = embedAction;
-window.ibisOfficeSaveFile = saveFile;
-window.ibisOfficeBlankTab = blankTab;
-window.ibisOfficeLocalFontsStart = () => {
+window.xsOfficeEmbedAction = embedAction;
+window.xsOfficeSaveFile = saveFile;
+window.xsOfficeBlankTab = blankTab;
+window.xsOfficeLocalFontsStart = () => {
   void localFonts();
 };
-window.ibisOfficeLocalFontFace = localFontFace;
-window.ibisOfficeShowPdf = showPdf;
-window.ibisOfficeHostCall = async (method, params, bytes) => {
+window.xsOfficeLocalFontFace = localFontFace;
+window.xsOfficeShowPdf = showPdf;
+window.xsOfficeHostCall = async (method, params, bytes) => {
   if (!hostSession) {
     return { ok: false, reason: 'other', message: 'no host' };
   }
@@ -750,14 +750,14 @@ window.ibisOfficeHostCall = async (method, params, bytes) => {
   const buffer = bytes ? (bytes.buffer as ArrayBuffer).slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) : undefined;
   return hostSession.call(method, params, buffer);
 };
-window.ibisOfficeHostEvent = (event, bytes) => {
+window.xsOfficeHostEvent = (event, bytes) => {
   if (!hostSession) {
     return;
   }
   if (event.type === 'download' && bytes) {
     event.bytes = (bytes.buffer as ArrayBuffer).slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
   }
-  hostSession.event(event as unknown as IbisOfficeEvent);
+  hostSession.event(event as unknown as XsOfficeEvent);
 };
 
 /** The host's options as the editor's startup options (the existing `?close=1`, `?download=1` ... and the new `ui` of the options). */

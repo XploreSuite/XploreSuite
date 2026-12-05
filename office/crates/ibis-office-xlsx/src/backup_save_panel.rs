@@ -18,7 +18,7 @@ use crate::shell::editor::SlideEditor;
 use crate::shell::i18n::text;
 use crate::ext::*;
 
-#[ibis_office_macros::editor_ext(BackupSavePanel)]
+#[xs_office_macros::editor_ext(BackupSavePanel)]
 impl SlideEditor {
     /// ツール > バックアップと保存先の設定… を開く.
     pub fn open_xlsx_backup_save_settings_panel(&mut self, window: &mut Window, cx: &mut Context<Self>) {

@@ -4,8 +4,8 @@
 //! The `pptx_*` tools of stage B (`tasks/doc/design/2026-11-24-159-mcp-stage-b.md` 6): lines, the order of shapes, and the properties of a
 //! shape. One call is one step of the undo history; what the model cannot do is refused (`unsupported_operation`).
 
-use ibis_doc_model::drawing::{EndSize, LineDash, LineEnd, Stroke};
-use ibis_doc_model::{Color, Command, ShapeId, ShapeKind};
+use xs_doc_model::drawing::{EndSize, LineDash, LineEnd, Stroke};
+use xs_doc_model::{Color, Command, ShapeId, ShapeKind};
 use serde_json::{Value, json};
 
 use crate::catalog::{Access, Tool, boolean, document_id, integer, object, string};
@@ -422,7 +422,7 @@ pub(crate) fn tools() -> Vec<Tool> {
 }
 
 fn add_animation(service: &mut Service, args: &Value) -> Result<Value, ToolError> {
-    use ibis_doc_model::{Animation, AnimationClass, AnimationLook, AnimationSide, AnimationStart};
+    use xs_doc_model::{Animation, AnimationClass, AnimationLook, AnimationSide, AnimationStart};
     only_known(args, &["document_id", "slide", "shape", "effect", "direction", "class", "start", "delay", "duration"])?;
     let id = args.str_arg("document_id")?;
     let number = args.usize_arg("slide")?;
@@ -479,7 +479,7 @@ fn add_animation(service: &mut Service, args: &Value) -> Result<Value, ToolError
 }
 
 fn add_comment(service: &mut Service, args: &Value) -> Result<Value, ToolError> {
-    use ibis_doc_model::slide_comment::{Author, SlideComment, guid_from_seed};
+    use xs_doc_model::slide_comment::{Author, SlideComment, guid_from_seed};
     only_known(args, &["document_id", "slide", "text", "author", "shape", "position"])?;
     let id = args.str_arg("document_id")?;
     let number = args.usize_arg("slide")?;
@@ -503,9 +503,9 @@ fn add_comment(service: &mut Service, args: &Value) -> Result<Value, ToolError> 
     let position = match args.get("position") {
         Some(p) => {
             let num = |k: &str| p.get(k).and_then(Value::as_f64).filter(|v| v.is_finite()).ok_or_else(|| ToolError::invalid(format!("position.{k} is a number of points")));
-            Some(ibis_doc_model::EmuPoint::new(emu(num("x")?), emu(num("y")?)))
+            Some(xs_doc_model::EmuPoint::new(emu(num("x")?), emu(num("y")?)))
         }
-        None => shape.is_none().then(|| ibis_doc_model::EmuPoint::new(0, 0)),
+        None => shape.is_none().then(|| xs_doc_model::EmuPoint::new(0, 0)),
     };
     let mut comments = slide_at(presentation_of(open)?, number)?.comments.clone();
     let seed = ((crate::clock::unix_seconds() as u64) << 20) ^ comments.len() as u64 ^ text.len() as u64;
@@ -515,7 +515,7 @@ fn add_comment(service: &mut Service, args: &Value) -> Result<Value, ToolError> 
 }
 
 fn align_shapes(service: &mut Service, args: &Value) -> Result<Value, ToolError> {
-    use ibis_doc_model::shape_arrange::{self, AlignEdge, Arranged};
+    use xs_doc_model::shape_arrange::{self, AlignEdge, Arranged};
     only_known(args, &["document_id", "slide", "shapes", "edge", "relative_to"])?;
     let id = args.str_arg("document_id")?;
     let number = args.usize_arg("slide")?;
@@ -553,7 +553,7 @@ fn align_shapes(service: &mut Service, args: &Value) -> Result<Value, ToolError>
                 "bottom" => AlignEdge::Bottom,
                 _ => return Err(ToolError::invalid("edge is left, center, right, top, middle, bottom, distribute_horizontally or distribute_vertically")),
             };
-            shape_arrange::align(slide, &shapes, edge, ibis_doc_model::EmuRect::new(0, 0, size.width, size.height), to_slide)
+            shape_arrange::align(slide, &shapes, edge, xs_doc_model::EmuRect::new(0, 0, size.width, size.height), to_slide)
         }
     };
     if commands.is_empty() {
@@ -563,7 +563,7 @@ fn align_shapes(service: &mut Service, args: &Value) -> Result<Value, ToolError>
 }
 
 fn insert_chart(service: &mut Service, args: &Value) -> Result<Value, ToolError> {
-    use ibis_formats::NewChartKind;
+    use xs_formats::NewChartKind;
     only_known(args, &["document_id", "slide", "kind", "frame", "data", "series_in", "title", "legend"])?;
     let id = args.str_arg("document_id")?;
     let number = args.usize_arg("slide")?;
@@ -600,18 +600,18 @@ fn insert_chart(service: &mut Service, args: &Value) -> Result<Value, ToolError>
             if w <= 0.0 || h <= 0.0 {
                 return Err(ToolError::invalid("frame.width and frame.height are above 0"));
             }
-            ibis_doc_model::EmuRect::new(emu(num("x")?), emu(num("y")?), emu(w), emu(h))
+            xs_doc_model::EmuRect::new(emu(num("x")?), emu(num("y")?), emu(w), emu(h))
         }
         None => {
             let (w, h) = (size.width * 3 / 4, size.height * 3 / 4);
-            ibis_doc_model::EmuRect::new((size.width - w) / 2, (size.height - h) / 2, w, h)
+            xs_doc_model::EmuRect::new((size.width - w) / 2, (size.height - h) / 2, w, h)
         }
     };
     let shape_n = open.document.ids().new_shape_id();
     let current = open.document.presentation().clone();
     let mut shape = open.source.new_chart_kind(&current, slide, shape_n, frame, kind).map_err(|e| ToolError::new("edit_rejected", e.to_string()))?;
     let ShapeKind::Chart(sample) = &shape.kind else { return Err(ToolError::new("edit_rejected", "the new chart is not a chart")) };
-    let mut chart: ibis_doc_model::Chart = (**sample).clone();
+    let mut chart: xs_doc_model::Chart = (**sample).clone();
     let scatter = matches!(kind, NewChartKind::Scatter | NewChartKind::ScatterSmooth | NewChartKind::ScatterLines);
     let mut kept = None;
     if let Some(rows) = &rows {
@@ -684,7 +684,7 @@ fn list_charts(service: &mut Service, args: &Value) -> Result<Value, ToolError> 
 }
 
 fn insert_connector(service: &mut Service, args: &Value) -> Result<Value, ToolError> {
-    use ibis_doc_model::connector::{frame_between, sites};
+    use xs_doc_model::connector::{frame_between, sites};
     only_known(args, &["document_id", "slide", "start", "end", "kind", "arrow"])?;
     let id = args.str_arg("document_id")?;
     let number = args.usize_arg("slide")?;
@@ -734,18 +734,18 @@ fn insert_connector(service: &mut Service, args: &Value) -> Result<Value, ToolEr
     }
     let shape_n = open.document.ids().new_shape_id();
     let mut shape = match kind {
-        "straight" => ibis_doc_model::Shape::new(shape_n, frame, ShapeKind::Line(stroke)),
+        "straight" => xs_doc_model::Shape::new(shape_n, frame, ShapeKind::Line(stroke)),
         _ => {
             let name = if kind == "elbow" { "bentConnector3" } else { "curvedConnector3" };
-            let geometry = ibis_formats::geometry::preset(name).ok_or_else(|| ToolError::invalid(name))?;
-            ibis_doc_model::Shape::new(shape_n, frame, ShapeKind::Auto(ibis_doc_model::AutoShape::new(geometry, ibis_doc_model::Fill::None, Some(stroke))))
+            let geometry = xs_formats::geometry::preset(name).ok_or_else(|| ToolError::invalid(name))?;
+            xs_doc_model::Shape::new(shape_n, frame, ShapeKind::Auto(xs_doc_model::AutoShape::new(geometry, xs_doc_model::Fill::None, Some(stroke))))
         }
     };
     shape.flip_h = flip_h;
     shape.flip_v = flip_v;
     let mut commands = vec![Command::InsertShape { slide, shapes: vec![(index, shape)] }];
     if glue_start.is_some() || glue_end.is_some() {
-        commands.push(Command::SetShapeGlue { slide, shape: shape_n, glue: Some(ibis_doc_model::Glue { start: glue_start, end: glue_end }) });
+        commands.push(Command::SetShapeGlue { slide, shape: shape_n, glue: Some(xs_doc_model::Glue { start: glue_start, end: glue_end }) });
     }
     pptx_edit(service, id, commands, json!({ "shape": shape_n.0 }))
 }
@@ -816,13 +816,13 @@ fn set_theme(service: &mut Service, args: &Value) -> Result<Value, ToolError> {
 }
 
 /// The theme colours and typefaces of the pptx or potx at `path` (a file in an allowed folder), as the theme panel takes them from another file.
-fn theme_of_file(service: &Service, path: &str) -> Result<(Vec<(String, ibis_doc_model::Rgb)>, Option<ibis_doc_model::ThemeFonts>), ToolError> {
+fn theme_of_file(service: &Service, path: &str) -> Result<(Vec<(String, xs_doc_model::Rgb)>, Option<xs_doc_model::ThemeFonts>), ToolError> {
     let real = crate::paths::resolve(&service.allow_dirs, path, &["pptx", "pptm", "potx", "potm", "ppsx"], true)?;
     let data = std::fs::read(&real).map_err(|e| ToolError::new("file_not_found", e.to_string()))?;
     if data.len() as u64 > service.limits.max_file_size {
         return Err(ToolError::new("file_too_large", format!("{} bytes; the limit is {}", data.len(), service.limits.max_file_size)));
     }
-    let opened = ibis_odf::open(data).map_err(|e| ToolError::new("unsupported_format", e.to_string()))?;
+    let opened = xs_odf::open(data).map_err(|e| ToolError::new("unsupported_format", e.to_string()))?;
     Ok((opened.presentation.theme_colors.clone(), opened.presentation.theme_fonts.clone()))
 }
 
@@ -848,7 +848,7 @@ fn insert_table(service: &mut Service, args: &Value) -> Result<Value, ToolError>
     };
     let width = if w > 0 { w } else { (slide_width - 2 * emu(36.0)).max(emu(72.0)) };
     let height = if h > 0 { h } else { emu(30.0) * rows as i64 };
-    let mut table = ibis_doc_model::table::Table::new_grid(rows, columns, width, height);
+    let mut table = xs_doc_model::table::Table::new_grid(rows, columns, width, height);
     if let Some(cells) = args.get("cells") {
         let list = cells.as_array().ok_or_else(|| ToolError::invalid("cells is a list of rows of texts"))?;
         for (r, row) in list.iter().enumerate().take(rows) {
@@ -861,7 +861,7 @@ fn insert_table(service: &mut Service, args: &Value) -> Result<Value, ToolError>
     }
     let shape_n = open.document.ids().new_shape_id();
     let index = slide_at(presentation_of(open)?, number)?.shapes.len();
-    let shape = ibis_doc_model::Shape::new(shape_n, ibis_doc_model::EmuRect::new(x, y, width, height), ShapeKind::Table(Box::new(table)));
+    let shape = xs_doc_model::Shape::new(shape_n, xs_doc_model::EmuRect::new(x, y, width, height), ShapeKind::Table(Box::new(table)));
     pptx_edit(service, id, vec![Command::InsertShape { slide, shapes: vec![(index, shape)] }], json!({ "shape": shape_n.0 }))
 }
 
@@ -881,9 +881,9 @@ fn set_table_cell(service: &mut Service, args: &Value) -> Result<Value, ToolErro
     let mut commands = Vec::new();
     if let Some(v) = args.get("fill") {
         let fill = match parse_color("fill", v)? {
-            ColorArg::Rgb(rgb) => ibis_doc_model::Fill::Solid(Color::opaque(rgb)),
-            ColorArg::Theme { name, brightness } => ibis_doc_model::Fill::Solid(crate::tools_pptx::theme_colour(open, &name, brightness)?),
-            ColorArg::Inherit => ibis_doc_model::Fill::None,
+            ColorArg::Rgb(rgb) => xs_doc_model::Fill::Solid(Color::opaque(rgb)),
+            ColorArg::Theme { name, brightness } => xs_doc_model::Fill::Solid(crate::tools_pptx::theme_colour(open, &name, brightness)?),
+            ColorArg::Inherit => xs_doc_model::Fill::None,
         };
         let mut changed = (*table).clone();
         changed.rows[row].cells[column].fill = fill;
@@ -943,8 +943,8 @@ fn set_slide_properties(service: &mut Service, args: &Value) -> Result<Value, To
     }
     if let Some(v) = args.get("background") {
         let fill = match parse_color("background", v)? {
-            ColorArg::Rgb(rgb) => ibis_doc_model::Fill::Solid(Color::opaque(rgb)),
-            ColorArg::Theme { name, brightness } => ibis_doc_model::Fill::Solid(crate::tools_pptx::theme_colour(open, &name, brightness)?),
+            ColorArg::Rgb(rgb) => xs_doc_model::Fill::Solid(Color::opaque(rgb)),
+            ColorArg::Theme { name, brightness } => xs_doc_model::Fill::Solid(crate::tools_pptx::theme_colour(open, &name, brightness)?),
             ColorArg::Inherit => match sl.layout.and_then(|l| presentation_of(open).ok()?.layout(l)) {
                 Some(layout) => layout.background.clone(),
                 None => return Err(ToolError::new("unsupported_operation", "the slide has no layout to take its background from")),
@@ -965,14 +965,14 @@ fn set_slide_size(service: &mut Service, args: &Value) -> Result<Value, ToolErro
         return Err(ToolError::new("unsupported_operation", "scaling the content with the slide size is not supported"));
     }
     let size = match args.get("preset").and_then(Value::as_str) {
-        Some("16:9") => ibis_doc_model::EmuSize::WIDESCREEN,
-        Some("4:3") => ibis_doc_model::EmuSize::new(9_144_000, 6_858_000),
-        Some("a4") => ibis_doc_model::EmuSize::new(10_692_000, 7_560_000),
+        Some("16:9") => xs_doc_model::EmuSize::WIDESCREEN,
+        Some("4:3") => xs_doc_model::EmuSize::new(9_144_000, 6_858_000),
+        Some("a4") => xs_doc_model::EmuSize::new(10_692_000, 7_560_000),
         Some(_) => return Err(ToolError::invalid("preset is 16:9, 4:3 or a4")),
         None => {
             let (w, h) = (points_arg(args, "width")?, points_arg(args, "height")?);
             match (w, h) {
-                (Some(w), Some(h)) => ibis_doc_model::EmuSize::new(w, h),
+                (Some(w), Some(h)) => xs_doc_model::EmuSize::new(w, h),
                 _ => return Err(ToolError::invalid("give width and height (points) or a preset")),
             }
         }
@@ -983,7 +983,7 @@ fn set_slide_size(service: &mut Service, args: &Value) -> Result<Value, ToolErro
 }
 
 fn set_transition(service: &mut Service, args: &Value) -> Result<Value, ToolError> {
-    use ibis_doc_model::model::Transition;
+    use xs_doc_model::model::Transition;
     only_known(args, &["document_id", "slides", "effect", "direction", "duration", "advance_on_click", "advance_after"])?;
     let id = args.str_arg("document_id")?;
     let numbers: Vec<usize> = args
@@ -994,7 +994,7 @@ fn set_transition(service: &mut Service, args: &Value) -> Result<Value, ToolErro
         .ok_or_else(|| ToolError::invalid("slides is a list of slide numbers"))?;
     let effect = match args.get("effect") {
         Some(Value::Null) => None,
-        Some(Value::String(e)) => Some(ibis_doc_model::transition_catalog::effect_of(e).ok_or_else(|| ToolError::invalid(format!("unknown transition effect {e}")))?.id),
+        Some(Value::String(e)) => Some(xs_doc_model::transition_catalog::effect_of(e).ok_or_else(|| ToolError::invalid(format!("unknown transition effect {e}")))?.id),
         _ => return Err(ToolError::invalid("effect is an effect id or null")),
     };
     let open = service.open_document(id)?;
@@ -1138,17 +1138,17 @@ fn copy_shape(service: &mut Service, args: &Value) -> Result<Value, ToolError> {
     }
     // A shape of a group is copied with the group when the whole group is chosen (as the screen does), not alone.
     let source = slide_at(presentation_of(open)?, number)?;
-    let groups = ibis_doc_model::shape_group::groups_of(&source.groups, &chosen);
+    let groups = xs_doc_model::shape_group::groups_of(&source.groups, &chosen);
     let mut in_group = std::collections::HashSet::new();
     for g in &source.groups {
         let mut l = Vec::new();
-        ibis_doc_model::shape_group::leaves(g, &mut l);
+        xs_doc_model::shape_group::leaves(g, &mut l);
         in_group.extend(l);
     }
     let mut kept = std::collections::HashSet::new();
     for g in &groups {
         let mut l = Vec::new();
-        ibis_doc_model::shape_group::leaves(g, &mut l);
+        xs_doc_model::shape_group::leaves(g, &mut l);
         kept.extend(l);
     }
     if let Some(alone) = chosen.iter().find(|s| in_group.contains(s) && !kept.contains(s)) {
@@ -1173,8 +1173,8 @@ fn copy_shape(service: &mut Service, args: &Value) -> Result<Value, ToolError> {
     let mut commands = vec![Command::InsertShape { slide: target, shapes }];
     if !groups.is_empty() {
         let mut all = slide_at(presentation_of(open)?, to_number)?.groups.clone();
-        let mut used = ibis_doc_model::shape_group::native_ids(&all);
-        all.extend(groups.iter().map(|g| ibis_doc_model::shape_group::copy_group(g, &id_map, &mut used)));
+        let mut used = xs_doc_model::shape_group::native_ids(&all);
+        all.extend(groups.iter().map(|g| xs_doc_model::shape_group::copy_group(g, &id_map, &mut used)));
         commands.push(Command::SetShapeGroups { slide: target, groups: all });
     }
     pptx_edit(service, id, commands, json!({ "shapes": new_ids }))
@@ -1196,12 +1196,12 @@ fn group_shapes(service: &mut Service, args: &Value) -> Result<Value, ToolError>
     chosen.dedup();
     let sl = slide_at(presentation_of(open)?, number)?;
     // As the screen groups: a group that holds a chosen shape joins whole (a group inside the new one).
-    let grouping = ibis_doc_model::shape_group::group(sl, &chosen, |n| format!("Group {n}")).ok_or_else(|| ToolError::invalid("shapes has two or more things to group"))?;
+    let grouping = xs_doc_model::shape_group::group(sl, &chosen, |n| format!("Group {n}")).ok_or_else(|| ToolError::invalid("shapes has two or more things to group"))?;
     pptx_edit(service, id, grouping.commands, json!({ "group": grouping.native_id }))
 }
 
 fn ungroup_shapes(service: &mut Service, args: &Value) -> Result<Value, ToolError> {
-    use ibis_doc_model::{GroupMember, ShapeGroup};
+    use xs_doc_model::{GroupMember, ShapeGroup};
     only_known(args, &["document_id", "slide", "group"])?;
     let id = args.str_arg("document_id")?;
     let number = args.usize_arg("slide")?;
@@ -1254,7 +1254,7 @@ fn points_arg(args: &Value, name: &str) -> Result<Option<i64>, ToolError> {
 }
 
 fn set_paragraph_format(service: &mut Service, args: &Value) -> Result<Value, ToolError> {
-    use ibis_doc_model::text::{LineSpacing, ListKind, ParagraphFormat, TextAlign};
+    use xs_doc_model::text::{LineSpacing, ListKind, ParagraphFormat, TextAlign};
     only_known(args, &["document_id", "slide", "shape", "paragraphs", "alignment", "indent_left", "indent_first_line", "space_before", "space_after", "line_spacing", "level", "bullet"])?;
     let id = args.str_arg("document_id")?;
     let number = args.usize_arg("slide")?;
@@ -1332,7 +1332,7 @@ fn set_paragraph_format(service: &mut Service, args: &Value) -> Result<Value, To
 }
 
 fn set_text_frame(service: &mut Service, args: &Value) -> Result<Value, ToolError> {
-    use ibis_doc_model::text::{TextAutofit, VerticalAnchor};
+    use xs_doc_model::text::{TextAutofit, VerticalAnchor};
     only_known(args, &["document_id", "slide", "shape", "vertical_alignment", "margins", "wrap", "autofit", "columns"])?;
     let id = args.str_arg("document_id")?;
     let number = args.usize_arg("slide")?;
@@ -1531,7 +1531,7 @@ fn set_shape_properties(service: &mut Service, args: &Value) -> Result<Value, To
     }
     if let Some(v) = args.get("alt_text") {
         let description = v.as_str().ok_or_else(|| ToolError::invalid("alt_text is a string"))?.to_string();
-        commands.push(Command::SetShapeAltText { slide, shape, alt_text: ibis_doc_model::model::AltText { description, ..alt_text } });
+        commands.push(Command::SetShapeAltText { slide, shape, alt_text: xs_doc_model::model::AltText { description, ..alt_text } });
     }
     if let Some(v) = args.get("decorative") {
         commands.push(Command::SetShapeDecorative { slide, shape, decorative: parse_bool("decorative", v)? });
@@ -1543,7 +1543,7 @@ fn set_shape_properties(service: &mut Service, args: &Value) -> Result<Value, To
         commands.push(Command::SetAspectLocked { slide, shape, locked: parse_bool("aspect_locked", v)? });
     }
     if let Some(v) = args.get("hyperlink") {
-        use ibis_doc_model::text::SlideLink;
+        use xs_doc_model::text::SlideLink;
         let link = match v {
             Value::Null => None,
             Value::String(url) if !url.trim().is_empty() => Some(SlideLink::Url(url.trim().to_string())),

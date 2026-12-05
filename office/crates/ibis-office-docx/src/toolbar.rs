@@ -6,7 +6,7 @@
 //! (`editing.rs`).
 
 use gpui_kit::*;
-use ibis_doc_model::{FlowAlign, Rgb, StyleKind};
+use xs_doc_model::{FlowAlign, Rgb, StyleKind};
 
 use crate::shell::chrome::{Handler, MenuEntry, MenuId, MenuItem, Menus, Submenu, ToolButton, ToolItem};
 use crate::shell::editor::SlideEditor;
@@ -154,7 +154,7 @@ pub(crate) const DOC_STYLE_IDS: [&str; 40] = [
 /// The document's paragraph styles besides the six always offered, by
 /// their shown names (見出し 4 before 見出し 10), at most 40: their ids and
 /// labels, for the list's second part (`docx.style.doc.<n>`).
-pub(crate) fn document_paragraph_styles(doc: &ibis_doc_model::FlowDocument) -> Vec<(String, String)> {
+pub(crate) fn document_paragraph_styles(doc: &xs_doc_model::FlowDocument) -> Vec<(String, String)> {
     let others = || doc.styles.styles.iter().filter(|(_, s)| s.kind == StyleKind::Paragraph && !STYLES.iter().any(|(_, _, n)| n.eq_ignore_ascii_case(&s.name)));
     // スタイル ギャラリーの表示順 (DOCX-STYLE-011): when the document marks styles for the gallery
     // (`w:qFormat`) only those are offered, by their `w:uiPriority` (99 without one).
@@ -190,7 +190,7 @@ fn handler(f: impl Fn(&mut SlideEditor, &mut Window, &mut Context<SlideEditor>) 
 fn style_label(editor: &SlideEditor) -> SharedString {
     let Some((start, _)) = editor.ordered_selection() else { return crate::shell::i18n::text("_shell.normal") };
     let Some(doc) = editor.flow() else { return crate::shell::i18n::text("_shell.normal") };
-    let Some(p) = ibis_doc_model::flow_command::paragraph(doc, start.para) else { return crate::shell::i18n::text("_shell.normal") };
+    let Some(p) = xs_doc_model::flow_command::paragraph(doc, start.para) else { return crate::shell::i18n::text("_shell.normal") };
     let id = p.style.clone().or_else(|| doc.styles.default_paragraph.clone());
     let name = id.as_ref().and_then(|id| doc.styles.styles.get(id)).map(|s| s.name.clone()).unwrap_or_default();
     if name.is_empty() { crate::shell::i18n::text("_shell.normal") } else { style_display_name(&name).into() }
@@ -205,12 +205,12 @@ const FILLS: &[(&str, &str, u32)] = &[
     ("docx.fill.gray", "_shell.gray", 0xd9d9d9),
 ];
 
-pub(crate) const CELL_MARGIN_NORMAL: [ibis_doc_model::Emu; 4] = [0, 108 * 635, 0, 108 * 635];
-pub(crate) const CELL_MARGIN_NONE: [ibis_doc_model::Emu; 4] = [0, 0, 0, 0];
-pub(crate) const CELL_MARGIN_NARROW: [ibis_doc_model::Emu; 4] = [2 * 12700, 3 * 12700, 2 * 12700, 3 * 12700];
-pub(crate) const CELL_MARGIN_WIDE: [ibis_doc_model::Emu; 4] = [4 * 12700, 8 * 12700, 4 * 12700, 8 * 12700];
+pub(crate) const CELL_MARGIN_NORMAL: [xs_doc_model::Emu; 4] = [0, 108 * 635, 0, 108 * 635];
+pub(crate) const CELL_MARGIN_NONE: [xs_doc_model::Emu; 4] = [0, 0, 0, 0];
+pub(crate) const CELL_MARGIN_NARROW: [xs_doc_model::Emu; 4] = [2 * 12700, 3 * 12700, 2 * 12700, 3 * 12700];
+pub(crate) const CELL_MARGIN_WIDE: [xs_doc_model::Emu; 4] = [4 * 12700, 8 * 12700, 4 * 12700, 8 * 12700];
 
-pub(crate) const TABLE_INDENTS: &[(&str, &str, ibis_doc_model::Emu)] = &[
+pub(crate) const TABLE_INDENTS: &[(&str, &str, xs_doc_model::Emu)] = &[
     ("docx.table.indent.0", "docx.toolbar.none-0-pt", 0),
     ("docx.table.indent.1", "docx.toolbar.1-character-10-5-pt", 133_350),
     ("docx.table.indent.2", "docx.toolbar.2-characters-21-pt", 266_700),
@@ -218,13 +218,13 @@ pub(crate) const TABLE_INDENTS: &[(&str, &str, ibis_doc_model::Emu)] = &[
     ("docx.table.indent.4", "docx.toolbar.4-characters-42-pt", 533_400),
 ];
 
-pub(crate) const TABLE_INDENT_NONE: ibis_doc_model::Emu = 0;
-pub(crate) const TABLE_INDENT_5MM: ibis_doc_model::Emu = 5 * 36000;
-pub(crate) const TABLE_INDENT_10MM: ibis_doc_model::Emu = 10 * 36000;
-pub(crate) const TABLE_INDENT_15MM: ibis_doc_model::Emu = 15 * 36000;
-pub(crate) const TABLE_INDENT_20MM: ibis_doc_model::Emu = 20 * 36000;
+pub(crate) const TABLE_INDENT_NONE: xs_doc_model::Emu = 0;
+pub(crate) const TABLE_INDENT_5MM: xs_doc_model::Emu = 5 * 36000;
+pub(crate) const TABLE_INDENT_10MM: xs_doc_model::Emu = 10 * 36000;
+pub(crate) const TABLE_INDENT_15MM: xs_doc_model::Emu = 15 * 36000;
+pub(crate) const TABLE_INDENT_20MM: xs_doc_model::Emu = 20 * 36000;
 
-pub(crate) const TABLE_CELL_SPACINGS: &[(&str, &str, Option<ibis_doc_model::Emu>)] = &[
+pub(crate) const TABLE_CELL_SPACINGS: &[(&str, &str, Option<xs_doc_model::Emu>)] = &[
     ("docx.table.cell-spacing.none", "docx.toolbar.none-0-pt", None),
     ("docx.table.cell-spacing.1pt", "1 pt", Some(12_700)),
     ("docx.table.cell-spacing.2pt", "2 pt", Some(25_400)),
@@ -233,21 +233,21 @@ pub(crate) const TABLE_CELL_SPACINGS: &[(&str, &str, Option<ibis_doc_model::Emu>
     ("docx.table.cell-spacing.6pt", "6 pt", Some(76_200)),
 ];
 
-pub(crate) const TABLE_FLOAT_DISTANCES: &[(&str, &str, [ibis_doc_model::Emu; 4])] = &[
+pub(crate) const TABLE_FLOAT_DISTANCES: &[(&str, &str, [xs_doc_model::Emu; 4])] = &[
     ("docx.table.float-distance.none", "docx.toolbar.none-0-pt", [0, 0, 0, 0]),
     ("docx.table.float-distance.standard", "docx.toolbar.standard-left-right-9-pt", [180 * 635, 180 * 635, 0, 0]),
     ("docx.table.float-distance.medium", "docx.toolbar.medium-left-right-9-pt", [180 * 635, 180 * 635, 120 * 635, 120 * 635]),
     ("docx.table.float-distance.large", "docx.toolbar.large-left-right-18-pt", [360 * 635, 360 * 635, 240 * 635, 240 * 635]),
 ];
 
-pub(crate) const PICTURE_WRAPS: &[(&str, &str, ibis_doc_model::PictureWrapType)] = &[
-    ("docx.picture.wrap.inline", "docx.picture.wrap.inline", ibis_doc_model::PictureWrapType::Inline),
-    ("docx.picture.wrap.square", "docx.picture.wrap.square", ibis_doc_model::PictureWrapType::Square),
-    ("docx.picture.wrap.tight", "docx.picture.wrap.tight", ibis_doc_model::PictureWrapType::Tight),
-    ("docx.picture.wrap.through", "docx.picture.wrap.through", ibis_doc_model::PictureWrapType::Through),
-    ("docx.picture.wrap.top-and-bottom", "docx.picture.wrap.top-and-bottom", ibis_doc_model::PictureWrapType::TopAndBottom),
-    ("docx.picture.wrap.behind-text", "docx.picture.wrap.behind-text", ibis_doc_model::PictureWrapType::BehindText),
-    ("docx.picture.wrap.in-front-of-text", "docx.picture.wrap.in-front-of-text", ibis_doc_model::PictureWrapType::InFrontOfText),
+pub(crate) const PICTURE_WRAPS: &[(&str, &str, xs_doc_model::PictureWrapType)] = &[
+    ("docx.picture.wrap.inline", "docx.picture.wrap.inline", xs_doc_model::PictureWrapType::Inline),
+    ("docx.picture.wrap.square", "docx.picture.wrap.square", xs_doc_model::PictureWrapType::Square),
+    ("docx.picture.wrap.tight", "docx.picture.wrap.tight", xs_doc_model::PictureWrapType::Tight),
+    ("docx.picture.wrap.through", "docx.picture.wrap.through", xs_doc_model::PictureWrapType::Through),
+    ("docx.picture.wrap.top-and-bottom", "docx.picture.wrap.top-and-bottom", xs_doc_model::PictureWrapType::TopAndBottom),
+    ("docx.picture.wrap.behind-text", "docx.picture.wrap.behind-text", xs_doc_model::PictureWrapType::BehindText),
+    ("docx.picture.wrap.in-front-of-text", "docx.picture.wrap.in-front-of-text", xs_doc_model::PictureWrapType::InFrontOfText),
 ];
 
 pub(crate) const PICTURE_ALIGN_H: &[(&str, &str, &str)] = &[
@@ -262,7 +262,7 @@ pub(crate) const PICTURE_ALIGN_V: &[(&str, &str, &str)] = &[
     ("docx.picture.align-v.bottom", "docx.picture.align-v.bottom", "bottom"),
 ];
 
-pub(crate) const PICTURE_FLOAT_DISTANCES: &[(&str, &str, [ibis_doc_model::Emu; 4])] = &[
+pub(crate) const PICTURE_FLOAT_DISTANCES: &[(&str, &str, [xs_doc_model::Emu; 4])] = &[
     ("docx.picture.distance.none", "docx.toolbar.none-0-pt", [0, 0, 0, 0]),
     ("docx.picture.distance.standard", "docx.toolbar.standard-left-right-9-pt", [114_300, 114_300, 0, 0]),
     ("docx.picture.distance.medium", "docx.toolbar.medium-left-right-9-pt", [114_300, 114_300, 76_200, 76_200]),
@@ -334,7 +334,7 @@ pub(crate) fn toolbar_right(editor: &SlideEditor) -> Vec<ToolItem> {
     let current = editor.current_format();
     let style = current.as_ref().map(|(_, s)| s.clone());
     let doc = editor.flow().cloned();
-    let caret_paragraph = editor.ordered_selection().and_then(|(s, _)| doc.as_deref().and_then(|d| ibis_doc_model::flow_command::paragraph(d, s.para)));
+    let caret_paragraph = editor.ordered_selection().and_then(|(s, _)| doc.as_deref().and_then(|d| xs_doc_model::flow_command::paragraph(d, s.para)));
     let (shape_align, shape_list_kind) = editor
         .active_shape_text_target()
         .and_then(|(at, range, _)| {
@@ -342,22 +342,22 @@ pub(crate) fn toolbar_right(editor: &SlideEditor) -> Vec<ToolItem> {
             let mut offset = 0;
             for run in &p.runs {
                 if offset == at.offset
-                    && let ibis_doc_model::FlowRunKind::Shape(shape) = &run.kind
+                    && let xs_doc_model::FlowRunKind::Shape(shape) = &run.kind
                 {
                     let body = match &shape.kind {
-                        ibis_doc_model::ShapeKind::Auto(a) => a.text.as_ref(),
-                        ibis_doc_model::ShapeKind::TextBox(b) => Some(b),
+                        xs_doc_model::ShapeKind::Auto(a) => a.text.as_ref(),
+                        xs_doc_model::ShapeKind::TextBox(b) => Some(b),
                         _ => None,
                     }?;
                     let idx = range.map(|(from, _)| *body.paragraphs_in(from, from).start()).unwrap_or(0);
                     let para = body.paragraphs.get(idx);
                     let ta = para.and_then(|pr| pr.align).unwrap_or(body.style.align);
                     let fa = match ta {
-                        ibis_doc_model::TextAlign::Left => FlowAlign::Left,
-                        ibis_doc_model::TextAlign::Center => FlowAlign::Center,
-                        ibis_doc_model::TextAlign::Right => FlowAlign::Right,
-                        ibis_doc_model::TextAlign::Justify => FlowAlign::Justify,
-                        ibis_doc_model::TextAlign::Distributed => FlowAlign::Distribute,
+                        xs_doc_model::TextAlign::Left => FlowAlign::Left,
+                        xs_doc_model::TextAlign::Center => FlowAlign::Center,
+                        xs_doc_model::TextAlign::Right => FlowAlign::Right,
+                        xs_doc_model::TextAlign::Justify => FlowAlign::Justify,
+                        xs_doc_model::TextAlign::Distributed => FlowAlign::Distribute,
                     };
                     let lk = para.and_then(|pr| pr.bullet.as_ref()).map(|b| b.auto.is_none());
                     return Some((Some(fa), lk));
@@ -426,9 +426,9 @@ pub(crate) fn toolbar_right(editor: &SlideEditor) -> Vec<ToolItem> {
             // A Japanese font is set for both scripts, as Word does;
             // a Latin one for Latin text only.
             let change = if f.is_ascii() && !crate::render::shape_view::is_east_asian_typeface(f) {
-                ibis_doc_model::RunChange::Font(f.to_string())
+                xs_doc_model::RunChange::Font(f.to_string())
             } else {
-                ibis_doc_model::RunChange::AllFonts(f.to_string())
+                xs_doc_model::RunChange::AllFonts(f.to_string())
             };
             this.apply_run_change(change, cx);
         },
@@ -438,7 +438,7 @@ pub(crate) fn toolbar_right(editor: &SlideEditor) -> Vec<ToolItem> {
         let is_checked = cur_theme_color.as_ref().is_some_and(|tc| {
             tc.name == theme_name && tc.tint.as_deref() == tint && tc.shade.as_deref() == shade
         });
-        let tc = ibis_doc_model::FlowThemeColor::new(theme_name, tint, shade);
+        let tc = xs_doc_model::FlowThemeColor::new(theme_name, tint, shade);
         MenuItem::new(item_id, crate::shell::i18n::text(label))
             .checked(is_checked)
             .on(move |this, _, cx| this.set_theme_color(Rgb(rgb_val), tc.clone(), cx))
@@ -459,7 +459,7 @@ pub(crate) fn toolbar_right(editor: &SlideEditor) -> Vec<ToolItem> {
             base.iter()
                 .map(|&&(item_id, label, rgb_val, theme_name, tint, shade)| {
                     let checked = cur_theme_color.as_ref().is_some_and(|tc| tc.name == theme_name && tc.tint.as_deref() == tint && tc.shade.as_deref() == shade);
-                    let tc = ibis_doc_model::FlowThemeColor::new(theme_name, tint, shade);
+                    let tc = xs_doc_model::FlowThemeColor::new(theme_name, tint, shade);
                     Swatch { rgb: Rgb(rgb_val), item: MenuItem::new(item_id, crate::shell::i18n::text(label)).checked(checked).on(move |this, _, cx| this.set_theme_color(Rgb(rgb_val), tc.clone(), cx)) }
                 })
                 .collect(),
@@ -467,7 +467,7 @@ pub(crate) fn toolbar_right(editor: &SlideEditor) -> Vec<ToolItem> {
         if base.len() == 10 {
             for row in 1..6 {
                 theme.push((0..10).map(|i| {
-                    let rgb = ibis_formats::tinted(Rgb(base[i].2), THEME_TINTS[i][row]);
+                    let rgb = xs_formats::tinted(Rgb(base[i].2), THEME_TINTS[i][row]);
                     Swatch::new(rgb, format!("#{:06X}", rgb.0), current == Some(rgb), &pick)
                 }).collect());
             }
@@ -491,11 +491,11 @@ pub(crate) fn toolbar_right(editor: &SlideEditor) -> Vec<ToolItem> {
     let spacing = |id: &'static str, label: &'static str, m: f32| -> MenuEntry { MenuItem::new(id, crate::shell::i18n::text(label)).on(move |this, _, cx| this.set_line_spacing(m, cx)).into() };
     let _color = style.as_ref().map_or(0, |s| s.color.0);
     let current_text_align = align.map(|a| match a {
-        FlowAlign::Left => ibis_doc_model::TextAlign::Left,
-        FlowAlign::Center => ibis_doc_model::TextAlign::Center,
-        FlowAlign::Right => ibis_doc_model::TextAlign::Right,
-        FlowAlign::Justify => ibis_doc_model::TextAlign::Justify,
-        FlowAlign::Distribute => ibis_doc_model::TextAlign::Distributed,
+        FlowAlign::Left => xs_doc_model::TextAlign::Left,
+        FlowAlign::Center => xs_doc_model::TextAlign::Center,
+        FlowAlign::Right => xs_doc_model::TextAlign::Right,
+        FlowAlign::Justify => xs_doc_model::TextAlign::Justify,
+        FlowAlign::Distribute => xs_doc_model::TextAlign::Distributed,
     });
     let [align_l, align_c, align_r, align_drop] = crate::shell::chrome::align_h_toolbar_items(
         current_text_align,
@@ -514,31 +514,31 @@ pub(crate) fn toolbar_right(editor: &SlideEditor) -> Vec<ToolItem> {
     );
     let shape_anchor = editor.caret_shape_anchor();
     let current_valign = shape_anchor.or_else(|| {
-        in_table.then(|| match editor.caret_cell_anchor().unwrap_or(ibis_doc_model::CellAnchor::Top) {
-            ibis_doc_model::CellAnchor::Top => ibis_doc_model::VerticalAnchor::Top,
-            ibis_doc_model::CellAnchor::Center => ibis_doc_model::VerticalAnchor::Middle,
-            ibis_doc_model::CellAnchor::Bottom => ibis_doc_model::VerticalAnchor::Bottom,
+        in_table.then(|| match editor.caret_cell_anchor().unwrap_or(xs_doc_model::CellAnchor::Top) {
+            xs_doc_model::CellAnchor::Top => xs_doc_model::VerticalAnchor::Top,
+            xs_doc_model::CellAnchor::Center => xs_doc_model::VerticalAnchor::Middle,
+            xs_doc_model::CellAnchor::Bottom => xs_doc_model::VerticalAnchor::Bottom,
         })
     });
     let valign_enabled = editing && (shape_anchor.is_some() || in_table);
-    let set_valign = |a: ibis_doc_model::VerticalAnchor| {
+    let set_valign = |a: xs_doc_model::VerticalAnchor| {
         move |this: &mut SlideEditor, _: &mut gpui_kit::Window, cx: &mut gpui_kit::Context<SlideEditor>| {
             if this.caret_shape_anchor().is_some() {
                 this.set_shape_anchor(a, cx);
             } else if this.table_at_caret().is_some() {
                 let cell_anchor = match a {
-                    ibis_doc_model::VerticalAnchor::Top => ibis_doc_model::CellAnchor::Top,
-                    ibis_doc_model::VerticalAnchor::Middle => ibis_doc_model::CellAnchor::Center,
-                    ibis_doc_model::VerticalAnchor::Bottom => ibis_doc_model::CellAnchor::Bottom,
+                    xs_doc_model::VerticalAnchor::Top => xs_doc_model::CellAnchor::Top,
+                    xs_doc_model::VerticalAnchor::Middle => xs_doc_model::CellAnchor::Center,
+                    xs_doc_model::VerticalAnchor::Bottom => xs_doc_model::CellAnchor::Bottom,
                 };
                 if this.caret_cell_anchor() == Some(cell_anchor) {
                     return;
                 }
-                this.edit_table(move |r, c, _| ibis_doc_model::TableEdit::Anchor { cells: vec![(r, c)], anchor: cell_anchor }, cx);
+                this.edit_table(move |r, c, _| xs_doc_model::TableEdit::Anchor { cells: vec![(r, c)], anchor: cell_anchor }, cx);
             }
         }
     };
-    let valign_item = |id: &'static str, icon: &'static str, label: &'static str, a: ibis_doc_model::VerticalAnchor| -> MenuEntry {
+    let valign_item = |id: &'static str, icon: &'static str, label: &'static str, a: xs_doc_model::VerticalAnchor| -> MenuEntry {
         MenuItem::new(id, crate::shell::i18n::text(label))
             .icon(icon)
             .checked(current_valign == Some(a))
@@ -548,13 +548,13 @@ pub(crate) fn toolbar_right(editor: &SlideEditor) -> Vec<ToolItem> {
     let [valign_t, valign_m, valign_b, valign_drop] = crate::shell::chrome::align_v_toolbar_items(
         current_valign,
         valign_enabled,
-        handler(set_valign(ibis_doc_model::VerticalAnchor::Top)),
-        handler(set_valign(ibis_doc_model::VerticalAnchor::Middle)),
-        handler(set_valign(ibis_doc_model::VerticalAnchor::Bottom)),
+        handler(set_valign(xs_doc_model::VerticalAnchor::Top)),
+        handler(set_valign(xs_doc_model::VerticalAnchor::Middle)),
+        handler(set_valign(xs_doc_model::VerticalAnchor::Bottom)),
         vec![
-            valign_item("valign.top", "vertical_align_top", "docx.cell.valign-top", ibis_doc_model::VerticalAnchor::Top),
-            valign_item("valign.middle", "vertical_align_center", "docx.cell.valign-center", ibis_doc_model::VerticalAnchor::Middle),
-            valign_item("valign.bottom", "vertical_align_bottom", "docx.cell.valign-bottom", ibis_doc_model::VerticalAnchor::Bottom),
+            valign_item("valign.top", "vertical_align_top", "docx.cell.valign-top", xs_doc_model::VerticalAnchor::Top),
+            valign_item("valign.middle", "vertical_align_center", "docx.cell.valign-center", xs_doc_model::VerticalAnchor::Middle),
+            valign_item("valign.bottom", "vertical_align_bottom", "docx.cell.valign-bottom", xs_doc_model::VerticalAnchor::Bottom),
         ],
     );
     // Bullets and numbering are split buttons as Word's: the left half toggles the list in the bullet (the number format)
@@ -623,9 +623,9 @@ pub(crate) fn toolbar_right(editor: &SlideEditor) -> Vec<ToolItem> {
         valign_drop,
         ToolButton::new("line-spacing", "format_line_spacing", crate::shell::i18n::text("_shell.line-paragraph-spacing")).disabled(!editing).menu(vec![spacing("docx.spacing.1", "1", 1.0), spacing("docx.spacing.1.15", "1.15", 1.15), spacing("docx.spacing.1.5", "1.5", 1.5), spacing("docx.spacing.2", "2", 2.0), MenuEntry::Separator,
             MenuItem::tr("docx.paragraph.details").on(|this, window, cx| this.open_paragraph_edit(None, window, cx)).into(),
-            MenuItem::tr("docx.spacing.before-add").on(|this, _, cx| this.apply_para_change(ibis_doc_model::ParaChange::SpaceBefore(12 * 12_700), cx)).into(),
-            MenuItem::tr("docx.spacing.after-remove").on(|this, _, cx| this.apply_para_change(ibis_doc_model::ParaChange::SpaceAfter(0), cx)).into(),
-            MenuItem::new("docx.spacing.contextual", crate::shell::i18n::text("fix.toolbar.don-t-add-space-between")).checked(contextual_spacing).on(move |this, _, cx| this.apply_para_change(ibis_doc_model::ParaChange::ContextualSpacing(!contextual_spacing), cx)).into()]).into(),
+            MenuItem::tr("docx.spacing.before-add").on(|this, _, cx| this.apply_para_change(xs_doc_model::ParaChange::SpaceBefore(12 * 12_700), cx)).into(),
+            MenuItem::tr("docx.spacing.after-remove").on(|this, _, cx| this.apply_para_change(xs_doc_model::ParaChange::SpaceAfter(0), cx)).into(),
+            MenuItem::new("docx.spacing.contextual", crate::shell::i18n::text("fix.toolbar.don-t-add-space-between")).checked(contextual_spacing).on(move |this, _, cx| this.apply_para_change(xs_doc_model::ParaChange::ContextualSpacing(!contextual_spacing), cx)).into()]).into(),
         ToolButton::new("checklist", "checklist", crate::shell::i18n::text("docx.toolbar.checklist"))
             .on(editor.shape_has_checklist())
             .disabled(!editing && editor.active_shape_text_target().is_none())
@@ -696,26 +696,26 @@ pub(crate) fn toolbar_right(editor: &SlideEditor) -> Vec<ToolItem> {
         {
             let mode = editor.interaction_mode();
             let (icon, label) = match mode {
-                ibis_doc_model::DocumentInteractionMode::Editing => ("edit", "docx.interaction.editing"),
-                ibis_doc_model::DocumentInteractionMode::Reviewing => ("rate_review", "docx.interaction.reviewing"),
-                ibis_doc_model::DocumentInteractionMode::Viewing => ("visibility", "docx.interaction.viewing"),
+                xs_doc_model::DocumentInteractionMode::Editing => ("edit", "docx.interaction.editing"),
+                xs_doc_model::DocumentInteractionMode::Reviewing => ("rate_review", "docx.interaction.reviewing"),
+                xs_doc_model::DocumentInteractionMode::Viewing => ("visibility", "docx.interaction.viewing"),
             };
             let items: Vec<MenuEntry> = vec![
                 MenuItem::tr("docx.interaction.editing")
                     .icon("edit")
-                    .checked(mode == ibis_doc_model::DocumentInteractionMode::Editing)
+                    .checked(mode == xs_doc_model::DocumentInteractionMode::Editing)
                     .disabled(editor.is_track_changes_locked())
-                    .on(|this, window, cx| this.set_interaction_mode(ibis_doc_model::DocumentInteractionMode::Editing, window, cx))
+                    .on(|this, window, cx| this.set_interaction_mode(xs_doc_model::DocumentInteractionMode::Editing, window, cx))
                     .into(),
                 MenuItem::tr("docx.interaction.reviewing")
                     .icon("rate_review")
-                    .checked(mode == ibis_doc_model::DocumentInteractionMode::Reviewing)
-                    .on(|this, window, cx| this.set_interaction_mode(ibis_doc_model::DocumentInteractionMode::Reviewing, window, cx))
+                    .checked(mode == xs_doc_model::DocumentInteractionMode::Reviewing)
+                    .on(|this, window, cx| this.set_interaction_mode(xs_doc_model::DocumentInteractionMode::Reviewing, window, cx))
                     .into(),
                 MenuItem::tr("docx.interaction.viewing")
                     .icon("visibility")
-                    .checked(mode == ibis_doc_model::DocumentInteractionMode::Viewing)
-                    .on(|this, window, cx| this.set_interaction_mode(ibis_doc_model::DocumentInteractionMode::Viewing, window, cx))
+                    .checked(mode == xs_doc_model::DocumentInteractionMode::Viewing)
+                    .on(|this, window, cx| this.set_interaction_mode(xs_doc_model::DocumentInteractionMode::Viewing, window, cx))
                     .into(),
             ];
             ToolButton::new("interaction-mode", icon, crate::shell::i18n::text(label)).menu(items).into()
@@ -724,7 +724,7 @@ pub(crate) fn toolbar_right(editor: &SlideEditor) -> Vec<ToolItem> {
     .chain(in_table.then(|| {
         // In a table (the mock's ⑤-3): the cell's fill and vertical alignment.
         let fill_pick: crate::shell::color_palette::PickColor = std::rc::Rc::new(|this, chosen, _, cx| {
-            this.edit_table(move |r, c2, _| ibis_doc_model::TableEdit::Shading { cells: vec![(r, c2)], color: chosen }, cx);
+            this.edit_table(move |r, c2, _| xs_doc_model::TableEdit::Shading { cells: vec![(r, c2)], color: chosen }, cx);
         });
         let fill_swatches: Vec<(SharedString, Rgb, &'static str)> = FILLS
             .iter()
@@ -733,63 +733,63 @@ pub(crate) fn toolbar_right(editor: &SlideEditor) -> Vec<ToolItem> {
             .collect();
         let fill_none = MenuItem::tr("docx.fill.none")
             .icon("format_color_reset")
-            .on(|this, _, cx| this.edit_table(|r, c, _| ibis_doc_model::TableEdit::Shading { cells: vec![(r, c)], color: None }, cx));
+            .on(|this, _, cx| this.edit_table(|r, c, _| xs_doc_model::TableEdit::Shading { cells: vec![(r, c)], color: None }, cx));
         let fills = crate::shell::color_palette::simple_palette(Some(fill_none), Some(&THEME_10), &fill_swatches, None, fill_pick);
-        let anchor = editor.caret_cell_anchor().unwrap_or(ibis_doc_model::CellAnchor::Top);
+        let anchor = editor.caret_cell_anchor().unwrap_or(xs_doc_model::CellAnchor::Top);
         let valigns = vec![
             MenuItem::tr("docx.cell.valign-top")
                 .icon("vertical_align_top")
-                .checked(anchor == ibis_doc_model::CellAnchor::Top)
+                .checked(anchor == xs_doc_model::CellAnchor::Top)
                 .on(|this, _, cx| {
-                    if this.caret_cell_anchor() == Some(ibis_doc_model::CellAnchor::Top) { return; }
-                    this.edit_table(|r, c, _| ibis_doc_model::TableEdit::Anchor { cells: vec![(r, c)], anchor: ibis_doc_model::CellAnchor::Top }, cx);
+                    if this.caret_cell_anchor() == Some(xs_doc_model::CellAnchor::Top) { return; }
+                    this.edit_table(|r, c, _| xs_doc_model::TableEdit::Anchor { cells: vec![(r, c)], anchor: xs_doc_model::CellAnchor::Top }, cx);
                 })
                 .into(),
             MenuItem::tr("docx.cell.valign-center")
                 .icon("vertical_align_center")
-                .checked(anchor == ibis_doc_model::CellAnchor::Center)
+                .checked(anchor == xs_doc_model::CellAnchor::Center)
                 .on(|this, _, cx| {
-                    if this.caret_cell_anchor() == Some(ibis_doc_model::CellAnchor::Center) { return; }
-                    this.edit_table(|r, c, _| ibis_doc_model::TableEdit::Anchor { cells: vec![(r, c)], anchor: ibis_doc_model::CellAnchor::Center }, cx);
+                    if this.caret_cell_anchor() == Some(xs_doc_model::CellAnchor::Center) { return; }
+                    this.edit_table(|r, c, _| xs_doc_model::TableEdit::Anchor { cells: vec![(r, c)], anchor: xs_doc_model::CellAnchor::Center }, cx);
                 })
                 .into(),
             MenuItem::tr("docx.cell.valign-bottom")
                 .icon("vertical_align_bottom")
-                .checked(anchor == ibis_doc_model::CellAnchor::Bottom)
+                .checked(anchor == xs_doc_model::CellAnchor::Bottom)
                 .on(|this, _, cx| {
-                    if this.caret_cell_anchor() == Some(ibis_doc_model::CellAnchor::Bottom) { return; }
-                    this.edit_table(|r, c, _| ibis_doc_model::TableEdit::Anchor { cells: vec![(r, c)], anchor: ibis_doc_model::CellAnchor::Bottom }, cx);
+                    if this.caret_cell_anchor() == Some(xs_doc_model::CellAnchor::Bottom) { return; }
+                    this.edit_table(|r, c, _| xs_doc_model::TableEdit::Anchor { cells: vec![(r, c)], anchor: xs_doc_model::CellAnchor::Bottom }, cx);
                 })
                 .into(),
         ];
-        let direction = editor.caret_cell_direction().unwrap_or(ibis_doc_model::CellDirection::LrTb);
+        let direction = editor.caret_cell_direction().unwrap_or(xs_doc_model::CellDirection::LrTb);
         let directions = vec![
             MenuItem::tr("docx.cell.direction.lrtb")
-                .checked(direction == ibis_doc_model::CellDirection::LrTb)
+                .checked(direction == xs_doc_model::CellDirection::LrTb)
                 .on(|this, _, cx| {
-                    if this.caret_cell_direction() == Some(ibis_doc_model::CellDirection::LrTb) { return; }
-                    this.edit_table(|r, c, _| ibis_doc_model::TableEdit::Direction { cells: vec![(r, c)], direction: ibis_doc_model::CellDirection::LrTb }, cx);
+                    if this.caret_cell_direction() == Some(xs_doc_model::CellDirection::LrTb) { return; }
+                    this.edit_table(|r, c, _| xs_doc_model::TableEdit::Direction { cells: vec![(r, c)], direction: xs_doc_model::CellDirection::LrTb }, cx);
                 })
                 .into(),
             MenuItem::tr("docx.cell.direction.tbrl")
-                .checked(direction == ibis_doc_model::CellDirection::TbRlV)
+                .checked(direction == xs_doc_model::CellDirection::TbRlV)
                 .on(|this, _, cx| {
-                    if this.caret_cell_direction() == Some(ibis_doc_model::CellDirection::TbRlV) { return; }
-                    this.edit_table(|r, c, _| ibis_doc_model::TableEdit::Direction { cells: vec![(r, c)], direction: ibis_doc_model::CellDirection::TbRlV }, cx);
+                    if this.caret_cell_direction() == Some(xs_doc_model::CellDirection::TbRlV) { return; }
+                    this.edit_table(|r, c, _| xs_doc_model::TableEdit::Direction { cells: vec![(r, c)], direction: xs_doc_model::CellDirection::TbRlV }, cx);
                 })
                 .into(),
             MenuItem::tr("docx.cell.direction.tblrv")
-                .checked(direction == ibis_doc_model::CellDirection::TbLrV)
+                .checked(direction == xs_doc_model::CellDirection::TbLrV)
                 .on(|this, _, cx| {
-                    if this.caret_cell_direction() == Some(ibis_doc_model::CellDirection::TbLrV) { return; }
-                    this.edit_table(|r, c, _| ibis_doc_model::TableEdit::Direction { cells: vec![(r, c)], direction: ibis_doc_model::CellDirection::TbLrV }, cx);
+                    if this.caret_cell_direction() == Some(xs_doc_model::CellDirection::TbLrV) { return; }
+                    this.edit_table(|r, c, _| xs_doc_model::TableEdit::Direction { cells: vec![(r, c)], direction: xs_doc_model::CellDirection::TbLrV }, cx);
                 })
                 .into(),
             MenuItem::tr("docx.cell.direction.btlr")
-                .checked(direction == ibis_doc_model::CellDirection::BtLr)
+                .checked(direction == xs_doc_model::CellDirection::BtLr)
                 .on(|this, _, cx| {
-                    if this.caret_cell_direction() == Some(ibis_doc_model::CellDirection::BtLr) { return; }
-                    this.edit_table(|r, c, _| ibis_doc_model::TableEdit::Direction { cells: vec![(r, c)], direction: ibis_doc_model::CellDirection::BtLr }, cx);
+                    if this.caret_cell_direction() == Some(xs_doc_model::CellDirection::BtLr) { return; }
+                    this.edit_table(|r, c, _| xs_doc_model::TableEdit::Direction { cells: vec![(r, c)], direction: xs_doc_model::CellDirection::BtLr }, cx);
                 })
                 .into(),
         ];
@@ -799,55 +799,55 @@ pub(crate) fn toolbar_right(editor: &SlideEditor) -> Vec<ToolItem> {
                 .checked(margins == CELL_MARGIN_NORMAL)
                 .on(|this, _, cx| {
                     if this.caret_cell_margins() == Some(CELL_MARGIN_NORMAL) { return; }
-                    this.edit_table(|r, c, _| ibis_doc_model::TableEdit::Margins { cells: vec![(r, c)], margins: CELL_MARGIN_NORMAL }, cx);
+                    this.edit_table(|r, c, _| xs_doc_model::TableEdit::Margins { cells: vec![(r, c)], margins: CELL_MARGIN_NORMAL }, cx);
                 })
                 .into(),
             MenuItem::tr("docx.cell.margins.none")
                 .checked(margins == CELL_MARGIN_NONE)
                 .on(|this, _, cx| {
                     if this.caret_cell_margins() == Some(CELL_MARGIN_NONE) { return; }
-                    this.edit_table(|r, c, _| ibis_doc_model::TableEdit::Margins { cells: vec![(r, c)], margins: CELL_MARGIN_NONE }, cx);
+                    this.edit_table(|r, c, _| xs_doc_model::TableEdit::Margins { cells: vec![(r, c)], margins: CELL_MARGIN_NONE }, cx);
                 })
                 .into(),
             MenuItem::tr("docx.cell.margins.narrow")
                 .checked(margins == CELL_MARGIN_NARROW)
                 .on(|this, _, cx| {
                     if this.caret_cell_margins() == Some(CELL_MARGIN_NARROW) { return; }
-                    this.edit_table(|r, c, _| ibis_doc_model::TableEdit::Margins { cells: vec![(r, c)], margins: CELL_MARGIN_NARROW }, cx);
+                    this.edit_table(|r, c, _| xs_doc_model::TableEdit::Margins { cells: vec![(r, c)], margins: CELL_MARGIN_NARROW }, cx);
                 })
                 .into(),
             MenuItem::tr("docx.cell.margins.wide")
                 .checked(margins == CELL_MARGIN_WIDE)
                 .on(|this, _, cx| {
                     if this.caret_cell_margins() == Some(CELL_MARGIN_WIDE) { return; }
-                    this.edit_table(|r, c, _| ibis_doc_model::TableEdit::Margins { cells: vec![(r, c)], margins: CELL_MARGIN_WIDE }, cx);
+                    this.edit_table(|r, c, _| xs_doc_model::TableEdit::Margins { cells: vec![(r, c)], margins: CELL_MARGIN_WIDE }, cx);
                 })
                 .into(),
         ];
-        let table_align = editor.caret_table_align().unwrap_or(ibis_doc_model::FlowAlign::Left);
+        let table_align = editor.caret_table_align().unwrap_or(xs_doc_model::FlowAlign::Left);
         let table_align_items = vec![
             MenuItem::tr("docx.table.align.left")
                 .icon("format_align_left")
-                .checked(table_align == ibis_doc_model::FlowAlign::Left)
+                .checked(table_align == xs_doc_model::FlowAlign::Left)
                 .on(|this, _, cx| {
-                    if this.caret_table_align() == Some(ibis_doc_model::FlowAlign::Left) { return; }
-                    this.edit_table(|_, _, _| ibis_doc_model::TableEdit::Align(ibis_doc_model::FlowAlign::Left), cx);
+                    if this.caret_table_align() == Some(xs_doc_model::FlowAlign::Left) { return; }
+                    this.edit_table(|_, _, _| xs_doc_model::TableEdit::Align(xs_doc_model::FlowAlign::Left), cx);
                 })
                 .into(),
             MenuItem::tr("docx.table.align.center")
                 .icon("format_align_center")
-                .checked(table_align == ibis_doc_model::FlowAlign::Center)
+                .checked(table_align == xs_doc_model::FlowAlign::Center)
                 .on(|this, _, cx| {
-                    if this.caret_table_align() == Some(ibis_doc_model::FlowAlign::Center) { return; }
-                    this.edit_table(|_, _, _| ibis_doc_model::TableEdit::Align(ibis_doc_model::FlowAlign::Center), cx);
+                    if this.caret_table_align() == Some(xs_doc_model::FlowAlign::Center) { return; }
+                    this.edit_table(|_, _, _| xs_doc_model::TableEdit::Align(xs_doc_model::FlowAlign::Center), cx);
                 })
                 .into(),
             MenuItem::tr("docx.table.align.right")
                 .icon("format_align_right")
-                .checked(table_align == ibis_doc_model::FlowAlign::Right)
+                .checked(table_align == xs_doc_model::FlowAlign::Right)
                 .on(|this, _, cx| {
-                    if this.caret_table_align() == Some(ibis_doc_model::FlowAlign::Right) { return; }
-                    this.edit_table(|_, _, _| ibis_doc_model::TableEdit::Align(ibis_doc_model::FlowAlign::Right), cx);
+                    if this.caret_table_align() == Some(xs_doc_model::FlowAlign::Right) { return; }
+                    this.edit_table(|_, _, _| xs_doc_model::TableEdit::Align(xs_doc_model::FlowAlign::Right), cx);
                 })
                 .into(),
         ];
@@ -857,7 +857,7 @@ pub(crate) fn toolbar_right(editor: &SlideEditor) -> Vec<ToolItem> {
                 .checked(table_indent == val)
                 .on(move |this, _, cx| {
                     if this.caret_table_indent() == Some(val) { return; }
-                    this.edit_table(move |_, _, _| ibis_doc_model::TableEdit::Indent(val), cx);
+                    this.edit_table(move |_, _, _| xs_doc_model::TableEdit::Indent(val), cx);
                 })
                 .into()
         }).collect();
@@ -867,7 +867,7 @@ pub(crate) fn toolbar_right(editor: &SlideEditor) -> Vec<ToolItem> {
                 .checked(table_cell_spacing == val)
                 .on(move |this, _, cx| {
                     if this.caret_table_cell_spacing().flatten() == val { return; }
-                    this.edit_table(move |_, _, _| ibis_doc_model::TableEdit::CellSpacing(val), cx);
+                    this.edit_table(move |_, _, _| xs_doc_model::TableEdit::CellSpacing(val), cx);
                 })
                 .into()
         }).collect();
@@ -880,16 +880,16 @@ pub(crate) fn toolbar_right(editor: &SlideEditor) -> Vec<ToolItem> {
                 .on(|this, _, cx| this.set_table_floating(None, cx))
                 .into(),
             MenuItem::tr("docx.table.wrap.around-left")
-                .checked(is_floating && (float_align == Some(ibis_doc_model::TableAlign::Start) || float_align.is_none()))
-                .on(|this, _, cx| this.set_table_float_horz_align(Some(ibis_doc_model::TableAlign::Start), cx))
+                .checked(is_floating && (float_align == Some(xs_doc_model::TableAlign::Start) || float_align.is_none()))
+                .on(|this, _, cx| this.set_table_float_horz_align(Some(xs_doc_model::TableAlign::Start), cx))
                 .into(),
             MenuItem::tr("docx.table.wrap.around-center")
-                .checked(is_floating && float_align == Some(ibis_doc_model::TableAlign::Center))
-                .on(|this, _, cx| this.set_table_float_horz_align(Some(ibis_doc_model::TableAlign::Center), cx))
+                .checked(is_floating && float_align == Some(xs_doc_model::TableAlign::Center))
+                .on(|this, _, cx| this.set_table_float_horz_align(Some(xs_doc_model::TableAlign::Center), cx))
                 .into(),
             MenuItem::tr("docx.table.wrap.around-right")
-                .checked(is_floating && float_align == Some(ibis_doc_model::TableAlign::End))
-                .on(|this, _, cx| this.set_table_float_horz_align(Some(ibis_doc_model::TableAlign::End), cx))
+                .checked(is_floating && float_align == Some(xs_doc_model::TableAlign::End))
+                .on(|this, _, cx| this.set_table_float_horz_align(Some(xs_doc_model::TableAlign::End), cx))
                 .into(),
         ];
         let sort_items: Vec<MenuEntry> = vec![
@@ -939,12 +939,12 @@ pub(crate) fn toolbar_right(editor: &SlideEditor) -> Vec<ToolItem> {
         ]
     }).into_iter().flatten())
     .chain(editor.picture_at_caret().is_some().then(|| {
-        let cur_wrap = editor.picture_wrap_at_caret().unwrap_or(ibis_doc_model::PictureWrapType::Inline);
+        let cur_wrap = editor.picture_wrap_at_caret().unwrap_or(xs_doc_model::PictureWrapType::Inline);
         let cur_anchor = editor.picture_floating_at_caret();
         let cur_dist = cur_anchor.as_ref().map(|a| [a.dist_l, a.dist_r, a.dist_t, a.dist_b]);
         let cur_align_h = cur_anchor.as_ref().and_then(|a| a.align_h.as_deref());
         let cur_align_v = cur_anchor.as_ref().and_then(|a| a.align_v.as_deref());
-        let is_floating = cur_wrap != ibis_doc_model::PictureWrapType::Inline;
+        let is_floating = cur_wrap != xs_doc_model::PictureWrapType::Inline;
 
         let mut picture_wrap_items: Vec<MenuEntry> = PICTURE_WRAPS.iter().map(|&(id, label, wrap)| {
             MenuItem::new(id, crate::shell::i18n::text(label))
@@ -1288,10 +1288,10 @@ pub(crate) fn menus(_editor: &SlideEditor, menus: &mut Menus) {
     menus.connect("align.justify", |this, _, cx| this.set_alignment(FlowAlign::Justify, cx));
     menus.connect("align.distribute", |this, _, cx| this.set_alignment(FlowAlign::Distribute, cx));
 
-    menus.connect("docx.drop-cap", |this, _, cx| this.set_drop_cap_location(ibis_doc_model::DropCapLocation::Drop, cx));
-    menus.connect("docx.drop-cap.none", |this, _, cx| this.set_drop_cap_location(ibis_doc_model::DropCapLocation::None, cx));
-    menus.connect("docx.drop-cap.drop", |this, _, cx| this.set_drop_cap_location(ibis_doc_model::DropCapLocation::Drop, cx));
-    menus.connect("docx.drop-cap.margin", |this, _, cx| this.set_drop_cap_location(ibis_doc_model::DropCapLocation::Margin, cx));
+    menus.connect("docx.drop-cap", |this, _, cx| this.set_drop_cap_location(xs_doc_model::DropCapLocation::Drop, cx));
+    menus.connect("docx.drop-cap.none", |this, _, cx| this.set_drop_cap_location(xs_doc_model::DropCapLocation::None, cx));
+    menus.connect("docx.drop-cap.drop", |this, _, cx| this.set_drop_cap_location(xs_doc_model::DropCapLocation::Drop, cx));
+    menus.connect("docx.drop-cap.margin", |this, _, cx| this.set_drop_cap_location(xs_doc_model::DropCapLocation::Margin, cx));
     menus.connect("docx.drop-cap.lines.2", |this, _, cx| this.set_drop_cap_lines(2, cx));
     menus.connect("docx.drop-cap.lines.3", |this, _, cx| this.set_drop_cap_lines(3, cx));
     menus.connect("docx.drop-cap.lines.4", |this, _, cx| this.set_drop_cap_lines(4, cx));
@@ -1301,10 +1301,10 @@ pub(crate) fn menus(_editor: &SlideEditor, menus: &mut Menus) {
     menus.connect("docx.drop-cap.distance.6", |this, _, cx| this.set_drop_cap_distance(6 * 12700, cx));
     menus.connect("docx.drop-cap.distance.12", |this, _, cx| this.set_drop_cap_distance(12 * 12700, cx));
 
-    menus.connect("docx.shape.align-text", |this, _, cx| this.set_shape_anchor(ibis_doc_model::VerticalAnchor::Middle, cx));
-    menus.connect("docx.shape.align-text.top", |this, _, cx| this.set_shape_anchor(ibis_doc_model::VerticalAnchor::Top, cx));
-    menus.connect("docx.shape.align-text.middle", |this, _, cx| this.set_shape_anchor(ibis_doc_model::VerticalAnchor::Middle, cx));
-    menus.connect("docx.shape.align-text.bottom", |this, _, cx| this.set_shape_anchor(ibis_doc_model::VerticalAnchor::Bottom, cx));
+    menus.connect("docx.shape.align-text", |this, _, cx| this.set_shape_anchor(xs_doc_model::VerticalAnchor::Middle, cx));
+    menus.connect("docx.shape.align-text.top", |this, _, cx| this.set_shape_anchor(xs_doc_model::VerticalAnchor::Top, cx));
+    menus.connect("docx.shape.align-text.middle", |this, _, cx| this.set_shape_anchor(xs_doc_model::VerticalAnchor::Middle, cx));
+    menus.connect("docx.shape.align-text.bottom", |this, _, cx| this.set_shape_anchor(xs_doc_model::VerticalAnchor::Bottom, cx));
 
     menus.connect("edit.select-all", |this, _, cx| this.select_all(cx));
     menus.connect("format.clear", |this, _, cx| this.clear_formatting(cx));
@@ -1626,12 +1626,12 @@ pub(crate) fn menus(_editor: &SlideEditor, menus: &mut Menus) {
 
     // Format conversion is a File > Export choice, not a separate settings screen.
     for (id, key, format) in [
-        ("docx.file.export.doc", "docx.convert.format.doc", ibis_formats::docx_convert::DocxConvertFormat::Doc),
-        ("docx.file.export.rtf", "docx.convert.format.rtf", ibis_formats::docx_convert::DocxConvertFormat::Rtf),
-        ("docx.file.export.txt", "docx.convert.format.txt", ibis_formats::docx_convert::DocxConvertFormat::Txt),
-        ("docx.file.export.html", "docx.convert.format.html", ibis_formats::docx_convert::DocxConvertFormat::Html),
-        ("docx.file.export.odt", "docx.convert.format.odt", ibis_formats::docx_convert::DocxConvertFormat::Odt),
-        ("docx.file.export.md", "docx.convert.format.md", ibis_formats::docx_convert::DocxConvertFormat::Markdown),
+        ("docx.file.export.doc", "docx.convert.format.doc", xs_formats::docx_convert::DocxConvertFormat::Doc),
+        ("docx.file.export.rtf", "docx.convert.format.rtf", xs_formats::docx_convert::DocxConvertFormat::Rtf),
+        ("docx.file.export.txt", "docx.convert.format.txt", xs_formats::docx_convert::DocxConvertFormat::Txt),
+        ("docx.file.export.html", "docx.convert.format.html", xs_formats::docx_convert::DocxConvertFormat::Html),
+        ("docx.file.export.odt", "docx.convert.format.odt", xs_formats::docx_convert::DocxConvertFormat::Odt),
+        ("docx.file.export.md", "docx.convert.format.md", xs_formats::docx_convert::DocxConvertFormat::Markdown),
     ] {
         let entry = MenuItem::new(id, crate::shell::i18n::text(key)).icon("description")
             .on(move |editor, window, cx| editor.export_docx_format_dialog(format, window, cx)).into();
@@ -1651,66 +1651,66 @@ pub(crate) fn menus(_editor: &SlideEditor, menus: &mut Menus) {
     menus.connect("docx.bullet.toggle", |this, _, cx| this.toggle_list(true, cx));
     menus.connect("docx.list.toggle", |this, _, cx| this.toggle_list(false, cx));
     menus.connect("docx.list.define-style", |this, window, cx| this.open_define_list_style_panel(window, cx));
-    menus.connect("docx.bullet.suffix-tab", |this, _, cx| this.set_bullet_suffix(ibis_doc_model::ListSuffix::Tab, cx));
-    menus.connect("docx.bullet.suffix-space", |this, _, cx| this.set_bullet_suffix(ibis_doc_model::ListSuffix::Space, cx));
-    menus.connect("docx.bullet.suffix-none", |this, _, cx| this.set_bullet_suffix(ibis_doc_model::ListSuffix::Nothing, cx));
+    menus.connect("docx.bullet.suffix-tab", |this, _, cx| this.set_bullet_suffix(xs_doc_model::ListSuffix::Tab, cx));
+    menus.connect("docx.bullet.suffix-space", |this, _, cx| this.set_bullet_suffix(xs_doc_model::ListSuffix::Space, cx));
+    menus.connect("docx.bullet.suffix-none", |this, _, cx| this.set_bullet_suffix(xs_doc_model::ListSuffix::Nothing, cx));
     menus.connect("docx.cell.direction.lrtb", |this, _, cx| {
-        this.edit_table(|r, c, _| ibis_doc_model::TableEdit::Direction { cells: vec![(r, c)], direction: ibis_doc_model::CellDirection::LrTb }, cx);
+        this.edit_table(|r, c, _| xs_doc_model::TableEdit::Direction { cells: vec![(r, c)], direction: xs_doc_model::CellDirection::LrTb }, cx);
     });
     menus.connect("docx.cell.direction.tbrl", |this, _, cx| {
-        this.edit_table(|r, c, _| ibis_doc_model::TableEdit::Direction { cells: vec![(r, c)], direction: ibis_doc_model::CellDirection::TbRlV }, cx);
+        this.edit_table(|r, c, _| xs_doc_model::TableEdit::Direction { cells: vec![(r, c)], direction: xs_doc_model::CellDirection::TbRlV }, cx);
     });
     menus.connect("docx.cell.direction.tblrv", |this, _, cx| {
-        this.edit_table(|r, c, _| ibis_doc_model::TableEdit::Direction { cells: vec![(r, c)], direction: ibis_doc_model::CellDirection::TbLrV }, cx);
+        this.edit_table(|r, c, _| xs_doc_model::TableEdit::Direction { cells: vec![(r, c)], direction: xs_doc_model::CellDirection::TbLrV }, cx);
     });
     menus.connect("docx.cell.direction.btlr", |this, _, cx| {
-        this.edit_table(|r, c, _| ibis_doc_model::TableEdit::Direction { cells: vec![(r, c)], direction: ibis_doc_model::CellDirection::BtLr }, cx);
+        this.edit_table(|r, c, _| xs_doc_model::TableEdit::Direction { cells: vec![(r, c)], direction: xs_doc_model::CellDirection::BtLr }, cx);
     });
     menus.connect("docx.cell.margins.normal", |this, _, cx| {
-        this.edit_table(|r, c, _| ibis_doc_model::TableEdit::Margins { cells: vec![(r, c)], margins: CELL_MARGIN_NORMAL }, cx);
+        this.edit_table(|r, c, _| xs_doc_model::TableEdit::Margins { cells: vec![(r, c)], margins: CELL_MARGIN_NORMAL }, cx);
     });
     menus.connect("docx.cell.margins.none", |this, _, cx| {
-        this.edit_table(|r, c, _| ibis_doc_model::TableEdit::Margins { cells: vec![(r, c)], margins: CELL_MARGIN_NONE }, cx);
+        this.edit_table(|r, c, _| xs_doc_model::TableEdit::Margins { cells: vec![(r, c)], margins: CELL_MARGIN_NONE }, cx);
     });
     menus.connect("docx.cell.margins.narrow", |this, _, cx| {
-        this.edit_table(|r, c, _| ibis_doc_model::TableEdit::Margins { cells: vec![(r, c)], margins: CELL_MARGIN_NARROW }, cx);
+        this.edit_table(|r, c, _| xs_doc_model::TableEdit::Margins { cells: vec![(r, c)], margins: CELL_MARGIN_NARROW }, cx);
     });
     menus.connect("docx.cell.margins.wide", |this, _, cx| {
-        this.edit_table(|r, c, _| ibis_doc_model::TableEdit::Margins { cells: vec![(r, c)], margins: CELL_MARGIN_WIDE }, cx);
+        this.edit_table(|r, c, _| xs_doc_model::TableEdit::Margins { cells: vec![(r, c)], margins: CELL_MARGIN_WIDE }, cx);
     });
     menus.connect("docx.cell.wrap-text", |this, _, cx| this.toggle_cell_wrap_text(cx));
     menus.connect("docx.table.align.left", |this, _, cx| {
-        this.edit_table(|_, _, _| ibis_doc_model::TableEdit::Align(ibis_doc_model::FlowAlign::Left), cx);
+        this.edit_table(|_, _, _| xs_doc_model::TableEdit::Align(xs_doc_model::FlowAlign::Left), cx);
     });
     menus.connect("docx.table.align.center", |this, _, cx| {
-        this.edit_table(|_, _, _| ibis_doc_model::TableEdit::Align(ibis_doc_model::FlowAlign::Center), cx);
+        this.edit_table(|_, _, _| xs_doc_model::TableEdit::Align(xs_doc_model::FlowAlign::Center), cx);
     });
     menus.connect("docx.table.align.right", |this, _, cx| {
-        this.edit_table(|_, _, _| ibis_doc_model::TableEdit::Align(ibis_doc_model::FlowAlign::Right), cx);
+        this.edit_table(|_, _, _| xs_doc_model::TableEdit::Align(xs_doc_model::FlowAlign::Right), cx);
     });
     for &(id, _, val) in TABLE_INDENTS {
         menus.connect(id, move |this, _, cx| {
-            this.edit_table(move |_, _, _| ibis_doc_model::TableEdit::Indent(val), cx);
+            this.edit_table(move |_, _, _| xs_doc_model::TableEdit::Indent(val), cx);
         });
     }
     menus.connect("docx.table.indent.none", |this, _, cx| {
-        this.edit_table(|_, _, _| ibis_doc_model::TableEdit::Indent(0), cx);
+        this.edit_table(|_, _, _| xs_doc_model::TableEdit::Indent(0), cx);
     });
     menus.connect("docx.table.indent.5mm", |this, _, cx| {
-        this.edit_table(|_, _, _| ibis_doc_model::TableEdit::Indent(5 * 36000), cx);
+        this.edit_table(|_, _, _| xs_doc_model::TableEdit::Indent(5 * 36000), cx);
     });
     menus.connect("docx.table.indent.10mm", |this, _, cx| {
-        this.edit_table(|_, _, _| ibis_doc_model::TableEdit::Indent(10 * 36000), cx);
+        this.edit_table(|_, _, _| xs_doc_model::TableEdit::Indent(10 * 36000), cx);
     });
     menus.connect("docx.table.indent.15mm", |this, _, cx| {
-        this.edit_table(|_, _, _| ibis_doc_model::TableEdit::Indent(15 * 36000), cx);
+        this.edit_table(|_, _, _| xs_doc_model::TableEdit::Indent(15 * 36000), cx);
     });
     menus.connect("docx.table.indent.20mm", |this, _, cx| {
-        this.edit_table(|_, _, _| ibis_doc_model::TableEdit::Indent(20 * 36000), cx);
+        this.edit_table(|_, _, _| xs_doc_model::TableEdit::Indent(20 * 36000), cx);
     });
     for &(id, _, val) in TABLE_CELL_SPACINGS {
         menus.connect(id, move |this, _, cx| {
-            this.edit_table(move |_, _, _| ibis_doc_model::TableEdit::CellSpacing(val), cx);
+            this.edit_table(move |_, _, _| xs_doc_model::TableEdit::CellSpacing(val), cx);
         });
     }
     menus.connect("docx.table.split", |this, _, cx| this.split_table(cx));
@@ -1726,18 +1726,18 @@ pub(crate) fn menus(_editor: &SlideEditor, menus: &mut Menus) {
     menus.connect("docx.table.select.column", |this, _, cx| this.select_table_column(cx));
     menus.connect("docx.table.select.row", |this, _, cx| this.select_table_row(cx));
     menus.connect("docx.table.select.table", |this, _, cx| this.select_table(cx));
-    menus.connect("docx.table.cell-insert.shift-right", |this, _, cx| this.edit_table(|r, c, _| ibis_doc_model::TableEdit::InsertCellShiftRight { row: r, cell: c }, cx));
-    menus.connect("docx.table.cell-insert.shift-down", |this, _, cx| this.edit_table(|r, c, _| ibis_doc_model::TableEdit::InsertCellShiftDown { row: r, cell: c }, cx));
-    menus.connect("docx.table.cell-delete.shift-left", |this, _, cx| this.edit_table(|r, c, _| ibis_doc_model::TableEdit::DeleteCellShiftLeft { row: r, cell: c }, cx));
-    menus.connect("docx.table.cell-delete.shift-up", |this, _, cx| this.edit_table(|r, c, _| ibis_doc_model::TableEdit::DeleteCellShiftUp { row: r, cell: c }, cx));
+    menus.connect("docx.table.cell-insert.shift-right", |this, _, cx| this.edit_table(|r, c, _| xs_doc_model::TableEdit::InsertCellShiftRight { row: r, cell: c }, cx));
+    menus.connect("docx.table.cell-insert.shift-down", |this, _, cx| this.edit_table(|r, c, _| xs_doc_model::TableEdit::InsertCellShiftDown { row: r, cell: c }, cx));
+    menus.connect("docx.table.cell-delete.shift-left", |this, _, cx| this.edit_table(|r, c, _| xs_doc_model::TableEdit::DeleteCellShiftLeft { row: r, cell: c }, cx));
+    menus.connect("docx.table.cell-delete.shift-up", |this, _, cx| this.edit_table(|r, c, _| xs_doc_model::TableEdit::DeleteCellShiftUp { row: r, cell: c }, cx));
     menus.connect("docx.table.sort.asc", |this, _, cx| this.sort_table(true, true, cx));
     menus.connect("docx.table.sort.desc", |this, _, cx| this.sort_table(false, true, cx));
     menus.connect("docx.table.sort.asc-all", |this, _, cx| this.sort_table(true, false, cx));
     menus.connect("docx.table.sort.desc-all", |this, _, cx| this.sort_table(false, false, cx));
     menus.connect("docx.table.wrap.none", |this, _, cx| this.set_table_floating(None, cx));
-    menus.connect("docx.table.wrap.around-left", |this, _, cx| this.set_table_float_horz_align(Some(ibis_doc_model::TableAlign::Start), cx));
-    menus.connect("docx.table.wrap.around-center", |this, _, cx| this.set_table_float_horz_align(Some(ibis_doc_model::TableAlign::Center), cx));
-    menus.connect("docx.table.wrap.around-right", |this, _, cx| this.set_table_float_horz_align(Some(ibis_doc_model::TableAlign::End), cx));
+    menus.connect("docx.table.wrap.around-left", |this, _, cx| this.set_table_float_horz_align(Some(xs_doc_model::TableAlign::Start), cx));
+    menus.connect("docx.table.wrap.around-center", |this, _, cx| this.set_table_float_horz_align(Some(xs_doc_model::TableAlign::Center), cx));
+    menus.connect("docx.table.wrap.around-right", |this, _, cx| this.set_table_float_horz_align(Some(xs_doc_model::TableAlign::End), cx));
     for &(id, _, dist) in TABLE_FLOAT_DISTANCES {
         menus.connect(id, move |this, _, cx| this.set_table_float_distance(dist, cx));
     }
@@ -1776,14 +1776,14 @@ pub(crate) fn menus(_editor: &SlideEditor, menus: &mut Menus) {
             0x2E7D32 => "docx.picture.border.color.green",
             _ => "docx.picture.border.color.orange",
         };
-        menus.connect(menu_id, move |this, _, cx| this.set_picture_border_color(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(c)), cx));
+        menus.connect(menu_id, move |this, _, cx| this.set_picture_border_color(xs_doc_model::Color::opaque(xs_doc_model::Rgb(c)), cx));
     }
     for &(_label, d) in &super::picture_panel::PICTURE_BORDER_DASHES {
         let menu_id = match d {
-            ibis_doc_model::LineDash::Solid => "docx.picture.border.dash.solid",
-            ibis_doc_model::LineDash::Dot => "docx.picture.border.dash.dot",
-            ibis_doc_model::LineDash::Dash => "docx.picture.border.dash.dash",
-            ibis_doc_model::LineDash::LgDash => "docx.picture.border.dash.lgdash",
+            xs_doc_model::LineDash::Solid => "docx.picture.border.dash.solid",
+            xs_doc_model::LineDash::Dot => "docx.picture.border.dash.dot",
+            xs_doc_model::LineDash::Dash => "docx.picture.border.dash.dash",
+            xs_doc_model::LineDash::LgDash => "docx.picture.border.dash.lgdash",
             _ => "docx.picture.border.dash.dashdot",
         };
         menus.connect(menu_id, move |this, _, cx| this.set_picture_border_dash(d, cx));
@@ -2039,7 +2039,7 @@ pub(crate) fn menus(_editor: &SlideEditor, menus: &mut Menus) {
         use crate::shell::color_palette::{Palette, PickColor, Swatch, theme_rows};
         let pick: PickColor = std::rc::Rc::new(|this, c, _, cx| {
             if let Some(rgb) = c {
-                this.set_picture_border_color(ibis_doc_model::Color::opaque(rgb), cx);
+                this.set_picture_border_color(xs_doc_model::Color::opaque(rgb), cx);
             } else {
                 this.clear_picture_border(cx);
             }
@@ -2067,7 +2067,7 @@ pub(crate) fn menus(_editor: &SlideEditor, menus: &mut Menus) {
                     item: MenuItem::new(menu_id, crate::shell::i18n::text(label))
                         .disabled(!has_pic)
                         .checked(has_pic && pic_stroke.as_ref().is_some_and(|s| s.color.rgb.0 == c))
-                        .on(move |this, _, cx| this.set_picture_border_color(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(c)), cx)),
+                        .on(move |this, _, cx| this.set_picture_border_color(xs_doc_model::Color::opaque(xs_doc_model::Rgb(c)), cx)),
                 }
             })
             .collect();
@@ -2082,10 +2082,10 @@ pub(crate) fn menus(_editor: &SlideEditor, menus: &mut Menus) {
     };
     let dash_items: Vec<MenuEntry> = super::picture_panel::PICTURE_BORDER_DASHES.iter().map(|&(_label, d)| {
         let menu_id = match d {
-            ibis_doc_model::LineDash::Solid => "docx.picture.border.dash.solid",
-            ibis_doc_model::LineDash::Dot => "docx.picture.border.dash.dot",
-            ibis_doc_model::LineDash::Dash => "docx.picture.border.dash.dash",
-            ibis_doc_model::LineDash::LgDash => "docx.picture.border.dash.lgdash",
+            xs_doc_model::LineDash::Solid => "docx.picture.border.dash.solid",
+            xs_doc_model::LineDash::Dot => "docx.picture.border.dash.dot",
+            xs_doc_model::LineDash::Dash => "docx.picture.border.dash.dash",
+            xs_doc_model::LineDash::LgDash => "docx.picture.border.dash.lgdash",
             _ => "docx.picture.border.dash.dashdot",
         };
         MenuItem::tr(menu_id)
@@ -2185,7 +2185,7 @@ pub(crate) fn menus(_editor: &SlideEditor, menus: &mut Menus) {
     let cur_anchor = _editor.picture_floating_at_caret();
     let cur_dist = cur_anchor.as_ref().map(|a| [a.dist_l, a.dist_r, a.dist_t, a.dist_b]);
     let cur_align_h = cur_anchor.as_ref().and_then(|a| a.align_h.as_deref());
-    let is_floating_pic = cur_wrap.is_some_and(|w| w != ibis_doc_model::PictureWrapType::Inline);
+    let is_floating_pic = cur_wrap.is_some_and(|w| w != xs_doc_model::PictureWrapType::Inline);
 
     let mut wrap_items: Vec<MenuEntry> = PICTURE_WRAPS.iter().map(|&(id, _, wrap)| {
         MenuItem::tr(id)
@@ -2343,26 +2343,26 @@ pub(crate) fn menus(_editor: &SlideEditor, menus: &mut Menus) {
     ];
     menus.items_mut(MenuId::Format).push(crate::shell::chrome::Submenu::tr("docx.picture.align-distribute", "align_horizontal_center", align_distribute_items).into());
 
-    let cur_shape_anchor = _editor.caret_shape_anchor().unwrap_or(ibis_doc_model::VerticalAnchor::Top);
+    let cur_shape_anchor = _editor.caret_shape_anchor().unwrap_or(xs_doc_model::VerticalAnchor::Top);
     let shape_has_text = _editor.text_box_at_caret().is_some_and(|i| i.has_text);
     let shape_align_items = vec![
         MenuItem::tr("docx.shape.align-text.top")
             .icon("vertical_align_top")
             .disabled(!shape_has_text)
-            .checked(shape_has_text && cur_shape_anchor == ibis_doc_model::VerticalAnchor::Top)
-            .on(|this, _, cx| this.set_shape_anchor(ibis_doc_model::VerticalAnchor::Top, cx))
+            .checked(shape_has_text && cur_shape_anchor == xs_doc_model::VerticalAnchor::Top)
+            .on(|this, _, cx| this.set_shape_anchor(xs_doc_model::VerticalAnchor::Top, cx))
             .into(),
         MenuItem::tr("docx.shape.align-text.middle")
             .icon("vertical_align_center")
             .disabled(!shape_has_text)
-            .checked(shape_has_text && cur_shape_anchor == ibis_doc_model::VerticalAnchor::Middle)
-            .on(|this, _, cx| this.set_shape_anchor(ibis_doc_model::VerticalAnchor::Middle, cx))
+            .checked(shape_has_text && cur_shape_anchor == xs_doc_model::VerticalAnchor::Middle)
+            .on(|this, _, cx| this.set_shape_anchor(xs_doc_model::VerticalAnchor::Middle, cx))
             .into(),
         MenuItem::tr("docx.shape.align-text.bottom")
             .icon("vertical_align_bottom")
             .disabled(!shape_has_text)
-            .checked(shape_has_text && cur_shape_anchor == ibis_doc_model::VerticalAnchor::Bottom)
-            .on(|this, _, cx| this.set_shape_anchor(ibis_doc_model::VerticalAnchor::Bottom, cx))
+            .checked(shape_has_text && cur_shape_anchor == xs_doc_model::VerticalAnchor::Bottom)
+            .on(|this, _, cx| this.set_shape_anchor(xs_doc_model::VerticalAnchor::Bottom, cx))
             .into(),
     ];
     menus.items_mut(MenuId::Format).push(crate::shell::chrome::Submenu::tr("docx.shape.align-text", "vertical_align_center", shape_align_items).into());
@@ -2444,7 +2444,7 @@ pub(crate) fn menus(_editor: &SlideEditor, menus: &mut Menus) {
                             let checked = cur_theme_color
                                 .as_ref()
                                 .is_some_and(|tc| tc.name == theme_name && tc.tint.as_deref() == tint && tc.shade.as_deref() == shade);
-                            let tc = ibis_doc_model::FlowThemeColor::new(theme_name, tint, shade);
+                            let tc = xs_doc_model::FlowThemeColor::new(theme_name, tint, shade);
                             Swatch {
                                 rgb: Rgb(rgb_val),
                                 item: MenuItem::new(item_id, crate::shell::i18n::text(label))
@@ -2460,7 +2460,7 @@ pub(crate) fn menus(_editor: &SlideEditor, menus: &mut Menus) {
                         theme.push(
                             (0..10)
                                 .map(|i| {
-                                    let rgb = ibis_formats::tinted(Rgb(base[i].2), THEME_TINTS[i][row]);
+                                    let rgb = xs_formats::tinted(Rgb(base[i].2), THEME_TINTS[i][row]);
                                     let mut sw = Swatch::new(rgb, format!("#{:06X}", rgb.0), current == Some(rgb), &pick);
                                     sw.item = sw.item.disabled(!editing);
                                     sw
@@ -2519,13 +2519,13 @@ pub(crate) fn menus(_editor: &SlideEditor, menus: &mut Menus) {
                 .on(|this, _, cx| this.toggle_emboss(cx)).into());
             sub.items.push(MenuItem::tr("docx.text.imprint").checked(text_style.as_ref().is_some_and(|s| s.imprint)).disabled(!editing)
                 .on(|this, _, cx| this.toggle_imprint(cx)).into());
-            for (id, label, position) in [("docx.text.superscript", "docx.chrome.superscript", ibis_doc_model::VerticalPosition::Superscript),
-                ("docx.text.subscript", "docx.chrome.subscript", ibis_doc_model::VerticalPosition::Subscript)] {
+            for (id, label, position) in [("docx.text.superscript", "docx.chrome.superscript", xs_doc_model::VerticalPosition::Superscript),
+                ("docx.text.subscript", "docx.chrome.subscript", xs_doc_model::VerticalPosition::Subscript)] {
                 sub.items.push(MenuItem::new(id, crate::shell::i18n::text(label)).checked(text_style.as_ref().is_some_and(|s| s.position == position)).disabled(!editing)
                     .on(move |this, _, cx| this.toggle_text_position(position, cx)).into());
             }
-            sub.items.push(MenuItem::tr("docx.text.baseline").checked(text_style.as_ref().is_some_and(|s| s.position == ibis_doc_model::VerticalPosition::Baseline)).disabled(!editing)
-                .on(|this, _, cx| this.apply_run_change(ibis_doc_model::RunChange::Position(ibis_doc_model::VerticalPosition::Baseline), cx)).into());
+            sub.items.push(MenuItem::tr("docx.text.baseline").checked(text_style.as_ref().is_some_and(|s| s.position == xs_doc_model::VerticalPosition::Baseline)).disabled(!editing)
+                .on(|this, _, cx| this.apply_run_change(xs_doc_model::RunChange::Position(xs_doc_model::VerticalPosition::Baseline), cx)).into());
             sub.items.push(MenuItem::new("docx.text.ruby", crate::shell::i18n::text("docx.toolbar.phonetic-guide")).disabled(!editing).on(|this, window, cx| this.open_ruby(window, cx)).into());
             sub.items.push(MenuItem::new("docx.text.fit-text", crate::shell::i18n::text("docx.fit-text.title")).disabled(!editing).on(|e,w,cx|e.open_fit_text(w,cx)).into());
             // 文字の囲み線 (Word's ホーム > 文字の囲み線).
@@ -2539,14 +2539,14 @@ pub(crate) fn menus(_editor: &SlideEditor, menus: &mut Menus) {
             // 文字の網かけ (Word's ホーム > 文字の網かけ).
             sub.items.push(
                 MenuItem::tr("docx.text.shading")
-                    .checked(text_style.as_ref().is_some_and(|s| s.highlight == Some(ibis_doc_model::Rgb(0xd9d9d9))))
+                    .checked(text_style.as_ref().is_some_and(|s| s.highlight == Some(xs_doc_model::Rgb(0xd9d9d9))))
                     .disabled(!editing)
                     .on(|this, _, cx| this.toggle_character_shading(cx))
                     .into(),
             );
             // 文字種の変換 (Word's ホーム > 文字種の変換).
             {
-                use ibis_doc_model::CaseConversion;
+                use xs_doc_model::CaseConversion;
                 let cases: Vec<MenuEntry> = vec![
                     MenuItem::tr("docx.text.case.sentence")
                         .disabled(!editing)
@@ -2603,7 +2603,7 @@ pub(crate) fn menus(_editor: &SlideEditor, menus: &mut Menus) {
             }
             // 組み文字 (Word's 拡張書式 > 組み文字).
             {
-                use ibis_doc_model::Combine;
+                use xs_doc_model::Combine;
                 let combines: Vec<MenuEntry> = [
                     ("docx.text.combine.none", "docx.toolbar.none-2", None),
                     ("docx.text.combine.plain", "docx.toolbar.no-brackets", Some(Combine::Plain)),
@@ -2617,7 +2617,7 @@ pub(crate) fn menus(_editor: &SlideEditor, menus: &mut Menus) {
                     MenuItem::new(id, crate::shell::i18n::text(label))
                         .checked(text_style.as_ref().is_some_and(|s| s.combine == c))
                         .disabled(!editing)
-                        .on(move |this, _, cx| this.apply_run_change(ibis_doc_model::RunChange::Combine(c), cx))
+                        .on(move |this, _, cx| this.apply_run_change(xs_doc_model::RunChange::Combine(c), cx))
                         .into()
                 })
                 .collect();
@@ -2633,7 +2633,7 @@ pub(crate) fn menus(_editor: &SlideEditor, menus: &mut Menus) {
                         .on(move |this, w, cx| {
                             // In a text box's text the command opens its dialog (行の幅に合わせる); in the body it switches the setting.
                             if !this.open_tate_chu_yoko(w, cx) {
-                                this.apply_run_change(ibis_doc_model::RunChange::HorizontalInVertical(!on), cx)
+                                this.apply_run_change(xs_doc_model::RunChange::HorizontalInVertical(!on), cx)
                             }
                         })
                         .into(),
@@ -2641,14 +2641,14 @@ pub(crate) fn menus(_editor: &SlideEditor, menus: &mut Menus) {
             }
             // 傍点 (Word's フォント > 傍点).
             {
-                use ibis_doc_model::EmphasisMark;
+                use xs_doc_model::EmphasisMark;
                 let marks: Vec<MenuEntry> = [("docx.text.emphasis.none", "docx.toolbar.none", EmphasisMark::None), ("docx.text.emphasis.dot", "docx.toolbar.dot", EmphasisMark::Dot), ("docx.text.emphasis.comma", "docx.toolbar.comma", EmphasisMark::Comma), ("docx.text.emphasis.circle", "docx.toolbar.circle", EmphasisMark::Circle), ("docx.text.emphasis.under-dot", "docx.toolbar.under-dot", EmphasisMark::UnderDot)]
                     .into_iter()
                     .map(|(id, label, mark)| {
                         MenuItem::new(id, crate::shell::i18n::text(label))
                             .checked(text_style.as_ref().is_some_and(|s| s.emphasis == mark))
                             .disabled(!editing)
-                            .on(move |this, _, cx| this.apply_run_change(ibis_doc_model::RunChange::Emphasis(mark), cx))
+                            .on(move |this, _, cx| this.apply_run_change(xs_doc_model::RunChange::Emphasis(mark), cx))
                             .into()
                     })
                     .collect();
@@ -2671,7 +2671,7 @@ pub(crate) fn menus(_editor: &SlideEditor, menus: &mut Menus) {
                 .on(move |this, _, cx| this.set_character_scale(if value == 100 { None } else { Some(value) }, cx)).into()).collect();
             sub.items.push(crate::shell::chrome::Submenu::tr("docx.text.scale_menu", "aspect_ratio", scale_items).into());
 
-            let spacings: &[(&str, &str, ibis_doc_model::Emu)] = &[
+            let spacings: &[(&str, &str, xs_doc_model::Emu)] = &[
                 ("docx.text.spacing-normal", "docx.toolbar.normal-0-pt", 0),
                 ("docx.text.spacing-expand-05", "docx.toolbar.expanded-plus-0-5-pt", 6_350),
                 ("docx.text.spacing-expand-1", "docx.toolbar.expanded-plus-1-pt", 12_700),
@@ -2715,7 +2715,7 @@ pub(crate) fn menus(_editor: &SlideEditor, menus: &mut Menus) {
 
             // OpenType の機能 (Word's フォント > 詳細設定 > OpenType の機能: DOCX-FONT-016).
             {
-                use ibis_doc_model::{Ligatures, NumberForm, NumberSpacing, RunChange};
+                use xs_doc_model::{Ligatures, NumberForm, NumberSpacing, RunChange};
 
                 let lig_items: Vec<MenuEntry> = [
                     ("docx.text.opentype.ligatures.none", Ligatures::None),
@@ -2782,8 +2782,8 @@ pub(crate) fn menus(_editor: &SlideEditor, menus: &mut Menus) {
             }
         }
     }
-    let align = _editor.ordered_selection().and_then(|(s, _)| _editor.flow().and_then(|d| ibis_doc_model::flow_command::paragraph(d, s.para).map(|p| p.align)));
-    let contextual_spacing = _editor.ordered_selection().and_then(|(s, _)| _editor.flow().and_then(|d| ibis_doc_model::flow_command::paragraph(d, s.para).map(|p| p.contextual_spacing))).unwrap_or(false);
+    let align = _editor.ordered_selection().and_then(|(s, _)| _editor.flow().and_then(|d| xs_doc_model::flow_command::paragraph(d, s.para).map(|p| p.align)));
+    let contextual_spacing = _editor.ordered_selection().and_then(|(s, _)| _editor.flow().and_then(|d| xs_doc_model::flow_command::paragraph(d, s.para).map(|p| p.contextual_spacing))).unwrap_or(false);
     for entry in menus.items_mut(MenuId::Format) {
         let MenuEntry::Submenu(sub) = entry else { continue };
         if sub.id == "format.align" {
@@ -2806,7 +2806,7 @@ pub(crate) fn menus(_editor: &SlideEditor, menus: &mut Menus) {
                 sub.items.push(MenuItem::new(id, crate::shell::i18n::text(label)).disabled(!editing).on(move |this, window, cx| this.open_paragraph_edit(Some(rule), window, cx)).into());
             }
             sub.items.push(MenuEntry::Separator);
-            sub.items.push(MenuItem::new("docx.spacing.contextual", crate::shell::i18n::text("fix.toolbar.don-t-add-space-between")).checked(contextual_spacing).disabled(!editing).on(move |this, _, cx| this.apply_para_change(ibis_doc_model::ParaChange::ContextualSpacing(!contextual_spacing), cx)).into());
+            sub.items.push(MenuItem::new("docx.spacing.contextual", crate::shell::i18n::text("fix.toolbar.don-t-add-space-between")).checked(contextual_spacing).disabled(!editing).on(move |this, _, cx| this.apply_para_change(xs_doc_model::ParaChange::ContextualSpacing(!contextual_spacing), cx)).into());
         }
     }
     menus.connect("docx.page-break", |this, _, cx| this.insert_page_break(cx));
@@ -2866,7 +2866,7 @@ pub(crate) fn menus(_editor: &SlideEditor, menus: &mut Menus) {
     }
     // 挿入 > 図表番号・相互参照・フィールドの更新 (after 図表目次).
     {
-        let captions = _editor.flow().map(|d| ibis_doc_model::flow_command::captions(d)).unwrap_or_default();
+        let captions = _editor.flow().map(|d| xs_doc_model::flow_command::captions(d)).unwrap_or_default();
         let entries = menus.items_mut(MenuId::Insert);
         let at = entries.iter().position(|e| matches!(e, MenuEntry::Submenu(s) if s.id == "docx.table-of-figures")).map_or(entries.len(), |i| i + 1);
         let mut references: Vec<MenuEntry> = vec![
@@ -2909,7 +2909,7 @@ pub(crate) fn menus(_editor: &SlideEditor, menus: &mut Menus) {
         entries.insert(at + 7, MenuItem::tr("docx.notes.settings").on(|this, window, cx| this.open_notes_panel(window, cx)).into());
         entries.insert(at + 5, MenuItem::tr("docx.bookmark").on(|this, window, cx| this.open_bookmark_panel(window, cx)).into());
         // 注の区切り線: the line above the footnotes and above the endnotes.
-        use ibis_doc_model::NoteSeparator as Sep;
+        use xs_doc_model::NoteSeparator as Sep;
         let separators = _editor.flow().map(|d| d.note_separators).unwrap_or_default();
         let items = |endnote: bool| -> Vec<MenuEntry> {
             let current = separators[usize::from(endnote)];
@@ -2929,7 +2929,7 @@ pub(crate) fn menus(_editor: &SlideEditor, menus: &mut Menus) {
         let mut items: Vec<MenuEntry> = DATE_PICTURES
             .iter()
             .enumerate()
-            .map(|(i, picture)| MenuItem::new(DATE_IDS[i], ibis_doc_model::date_field::format_picture(&now, picture)).on(move |this, _, cx| this.insert_date(picture, update, cx)).into())
+            .map(|(i, picture)| MenuItem::new(DATE_IDS[i], xs_doc_model::date_field::format_picture(&now, picture)).on(move |this, _, cx| this.insert_date(picture, update, cx)).into())
             .collect();
         items.push(MenuEntry::Separator);
         items.push(
@@ -3031,7 +3031,7 @@ pub(crate) fn menus(_editor: &SlideEditor, menus: &mut Menus) {
         {
             let protection = _editor.document_protection();
             let formatting_protected = _editor.is_formatting_protected();
-            let is_protected = protection != ibis_doc_model::DocumentProtection::None || formatting_protected;
+            let is_protected = protection != xs_doc_model::DocumentProtection::None || formatting_protected;
             let protect_menu: Vec<MenuEntry> = vec![
                 MenuItem::tr("docx.protect.formatting")
                     .checked(formatting_protected)
@@ -3041,34 +3041,34 @@ pub(crate) fn menus(_editor: &SlideEditor, menus: &mut Menus) {
                     })
                     .into(),
                 MenuItem::tr("docx.protect.read-only")
-                    .checked(protection == ibis_doc_model::DocumentProtection::ReadOnly)
+                    .checked(protection == xs_doc_model::DocumentProtection::ReadOnly)
                     .on(|this, _, cx| {
                         let next = if this.is_protection_read_only() {
-                            ibis_doc_model::DocumentProtection::None
+                            xs_doc_model::DocumentProtection::None
                         } else {
-                            ibis_doc_model::DocumentProtection::ReadOnly
+                            xs_doc_model::DocumentProtection::ReadOnly
                         };
                         this.set_document_protection(next, cx);
                     })
                     .into(),
                 MenuItem::tr("docx.protect.comments")
-                    .checked(protection == ibis_doc_model::DocumentProtection::Comments)
+                    .checked(protection == xs_doc_model::DocumentProtection::Comments)
                     .on(|this, _, cx| {
                         let next = if this.is_protection_comments() {
-                            ibis_doc_model::DocumentProtection::None
+                            xs_doc_model::DocumentProtection::None
                         } else {
-                            ibis_doc_model::DocumentProtection::Comments
+                            xs_doc_model::DocumentProtection::Comments
                         };
                         this.set_document_protection(next, cx);
                     })
                     .into(),
                 MenuItem::tr("docx.protect.forms")
-                    .checked(protection == ibis_doc_model::DocumentProtection::Forms)
+                    .checked(protection == xs_doc_model::DocumentProtection::Forms)
                     .on(|this, _, cx| {
                         let next = if this.is_protection_forms() {
-                            ibis_doc_model::DocumentProtection::None
+                            xs_doc_model::DocumentProtection::None
                         } else {
-                            ibis_doc_model::DocumentProtection::Forms
+                            xs_doc_model::DocumentProtection::Forms
                         };
                         this.set_document_protection(next, cx);
                     })
@@ -3119,9 +3119,9 @@ pub(crate) fn menus(_editor: &SlideEditor, menus: &mut Menus) {
                     .on(move |this, _, cx| {
                         let code = Some(code.to_string());
                         let change = match kind {
-                            LangKind::Western => ibis_doc_model::RunChange::Language { lang: code, east_asia: None, bidi: None },
-                            LangKind::EastAsia => ibis_doc_model::RunChange::Language { lang: None, east_asia: code, bidi: None },
-                            LangKind::Bidi => ibis_doc_model::RunChange::Language { lang: None, east_asia: None, bidi: code },
+                            LangKind::Western => xs_doc_model::RunChange::Language { lang: code, east_asia: None, bidi: None },
+                            LangKind::EastAsia => xs_doc_model::RunChange::Language { lang: None, east_asia: code, bidi: None },
+                            LangKind::Bidi => xs_doc_model::RunChange::Language { lang: None, east_asia: None, bidi: code },
                         };
                         this.apply_run_change(change, cx)
                     })
@@ -3141,7 +3141,7 @@ pub(crate) fn menus(_editor: &SlideEditor, menus: &mut Menus) {
                 MenuItem::tr("docx.language.no-proof")
                     .checked(no_proof)
                     .disabled(!editing)
-                    .on(move |this, _, cx| this.apply_run_change(ibis_doc_model::RunChange::NoProofing(!no_proof), cx))
+                    .on(move |this, _, cx| this.apply_run_change(xs_doc_model::RunChange::NoProofing(!no_proof), cx))
                     .into(),
             );
             menus.items_mut(MenuId::Tools).push(crate::shell::chrome::Submenu::tr("docx.language", "translate", languages).into());
@@ -3176,39 +3176,39 @@ pub(crate) fn menus(_editor: &SlideEditor, menus: &mut Menus) {
     });
     menus.connect("docx.protect.read-only", |this, _, cx| {
         let next = if this.is_protection_read_only() {
-            ibis_doc_model::DocumentProtection::None
+            xs_doc_model::DocumentProtection::None
         } else {
-            ibis_doc_model::DocumentProtection::ReadOnly
+            xs_doc_model::DocumentProtection::ReadOnly
         };
         this.set_document_protection(next, cx);
     });
     menus.connect("docx.protect.comments", |this, _, cx| {
         let next = if this.is_protection_comments() {
-            ibis_doc_model::DocumentProtection::None
+            xs_doc_model::DocumentProtection::None
         } else {
-            ibis_doc_model::DocumentProtection::Comments
+            xs_doc_model::DocumentProtection::Comments
         };
         this.set_document_protection(next, cx);
     });
     menus.connect("docx.protect.forms", |this, _, cx| {
         let next = if this.is_protection_forms() {
-            ibis_doc_model::DocumentProtection::None
+            xs_doc_model::DocumentProtection::None
         } else {
-            ibis_doc_model::DocumentProtection::Forms
+            xs_doc_model::DocumentProtection::Forms
         };
         this.set_document_protection(next, cx);
     });
     menus.connect("docx.protect.stop", |this, _, cx| this.stop_protection(cx));
     menus.connect("docx.language.set-default", |this, _, cx| this.set_current_as_default_language(cx));
-    menus.connect("docx.language.ja", |this, _, cx| this.apply_run_change(ibis_doc_model::RunChange::Language { lang: None, east_asia: Some("ja-JP".into()), bidi: None }, cx));
-    menus.connect("docx.language.en-US", |this, _, cx| this.apply_run_change(ibis_doc_model::RunChange::Language { lang: Some("en-US".into()), east_asia: None, bidi: None }, cx));
-    menus.connect("docx.language.en-GB", |this, _, cx| this.apply_run_change(ibis_doc_model::RunChange::Language { lang: Some("en-GB".into()), east_asia: None, bidi: None }, cx));
-    menus.connect("docx.language.fr", |this, _, cx| this.apply_run_change(ibis_doc_model::RunChange::Language { lang: Some("fr-FR".into()), east_asia: None, bidi: None }, cx));
-    menus.connect("docx.language.de", |this, _, cx| this.apply_run_change(ibis_doc_model::RunChange::Language { lang: Some("de-DE".into()), east_asia: None, bidi: None }, cx));
-    menus.connect("docx.language.zh", |this, _, cx| this.apply_run_change(ibis_doc_model::RunChange::Language { lang: None, east_asia: Some("zh-CN".into()), bidi: None }, cx));
-    menus.connect("docx.language.ko", |this, _, cx| this.apply_run_change(ibis_doc_model::RunChange::Language { lang: None, east_asia: Some("ko-KR".into()), bidi: None }, cx));
-    menus.connect("docx.language.ar", |this, _, cx| this.apply_run_change(ibis_doc_model::RunChange::Language { lang: None, east_asia: None, bidi: Some("ar-SA".into()) }, cx));
-    menus.connect("docx.language.he", |this, _, cx| this.apply_run_change(ibis_doc_model::RunChange::Language { lang: None, east_asia: None, bidi: Some("he-IL".into()) }, cx));
+    menus.connect("docx.language.ja", |this, _, cx| this.apply_run_change(xs_doc_model::RunChange::Language { lang: None, east_asia: Some("ja-JP".into()), bidi: None }, cx));
+    menus.connect("docx.language.en-US", |this, _, cx| this.apply_run_change(xs_doc_model::RunChange::Language { lang: Some("en-US".into()), east_asia: None, bidi: None }, cx));
+    menus.connect("docx.language.en-GB", |this, _, cx| this.apply_run_change(xs_doc_model::RunChange::Language { lang: Some("en-GB".into()), east_asia: None, bidi: None }, cx));
+    menus.connect("docx.language.fr", |this, _, cx| this.apply_run_change(xs_doc_model::RunChange::Language { lang: Some("fr-FR".into()), east_asia: None, bidi: None }, cx));
+    menus.connect("docx.language.de", |this, _, cx| this.apply_run_change(xs_doc_model::RunChange::Language { lang: Some("de-DE".into()), east_asia: None, bidi: None }, cx));
+    menus.connect("docx.language.zh", |this, _, cx| this.apply_run_change(xs_doc_model::RunChange::Language { lang: None, east_asia: Some("zh-CN".into()), bidi: None }, cx));
+    menus.connect("docx.language.ko", |this, _, cx| this.apply_run_change(xs_doc_model::RunChange::Language { lang: None, east_asia: Some("ko-KR".into()), bidi: None }, cx));
+    menus.connect("docx.language.ar", |this, _, cx| this.apply_run_change(xs_doc_model::RunChange::Language { lang: None, east_asia: None, bidi: Some("ar-SA".into()) }, cx));
+    menus.connect("docx.language.he", |this, _, cx| this.apply_run_change(xs_doc_model::RunChange::Language { lang: None, east_asia: None, bidi: Some("he-IL".into()) }, cx));
     menus.connect("docx.track.lock", |this, _, cx| this.toggle_lock_tracking(cx));
     menus.connect("docx.track.accept", |this, _, cx| this.resolve_revisions(false, true, cx));
     menus.connect("docx.track.reject", |this, _, cx| this.resolve_revisions(false, false, cx));
@@ -3263,19 +3263,19 @@ pub(crate) fn menus(_editor: &SlideEditor, menus: &mut Menus) {
     menus.connect("docx.page-movement.vertical", |this, window, cx| this.set_page_movement_side_to_side(false, window, cx));
     menus.connect("docx.page-movement.side-to-side", |this, window, cx| this.set_page_movement_side_to_side(true, window, cx));
     menus.connect("docx.interaction.editing", |this, window, cx| {
-        this.set_interaction_mode(ibis_doc_model::DocumentInteractionMode::Editing, window, cx);
+        this.set_interaction_mode(xs_doc_model::DocumentInteractionMode::Editing, window, cx);
     });
     menus.connect("docx.interaction.reviewing", |this, window, cx| {
-        this.set_interaction_mode(ibis_doc_model::DocumentInteractionMode::Reviewing, window, cx);
+        this.set_interaction_mode(xs_doc_model::DocumentInteractionMode::Reviewing, window, cx);
     });
     menus.connect("docx.interaction.viewing", |this, window, cx| {
-        this.set_interaction_mode(ibis_doc_model::DocumentInteractionMode::Viewing, window, cx);
+        this.set_interaction_mode(xs_doc_model::DocumentInteractionMode::Viewing, window, cx);
     });
-    menus.connect("docx.print-layout", |this, window, cx| this.set_document_view_mode(ibis_doc_model::DocumentViewMode::Print, window, cx));
-    menus.connect("docx.view.read-mode", |this, window, cx| this.set_document_view_mode(ibis_doc_model::DocumentViewMode::Reading, window, cx));
-    menus.connect("docx.view.web-layout", |this, window, cx| this.set_document_view_mode(ibis_doc_model::DocumentViewMode::Web, window, cx));
-    menus.connect("docx.view.outline", |this, window, cx| this.set_document_view_mode(ibis_doc_model::DocumentViewMode::Outline, window, cx));
-    menus.connect("docx.view.draft", |this, window, cx| this.set_document_view_mode(ibis_doc_model::DocumentViewMode::Draft, window, cx));
+    menus.connect("docx.print-layout", |this, window, cx| this.set_document_view_mode(xs_doc_model::DocumentViewMode::Print, window, cx));
+    menus.connect("docx.view.read-mode", |this, window, cx| this.set_document_view_mode(xs_doc_model::DocumentViewMode::Reading, window, cx));
+    menus.connect("docx.view.web-layout", |this, window, cx| this.set_document_view_mode(xs_doc_model::DocumentViewMode::Web, window, cx));
+    menus.connect("docx.view.outline", |this, window, cx| this.set_document_view_mode(xs_doc_model::DocumentViewMode::Outline, window, cx));
+    menus.connect("docx.view.draft", |this, window, cx| this.set_document_view_mode(xs_doc_model::DocumentViewMode::Draft, window, cx));
     menus.connect("docx.view.focus", |this, window, cx| this.toggle_focus_mode(window, cx));
     {
         const VIEW_MODE_IDS: [&str; 6] = [
@@ -3448,7 +3448,7 @@ pub(crate) fn menus(_editor: &SlideEditor, menus: &mut Menus) {
     menus.connect("edit.find-replace", |this, window, cx| this.open_find(window, cx));
     menus.connect("edit.go-to", |this, window, cx| this.open_go_to_panel(window, cx));
     menus.connect("edit.go-to", |this, window, cx| this.open_go_to_panel(window, cx));
-    menus.connect("docx.header-footer", |this, _, cx| this.edit_part(ibis_doc_model::PartKind::Header, cx));
+    menus.connect("docx.header-footer", |this, _, cx| this.edit_part(xs_doc_model::PartKind::Header, cx));
     menus.connect("docx.page-number", |this, _, cx| this.insert_page_number(cx));
     menus.connect("docx.page-number.bottom-left", |this, _, cx| this.insert_page_number_at(crate::editing::PageNumberPosition::FooterLeft, cx));
     menus.connect("docx.page-number.bottom-center", |this, _, cx| this.insert_page_number_at(crate::editing::PageNumberPosition::FooterCenter, cx));
@@ -3465,13 +3465,13 @@ pub(crate) fn menus(_editor: &SlideEditor, menus: &mut Menus) {
     menus.connect("docx.page.borders.top-bottom", |this, _, cx| this.set_page_border_preset(crate::editing::PageBorderPreset::TopBottom, cx));
     menus.connect("docx.page.borders.from-page", |this, _, cx| this.set_page_border_offset_from(false, cx));
     menus.connect("docx.page.borders.from-text", |this, _, cx| this.set_page_border_offset_from(true, cx));
-    menus.connect("docx.design.paragraph-spacing.default", |this, _, cx| this.set_document_paragraph_spacing(ibis_doc_model::ParagraphSpacingPreset::Default, cx));
-    menus.connect("docx.design.paragraph-spacing.none", |this, _, cx| this.set_document_paragraph_spacing(ibis_doc_model::ParagraphSpacingPreset::NoSpace, cx));
-    menus.connect("docx.design.paragraph-spacing.compact", |this, _, cx| this.set_document_paragraph_spacing(ibis_doc_model::ParagraphSpacingPreset::Compact, cx));
-    menus.connect("docx.design.paragraph-spacing.tight", |this, _, cx| this.set_document_paragraph_spacing(ibis_doc_model::ParagraphSpacingPreset::Tight, cx));
-    menus.connect("docx.design.paragraph-spacing.open", |this, _, cx| this.set_document_paragraph_spacing(ibis_doc_model::ParagraphSpacingPreset::Open, cx));
-    menus.connect("docx.design.paragraph-spacing.relaxed", |this, _, cx| this.set_document_paragraph_spacing(ibis_doc_model::ParagraphSpacingPreset::Relaxed, cx));
-    menus.connect("docx.design.paragraph-spacing.double", |this, _, cx| this.set_document_paragraph_spacing(ibis_doc_model::ParagraphSpacingPreset::Double, cx));
+    menus.connect("docx.design.paragraph-spacing.default", |this, _, cx| this.set_document_paragraph_spacing(xs_doc_model::ParagraphSpacingPreset::Default, cx));
+    menus.connect("docx.design.paragraph-spacing.none", |this, _, cx| this.set_document_paragraph_spacing(xs_doc_model::ParagraphSpacingPreset::NoSpace, cx));
+    menus.connect("docx.design.paragraph-spacing.compact", |this, _, cx| this.set_document_paragraph_spacing(xs_doc_model::ParagraphSpacingPreset::Compact, cx));
+    menus.connect("docx.design.paragraph-spacing.tight", |this, _, cx| this.set_document_paragraph_spacing(xs_doc_model::ParagraphSpacingPreset::Tight, cx));
+    menus.connect("docx.design.paragraph-spacing.open", |this, _, cx| this.set_document_paragraph_spacing(xs_doc_model::ParagraphSpacingPreset::Open, cx));
+    menus.connect("docx.design.paragraph-spacing.relaxed", |this, _, cx| this.set_document_paragraph_spacing(xs_doc_model::ParagraphSpacingPreset::Relaxed, cx));
+    menus.connect("docx.design.paragraph-spacing.double", |this, _, cx| this.set_document_paragraph_spacing(xs_doc_model::ParagraphSpacingPreset::Double, cx));
     for preset in &crate::editing::DOCX_DOCUMENT_THEME_PRESETS {
         let tid = preset.id;
         menus.connect(preset.action_id, move |this, _, cx| this.apply_docx_theme(tid, cx));
@@ -3488,7 +3488,7 @@ pub(crate) fn menus(_editor: &SlideEditor, menus: &mut Menus) {
         let p = preset.preset;
         menus.connect(preset.action_id, move |this, _, cx| this.set_document_style_set(p, cx));
     }
-    menus.connect("docx.design.style-set", |this, _, cx| this.set_document_style_set(ibis_doc_model::StyleSetPreset::Default, cx));
+    menus.connect("docx.design.style-set", |this, _, cx| this.set_document_style_set(xs_doc_model::StyleSetPreset::Default, cx));
     for preset in &crate::editing::DOCX_THEME_FONTS_PRESETS {
         let pid = preset.id;
         menus.connect(preset.action_id, move |this, _, cx| this.apply_docx_theme_fonts(pid, cx));
@@ -3581,17 +3581,17 @@ pub(crate) fn menus(_editor: &SlideEditor, menus: &mut Menus) {
     menus.connect("docx.section.page-start-custom", |this, window, cx| this.open_page_setup_panel(window, cx));
     menus.connect("docx.section.show-document-text", |this, _, cx| this.toggle_show_document_text(cx));
     menus.connect("docx.page.doc-grid", |this, window, cx| this.open_page_setup_tab(crate::page_setup::TAB_GRID, window, cx));
-    menus.connect("docx.page.multiple-pages.normal", |this, _, cx| this.set_multiple_pages(ibis_doc_model::MultiplePages::Normal, None, cx));
-    menus.connect("docx.page.multiple-pages.mirror-margins", |this, _, cx| this.set_multiple_pages(ibis_doc_model::MultiplePages::MirrorMargins, None, cx));
+    menus.connect("docx.page.multiple-pages.normal", |this, _, cx| this.set_multiple_pages(xs_doc_model::MultiplePages::Normal, None, cx));
+    menus.connect("docx.page.multiple-pages.mirror-margins", |this, _, cx| this.set_multiple_pages(xs_doc_model::MultiplePages::MirrorMargins, None, cx));
     menus.connect("docx.page.multiple-pages.book-fold", |this, _, cx| {
         let sheets = this.caret_book_fold_sheets();
-        this.set_multiple_pages(ibis_doc_model::MultiplePages::BookFold, sheets, cx);
+        this.set_multiple_pages(xs_doc_model::MultiplePages::BookFold, sheets, cx);
     });
     menus.connect("docx.page.multiple-pages.reverse-book-fold", |this, _, cx| {
         let sheets = this.caret_book_fold_sheets();
-        this.set_multiple_pages(ibis_doc_model::MultiplePages::ReverseBookFold, sheets, cx);
+        this.set_multiple_pages(xs_doc_model::MultiplePages::ReverseBookFold, sheets, cx);
     });
-    menus.connect("docx.page.multiple-pages.two-on-one", |this, _, cx| this.set_multiple_pages(ibis_doc_model::MultiplePages::TwoOnOne, None, cx));
+    menus.connect("docx.page.multiple-pages.two-on-one", |this, _, cx| this.set_multiple_pages(xs_doc_model::MultiplePages::TwoOnOne, None, cx));
     // 挿入 > 表紙.
     {
         let editing = _editor.ordered_selection().is_some();
@@ -3612,10 +3612,10 @@ pub(crate) fn menus(_editor: &SlideEditor, menus: &mut Menus) {
         let enabled=_editor.can_insert_section_break();
         let entries = menus.items_mut(MenuId::Insert);
         let at = entries.iter().position(|e| matches!(e, MenuEntry::Item(i) if i.id == "docx.page-break")).map_or(0, |i| i + 1);
-        entries.insert(at, MenuItem::tr("docx.section-next").disabled(!enabled).on(|this, _, cx| this.insert_section_break(ibis_doc_model::SectionBreak::NextPage, cx)).into());
-        entries.insert(at + 1, MenuItem::tr("docx.section-continuous").disabled(!enabled).on(|this, _, cx| this.insert_section_break(ibis_doc_model::SectionBreak::Continuous, cx)).into());
-        entries.insert(at + 2, MenuItem::tr("docx.section-odd").disabled(!enabled).on(|this, _, cx| this.insert_section_break(ibis_doc_model::SectionBreak::OddPage, cx)).into());
-        entries.insert(at + 3, MenuItem::tr("docx.section-even").disabled(!enabled).on(|this, _, cx| this.insert_section_break(ibis_doc_model::SectionBreak::EvenPage, cx)).into());
+        entries.insert(at, MenuItem::tr("docx.section-next").disabled(!enabled).on(|this, _, cx| this.insert_section_break(xs_doc_model::SectionBreak::NextPage, cx)).into());
+        entries.insert(at + 1, MenuItem::tr("docx.section-continuous").disabled(!enabled).on(|this, _, cx| this.insert_section_break(xs_doc_model::SectionBreak::Continuous, cx)).into());
+        entries.insert(at + 2, MenuItem::tr("docx.section-odd").disabled(!enabled).on(|this, _, cx| this.insert_section_break(xs_doc_model::SectionBreak::OddPage, cx)).into());
+        entries.insert(at + 3, MenuItem::tr("docx.section-even").disabled(!enabled).on(|this, _, cx| this.insert_section_break(xs_doc_model::SectionBreak::EvenPage, cx)).into());
     }
     // 挿入 > 索引, 索引登録.
     {
@@ -3678,27 +3678,27 @@ pub(crate) fn menus(_editor: &SlideEditor, menus: &mut Menus) {
     {
         let editing = _editor.ordered_selection().is_some();
         let dc = _editor.caret_drop_cap();
-        let loc = dc.as_ref().map_or(ibis_doc_model::DropCapLocation::None, |d| d.location);
+        let loc = dc.as_ref().map_or(xs_doc_model::DropCapLocation::None, |d| d.location);
         let lines = dc.as_ref().map_or(3, |d| d.lines);
         let space = dc.as_ref().map_or(0, |d| d.space);
 
         let lines_items = vec![
-            MenuItem::tr("docx.drop-cap.lines.2").checked(loc != ibis_doc_model::DropCapLocation::None && lines == 2).disabled(!editing).on(|this, _, cx| this.set_drop_cap_lines(2, cx)).into(),
-            MenuItem::tr("docx.drop-cap.lines.3").checked(loc != ibis_doc_model::DropCapLocation::None && lines == 3).disabled(!editing).on(|this, _, cx| this.set_drop_cap_lines(3, cx)).into(),
-            MenuItem::tr("docx.drop-cap.lines.4").checked(loc != ibis_doc_model::DropCapLocation::None && lines == 4).disabled(!editing).on(|this, _, cx| this.set_drop_cap_lines(4, cx)).into(),
-            MenuItem::tr("docx.drop-cap.lines.5").checked(loc != ibis_doc_model::DropCapLocation::None && lines == 5).disabled(!editing).on(|this, _, cx| this.set_drop_cap_lines(5, cx)).into(),
+            MenuItem::tr("docx.drop-cap.lines.2").checked(loc != xs_doc_model::DropCapLocation::None && lines == 2).disabled(!editing).on(|this, _, cx| this.set_drop_cap_lines(2, cx)).into(),
+            MenuItem::tr("docx.drop-cap.lines.3").checked(loc != xs_doc_model::DropCapLocation::None && lines == 3).disabled(!editing).on(|this, _, cx| this.set_drop_cap_lines(3, cx)).into(),
+            MenuItem::tr("docx.drop-cap.lines.4").checked(loc != xs_doc_model::DropCapLocation::None && lines == 4).disabled(!editing).on(|this, _, cx| this.set_drop_cap_lines(4, cx)).into(),
+            MenuItem::tr("docx.drop-cap.lines.5").checked(loc != xs_doc_model::DropCapLocation::None && lines == 5).disabled(!editing).on(|this, _, cx| this.set_drop_cap_lines(5, cx)).into(),
         ];
         let dist_items = vec![
-            MenuItem::tr("docx.drop-cap.distance.0").checked(loc != ibis_doc_model::DropCapLocation::None && space == 0).disabled(!editing).on(|this, _, cx| this.set_drop_cap_distance(0, cx)).into(),
-            MenuItem::tr("docx.drop-cap.distance.3").checked(loc != ibis_doc_model::DropCapLocation::None && space == 3 * 12700).disabled(!editing).on(|this, _, cx| this.set_drop_cap_distance(3 * 12700, cx)).into(),
-            MenuItem::tr("docx.drop-cap.distance.6").checked(loc != ibis_doc_model::DropCapLocation::None && space == 6 * 12700).disabled(!editing).on(|this, _, cx| this.set_drop_cap_distance(6 * 12700, cx)).into(),
-            MenuItem::tr("docx.drop-cap.distance.12").checked(loc != ibis_doc_model::DropCapLocation::None && space == 12 * 12700).disabled(!editing).on(|this, _, cx| this.set_drop_cap_distance(12 * 12700, cx)).into(),
+            MenuItem::tr("docx.drop-cap.distance.0").checked(loc != xs_doc_model::DropCapLocation::None && space == 0).disabled(!editing).on(|this, _, cx| this.set_drop_cap_distance(0, cx)).into(),
+            MenuItem::tr("docx.drop-cap.distance.3").checked(loc != xs_doc_model::DropCapLocation::None && space == 3 * 12700).disabled(!editing).on(|this, _, cx| this.set_drop_cap_distance(3 * 12700, cx)).into(),
+            MenuItem::tr("docx.drop-cap.distance.6").checked(loc != xs_doc_model::DropCapLocation::None && space == 6 * 12700).disabled(!editing).on(|this, _, cx| this.set_drop_cap_distance(6 * 12700, cx)).into(),
+            MenuItem::tr("docx.drop-cap.distance.12").checked(loc != xs_doc_model::DropCapLocation::None && space == 12 * 12700).disabled(!editing).on(|this, _, cx| this.set_drop_cap_distance(12 * 12700, cx)).into(),
         ];
 
         let drop_cap_sub = vec![
-            MenuItem::tr("docx.drop-cap.none").checked(loc == ibis_doc_model::DropCapLocation::None).disabled(!editing).on(|this, _, cx| this.set_drop_cap_location(ibis_doc_model::DropCapLocation::None, cx)).into(),
-            MenuItem::tr("docx.drop-cap.drop").checked(loc == ibis_doc_model::DropCapLocation::Drop).disabled(!editing).on(|this, _, cx| this.set_drop_cap_location(ibis_doc_model::DropCapLocation::Drop, cx)).into(),
-            MenuItem::tr("docx.drop-cap.margin").checked(loc == ibis_doc_model::DropCapLocation::Margin).disabled(!editing).on(|this, _, cx| this.set_drop_cap_location(ibis_doc_model::DropCapLocation::Margin, cx)).into(),
+            MenuItem::tr("docx.drop-cap.none").checked(loc == xs_doc_model::DropCapLocation::None).disabled(!editing).on(|this, _, cx| this.set_drop_cap_location(xs_doc_model::DropCapLocation::None, cx)).into(),
+            MenuItem::tr("docx.drop-cap.drop").checked(loc == xs_doc_model::DropCapLocation::Drop).disabled(!editing).on(|this, _, cx| this.set_drop_cap_location(xs_doc_model::DropCapLocation::Drop, cx)).into(),
+            MenuItem::tr("docx.drop-cap.margin").checked(loc == xs_doc_model::DropCapLocation::Margin).disabled(!editing).on(|this, _, cx| this.set_drop_cap_location(xs_doc_model::DropCapLocation::Margin, cx)).into(),
             MenuEntry::Separator,
             crate::shell::chrome::Submenu::tr("docx.drop-cap.lines", "format_line_spacing", lines_items).into(),
             crate::shell::chrome::Submenu::tr("docx.drop-cap.distance", "space_bar", dist_items).into(),
@@ -3822,43 +3822,43 @@ pub(crate) fn menus(_editor: &SlideEditor, menus: &mut Menus) {
             ],
         ).into(),
         MenuEntry::Separator,
-        item("docx.table.row-above", "_shell.insert-row-above", |this, cx| this.edit_table(|r, _, _| ibis_doc_model::TableEdit::InsertRow { row: r, below: false }, cx)),
-        item("docx.table.row-below", "_shell.insert-row-below", |this, cx| this.edit_table(|r, _, _| ibis_doc_model::TableEdit::InsertRow { row: r, below: true }, cx)),
-        item("docx.table.column-left", "_shell.insert-column-left", |this, cx| this.edit_table(|_, _, g| ibis_doc_model::TableEdit::InsertColumn { column: g, right: false }, cx)),
-        item("docx.table.column-right", "_shell.insert-column-right", |this, cx| this.edit_table(|_, _, g| ibis_doc_model::TableEdit::InsertColumn { column: g, right: true }, cx)),
+        item("docx.table.row-above", "_shell.insert-row-above", |this, cx| this.edit_table(|r, _, _| xs_doc_model::TableEdit::InsertRow { row: r, below: false }, cx)),
+        item("docx.table.row-below", "_shell.insert-row-below", |this, cx| this.edit_table(|r, _, _| xs_doc_model::TableEdit::InsertRow { row: r, below: true }, cx)),
+        item("docx.table.column-left", "_shell.insert-column-left", |this, cx| this.edit_table(|_, _, g| xs_doc_model::TableEdit::InsertColumn { column: g, right: false }, cx)),
+        item("docx.table.column-right", "_shell.insert-column-right", |this, cx| this.edit_table(|_, _, g| xs_doc_model::TableEdit::InsertColumn { column: g, right: true }, cx)),
         crate::shell::chrome::Submenu::tr(
             "docx.table.cell-insert",
             "add",
             vec![
-                item("docx.table.cell-insert.shift-right", "_shell.insert-cells-shift-cells-right", |this, cx| this.edit_table(|r, c, _| ibis_doc_model::TableEdit::InsertCellShiftRight { row: r, cell: c }, cx)),
-                item("docx.table.cell-insert.shift-down", "docx.context-menu.insert-cells-shift-down", |this, cx| this.edit_table(|r, c, _| ibis_doc_model::TableEdit::InsertCellShiftDown { row: r, cell: c }, cx)),
+                item("docx.table.cell-insert.shift-right", "_shell.insert-cells-shift-cells-right", |this, cx| this.edit_table(|r, c, _| xs_doc_model::TableEdit::InsertCellShiftRight { row: r, cell: c }, cx)),
+                item("docx.table.cell-insert.shift-down", "docx.context-menu.insert-cells-shift-down", |this, cx| this.edit_table(|r, c, _| xs_doc_model::TableEdit::InsertCellShiftDown { row: r, cell: c }, cx)),
             ],
         ).into(),
         MenuEntry::Separator,
-        item("docx.table.delete-row", "docx.context-menu.delete-row", |this, cx| this.edit_table(|r, _, _| ibis_doc_model::TableEdit::DeleteRows { first: r, last: r }, cx)),
-        item("docx.table.delete-column", "docx.context-menu.delete-column", |this, cx| this.edit_table(|_, _, g| ibis_doc_model::TableEdit::DeleteColumn { column: g }, cx)),
+        item("docx.table.delete-row", "docx.context-menu.delete-row", |this, cx| this.edit_table(|r, _, _| xs_doc_model::TableEdit::DeleteRows { first: r, last: r }, cx)),
+        item("docx.table.delete-column", "docx.context-menu.delete-column", |this, cx| this.edit_table(|_, _, g| xs_doc_model::TableEdit::DeleteColumn { column: g }, cx)),
         crate::shell::chrome::Submenu::tr(
             "docx.table.delete-cell",
             "delete",
             vec![
-                item("docx.table.cell-delete.shift-left", "_shell.delete-cells-shift-cells-left", |this, cx| this.edit_table(|r, c, _| ibis_doc_model::TableEdit::DeleteCellShiftLeft { row: r, cell: c }, cx)),
-                item("docx.table.cell-delete.shift-up", "docx.context-menu.delete-cells-shift-up", |this, cx| this.edit_table(|r, c, _| ibis_doc_model::TableEdit::DeleteCellShiftUp { row: r, cell: c }, cx)),
+                item("docx.table.cell-delete.shift-left", "_shell.delete-cells-shift-cells-left", |this, cx| this.edit_table(|r, c, _| xs_doc_model::TableEdit::DeleteCellShiftLeft { row: r, cell: c }, cx)),
+                item("docx.table.cell-delete.shift-up", "docx.context-menu.delete-cells-shift-up", |this, cx| this.edit_table(|r, c, _| xs_doc_model::TableEdit::DeleteCellShiftUp { row: r, cell: c }, cx)),
             ],
         ).into(),
         item("docx.table.delete", "docx.toolbar.delete-table", |this, cx| this.delete_table(cx)),
         MenuEntry::Separator,
-        item("docx.table.equal-columns", "docx.toolbar.distribute-columns-evenly", |this, cx| this.edit_table(|_, _, _| ibis_doc_model::TableEdit::EqualColumns, cx)),
-        item("docx.table.equal-rows", "docx.toolbar.distribute-rows-evenly", |this, cx| this.edit_table(|_, _, _| ibis_doc_model::TableEdit::EqualRows, cx)),
+        item("docx.table.equal-columns", "docx.toolbar.distribute-columns-evenly", |this, cx| this.edit_table(|_, _, _| xs_doc_model::TableEdit::EqualColumns, cx)),
+        item("docx.table.equal-rows", "docx.toolbar.distribute-rows-evenly", |this, cx| this.edit_table(|_, _, _| xs_doc_model::TableEdit::EqualRows, cx)),
         crate::shell::chrome::Submenu::tr(
             "docx.table.autofit",
             "fit_screen",
             vec![
-                item("docx.table.autofit-contents", "docx.toolbar.autofit-contents", |this, cx| this.edit_table(|_, _, _| ibis_doc_model::TableEdit::AutoFitContents, cx)),
+                item("docx.table.autofit-contents", "docx.toolbar.autofit-contents", |this, cx| this.edit_table(|_, _, _| xs_doc_model::TableEdit::AutoFitContents, cx)),
                 item("docx.table.autofit-window", "docx.toolbar.autofit-window", |this, cx| {
                     let avail = this.flow().map_or(150 * 36000, |d| (d.page.size.width - d.page.left - d.page.right).max(100 * 36000));
-                    this.edit_table(move |_, _, _| ibis_doc_model::TableEdit::AutoFitWindow(avail), cx);
+                    this.edit_table(move |_, _, _| xs_doc_model::TableEdit::AutoFitWindow(avail), cx);
                 }),
-                item("docx.table.autofit-fixed", "docx.toolbar.fixed-column-width", |this, cx| this.edit_table(|_, _, _| ibis_doc_model::TableEdit::FixedColumns, cx)),
+                item("docx.table.autofit-fixed", "docx.toolbar.fixed-column-width", |this, cx| this.edit_table(|_, _, _| xs_doc_model::TableEdit::FixedColumns, cx)),
             ],
         ).into(),
         MenuEntry::Separator,
@@ -3891,14 +3891,14 @@ pub(crate) fn menus(_editor: &SlideEditor, menus: &mut Menus) {
         MenuItem::tr("docx.table.repeat-header")
             .checked(header)
             .disabled(!in_table)
-            .on(move |this, _, cx| this.edit_table(|r, _, _| ibis_doc_model::TableEdit::RepeatHeader { row: r, on: !header }, cx))
+            .on(move |this, _, cx| this.edit_table(|r, _, _| xs_doc_model::TableEdit::RepeatHeader { row: r, on: !header }, cx))
             .into(),
     );
     table_menu.push(
         MenuItem::tr("docx.table.cant-split")
             .checked(cant_split)
             .disabled(!in_table)
-            .on(move |this, _, cx| this.edit_table(|r, _, _| ibis_doc_model::TableEdit::CantSplit { rows: vec![r], on: !cant_split }, cx))
+            .on(move |this, _, cx| this.edit_table(|r, _, _| xs_doc_model::TableEdit::CantSplit { rows: vec![r], on: !cant_split }, cx))
             .into(),
     );
     table_menu.push(MenuItem::tr("docx.table.size").disabled(!in_table).on(|this,window,cx|this.open_table_size(window,cx)).into());
@@ -3912,29 +3912,29 @@ pub(crate) fn menus(_editor: &SlideEditor, menus: &mut Menus) {
             this.choose_table_height(rule,window,cx);
         }).into());
     }
-    let anchor = _editor.caret_cell_anchor().unwrap_or(ibis_doc_model::CellAnchor::Top);
-    let anchor_item = |id: &'static str, icon: &'static str, label: &'static str, a: ibis_doc_model::CellAnchor| -> MenuEntry {
+    let anchor = _editor.caret_cell_anchor().unwrap_or(xs_doc_model::CellAnchor::Top);
+    let anchor_item = |id: &'static str, icon: &'static str, label: &'static str, a: xs_doc_model::CellAnchor| -> MenuEntry {
         let i = MenuItem::new(id, crate::shell::i18n::text(label)).icon(icon).checked(in_table && anchor == a);
         (if in_table {
             i.on(move |this, _, cx| {
                 if this.caret_cell_anchor() == Some(a) { return; }
-                this.edit_table(|r, c, _| ibis_doc_model::TableEdit::Anchor { cells: vec![(r, c)], anchor: a }, cx);
+                this.edit_table(|r, c, _| xs_doc_model::TableEdit::Anchor { cells: vec![(r, c)], anchor: a }, cx);
             })
         } else {
             i.disabled(true)
         }).into()
     };
     table_menu.push(MenuEntry::Separator);
-    table_menu.push(anchor_item("docx.table.valign-top", "vertical_align_top", "docx.toolbar.cell-vertical-alignment-top", ibis_doc_model::CellAnchor::Top));
-    table_menu.push(anchor_item("docx.table.valign-center", "vertical_align_center", "docx.toolbar.cell-vertical-alignment-center", ibis_doc_model::CellAnchor::Center));
-    table_menu.push(anchor_item("docx.table.valign-bottom", "vertical_align_bottom", "docx.toolbar.cell-vertical-alignment-bottom", ibis_doc_model::CellAnchor::Bottom));
-    let direction = _editor.caret_cell_direction().unwrap_or(ibis_doc_model::CellDirection::LrTb);
-    let direction_item = |id: &'static str, d: ibis_doc_model::CellDirection| -> MenuEntry {
+    table_menu.push(anchor_item("docx.table.valign-top", "vertical_align_top", "docx.toolbar.cell-vertical-alignment-top", xs_doc_model::CellAnchor::Top));
+    table_menu.push(anchor_item("docx.table.valign-center", "vertical_align_center", "docx.toolbar.cell-vertical-alignment-center", xs_doc_model::CellAnchor::Center));
+    table_menu.push(anchor_item("docx.table.valign-bottom", "vertical_align_bottom", "docx.toolbar.cell-vertical-alignment-bottom", xs_doc_model::CellAnchor::Bottom));
+    let direction = _editor.caret_cell_direction().unwrap_or(xs_doc_model::CellDirection::LrTb);
+    let direction_item = |id: &'static str, d: xs_doc_model::CellDirection| -> MenuEntry {
         let i = MenuItem::tr(id).checked(in_table && direction == d);
         (if in_table {
             i.on(move |this, _, cx| {
                 if this.caret_cell_direction() == Some(d) { return; }
-                this.edit_table(|r, c, _| ibis_doc_model::TableEdit::Direction { cells: vec![(r, c)], direction: d }, cx);
+                this.edit_table(|r, c, _| xs_doc_model::TableEdit::Direction { cells: vec![(r, c)], direction: d }, cx);
             })
         } else {
             i.disabled(true)
@@ -3945,21 +3945,21 @@ pub(crate) fn menus(_editor: &SlideEditor, menus: &mut Menus) {
             "docx.cell.direction",
             "text_rotation_none",
             vec![
-                direction_item("docx.cell.direction.lrtb", ibis_doc_model::CellDirection::LrTb),
-                direction_item("docx.cell.direction.tbrl", ibis_doc_model::CellDirection::TbRlV),
-                direction_item("docx.cell.direction.tblrv", ibis_doc_model::CellDirection::TbLrV),
-                direction_item("docx.cell.direction.btlr", ibis_doc_model::CellDirection::BtLr),
+                direction_item("docx.cell.direction.lrtb", xs_doc_model::CellDirection::LrTb),
+                direction_item("docx.cell.direction.tbrl", xs_doc_model::CellDirection::TbRlV),
+                direction_item("docx.cell.direction.tblrv", xs_doc_model::CellDirection::TbLrV),
+                direction_item("docx.cell.direction.btlr", xs_doc_model::CellDirection::BtLr),
             ],
         )
         .into(),
     );
     let margins = _editor.caret_cell_margins().unwrap_or(CELL_MARGIN_NORMAL);
-    let margin_item = |id: &'static str, m: [ibis_doc_model::Emu; 4]| -> MenuEntry {
+    let margin_item = |id: &'static str, m: [xs_doc_model::Emu; 4]| -> MenuEntry {
         let i = MenuItem::tr(id).checked(in_table && margins == m);
         (if in_table {
             i.on(move |this, _, cx| {
                 if this.caret_cell_margins() == Some(m) { return; }
-                this.edit_table(|r, c, _| ibis_doc_model::TableEdit::Margins { cells: vec![(r, c)], margins: m }, cx);
+                this.edit_table(|r, c, _| xs_doc_model::TableEdit::Margins { cells: vec![(r, c)], margins: m }, cx);
             })
         } else {
             i.disabled(true)
@@ -3987,13 +3987,13 @@ pub(crate) fn menus(_editor: &SlideEditor, menus: &mut Menus) {
             .on(|this, _, cx| this.toggle_cell_wrap_text(cx))
             .into(),
     );
-    let table_align = _editor.caret_table_align().unwrap_or(ibis_doc_model::FlowAlign::Left);
-    let align_item = |id: &'static str, icon: &'static str, a: ibis_doc_model::FlowAlign| -> MenuEntry {
+    let table_align = _editor.caret_table_align().unwrap_or(xs_doc_model::FlowAlign::Left);
+    let align_item = |id: &'static str, icon: &'static str, a: xs_doc_model::FlowAlign| -> MenuEntry {
         let i = MenuItem::tr(id).icon(icon).checked(in_table && table_align == a);
         (if in_table {
             i.on(move |this, _, cx| {
                 if this.caret_table_align() == Some(a) { return; }
-                this.edit_table(|_, _, _| ibis_doc_model::TableEdit::Align(a), cx);
+                this.edit_table(|_, _, _| xs_doc_model::TableEdit::Align(a), cx);
             })
         } else {
             i.disabled(true)
@@ -4004,9 +4004,9 @@ pub(crate) fn menus(_editor: &SlideEditor, menus: &mut Menus) {
             "docx.table.align",
             "format_align_left",
             vec![
-                align_item("docx.table.align.left", "format_align_left", ibis_doc_model::FlowAlign::Left),
-                align_item("docx.table.align.center", "format_align_center", ibis_doc_model::FlowAlign::Center),
-                align_item("docx.table.align.right", "format_align_right", ibis_doc_model::FlowAlign::Right),
+                align_item("docx.table.align.left", "format_align_left", xs_doc_model::FlowAlign::Left),
+                align_item("docx.table.align.center", "format_align_center", xs_doc_model::FlowAlign::Center),
+                align_item("docx.table.align.right", "format_align_right", xs_doc_model::FlowAlign::Right),
             ],
         )
         .into(),
@@ -4017,13 +4017,13 @@ pub(crate) fn menus(_editor: &SlideEditor, menus: &mut Menus) {
         (if in_table {
             i.on(move |this, _, cx| {
                 if this.caret_table_indent() == Some(val) { return; }
-                this.edit_table(move |_, _, _| ibis_doc_model::TableEdit::Indent(val), cx);
+                this.edit_table(move |_, _, _| xs_doc_model::TableEdit::Indent(val), cx);
             })
         } else {
             i.disabled(true)
         }).into()
     }).collect();
-    let fix_indents: &[(&str, ibis_doc_model::Emu)] = &[
+    let fix_indents: &[(&str, xs_doc_model::Emu)] = &[
         ("docx.table.indent.none", TABLE_INDENT_NONE),
         ("docx.table.indent.5mm", TABLE_INDENT_5MM),
         ("docx.table.indent.10mm", TABLE_INDENT_10MM),
@@ -4035,7 +4035,7 @@ pub(crate) fn menus(_editor: &SlideEditor, menus: &mut Menus) {
         indent_items.push((if in_table {
             i.on(move |this, _, cx| {
                 if this.caret_table_indent() == Some(val) { return; }
-                this.edit_table(move |_, _, _| ibis_doc_model::TableEdit::Indent(val), cx);
+                this.edit_table(move |_, _, _| xs_doc_model::TableEdit::Indent(val), cx);
             })
         } else {
             i.disabled(true)
@@ -4055,7 +4055,7 @@ pub(crate) fn menus(_editor: &SlideEditor, menus: &mut Menus) {
         (if in_table {
             i.on(move |this, _, cx| {
                 if this.caret_table_cell_spacing().flatten() == val { return; }
-                this.edit_table(move |_, _, _| ibis_doc_model::TableEdit::CellSpacing(val), cx);
+                this.edit_table(move |_, _, _| xs_doc_model::TableEdit::CellSpacing(val), cx);
             })
         } else {
             i.disabled(true)
@@ -4079,19 +4079,19 @@ pub(crate) fn menus(_editor: &SlideEditor, menus: &mut Menus) {
             .on(|this, _, cx| this.set_table_floating(None, cx))
             .into(),
         MenuItem::tr("docx.table.wrap.around-left")
-            .checked(in_table && is_floating && (float_align == Some(ibis_doc_model::TableAlign::Start) || float_align.is_none()))
+            .checked(in_table && is_floating && (float_align == Some(xs_doc_model::TableAlign::Start) || float_align.is_none()))
             .disabled(!in_table)
-            .on(|this, _, cx| this.set_table_float_horz_align(Some(ibis_doc_model::TableAlign::Start), cx))
+            .on(|this, _, cx| this.set_table_float_horz_align(Some(xs_doc_model::TableAlign::Start), cx))
             .into(),
         MenuItem::tr("docx.table.wrap.around-center")
-            .checked(in_table && is_floating && float_align == Some(ibis_doc_model::TableAlign::Center))
+            .checked(in_table && is_floating && float_align == Some(xs_doc_model::TableAlign::Center))
             .disabled(!in_table)
-            .on(|this, _, cx| this.set_table_float_horz_align(Some(ibis_doc_model::TableAlign::Center), cx))
+            .on(|this, _, cx| this.set_table_float_horz_align(Some(xs_doc_model::TableAlign::Center), cx))
             .into(),
         MenuItem::tr("docx.table.wrap.around-right")
-            .checked(in_table && is_floating && float_align == Some(ibis_doc_model::TableAlign::End))
+            .checked(in_table && is_floating && float_align == Some(xs_doc_model::TableAlign::End))
             .disabled(!in_table)
-            .on(|this, _, cx| this.set_table_float_horz_align(Some(ibis_doc_model::TableAlign::End), cx))
+            .on(|this, _, cx| this.set_table_float_horz_align(Some(xs_doc_model::TableAlign::End), cx))
             .into(),
     ];
     table_menu.push(
@@ -4125,7 +4125,7 @@ pub(crate) fn menus(_editor: &SlideEditor, menus: &mut Menus) {
     // formats, where the caret's table has a style that formats parts.
     {
         let look = _editor.caret_table().and_then(|t| t.style.as_ref()).map(|s| s.look);
-        type Flag = fn(&mut ibis_doc_model::TableLook) -> &mut bool;
+        type Flag = fn(&mut xs_doc_model::TableLook) -> &mut bool;
         let options: [(&'static str, &'static str, Flag); 6] = [
             ("table.header-row", "docx.table-design.header-row", |l| &mut l.first_row),
             ("table.total-row", "docx.table-design.total-row", |l| &mut l.last_row),
@@ -4147,7 +4147,7 @@ pub(crate) fn menus(_editor: &SlideEditor, menus: &mut Menus) {
                             let mut next = l;
                             let f = flag(&mut next);
                             *f = !*f;
-                            this.edit_table(move |_, _, _| ibis_doc_model::TableEdit::Look(next), cx);
+                            this.edit_table(move |_, _, _| xs_doc_model::TableEdit::Look(next), cx);
                         })
                         .into(),
                     None => item.disabled(true).into(),
@@ -4187,15 +4187,15 @@ pub(crate) fn menus(_editor: &SlideEditor, menus: &mut Menus) {
     }
     menus.items_mut(MenuId::Format).push(crate::shell::chrome::Submenu::tr("docx.table", "table", table_menu).into());
     // 表示形式 > 箇条書き / 番号付きリスト
-    let caret_para = _editor.ordered_selection().and_then(|(s, _)| _editor.flow().and_then(|d| ibis_doc_model::flow_command::paragraph(d, s.para).cloned()));
+    let caret_para = _editor.ordered_selection().and_then(|(s, _)| _editor.flow().and_then(|d| xs_doc_model::flow_command::paragraph(d, s.para).cloned()));
     let editing = caret_para.is_some();
     let in_bullet = caret_para.as_ref().and_then(|p| p.list).and_then(|l| _editor.flow().and_then(|d| d.styles.numbering.level(l.num_id, 0))).map(|l| l.format == "bullet");
     let in_list = _editor.caret_list_numbered();
-    let renumber = |id: &'static str, label: String, how: ibis_doc_model::flow_command::Renumber| -> MenuEntry {
+    let renumber = |id: &'static str, label: String, how: xs_doc_model::flow_command::Renumber| -> MenuEntry {
         let i = MenuItem::new(id, crate::shell::i18n::text(&label));
         (if in_list { i.on(move |this, _, cx| this.renumber_list(how, cx)) } else { i.disabled(true) }).into()
     };
-    use ibis_doc_model::flow_command::Renumber;
+    use xs_doc_model::flow_command::Renumber;
     const STARTS: [&str; 10] = ["docx.list.start-1", "docx.list.start-2", "docx.list.start-3", "docx.list.start-4", "docx.list.start-5", "docx.list.start-6", "docx.list.start-7", "docx.list.start-8", "docx.list.start-9", "docx.list.start-10"];
     let starts: Vec<MenuEntry> = STARTS.iter().enumerate().map(|(i, id)| renumber(id, format!("{}", i + 1), Renumber::StartAt(i as u32 + 1))).collect();
     let list_menu = vec![
@@ -4220,7 +4220,7 @@ pub(crate) fn menus(_editor: &SlideEditor, menus: &mut Menus) {
         .into(),
         crate::shell::chrome::Submenu::tr("docx.list.suffix", "format_list_numbered", {
             let current = _editor.caret_list_format().map(|(_, _, s)| s);
-            [("docx.list.suffix-tab", ibis_doc_model::ListSuffix::Tab), ("docx.list.suffix-space", ibis_doc_model::ListSuffix::Space), ("docx.list.suffix-none", ibis_doc_model::ListSuffix::Nothing)]
+            [("docx.list.suffix-tab", xs_doc_model::ListSuffix::Tab), ("docx.list.suffix-space", xs_doc_model::ListSuffix::Space), ("docx.list.suffix-none", xs_doc_model::ListSuffix::Nothing)]
                 .into_iter()
                 .map(|(id, suffix)| {
                     let item = MenuItem::tr(id).checked(current == Some(suffix));
@@ -4274,7 +4274,7 @@ pub(crate) fn menus(_editor: &SlideEditor, menus: &mut Menus) {
         .into(),
         crate::shell::chrome::Submenu::tr("docx.bullet.suffix", "format_list_bulleted", {
             let current = _editor.caret_bullet_format().map(|(_, _, s)| s);
-            [("docx.bullet.suffix-tab", ibis_doc_model::ListSuffix::Tab), ("docx.bullet.suffix-space", ibis_doc_model::ListSuffix::Space), ("docx.bullet.suffix-none", ibis_doc_model::ListSuffix::Nothing)]
+            [("docx.bullet.suffix-tab", xs_doc_model::ListSuffix::Tab), ("docx.bullet.suffix-space", xs_doc_model::ListSuffix::Space), ("docx.bullet.suffix-none", xs_doc_model::ListSuffix::Nothing)]
                 .into_iter()
                 .map(|(id, suffix)| {
                     let item = MenuItem::tr(id).checked(current == Some(suffix));
@@ -4291,24 +4291,24 @@ pub(crate) fn menus(_editor: &SlideEditor, menus: &mut Menus) {
         caret_para.as_ref().map_or((false, false, false, false, true, false, false, true, true, true, true, true, false, true), |p| {
             (p.keep_with_next, p.keep_lines, p.page_break_before, p.contextual_spacing, p.widow_control, p.suppress_line_numbers, p.suppress_auto_hyphens, p.overflow_punct, p.auto_space_letters, p.auto_space_digits, p.kinsoku, p.word_wrap, p.bidi, p.snap_to_grid)
         });
-    let flag = |id: &'static str, label: &'static str, on: bool, change: fn(bool) -> ibis_doc_model::ParaChange| -> MenuEntry {
+    let flag = |id: &'static str, label: &'static str, on: bool, change: fn(bool) -> xs_doc_model::ParaChange| -> MenuEntry {
         MenuItem::new(id, crate::shell::i18n::text(label)).checked(on).disabled(!editing).on(move |this, _, cx| this.apply_para_change(change(!on), cx)).into()
     };
     let pagination = vec![
-        flag("docx.paragraph.widow-control", "docx.paragraph-panel.widow-orphan-control", widow_control, ibis_doc_model::ParaChange::WidowControl),
-        flag("docx.paragraph.keep-next", "docx.toolbar.keep-next", keep_next, ibis_doc_model::ParaChange::KeepWithNext),
-        flag("docx.paragraph.keep-lines", "docx.toolbar.keep-lines-together", keep_lines, ibis_doc_model::ParaChange::KeepTogether),
-        flag("docx.paragraph.page-break-before", "docx.toolbar.page-break-before", break_before, ibis_doc_model::ParaChange::PageBreakBefore),
-        flag("docx.paragraph.suppress-line-numbers", "docx.paragraph-panel.suppress-line-numbers", suppress_line_numbers, ibis_doc_model::ParaChange::SuppressLineNumbers),
-        flag("docx.paragraph.suppress-auto-hyphens", "docx.paragraph-panel.don-t-hyphenate", suppress_auto_hyphens, ibis_doc_model::ParaChange::SuppressAutoHyphens),
-        flag("docx.paragraph.contextual-spacing", "fix.toolbar.don-t-add-space-between", contextual_spacing, ibis_doc_model::ParaChange::ContextualSpacing),
-        flag("docx.paragraph.overflow-punct", "docx.toolbar.hanging-punctuation", overflow_punct, ibis_doc_model::ParaChange::OverflowPunct),
-        flag("docx.paragraph.auto-space-de", "docx.toolbar.automatically-adjust-space-between", auto_space_letters, ibis_doc_model::ParaChange::AutoSpaceDE),
-        flag("docx.paragraph.auto-space-dn", "docx.toolbar.automatically-adjust-space-between-2", auto_space_digits, ibis_doc_model::ParaChange::AutoSpaceDN),
-        flag("docx.paragraph.kinsoku", "docx.toolbar.use-asian-rules-controlling-first", kinsoku, ibis_doc_model::ParaChange::Kinsoku),
-        flag("docx.paragraph.word-wrap", "docx.toolbar.allow-latin-text-wrap-middle", word_wrap, ibis_doc_model::ParaChange::WordWrap),
-        flag("docx.paragraph.bidi", "docx.toolbar.right-left-text-direction", bidi, ibis_doc_model::ParaChange::Bidi),
-        flag("docx.paragraph.snap-to-grid", "docx.toolbar.snap-grid", snap_to_grid, ibis_doc_model::ParaChange::SnapToGrid),
+        flag("docx.paragraph.widow-control", "docx.paragraph-panel.widow-orphan-control", widow_control, xs_doc_model::ParaChange::WidowControl),
+        flag("docx.paragraph.keep-next", "docx.toolbar.keep-next", keep_next, xs_doc_model::ParaChange::KeepWithNext),
+        flag("docx.paragraph.keep-lines", "docx.toolbar.keep-lines-together", keep_lines, xs_doc_model::ParaChange::KeepTogether),
+        flag("docx.paragraph.page-break-before", "docx.toolbar.page-break-before", break_before, xs_doc_model::ParaChange::PageBreakBefore),
+        flag("docx.paragraph.suppress-line-numbers", "docx.paragraph-panel.suppress-line-numbers", suppress_line_numbers, xs_doc_model::ParaChange::SuppressLineNumbers),
+        flag("docx.paragraph.suppress-auto-hyphens", "docx.paragraph-panel.don-t-hyphenate", suppress_auto_hyphens, xs_doc_model::ParaChange::SuppressAutoHyphens),
+        flag("docx.paragraph.contextual-spacing", "fix.toolbar.don-t-add-space-between", contextual_spacing, xs_doc_model::ParaChange::ContextualSpacing),
+        flag("docx.paragraph.overflow-punct", "docx.toolbar.hanging-punctuation", overflow_punct, xs_doc_model::ParaChange::OverflowPunct),
+        flag("docx.paragraph.auto-space-de", "docx.toolbar.automatically-adjust-space-between", auto_space_letters, xs_doc_model::ParaChange::AutoSpaceDE),
+        flag("docx.paragraph.auto-space-dn", "docx.toolbar.automatically-adjust-space-between-2", auto_space_digits, xs_doc_model::ParaChange::AutoSpaceDN),
+        flag("docx.paragraph.kinsoku", "docx.toolbar.use-asian-rules-controlling-first", kinsoku, xs_doc_model::ParaChange::Kinsoku),
+        flag("docx.paragraph.word-wrap", "docx.toolbar.allow-latin-text-wrap-middle", word_wrap, xs_doc_model::ParaChange::WordWrap),
+        flag("docx.paragraph.bidi", "docx.toolbar.right-left-text-direction", bidi, xs_doc_model::ParaChange::Bidi),
+        flag("docx.paragraph.snap-to-grid", "docx.toolbar.snap-grid", snap_to_grid, xs_doc_model::ParaChange::SnapToGrid),
     ];
     menus.items_mut(MenuId::Format).push(crate::shell::chrome::Submenu::tr("docx.paragraph.pagination", "insert_page_break", pagination).into());
     let strict_kinsoku = _editor.strict_kinsoku();
@@ -4348,15 +4348,15 @@ pub(crate) fn menus(_editor: &SlideEditor, menus: &mut Menus) {
     }
     // 表示形式 > ページ設定: the orientation, the paper and the margins
     // (Word's レイアウト > 印刷の向き・サイズ・余白).
-    let is_vertical = _editor.flow().is_some_and(|d| d.page.direction == ibis_doc_model::CellDirection::TbRl);
+    let is_vertical = _editor.flow().is_some_and(|d| d.page.direction == xs_doc_model::CellDirection::TbRl);
     let ln_restart = {
         let section = _editor.caret_section();
-        let setup = _editor.flow().and_then(|d| ibis_doc_model::flow_command::section_setup(d, section));
+        let setup = _editor.flow().and_then(|d| xs_doc_model::flow_command::section_setup(d, section));
         setup.and_then(|s| s.page.line_numbers).map(|n| n.restart)
     };
     let ln_now = {
         let section = _editor.caret_section();
-        let setup = _editor.flow().and_then(|d| ibis_doc_model::flow_command::section_setup(d, section));
+        let setup = _editor.flow().and_then(|d| xs_doc_model::flow_command::section_setup(d, section));
         setup.and_then(|s| s.page.line_numbers)
     };
     let ln_on = ln_now.is_some();
@@ -4373,16 +4373,16 @@ pub(crate) fn menus(_editor: &SlideEditor, menus: &mut Menus) {
             .on(|this, _, cx| this.set_line_numbers(None, cx))
             .into(),
         MenuItem::tr("docx.line-numbers.continuous")
-            .checked(ln_restart == Some(ibis_doc_model::LineNumberRestart::Continuous))
-            .on(|this, _, cx| this.set_line_numbers(Some(ibis_doc_model::LineNumberRestart::Continuous), cx))
+            .checked(ln_restart == Some(xs_doc_model::LineNumberRestart::Continuous))
+            .on(|this, _, cx| this.set_line_numbers(Some(xs_doc_model::LineNumberRestart::Continuous), cx))
             .into(),
         MenuItem::tr("docx.line-numbers.restart-page")
-            .checked(ln_restart == Some(ibis_doc_model::LineNumberRestart::NewPage))
-            .on(|this, _, cx| this.set_line_numbers(Some(ibis_doc_model::LineNumberRestart::NewPage), cx))
+            .checked(ln_restart == Some(xs_doc_model::LineNumberRestart::NewPage))
+            .on(|this, _, cx| this.set_line_numbers(Some(xs_doc_model::LineNumberRestart::NewPage), cx))
             .into(),
         MenuItem::tr("docx.line-numbers.restart-section")
-            .checked(ln_restart == Some(ibis_doc_model::LineNumberRestart::NewSection))
-            .on(|this, _, cx| this.set_line_numbers(Some(ibis_doc_model::LineNumberRestart::NewSection), cx))
+            .checked(ln_restart == Some(xs_doc_model::LineNumberRestart::NewSection))
+            .on(|this, _, cx| this.set_line_numbers(Some(xs_doc_model::LineNumberRestart::NewSection), cx))
             .into(),
         MenuEntry::Separator,
         crate::shell::chrome::Submenu::tr("docx.line-numbers.count-by", "format_list_numbered", vec![ln_every("docx.line-numbers.every-1", 1), ln_every("docx.line-numbers.every-5", 5), ln_every("docx.line-numbers.every-10", 10)]).into(),
@@ -4502,7 +4502,7 @@ pub(crate) fn menus(_editor: &SlideEditor, menus: &mut Menus) {
                 .iter()
                 .map(|preset| {
                     MenuItem::tr(preset.label_key)
-                        .checked(current_preset == Some(preset.preset) || (current_preset.is_none() && preset.preset == ibis_doc_model::StyleSetPreset::Default))
+                        .checked(current_preset == Some(preset.preset) || (current_preset.is_none() && preset.preset == xs_doc_model::StyleSetPreset::Default))
                         .on(move |this, _, cx| this.set_document_style_set(preset.preset, cx))
                         .into()
                 })
@@ -4534,32 +4534,32 @@ pub(crate) fn menus(_editor: &SlideEditor, menus: &mut Menus) {
             let current_preset = _editor.document_paragraph_spacing_preset();
             let ps_menu: Vec<MenuEntry> = vec![
                 MenuItem::tr("docx.design.paragraph-spacing.default")
-                    .checked(current_preset == Some(ibis_doc_model::ParagraphSpacingPreset::Default) || current_preset.is_none())
-                    .on(|this, _, cx| this.set_document_paragraph_spacing(ibis_doc_model::ParagraphSpacingPreset::Default, cx))
+                    .checked(current_preset == Some(xs_doc_model::ParagraphSpacingPreset::Default) || current_preset.is_none())
+                    .on(|this, _, cx| this.set_document_paragraph_spacing(xs_doc_model::ParagraphSpacingPreset::Default, cx))
                     .into(),
                 MenuItem::tr("docx.design.paragraph-spacing.none")
-                    .checked(current_preset == Some(ibis_doc_model::ParagraphSpacingPreset::NoSpace))
-                    .on(|this, _, cx| this.set_document_paragraph_spacing(ibis_doc_model::ParagraphSpacingPreset::NoSpace, cx))
+                    .checked(current_preset == Some(xs_doc_model::ParagraphSpacingPreset::NoSpace))
+                    .on(|this, _, cx| this.set_document_paragraph_spacing(xs_doc_model::ParagraphSpacingPreset::NoSpace, cx))
                     .into(),
                 MenuItem::tr("docx.design.paragraph-spacing.compact")
-                    .checked(current_preset == Some(ibis_doc_model::ParagraphSpacingPreset::Compact))
-                    .on(|this, _, cx| this.set_document_paragraph_spacing(ibis_doc_model::ParagraphSpacingPreset::Compact, cx))
+                    .checked(current_preset == Some(xs_doc_model::ParagraphSpacingPreset::Compact))
+                    .on(|this, _, cx| this.set_document_paragraph_spacing(xs_doc_model::ParagraphSpacingPreset::Compact, cx))
                     .into(),
                 MenuItem::tr("docx.design.paragraph-spacing.tight")
-                    .checked(current_preset == Some(ibis_doc_model::ParagraphSpacingPreset::Tight))
-                    .on(|this, _, cx| this.set_document_paragraph_spacing(ibis_doc_model::ParagraphSpacingPreset::Tight, cx))
+                    .checked(current_preset == Some(xs_doc_model::ParagraphSpacingPreset::Tight))
+                    .on(|this, _, cx| this.set_document_paragraph_spacing(xs_doc_model::ParagraphSpacingPreset::Tight, cx))
                     .into(),
                 MenuItem::tr("docx.design.paragraph-spacing.open")
-                    .checked(current_preset == Some(ibis_doc_model::ParagraphSpacingPreset::Open))
-                    .on(|this, _, cx| this.set_document_paragraph_spacing(ibis_doc_model::ParagraphSpacingPreset::Open, cx))
+                    .checked(current_preset == Some(xs_doc_model::ParagraphSpacingPreset::Open))
+                    .on(|this, _, cx| this.set_document_paragraph_spacing(xs_doc_model::ParagraphSpacingPreset::Open, cx))
                     .into(),
                 MenuItem::tr("docx.design.paragraph-spacing.relaxed")
-                    .checked(current_preset == Some(ibis_doc_model::ParagraphSpacingPreset::Relaxed))
-                    .on(|this, _, cx| this.set_document_paragraph_spacing(ibis_doc_model::ParagraphSpacingPreset::Relaxed, cx))
+                    .checked(current_preset == Some(xs_doc_model::ParagraphSpacingPreset::Relaxed))
+                    .on(|this, _, cx| this.set_document_paragraph_spacing(xs_doc_model::ParagraphSpacingPreset::Relaxed, cx))
                     .into(),
                 MenuItem::tr("docx.design.paragraph-spacing.double")
-                    .checked(current_preset == Some(ibis_doc_model::ParagraphSpacingPreset::Double))
-                    .on(|this, _, cx| this.set_document_paragraph_spacing(ibis_doc_model::ParagraphSpacingPreset::Double, cx))
+                    .checked(current_preset == Some(xs_doc_model::ParagraphSpacingPreset::Double))
+                    .on(|this, _, cx| this.set_document_paragraph_spacing(xs_doc_model::ParagraphSpacingPreset::Double, cx))
                     .into(),
             ];
             crate::shell::chrome::Submenu::tr("docx.design.paragraph-spacing", "format_line_spacing", ps_menu).into()
@@ -4598,30 +4598,30 @@ pub(crate) fn menus(_editor: &SlideEditor, menus: &mut Menus) {
             let current_mp = _editor.caret_multiple_pages();
             let mp_menu: Vec<MenuEntry> = vec![
                 MenuItem::tr("docx.page.multiple-pages.normal")
-                    .checked(current_mp == ibis_doc_model::MultiplePages::Normal)
-                    .on(|this, _, cx| this.set_multiple_pages(ibis_doc_model::MultiplePages::Normal, None, cx))
+                    .checked(current_mp == xs_doc_model::MultiplePages::Normal)
+                    .on(|this, _, cx| this.set_multiple_pages(xs_doc_model::MultiplePages::Normal, None, cx))
                     .into(),
                 MenuItem::tr("docx.page.multiple-pages.mirror-margins")
-                    .checked(current_mp == ibis_doc_model::MultiplePages::MirrorMargins)
-                    .on(|this, _, cx| this.set_multiple_pages(ibis_doc_model::MultiplePages::MirrorMargins, None, cx))
+                    .checked(current_mp == xs_doc_model::MultiplePages::MirrorMargins)
+                    .on(|this, _, cx| this.set_multiple_pages(xs_doc_model::MultiplePages::MirrorMargins, None, cx))
                     .into(),
                 MenuItem::tr("docx.page.multiple-pages.book-fold")
-                    .checked(current_mp == ibis_doc_model::MultiplePages::BookFold)
+                    .checked(current_mp == xs_doc_model::MultiplePages::BookFold)
                     .on(|this, _, cx| {
                         let sheets = this.caret_book_fold_sheets();
-                        this.set_multiple_pages(ibis_doc_model::MultiplePages::BookFold, sheets, cx);
+                        this.set_multiple_pages(xs_doc_model::MultiplePages::BookFold, sheets, cx);
                     })
                     .into(),
                 MenuItem::tr("docx.page.multiple-pages.reverse-book-fold")
-                    .checked(current_mp == ibis_doc_model::MultiplePages::ReverseBookFold)
+                    .checked(current_mp == xs_doc_model::MultiplePages::ReverseBookFold)
                     .on(|this, _, cx| {
                         let sheets = this.caret_book_fold_sheets();
-                        this.set_multiple_pages(ibis_doc_model::MultiplePages::ReverseBookFold, sheets, cx);
+                        this.set_multiple_pages(xs_doc_model::MultiplePages::ReverseBookFold, sheets, cx);
                     })
                     .into(),
                 MenuItem::tr("docx.page.multiple-pages.two-on-one")
-                    .checked(current_mp == ibis_doc_model::MultiplePages::TwoOnOne)
-                    .on(|this, _, cx| this.set_multiple_pages(ibis_doc_model::MultiplePages::TwoOnOne, None, cx))
+                    .checked(current_mp == xs_doc_model::MultiplePages::TwoOnOne)
+                    .on(|this, _, cx| this.set_multiple_pages(xs_doc_model::MultiplePages::TwoOnOne, None, cx))
                     .into(),
             ];
             crate::shell::chrome::Submenu::tr("docx.page.multiple-pages", "auto_stories", mp_menu).into()
@@ -4642,9 +4642,9 @@ pub(crate) fn menus(_editor: &SlideEditor, menus: &mut Menus) {
     menus.items_mut(MenuId::Format).push(crate::shell::chrome::Submenu::tr("docx.page", "crop_landscape", page_menu).into());
     // 表示形式 > セクション (Word's ヘッダーとフッター タブ and ページ番号の書式).
     {
-        use ibis_doc_model::PartKind;
+        use xs_doc_model::PartKind;
         let section = _editor.caret_section();
-        let setup = _editor.flow().and_then(|d| ibis_doc_model::flow_command::section_setup(d, section));
+        let setup = _editor.flow().and_then(|d| xs_doc_model::flow_command::section_setup(d, section));
         let even_odd = _editor.flow().is_some_and(|d| d.even_and_odd);
         let (title, restart, format, first_page) = setup.as_ref().map_or((false, false, None, 1), |s| (s.title_page, s.restart_numbering, s.page_number_format.clone(), s.page.first_page));
         let show_document_text = _editor.is_show_document_text();
@@ -4898,8 +4898,8 @@ pub(crate) fn menus(_editor: &SlideEditor, menus: &mut Menus) {
 
 /// The underline kinds of Word (the Format menu's 下線の種類 and the toolbar's underline button's ▼), with the
 /// caret's underline (`now`: whether underlined, and how) checked, and 下線なし at the end.
-pub(crate) fn underline_type_items(now: Option<(bool, ibis_doc_model::UnderlineStyle)>, editing: bool) -> Vec<MenuEntry> {
-    use ibis_doc_model::UnderlineStyle;
+pub(crate) fn underline_type_items(now: Option<(bool, xs_doc_model::UnderlineStyle)>, editing: bool) -> Vec<MenuEntry> {
+    use xs_doc_model::UnderlineStyle;
     let underlines = [
         ("docx.underline.single", "docx.paragraph-decorations.single", UnderlineStyle::Single), ("docx.underline.words", "docx.toolbar.words-only", UnderlineStyle::Words),
         ("docx.underline.double", "_docx.double-underline", UnderlineStyle::Double), ("docx.underline.thick", "_docx.thick-underline", UnderlineStyle::Thick),

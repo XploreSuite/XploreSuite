@@ -7,7 +7,7 @@ use crate::shell::format::with_format;
 use crate::shell::scenario::Scenario;
 use crate::ext::*;
 use gpui_kit::{ImeClause, ImeLine};
-use ibis_doc_model::UnderlineStyle;
+use xs_doc_model::UnderlineStyle;
 
 pub(crate) fn all() -> Vec<(&'static str, fn())> {
     vec![
@@ -84,7 +84,7 @@ fn the_bar_thick_line_in_pixels() {
 /// K0044 (Windows: no underline seen in the formula bar): every underline, the thick and the dotted ones too, ends inside the clip of the
 /// bar's text whatever the typeface's ascent and descent are (Meiryo UI, Yu Gothic UI, Segoe UI, Hiragino Sans: their `hhea`/win metrics in ems).
 fn the_underlines_stay_inside_the_clip() {
-    use ibis_doc_model::UnderlineStyle as U;
+    use xs_doc_model::UnderlineStyle as U;
     let (clip, row_top, size_px) = (18.0f32, 2.0f32, 14.0f32);
     let k = 4.0 / 3.0;
     for (font, ascent_em) in [("Meiryo UI", 1.060f32), ("Yu Gothic UI", 1.079), ("Segoe UI", 1.079), ("Hiragino Sans", 0.88)] {

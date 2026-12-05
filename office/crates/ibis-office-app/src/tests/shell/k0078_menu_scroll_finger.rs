@@ -15,7 +15,7 @@
 use crate::shell::chrome::MenuId;
 use crate::shell::scenario::{Scenario, button_probe as buttons};
 use gpui_kit::*;
-use ibis_office_xlsx::ext::*;
+use xs_office_xlsx::ext::*;
 
 pub(crate) fn all() -> Vec<(&'static str, fn())> {
     vec![

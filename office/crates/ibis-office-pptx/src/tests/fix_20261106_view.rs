@@ -6,7 +6,7 @@
 //! tab changes, and the clip bar's time label inside the bar. Pictures are in `target/scenario/<name>/`.
 use crate::shell::scenario::Scenario;
 use super::SlideSteps as _;
-use ibis_doc_model::EmuPoint;
+use xs_doc_model::EmuPoint;
 use crate::ext::*;
 
 pub(crate) fn all() -> Vec<(&'static str, fn())> {

@@ -2,8 +2,8 @@
 // Copyright (c) ibis inc.
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! #270: the field definition with `type`, `maxChars` and `format` (tasks/doc/test-design/issue-270-screen.md, T10-T15).
-use ibis_formats::form_template::{self, FieldSpec, Violation};
-use ibis_formats::read_docx;
+use xs_formats::form_template::{self, FieldSpec, Violation};
+use xs_formats::read_docx;
 use serde_json::{Value, json};
 
 const TEMPLATE: &[u8] = include_bytes!("../../../test/fixtures/docx-form/elementary-school-template.docx");
@@ -16,11 +16,11 @@ fn inputs() -> (Value, Value) {
 }
 
 fn text_of(bytes: &[u8]) -> String {
-    fn walk(blocks: &[ibis_doc_model::Block], out: &mut Vec<String>) {
+    fn walk(blocks: &[xs_doc_model::Block], out: &mut Vec<String>) {
         for b in blocks {
             match b {
-                ibis_doc_model::Block::Paragraph(p) => out.push(p.text()),
-                ibis_doc_model::Block::Table(t) => t.rows.iter().flat_map(|r| &r.cells).for_each(|c| walk(&c.blocks, out)),
+                xs_doc_model::Block::Paragraph(p) => out.push(p.text()),
+                xs_doc_model::Block::Table(t) => t.rows.iter().flat_map(|r| &r.cells).for_each(|c| walk(&c.blocks, out)),
             }
         }
     }

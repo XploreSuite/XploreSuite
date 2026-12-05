@@ -5,7 +5,7 @@
     python3 -I tools/wasm-size-report.py <module.wasm> [--top N] [--json out.json]
 
 Per-crate figures need the function names (the `name` section): run it on Cargo's output
-(build/target/wasm32-unknown-unknown/office-web/ibis_office_app.wasm), not on the shipped module, which
+(build/target/wasm32-unknown-unknown/office-web/xs_office_app.wasm), not on the shipped module, which
 has no names. Data segments are counted as one figure (they carry no names). No dependencies.
 """
 import json

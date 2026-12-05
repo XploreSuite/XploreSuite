@@ -3,11 +3,11 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! `--export html` (File > Export > Web page of the three screens, GitHub issue #208): the document as one HTML page, with the charts and SmartArt (and the other
 //! objects the page cannot draw) rasterised as PNG pictures, in the page as data URIs: the one place that does it. A presentation is its slides
-//! (`ibis_formats::slides_html`), a workbook the sheet (`--range`: its number, the first by default), a document its body (`ibis_formats::docx_convert::export_html_with`).
+//! (`xs_formats::slides_html`), a workbook the sheet (`--range`: its number, the first by default), a document its body (`xs_formats::docx_convert::export_html_with`).
 
 use std::path::Path;
 
-use ibis_doc_model::{EmuRect, EmuSize, Presentation, Shape, Slide, SlideId};
+use xs_doc_model::{EmuRect, EmuSize, Presentation, Shape, Slide, SlideId};
 
 use crate::export::{self, Format, Options};
 
@@ -69,13 +69,13 @@ pub(crate) fn export_html(presentation: &Presentation, out_dir: &Path, name: &st
     let scratch = std::env::temp_dir().join(format!("ibisoffice-html-{}", std::process::id()));
     let raster = |shape: &Shape, members: &[Shape]| rasterize(presentation, shape, members, width_for(shape), &scratch);
     let html = if presentation.flow.is_some() {
-        ibis_formats::docx_convert::export_html_with(presentation.flow.as_ref().expect("a document"), &raster)
+        xs_formats::docx_convert::export_html_with(presentation.flow.as_ref().expect("a document"), &raster)
     } else if presentation.workbook.is_some() {
         let index = sheet.unwrap_or(1).saturating_sub(1);
         crate::xlsx::sheet_html::sheet_to_html_with(presentation, index, &raster).map_err(|e| format!("{e:?}"))?
     } else {
-        let labels = ibis_formats::slides_html::Labels::default();
-        ibis_formats::slides_html::slides_to_html_with(presentation, name, if english { "en" } else { "ja" }, &labels, &raster).map_err(|e| format!("{e:?}"))?
+        let labels = xs_formats::slides_html::Labels::default();
+        xs_formats::slides_html::slides_to_html_with(presentation, name, if english { "en" } else { "ja" }, &labels, &raster).map_err(|e| format!("{e:?}"))?
     };
     let _ = std::fs::remove_dir_all(&scratch);
     let path = out_dir.join(format!("{name}.html"));

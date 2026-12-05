@@ -7,7 +7,7 @@ use crate::shell::format::with_format;
 use crate::shell::scenario::Scenario;
 use crate::ext::*;
 use gpui_kit::{ImeClause, ImeLine};
-use ibis_doc_model::UnderlineStyle;
+use xs_doc_model::UnderlineStyle;
 
 pub(crate) fn all() -> Vec<(&'static str, fn())> {
     vec![

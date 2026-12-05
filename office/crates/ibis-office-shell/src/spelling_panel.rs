@@ -8,7 +8,7 @@
 use std::collections::HashSet;
 
 use gpui_kit::*;
-use ibis_doc_model::{Command, Presentation, ShapeKind, TextBody};
+use xs_doc_model::{Command, Presentation, ShapeKind, TextBody};
 
 use crate::find::{replacement, Match};
 use crate::chrome::SidebarPanel;

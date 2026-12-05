@@ -17,7 +17,7 @@ pub(crate) fn all() -> Vec<(&'static str, fn())> {
 
 /// A document of three paragraphs MAIN_A, MAIN_B, MAIN_C with a note each; `marks[i]` is the mark of its own of the note, if it has one.
 fn make(name: &str, endnotes: bool, marks: [Option<&str>; 3]) -> String {
-    use ibis_formats::ibis_ooxml::zip::{EntryMeta, Writer};
+    use xs_formats::xs_ooxml::zip::{EntryMeta, Writer};
     let w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
     let (part, element, reference, mark_ref) = if endnotes { ("endnotes", "endnote", "endnoteReference", "endnoteRef") } else { ("footnotes", "footnote", "footnoteReference", "footnoteRef") };
     let ct = format!(r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/{part}.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.{part}+xml"/></Types>"#);
@@ -112,11 +112,11 @@ fn round_trip() {
     let file = make("round-trip", false, [None, Some("*"), None]);
     let root = crate::shell::scenario::repo_root();
     let bytes = std::fs::read(root.join(&file)).unwrap();
-    let (opened, _) = ibis_formats::open_progressive(bytes.clone(), 100_000).unwrap();
+    let (opened, _) = xs_formats::open_progressive(bytes.clone(), 100_000).unwrap();
     let flow = opened.presentation.flow.as_ref().expect("a document");
     assert_eq!(flow.footnotes.iter().map(|n| n.custom_mark).collect::<Vec<_>>(), [false, true, false], "read");
     let saved = opened.source.save(&opened.presentation, Default::default()).unwrap();
-    let again = ibis_formats::read(&saved).unwrap();
+    let again = xs_formats::read(&saved).unwrap();
     assert_eq!(again.flow.as_ref().unwrap().footnotes.iter().map(|n| n.custom_mark).collect::<Vec<_>>(), [false, true, false], "saved and read again");
 }
 
@@ -124,7 +124,7 @@ fn round_trip() {
 /// Every section restarts the numbering where `restart` is "eachSect" and is vertical (`tbRl`) where `vertical` is.
 fn make_sections(name: &str, marks: &[Option<&str>], section_end: usize, restart: &str, vertical: bool) -> String {
     let endnotes = false;
-    use ibis_formats::ibis_ooxml::zip::{EntryMeta, Writer};
+    use xs_formats::xs_ooxml::zip::{EntryMeta, Writer};
     let w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
     let (part, element, reference, mark_ref) = if endnotes { ("endnotes", "endnote", "endnoteReference", "endnoteRef") } else { ("footnotes", "footnote", "footnoteReference", "footnoteRef") };
     let ct = format!(r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/{part}.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.{part}+xml"/></Types>"#);

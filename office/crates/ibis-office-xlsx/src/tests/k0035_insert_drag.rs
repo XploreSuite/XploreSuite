@@ -10,12 +10,12 @@ use crate::shell::editor::Tool;
 use crate::shell::shape_items::{ArrowKind, LineKind};
 use crate::shell::scenario::Scenario;
 use gpui_kit::{MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, PlatformInput, point, px};
-use ibis_doc_model::{EmuRect, ShapeKind};
+use xs_doc_model::{EmuRect, ShapeKind};
 use crate::ext::*;
 
 fn cell(s: &mut Scenario, reference: &str) -> (f32, f32) {
     let split = reference.find(|c: char| c.is_ascii_digit()).unwrap();
-    let column = ibis_calc::formula::parser::column_index(&reference[..split]).unwrap();
+    let column = xs_calc::formula::parser::column_index(&reference[..split]).unwrap();
     let row: u32 = reference[split..].parse().unwrap();
     let p = s.with(|e, _| e.cell_center(column, row - 1)).expect("the cell on screen");
     (f32::from(p.x), f32::from(p.y))

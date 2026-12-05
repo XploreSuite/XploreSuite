@@ -4,8 +4,8 @@
 //! The parts of the steps that Power Query's longer forms need: a row condition of several comparisons, windows of dates, what to
 //! do with a column that is not there (`MissingField`), the functions `Table.TransformColumns` applies, and the splitting of a text
 //! by the splitters of M.
-use ibis_calc::eval::convert::{civil_from_days, days_from_civil};
-use ibis_calc::CellValue;
+use xs_calc::eval::convert::{civil_from_days, days_from_civil};
+use xs_calc::CellValue;
 
 use super::{matches_op, Op, SplitBy, Step};
 
@@ -343,7 +343,7 @@ impl Transform {
             Self::Abs => call("Number.Abs", std::slice::from_ref(v)),
             Self::Sqrt => match v {
                 CellValue::Number(n) if *n >= 0.0 => CellValue::Number(n.sqrt()),
-                _ => CellValue::Error(ibis_calc::CellError::Num),
+                _ => CellValue::Error(xs_calc::CellError::Num),
             },
             Self::Year => call("Date.Year", std::slice::from_ref(v)),
             Self::Month => call("Date.Month", std::slice::from_ref(v)),

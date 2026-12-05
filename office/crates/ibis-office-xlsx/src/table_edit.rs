@@ -6,16 +6,16 @@
 //! a table grows when a value is typed just under it or just right of it
 //! (テーブルの自動拡張), and a formula typed into an empty column of it
 //! fills the column (計算列). The table's style is laid on the cells as
-//! Excel draws it (`ibis_formats::styled_with_table`).
+//! Excel draws it (`xs_formats::styled_with_table`).
 
 use crate::shell::chrome::Checkbox;
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::{ActiveTheme as _};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
-use ibis_doc_model::sheet_command::PutCell;
-use ibis_formats::styled_cells;
-use ibis_doc_model::{CellInput, CellRange, CellValue, Command, Sheet, SheetCell, SheetCommand, SheetTable, SlideId, TableStyleInfo};
+use xs_doc_model::sheet_command::PutCell;
+use xs_formats::styled_cells;
+use xs_doc_model::{CellInput, CellRange, CellValue, Command, Sheet, SheetCell, SheetCommand, SheetTable, SlideId, TableStyleInfo};
 
 use crate::shell::editor::SlideEditor;
 use crate::ext::*;
@@ -44,9 +44,9 @@ fn input_of(cell: Option<&SheetCell>) -> CellInput {
 fn parse_range(text: &str) -> Option<CellRange> {
     let text = text.trim().trim_start_matches('=').replace('$', "");
     let mut ends = text.split(':');
-    let a = ibis_calc::formula::parser::parse_cell(ends.next()?)?;
+    let a = xs_calc::formula::parser::parse_cell(ends.next()?)?;
     let b = match ends.next() {
-        Some(s) => ibis_calc::formula::parser::parse_cell(s)?,
+        Some(s) => xs_calc::formula::parser::parse_cell(s)?,
         None => a.clone(),
     };
     if ends.next().is_some() {
@@ -74,18 +74,18 @@ pub(crate) fn headings(texts: &[String]) -> Vec<String> {
 
 /// Whether consecutive cells' formulas are one formula filled down.
 fn filled_down(above: &str, below: &str, rows: i64) -> bool {
-    ibis_calc::formula::shift(above, rows, 0) == below
+    xs_calc::formula::shift(above, rows, 0) == below
 }
 
-#[ibis_office_macros::editor_ext(XlsxTableEdit)]
+#[xs_office_macros::editor_ext(XlsxTableEdit)]
 impl SlideEditor {
-    fn theme_colors(&self) -> Vec<(String, ibis_doc_model::Rgb)> {
+    fn theme_colors(&self) -> Vec<(String, xs_doc_model::Rgb)> {
         self.presentation().workbook.as_ref().map(|w| w.theme_colors.clone()).unwrap_or_default()
     }
 
     /// The names of every table of the book.
     fn table_names(&self) -> Vec<String> {
-        self.presentation().slides.iter().filter_map(ibis_doc_model::sheet_calc::sheet_of_slide).flat_map(|s| s.tables.iter().map(|t| t.name.clone())).collect()
+        self.presentation().slides.iter().filter_map(xs_doc_model::sheet_calc::sheet_of_slide).flat_map(|s| s.tables.iter().map(|t| t.name.clone())).collect()
     }
 
     /// 挿入 > テーブル: the dialog, on the selected range or the table
@@ -105,7 +105,7 @@ impl SlideEditor {
         // Excel guesses a heading row: text over a row that is not all text.
         let all_text = |r: u32| (range.first_column..=range.last_column).all(|c| sheet.cell(r, c).is_some_and(|x| matches!(x.value, CellValue::Text(_))));
         let header = range.first_row < range.last_row && all_text(range.first_row) && !all_text(range.first_row + 1);
-        let text = format!("={}:{}", ibis_doc_model::cell_name(range.first_column, range.first_row), ibis_doc_model::cell_name(range.last_column, range.last_row));
+        let text = format!("={}:{}", xs_doc_model::cell_name(range.first_column, range.first_row), xs_doc_model::cell_name(range.last_column, range.last_row));
         let input = cx.new(|cx| InputState::new(window, cx));
         input.update(cx, |i, cx| {
             i.set_value(text, window, cx);
@@ -125,7 +125,7 @@ impl SlideEditor {
         let Some((_, sheet)) = self.current_sheet() else { return };
         let Some(t) = sheet.tables.get(index) else { return };
         let range = t.range;
-        let text = format!("={}:{}", ibis_doc_model::cell_name(range.first_column, range.first_row), ibis_doc_model::cell_name(range.last_column, range.last_row));
+        let text = format!("={}:{}", xs_doc_model::cell_name(range.first_column, range.first_row), xs_doc_model::cell_name(range.last_column, range.last_row));
         let input = cx.new(|cx| InputState::new(window, cx));
         input.update(cx, |i, cx| {
             i.set_value(text, window, cx);
@@ -213,7 +213,7 @@ impl SlideEditor {
             for r in (range.first_row..=range.last_row).rev() {
                 for c in range.first_column..=range.last_column {
                     let cell = sheet.cell(r, c).cloned();
-                    let moved = cell.map(|x| SheetCell { row: r + 1, formula: x.formula.as_ref().map(|f| ibis_calc::formula::shift(f, 1, 0)), ..x });
+                    let moved = cell.map(|x| SheetCell { row: r + 1, formula: x.formula.as_ref().map(|f| xs_calc::formula::shift(f, 1, 0)), ..x });
                     contents.push((r + 1, c, input_of(moved.as_ref())));
                     sheet.put_cell(r + 1, c, moved);
                     sheet.put_cell(r, c, None);
@@ -246,7 +246,7 @@ impl SlideEditor {
             columns,
             style: Some(TableStyleInfo { name: "TableStyleMedium2".into(), row_stripes: true, ..Default::default() }),
             // The headings' ▼, as Excel makes a table.
-            filter: Some(ibis_doc_model::AutoFilter { range, columns: Vec::new() }),
+            filter: Some(xs_doc_model::AutoFilter { range, columns: Vec::new() }),
             totals: Vec::new(),
         };
         let cells = styled_cells(&sheet, &sheet, &table, &theme, &contents);
@@ -289,7 +289,7 @@ impl SlideEditor {
                 let formulas: Vec<Option<String>> = data.clone().map(|rr| sheet.cell(rr, c).and_then(|x| x.formula.clone())).collect();
                 let calculated = !formulas.is_empty() && formulas.iter().all(Option::is_some) && formulas.windows(2).all(|w| filled_down(w[0].as_ref().unwrap(), w[1].as_ref().unwrap(), 1));
                 if calculated && let Some(Some(last)) = formulas.last() {
-                    contents.push((row, c, CellInput::Formula(ibis_calc::formula::shift(last, 1, 0))));
+                    contents.push((row, c, CellInput::Formula(xs_calc::formula::shift(last, 1, 0))));
                 }
             }
         } else if column == r.last_column + 1 {
@@ -304,7 +304,7 @@ impl SlideEditor {
             let new_name = names.last().cloned().unwrap_or_default();
             table.columns.push(new_name.clone());
             if !table.totals.is_empty() {
-                table.totals.push(ibis_doc_model::TableTotal::default());
+                table.totals.push(xs_doc_model::TableTotal::default());
             }
             if table.header_rows > 0 && heading != new_name {
                 contents.push((r.first_row, column, CellInput::Value(CellValue::Text(new_name))));
@@ -315,7 +315,7 @@ impl SlideEditor {
                 && data.clone().filter(|rr| *rr != row).all(|rr| sheet.cell(rr, column).is_none_or(|x| x.value.is_empty() && x.formula.is_none()))
             {
                 for rr in data.clone().filter(|rr| *rr != row) {
-                    contents.push((rr, column, CellInput::Formula(ibis_calc::formula::shift(f, rr as i64 - row as i64, 0))));
+                    contents.push((rr, column, CellInput::Formula(xs_calc::formula::shift(f, rr as i64 - row as i64, 0))));
                 }
             }
         } else if let CellInput::Formula(f) = input {
@@ -325,7 +325,7 @@ impl SlideEditor {
                 return;
             }
             for rr in data.clone().filter(|rr| *rr != row) {
-                contents.push((rr, column, CellInput::Formula(ibis_calc::formula::shift(f, rr as i64 - row as i64, 0))));
+                contents.push((rr, column, CellInput::Formula(xs_calc::formula::shift(f, rr as i64 - row as i64, 0))));
             }
         } else {
             return;
@@ -348,7 +348,7 @@ impl SlideEditor {
             Vec::new()
         };
         let bottom = table.range.last_row > r.last_row;
-        fn side(st: &mut ibis_doc_model::CellStyle, bottom: bool) -> &mut Option<ibis_doc_model::Border> {
+        fn side(st: &mut xs_doc_model::CellStyle, bottom: bool) -> &mut Option<xs_doc_model::Border> {
             if bottom { &mut st.bottom } else { &mut st.right }
         }
         let mut probe = grown.clone();
@@ -360,7 +360,7 @@ impl SlideEditor {
                 probe.put_cell(rr, c, Some(SheetCell { style: i, ..cell }));
             }
         }
-        let probed = ibis_formats::styled_with_table(&probe, old_table, &theme);
+        let probed = xs_formats::styled_with_table(&probe, old_table, &theme);
         let mut base = grown.clone();
         for &(rr, c) in &edge {
             let (Some(cell), Some(p)) = (base.cell(rr, c).cloned(), probed.cell(rr, c)) else { continue };
@@ -389,7 +389,7 @@ impl SlideEditor {
             let calculated = !formulas.is_empty() && formulas.iter().all(Option::is_some) && formulas.windows(2).all(|w| filled_down(w[0].as_ref().unwrap(), w[1].as_ref().unwrap(), 1));
             if calculated && let Some(Some(last)) = formulas.last() {
                 for k in 1..=count {
-                    out.push((last_data + k, c, CellInput::Formula(ibis_calc::formula::shift(last, k as i64, 0))));
+                    out.push((last_data + k, c, CellInput::Formula(xs_calc::formula::shift(last, k as i64, 0))));
                 }
             }
         }
@@ -418,9 +418,9 @@ impl SlideEditor {
         formulas.retain(|(rr, c, _)| !sheet.cell(*rr, *c).is_some_and(|x| !x.value.is_empty() || x.formula.is_some()));
         if old.totals_rows > 0 {
             // The rows come in above the 集計行 (it and what is under it move down).
-            let mut commands = vec![Command::Sheet(SheetCommand::Insert { sheet: slide, axis: ibis_doc_model::sheet_command::Axis::Rows, at: last_data + 1, count })];
+            let mut commands = vec![Command::Sheet(SheetCommand::Insert { sheet: slide, axis: xs_doc_model::sheet_command::Axis::Rows, at: last_data + 1, count })];
             if !formulas.is_empty() {
-                let edits = formulas.into_iter().map(|(row, column, input)| ibis_doc_model::CellEdit { row, column, input }).collect();
+                let edits = formulas.into_iter().map(|(row, column, input)| xs_doc_model::CellEdit { row, column, input }).collect();
                 commands.push(Command::Sheet(SheetCommand::SetCells { sheet: slide, edits }));
             }
             self.run_sheet(commands, cx);
@@ -433,9 +433,9 @@ impl SlideEditor {
         let mut table = old.clone();
         table.range.last_row += count;
         if table.header_rows > 0 {
-            table.filter = Some(ibis_doc_model::AutoFilter { range: table.range, columns: old.filter.as_ref().map_or_else(Vec::new, |f| f.columns.clone()) });
+            table.filter = Some(xs_doc_model::AutoFilter { range: table.range, columns: old.filter.as_ref().map_or_else(Vec::new, |f| f.columns.clone()) });
         }
-        let mut cells = ibis_formats::restyled_cells(&sheet, &old, &table, &theme, &formulas);
+        let mut cells = xs_formats::restyled_cells(&sheet, &old, &table, &theme, &formulas);
         // The number formats of the row above carry on (Excel copies the format of the row above).
         for column in r.first_column..=r.last_column {
             let Some(above) = sheet.cell(last_data, column).map(|c| sheet.styles[c.style as usize].number_format.clone()) else { continue };

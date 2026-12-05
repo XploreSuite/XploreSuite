@@ -3,11 +3,11 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! GitHub issue #198: a colour given to the text run of a formula in a presentation (PPTX) is kept by a save: PowerPoint writes it in the run's properties of its own
 //! (`a:rPr/a:solidFill`) on each `m:r` and in each `m:ctrlPr`, and reads it back from there.
-use ibis_doc_model::math::Math;
-use ibis_doc_model::{Presentation, Rgb};
-use ibis_formats::SaveOptions;
+use xs_doc_model::math::Math;
+use xs_doc_model::{Presentation, Rgb};
+use xs_formats::SaveOptions;
 
-fn formulas(p: &mut Presentation) -> Vec<&mut ibis_doc_model::Run> {
+fn formulas(p: &mut Presentation) -> Vec<&mut xs_doc_model::Run> {
     p.slides.iter_mut().flat_map(|s| s.shapes.iter_mut()).filter_map(|sh| sh.text_body_mut()).flat_map(|b| b.paragraphs.iter_mut()).flat_map(|p| p.runs.iter_mut()).filter(|r| r.style.math.is_some()).collect()
 }
 
@@ -54,7 +54,7 @@ fn colors(m: &Math, runs: &mut Vec<Option<Rgb>>, structures: &mut Vec<Rgb>) {
 #[test]
 fn a_colour_of_the_text_run_of_a_formula_is_saved_and_read_again() {
     let bytes = std::fs::read(concat!(env!("CARGO_MANIFEST_DIR"), "/../../test/editing/pptx-math-omml-office.pptx")).unwrap();
-    let opened = ibis_formats::open(bytes).unwrap();
+    let opened = xs_formats::open(bytes).unwrap();
     let mut p = opened.presentation.clone();
     let mut before = formulas(&mut p);
     assert!(!before.is_empty(), "a formula in the file");
@@ -62,9 +62,9 @@ fn a_colour_of_the_text_run_of_a_formula_is_saved_and_read_again() {
         run.style.color = Some(Rgb(0xFF0000));
     }
     let saved = opened.source.save(&p, SaveOptions::default()).unwrap();
-    let xml = ibis_formats::test_files::part_text(&saved, "ppt/slides/slide1.xml").unwrap();
+    let xml = xs_formats::test_files::part_text(&saved, "ppt/slides/slide1.xml").unwrap();
     assert!(xml.contains("<m:ctrlPr><a:rPr><a:solidFill><a:srgbClr val=\"FF0000\"/>"), "the structures have it in their control properties");
-    let mut again = ibis_formats::read(&saved).unwrap();
+    let mut again = xs_formats::read(&saved).unwrap();
     let all = formulas(&mut again);
     assert!(!all.is_empty());
     let mut all_structures = Vec::new();
@@ -81,8 +81,8 @@ fn a_colour_of_the_text_run_of_a_formula_is_saved_and_read_again() {
 #[test]
 fn a_formula_without_a_colour_of_its_run_is_written_as_it_was() {
     let bytes = std::fs::read(concat!(env!("CARGO_MANIFEST_DIR"), "/../../test/editing/pptx-math-omml-office.pptx")).unwrap();
-    let opened = ibis_formats::open(bytes).unwrap();
+    let opened = xs_formats::open(bytes).unwrap();
     let saved = opened.source.save(&opened.presentation, SaveOptions::default()).unwrap();
-    let xml = ibis_formats::test_files::part_text(&saved, "ppt/slides/slide1.xml").unwrap();
+    let xml = xs_formats::test_files::part_text(&saved, "ppt/slides/slide1.xml").unwrap();
     assert!(!xml.contains("FF0000") && xml.contains("<m:ctrlPr><a:rPr lang=\"en-US\">"), "the file's own markup");
 }

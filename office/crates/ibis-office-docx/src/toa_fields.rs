@@ -4,7 +4,7 @@
 //! 引用文献目録 (Word's TA and TOA fields): the citations the TA fields of a document mark, and the TOA field's paragraphs made of
 //! them: grouped by category (`\c`), sorted by the long citation, each with the pages it is cited on (or "passim" with `\p`).
 
-use ibis_doc_model::{Block, FlowDocument, FlowParagraph, FlowRun, FlowRunKind, FlowRunStyle, RunFormat};
+use xs_doc_model::{Block, FlowDocument, FlowParagraph, FlowRun, FlowRunKind, FlowRunStyle, RunFormat};
 
 use super::index_fields::{sort_key, switch_value, words};
 
@@ -136,7 +136,7 @@ pub(crate) fn toa_paragraphs(doc: &FlowDocument, instruction: &str, page_of: &dy
     let marks: Vec<Mark> = marks(doc, page_of).into_iter().filter(|m| spec.category == 0 || m.spec.category == spec.category).collect();
     let styles = &doc.styles;
     let base = FlowRunStyle::default();
-    let tab = ibis_doc_model::TabChange { position: width, stop: Some(ibis_doc_model::TabStop { position: width, align: ibis_doc_model::TabAlign::Right, leader: ibis_doc_model::TabLeader::Dot }) };
+    let tab = xs_doc_model::TabChange { position: width, stop: Some(xs_doc_model::TabStop { position: width, align: xs_doc_model::TabAlign::Right, leader: xs_doc_model::TabLeader::Dot }) };
     let mut out: Vec<FlowParagraph> = Vec::new();
     let mut id = first_id;
     for category in 1..=16u32 {
@@ -225,13 +225,13 @@ pub(crate) fn toa_field(doc: &FlowDocument) -> Option<(u32, String)> {
 
 /// The commands that make the table of authorities again (or put a new one before paragraph `before`): the styles it uses first,
 /// then its paragraphs in place of the old field's.
-pub(crate) fn toa_commands(doc: &FlowDocument, before: u32, replace: bool, instruction: &str, page_of: &dyn Fn(u32) -> Option<u32>) -> Vec<ibis_doc_model::FlowCommand> {
-    let mut commands: Vec<ibis_doc_model::FlowCommand> = missing_toa_styles(&doc.styles).into_iter().map(|(id, style)| ibis_doc_model::FlowCommand::SetStyle { id, style: Some(style) }).collect();
+pub(crate) fn toa_commands(doc: &FlowDocument, before: u32, replace: bool, instruction: &str, page_of: &dyn Fn(u32) -> Option<u32>) -> Vec<xs_doc_model::FlowCommand> {
+    let mut commands: Vec<xs_doc_model::FlowCommand> = missing_toa_styles(&doc.styles).into_iter().map(|(id, style)| xs_doc_model::FlowCommand::SetStyle { id, style: Some(style) }).collect();
     let mut with_styles = doc.clone();
     {
         let styles = std::sync::Arc::make_mut(&mut with_styles.styles);
         for c in &commands {
-            if let ibis_doc_model::FlowCommand::SetStyle { id, style: Some(style) } = c {
+            if let xs_doc_model::FlowCommand::SetStyle { id, style: Some(style) } = c {
                 styles.styles.insert(id.clone(), style.clone());
             }
         }
@@ -246,13 +246,13 @@ pub(crate) fn toa_commands(doc: &FlowDocument, before: u32, replace: bool, instr
         p.resolve(&with_styles.styles);
         entries.push(p);
     }
-    commands.push(ibis_doc_model::FlowCommand::SetTableOfContents { before, replace, entries, bookmarks: Vec::new() });
+    commands.push(xs_doc_model::FlowCommand::SetTableOfContents { before, replace, entries, bookmarks: Vec::new() });
     commands
 }
 
 /// The styles a table of authorities uses (`table of authorities`, `toa heading`) that the document lacks, as Word defines them.
-pub(crate) fn missing_toa_styles(styles: &ibis_doc_model::FlowStyles) -> Vec<(String, ibis_doc_model::FlowStyle)> {
-    use ibis_doc_model::{FlowStyle, ParaFormat, StyleKind};
+pub(crate) fn missing_toa_styles(styles: &xs_doc_model::FlowStyles) -> Vec<(String, xs_doc_model::FlowStyle)> {
+    use xs_doc_model::{FlowStyle, ParaFormat, StyleKind};
     let normal = styles.default_paragraph.clone();
     let mut out = Vec::new();
     let mut taken: std::collections::HashSet<String> = styles.styles.keys().cloned().collect();

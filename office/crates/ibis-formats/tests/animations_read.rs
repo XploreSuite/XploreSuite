@@ -4,8 +4,8 @@
 //! A slide's animations (`p:timing`): the effects of its main sequence
 //! read in order, by class, start, look and time, for the shapes they name.
 //! The timing is written into a copy of the plan test file's first slide
-//! (`ibis_formats::test_files::pptx_with_animations`).
-use ibis_doc_model::{AnimationClass, AnimationLook, AnimationSide, AnimationStart};
+//! (`xs_formats::test_files::pptx_with_animations`).
+use xs_doc_model::{AnimationClass, AnimationLook, AnimationSide, AnimationStart};
 
 fn test_file(name: &str) -> std::path::PathBuf {
     std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test/editing").join(name)
@@ -13,8 +13,8 @@ fn test_file(name: &str) -> std::path::PathBuf {
 
 #[test]
 fn animations_are_read_in_order() {
-    let data = ibis_formats::test_files::pptx_with_animations(&std::fs::read(test_file("pptx-plan.pptx")).unwrap());
-    let p = ibis_formats::read(&data).unwrap();
+    let data = xs_formats::test_files::pptx_with_animations(&std::fs::read(test_file("pptx-plan.pptx")).unwrap());
+    let p = xs_formats::read(&data).unwrap();
     let a = &p.slides[0].animations;
     assert_eq!(a.len(), 4, "{a:?}");
     assert_eq!((a[0].class, a[0].start, a[0].look), (AnimationClass::Entrance, AnimationStart::OnClick, AnimationLook::Appear));
@@ -25,7 +25,7 @@ fn animations_are_read_in_order() {
     let names: Vec<usize> = a.iter().map(|x| p.slides[0].shapes.iter().position(|s| s.id == x.shape).unwrap()).collect();
     assert_eq!(names, vec![0, 1, 0, 1]);
     // Saved untouched, the timing stays.
-    let opened = ibis_formats::open(data).unwrap();
-    let saved = opened.source.save(&opened.presentation, ibis_formats::SaveOptions::default()).unwrap();
-    assert_eq!(ibis_formats::read(&saved).unwrap().slides[0].animations, *a);
+    let opened = xs_formats::open(data).unwrap();
+    let saved = opened.source.save(&opened.presentation, xs_formats::SaveOptions::default()).unwrap();
+    assert_eq!(xs_formats::read(&saved).unwrap().slides[0].animations, *a);
 }

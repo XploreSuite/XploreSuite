@@ -2,7 +2,7 @@
 // Copyright (c) ibis inc.
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! 表示形式 > セルのスタイル: Excel's built-in cell styles (良い, 悪い,
-//! 見出し, アクセント, 桁区切り, …; `ibis_formats::preset_cell_styles`, from
+//! 見出し, アクセント, 桁区切り, …; `xs_formats::preset_cell_styles`, from
 //! ECMA-376's data with the workbook's theme) put on the selected cells as
 //! their formats, in one step.
 use crate::shell::chrome::{MenuEntry, MenuItem, Submenu};
@@ -11,7 +11,7 @@ use crate::shell::i18n::text;
 use gpui_kit::component::input::InputState;
 use gpui_kit::component::v_flex;
 use gpui_kit::*;
-use ibis_doc_model::{CellStyle, Command, SheetCommand};
+use xs_doc_model::{CellStyle, Command, SheetCommand};
 use crate::ext::*;
 
 /// A menu item's id for each style (`xlsx.cell-style.good`), made once.
@@ -42,21 +42,21 @@ pub(crate) struct NewCellStylePanel {
     pub(crate) ui: std::rc::Rc<std::cell::RefCell<std::collections::BTreeMap<String, Bounds<Pixels>>>>,
 }
 
-#[ibis_office_macros::editor_ext(CellStyles)]
+#[xs_office_macros::editor_ext(CellStyles)]
 impl SlideEditor {
     /// The built-in cell styles with this workbook's theme.
-    pub(crate) fn cell_styles(&self) -> Option<std::rc::Rc<Vec<ibis_formats::PresetCellStyle>>> {
+    pub(crate) fn cell_styles(&self) -> Option<std::rc::Rc<Vec<xs_formats::PresetCellStyle>>> {
         let state = self.sheet_state()?;
         let mut cached = state.panels.cell_styles.borrow_mut();
         if cached.is_none() {
             let styles = if let Some(w) = self.presentation().workbook.as_ref() {
                 if !w.theme_colors.is_empty() {
-                    ibis_formats::preset_cell_styles_with_theme(&w.theme_colors, w.theme_fonts.as_ref())
+                    xs_formats::preset_cell_styles_with_theme(&w.theme_colors, w.theme_fonts.as_ref())
                 } else {
-                    ibis_formats::preset_cell_styles_of(self.source.as_deref())
+                    xs_formats::preset_cell_styles_of(self.source.as_deref())
                 }
             } else {
-                ibis_formats::preset_cell_styles_of(self.source.as_deref())
+                xs_formats::preset_cell_styles_of(self.source.as_deref())
             };
             *cached = Some(std::rc::Rc::new(styles));
         }
@@ -77,7 +77,7 @@ impl SlideEditor {
         }
         // 標準 is the workbook's own Normal style (its font and size).
         let changes = if key == "normal" {
-            use ibis_doc_model::{Edge, StyleChange as C};
+            use xs_doc_model::{Edge, StyleChange as C};
             let d = self.presentation().workbook.as_ref().and_then(|w| w.default_style.clone()).unwrap_or_default();
             let mut changes = vec![C::NumberFormat("General".into()), C::Font(d.font.clone()), C::FontSize(d.font_size), C::Bold(d.bold), C::Italic(d.italic), C::UnderlineKind(d.underline), C::Strikethrough(d.strike), C::Color(d.color), C::Fill(None)];
             changes.extend([Edge::Left, Edge::Right, Edge::Top, Edge::Bottom].map(|e| C::Border(e, None)));
@@ -192,7 +192,7 @@ impl SlideEditor {
             return;
         }
 
-        let style = ibis_doc_model::CustomCellStyle {
+        let style = xs_doc_model::CustomCellStyle {
             name,
             format: p.base_format.clone(),
             include_number_format: p.include_number_format,
@@ -270,14 +270,14 @@ impl SlideEditor {
 
         let mut align_desc = String::new();
         match base.align {
-            ibis_doc_model::CellAlign::Left => align_desc.push_str(&crate::shell::i18n::text("docx.page-number.bottom-left")),
-            ibis_doc_model::CellAlign::Center => align_desc.push_str(&crate::shell::i18n::text("_shell.center-2")),
-            ibis_doc_model::CellAlign::Right => align_desc.push_str(&crate::shell::i18n::text("docx.page-number.bottom-right")),
+            xs_doc_model::CellAlign::Left => align_desc.push_str(&crate::shell::i18n::text("docx.page-number.bottom-left")),
+            xs_doc_model::CellAlign::Center => align_desc.push_str(&crate::shell::i18n::text("_shell.center-2")),
+            xs_doc_model::CellAlign::Right => align_desc.push_str(&crate::shell::i18n::text("docx.page-number.bottom-right")),
             _ => align_desc.push_str(&crate::shell::i18n::text("_xlsx.general")),
         }
         match base.vertical {
-            ibis_doc_model::CellVerticalAlign::Top => align_desc.push_str(&crate::shell::i18n::text("_xlsx.top-2-2")),
-            ibis_doc_model::CellVerticalAlign::Center => align_desc.push_str(&crate::shell::i18n::text("_xlsx.middle-2")),
+            xs_doc_model::CellVerticalAlign::Top => align_desc.push_str(&crate::shell::i18n::text("_xlsx.top-2-2")),
+            xs_doc_model::CellVerticalAlign::Center => align_desc.push_str(&crate::shell::i18n::text("_xlsx.middle-2")),
             _ => align_desc.push_str(&crate::shell::i18n::text("_xlsx.bottom-2-2")),
         }
         if base.wrap { align_desc.push_str(&crate::shell::i18n::text("_xlsx.wrap-text-2")); }

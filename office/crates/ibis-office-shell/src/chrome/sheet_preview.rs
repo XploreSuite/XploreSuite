@@ -3,7 +3,7 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! Read-only tabular preview using the spreadsheet editor's canvas and cell layout.
 use super::*;
-use ibis_doc_model::{CellKind, CellStyle, CellValue, EMU_PER_POINT, EmuRect, Sheet, SheetCell};
+use xs_doc_model::{CellKind, CellStyle, CellValue, EMU_PER_POINT, EmuRect, Sheet, SheetCell};
 use std::sync::Arc;
 pub fn sheet_preview(
     id: &'static str,
@@ -14,7 +14,7 @@ pub fn sheet_preview(
     let rows = std::iter::once(fields.to_vec())
         .chain(records.iter().take(5).cloned())
         .collect::<Vec<_>>();
-    let font = res.font(&ibis_doc_model::TextStyle {
+    let font = res.font(&xs_doc_model::TextStyle {
         font_size: 1100,
         ..Default::default()
     });
@@ -36,7 +36,7 @@ pub fn sheet_preview(
             CellStyle::default(),
             CellStyle {
                 bold: true,
-                fill: Some(ibis_doc_model::Rgb(0xf3f4f6)),
+                fill: Some(xs_doc_model::Rgb(0xf3f4f6)),
                 ..Default::default()
             },
         ],
@@ -78,7 +78,7 @@ pub fn sheet_preview(
                 .w(px(frame.width as f32 * scale))
                 .h(px(h))
                 .overflow_hidden()
-                .child(ibis_office_render::shape_view::format_hooks::sheet_element(
+                .child(xs_office_render::shape_view::format_hooks::sheet_element(
                     &Arc::new(sheet),
                     frame,
                     scale,

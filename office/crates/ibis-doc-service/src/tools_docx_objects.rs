@@ -5,10 +5,10 @@
 //! and the charts a document has. They are the model's own commands (`InsertTextBox`, `InsertShape`, `SetShape*`, `SetPictureSize`, `SetPictureLook`, `SetWatermark`) that the screen uses
 //! too; a shape or a picture is named by the position of its run (`docx_list_shapes` and `docx_get_paragraph` say where they are).
 
-use ibis_doc_model::drawing::Geometry;
-use ibis_doc_model::flow::{FlowRunKind, Watermark};
-use ibis_doc_model::flow_command::{FlowCommand, FlowPos};
-use ibis_doc_model::{Command, EmuSize, Rgb};
+use xs_doc_model::drawing::Geometry;
+use xs_doc_model::flow::{FlowRunKind, Watermark};
+use xs_doc_model::flow_command::{FlowCommand, FlowPos};
+use xs_doc_model::{Command, EmuSize, Rgb};
 use serde_json::{Value, json};
 
 use crate::catalog::{Access, Tool, boolean, document_id, object, string};
@@ -324,7 +324,7 @@ fn list_charts(service: &mut Service, args: &Value) -> Result<Value, ToolError> 
         let mut offset = 0usize;
         for r in &p.runs {
             if let FlowRunKind::Shape(s) = &r.kind {
-                if let ibis_doc_model::ShapeKind::Chart(chart) = &s.kind {
+                if let xs_doc_model::ShapeKind::Chart(chart) = &s.kind {
                     items.push(json!({
                         "paragraph": n,
                         "offset": offset,

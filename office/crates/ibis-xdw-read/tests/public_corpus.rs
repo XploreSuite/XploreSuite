@@ -3,7 +3,7 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 use std::path::PathBuf;
 
-use ibis_xdw_read::Document;
+use xs_xdw_read::Document;
 
 // XDW_CORPUS_DIR contains the public samples, with the filenames below: scripts/download-xdw-corpus.sh fetches them
 // from their publishers (they may not be redistributed, so they are not in the repository; issue #254).

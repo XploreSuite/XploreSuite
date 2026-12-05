@@ -6,7 +6,7 @@
 use std::sync::Arc;
 
 use gpui_kit::*;
-use ibis_doc_model::{EMU_PER_POINT, EmuRect, FlowDocument};
+use xs_doc_model::{EMU_PER_POINT, EmuRect, FlowDocument};
 
 use crate::flow_layout::{Item, pages};
 use crate::render::shape_view::Resources;
@@ -434,14 +434,14 @@ fn on_light_fill(fills: &[(f32, f32, f32, f32)], x: f32, y: f32, size: f32) -> b
 }
 
 /// A colour is black enough for `dark_color` to lighten it.
-fn is_dark_text(c: ibis_doc_model::Rgb) -> bool {
+fn is_dark_text(c: xs_doc_model::Rgb) -> bool {
     let h: Hsla = rgb(c.0).into();
     h.l < 0.15
 }
 
 /// The shape `shape` with the black of its text made light, for the dark page (the text box whose fill is none or dark; a run with a highlight keeps its colour), `None` if there is nothing to change.
-fn dark_text_of_shape(shape: &ibis_doc_model::Shape) -> Option<ibis_doc_model::Shape> {
-    use ibis_doc_model::{Fill, ShapeKind};
+fn dark_text_of_shape(shape: &xs_doc_model::Shape) -> Option<xs_doc_model::Shape> {
+    use xs_doc_model::{Fill, ShapeKind};
     let on_dark = match &shape.kind {
         ShapeKind::TextBox(_) => true,
         ShapeKind::Auto(a) => match &a.fill {
@@ -453,7 +453,7 @@ fn dark_text_of_shape(shape: &ibis_doc_model::Shape) -> Option<ibis_doc_model::S
     if !on_dark {
         return None;
     }
-    let light = ibis_doc_model::Rgb(0xf2f2f2);
+    let light = xs_doc_model::Rgb(0xf2f2f2);
     let mut out = shape.clone();
     let body = out.text_body_mut()?;
     let body_color = body.style.color;
@@ -477,10 +477,10 @@ fn dark_text_of_shape(shape: &ibis_doc_model::Shape) -> Option<ibis_doc_model::S
 }
 
 /// A fill (a shading) as it is drawn on a dark page: `dark_color` takes every rectangle, so a very dark fill is drawn light (the caret over it follows what is drawn: GitHub #245).
-pub(crate) fn fill_as_drawn(fill: ibis_doc_model::Rgb, dark: bool) -> ibis_doc_model::Rgb {
+pub(crate) fn fill_as_drawn(fill: xs_doc_model::Rgb, dark: bool) -> xs_doc_model::Rgb {
     let drawn: Rgba = dark_color(rgb(fill.0).into(), dark).into();
     let byte = |v: f32| (v.clamp(0.0, 1.0) * 255.0).round() as u8;
-    ibis_doc_model::Rgb::from_rgb(byte(drawn.r), byte(drawn.g), byte(drawn.b))
+    xs_doc_model::Rgb::from_rgb(byte(drawn.r), byte(drawn.g), byte(drawn.b))
 }
 
 #[cfg(test)]
@@ -499,14 +499,14 @@ mod dark_tests {
         assert_eq!(dark_color(white, true), white);
     }
 
-    fn text_box(fill: ibis_doc_model::Fill, highlight: Option<ibis_doc_model::Rgb>) -> ibis_doc_model::Shape {
-        use ibis_doc_model::*;
+    fn text_box(fill: xs_doc_model::Fill, highlight: Option<xs_doc_model::Rgb>) -> xs_doc_model::Shape {
+        use xs_doc_model::*;
         let mut body = TextBody::plain("ab", TextStyle::default());
         body.paragraphs[0].runs[0].style.highlight = highlight;
         Shape::new(ShapeId(1), EmuRect::new(0, 0, 100, 100), ShapeKind::Auto(AutoShape::text_box(fill, body)))
     }
 
-    fn color_of(shape: &ibis_doc_model::Shape) -> Option<ibis_doc_model::Rgb> {
+    fn color_of(shape: &xs_doc_model::Shape) -> Option<xs_doc_model::Rgb> {
         let body = shape.text_body()?;
         Some(body.paragraphs[0].runs[0].style.color.unwrap_or(body.style.color))
     }
@@ -514,7 +514,7 @@ mod dark_tests {
     // K0099: on the dark page the black text of a text box with no fill turns light, as the body's does; over a light fill or a highlight it stays black.
     #[test]
     fn the_text_of_a_text_box_turns_light_unless_it_stands_on_a_light_fill() {
-        use ibis_doc_model::{Color, Fill, Rgb};
+        use xs_doc_model::{Color, Fill, Rgb};
         let none = super::dark_text_of_shape(&text_box(Fill::None, None)).expect("changed");
         assert_eq!(color_of(&none), Some(Rgb(0xf2f2f2)), "no fill: the page's dark shows");
         let dark = super::dark_text_of_shape(&text_box(Fill::Solid(Color::opaque(Rgb(0x000040))), None)).expect("changed");

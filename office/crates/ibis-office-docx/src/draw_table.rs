@@ -5,7 +5,7 @@
 //! a table of one cell as wide and as tall as the box, where the drag began; more cells are made of it by splitting.
 
 use gpui_kit::*;
-use ibis_doc_model::{FlowCommand, FlowPos, RowHeight, TableEdit};
+use xs_doc_model::{FlowCommand, FlowPos, RowHeight, TableEdit};
 
 use crate::shell::editor::SlideEditor;
 use crate::ext::*;
@@ -30,7 +30,7 @@ pub enum DrawKind {
 /// The smallest box that makes a table (points).
 const MIN_SIZE: (f32, f32) = (24.0, 12.0);
 
-#[ibis_office_macros::editor_ext(DrawTable)]
+#[xs_office_macros::editor_ext(DrawTable)]
 impl SlideEditor {
     /// 挿入 > 罫線を引いて表を作成: the mode on or off.
     pub(crate) fn toggle_draw_table(&mut self, cx: &mut Context<Self>) {
@@ -94,7 +94,7 @@ impl SlideEditor {
         if let Some(state) = self.doc_state_mut() {
             state.draw_table_mode = false;
         }
-        if ok && self.flow().is_some_and(|d| ibis_doc_model::flow_command::paragraph(d, first + 2).is_some()) {
+        if ok && self.flow().is_some_and(|d| xs_doc_model::flow_command::paragraph(d, first + 2).is_some()) {
             self.set_caret(FlowPos::new(first + 2, 0), false, cx);
         }
         cx.notify();
@@ -115,34 +115,34 @@ impl SlideEditor {
             }
             return;
         }
-        let place = |insert: FlowCommand, size: ibis_doc_model::EmuSize, x: i64, y: i64| vec![insert, FlowCommand::SetShapePagePosition { at, size, x, y }];
+        let place = |insert: FlowCommand, size: xs_doc_model::EmuSize, x: i64, y: i64| vec![insert, FlowCommand::SetShapePagePosition { at, size, x, y }];
         let commands = match kind {
             DrawKind::Shape(preset) => {
-                let size = ibis_doc_model::EmuSize::new(emu(w), emu(h));
+                let size = xs_doc_model::EmuSize::new(emu(w), emu(h));
                 let Some(insert) = Self::shape_command(preset, at, size) else { return };
                 place(insert, size, emu(b.start.0.min(b.now.0)), emu(b.start.1.min(b.now.1)))
             }
             DrawKind::Line { arrow } | DrawKind::Connector { arrow, .. } => {
                 let geometry = match kind {
-                    DrawKind::Connector { curved, .. } => ibis_formats::preset_geometry(if curved { "curvedConnector3" } else { "bentConnector3" }),
+                    DrawKind::Connector { curved, .. } => xs_formats::preset_geometry(if curved { "curvedConnector3" } else { "bentConnector3" }),
                     _ => None,
                 };
                 // The ends meet the connection sites of shapes near them (8 points), and the connector is glued to those.
                 let radius = emu(8.0);
                 let (mut start, mut end) = ((emu(b.start.0), emu(b.start.1)), (emu(b.now.0), emu(b.now.1)));
-                let mut glue = ibis_doc_model::Glue::default();
+                let mut glue = xs_doc_model::Glue::default();
                 if let Some(doc) = self.flow() {
-                    if let Some((id, idx, p)) = ibis_doc_model::connector::nearest_site(doc, start.0, start.1, radius) {
+                    if let Some((id, idx, p)) = xs_doc_model::connector::nearest_site(doc, start.0, start.1, radius) {
                         glue.start = Some((id, idx));
                         start = p;
                     }
-                    if let Some((id, idx, p)) = ibis_doc_model::connector::nearest_site(doc, end.0, end.1, radius) {
+                    if let Some((id, idx, p)) = xs_doc_model::connector::nearest_site(doc, end.0, end.1, radius) {
                         glue.end = Some((id, idx));
                         end = p;
                     }
                 }
-                let (frame, flip_h, flip_v) = ibis_doc_model::connector::frame_between(start, end);
-                let size = ibis_doc_model::EmuSize::new(frame.width, frame.height);
+                let (frame, flip_h, flip_v) = xs_doc_model::connector::frame_between(start, end);
+                let size = xs_doc_model::EmuSize::new(frame.width, frame.height);
                 let insert = Self::connector_command(geometry, arrow, at, size, flip_h, flip_v, glue);
                 place(insert, size, frame.x, frame.y)
             }

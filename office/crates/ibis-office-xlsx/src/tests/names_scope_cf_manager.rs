@@ -9,7 +9,7 @@ use super::SheetSteps;
 use crate::shell::scenario::Scenario;
 use crate::shell::scenario::button_probe as buttons;
 use gpui_kit::px;
-use ibis_doc_model::{CellEdit, CellInput, CellValue, Command, SheetCommand};
+use xs_doc_model::{CellEdit, CellInput, CellValue, Command, SheetCommand};
 use crate::ext::*;
 
 const BOOK: &str = "test/editing/xlsx-sales.xlsx";
@@ -69,7 +69,7 @@ pub(super) fn names_scope_is_changed_in_the_edit_dialog() {
     let mut s = Scenario::open(BOOK);
     s.size(1400., 800.);
     let sheet0 = s.with(|e, _| e.presentation().workbook.as_ref().unwrap().sheets[0].name.clone());
-    let q0 = ibis_calc::formula::quote_sheet(&sheet0);
+    let q0 = xs_calc::formula::quote_sheet(&sheet0);
     s.update(|e, _, _| {
         e.document.execute(vec![Command::Sheet(SheetCommand::SetName { name: TAX.into(), sheet: None, formula: Some("0.1".into()) })]).unwrap();
     });
@@ -149,7 +149,7 @@ fn rule(s: &mut Scenario, formula: &str, fill: &str) {
     super::cf_click(s, "apply");
 }
 
-fn model(s: &mut Scenario) -> Vec<ibis_doc_model::ConditionalFormat> {
+fn model(s: &mut Scenario) -> Vec<xs_doc_model::ConditionalFormat> {
     s.with(|e, _| crate::shell::editor::sheet_of(e.slide()).unwrap().1.conditional.clone())
 }
 
@@ -157,7 +157,7 @@ fn model(s: &mut Scenario) -> Vec<ibis_doc_model::ConditionalFormat> {
 fn order(s: &mut Scenario) -> Vec<String> {
     let mut all: Vec<(u32, String)> = model(s)
         .iter()
-        .flat_map(|f| f.rules.iter().map(|r| (r.priority, match &r.kind { ibis_doc_model::CfKind::Expression(t) => t.clone(), other => format!("{other:?}") })))
+        .flat_map(|f| f.rules.iter().map(|r| (r.priority, match &r.kind { xs_doc_model::CfKind::Expression(t) => t.clone(), other => format!("{other:?}") })))
         .collect();
     all.sort();
     all.into_iter().map(|a| a.1).collect()
@@ -308,7 +308,7 @@ pub(super) fn sort_levels_grip_is_drawn() {
     s.size(1400., 900.);
     for (row, values) in [["name", "score"], ["a", "1"], ["b", "5"], ["c", "3"]].into_iter().enumerate() {
         for (col, value) in values.into_iter().enumerate() {
-            s.click_cell(&ibis_doc_model::cell_name(col as u32, row as u32));
+            s.click_cell(&xs_doc_model::cell_name(col as u32, row as u32));
             s.enter(value, "enter");
         }
     }

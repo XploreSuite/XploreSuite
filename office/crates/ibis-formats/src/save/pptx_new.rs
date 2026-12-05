@@ -12,11 +12,11 @@
 
 use std::fmt::Write as _;
 
-use ibis_doc_model::{
+use xs_doc_model::{
     Color, Fill, FormulaGeometry, Geometry, LineEnd, LineSpacing, Paragraph, PathFill, PathOp, Picture, Run, Shape, ShapeKind, Stroke, TextAlign, TextBody,
     TextStyle, VerticalAnchor,
 };
-use ibis_ooxml::{NodeId, XmlDocument};
+use xs_ooxml::{NodeId, XmlDocument};
 
 use super::unsupported;
 use crate::Error;
@@ -172,7 +172,7 @@ pub(crate) fn check_fill(fill: &Fill) -> Result<(), Error> {
         },
         Fill::Path {stops,..} => stops,
         Fill::Pattern {preset,..} => {
-            if ibis_doc_model::pattern_tile(preset).is_none() {return Err(unsupported("このパターンの種類"));}
+            if xs_doc_model::pattern_tile(preset).is_none() {return Err(unsupported("このパターンの種類"));}
             return Ok(());
         },
         _ => return Ok(()),
@@ -199,9 +199,9 @@ pub(crate) fn fill_xml(x: &Prefixes, fill: &Fill) -> Result<String, Error> {
         }
         Fill::TileLinear { angle, scaled, stops, tile, flip } => {
             let flip_str = match flip {
-                ibis_doc_model::TileFlip::X => " flip=\"x\"",
-                ibis_doc_model::TileFlip::Y => " flip=\"y\"",
-                ibis_doc_model::TileFlip::Xy => " flip=\"xy\"",
+                xs_doc_model::TileFlip::X => " flip=\"x\"",
+                xs_doc_model::TileFlip::Y => " flip=\"y\"",
+                xs_doc_model::TileFlip::Xy => " flip=\"xy\"",
                 _ => "",
             };
             let mut s = format!("<{a}gradFill{flip_str} rotWithShape=\"1\"><{a}gsLst>");
@@ -239,21 +239,21 @@ pub(crate) fn fill_xml(x: &Prefixes, fill: &Fill) -> Result<String, Error> {
                 String::new()
             };
             let flip_attr = match flip {
-                ibis_doc_model::TileFlip::None => "none",
-                ibis_doc_model::TileFlip::X => "x",
-                ibis_doc_model::TileFlip::Y => "y",
-                ibis_doc_model::TileFlip::Xy => "xy",
+                xs_doc_model::TileFlip::None => "none",
+                xs_doc_model::TileFlip::X => "x",
+                xs_doc_model::TileFlip::Y => "y",
+                xs_doc_model::TileFlip::Xy => "xy",
             };
             let algn_attr = match align {
-                ibis_doc_model::TileAlign::TopLeft => "tl",
-                ibis_doc_model::TileAlign::Top => "t",
-                ibis_doc_model::TileAlign::TopRight => "tr",
-                ibis_doc_model::TileAlign::Left => "l",
-                ibis_doc_model::TileAlign::Center => "ctr",
-                ibis_doc_model::TileAlign::Right => "r",
-                ibis_doc_model::TileAlign::BottomLeft => "bl",
-                ibis_doc_model::TileAlign::Bottom => "b",
-                ibis_doc_model::TileAlign::BottomRight => "br",
+                xs_doc_model::TileAlign::TopLeft => "tl",
+                xs_doc_model::TileAlign::Top => "t",
+                xs_doc_model::TileAlign::TopRight => "tr",
+                xs_doc_model::TileAlign::Left => "l",
+                xs_doc_model::TileAlign::Center => "ctr",
+                xs_doc_model::TileAlign::Right => "r",
+                xs_doc_model::TileAlign::BottomLeft => "bl",
+                xs_doc_model::TileAlign::Bottom => "b",
+                xs_doc_model::TileAlign::BottomRight => "br",
             };
             format!("<{a}blipFill><{a}blip {r}embed=\"{rel}\">{blip_ext}</{a}blip><{a}tile tx=\"{tx}\" ty=\"{ty}\" sx=\"{sx}\" sy=\"{sy}\" flip=\"{flip_attr}\" algn=\"{algn_attr}\"/></{a}blipFill>", r = x.r)
         }
@@ -283,7 +283,7 @@ pub(crate) fn fill_xml(x: &Prefixes, fill: &Fill) -> Result<String, Error> {
                 String::new()
             };
             let crop = &blip.crop;
-            let src = if *crop == ibis_doc_model::Crop::default() {
+            let src = if *crop == xs_doc_model::Crop::default() {
                 String::new()
             } else {
                 format!("<{a}srcRect l=\"{}\" t=\"{}\" r=\"{}\" b=\"{}\"/>", crop.left, crop.top, crop.right, crop.bottom)
@@ -291,21 +291,21 @@ pub(crate) fn fill_xml(x: &Prefixes, fill: &Fill) -> Result<String, Error> {
             let place = match (blip.tile, blip.fill_rect) {
                 (Some(t), _) => {
                     let flip = match t.flip {
-                        ibis_doc_model::TileFlip::None => "none",
-                        ibis_doc_model::TileFlip::X => "x",
-                        ibis_doc_model::TileFlip::Y => "y",
-                        ibis_doc_model::TileFlip::Xy => "xy",
+                        xs_doc_model::TileFlip::None => "none",
+                        xs_doc_model::TileFlip::X => "x",
+                        xs_doc_model::TileFlip::Y => "y",
+                        xs_doc_model::TileFlip::Xy => "xy",
                     };
                     let algn = match t.align {
-                        ibis_doc_model::TileAlign::TopLeft => "tl",
-                        ibis_doc_model::TileAlign::Top => "t",
-                        ibis_doc_model::TileAlign::TopRight => "tr",
-                        ibis_doc_model::TileAlign::Left => "l",
-                        ibis_doc_model::TileAlign::Center => "ctr",
-                        ibis_doc_model::TileAlign::Right => "r",
-                        ibis_doc_model::TileAlign::BottomLeft => "bl",
-                        ibis_doc_model::TileAlign::Bottom => "b",
-                        ibis_doc_model::TileAlign::BottomRight => "br",
+                        xs_doc_model::TileAlign::TopLeft => "tl",
+                        xs_doc_model::TileAlign::Top => "t",
+                        xs_doc_model::TileAlign::TopRight => "tr",
+                        xs_doc_model::TileAlign::Left => "l",
+                        xs_doc_model::TileAlign::Center => "ctr",
+                        xs_doc_model::TileAlign::Right => "r",
+                        xs_doc_model::TileAlign::BottomLeft => "bl",
+                        xs_doc_model::TileAlign::Bottom => "b",
+                        xs_doc_model::TileAlign::BottomRight => "br",
                     };
                     format!("<{a}tile tx=\"{}\" ty=\"{}\" sx=\"{}\" sy=\"{}\" flip=\"{flip}\" algn=\"{algn}\"/>", t.tx, t.ty, t.sx, t.sy)
                 }
@@ -346,8 +346,8 @@ pub(crate) fn line_xml(x: &Prefixes, stroke: Option<&Stroke>) -> String {
     match stroke {
         None => format!("<{a}ln><{a}noFill/></{a}ln>"),
         Some(s) => {
-            let compound = if s.compound == ibis_doc_model::LineCompound::Single { String::new() } else { format!(" cmpd=\"{}\"", s.compound.name()) };
-            let alignment = if s.alignment == ibis_doc_model::LineAlignment::Center { String::new() } else { format!(" algn=\"{}\"", s.alignment.name()) };
+            let compound = if s.compound == xs_doc_model::LineCompound::Single { String::new() } else { format!(" cmpd=\"{}\"", s.compound.name()) };
+            let alignment = if s.alignment == xs_doc_model::LineAlignment::Center { String::new() } else { format!(" algn=\"{}\"", s.alignment.name()) };
             let fill_str = match &s.fill {
                 Some(fill) => fill_xml(x, fill).unwrap_or_else(|_| format!("<{a}solidFill>{}</{a}solidFill>", color_xml(x, s.color))),
                 None => format!("<{a}solidFill>{}</{a}solidFill>", color_xml(x, s.color)),
@@ -369,29 +369,29 @@ pub(crate) fn line_xml(x: &Prefixes, stroke: Option<&Stroke>) -> String {
 
 /// `a:round` / `a:bevel` / `a:miter` for a line join. A line with no join element is round when it is read (PowerPoint's: a 6 pt rect's outer corner is round with no join element, square with
 /// `a:miter`), so a miter is written out.
-pub(crate) fn join_element(x: &Prefixes, join: ibis_doc_model::LineJoin) -> Option<String> {
+pub(crate) fn join_element(x: &Prefixes, join: xs_doc_model::LineJoin) -> Option<String> {
     let a = &x.a;
     match join {
-        ibis_doc_model::LineJoin::Round => Some(format!("<{a}round/>")),
-        ibis_doc_model::LineJoin::Bevel => Some(format!("<{a}bevel/>")),
-        ibis_doc_model::LineJoin::Miter => Some(format!("<{a}miter lim=\"800000\"/>")),
+        xs_doc_model::LineJoin::Round => Some(format!("<{a}round/>")),
+        xs_doc_model::LineJoin::Bevel => Some(format!("<{a}bevel/>")),
+        xs_doc_model::LineJoin::Miter => Some(format!("<{a}miter lim=\"800000\"/>")),
     }
 }
 
 /// `a:ln/@cap` for a cap.
-pub(crate) fn cap_name(cap: ibis_doc_model::LineCap) -> &'static str {
+pub(crate) fn cap_name(cap: xs_doc_model::LineCap) -> &'static str {
     match cap {
-        ibis_doc_model::LineCap::Flat => "flat",
-        ibis_doc_model::LineCap::Round => "rnd",
-        ibis_doc_model::LineCap::Square => "sq",
+        xs_doc_model::LineCap::Flat => "flat",
+        xs_doc_model::LineCap::Round => "rnd",
+        xs_doc_model::LineCap::Square => "sq",
     }
 }
 
 /// `a:prstDash/@val` for a stroke, `None` for a solid one.
 pub(crate) fn dash_name(s: &Stroke) -> Option<&'static str> {
     match s.dash {
-        ibis_doc_model::LineDash::Solid if s.dashed => Some("dash"),
-        ibis_doc_model::LineDash::Solid => None,
+        xs_doc_model::LineDash::Solid if s.dashed => Some("dash"),
+        xs_doc_model::LineDash::Solid => None,
         dash => Some(dash.name()),
     }
 }
@@ -546,7 +546,7 @@ fn align_value(align: TextAlign) -> &'static str {
 
 /// `a:rPr` (or `a:endParaRPr`, by `element`) with every character format
 /// of a run written out, so it reads back the same wherever it is.
-fn run_props_xml(x: &Prefixes, element: &str, body: &TextStyle, run: &ibis_doc_model::RunStyle, text: &str) -> String {
+fn run_props_xml(x: &Prefixes, element: &str, body: &TextStyle, run: &xs_doc_model::RunStyle, text: &str) -> String {
     let a = &x.a;
     let style = body.with_run(run);
     let lang_attr = match &run.lang {
@@ -622,26 +622,26 @@ pub(crate) fn typefaces_xml(x: &Prefixes, font: Option<&str>, fallback: Option<&
 pub(crate) fn typefaces(font: Option<&str>, fallback: Option<&str>, text: &str) -> (Option<String>, Option<String>) {
     match font {
         None => (Some("+mn-lt".into()), Some("+mn-ea".into())),
-        Some(font) if text.chars().any(ibis_doc_model::is_east_asian) => (fallback.map(str::to_string), Some(font.to_string())),
+        Some(font) if text.chars().any(xs_doc_model::is_east_asian) => (fallback.map(str::to_string), Some(font.to_string())),
         Some(font) => (Some(font.to_string()), fallback.map(str::to_string)),
     }
 }
 
 /// A field's `type` (`slidenum`, `datetime3`, …).
-pub(crate) fn field_type(field: ibis_doc_model::TextField) -> String {
+pub(crate) fn field_type(field: xs_doc_model::TextField) -> String {
     match field {
-        ibis_doc_model::TextField::SlideNumber => "slidenum".into(),
-        ibis_doc_model::TextField::DateTime { format: 0, .. } => "datetime".into(),
-        ibis_doc_model::TextField::DateTime { format: 14, .. } => "datetimeyyyy".into(),
-        ibis_doc_model::TextField::DateTime { format, .. } => format!("datetime{format}"),
+        xs_doc_model::TextField::SlideNumber => "slidenum".into(),
+        xs_doc_model::TextField::DateTime { format: 0, .. } => "datetime".into(),
+        xs_doc_model::TextField::DateTime { format: 14, .. } => "datetimeyyyy".into(),
+        xs_doc_model::TextField::DateTime { format, .. } => format!("datetime{format}"),
     }
 }
 
 /// `rpr` (an `a:rPr` written) with the language a date field reads its
 /// form by (Japanese for an East Asian one, else U.S. English), unless it
 /// has one.
-fn with_field_lang(rpr: String, a: &str, field: ibis_doc_model::TextField) -> String {
-    let ibis_doc_model::TextField::DateTime { east_asian, .. } = field else { return rpr };
+fn with_field_lang(rpr: String, a: &str, field: xs_doc_model::TextField) -> String {
+    let xs_doc_model::TextField::DateTime { east_asian, .. } = field else { return rpr };
     let lang = if east_asian { "ja-JP" } else { "en-US" };
     if rpr.contains(" lang=") {
         return rpr;
@@ -678,7 +678,7 @@ fn paragraph_xml(x: &Prefixes, body: &TextStyle, p: &Paragraph, seed: u64, field
         write!(attrs, " indent=\"{}\"", p.indent).unwrap();
     }
     write!(attrs, " algn=\"{}\"", align_value(p.align.unwrap_or(body.align))).unwrap();
-    let font_align = match p.font_align { ibis_doc_model::FontAlign::Auto => "auto", ibis_doc_model::FontAlign::Baseline => "base", ibis_doc_model::FontAlign::Top => "t", ibis_doc_model::FontAlign::Center => "ctr", ibis_doc_model::FontAlign::Bottom => "b" };
+    let font_align = match p.font_align { xs_doc_model::FontAlign::Auto => "auto", xs_doc_model::FontAlign::Baseline => "base", xs_doc_model::FontAlign::Top => "t", xs_doc_model::FontAlign::Center => "ctr", xs_doc_model::FontAlign::Bottom => "b" };
     write!(attrs, " fontAlgn=\"{font_align}\"").unwrap();
     let mut children = String::new();
     match p.line_spacing {
@@ -722,10 +722,10 @@ fn paragraph_xml(x: &Prefixes, body: &TextStyle, p: &Paragraph, seed: u64, field
         write!(children, "<{a}tabLst>").unwrap();
         for tab in &p.tabs {
             let algn = match tab.align {
-                ibis_doc_model::TextTabAlign::Center => " algn=\"c\"",
-                ibis_doc_model::TextTabAlign::Right => " algn=\"r\"",
-                ibis_doc_model::TextTabAlign::Decimal => " algn=\"dec\"",
-                ibis_doc_model::TextTabAlign::Left => "",
+                xs_doc_model::TextTabAlign::Center => " algn=\"c\"",
+                xs_doc_model::TextTabAlign::Right => " algn=\"r\"",
+                xs_doc_model::TextTabAlign::Decimal => " algn=\"dec\"",
+                xs_doc_model::TextTabAlign::Left => "",
             };
             write!(children, "<{a}tab pos=\"{}\"{algn}/>", tab.position).unwrap();
         }
@@ -758,7 +758,7 @@ fn text_body_xml_fields(x: &Prefixes, body: Option<&TextBody>, seed: u64, field:
     };
     let mut attrs = String::new();
     write!(attrs, " wrap=\"{}\"", if body.wrap { "square" } else { "none" }).unwrap();
-    let d = ibis_doc_model::Insets::default();
+    let d = xs_doc_model::Insets::default();
     let i = body.insets;
     for (name, v, dv) in [("lIns", i.left, d.left), ("tIns", i.top, d.top), ("rIns", i.right, d.right), ("bIns", i.bottom, d.bottom)] {
         if v != dv {
@@ -791,15 +791,15 @@ fn text_body_xml_fields(x: &Prefixes, body: Option<&TextBody>, seed: u64, field:
         write!(attrs, " spcCol=\"{}\"", body.column_spacing).unwrap();
     }
     let fit = match body.autofit {
-        ibis_doc_model::TextAutofit::ResizeShape => format!("<{a}spAutoFit/>"),
-        ibis_doc_model::TextAutofit::Shrink => {
+        xs_doc_model::TextAutofit::ResizeShape => format!("<{a}spAutoFit/>"),
+        xs_doc_model::TextAutofit::Shrink => {
             if body.font_scale != 100_000 {
                 format!("<{a}normAutofit fontScale=\"{}\"/>", body.font_scale)
             } else {
                 format!("<{a}normAutofit/>")
             }
         }
-        ibis_doc_model::TextAutofit::None => {
+        xs_doc_model::TextAutofit::None => {
             if body.font_scale != 100_000 {
                 format!("<{a}normAutofit fontScale=\"{}\"/>", body.font_scale)
             } else {
@@ -823,7 +823,7 @@ fn text_body_xml_fields(x: &Prefixes, body: Option<&TextBody>, seed: u64, field:
     s
 }
 
-pub(crate) fn auto_effects_xml(x: &Prefixes, shape: &ibis_doc_model::AutoShape) -> Result<String, Error> {
+pub(crate) fn auto_effects_xml(x: &Prefixes, shape: &xs_doc_model::AutoShape) -> Result<String, Error> {
     let a = &x.a;
     let mut effects = String::new();
     if let Some((color, radius)) = shape.glow {
@@ -845,17 +845,17 @@ pub(crate) fn auto_effects_xml(x: &Prefixes, shape: &ibis_doc_model::AutoShape) 
         if shadow.ky != 0 {
             write!(attrs, " ky=\"{}\"", shadow.ky).unwrap();
         }
-        if shadow.align != ibis_doc_model::TileAlign::Bottom {
+        if shadow.align != xs_doc_model::TileAlign::Bottom {
             let algn = match shadow.align {
-                ibis_doc_model::TileAlign::TopLeft => "tl",
-                ibis_doc_model::TileAlign::Top => "t",
-                ibis_doc_model::TileAlign::TopRight => "tr",
-                ibis_doc_model::TileAlign::Left => "l",
-                ibis_doc_model::TileAlign::Center => "ctr",
-                ibis_doc_model::TileAlign::Right => "r",
-                ibis_doc_model::TileAlign::BottomLeft => "bl",
-                ibis_doc_model::TileAlign::Bottom => "b",
-                ibis_doc_model::TileAlign::BottomRight => "br",
+                xs_doc_model::TileAlign::TopLeft => "tl",
+                xs_doc_model::TileAlign::Top => "t",
+                xs_doc_model::TileAlign::TopRight => "tr",
+                xs_doc_model::TileAlign::Left => "l",
+                xs_doc_model::TileAlign::Center => "ctr",
+                xs_doc_model::TileAlign::Right => "r",
+                xs_doc_model::TileAlign::BottomLeft => "bl",
+                xs_doc_model::TileAlign::Bottom => "b",
+                xs_doc_model::TileAlign::BottomRight => "br",
             };
             write!(attrs, " algn=\"{algn}\"").unwrap();
         }
@@ -866,15 +866,15 @@ pub(crate) fn auto_effects_xml(x: &Prefixes, shape: &ibis_doc_model::AutoShape) 
     }
     if let Some(r) = &shape.reflection {
         let algn = match r.align {
-            ibis_doc_model::TileAlign::TopLeft => "tl",
-            ibis_doc_model::TileAlign::Top => "t",
-            ibis_doc_model::TileAlign::TopRight => "tr",
-            ibis_doc_model::TileAlign::Left => "l",
-            ibis_doc_model::TileAlign::Center => "ctr",
-            ibis_doc_model::TileAlign::Right => "r",
-            ibis_doc_model::TileAlign::BottomLeft => "bl",
-            ibis_doc_model::TileAlign::Bottom => "b",
-            ibis_doc_model::TileAlign::BottomRight => "br",
+            xs_doc_model::TileAlign::TopLeft => "tl",
+            xs_doc_model::TileAlign::Top => "t",
+            xs_doc_model::TileAlign::TopRight => "tr",
+            xs_doc_model::TileAlign::Left => "l",
+            xs_doc_model::TileAlign::Center => "ctr",
+            xs_doc_model::TileAlign::Right => "r",
+            xs_doc_model::TileAlign::BottomLeft => "bl",
+            xs_doc_model::TileAlign::Bottom => "b",
+            xs_doc_model::TileAlign::BottomRight => "br",
         };
         write!(
             effects,
@@ -897,7 +897,7 @@ pub(crate) fn normalize_ooxml_angle(angle: i32) -> i32 {
     (angle % m + m) % m
 }
 
-pub(crate) fn scene3d_xml(x: &Prefixes, tilt: &ibis_doc_model::Tilt) -> String {
+pub(crate) fn scene3d_xml(x: &Prefixes, tilt: &xs_doc_model::Tilt) -> String {
     let a = &x.a;
     let prst = tilt.camera_preset.map(|p| p.as_str()).unwrap_or("orthographicFront");
     format!(
@@ -908,7 +908,7 @@ pub(crate) fn scene3d_xml(x: &Prefixes, tilt: &ibis_doc_model::Tilt) -> String {
     )
 }
 
-pub(crate) fn sp3d_xml(x: &Prefixes, tilt: Option<&ibis_doc_model::Tilt>, bevel: Option<&ibis_doc_model::Bevel>) -> String {
+pub(crate) fn sp3d_xml(x: &Prefixes, tilt: Option<&xs_doc_model::Tilt>, bevel: Option<&xs_doc_model::Bevel>) -> String {
     let a = &x.a;
     let mut attrs = String::new();
     let mut children = String::new();
@@ -949,7 +949,7 @@ pub(super) fn check_shape_insertion(shape: &Shape) -> Result<(), Error> {
 /// `p:ph` as `placeholder` names it, its place and text formats left to
 /// its layout (its place written only when it has its own), its text and
 /// slide number fields without formats of their own.
-pub(crate) fn placeholder_shape_xml(x: &Prefixes, shape: &Shape, placeholder: &ibis_doc_model::SlidePlaceholder, id: u32) -> Result<String, Error> {
+pub(crate) fn placeholder_shape_xml(x: &Prefixes, shape: &Shape, placeholder: &xs_doc_model::SlidePlaceholder, id: u32) -> Result<String, Error> {
     let (a, p) = (&x.a, &x.p);
     let ph = &placeholder.placeholder;
     let kind = ph.kind.as_deref();
@@ -984,7 +984,7 @@ pub(crate) fn placeholder_shape_xml(x: &Prefixes, shape: &Shape, placeholder: &i
                     let seed = shape.id.0.wrapping_mul(0x9e37_79b9_7f4a_7c15) ^ ((pi as u64) << 20 | ri as u64);
                     let guid = format!("{{{:08X}-{:04X}-4{:03X}-8{:03X}-{:012X}}}", seed >> 32, (seed >> 16) & 0xffff, seed & 0xfff, (seed >> 4) & 0xfff, seed & 0xffff_ffff_ffff);
                     let rpr = match kind {
-                        ibis_doc_model::TextField::DateTime { east_asian: false, .. } => format!("<{a}rPr lang=\"en-US\"/>"),
+                        xs_doc_model::TextField::DateTime { east_asian: false, .. } => format!("<{a}rPr lang=\"en-US\"/>"),
                         _ => rpr.clone(),
                     };
                     runs.push_str(&format!("<{a}fld id=\"{guid}\" type=\"{}\">{rpr}<{a}t>{text}</{a}t></{a}fld>", field_type(kind)));
@@ -1009,7 +1009,7 @@ pub(crate) fn shape_xml_with_glue(
     shape: &Shape,
     id: u32,
     picture_rel: Option<&str>,
-    glue: Option<&ibis_doc_model::Glue>,
+    glue: Option<&xs_doc_model::Glue>,
     id_map: Option<&std::collections::HashMap<u64, String>>,
 ) -> Result<String, Error> {
     let check_body = |body: &TextBody| -> Result<(), Error> {
@@ -1120,7 +1120,7 @@ pub(crate) fn shape_xml_with_glue(
 
 /// A new table (`p:graphicFrame` holding an `a:tbl`), each cell with its own
 /// fill, lines and margins.
-fn table_xml(x: &Prefixes, shape: &Shape, table: &ibis_doc_model::Table, id: u32) -> Result<String, Error> {
+fn table_xml(x: &Prefixes, shape: &Shape, table: &xs_doc_model::Table, id: u32) -> Result<String, Error> {
     let (a, p) = (&x.a, &x.p);
     // Which cells are covered, and from which side (hMerge: by a cell to
     // the left, vMerge: by one above).
@@ -1167,9 +1167,9 @@ fn table_xml(x: &Prefixes, shape: &Shape, table: &ibis_doc_model::Table, id: u32
             let body = body.replacen(&format!("<{p}txBody>"), &format!("<{a}txBody>"), 1).replace(&format!("</{p}txBody>"), &format!("</{a}txBody>"));
             let i = cell.text.insets;
             let anchor = match cell.text.anchor {
-                ibis_doc_model::VerticalAnchor::Top => "t",
-                ibis_doc_model::VerticalAnchor::Middle => "ctr",
-                ibis_doc_model::VerticalAnchor::Bottom => "b",
+                xs_doc_model::VerticalAnchor::Top => "t",
+                xs_doc_model::VerticalAnchor::Middle => "ctr",
+                xs_doc_model::VerticalAnchor::Bottom => "b",
             };
             let mut spans = String::new();
             if cell.column_span > 1 {
@@ -1211,16 +1211,16 @@ fn table_xml(x: &Prefixes, shape: &Shape, table: &ibis_doc_model::Table, id: u32
 }
 
 thread_local! {
-    static ASPECT_LOCKED: std::cell::RefCell<std::collections::HashSet<ibis_doc_model::ShapeId>> = Default::default();
+    static ASPECT_LOCKED: std::cell::RefCell<std::collections::HashSet<xs_doc_model::ShapeId>> = Default::default();
 }
 
 /// The shapes of the slide being written that keep their proportions.
-pub(crate) fn set_aspect_locked(locked: std::collections::HashSet<ibis_doc_model::ShapeId>) {
+pub(crate) fn set_aspect_locked(locked: std::collections::HashSet<xs_doc_model::ShapeId>) {
     ASPECT_LOCKED.with(|c| *c.borrow_mut() = locked);
 }
 
 /// A new shape's `p:cNvSpPr` (a text box says so; its locks keep the proportions if it does).
-fn c_nv_sp_pr(x: &Prefixes, text_box: bool, shape: ibis_doc_model::ShapeId) -> String {
+fn c_nv_sp_pr(x: &Prefixes, text_box: bool, shape: xs_doc_model::ShapeId) -> String {
     let (a, p) = (&x.a, &x.p);
     let tx = if text_box { " txBox=\"1\"" } else { "" };
     match aspect_attr(shape) {
@@ -1230,37 +1230,37 @@ fn c_nv_sp_pr(x: &Prefixes, text_box: bool, shape: ibis_doc_model::ShapeId) -> S
 }
 
 /// `noChangeAspect` for a new shape's locks, if it keeps its proportions.
-fn aspect_attr(shape: ibis_doc_model::ShapeId) -> &'static str {
+fn aspect_attr(shape: xs_doc_model::ShapeId) -> &'static str {
     if ASPECT_LOCKED.with(|c| c.borrow().contains(&shape)) { " noChangeAspect=\"1\"" } else { "" }
 }
 
 thread_local! {
-    static CLIP_RELS: std::cell::RefCell<std::collections::HashMap<ibis_doc_model::ShapeId, (String, String)>> = Default::default();
-    static MEDIA_RELS: std::cell::RefCell<std::collections::HashMap<ibis_doc_model::MediaId, String>> = Default::default();
-    static SVG_MEDIA: std::cell::RefCell<std::collections::HashSet<ibis_doc_model::MediaId>> = Default::default();
+    static CLIP_RELS: std::cell::RefCell<std::collections::HashMap<xs_doc_model::ShapeId, (String, String)>> = Default::default();
+    static MEDIA_RELS: std::cell::RefCell<std::collections::HashMap<xs_doc_model::MediaId, String>> = Default::default();
+    static SVG_MEDIA: std::cell::RefCell<std::collections::HashSet<xs_doc_model::MediaId>> = Default::default();
 }
 
 /// The relationships of the new clips (video, audio) of the slide being
 /// written, by shape: the file as a video or audio, and as 2010 media.
-pub(crate) fn set_clip_rels(rels: std::collections::HashMap<ibis_doc_model::ShapeId, (String, String)>) {
+pub(crate) fn set_clip_rels(rels: std::collections::HashMap<xs_doc_model::ShapeId, (String, String)>) {
     CLIP_RELS.with(|c| *c.borrow_mut() = rels);
 }
 
 /// The relationship IDs of image media for the slide being written.
-pub(crate) fn set_media_rels(rels: std::collections::HashMap<ibis_doc_model::MediaId, String>) {
+pub(crate) fn set_media_rels(rels: std::collections::HashMap<xs_doc_model::MediaId, String>) {
     MEDIA_RELS.with(|m| *m.borrow_mut() = rels);
 }
 
 /// The SVG image media IDs for the slide being written.
-pub(crate) fn set_svg_media(svg: std::collections::HashSet<ibis_doc_model::MediaId>) {
+pub(crate) fn set_svg_media(svg: std::collections::HashSet<xs_doc_model::MediaId>) {
     SVG_MEDIA.with(|s| *s.borrow_mut() = svg);
 }
 
-pub(crate) fn is_svg_media(media: ibis_doc_model::MediaId) -> bool {
+pub(crate) fn is_svg_media(media: xs_doc_model::MediaId) -> bool {
     SVG_MEDIA.with(|s| s.borrow().contains(&media))
 }
 
-fn picture_xml(x: &Prefixes, picture: &Picture, xfrm: &str, id: u32, shape: ibis_doc_model::ShapeId, rel: &str) -> Result<String, Error> {
+fn picture_xml(x: &Prefixes, picture: &Picture, xfrm: &str, id: u32, shape: xs_doc_model::ShapeId, rel: &str) -> Result<String, Error> {
     let (a, p, r) = (&x.a, &x.p, &x.r);
     let mut effects = String::new();
     if let Some((dark, light)) = picture.duotone {
@@ -1300,7 +1300,7 @@ fn picture_xml(x: &Prefixes, picture: &Picture, xfrm: &str, id: u32, shape: ibis
         format!("<{a}extLst>{}</{a}extLst>", exts.concat())
     };
     let c = picture.crop;
-    let crop = if c == ibis_doc_model::Crop::default() {
+    let crop = if c == xs_doc_model::Crop::default() {
         String::new()
     } else {
         let mut s = format!("<{a}srcRect");
@@ -1400,17 +1400,17 @@ fn picture_effects_xml(x: &Prefixes, picture: &Picture) -> Result<String, Error>
         if shadow.ky != 0 {
             write!(attrs, " ky=\"{}\"", shadow.ky).unwrap();
         }
-        if shadow.align != ibis_doc_model::TileAlign::Bottom {
+        if shadow.align != xs_doc_model::TileAlign::Bottom {
             let algn = match shadow.align {
-                ibis_doc_model::TileAlign::TopLeft => "tl",
-                ibis_doc_model::TileAlign::Top => "t",
-                ibis_doc_model::TileAlign::TopRight => "tr",
-                ibis_doc_model::TileAlign::Left => "l",
-                ibis_doc_model::TileAlign::Center => "ctr",
-                ibis_doc_model::TileAlign::Right => "r",
-                ibis_doc_model::TileAlign::BottomLeft => "bl",
-                ibis_doc_model::TileAlign::Bottom => "b",
-                ibis_doc_model::TileAlign::BottomRight => "br",
+                xs_doc_model::TileAlign::TopLeft => "tl",
+                xs_doc_model::TileAlign::Top => "t",
+                xs_doc_model::TileAlign::TopRight => "tr",
+                xs_doc_model::TileAlign::Left => "l",
+                xs_doc_model::TileAlign::Center => "ctr",
+                xs_doc_model::TileAlign::Right => "r",
+                xs_doc_model::TileAlign::BottomLeft => "bl",
+                xs_doc_model::TileAlign::Bottom => "b",
+                xs_doc_model::TileAlign::BottomRight => "br",
             };
             write!(attrs, " algn=\"{algn}\"").unwrap();
         }
@@ -1421,15 +1421,15 @@ fn picture_effects_xml(x: &Prefixes, picture: &Picture) -> Result<String, Error>
     }
     if let Some(r) = &picture.reflection {
         let algn = match r.align {
-            ibis_doc_model::TileAlign::TopLeft => "tl",
-            ibis_doc_model::TileAlign::Top => "t",
-            ibis_doc_model::TileAlign::TopRight => "tr",
-            ibis_doc_model::TileAlign::Left => "l",
-            ibis_doc_model::TileAlign::Center => "ctr",
-            ibis_doc_model::TileAlign::Right => "r",
-            ibis_doc_model::TileAlign::BottomLeft => "bl",
-            ibis_doc_model::TileAlign::Bottom => "b",
-            ibis_doc_model::TileAlign::BottomRight => "br",
+            xs_doc_model::TileAlign::TopLeft => "tl",
+            xs_doc_model::TileAlign::Top => "t",
+            xs_doc_model::TileAlign::TopRight => "tr",
+            xs_doc_model::TileAlign::Left => "l",
+            xs_doc_model::TileAlign::Center => "ctr",
+            xs_doc_model::TileAlign::Right => "r",
+            xs_doc_model::TileAlign::BottomLeft => "bl",
+            xs_doc_model::TileAlign::Bottom => "b",
+            xs_doc_model::TileAlign::BottomRight => "br",
         };
         write!(
             effects,
@@ -1472,8 +1472,8 @@ pub(crate) fn placeholder_xml(id: u32, name: &str, ph_attrs: &str) -> String {
     )
 }
 
-pub(crate) fn artistic_effect_xml(effect: &ibis_doc_model::ArtisticEffect) -> String {
-    use ibis_doc_model::ArtisticEffect;
+pub(crate) fn artistic_effect_xml(effect: &xs_doc_model::ArtisticEffect) -> String {
+    use xs_doc_model::ArtisticEffect;
     match *effect {
         ArtisticEffect::Blur { radius } => format!(r#"<a14:artisticBlur radius="{radius}"/>"#),
         ArtisticEffect::Cement { crack_spacing, trans } => format!(r#"<a14:artisticCement crackSpacing="{crack_spacing}" trans="{trans}"/>"#),

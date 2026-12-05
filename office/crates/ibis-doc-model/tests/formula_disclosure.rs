@@ -10,8 +10,8 @@
 //!    searching it must go through the functions above);
 //! 2. no line builds the text `"={formula}"` from a cell's own `.formula` outside the model.
 
-use ibis_doc_model::CellValue;
-use ibis_doc_model::sheet::{CellKind, CellStyle, Sheet, SheetCell, SheetProtection};
+use xs_doc_model::CellValue;
+use xs_doc_model::sheet::{CellKind, CellStyle, Sheet, SheetCell, SheetProtection};
 use std::path::{Path, PathBuf};
 
 /// Files known to read `.formula` for something other than showing it: editing, shifting, filling, saving, calculating, finding the

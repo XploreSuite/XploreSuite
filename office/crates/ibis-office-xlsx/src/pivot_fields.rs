@@ -16,7 +16,7 @@ use gpui_kit::component::Disableable as _;
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::*;
-use ibis_doc_model::{PivotAxis, PivotTable, ShapeKind, SlideId};
+use xs_doc_model::{PivotAxis, PivotTable, ShapeKind, SlideId};
 
 use crate::shell::chrome::data_table::DataTable;
 use crate::shell::chrome::row_dnd::{DropPlace, RowDnd, RowDropEvent};
@@ -74,13 +74,13 @@ pub(crate) fn function_label_id(function: &str) -> &'static str {
     }
 }
 
-/// XploreSuite: the currency is the locale's (`ibis_calc::regional`).
+/// XploreSuite: the currency is the locale's (`xs_calc::regional`).
 fn number_formats() -> [(&'static str, Option<&'static str>); 6] {
     [
         ("_xlsx.general", None),
         ("_xlsx.number", Some("#,##0")),
         ("_xlsx.number-2-decimals", Some("#,##0.00")),
-        ("_xlsx.currency", Some(ibis_calc::regional::current().currency_format)),
+        ("_xlsx.currency", Some(xs_calc::regional::current().currency_format)),
         ("_xlsx.percentage", Some("0.0%")),
         ("_xlsx.percentage-2-decimals", Some("0.00%")),
     ]
@@ -217,7 +217,7 @@ fn highlighted(name: &str, needle: &str) -> AnyElement {
     }
 }
 
-#[ibis_office_macros::editor_ext(PivotFields)]
+#[xs_office_macros::editor_ext(PivotFields)]
 impl SlideEditor {
     fn pivot_ref(&self, target: (SlideId, usize)) -> Option<&PivotTable> {
         self.presentation().slide(target.0)?.shapes.iter().find_map(|sh| if let ShapeKind::Sheet(s) = &sh.kind { s.pivots.get(target.1) } else { None })
@@ -376,7 +376,7 @@ impl SlideEditor {
             if !missing.is_empty() {
                 let found: Vec<(usize, bool)> = {
                     let p = self.pivot_ref(target)?;
-                    missing.iter().map(|&i| (i, p.fields[i].shared.iter().filter(|v| !matches!(v, ibis_doc_model::CellValue::Empty)).all(|v| matches!(v, ibis_doc_model::CellValue::Number(_))) && !p.fields[i].shared.is_empty())).collect()
+                    missing.iter().map(|&i| (i, p.fields[i].shared.iter().filter(|v| !matches!(v, xs_doc_model::CellValue::Empty)).all(|v| matches!(v, xs_doc_model::CellValue::Number(_))) && !p.fields[i].shared.is_empty())).collect()
                 };
                 kinds.borrow_mut().extend(found);
             }
@@ -570,7 +570,7 @@ impl SlideEditor {
             .child(chrome::control_row(text("xlsx.pivot-value.source-name"), div().w_full().min_w_0().truncate().text_color(rgb(0x1f1f1f)).child(SharedString::from(source))))
             .child(chrome::text_field_row(text("xlsx.pivot-value.custom-name"), chrome::text_field(&name_input).full_width()));
         if ui_tab == 0 {
-            let items: Vec<DropdownItem> = ibis_doc_model::pivot::FUNCTIONS
+            let items: Vec<DropdownItem> = xs_doc_model::pivot::FUNCTIONS
                 .iter()
                 .map(|(code, _)| {
                     let code: &'static str = code;
@@ -595,7 +595,7 @@ impl SlideEditor {
                     }))
                 })
                 .collect();
-            let sample = ibis_doc_model::chart::format_number(12480000.0, draft.number_format.as_deref().unwrap_or("General"));
+            let sample = xs_doc_model::chart::format_number(12480000.0, draft.number_format.as_deref().unwrap_or("General"));
             body = body
                 .child(chrome::dropdown_row(text("xlsx.pivot-value.number-format"), Dropdown::new("pivot-value-format", text(current), items, &owner).fill_width()))
                 .child(muted(format("xlsx.pivot-value.sample", &[("sample", &sample)]).into()));
@@ -654,7 +654,7 @@ impl SlideEditor {
             (f, p.fields.get(f)?.clone_light(), p.fill_down_labels)
         };
         let owner_id = |s: &str| SharedString::from(format!("pivot-field-dialog-{s}"));
-        let toggle = |id: &'static str, label: &'static str, on: bool, change: fn(&mut ibis_doc_model::PivotField)| {
+        let toggle = |id: &'static str, label: &'static str, on: bool, change: fn(&mut xs_doc_model::PivotField)| {
             chrome::checkbox_button(owner_id(id), text(label), on, false, cx.listener(move |this, _, _, cx| {
                 this.change_pivot(target, |p| {
                     if let Some(fld) = p.fields.get_mut(f) {
@@ -714,7 +714,7 @@ struct LightField {
 trait CloneLight {
     fn clone_light(&self) -> LightField;
 }
-impl CloneLight for ibis_doc_model::PivotField {
+impl CloneLight for xs_doc_model::PivotField {
     fn clone_light(&self) -> LightField {
         LightField {
             name: self.name.clone(),

@@ -6,7 +6,7 @@
 
 use super::SheetSteps;
 use crate::shell::scenario::Scenario;
-use ibis_doc_model::{EMU_PER_POINT, sheet_calc::sheet_of_slide};
+use xs_doc_model::{EMU_PER_POINT, sheet_calc::sheet_of_slide};
 use crate::ext::*;
 
 /// The lines the drawing shows for the cell at (row, column), 0-based.
@@ -95,12 +95,12 @@ pub(super) fn fitted_height_is_the_drawn_lines() {
         for (name, text) in texts {
             for width in [12.0f32, 20.0, 33.0, 50.0, 77.0] {
                 s.update(move |e, _, cx| {
-                    e.select_lines(ibis_doc_model::sheet_command::Axis::Columns, column, column, cx);
+                    e.select_lines(xs_doc_model::sheet_command::Axis::Columns, column, column, cx);
                     e.set_selected_column_width(width, cx);
                 });
                 s.click_cell(cell);
                 if sales {
-                    s.update(|e, _, cx| e.format_cells(ibis_doc_model::StyleChange::WrapText(true), cx));
+                    s.update(|e, _, cx| e.format_cells(xs_doc_model::StyleChange::WrapText(true), cx));
                 }
                 s.enter(text, "enter");
                 assert_fitted(&mut s, cell, row, column, &format!("{file} {name} width {width}"));

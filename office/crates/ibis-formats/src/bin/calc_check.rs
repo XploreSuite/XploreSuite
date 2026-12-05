@@ -17,10 +17,10 @@
 use std::collections::BTreeMap;
 use std::io::Write;
 
-use ibis_calc::eval::convert::round_significant;
-use ibis_calc::formula::{Expr, parse};
-use ibis_doc_model::sheet_calc::BookView;
-use ibis_doc_model::{CellValue, cell_name};
+use xs_calc::eval::convert::round_significant;
+use xs_calc::formula::{Expr, parse};
+use xs_doc_model::sheet_calc::BookView;
+use xs_doc_model::{CellValue, cell_name};
 
 #[derive(Default, Clone, Copy)]
 struct Tally {
@@ -101,16 +101,16 @@ fn main() {
         } else {
             p.file_name().map(|n| n.to_string_lossy().to_string())
         };
-        ibis_calc::eval::convert::set_workbook_file(book_name);
+        xs_calc::eval::convert::set_workbook_file(book_name);
         let data = std::fs::read(path).expect("read");
-        let presentation = ibis_formats::read_xlsx(&data).expect("xlsx");
+        let presentation = xs_formats::read_xlsx(&data).expect("xlsx");
         let book = BookView::new(&presentation);
         let mut tally = Tally::default();
         let formula_cells = book.formula_cells();
         let recalculated = book.recalculate(&formula_cells);
         let mut recalc_results: std::collections::HashMap<(usize, u32, u32), (CellValue, bool)> = std::collections::HashMap::new();
         for r in recalculated {
-            use ibis_calc::eval::Book;
+            use xs_calc::eval::Book;
             if let Some((rows, columns, _)) = &r.spill {
                 let mut blocked = false;
                 for dr in 0..*rows as u32 {
@@ -131,7 +131,7 @@ fn main() {
                     }
                 }
                 if blocked {
-                    recalc_results.insert(r.cell, (CellValue::Error(ibis_calc::value::CellError::Spill), r.unsupported));
+                    recalc_results.insert(r.cell, (CellValue::Error(xs_calc::value::CellError::Spill), r.unsupported));
                 } else {
                     recalc_results.insert(r.cell, (r.value, r.unsupported));
                 }
@@ -140,7 +140,7 @@ fn main() {
             }
         }
         for (sheet, row, column) in formula_cells {
-            use ibis_calc::eval::Book;
+            use xs_calc::eval::Book;
             let formula = book.formula(sheet, row, column).unwrap().to_string();
             if !functions.is_empty() && !functions.contains(&outer_function(&formula)) {
                 continue;
@@ -157,7 +157,7 @@ fn main() {
             }
             let excel = book.value(sheet, row, column);
             let (ibis, unsupported) = recalc_results.remove(&(sheet, row, column)).unwrap_or_else(|| {
-                ibis_calc::recalc::evaluate(&book, (sheet, row, column), &formula)
+                xs_calc::recalc::evaluate(&book, (sheet, row, column), &formula)
             });
             let status = if unsupported {
                 "unimplemented"

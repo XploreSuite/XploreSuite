@@ -3,9 +3,9 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! The browser version embedded in another page (a cloud service's preview):
 //! the 閉じる and ダウンロード buttons at the top right, shown only when the
-//! page asks (`www/main.ts`: `?close=1&download=1` or `window.ibisOfficeOptions`,
+//! page asks (`www/main.ts`: `?close=1&download=1` or `window.xsOfficeOptions`,
 //! see `publish/docs/web-embedding.md`). A press hands the embedding page an
-//! event (`www/main.ts`: `ibisOfficeEmbedAction`), which does the closing or
+//! event (`www/main.ts`: `xsOfficeEmbedAction`), which does the closing or
 //! the saving itself. The desktop apps have neither button.
 
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -118,11 +118,11 @@ pub fn resolve_embed_query_options(query: &str) -> (bool, bool, bool, bool, bool
 extern "C" {
     /// Defined by `www/main.ts`: tells the embedding page (`"close"`, or
     /// `"download"` with the file's name and bytes).
-    #[wasm_bindgen(js_name = ibisOfficeEmbedAction)]
+    #[wasm_bindgen(js_name = xsOfficeEmbedAction)]
     fn embed_action_js(kind: &str, name: &str, bytes: Option<Vec<u8>>);
-    #[wasm_bindgen(js_name = ibisOfficeDownloadDocx)]
+    #[wasm_bindgen(js_name = xsOfficeDownloadDocx)]
     fn download_docx_js(name: &str, bytes: Vec<u8>);
-    #[wasm_bindgen(js_name = ibisOfficeDownloadHtml)]
+    #[wasm_bindgen(js_name = xsOfficeDownloadHtml)]
     fn download_html_js(name: &str, bytes: Vec<u8>);
 }
 
@@ -142,7 +142,7 @@ impl SlideEditor {
     /// Download only the content currently recognized from the read-only JTD.
     pub(crate) fn export_jtd_docx(&mut self, _window: &mut Window, cx: &mut Context<Self>) {
         if !self.is_jtd_read_only() || self.jtd_gallery { return; }
-        match ibis_jtd::export_docx(self.presentation()) {
+        match xs_jtd::export_docx(self.presentation()) {
             Ok(bytes) => {
                 let name = self.file_name.as_deref().unwrap_or("document.jtd");
                 let stem = name.rsplit_once('.').map_or(name, |(stem, _)| stem);
@@ -156,7 +156,7 @@ impl SlideEditor {
     /// Download the content currently recognized from the read-only JTD as HTML.
     pub(crate) fn export_jtd_html(&mut self, _window: &mut Window, cx: &mut Context<Self>) {
         if !self.is_jtd_read_only() { return; }
-        match ibis_jtd::export_html(self.presentation()) {
+        match xs_jtd::export_html(self.presentation()) {
             Ok(bytes) => {
                 let name = self.file_name.as_deref().unwrap_or("document.jtd");
                 let stem = name.rsplit_once('.').map_or(name, |(stem, _)| stem);
@@ -178,7 +178,7 @@ impl SlideEditor {
             self.status = Some(crate::i18n::text("_shell.saving-new-documents-is-not-yet-supported").into());
             return cx.notify();
         };
-        match source.save(&self.presentation_for_save(), ibis_formats::SaveOptions::default()) {
+        match source.save(&self.presentation_for_save(), xs_formats::SaveOptions::default()) {
             Ok(bytes) => embed_action_js("download", self.file_name.as_deref().unwrap_or(""), Some(bytes)),
             Err(err) => {
                 self.status = Some(crate::i18n::format("file.save-failed", &[("error", &err)]).into());

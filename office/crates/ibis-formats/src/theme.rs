@@ -5,7 +5,7 @@
 
 use std::collections::HashMap;
 
-use ibis_doc_model::{Color, Rgb};
+use xs_doc_model::{Color, Rgb};
 use roxmltree::Node;
 
 use crate::xml::{attr, child, children, elements};
@@ -41,13 +41,13 @@ impl Theme {
     }
 
     /// The theme's typefaces as Word's theme font references (`majorHAnsi`, `minorEastAsia`, ...) resolve them.
-    pub(crate) fn font_names(&self) -> ibis_doc_model::ThemeFonts {
-        let set = |major: bool| ibis_doc_model::FontSet {
+    pub(crate) fn font_names(&self) -> xs_doc_model::ThemeFonts {
+        let set = |major: bool| xs_doc_model::FontSet {
             latin: self.typeface(if major { "+mj-lt" } else { "+mn-lt" }),
             east_asian: self.east_asian_typeface(major),
             complex: self.complex_typeface(major),
         };
-        ibis_doc_model::ThemeFonts { major: set(true), minor: set(false) }
+        xs_doc_model::ThemeFonts { major: set(true), minor: set(false) }
     }
 
     /// The colour scheme, by name.
@@ -63,7 +63,7 @@ impl Theme {
     }
 
     /// A theme of these colours and fonts.
-    pub(crate) fn from_colors_and_fonts(colors: &[(String, Rgb)], fonts: Option<&ibis_doc_model::ThemeFonts>) -> Self {
+    pub(crate) fn from_colors_and_fonts(colors: &[(String, Rgb)], fonts: Option<&xs_doc_model::ThemeFonts>) -> Self {
         let mut t = Self::from_colors(colors);
         if let Some(f) = fonts {
             t.major_latin = f.major.latin.clone();
@@ -131,13 +131,13 @@ impl Theme {
     }
 
     /// The theme's fonts, for the model.
-    pub(crate) fn fonts(&self) -> ibis_doc_model::ThemeFonts {
-        let set = |latin: &Option<String>, east_asian: &Option<String>, japanese: &Option<String>, complex: &Option<String>| ibis_doc_model::FontSet {
+    pub(crate) fn fonts(&self) -> xs_doc_model::ThemeFonts {
+        let set = |latin: &Option<String>, east_asian: &Option<String>, japanese: &Option<String>, complex: &Option<String>| xs_doc_model::FontSet {
             latin: latin.clone(),
             east_asian: east_asian.clone().or_else(|| japanese.clone()),
             complex: complex.clone(),
         };
-        ibis_doc_model::ThemeFonts {
+        xs_doc_model::ThemeFonts {
             major: set(&self.major_latin, &self.major_east_asian, &self.major_japanese, &self.major_complex),
             minor: set(&self.minor_latin, &self.minor_east_asian, &self.minor_japanese, &self.minor_complex),
         }
@@ -248,7 +248,7 @@ impl<'t> Colors<'t> {
         Self { theme, map, refs: false }
     }
 
-    /// These colours keep the theme reference of every `a:schemeClr` they resolve (see [`ibis_doc_model::ThemeRef`]).
+    /// These colours keep the theme reference of every `a:schemeClr` they resolve (see [`xs_doc_model::ThemeRef`]).
     pub(crate) fn keeping_theme_refs(mut self) -> Self {
         self.refs = true;
         self
@@ -272,10 +272,10 @@ impl<'t> Colors<'t> {
         let rgb = self.scheme(name)?;
         let mut color = Color::opaque(rgb);
         if self.refs {
-            let slot = ibis_doc_model::ThemeSlot::from_name(name)?;
+            let slot = xs_doc_model::ThemeSlot::from_name(name)?;
             let mapped = self.map.get(name).map(String::as_str).unwrap_or(name);
-            let via = ibis_doc_model::ThemeSlot::from_name(mapped)?;
-            color.theme = ibis_doc_model::ThemeRef::new(slot, via, &[]).map(|t| t.resolved_to(rgb, 255));
+            let via = xs_doc_model::ThemeSlot::from_name(mapped)?;
+            color.theme = xs_doc_model::ThemeRef::new(slot, via, &[]).map(|t| t.resolved_to(rgb, 255));
         }
         Some(color)
     }
@@ -328,10 +328,10 @@ impl<'t> Colors<'t> {
 
     /// The reference a `a:schemeClr` makes (its name as written, as the colour map turns it, and its transforms). `None` for
     /// `phClr`, a name that is no slot, or transforms the reference cannot hold (they stay in the file's element).
-    fn theme_ref(&self, node: Node) -> Option<ibis_doc_model::ThemeRef> {
-        let name = ibis_doc_model::ThemeSlot::from_name(colour_attribute(node, "val")?)?;
+    fn theme_ref(&self, node: Node) -> Option<xs_doc_model::ThemeRef> {
+        let name = xs_doc_model::ThemeSlot::from_name(colour_attribute(node, "val")?)?;
         let mapped = self.map.get(name.name()).map(String::as_str).unwrap_or(name.name());
-        let via = ibis_doc_model::ThemeSlot::from_name(mapped)?;
+        let via = xs_doc_model::ThemeSlot::from_name(mapped)?;
         let mut mods = Vec::new();
         for m in elements(node) {
             if m.tag_name().namespace() != Some(DRAWING_NS) {
@@ -341,10 +341,10 @@ impl<'t> Colors<'t> {
                 Some(v) => v.parse::<i32>().ok()?,
                 None => 0,
             };
-            mods.push(ibis_doc_model::ThemeMod::new(m.tag_name().name(), val)?);
+            mods.push(xs_doc_model::ThemeMod::new(m.tag_name().name(), val)?);
         }
         // A colour the theme does not name (a file without a theme part) is drawn with Office's defaults; it still follows the slot.
-        ibis_doc_model::ThemeRef::new(name, via, &mods)
+        xs_doc_model::ThemeRef::new(name, via, &mods)
     }
 }
 
@@ -530,10 +530,10 @@ fn apply_modifiers(color: Color, node: Node) -> Color {
         .filter(|m| m.tag_name().namespace() == Some(DRAWING_NS))
         .map(|m| (m.tag_name().name(), colour_attribute(m, "val").and_then(|v| v.parse::<f32>().ok()).unwrap_or(0.0)))
         .collect();
-    ibis_doc_model::apply_color_modifiers(color, &mods)
+    xs_doc_model::apply_color_modifiers(color, &mods)
 }
 
-use ibis_doc_model::theme_color::{hsl_to_rgb_f32, linear_to_srgb};
+use xs_doc_model::theme_color::{hsl_to_rgb_f32, linear_to_srgb};
 
 /// `h`, `s` and `l` in 0..=1.
 fn hsl_to_rgb(h: f32, s: f32, l: f32) -> (u8, u8, u8) {

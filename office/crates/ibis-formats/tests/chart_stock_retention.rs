@@ -2,10 +2,10 @@
 // Copyright (c) ibis inc.
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! Stock chart retention and roundtrip tests for HLC and OHLC.
-use ibis_doc_model::{
+use xs_doc_model::{
     ChartGroup, ChartType, Command, Document, Number, Presentation, ShapeKind,
 };
-use ibis_ooxml::{Package, SaveOptions};
+use xs_ooxml::{Package, SaveOptions};
 
 fn stock_hlc_xml(drop_lines: bool, hi_low_lines: bool) -> String {
     let dl = if drop_lines { "<c:dropLines/>" } else { "" };
@@ -80,7 +80,7 @@ fn chart_group(p: &Presentation) -> &ChartGroup {
 #[test]
 fn stock_chart_hlc_reading_and_retention() {
     let (data, _part) = fixture(true, &stock_hlc_xml(false, true));
-    let opened = ibis_formats::open(data.clone()).unwrap();
+    let opened = xs_formats::open(data.clone()).unwrap();
     let g = chart_group(&opened.presentation);
     assert_eq!(
         g.kind,
@@ -104,7 +104,7 @@ fn stock_chart_hlc_reading_and_retention() {
 #[test]
 fn stock_chart_ohlc_reading_and_retention() {
     let (data, _part) = fixture(true, &stock_ohlc_xml(true, true, true));
-    let opened = ibis_formats::open(data.clone()).unwrap();
+    let opened = xs_formats::open(data.clone()).unwrap();
     let g = chart_group(&opened.presentation);
     assert_eq!(
         g.kind,
@@ -127,7 +127,7 @@ fn stock_chart_ohlc_reading_and_retention() {
 #[test]
 fn stock_chart_settings_edit_and_save() {
     let (data, part) = fixture(true, &stock_hlc_xml(false, true));
-    let opened = ibis_formats::open(data).unwrap();
+    let opened = xs_formats::open(data).unwrap();
     let mut doc = Document::new(opened.presentation.clone());
     let (slide_id, shape_id, mut modified) = doc
         .presentation()
@@ -155,7 +155,7 @@ fn stock_chart_settings_edit_and_save() {
     .unwrap();
 
     let saved = opened.source.save(doc.presentation(), SaveOptions::default()).unwrap();
-    let reloaded = ibis_formats::open(saved.clone()).unwrap();
+    let reloaded = xs_formats::open(saved.clone()).unwrap();
     let g = chart_group(&reloaded.presentation);
     assert_eq!(
         g.kind,
@@ -174,7 +174,7 @@ fn stock_chart_settings_edit_and_save() {
     assert!(xml.contains("<c:upDownBars"));
 }
 
-fn get_chart(p: &Presentation) -> &ibis_doc_model::Chart {
+fn get_chart(p: &Presentation) -> &xs_doc_model::Chart {
     p.slides
         .iter()
         .flat_map(|s| &s.shapes)
@@ -188,7 +188,7 @@ fn get_chart(p: &Presentation) -> &ibis_doc_model::Chart {
 #[test]
 fn stock_chart_vhlc_reading_and_retention() {
     let (data, _part) = fixture(true, &stock_vhlc_xml(false, true));
-    let opened = ibis_formats::open(data.clone()).unwrap();
+    let opened = xs_formats::open(data.clone()).unwrap();
     let c = get_chart(&opened.presentation);
     assert_eq!(c.groups.len(), 2);
     assert_eq!(
@@ -219,12 +219,12 @@ fn stock_chart_vhlc_reading_and_retention() {
 
     // Check axes: category axis, primary value axis (left), secondary value axis (right)
     assert_eq!(c.axes.len(), 3);
-    assert_eq!(c.axes[0].kind, ibis_doc_model::AxisKind::Category);
-    assert_eq!(c.axes[1].kind, ibis_doc_model::AxisKind::Value);
-    assert_eq!(c.axes[1].side, ibis_doc_model::Side::Left);
-    assert_eq!(c.axes[2].kind, ibis_doc_model::AxisKind::Value);
-    assert_eq!(c.axes[2].side, ibis_doc_model::Side::Right);
-    assert_eq!(c.axes[2].crosses, Some(ibis_doc_model::AxisCrosses::Maximum));
+    assert_eq!(c.axes[0].kind, xs_doc_model::AxisKind::Category);
+    assert_eq!(c.axes[1].kind, xs_doc_model::AxisKind::Value);
+    assert_eq!(c.axes[1].side, xs_doc_model::Side::Left);
+    assert_eq!(c.axes[2].kind, xs_doc_model::AxisKind::Value);
+    assert_eq!(c.axes[2].side, xs_doc_model::Side::Right);
+    assert_eq!(c.axes[2].crosses, Some(xs_doc_model::AxisCrosses::Maximum));
 
     // XLSX save preserves bytes when unchanged
     let saved = opened.source.save(&opened.presentation, SaveOptions::default()).unwrap();
@@ -234,7 +234,7 @@ fn stock_chart_vhlc_reading_and_retention() {
 #[test]
 fn stock_chart_vohlc_reading_and_retention() {
     let (data, _part) = fixture(true, &stock_vohlc_xml(true, true, true));
-    let opened = ibis_formats::open(data.clone()).unwrap();
+    let opened = xs_formats::open(data.clone()).unwrap();
     let c = get_chart(&opened.presentation);
     assert_eq!(c.groups.len(), 2);
     assert_eq!(
@@ -269,7 +269,7 @@ fn stock_chart_vohlc_reading_and_retention() {
 #[test]
 fn stock_chart_volume_settings_edit_and_save() {
     let (data, part) = fixture(true, &stock_vhlc_xml(false, true));
-    let opened = ibis_formats::open(data).unwrap();
+    let opened = xs_formats::open(data).unwrap();
     let mut doc = Document::new(opened.presentation.clone());
     let (slide_id, shape_id, mut modified) = doc
         .presentation()
@@ -303,7 +303,7 @@ fn stock_chart_volume_settings_edit_and_save() {
     .unwrap();
 
     let saved = opened.source.save(doc.presentation(), SaveOptions::default()).unwrap();
-    let reloaded = ibis_formats::open(saved.clone()).unwrap();
+    let reloaded = xs_formats::open(saved.clone()).unwrap();
     let c = get_chart(&reloaded.presentation);
     assert_eq!(
         c.groups[0].kind,

@@ -4,7 +4,7 @@
 //! issue #84: the guides (ガイド線) of the view and of a master or layout page, and managing the layouts in the slide master view.
 use crate::shell::scenario::Scenario;
 use crate::shell::i18n::{self, Language};
-use ibis_doc_model::SlideGuide;
+use xs_doc_model::SlideGuide;
 use crate::ext::*;
 
 /// The window as shown in Japanese and in English (pictures of the report, `-ja` and `-en`).
@@ -83,7 +83,7 @@ fn guides_view() {
 }
 
 fn guides_snap() {
-    use ibis_doc_model::{Command, EmuRect, Shape};
+    use xs_doc_model::{Command, EmuRect, Shape};
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
     let slide = s.with(|e, _| e.slide().id);
     // A vertical guide at 4,000,000 EMU (in units of 1/8 pt).
@@ -200,8 +200,8 @@ fn layouts_in_master_view() {
 /// A copy of the plan deck with guides on its master (a vertical at 3,000,000 EMU and a horizontal at 2,000,000) and
 /// on its first layout (a vertical at 5,000,000), as PowerPoint writes them; the path (from the repository's root).
 fn deck_with_master_guides() -> (String, Vec<SlideGuide>, Vec<SlideGuide>) {
-    use ibis_doc_model::{Command, Document};
-    use ibis_formats::{master_page, SaveOptions};
+    use xs_doc_model::{Command, Document};
+    use xs_formats::{master_page, SaveOptions};
     let root = crate::shell::scenario::repo_root();
     let mut data = std::fs::read(root.join("test/editing/pptx-plan.pptx")).expect("the plan deck");
     let master_guides = vec![
@@ -211,7 +211,7 @@ fn deck_with_master_guides() -> (String, Vec<SlideGuide>, Vec<SlideGuide>) {
     let layout_guides = vec![SlideGuide { id: 1, horizontal: false, pos: SlideGuide::pos_from_emu(5_000_000), color: None, user_drawn: true }];
     let pages = master_page::pages(&data).unwrap();
     for (page, guides) in [(pages.iter().find(|p| p.master).unwrap().clone(), master_guides.clone()), (pages.iter().find(|p| !p.master).unwrap().clone(), layout_guides.clone())] {
-        let opened = ibis_formats::open(master_page::build(&data, &page.part).unwrap()).unwrap();
+        let opened = xs_formats::open(master_page::build(&data, &page.part).unwrap()).unwrap();
         let mut document = Document::new(opened.presentation.clone());
         document.execute(vec![Command::SetGuides { slide: Some(opened.presentation.slides[0].id), guides }]).unwrap();
         let edited = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
@@ -223,7 +223,7 @@ fn deck_with_master_guides() -> (String, Vec<SlideGuide>, Vec<SlideGuide>) {
 }
 
 fn guides_inherited() {
-    use ibis_doc_model::{Command, EmuRect, Shape};
+    use xs_doc_model::{Command, EmuRect, Shape};
     let (path, master_guides, _) = deck_with_master_guides();
     let mut s = Scenario::open(&path);
     // The layouts of the file carry the guides; every one has the master's.
@@ -266,7 +266,7 @@ fn guides_inherited() {
     s.update(|e, _, _| {
         let origin = EmuRect::new(1_000_000, 1_000_000, 1_000_000, 1_000_000);
         let current = gpui_kit::point(gpui_kit::px(100.0 + (target - 2_000_000 - (1.0 / layout.scale as f64) as i64) as f32 * layout.scale), gpui_kit::px(100.0));
-        e.set_drag(Some(crate::slide_view::Drag::Resize { shape: id, handle: ibis_doc_model::ResizeHandle::Right, start, current, origin, rotation: 0, keep_aspect_on_corners: false }));
+        e.set_drag(Some(crate::slide_view::Drag::Resize { shape: id, handle: xs_doc_model::ResizeHandle::Right, start, current, origin, rotation: 0, keep_aspect_on_corners: false }));
     });
     let resized = s.with(|e, _| e.preview(e.slide().shape(id).unwrap()).0);
     assert_eq!(resized.right(), target, "the edge being resized snaps to the guide: {resized:?}");
@@ -370,7 +370,7 @@ fn a_dragged_guide_goes_by_a_tenth_of_a_centimetre_and_with_alt_by_a_hundredth()
 fn the_label_is_the_distance_from_the_middle_in_the_rulers_unit() {
     use crate::guides::guide_label;
     use crate::shell::editor::RulerUnit;
-    use ibis_doc_model::EmuSize;
+    use xs_doc_model::EmuSize;
     let size = EmuSize { width: 12_192_000, height: 6_858_000 };
     let (text, icon) = guide_label(6_096_000 + 3_240_000, size, false, RulerUnit::Centimeters);
     assert_eq!((text.as_str(), icon), ("9.00", "arrow_right"));
@@ -382,7 +382,7 @@ fn the_label_is_the_distance_from_the_middle_in_the_rulers_unit() {
 
 fn a_resized_edge_snaps_to_a_guide_near_it() {
     use crate::guides::snap_resize_to_guides;
-    use ibis_doc_model::{EmuRect, ResizeHandle};
+    use xs_doc_model::{EmuRect, ResizeHandle};
     let origin = EmuRect::new(1_000_000, 1_000_000, 1_000_000, 1_000_000);
     // The right edge (2,000,000 + 990,000) 10,000 short of a guide at 3,000,000 goes onto it; the other axis stays.
     assert_eq!(snap_resize_to_guides(origin, ResizeHandle::Right, 990_000.0, 5.0, &[3_000_000], &[1_000_000], 20_000), (1_000_000.0, 5.0));

@@ -6,9 +6,9 @@
 //! The duration goes in `p14:dur` (in a choice for PowerPoint 2010 and
 //! later, with `spd` alone as the fallback), as PowerPoint writes it.
 
-use ibis_doc_model::transition_catalog::{self as catalog, TransitionNs};
-use ibis_doc_model::Transition;
-use ibis_ooxml::{NodeId, Package, XmlDocument};
+use xs_doc_model::transition_catalog::{self as catalog, TransitionNs};
+use xs_doc_model::Transition;
+use xs_ooxml::{NodeId, Package, XmlDocument};
 
 use super::pptx_new::escape;
 use super::unsupported;
@@ -94,8 +94,8 @@ fn transition_xml(t: &Transition, p: &str, p14: Option<&str>, extra: Option<(Tra
     };
     let sound = match &t.sound {
         None => String::new(),
-        Some(ibis_doc_model::TransitionSound::Stop) => format!("<{p}sndAc><{p}endSnd/></{p}sndAc>"),
-        Some(ibis_doc_model::TransitionSound::Play { name, loop_sound }) => {
+        Some(xs_doc_model::TransitionSound::Stop) => format!("<{p}sndAc><{p}endSnd/></{p}sndAc>"),
+        Some(xs_doc_model::TransitionSound::Play { name, loop_sound }) => {
             let loop_attr = if *loop_sound { " loop=\"1\"" } else { "" };
             let embed_attr = match sound_embed {
                 Some((r, rid)) => format!(" {r}embed=\"{rid}\""),
@@ -185,7 +185,7 @@ pub(crate) fn write_transition(package: &mut Package, part: &str, before: Option
 
     // 音声が指定されている場合、元の切り替えが同じ名前の音声を埋め込みで参照していれば、そのリレーションをそのまま使う
     // （効果だけを変えても、音は同じ実体を指す。PowerPoint も同じ）。無ければ無音 WAV を置いて参照する。
-    let sound_rid = if let Some(Some(ibis_doc_model::TransitionSound::Play { name, .. })) = transition.map(|t| &t.sound) {
+    let sound_rid = if let Some(Some(xs_doc_model::TransitionSound::Play { name, .. })) = transition.map(|t| &t.sound) {
         if let Some(rid) = existing_sound_embed(package, part, name)? {
             Some(rid)
         } else {

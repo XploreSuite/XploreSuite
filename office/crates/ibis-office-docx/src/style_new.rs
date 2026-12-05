@@ -10,7 +10,7 @@
 use gpui_kit::component::input::InputState;
 use gpui_kit::component::h_flex;
 use gpui_kit::*;
-use ibis_doc_model::{FlowCommand, FlowStyle, FlowStyles, ParaChange, StyleKind, flow_command};
+use xs_doc_model::{FlowCommand, FlowStyle, FlowStyles, ParaChange, StyleKind, flow_command};
 
 use crate::shell::chrome::SidebarPanel;
 use crate::shell::editor::SlideEditor;
@@ -65,7 +65,7 @@ fn new_style_id(styles: &FlowStyles, name: &str) -> String {
     (1..).map(|n| format!("{stem}{n}")).find(|id| !styles.styles.contains_key(id)).unwrap_or_default()
 }
 
-#[ibis_office_macros::editor_ext(StyleNew)]
+#[xs_office_macros::editor_ext(StyleNew)]
 impl SlideEditor {
     fn input_with(&self, value: String, window: &mut Window, cx: &mut Context<Self>) -> Entity<InputState> {
         cx.new(|cx| {
@@ -188,7 +188,7 @@ impl SlideEditor {
             && color.trim_start_matches('#').len() == 6
             && let Ok(c) = u32::from_str_radix(color.trim_start_matches('#'), 16)
         {
-            run.color = Some(ibis_doc_model::Rgb(c));
+            run.color = Some(xs_doc_model::Rgb(c));
         }
         if bold != initial.1 {
             run.bold = Some(bold);
@@ -203,11 +203,11 @@ impl SlideEditor {
             commands.push(FlowCommand::SetStyle { id: id.clone(), style: Some(style) });
             if start != end {
                 // The direct formatting taken into the style (as Word does).
-                commands.push(FlowCommand::SetRunFormat { from: start, to: end, change: ibis_doc_model::RunChange::Clear });
+                commands.push(FlowCommand::SetRunFormat { from: start, to: end, change: xs_doc_model::RunChange::Clear });
                 commands.push(FlowCommand::SetCharacterStyle { from: start, to: end, style: Some(id.clone()) });
             }
         } else {
-            style.para = ibis_doc_model::ParaFormat { num_id: None, level: None, ..para.direct.clone() };
+            style.para = xs_doc_model::ParaFormat { num_id: None, level: None, ..para.direct.clone() };
             commands.push(FlowCommand::SetStyle { id: id.clone(), style: Some(style) });
             let Some((first, last)) = self.selected_paragraphs() else { return };
             commands.push(FlowCommand::SetParagraphFormat { first, last, change: ParaChange::Style(Some(id.clone())) });
@@ -326,7 +326,7 @@ const CHAR_STYLE_IDS: [&str; 30] = [
 /// not the default one, a paragraph style's linked one (`… (文字)`,
 /// `… Char`) nor the ones Word sets itself (note and comment marks, page
 /// and line numbers), by the names shown.
-pub(crate) fn document_character_styles(doc: &ibis_doc_model::FlowDocument) -> Vec<(String, String)> {
+pub(crate) fn document_character_styles(doc: &xs_doc_model::FlowDocument) -> Vec<(String, String)> {
     const WORD_OWN: [&str; 10] = ["default paragraph font", "footnote reference", "endnote reference", "annotation reference", "page number", "line number", "placeholder text", "comment reference", "hyperlink", "followedhyperlink"];
     let mut out: Vec<(String, String)> = doc
         .styles
@@ -370,7 +370,7 @@ pub(crate) fn char_style_entries(editor: &SlideEditor) -> Vec<crate::shell::chro
     vec![MenuEntry::Separator, Submenu::tr("docx.cstyle", "text_format", items).into()]
 }
 
-#[ibis_office_macros::editor_ext(StyleNew2)]
+#[xs_office_macros::editor_ext(StyleNew2)]
 impl SlideEditor {
     /// The character style `style` (or none) on the selection, or on the
     /// word at the caret (as Word applies one).

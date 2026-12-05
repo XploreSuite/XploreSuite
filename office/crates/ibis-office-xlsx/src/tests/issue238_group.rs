@@ -8,7 +8,7 @@ use super::SheetSteps;
 use crate::ext::*;
 use crate::shell::scenario::Scenario;
 use gpui_kit::Modifiers;
-use ibis_doc_model::{Command, SheetCommand, SlideId, StyleChange, sheet_calc::sheet_of_slide};
+use xs_doc_model::{Command, SheetCommand, SlideId, StyleChange, sheet_calc::sheet_of_slide};
 
 pub(crate) fn all() -> Vec<(&'static str, fn())> {
     vec![
@@ -157,7 +157,7 @@ fn refused() {
     let before = s.with(|e, _| e.presentation().clone());
     let slide = ids[1];
     s.update(move |e, _, cx| {
-        e.run_sheet(vec![Command::Sheet(SheetCommand::Sort { sheet: slide, range: ibis_doc_model::CellRange { first_row: 0, first_column: 0, last_row: 5, last_column: 1 }, keys: vec![(0, true)], header: false })], cx)
+        e.run_sheet(vec![Command::Sheet(SheetCommand::Sort { sheet: slide, range: xs_doc_model::CellRange { first_row: 0, first_column: 0, last_row: 5, last_column: 1 }, keys: vec![(0, true)], header: false })], cx)
     });
     s.settle();
     assert!(s.with(|e, _| e.presentation() == &before), "a sort is refused on several sheets");
@@ -174,7 +174,7 @@ fn saved_as_tab_selected() {
     let folder = crate::shell::scenario::repo_root().join("target/issue238");
     std::fs::create_dir_all(&folder).unwrap();
     let path = s.save_as(folder.join("group.xlsx").to_str().unwrap());
-    let part = |name: &str| ibis_formats::test_files::part_text(&std::fs::read(&path).unwrap(), name).unwrap();
+    let part = |name: &str| xs_formats::test_files::part_text(&std::fs::read(&path).unwrap(), name).unwrap();
     // Three of the file's own sheets are the group: three sheets carry `tabSelected` (the file's sheet files are not in the order of the tabs, so the files are counted).
     let selected = (1..=4).filter(|i| part(&format!("xl/worksheets/sheet{i}.xml")).contains("tabSelected=\"1\"")).count();
     assert_eq!(selected, 3, "tabSelected on every sheet of the group");
@@ -183,7 +183,7 @@ fn saved_as_tab_selected() {
     let (mut t, ids) = four_sheets();
     click(&mut t, ids[1], false, false);
     let alone = t.save_as(folder.join("alone.xlsx").to_str().unwrap());
-    let selected = |i: usize| ibis_formats::test_files::part_text(&std::fs::read(&alone).unwrap(), &format!("xl/worksheets/sheet{i}.xml")).unwrap().contains("tabSelected=\"1\"");
+    let selected = |i: usize| xs_formats::test_files::part_text(&std::fs::read(&alone).unwrap(), &format!("xl/worksheets/sheet{i}.xml")).unwrap().contains("tabSelected=\"1\"");
     assert_eq!((1..=4).filter(|i| selected(*i)).count(), 1, "one sheet selected again");
 }
 
@@ -191,8 +191,8 @@ fn saved_as_tab_selected() {
 /// Fitting a row or column to its contents, a hyperlink, an input rule and a new conditional format of the present sheet go to every sheet of the group too
 /// (an edit of a conditional format that is there, by its number on the present sheet, does not).
 fn spread_more() {
-    use ibis_calc::formula::Axis;
-    use ibis_doc_model::CellRange;
+    use xs_calc::formula::Axis;
+    use xs_doc_model::CellRange;
     let ids: Vec<SlideId> = vec![SlideId(1), SlideId(2), SlideId(3)];
     let range = CellRange { first_row: 0, first_column: 0, last_row: 0, last_column: 0 };
     let one = |command: SheetCommand| crate::sheet_group::spread(vec![Command::Sheet(command)], ids[0], &ids[..2]).expect("not refused");
@@ -227,10 +227,10 @@ fn opens_as_group() {
     let dir = crate::shell::scenario::repo_root().join("target/scenario/issue238-open");
     std::fs::create_dir_all(&dir).unwrap();
     let data = std::fs::read(crate::shell::scenario::repo_root().join("test/editing/xlsx-compatibility-v1.xlsx")).unwrap();
-    let opened = ibis_formats::open(data).unwrap();
+    let opened = xs_formats::open(data).unwrap();
     let mut presentation = opened.presentation.clone();
     std::sync::Arc::make_mut(presentation.workbook.as_mut().unwrap()).selected_tabs = vec![0, 2];
-    let bytes = opened.source.save(&presentation, ibis_formats::SaveOptions::default()).unwrap();
+    let bytes = opened.source.save(&presentation, xs_formats::SaveOptions::default()).unwrap();
     std::fs::write(dir.join("group.xlsx"), bytes).unwrap();
     let mut s = Scenario::open("target/scenario/issue238-open/group.xlsx");
     s.size(1200., 720.);

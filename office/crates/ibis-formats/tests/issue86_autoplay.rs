@@ -3,8 +3,8 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! Issue 86: a video or an audio PowerPoint writes with the start "automatically" is read as
 //! started with the slide (an `afterEffect` / `withEffect` `mediacall` with `playFrom(0.0)`).
-use ibis_doc_model::{MediaStart, ShapeKind};
-use ibis_ooxml::{Package, SaveOptions};
+use xs_doc_model::{MediaStart, ShapeKind};
+use xs_ooxml::{Package, SaveOptions};
 
 const REL_IMAGE: &str = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/image";
 const REL_VIDEO: &str = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/video";
@@ -19,7 +19,7 @@ fn timing(audio: bool, node_type: &str, outer_cond: &str) -> String {
 }
 
 fn start_of(audio: bool, node_type: &str, outer_cond: &str) -> MediaStart {
-    let mut p = Package::open(ibis_formats::blank_file(ibis_formats::Kind::Presentation).unwrap()).unwrap();
+    let mut p = Package::open(xs_formats::blank_file(xs_formats::Kind::Presentation).unwrap()).unwrap();
     let part = "ppt/slides/slide1.xml";
     let poster = p.add_relationship(part, REL_IMAGE, "../media/poster.png", false).unwrap();
     let (kind, file) = if audio { (REL_AUDIO, "../media/clip.mp3") } else { (REL_VIDEO, "../media/clip.mp4") };
@@ -38,7 +38,7 @@ fn start_of(audio: bool, node_type: &str, outer_cond: &str) -> MediaStart {
     let (name, ct) = if audio { ("ppt/media/clip.mp3", "audio/mpeg") } else { ("ppt/media/clip.mp4", "video/mp4") };
     p.set_bytes(name, b"fixture clip".to_vec());
     p.set_override(name, ct).unwrap();
-    let model = ibis_formats::read(&p.save(SaveOptions::default()).unwrap()).unwrap();
+    let model = xs_formats::read(&p.save(SaveOptions::default()).unwrap()).unwrap();
     let pic = model.slides[0].shapes.iter().find_map(|s| match &s.kind {
         ShapeKind::Picture(pic) if pic.clip.is_some() => Some(pic),
         _ => None,

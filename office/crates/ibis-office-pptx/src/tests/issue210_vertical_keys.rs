@@ -4,7 +4,7 @@
 //! GitHub issue #210: in vertical text of a text box the arrows follow the writing, as in PowerPoint and Word: ← → change the line
 //! (← the next line in `eaVert`, whose lines go right to left), ↑ ↓ the character; with Shift they select by the same steps.
 use crate::shell::scenario::Scenario;
-use ibis_doc_model::{EmuRect, Shape, VerticalKind};
+use xs_doc_model::{EmuRect, Shape, VerticalKind};
 
 pub(crate) fn all() -> Vec<(&'static str, fn())> {
     vec![

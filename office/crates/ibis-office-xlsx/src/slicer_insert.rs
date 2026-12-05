@@ -14,8 +14,8 @@ use std::sync::Arc;
 
 use gpui_kit::component::v_flex;
 use gpui_kit::*;
-use ibis_doc_model::slicer::{Slicer, SlicerSource};
-use ibis_doc_model::{Command, EmuRect, Shape, ShapeKind, SheetCommand};
+use xs_doc_model::slicer::{Slicer, SlicerSource};
+use xs_doc_model::{Command, EmuRect, Shape, ShapeKind, SheetCommand};
 
 use crate::shell::chrome::SidebarPanel;
 use crate::shell::editor::SlideEditor;
@@ -44,7 +44,7 @@ const WIDTH: i64 = 1_828_800;
 const HEIGHT: i64 = 2_619_372;
 const GAP: i64 = 190_500;
 
-#[ibis_office_macros::editor_ext(SlicerInsert)]
+#[xs_office_macros::editor_ext(SlicerInsert)]
 impl SlideEditor {
     pub fn open_slicer_insert_panel(&mut self, _window: &mut Window, cx: &mut Context<Self>) {
         self.commit_cell_edit(cx);

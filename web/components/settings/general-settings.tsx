@@ -20,7 +20,7 @@ const NUMBER_FORMAT_KEY: Record<NumberFormat, string> = {
  * XploreSuite: the region half of Language & region. Number format is the suite's (file sizes in
  * Files and Mail, the quota: lib/number-format.ts). The currency is shown, disabled: the one app
  * that would use it is Sheets, and the editor takes no default currency from its host yet
- * (follow-up: an IbisOfficeOptions default the host passes from this setting).
+ * (follow-up: an XsOfficeOptions default the host passes from this setting).
  */
 export function RegionSettings() {
   const t = useTranslations('xs_settings.region');

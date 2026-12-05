@@ -6,7 +6,7 @@
 //! within it.
 
 use gpui_kit::*;
-use ibis_doc_model::FlowPos;
+use xs_doc_model::FlowPos;
 
 use crate::shell::editor::SlideEditor;
 use crate::ext::*;
@@ -18,7 +18,7 @@ pub(crate) struct KeptView {
     pub anchor: Option<FlowPos>,
 }
 
-#[ibis_office_macros::editor_ext(ViewState)]
+#[xs_office_macros::editor_ext(ViewState)]
 impl SlideEditor {
     /// The caret and the other end of the selection now.
     pub(crate) fn keep_doc_view(&self) -> KeptView {
@@ -31,7 +31,7 @@ impl SlideEditor {
         let KeptView { caret, anchor } = view;
         let valid = |pos: &FlowPos| {
             self.flow()
-                .and_then(|doc| ibis_doc_model::flow_command::paragraph(doc, pos.para))
+                .and_then(|doc| xs_doc_model::flow_command::paragraph(doc, pos.para))
                 .is_some_and(|p| pos.offset <= p.len())
         };
         if let Some(caret) = caret.filter(valid) {

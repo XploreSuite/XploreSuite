@@ -9,10 +9,10 @@
 use std::collections::HashMap;
 use std::fmt::Write as _;
 
-use ibis_doc_model::text::{AutoNumber, Caps, LineSpacing, SlideLink, Strike, TextAlign, TextBody, TextField, Underline, VerticalAnchor};
-use ibis_doc_model::{Animation, AnimationClass, AnimationLook, AnimationRepeat, AnimationSide, AnimationStart, Fill, Geometry, LineDash, LineEnd, Presentation, Shape, ShapeKind, Slide, Stroke};
+use xs_doc_model::text::{AutoNumber, Caps, LineSpacing, SlideLink, Strike, TextAlign, TextBody, TextField, Underline, VerticalAnchor};
+use xs_doc_model::{Animation, AnimationClass, AnimationLook, AnimationRepeat, AnimationSide, AnimationStart, Fill, Geometry, LineDash, LineEnd, Presentation, Shape, ShapeKind, Slide, Stroke};
 
-use ibis_formats::Error;
+use xs_formats::Error;
 use crate::odp_text::esc;
 
 const MIMETYPE: &str = "application/vnd.oasis.opendocument.presentation";
@@ -29,7 +29,7 @@ fn pt(hundredths: i64) -> String {
     format!("{s}pt")
 }
 
-fn hex(rgb: ibis_doc_model::Rgb) -> String {
+fn hex(rgb: xs_doc_model::Rgb) -> String {
     format!("#{:06x}", rgb.0 & 0xFF_FFFF)
 }
 
@@ -85,20 +85,20 @@ impl<'p> W<'p> {
         name
     }
 
-    fn picture(&mut self, media: ibis_doc_model::MediaId) -> Option<String> {
+    fn picture(&mut self, media: xs_doc_model::MediaId) -> Option<String> {
         if let Some(n) = self.picture_names.get(&media.0) {
             return Some(n.clone());
         }
         let m = self.p.media.iter().find(|m| m.id == media)?;
         let ext = match m.format {
-            ibis_doc_model::MediaFormat::Png => "png",
-            ibis_doc_model::MediaFormat::Jpeg => "jpg",
-            ibis_doc_model::MediaFormat::Gif => "gif",
-            ibis_doc_model::MediaFormat::Bmp => "bmp",
-            ibis_doc_model::MediaFormat::Tiff => "tif",
-            ibis_doc_model::MediaFormat::Svg => "svg",
-            ibis_doc_model::MediaFormat::Emf => "emf",
-            ibis_doc_model::MediaFormat::Wmf => "wmf",
+            xs_doc_model::MediaFormat::Png => "png",
+            xs_doc_model::MediaFormat::Jpeg => "jpg",
+            xs_doc_model::MediaFormat::Gif => "gif",
+            xs_doc_model::MediaFormat::Bmp => "bmp",
+            xs_doc_model::MediaFormat::Tiff => "tif",
+            xs_doc_model::MediaFormat::Svg => "svg",
+            xs_doc_model::MediaFormat::Emf => "emf",
+            xs_doc_model::MediaFormat::Wmf => "wmf",
             _ => return None,
         };
         let name = format!("Pictures/image{}.{ext}", self.pictures.len() + 1);
@@ -206,14 +206,14 @@ fn stroke_props(w: &mut W, stroke: &Option<Stroke>) -> String {
         let _ = write!(out, r#" svg:stroke-opacity="{}""#, alpha_pct(s.color.alpha));
     }
     match s.cap {
-        ibis_doc_model::LineCap::Round => out += r#" svg:stroke-linecap="round""#,
-        ibis_doc_model::LineCap::Square => out += r#" svg:stroke-linecap="square""#,
-        ibis_doc_model::LineCap::Flat => {}
+        xs_doc_model::LineCap::Round => out += r#" svg:stroke-linecap="round""#,
+        xs_doc_model::LineCap::Square => out += r#" svg:stroke-linecap="square""#,
+        xs_doc_model::LineCap::Flat => {}
     }
     match s.join {
-        ibis_doc_model::LineJoin::Round => out += r#" draw:stroke-linejoin="round""#,
-        ibis_doc_model::LineJoin::Bevel => out += r#" draw:stroke-linejoin="bevel""#,
-        ibis_doc_model::LineJoin::Miter => out += r#" draw:stroke-linejoin="miter""#,
+        xs_doc_model::LineJoin::Round => out += r#" draw:stroke-linejoin="round""#,
+        xs_doc_model::LineJoin::Bevel => out += r#" draw:stroke-linejoin="bevel""#,
+        xs_doc_model::LineJoin::Miter => out += r#" draw:stroke-linejoin="miter""#,
     }
     for (end, kind) in [(s.head, "start"), (s.tail, "end")] {
         if let Some((name, attrs)) = marker_def(end) {
@@ -225,7 +225,7 @@ fn stroke_props(w: &mut W, stroke: &Option<Stroke>) -> String {
     out
 }
 
-fn shadow_props(shadow: &Option<ibis_doc_model::Shadow>) -> String {
+fn shadow_props(shadow: &Option<xs_doc_model::Shadow>) -> String {
     let Some(s) = shadow else { return String::new() };
     let angle = f64::from(s.direction) / 60_000.0;
     let (dx, dy) = ((s.distance as f64 * angle.to_radians().cos()).round() as i64, (s.distance as f64 * angle.to_radians().sin()).round() as i64);
@@ -252,9 +252,9 @@ fn text_area_props(body: Option<&TextBody>) -> String {
         if b.wrap { "wrap" } else { "no-wrap" }
     );
     match b.autofit {
-        ibis_doc_model::text::TextAutofit::Shrink => s += r#" style:shrink-to-fit="true" draw:auto-grow-height="false""#,
-        ibis_doc_model::text::TextAutofit::ResizeShape => s += r#" draw:auto-grow-height="true""#,
-        ibis_doc_model::text::TextAutofit::None => s += r#" draw:auto-grow-height="false""#,
+        xs_doc_model::text::TextAutofit::Shrink => s += r#" style:shrink-to-fit="true" draw:auto-grow-height="false""#,
+        xs_doc_model::text::TextAutofit::ResizeShape => s += r#" draw:auto-grow-height="true""#,
+        xs_doc_model::text::TextAutofit::None => s += r#" draw:auto-grow-height="false""#,
     }
     if b.vertical {
         s += r#" style:writing-mode="tb-rl""#;
@@ -340,7 +340,7 @@ fn outline_path(geometry: &Geometry, width: i64, height: i64) -> Option<(String,
     Some((d.trim().to_string(), w, h))
 }
 
-fn run_props(w: &mut W, style: &ibis_doc_model::text::RunStyle, base: &ibis_doc_model::text::TextStyle) -> String {
+fn run_props(w: &mut W, style: &xs_doc_model::text::RunStyle, base: &xs_doc_model::text::TextStyle) -> String {
     let mut s = String::new();
     let size = style.font_size.unwrap_or(base.font_size);
     let _ = write!(s, r#" fo:font-size="{0}" style:font-size-asian="{0}" style:font-size-complex="{0}""#, pt(i64::from(size)));
@@ -397,7 +397,7 @@ fn run_props(w: &mut W, style: &ibis_doc_model::text::RunStyle, base: &ibis_doc_
     format!("<style:text-properties{s}/>")
 }
 
-fn list_style(w: &mut W, bullet: &ibis_doc_model::text::Bullet, margin: i64, indent: i64) -> String {
+fn list_style(w: &mut W, bullet: &xs_doc_model::text::Bullet, margin: i64, indent: i64) -> String {
     // The bullet sits `-indent` before the text of a hanging paragraph.
     let label = (-indent).max(0);
     let before = if indent < 0 { (margin - label).max(0) } else { margin + indent };
@@ -563,12 +563,12 @@ fn text_runs(text: &str) -> String {
     out
 }
 
-fn name_attr(names: &HashMap<ibis_doc_model::ShapeId, String>, shape: &Shape) -> String {
+fn name_attr(names: &HashMap<xs_doc_model::ShapeId, String>, shape: &Shape) -> String {
     let id = format!(r#" draw:id="id{}""#, shape.id.0);
     id + &names.get(&shape.id).map(|n| format!(r#" draw:name="{}""#, esc(n))).unwrap_or_default()
 }
 
-fn shape_xml(w: &mut W, names: &HashMap<ibis_doc_model::ShapeId, String>, shape: &Shape, out: &mut String) {
+fn shape_xml(w: &mut W, names: &HashMap<xs_doc_model::ShapeId, String>, shape: &Shape, out: &mut String) {
     let name = name_attr(names, shape);
     let rotation_deg = f64::from(shape.rotation) / 60_000.0;
     match &shape.kind {
@@ -1032,9 +1032,9 @@ pub fn write(presentation: &Presentation) -> Result<Vec<u8>, Error> {
         let _ = write!(manifest, r#"<manifest:file-entry manifest:full-path="{name}" manifest:media-type="{mime}"/>"#);
     }
     manifest += "</manifest:manifest>";
-    let meta = format!(r#"<?xml version="1.0" encoding="UTF-8"?><office:document-meta xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:meta="urn:oasis:names:tc:opendocument:xmlns:meta:1.0" office:version="1.3"><office:meta><meta:generator>{}</meta:generator></office:meta></office:document-meta>"#, ibis_doc_model::xploresuite_brand::APP_NAME); // XploreSuite: was ibisOffice
-    let mut zip = ibis_ooxml::zip::Writer::new();
-    let entry = ibis_ooxml::zip::EntryMeta::default();
+    let meta = format!(r#"<?xml version="1.0" encoding="UTF-8"?><office:document-meta xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:meta="urn:oasis:names:tc:opendocument:xmlns:meta:1.0" office:version="1.3"><office:meta><meta:generator>{}</meta:generator></office:meta></office:document-meta>"#, xs_doc_model::xploresuite_brand::APP_NAME); // XploreSuite: was ibisOffice
+    let mut zip = xs_ooxml::zip::Writer::new();
+    let entry = xs_ooxml::zip::EntryMeta::default();
     let mut put = |name: &str, data: &[u8]| zip.add(name, entry.clone(), data).map_err(|e| Error::new(format!("{e}")));
     // The `mimetype` first and not compressed, as the specification asks.
     put("mimetype", MIMETYPE.as_bytes())?;

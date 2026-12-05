@@ -15,8 +15,8 @@ use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::{ActiveTheme as _, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
-use ibis_calc::functions::table::{FUNCTIONS, FunctionInfo};
-use ibis_doc_model::{CellEdit, CellInput, Command, SheetCommand};
+use xs_calc::functions::table::{FUNCTIONS, FunctionInfo};
+use xs_doc_model::{CellEdit, CellInput, Command, SheetCommand};
 
 use crate::shell::chrome::SidebarPanel;
 use crate::shell::editor::SlideEditor;
@@ -82,7 +82,7 @@ pub(crate) fn formula_of(name: &str, args: &[String]) -> String {
     format!("={name}({})", args[..used].iter().map(|a| a.trim()).collect::<Vec<_>>().join(","))
 }
 
-#[ibis_office_macros::editor_ext(FunctionDialog)]
+#[xs_office_macros::editor_ext(FunctionDialog)]
 impl SlideEditor {
     /// 関数の挿入…: the panel, with the search box to type in.
     pub fn open_function_panel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -178,12 +178,12 @@ impl SlideEditor {
         let (column, row) = self.current_cell()?;
         let workbook = self.presentation().workbook.as_ref()?;
         let sheet = workbook.sheets.iter().position(|s| s.slide == Some(self.current_slide))?;
-        let view = ibis_doc_model::sheet_calc::BookView::new(self.presentation());
-        let (value, unsupported) = ibis_calc::recalc::evaluate(&view, (sheet, row, column), formula.trim_start_matches('='));
+        let view = xs_doc_model::sheet_calc::BookView::new(self.presentation());
+        let (value, unsupported) = xs_calc::recalc::evaluate(&view, (sheet, row, column), formula.trim_start_matches('='));
         if unsupported {
             return None;
         }
-        Some(ibis_doc_model::query::value_text(&value))
+        Some(xs_doc_model::query::value_text(&value))
     }
 
     /// OK: the formula goes into the selected cell, or into the cell being typed in.
@@ -202,9 +202,9 @@ impl SlideEditor {
         }
         let Some((column, row)) = self.current_cell() else { return };
         let date1904 = self.presentation().workbook.as_ref().is_some_and(|w| w.date1904);
-        let input = match ibis_calc::input::parse_input(&formula, date1904) {
-            ibis_calc::input::Typed::Formula(f) => CellInput::Formula(f),
-            ibis_calc::input::Typed::Value(v, _) => CellInput::Value(v),
+        let input = match xs_calc::input::parse_input(&formula, date1904) {
+            xs_calc::input::Typed::Formula(f) => CellInput::Formula(f),
+            xs_calc::input::Typed::Value(v, _) => CellInput::Value(v),
         };
         let slide = self.current_slide;
         let edit = CellEdit { row, column, input };

@@ -8,7 +8,7 @@
 //! gap (the screen animates it from `starts`). Nothing is changed in the workbook until the button goes up; Escape
 //! gives the drag up and the tabs are in the order they had before. The geometry here is plain numbers (pixels of
 //! the window) so that it is tested without a window.
-use ibis_doc_model::SlideId;
+use xs_doc_model::SlideId;
 use std::collections::HashMap;
 use gpui_kit::Task;
 

@@ -14,7 +14,7 @@ use crate::shell::chrome::SidebarPanel;
 use crate::shell::editor::SlideEditor;
 use crate::ext::*;
 
-#[ibis_office_macros::editor_ext(Symbols)]
+#[xs_office_macros::editor_ext(Symbols)]
 impl SlideEditor {
     /// 挿入 > 記号と特殊文字…: the panel.
     pub(crate) fn open_symbols_panel(&mut self, _window: &mut Window, cx: &mut Context<Self>) {
@@ -35,11 +35,11 @@ impl SlideEditor {
             self.begin_text_edit(shape, false, false, window, cx);
             self.shape_type_text(&c.to_string(), cx);
         } else {
-            let slide_sz = self.slide().size.unwrap_or(ibis_doc_model::EmuSize::new(9_144_000, 6_858_000));
-            let center = ibis_doc_model::EmuPoint::new(slide_sz.width / 2 - 914_400, slide_sz.height / 2 - 457_200);
+            let slide_sz = self.slide().size.unwrap_or(xs_doc_model::EmuSize::new(9_144_000, 6_858_000));
+            let center = xs_doc_model::EmuPoint::new(slide_sz.width / 2 - 914_400, slide_sz.height / 2 - 457_200);
             let frame = self.presentation().default_text_box_frame(center);
             let id = self.document.ids().new_shape_id();
-            let shape = ibis_doc_model::Shape::text_box(id, frame, "");
+            let shape = xs_doc_model::Shape::text_box(id, frame, "");
             self.insert_shape(shape, cx);
             self.begin_text_edit(id, true, false, window, cx);
             self.shape_type_text(&c.to_string(), cx);

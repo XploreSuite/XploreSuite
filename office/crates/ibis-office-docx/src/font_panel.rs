@@ -5,8 +5,8 @@
 use gpui_kit::*;
 use gpui_kit::component::input::{InputEvent,InputState};
 use gpui_kit::component::v_flex;
-use ibis_doc_model::{FlowPos,RunFormat,FlowDocument,Block,RevisionKind};
-use ibis_doc_model::flow_command;
+use xs_doc_model::{FlowPos,RunFormat,FlowDocument,Block,RevisionKind};
+use xs_doc_model::flow_command;
 use std::sync::Arc;
 use crate::shell::{chrome::SidebarPanel,editor::SlideEditor};
 use crate::ext::*;
@@ -19,7 +19,7 @@ pub struct FontEditState {
     pub(crate) error:Option<String>,
     _subscriptions:Vec<Subscription>,
 }
-#[ibis_office_macros::editor_ext(FontPanel)]
+#[xs_office_macros::editor_ext(FontPanel)]
 impl SlideEditor {
     fn selected_font_names(&self)->Option<[String;3]> {
         let (start,end)=self.ordered_selection()?;

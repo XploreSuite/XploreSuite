@@ -3,7 +3,7 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! データ > ソルバー… (Excel's Solver): the objective cell, the variable
 //! cells, the constraints and the method; 解決 (Solve) tries the model on a
-//! copy of the book (`ibis_doc_model::solver`), and the solution is kept
+//! copy of the book (`xs_doc_model::solver`), and the solution is kept
 //! (or not) with the model saved in the sheet's hidden `solver_*` names and,
 //! if asked, a 解答レポート (Answer Report) sheet.
 
@@ -14,8 +14,8 @@ use std::rc::Rc;
 use gpui_kit::component::input::InputState;
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::*;
-use ibis_doc_model::solver::{self, Description, Goal, Method, Rel, Solution, Status};
-use ibis_doc_model::{CellEdit, CellInput, CellValue, Command, ReportCell, SheetCommand, SlideId};
+use xs_doc_model::solver::{self, Description, Goal, Method, Rel, Solution, Status};
+use xs_doc_model::{CellEdit, CellInput, CellValue, Command, ReportCell, SheetCommand, SlideId};
 
 use crate::shell::chrome::SidebarPanel;
 use crate::shell::editor::SlideEditor;
@@ -177,10 +177,10 @@ pub struct SolverPanel {
 }
 
 fn number_text(v: f64) -> String {
-    ibis_calc::number_to_xml(v)
+    xs_calc::number_to_xml(v)
 }
 
-#[ibis_office_macros::editor_ext(SolverPanelExt)]
+#[xs_office_macros::editor_ext(SolverPanelExt)]
 impl SlideEditor {
     pub(crate) fn normalize_solver_ref(&self, raw: &str) -> String {
         let trimmed = raw.trim();
@@ -197,12 +197,12 @@ impl SlideEditor {
                 && slide_id == self.current_slide
             {
                 if r.first_row == r.last_row && r.first_column == r.last_column {
-                    pieces.push(ibis_doc_model::cell_name(r.first_column, r.first_row));
+                    pieces.push(xs_doc_model::cell_name(r.first_column, r.first_row));
                 } else {
                     pieces.push(format!(
                         "{}:{}",
-                        ibis_doc_model::cell_name(r.first_column, r.first_row),
-                        ibis_doc_model::cell_name(r.last_column, r.last_row)
+                        xs_doc_model::cell_name(r.first_column, r.first_row),
+                        xs_doc_model::cell_name(r.last_column, r.last_row)
                     ));
                 }
             } else {
@@ -242,7 +242,7 @@ impl SlideEditor {
         self.commit_cell_edit(cx);
         // The model the sheet keeps, or a new one at the selected cell.
         let kept = self.solver_names_of_sheet();
-        let d = kept.as_deref().and_then(Description::from_names).unwrap_or_else(|| Description { objective: self.current_cell().map(|(c, r)| ibis_doc_model::cell_name(c, r)).unwrap_or_default(), ..Description::default() });
+        let d = kept.as_deref().and_then(Description::from_names).unwrap_or_else(|| Description { objective: self.current_cell().map(|(c, r)| xs_doc_model::cell_name(c, r)).unwrap_or_default(), ..Description::default() });
         let make = |value: String, window: &mut Window, cx: &mut Context<Self>| {
             let state = cx.new(|cx| InputState::new(window, cx));
             state.update(cx, |i, cx| i.set_value(value, window, cx));
@@ -381,7 +381,7 @@ impl SlideEditor {
         let limit = u64::from(description.max_time) * 1000;
         let stop = move || limit > 0 && crate::clock::unix_millis().saturating_sub(started) > limit;
         let original = solver::values_of(self.presentation(), self.current_slide, &model.variables);
-        let model = ibis_doc_model::solver::Model { seed: started, ..model };
+        let model = xs_doc_model::solver::Model { seed: started, ..model };
         let solution = solver::solve(self.presentation(), self.current_slide, &model, &stop);
         let message = text(status_id(solution.status)).to_string();
         let kept = matches!(solution.status, Status::Optimal | Status::Converged | Status::IterationLimit | Status::Stopped);
@@ -449,13 +449,13 @@ impl SlideEditor {
         }
     }
 
-    fn solver_report_command(&self, sheet_name: &str, model: &ibis_doc_model::solver::Model, d: &Description, solution: &Solution, original: &[f64]) -> Command {
+    fn solver_report_command(&self, sheet_name: &str, model: &xs_doc_model::solver::Model, d: &Description, solution: &Solution, original: &[f64]) -> Command {
         let slide = self.current_slide;
         let mut cells: Vec<ReportCell> = Vec::new();
         let mut put = |row: u32, column: u32, value: CellValue, bold: bool| cells.push(ReportCell { row, column, value, bold });
         let t = |s: &str| CellValue::Text(s.to_string());
         let label = |id: &str| t(&text(id));
-        let a1 = |(r, c): (u32, u32)| format!("${}${}", ibis_doc_model::cell_name(c, r).trim_end_matches(|ch: char| ch.is_ascii_digit()), r + 1);
+        let a1 = |(r, c): (u32, u32)| format!("${}${}", xs_doc_model::cell_name(c, r).trim_end_matches(|ch: char| ch.is_ascii_digit()), r + 1);
         put(0, 0, label("xlsx.solver.report.title"), true);
         put(1, 0, t(&format("xlsx.solver.report.worksheet", &[("sheet", &sheet_name)])), false);
         // The objective.
@@ -501,20 +501,20 @@ impl SlideEditor {
                 continue;
             }
             let rhs_cells: Vec<(u32, u32)> = match &c.rhs {
-                ibis_doc_model::solver::Rhs::Cells(cells) => cells.clone(),
+                xs_doc_model::solver::Rhs::Cells(cells) => cells.clone(),
                 _ => Vec::new(),
             };
             let lhs_values = solver::values_with(self.presentation(), slide, &model.variables, &solution.values, &c.lhs);
             let rhs_values = solver::values_with(self.presentation(), slide, &model.variables, &solution.values, &rhs_cells);
             for (i, &cell) in c.lhs.iter().enumerate() {
                 let rhs = match &c.rhs {
-                    ibis_doc_model::solver::Rhs::Number(n) => *n,
+                    xs_doc_model::solver::Rhs::Number(n) => *n,
                     _ => rhs_values.get(if rhs_cells.len() == 1 { 0 } else { i }).copied().unwrap_or(0.0),
                 };
                 let gap = lhs_values[i] - rhs;
                 let slack = match c.rel {
-                    ibis_doc_model::solver::Rel::Le => -gap,
-                    ibis_doc_model::solver::Rel::Ge => gap,
+                    xs_doc_model::solver::Rel::Le => -gap,
+                    xs_doc_model::solver::Rel::Ge => gap,
                     _ => gap.abs(),
                 };
                 let binding = slack.abs() <= model.precision * (1.0 + rhs.abs());
@@ -533,7 +533,7 @@ impl SlideEditor {
         Command::Sheet(SheetCommand::CreateReportSheet { sheet: slide, name: text("xlsx.solver.report.title").to_string(), cells, widths: vec![(0, 90), (1, 150), (2, 90), (3, 110), (4, 90), (5, 70)] })
     }
 
-    fn solver_sensitivity_report_command(&self, sheet_name: &str, model: &ibis_doc_model::solver::Model, solution: &Solution) -> Command {
+    fn solver_sensitivity_report_command(&self, sheet_name: &str, model: &xs_doc_model::solver::Model, solution: &Solution) -> Command {
         let slide = self.current_slide;
         let sens = solver::sensitivity(self.presentation(), slide, model, solution);
         let mut cells: Vec<ReportCell> = Vec::new();
@@ -541,7 +541,7 @@ impl SlideEditor {
         let t = |s: &str| CellValue::Text(s.to_string());
         let label = |id: &str| t(&text(id));
         let num = |v: f64| if v.is_nan() { CellValue::Empty } else { CellValue::Number(v.clamp(-1e30, 1e30)) };
-        let a1 = |(r, c): (u32, u32)| format!("${}${}", ibis_doc_model::cell_name(c, r).trim_end_matches(|ch: char| ch.is_ascii_digit()), r + 1);
+        let a1 = |(r, c): (u32, u32)| format!("${}${}", xs_doc_model::cell_name(c, r).trim_end_matches(|ch: char| ch.is_ascii_digit()), r + 1);
         put(0, 0, label("xlsx.solver.sensitivity-report"), true);
         put(1, 0, t(&format("xlsx.solver.report.worksheet", &[("sheet", &sheet_name)])), false);
         put(3, 0, label("xlsx.solver.report.variable-cells"), true);
@@ -605,7 +605,7 @@ impl SlideEditor {
         })
     }
 
-    fn solver_limits_report_command(&self, sheet_name: &str, model: &ibis_doc_model::solver::Model, solution: &Solution) -> Command {
+    fn solver_limits_report_command(&self, sheet_name: &str, model: &xs_doc_model::solver::Model, solution: &Solution) -> Command {
         let slide = self.current_slide;
         let lims = solver::limits(self.presentation(), slide, model, solution);
         let mut cells: Vec<ReportCell> = Vec::new();
@@ -616,7 +616,7 @@ impl SlideEditor {
             Some(x) if x.is_finite() => CellValue::Number(x),
             _ => t("#N/A"),
         };
-        let a1 = |(r, c): (u32, u32)| format!("${}${}", ibis_doc_model::cell_name(c, r).trim_end_matches(|ch: char| ch.is_ascii_digit()), r + 1);
+        let a1 = |(r, c): (u32, u32)| format!("${}${}", xs_doc_model::cell_name(c, r).trim_end_matches(|ch: char| ch.is_ascii_digit()), r + 1);
         put(0, 0, label("xlsx.solver.limits-report"), true);
         put(1, 0, t(&format("xlsx.solver.report.worksheet", &[("sheet", &sheet_name)])), false);
         for (c, id) in ["xlsx.solver.report.cell", "xlsx.solver.report.name", "xlsx.solver.report.value"].iter().enumerate() {

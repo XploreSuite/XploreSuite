@@ -18,14 +18,14 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::hash::{Hash, Hasher};
 
-use ibis_doc_model::FlowPos;
+use xs_doc_model::FlowPos;
 
 use super::Scenario;
 use crate::docx::scenarios::DocSteps;
 use crate::xlsx::scenarios::SheetSteps;
 use crate::shell::chrome::{Handler, MenuEntry};
 use crate::shell::menu_layout::{layout, layout_context, LayoutItem, DRAW_MENU};
-use ibis_formats::Kind;
+use xs_formats::Kind;
 use crate::pptx::ext::*;
 use crate::docx::ext::*;
 use crate::xlsx::ext::*;
@@ -201,7 +201,7 @@ fn doc_table(s: &mut Scenario) {
 fn doc_picture(s: &mut Scenario) {
     doc_caret(s);
     let at = s.with(|e, _| e.text_selection().expect("a caret").1);
-    s.update(|e, _, cx| e.doc_insert_picture(PNG.to_vec(), ibis_doc_model::MediaFormat::Png, cx));
+    s.update(|e, _, cx| e.doc_insert_picture(PNG.to_vec(), xs_doc_model::MediaFormat::Png, cx));
     s.update(move |e, _, cx| {
         e.set_caret(at, false, cx);
         e.set_caret(FlowPos::new(at.para, at.offset + 1), true, cx);
@@ -216,9 +216,9 @@ fn doc_text_selected(s: &mut Scenario) {
 fn insert_shape(s: &mut Scenario) {
     s.update(|e, _, cx| {
         let id = e.document.ids().new_shape_id();
-        let frame = ibis_doc_model::EmuRect::new(1_000_000, 1_000_000, 1_500_000, 800_000);
+        let frame = xs_doc_model::EmuRect::new(1_000_000, 1_000_000, 1_500_000, 800_000);
         let slide = e.current_slide;
-        e.run(vec![ibis_doc_model::Command::InsertShape { slide, shapes: vec![(e.slide().shapes.len(), ibis_doc_model::Shape::text_box(id, frame, "x"))] }], cx);
+        e.run(vec![xs_doc_model::Command::InsertShape { slide, shapes: vec![(e.slide().shapes.len(), xs_doc_model::Shape::text_box(id, frame, "x"))] }], cx);
         e.set_selection(vec![id]);
         cx.notify();
     });
@@ -275,7 +275,7 @@ fn pivot_cell(s: &mut Scenario) {
 
 fn pptx_picture(s: &mut Scenario) {
     // A slide's picture, if the deck has one.
-    let found = s.with(|e, _| e.slide().shapes.iter().position(|sh| matches!(sh.kind, ibis_doc_model::ShapeKind::Picture { .. })));
+    let found = s.with(|e, _| e.slide().shapes.iter().position(|sh| matches!(sh.kind, xs_doc_model::ShapeKind::Picture { .. })));
     if let Some(i) = found {
         s.select_shape(i);
     }
@@ -285,10 +285,10 @@ fn pptx_picture(s: &mut Scenario) {
 fn pptx_rectangle(s: &mut Scenario) {
     s.update(|e, _, cx| {
         let id = e.document.ids().new_shape_id();
-        let frame = ibis_doc_model::EmuRect::new(1_000_000, 1_000_000, 1_500_000, 800_000);
+        let frame = xs_doc_model::EmuRect::new(1_000_000, 1_000_000, 1_500_000, 800_000);
         let slide = e.current_slide;
-        let kind = ibis_doc_model::ShapeKind::Auto(ibis_doc_model::AutoShape::new(ibis_doc_model::Geometry::Rect, ibis_doc_model::Fill::None, None));
-        e.run(vec![ibis_doc_model::Command::InsertShape { slide, shapes: vec![(e.slide().shapes.len(), ibis_doc_model::Shape::new(id, frame, kind))] }], cx);
+        let kind = xs_doc_model::ShapeKind::Auto(xs_doc_model::AutoShape::new(xs_doc_model::Geometry::Rect, xs_doc_model::Fill::None, None));
+        e.run(vec![xs_doc_model::Command::InsertShape { slide, shapes: vec![(e.slide().shapes.len(), xs_doc_model::Shape::new(id, frame, kind))] }], cx);
         e.set_selection(vec![id]);
         cx.notify();
     });
@@ -395,10 +395,10 @@ fn pptx_two_rectangles(s: &mut Scenario) {
     let first = s.with(|e, _| e.selected_ids());
     s.update(|e, _, cx| {
         let id = e.document.ids().new_shape_id();
-        let frame = ibis_doc_model::EmuRect::new(1_800_000, 1_200_000, 1_500_000, 800_000);
+        let frame = xs_doc_model::EmuRect::new(1_800_000, 1_200_000, 1_500_000, 800_000);
         let slide = e.current_slide;
-        let kind = ibis_doc_model::ShapeKind::Auto(ibis_doc_model::AutoShape::new(ibis_doc_model::Geometry::Rect, ibis_doc_model::Fill::None, None));
-        e.run(vec![ibis_doc_model::Command::InsertShape { slide, shapes: vec![(e.slide().shapes.len(), ibis_doc_model::Shape::new(id, frame, kind))] }], cx);
+        let kind = xs_doc_model::ShapeKind::Auto(xs_doc_model::AutoShape::new(xs_doc_model::Geometry::Rect, xs_doc_model::Fill::None, None));
+        e.run(vec![xs_doc_model::Command::InsertShape { slide, shapes: vec![(e.slide().shapes.len(), xs_doc_model::Shape::new(id, frame, kind))] }], cx);
         let mut ids: Vec<_> = first.iter().copied().collect();
         ids.push(id);
         e.set_selection(ids);
@@ -1396,8 +1396,8 @@ fn static_audit(screen: &Screen) {
                     popups.push(e.cell_menu());
                     popups.push(e.tab_menu());
                     popups.push(e.shape_menu());
-                    popups.push(e.header_menu(ibis_doc_model::sheet_command::Axis::Columns));
-                    popups.push(e.header_menu(ibis_doc_model::sheet_command::Axis::Rows));
+                    popups.push(e.header_menu(xs_doc_model::sheet_command::Axis::Columns));
+                    popups.push(e.header_menu(xs_doc_model::sheet_command::Axis::Rows));
                 }
                 Kind::Presentation => {
                     popups.push(e.slide_context_menu_entries());
@@ -1626,17 +1626,17 @@ fn suspect_pptx_shadow() {
     s.size(1400., 900.);
     s.update(|e, _, cx| {
         let id = e.document.ids().new_shape_id();
-        let frame = ibis_doc_model::EmuRect::new(1_000_000, 1_000_000, 1_500_000, 800_000);
+        let frame = xs_doc_model::EmuRect::new(1_000_000, 1_000_000, 1_500_000, 800_000);
         let slide = e.current_slide;
-        let kind = ibis_doc_model::ShapeKind::Auto(ibis_doc_model::AutoShape::new(ibis_doc_model::Geometry::Rect, ibis_doc_model::Fill::None, None));
-        e.run(vec![ibis_doc_model::Command::InsertShape { slide, shapes: vec![(e.slide().shapes.len(), ibis_doc_model::Shape::new(id, frame, kind))] }], cx);
+        let kind = xs_doc_model::ShapeKind::Auto(xs_doc_model::AutoShape::new(xs_doc_model::Geometry::Rect, xs_doc_model::Fill::None, None));
+        e.run(vec![xs_doc_model::Command::InsertShape { slide, shapes: vec![(e.slide().shapes.len(), xs_doc_model::Shape::new(id, frame, kind))] }], cx);
         e.set_selection(vec![id]);
         cx.notify();
     });
     s.settle();
     let shadow = |s: &mut Scenario| {
         s.with(|e, _| match &e.slide().shapes.last().unwrap().kind {
-            ibis_doc_model::ShapeKind::Auto(a) => format!("{:?}", a.shadow),
+            xs_doc_model::ShapeKind::Auto(a) => format!("{:?}", a.shadow),
             _ => panic!("not an auto shape"),
         })
     };
@@ -1694,7 +1694,7 @@ fn suspect_pptx_table_borders() {
     s.settle();
     let borders = |s: &mut Scenario| {
         s.with(|e, _| match &e.slide().shapes.last().unwrap().kind {
-            ibis_doc_model::ShapeKind::Table(t) => t.rows.iter().map(|r| r.cells.iter().map(|c| format!("{:?}", c.borders)).collect::<Vec<_>>()).collect::<Vec<_>>(),
+            xs_doc_model::ShapeKind::Table(t) => t.rows.iter().map(|r| r.cells.iter().map(|c| format!("{:?}", c.borders)).collect::<Vec<_>>()).collect::<Vec<_>>(),
             _ => panic!("not a table"),
         })
     };

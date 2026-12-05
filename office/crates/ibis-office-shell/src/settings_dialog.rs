@@ -195,13 +195,13 @@ pub fn csv_cell_pt() -> f32 {
 }
 
 /// The font a text file is opened in: `None` while neither the family nor the size is chosen (the usual font, no extra work on open).
-pub fn csv_font() -> Option<ibis_formats::csv::CsvFont> {
+pub fn csv_font() -> Option<xs_formats::csv::CsvFont> {
     let name = crate::settings::get(CSV_FONT_KEY).map(|v| v.trim().to_string()).filter(|v| !v.is_empty());
     let size = crate::settings::get(CSV_FONT_SIZE_KEY).is_some();
     if name.is_none() && !size {
         return None;
     }
-    Some(ibis_formats::csv::CsvFont { name: name.unwrap_or_else(|| ibis_formats::csv::DEFAULT_FONT.to_string()), size_pt: csv_cell_pt() })
+    Some(xs_formats::csv::CsvFont { name: name.unwrap_or_else(|| xs_formats::csv::DEFAULT_FONT.to_string()), size_pt: csv_cell_pt() })
 }
 
 /// 編集記号 (GitHub issue #262): the marks a document window always shows, as Word's オプション > 表示 > 常に画面に表示する編集記号 lists them. Each is

@@ -49,7 +49,7 @@ impl MergeState {
             .collect()
     }
 }
-#[ibis_office_macros::editor_ext(Review)]
+#[xs_office_macros::editor_ext(Review)]
 impl SlideEditor {
     pub(crate) fn watch_merge_inputs(&mut self, w: &mut Window, cx: &mut Context<Self>) {
         let Some(m) = self.merge_state() else { return };
@@ -329,10 +329,10 @@ impl SlideEditor {
             .into_any_element()
     }
     fn jump_merge_missing_field(&mut self, field: &str, cx: &mut Context<Self>) {
-        fn find(blocks: &[ibis_doc_model::Block], name: &str) -> Option<FlowPos> {
+        fn find(blocks: &[xs_doc_model::Block], name: &str) -> Option<FlowPos> {
             for b in blocks {
                 match b {
-                    ibis_doc_model::Block::Paragraph(p) => {
+                    xs_doc_model::Block::Paragraph(p) => {
                         let mut offset = 0;
                         for r in &p.runs {
                             if let FlowRunKind::Field { instruction, .. } = &r.kind {
@@ -343,7 +343,7 @@ impl SlideEditor {
                             offset += r.len();
                         }
                     }
-                    ibis_doc_model::Block::Table(t) => {
+                    xs_doc_model::Block::Table(t) => {
                         for row in &t.rows {
                             for cell in &row.cells {
                                 if let Some(pos) = find(&cell.blocks, name) {
@@ -381,7 +381,7 @@ impl SlideEditor {
             .into_iter()
             .filter(|&i| {
                 self.flow().is_none_or(|d| {
-                    !ibis_doc_model::merge::record_skipped(d, &m.fields, &m.records[i])
+                    !xs_doc_model::merge::record_skipped(d, &m.fields, &m.records[i])
                 })
             })
             .collect())
@@ -570,16 +570,16 @@ impl SlideEditor {
                                 "{} {} {}",
                                 m.fields.get(c.field).cloned().unwrap_or_default(),
                                 match c.op {
-                                    ibis_doc_model::merge::FilterOp::Contains =>
+                                    xs_doc_model::merge::FilterOp::Contains =>
                                         tr("merge.flow.contains").to_string(),
-                                    ibis_doc_model::merge::FilterOp::NotContains =>
+                                    xs_doc_model::merge::FilterOp::NotContains =>
                                         format!("¬{}", tr("merge.flow.contains")),
-                                    ibis_doc_model::merge::FilterOp::Equal => "=".into(),
-                                    ibis_doc_model::merge::FilterOp::NotEqual => "≠".into(),
-                                    ibis_doc_model::merge::FilterOp::Less => "<".into(),
-                                    ibis_doc_model::merge::FilterOp::LessOrEqual => "≤".into(),
-                                    ibis_doc_model::merge::FilterOp::Greater => ">".into(),
-                                    ibis_doc_model::merge::FilterOp::GreaterOrEqual => "≥".into(),
+                                    xs_doc_model::merge::FilterOp::Equal => "=".into(),
+                                    xs_doc_model::merge::FilterOp::NotEqual => "≠".into(),
+                                    xs_doc_model::merge::FilterOp::Less => "<".into(),
+                                    xs_doc_model::merge::FilterOp::LessOrEqual => "≤".into(),
+                                    xs_doc_model::merge::FilterOp::Greater => ">".into(),
+                                    xs_doc_model::merge::FilterOp::GreaterOrEqual => "≥".into(),
                                 },
                                 c.value
                             )
@@ -998,9 +998,9 @@ impl SlideEditor {
             .iter()
             .map(|r| r.iter().map(text_cell).collect())
             .collect::<Vec<Vec<String>>>();
-        let text = ibis_doc_model::merge::serialize_table(&fields, &records);
+        let text = xs_doc_model::merge::serialize_table(&fields, &records);
         let bytes =
-            ibis_formats::csv::workbook_from_with_delimiter(&text, &tr("merge.flow.recipients"), '\t')
+            xs_formats::csv::workbook_from_with_delimiter(&text, &tr("merge.flow.recipients"), '\t')
                 .map_err(|e| e.to_string())?;
         crate::shell::save::write_replacing(path, &bytes).map_err(|e| e.to_string())
     }

@@ -19,7 +19,7 @@
 
 use super::turn3d::{Card, Face, Mesh};
 use gpui_kit::{MeshVertex, Transform3D};
-use ibis_doc_model::transition_plan::bezier_xy;
+use xs_doc_model::transition_plan::bezier_xy;
 use std::sync::Arc;
 
 /// A flat tile: the part `src` (x0, y0, x1, y1 in the slide's pixels) of a slide's texture drawn at `dst` (the same size), the slide `w` x `h`.
@@ -679,7 +679,7 @@ const VORTEX_FOCAL: f32 = 1.5625;
 /// did. Which depth and turn a tile has is a fixed shuffle (the distribution of the depths read off the areas; the turns, and the way the sizes grow with time, are guesses to be
 /// fitted: the camera of the viewing is the honeycomb's).
 pub(crate) fn vortex(motion: (f64, f64), q: f32, w: f32, h: f32) -> Vec<Card> {
-    use ibis_doc_model::transition_plan::{VORTEX_COLS, VORTEX_LIFE, VORTEX_ROWS, vortex_pieces};
+    use xs_doc_model::transition_plan::{VORTEX_COLS, VORTEX_LIFE, VORTEX_ROWS, vortex_pieces};
     let token = match motion {
         (x, _) if x > 0.5 => "r",
         (_, y) if y < -0.5 => "u",

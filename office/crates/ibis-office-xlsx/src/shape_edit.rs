@@ -4,7 +4,7 @@
 //! Shapes, text boxes, and pictures on a worksheet: insertion, ordering, and manipulation.
 
 use gpui_kit::*;
-use ibis_doc_model::{
+use xs_doc_model::{
     CellValue, Color, Command, Emu, EmuRect, Fill, LineDash, Paragraph, Run, RunStyle,
     Shadow, Shape, ShapeId, ShapeKind, SheetCommand, Stroke, TextBody, TextStyle, TileAlign,
 };
@@ -28,7 +28,7 @@ pub(crate) const SHEET_TEXT_BOX_SIZE: (i64, i64) = (2_000_000, 1_000_000);
 /// The height an elbow or curved connector put by a click bends in (EMU).
 const SHEET_CONNECTOR_BEND_HEIGHT: i64 = 1_000_000;
 
-#[ibis_office_macros::editor_ext(ShapeEdit)]
+#[xs_office_macros::editor_ext(ShapeEdit)]
 impl SlideEditor {
     /// Calculate insertion coordinates (x, y in EMU) on the worksheet.
     /// Prefers the top-left of the currently selected cell, or a default visible offset.
@@ -107,7 +107,7 @@ impl SlideEditor {
         let index = self.slide().shapes.len();
         // A new text box has a pale yellow fill and a thin black outline (0.75 pt).
         let body = TextBody::plain("", sheet_text_style());
-        let mut auto = ibis_doc_model::AutoShape::text_box(Fill::Solid(Color::opaque(ibis_doc_model::Rgb(NEW_TEXT_BOX_FILL))), body);
+        let mut auto = xs_doc_model::AutoShape::text_box(Fill::Solid(Color::opaque(xs_doc_model::Rgb(NEW_TEXT_BOX_FILL))), body);
         auto.stroke = Some(Stroke::solid(Color::BLACK, NEW_TEXT_BOX_LINE_WIDTH));
         let shape = Shape::new(id, frame, ShapeKind::Auto(auto));
         self.run_sheet(vec![Command::InsertShape { slide, shapes: vec![(index, shape)] }], cx);
@@ -146,7 +146,7 @@ impl SlideEditor {
     }
 
     /// Returns the active DrawingML underline kind of the edited or primary selected worksheet shape.
-    pub fn selected_sheet_shape_underline(&self) -> Option<ibis_doc_model::Underline> {
+    pub fn selected_sheet_shape_underline(&self) -> Option<xs_doc_model::Underline> {
         if let Some(edit) = self.editing.as_ref()
             && let Some(body) = self.slide().shape(edit.shape).and_then(|s| s.text_body())
         {
@@ -192,7 +192,7 @@ impl SlideEditor {
     }
 
     /// Returns the active paragraph list/bullet kind of the edited or primary selected worksheet shape.
-    pub(crate) fn selected_sheet_shape_list(&self) -> Option<ibis_doc_model::ListKind> {
+    pub(crate) fn selected_sheet_shape_list(&self) -> Option<xs_doc_model::ListKind> {
         if let Some(edit) = self.editing.as_ref()
             && let Some(body) = self.slide().shape(edit.shape).and_then(|s| s.text_body())
         {
@@ -201,11 +201,11 @@ impl SlideEditor {
             for p in &body.paragraphs {
                 let len: usize = p.runs.iter().map(|r| r.text.chars().count()).sum();
                 if caret <= pos + len {
-                    return Some(ibis_doc_model::ListKind::of(p.bullet.as_ref()));
+                    return Some(xs_doc_model::ListKind::of(p.bullet.as_ref()));
                 }
                 pos += len + 1;
             }
-            return body.paragraphs.last().map(|p| ibis_doc_model::ListKind::of(p.bullet.as_ref()));
+            return body.paragraphs.last().map(|p| xs_doc_model::ListKind::of(p.bullet.as_ref()));
         }
         let ids = self.selected_sheet_text_shape_ids();
         let primary_id = self
@@ -213,7 +213,7 @@ impl SlideEditor {
             .filter(|id| ids.contains(id))
             .or_else(|| ids.first().copied())?;
         let body = self.slide().shape(primary_id).and_then(|s| s.text_body())?;
-        body.paragraphs.first().map(|p| ibis_doc_model::ListKind::of(p.bullet.as_ref()))
+        body.paragraphs.first().map(|p| xs_doc_model::ListKind::of(p.bullet.as_ref()))
     }
 
     /// Mutate `TextBody` across all currently edited or selected worksheet text shapes (`Auto` or `TextBox`),
@@ -249,7 +249,7 @@ impl SlideEditor {
     }
 
     /// Apply a `CharacterFormat` to the edited range or to all text of all selected worksheet text shapes.
-    pub(crate) fn apply_sheet_shape_character_format(&mut self, format: ibis_doc_model::CharacterFormat, cx: &mut Context<Self>) -> bool {
+    pub(crate) fn apply_sheet_shape_character_format(&mut self, format: xs_doc_model::CharacterFormat, cx: &mut Context<Self>) -> bool {
         let targets: Vec<(ShapeId, std::ops::Range<usize>)> = if let Some(edit) = self.editing.as_ref() {
             vec![(edit.shape, edit.edit.range())]
         } else {
@@ -328,7 +328,7 @@ impl SlideEditor {
     }
 
     /// Apply a `ParagraphFormat` to the edited range or to all paragraphs of all selected worksheet text shapes.
-    pub(crate) fn apply_sheet_shape_paragraph_format(&mut self, format: ibis_doc_model::ParagraphFormat, cx: &mut Context<Self>) -> bool {
+    pub(crate) fn apply_sheet_shape_paragraph_format(&mut self, format: xs_doc_model::ParagraphFormat, cx: &mut Context<Self>) -> bool {
         let targets: Vec<(ShapeId, std::ops::Range<usize>)> = if let Some(edit) = self.editing.as_ref() {
             vec![(edit.shape, edit.edit.range())]
         } else {
@@ -386,10 +386,10 @@ impl SlideEditor {
         true
     }
 
-    /// Set or clear a DrawingML underline style (`ibis_doc_model::Underline`) on edited or selected worksheet shapes.
-    pub fn set_sheet_shape_underline(&mut self, kind: Option<ibis_doc_model::Underline>, cx: &mut Context<Self>) -> bool {
+    /// Set or clear a DrawingML underline style (`xs_doc_model::Underline`) on edited or selected worksheet shapes.
+    pub fn set_sheet_shape_underline(&mut self, kind: Option<xs_doc_model::Underline>, cx: &mut Context<Self>) -> bool {
         self.apply_sheet_shape_character_format(
-            ibis_doc_model::CharacterFormat {
+            xs_doc_model::CharacterFormat {
                 underline: Some(kind.is_some()),
                 underline_kind: kind,
                 ..Default::default()
@@ -399,9 +399,9 @@ impl SlideEditor {
     }
 
     /// Set or clear text highlight (background) color on edited or selected worksheet shapes.
-    pub fn set_sheet_shape_highlight(&mut self, color: Option<ibis_doc_model::Rgb>, cx: &mut Context<Self>) -> bool {
+    pub fn set_sheet_shape_highlight(&mut self, color: Option<xs_doc_model::Rgb>, cx: &mut Context<Self>) -> bool {
         self.apply_sheet_shape_character_format(
-            ibis_doc_model::CharacterFormat {
+            xs_doc_model::CharacterFormat {
                 highlight: Some(color),
                 ..Default::default()
             },
@@ -410,9 +410,9 @@ impl SlideEditor {
     }
 
     /// Set a specific paragraph list/bullet kind on edited or selected worksheet shapes.
-    pub(crate) fn set_sheet_shape_list(&mut self, list: ibis_doc_model::ListKind, cx: &mut Context<Self>) -> bool {
+    pub(crate) fn set_sheet_shape_list(&mut self, list: xs_doc_model::ListKind, cx: &mut Context<Self>) -> bool {
         self.apply_sheet_shape_paragraph_format(
-            ibis_doc_model::ParagraphFormat {
+            xs_doc_model::ParagraphFormat {
                 list: Some(list),
                 ..Default::default()
             },
@@ -421,8 +421,8 @@ impl SlideEditor {
     }
 
     /// Toggle a paragraph list/bullet kind (bullet, numbered, or checklist) on edited or selected worksheet shapes.
-    pub fn toggle_sheet_shape_list(&mut self, target: ibis_doc_model::ListKind, cx: &mut Context<Self>) -> bool {
-        use ibis_doc_model::ListKind;
+    pub fn toggle_sheet_shape_list(&mut self, target: xs_doc_model::ListKind, cx: &mut Context<Self>) -> bool {
+        use xs_doc_model::ListKind;
         let cur = self.selected_sheet_shape_list().unwrap_or(ListKind::None);
         let next = match target {
             ListKind::Bullet => {
@@ -458,7 +458,7 @@ impl SlideEditor {
     }
 
     /// Format the selected text (or whole text if no selection) inside worksheet shape(s) being edited in place or selected.
-    pub(crate) fn format_sheet_shape_text(&mut self, change: &ibis_doc_model::StyleChange, cx: &mut Context<Self>) -> bool {
+    pub(crate) fn format_sheet_shape_text(&mut self, change: &xs_doc_model::StyleChange, cx: &mut Context<Self>) -> bool {
         let targets: Vec<(ShapeId, std::ops::Range<usize>)> = if let Some(edit) = self.editing.as_ref() {
             vec![(edit.shape, edit.edit.range())]
         } else {
@@ -483,7 +483,7 @@ impl SlideEditor {
         }
         let slide = self.current_slide;
 
-        use ibis_doc_model::{
+        use xs_doc_model::{
             CellAlign, CellUnderline, CellVerticalAlign, CharacterFormat, ParagraphFormat, Strike,
             StyleChange, TextAlign, Underline, VerticalAnchor,
         };
@@ -616,7 +616,7 @@ impl SlideEditor {
                                 r.style.bold.unwrap_or(body.style.bold),
                                 r.style.italic.unwrap_or(body.style.italic),
                                 r.style.underline,
-                                r.style.strike != ibis_doc_model::Strike::None,
+                                r.style.strike != xs_doc_model::Strike::None,
                             );
                         }
                         pos += n;
@@ -747,7 +747,7 @@ impl SlideEditor {
                 if let ShapeKind::Auto(auto) = shape.kind {
                     let mut next_auto = auto;
                     let mut style = sheet_text_style();
-                    style.font_size = ibis_doc_model::step_font_size(style.font_size, larger);
+                    style.font_size = xs_doc_model::step_font_size(style.font_size, larger);
                     next_auto.text = Some(TextBody::plain("", style));
                     commands.push(Command::SetShapeKind { slide, shape: shape_id, kind: Box::new(ShapeKind::Auto(next_auto)) });
                 }
@@ -759,7 +759,7 @@ impl SlideEditor {
             let default_size = body.style.font_size;
             if from == to {
                 let mut style = body.style.clone();
-                style.font_size = ibis_doc_model::step_font_size(style.font_size, larger);
+                style.font_size = xs_doc_model::step_font_size(style.font_size, larger);
                 commands.push(Command::SetTextStyle { slide, shape: shape_id, style });
             }
             let mut pos = 0usize;
@@ -768,13 +768,13 @@ impl SlideEditor {
                 if p.runs.is_empty() {
                     if start <= pos && pos <= end {
                         let cur = p.end_style.font_size.unwrap_or(default_size);
-                        let next = ibis_doc_model::step_font_size(cur, larger);
+                        let next = xs_doc_model::step_font_size(cur, larger);
                         commands.push(Command::SetCharacterFormat {
                             slide,
                             shape: shape_id,
                             start: pos,
                             end: pos,
-                            format: ibis_doc_model::CharacterFormat { font_size: Some(next), ..Default::default() },
+                            format: xs_doc_model::CharacterFormat { font_size: Some(next), ..Default::default() },
                         });
                         any_run = true;
                     }
@@ -787,13 +787,13 @@ impl SlideEditor {
                         let seg_end = end.min(r_end);
                         if seg_start < seg_end || (n == 0 && start <= r_start && r_start <= end) {
                             let cur = r.style.font_size.unwrap_or(default_size);
-                            let next = ibis_doc_model::step_font_size(cur, larger);
+                            let next = xs_doc_model::step_font_size(cur, larger);
                             commands.push(Command::SetCharacterFormat {
                                 slide,
                                 shape: shape_id,
                                 start: seg_start,
                                 end: seg_end,
-                                format: ibis_doc_model::CharacterFormat { font_size: Some(next), ..Default::default() },
+                                format: xs_doc_model::CharacterFormat { font_size: Some(next), ..Default::default() },
                             });
                             any_run = true;
                         }
@@ -803,13 +803,13 @@ impl SlideEditor {
                 pos += 1;
             }
             if !any_run {
-                let next = ibis_doc_model::step_font_size(default_size, larger);
+                let next = xs_doc_model::step_font_size(default_size, larger);
                 commands.push(Command::SetCharacterFormat {
                     slide,
                     shape: shape_id,
                     start,
                     end,
-                    format: ibis_doc_model::CharacterFormat { font_size: Some(next), ..Default::default() },
+                    format: xs_doc_model::CharacterFormat { font_size: Some(next), ..Default::default() },
                 });
             }
         }
@@ -863,7 +863,7 @@ impl SlideEditor {
                 shape: shape_id,
                 start,
                 end,
-                format: ibis_doc_model::ParagraphFormat {
+                format: xs_doc_model::ParagraphFormat {
                     indent_by: Some(if more { 457_200 } else { -457_200 }),
                     ..Default::default()
                 },
@@ -926,7 +926,7 @@ impl SlideEditor {
     pub(crate) fn paste_sheet_picture(&mut self,name:&str,data:Vec<u8>,cx:&mut Context<Self>)->Option<ShapeId>{self.insert_sheet_picture_impl(name,data,true,cx)}
     fn insert_sheet_picture_impl(&mut self,name:&str,data:Vec<u8>,paste:bool,cx:&mut Context<Self>)->Option<ShapeId>{
         let stamp=crate::shell::paste_placement::stamp(&data);
-        let format = ibis_doc_model::MediaFormat::from_path(name);
+        let format = xs_doc_model::MediaFormat::from_path(name);
         let (w, h) = crate::shell::shape_items::validated_picture_size(format, &data)?;
         let (x, y) = self.sheet_insertion_origin();
         // 96 DPI: 1 px = 9,525 EMU. A pasted picture keeps that size, as Excel pastes it (a 1282x801 screenshot
@@ -944,7 +944,7 @@ impl SlideEditor {
         let media = self.document.ids().add_media(format, data.clone());
         self.resources.add_picture(media, format, &data);
         let id = self.document.ids().new_shape_id();
-        let picture = ibis_doc_model::Picture {
+        let picture = xs_doc_model::Picture {
             media,
             crop: Default::default(),
             stroke: None,
@@ -1021,12 +1021,12 @@ impl SlideEditor {
         for (i, (name, data)) in items.into_iter().enumerate() {
             let row = start_row + i as u32;
             let column = start_col;
-            let format = ibis_doc_model::MediaFormat::from_path(&name);
+            let format = xs_doc_model::MediaFormat::from_path(&name);
             let Some((w, h)) = crate::shell::shape_items::validated_picture_size(format, &data) else { continue };
             let media = self.document.ids().add_media(format, data.clone());
             self.resources.add_picture(media, format, &data);
             let id = self.document.ids().new_shape_id();
-            let picture = ibis_doc_model::Picture {
+            let picture = xs_doc_model::Picture {
                 media,
                 crop: Default::default(),
                 stroke: None,
@@ -1452,54 +1452,54 @@ impl SlideEditor {
     /// テキストボックス・図形内の文字の太字をトグル.
     pub(crate) fn format_sheet_text_bold(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let _ = window;
-        self.format_sheet_shape_text(&ibis_doc_model::StyleChange::Bold(true), cx);
+        self.format_sheet_shape_text(&xs_doc_model::StyleChange::Bold(true), cx);
     }
 
     /// テキストボックス・図形内の文字の斜体をトグル.
     pub(crate) fn format_sheet_text_italic(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let _ = window;
-        self.format_sheet_shape_text(&ibis_doc_model::StyleChange::Italic(true), cx);
+        self.format_sheet_shape_text(&xs_doc_model::StyleChange::Italic(true), cx);
     }
 
     /// テキストボックス・図形内の文字の下線をトグル.
     pub(crate) fn format_sheet_text_underline(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let _ = window;
-        self.format_sheet_shape_text(&ibis_doc_model::StyleChange::Underline(true), cx);
+        self.format_sheet_shape_text(&xs_doc_model::StyleChange::Underline(true), cx);
     }
 
     /// テキストボックス・図形内の文字の取り消し線をトグル.
     pub(crate) fn format_sheet_text_strikethrough(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let _ = window;
-        self.format_sheet_shape_text(&ibis_doc_model::StyleChange::Strikethrough(true), cx);
+        self.format_sheet_shape_text(&xs_doc_model::StyleChange::Strikethrough(true), cx);
     }
 
     /// テキストボックス・図形内の文字色を変更.
-    pub(crate) fn format_sheet_text_color(&mut self, color: ibis_doc_model::Rgb, window: &mut Window, cx: &mut Context<Self>) {
+    pub(crate) fn format_sheet_text_color(&mut self, color: xs_doc_model::Rgb, window: &mut Window, cx: &mut Context<Self>) {
         let _ = window;
-        self.format_sheet_shape_text(&ibis_doc_model::StyleChange::Color(color), cx);
+        self.format_sheet_shape_text(&xs_doc_model::StyleChange::Color(color), cx);
     }
 
     /// テキストボックス・図形内のフォントサイズを変更 (pt 単位).
     pub(crate) fn format_sheet_text_size(&mut self, size_pt: u32, window: &mut Window, cx: &mut Context<Self>) {
         let _ = window;
-        self.format_sheet_shape_text(&ibis_doc_model::StyleChange::FontSize(size_pt * 100), cx);
+        self.format_sheet_shape_text(&xs_doc_model::StyleChange::FontSize(size_pt * 100), cx);
     }
 
     /// テキストボックス・図形内の段落配置を変更.
-    pub(crate) fn format_sheet_text_align(&mut self, align: ibis_doc_model::TextAlign, window: &mut Window, cx: &mut Context<Self>) {
+    pub(crate) fn format_sheet_text_align(&mut self, align: xs_doc_model::TextAlign, window: &mut Window, cx: &mut Context<Self>) {
         let _ = window;
         let cell_align = match align {
-            ibis_doc_model::TextAlign::Left => ibis_doc_model::CellAlign::Left,
-            ibis_doc_model::TextAlign::Center => ibis_doc_model::CellAlign::Center,
-            ibis_doc_model::TextAlign::Right => ibis_doc_model::CellAlign::Right,
-            ibis_doc_model::TextAlign::Justify => ibis_doc_model::CellAlign::Justify,
-            ibis_doc_model::TextAlign::Distributed => ibis_doc_model::CellAlign::Distributed,
+            xs_doc_model::TextAlign::Left => xs_doc_model::CellAlign::Left,
+            xs_doc_model::TextAlign::Center => xs_doc_model::CellAlign::Center,
+            xs_doc_model::TextAlign::Right => xs_doc_model::CellAlign::Right,
+            xs_doc_model::TextAlign::Justify => xs_doc_model::CellAlign::Justify,
+            xs_doc_model::TextAlign::Distributed => xs_doc_model::CellAlign::Distributed,
         };
-        self.format_sheet_shape_text(&ibis_doc_model::StyleChange::HorizontalAlignment(cell_align), cx);
+        self.format_sheet_shape_text(&xs_doc_model::StyleChange::HorizontalAlignment(cell_align), cx);
     }
 
     /// テキストボックス・図形の上下方向（垂直）の配置を変更.
-    pub(crate) fn format_sheet_text_vertical(&mut self, anchor: ibis_doc_model::VerticalAnchor, cx: &mut Context<Self>) {
+    pub(crate) fn format_sheet_text_vertical(&mut self, anchor: xs_doc_model::VerticalAnchor, cx: &mut Context<Self>) {
         self.mutate_selected_shape_text(|b| b.anchor = anchor, cx);
         self.sync_peers(cx);
     }
@@ -1509,7 +1509,7 @@ impl SlideEditor {
         self.mutate_selected_shape_text(|b| {
             b.vertical = vertical;
             if vertical {
-                b.vertical_kind = ibis_doc_model::VerticalKind::EastAsian;
+                b.vertical_kind = xs_doc_model::VerticalKind::EastAsian;
             }
             b.sideways = sideways;
         }, cx);
@@ -1517,7 +1517,7 @@ impl SlideEditor {
     }
 
     /// テキストボックス・図形の内余白を変更.
-    pub(crate) fn format_sheet_text_insets(&mut self, insets: ibis_doc_model::Insets, cx: &mut Context<Self>) {
+    pub(crate) fn format_sheet_text_insets(&mut self, insets: xs_doc_model::Insets, cx: &mut Context<Self>) {
         self.mutate_selected_shape_text(|b| b.insets = insets, cx);
         self.sync_peers(cx);
     }
@@ -1529,7 +1529,7 @@ impl SlideEditor {
     }
 
     /// 選択中の図形・画像・グラフのセルに対する配置方式を変更.
-    pub(crate) fn set_sheet_shape_placement(&mut self, placement: ibis_doc_model::ObjectPlacement, cx: &mut Context<Self>) {
+    pub(crate) fn set_sheet_shape_placement(&mut self, placement: xs_doc_model::ObjectPlacement, cx: &mut Context<Self>) {
         let slide = self.current_slide;
         let mut ids = self.selected_ids();
         if ids.is_empty() {
@@ -1538,7 +1538,7 @@ impl SlideEditor {
             }
         }
         if ids.is_empty() { return; }
-        let commands = ids.into_iter().map(|shape| ibis_doc_model::Command::SetShapePlacement { slide, shape, placement }).collect();
+        let commands = ids.into_iter().map(|shape| xs_doc_model::Command::SetShapePlacement { slide, shape, placement }).collect();
         self.run_sheet(commands, cx);
     }
 
@@ -1552,7 +1552,7 @@ impl SlideEditor {
             }
         }
         if ids.is_empty() { return; }
-        let commands = ids.into_iter().map(|shape| ibis_doc_model::Command::SetShapePrint { slide, shape, print }).collect();
+        let commands = ids.into_iter().map(|shape| xs_doc_model::Command::SetShapePrint { slide, shape, print }).collect();
         self.run_sheet(commands, cx);
     }
 
@@ -1568,13 +1568,13 @@ impl SlideEditor {
         if ids.is_empty() { return; }
         let cur_print = self.slide().shape_prints.get(&ids[0]).copied().unwrap_or(true);
         let new_print = !cur_print;
-        let commands = ids.into_iter().map(|shape| ibis_doc_model::Command::SetShapePrint { slide, shape, print: new_print }).collect();
+        let commands = ids.into_iter().map(|shape| xs_doc_model::Command::SetShapePrint { slide, shape, print: new_print }).collect();
         self.run_sheet(commands, cx);
     }
 
     /// 選択中の図形の形状（プリセット geometry）を変更する (XLSX-OBJECT-002).
     pub(crate) fn change_sheet_shape(&mut self, preset: &str, cx: &mut Context<Self>) {
-        let Some(geometry) = ibis_formats::preset_geometry(preset) else { return };
+        let Some(geometry) = xs_formats::preset_geometry(preset) else { return };
         let slide = self.current_slide;
         let mut ids = self.selected_ids();
         if ids.is_empty() {
@@ -1592,7 +1592,7 @@ impl SlideEditor {
                     commands.push(Command::SetShapeKind { slide, shape: id, kind: Box::new(ShapeKind::Auto(next)) });
                 }
                 ShapeKind::TextBox(tb) => {
-                    let auto = ibis_doc_model::AutoShape {
+                    let auto = xs_doc_model::AutoShape {
                         geometry: geometry.clone(),
                         text: Some(tb.clone()),
                         fill: Fill::None,
@@ -1650,8 +1650,8 @@ impl SlideEditor {
                     match kind {
                         ShapeKind::Picture(mut pic) => {
                             if let Some(png) = super::copy_picture::sheet_range_svg(&sheet, range).map(String::into_bytes) {
-                                let media = self.document.ids().add_media(ibis_doc_model::MediaFormat::Svg, png.clone());
-                                self.resources.add_picture(media, ibis_doc_model::MediaFormat::Svg, &png);
+                                let media = self.document.ids().add_media(xs_doc_model::MediaFormat::Svg, png.clone());
+                                self.resources.add_picture(media, xs_doc_model::MediaFormat::Svg, &png);
                                 pic.media = media;
                                 commands.push(Command::SetShapeKind {
                                     slide: slide_id,
@@ -1667,7 +1667,7 @@ impl SlideEditor {
                         }
                         _ => {
                             let text = cell_display_text(sheet.cell(range.first_row, range.first_column));
-                            let body = ibis_doc_model::TextBody::plain(&text, sheet_text_style());
+                            let body = xs_doc_model::TextBody::plain(&text, sheet_text_style());
                             commands.push(Command::SetTextBody {
                                 slide: slide_id,
                                 shape: shape_id,
@@ -1685,7 +1685,7 @@ impl SlideEditor {
     /// 選択中の図形を現在選択されているセルと連動させる。
     pub(crate) fn link_selected_shape_to_current_cell(&mut self, cx: &mut Context<Self>) {
         let Some((col, row)) = self.current_cell() else { return };
-        let ref_name = ibis_doc_model::cell_name(col, row);
+        let ref_name = xs_doc_model::cell_name(col, row);
         self.set_selected_shape_formula(Some(&ref_name), cx);
     }
 
@@ -1704,8 +1704,8 @@ impl SlideEditor {
                 return;
             }
 
-            let mut text_updates: Vec<(ibis_doc_model::ShapeId, String)> = Vec::new();
-            let mut picture_updates: Vec<(ibis_doc_model::ShapeId, ibis_doc_model::Picture, EmuRect, Vec<u8>, (i64, i64))> = Vec::new();
+            let mut text_updates: Vec<(xs_doc_model::ShapeId, String)> = Vec::new();
+            let mut picture_updates: Vec<(xs_doc_model::ShapeId, xs_doc_model::Picture, EmuRect, Vec<u8>, (i64, i64))> = Vec::new();
 
             for (&shape_id, formula) in &slide.shape_formulas {
                 let Some(shape) = slide.shape(shape_id) else { continue };
@@ -1745,7 +1745,7 @@ impl SlideEditor {
 
         let mut commands = Vec::new();
         for (shape_id, text) in text_updates {
-            let body = ibis_doc_model::TextBody::plain(&text, sheet_text_style());
+            let body = xs_doc_model::TextBody::plain(&text, sheet_text_style());
             commands.push(Command::SetTextBody {
                 slide: slide_id,
                 shape: shape_id,
@@ -1754,8 +1754,8 @@ impl SlideEditor {
         }
 
         for (shape_id, mut pic, frame, png, (w_emu, h_emu)) in picture_updates {
-            let media = self.document.ids().add_media(ibis_doc_model::MediaFormat::Svg, png.clone());
-            self.resources.add_picture(media, ibis_doc_model::MediaFormat::Svg, &png);
+            let media = self.document.ids().add_media(xs_doc_model::MediaFormat::Svg, png.clone());
+            self.resources.add_picture(media, xs_doc_model::MediaFormat::Svg, &png);
             pic.media = media;
             commands.push(Command::SetShapeKind {
                 slide: slide_id,
@@ -1789,7 +1789,7 @@ impl SlideEditor {
         style.bold = preset.bold;
 
         let shadow = preset.shadow.map(|(dir, dist, blur)| Shadow {
-            color: Color { rgb: ibis_doc_model::Rgb(0), alpha: 102, theme: None },
+            color: Color { rgb: xs_doc_model::Rgb(0), alpha: 102, theme: None },
             blur,
             distance: dist,
             direction: dir,
@@ -1805,7 +1805,7 @@ impl SlideEditor {
             font_size: Some(3600),
             bold: Some(preset.bold),
             color: Some(preset.color),
-            outline: preset.outline.map(|(c, w)| (ibis_doc_model::Color::opaque(c), w)),
+            outline: preset.outline.map(|(c, w)| (xs_doc_model::Color::opaque(c), w)),
             shadow,
             ..Default::default()
         };
@@ -1957,14 +1957,14 @@ impl SlideEditor {
     }
 }
 
-fn cell_display_text(cell: Option<&ibis_doc_model::SheetCell>) -> String {
+fn cell_display_text(cell: Option<&xs_doc_model::SheetCell>) -> String {
     cell.map_or(String::new(), |c| {
         if !c.text.is_empty() {
             c.text.clone()
         } else {
             match c.value {
                 CellValue::Text(ref t) => t.clone(),
-                CellValue::Number(n) => ibis_calc::eval::number_to_text(n),
+                CellValue::Number(n) => xs_calc::eval::number_to_text(n),
                 CellValue::Bool(b) => if b { "TRUE".into() } else { "FALSE".into() },
                 CellValue::Error(e) => e.as_str().to_string(),
                 _ => String::new(),
@@ -1996,7 +1996,7 @@ pub(crate) const CHANGE_SHAPES: &[(&str, &str, &str, &str)] = &[
 
 /// セル参照数式文字列（`=A1`, `Sheet1!$B$3`, `A1`, `=$A$1:$C$5`, `Sheet1!$A$1:$D$5` 等）を解析する。
 /// 返り値: (Option<シート名>, CellRange)
-pub(crate) fn parse_shape_formula_range(raw: &str) -> Option<(Option<String>, ibis_doc_model::CellRange)> {
+pub(crate) fn parse_shape_formula_range(raw: &str) -> Option<(Option<String>, xs_doc_model::CellRange)> {
     let s = raw.strip_prefix('=').unwrap_or(raw).trim();
     if s.is_empty() {
         return None;
@@ -2009,9 +2009,9 @@ pub(crate) fn parse_shape_formula_range(raw: &str) -> Option<(Option<String>, ib
     };
 
     if let Some((start_str, end_str)) = cell_part.split_once(':') {
-        let start = ibis_calc::formula::parser::parse_cell(start_str.trim())?;
-        let end = ibis_calc::formula::parser::parse_cell(end_str.trim())?;
-        let range = ibis_doc_model::CellRange {
+        let start = xs_calc::formula::parser::parse_cell(start_str.trim())?;
+        let end = xs_calc::formula::parser::parse_cell(end_str.trim())?;
+        let range = xs_doc_model::CellRange {
             first_row: (start.row as u32).min(end.row as u32),
             last_row: (start.row as u32).max(end.row as u32),
             first_column: (start.column as u32).min(end.column as u32),
@@ -2019,8 +2019,8 @@ pub(crate) fn parse_shape_formula_range(raw: &str) -> Option<(Option<String>, ib
         };
         Some((sheet_name, range))
     } else {
-        let corner = ibis_calc::formula::parser::parse_cell(cell_part)?;
-        let range = ibis_doc_model::CellRange {
+        let corner = xs_calc::formula::parser::parse_cell(cell_part)?;
+        let range = xs_doc_model::CellRange {
             first_row: corner.row as u32,
             last_row: corner.row as u32,
             first_column: corner.column as u32,
@@ -2038,7 +2038,7 @@ pub(crate) fn parse_shape_formula(raw: &str) -> Option<(Option<String>, u32, u32
     Some((sheet_name, range.first_column, range.first_row))
 }
 
-#[ibis_office_macros::editor_ext(ShapeEdit2)]
+#[xs_office_macros::editor_ext(ShapeEdit2)]
 impl SlideEditor {
     /// Insert a screenshot onto the worksheet (prefers clipboard, falls back to window snapshot).
     pub(crate) fn insert_sheet_screenshot(&mut self, cx: &mut Context<Self>) -> Option<ShapeId> {
@@ -2076,7 +2076,7 @@ impl SlideEditor {
 
     /// Insert a screenshot of an available window (window snapshot).
     pub(crate) fn insert_sheet_screenshot_window(&mut self, cx: &mut Context<Self>) -> Option<ShapeId> {
-        let (data, _, _) = ibis_formats::screenshot_snapshot(640, 360);
+        let (data, _, _) = xs_formats::screenshot_snapshot(640, 360);
         self.insert_sheet_picture("Screenshot_Window.png", data, cx)
     }
 
@@ -2085,7 +2085,7 @@ impl SlideEditor {
         if let Some(id) = self.insert_sheet_screenshot_from_clipboard(cx) {
             return Some(id);
         }
-        let (data, _, _) = ibis_formats::screenshot_snapshot(480, 270);
+        let (data, _, _) = xs_formats::screenshot_snapshot(480, 270);
         self.insert_sheet_picture("Screen_Clipping.png", data, cx)
     }
 

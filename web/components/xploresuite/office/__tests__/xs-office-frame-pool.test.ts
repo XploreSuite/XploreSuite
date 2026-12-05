@@ -2,20 +2,20 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   acquireEditor, buildEditorOptions, canPrewarm, discardEditor, editorFrameState, prewarmEditor, setHostModuleLoaderForTest,
-  type EditorCallbacks, type IbisEvent, type IbisHandle,
+  type EditorCallbacks, type XsOfficeEvent, type XsOfficeHandle,
 } from '../xs-office-frame-pool';
 
 interface Attached {
   iframe: HTMLIFrameElement;
-  init: { onEvent(e: IbisEvent): void; host: Record<string, (req: unknown) => Promise<unknown>>; options: Record<string, unknown> };
-  handle: IbisHandle & { load: ReturnType<typeof vi.fn>; destroy: ReturnType<typeof vi.fn>; command: ReturnType<typeof vi.fn> };
+  init: { onEvent(e: XsOfficeEvent): void; host: Record<string, (req: unknown) => Promise<unknown>>; options: Record<string, unknown> };
+  handle: XsOfficeHandle & { load: ReturnType<typeof vi.fn>; destroy: ReturnType<typeof vi.fn>; command: ReturnType<typeof vi.fn> };
 }
 
 let attached: Attached[] = [];
 const options = buildEditorOptions({ userName: 'Anita', downloadsOff: false });
 
-function callbacks(): EditorCallbacks & { events: IbisEvent[] } {
-  const events: IbisEvent[] = [];
+function callbacks(): EditorCallbacks & { events: XsOfficeEvent[] } {
+  const events: XsOfficeEvent[] = [];
   return {
     events,
     onEvent: (e) => events.push(e),

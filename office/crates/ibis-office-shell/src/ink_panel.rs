@@ -9,7 +9,7 @@ use gpui_kit::component::{Sizable as _,Disableable as _,h_flex,v_flex};
 use gpui_kit::component::input::{InputState,InputEvent};
 use super::{chrome,editor::SlideEditor,i18n::text};
 use chrome::segment_control::{Mode,SegmentItem};
-use ibis_doc_model::Rgb;
+use xs_doc_model::Rgb;
 
 type Handler=chrome::Handler;
 pub(crate) type ColorHandler=Rc<dyn Fn(&mut SlideEditor,Rgb,&mut Window,&mut Context<SlideEditor>)>;
@@ -29,7 +29,7 @@ impl InkTexture {
         match self {
             Self::Solid(rgb)=>*rgb,
             Self::Gradient(stops)=>{
-                let stops:Vec<ibis_doc_model::GradientStop>=stops.iter().map(|&(position,rgb)|ibis_doc_model::GradientStop{position,color:ibis_doc_model::Color::opaque(Rgb(rgb))}).collect();
+                let stops:Vec<xs_doc_model::GradientStop>=stops.iter().map(|&(position,rgb)|xs_doc_model::GradientStop{position,color:xs_doc_model::Color::opaque(Rgb(rgb))}).collect();
                 chrome::gradient_slider::interpolated(&stops,((x/width.max(1.)).clamp(0.,1.)*100_000.).round() as u32).rgb.0
             }
             Self::Bands(colors)=>colors.get(((x/width.max(1.)).clamp(0.,0.9999)*colors.len() as f32) as usize).copied().unwrap_or(0),

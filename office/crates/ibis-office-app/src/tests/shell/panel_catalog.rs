@@ -125,11 +125,11 @@ pub(crate) fn dump_all_right_panels() {
         let mut s = Scenario::open("test/editing/docx-report.docx");
         let first_para = s.with(|e, _| {
             e.flow().unwrap().body.iter().find_map(|b| match b {
-                ibis_doc_model::Block::Paragraph(p) => Some(p.id),
+                xs_doc_model::Block::Paragraph(p) => Some(p.id),
                 _ => None,
             }).unwrap()
         });
-        s.double_click_text(ibis_doc_model::FlowPos::new(first_para, 0));
+        s.double_click_text(xs_doc_model::FlowPos::new(first_para, 0));
         let mut i = 0usize;
         macro_rules! d {
             ($name:expr, $setup:expr, $panel:ident) => {{
@@ -147,15 +147,15 @@ pub(crate) fn dump_all_right_panels() {
             for value in ["72","144","216"] {let input=e.doc_state().unwrap().tab_edit.as_ref().unwrap().pos_field.clone();input.update(cx,|i,cx|i.set_value(value,w,cx));e.set_tab_stop(w,cx);e.apply_tab_edit(w,cx);}
             e.select_tab_stop(1,w,cx);
         }, tab_panel);
-        d!("comments_panel", |e, w, cx| {e.set_caret(ibis_doc_model::FlowPos::new(first_para,0),false,cx);e.set_caret(ibis_doc_model::FlowPos::new(first_para,1),true,cx);e.open_comments(w,cx);e.send_comment("Please check this section.",w,cx);let id=e.flow().unwrap().comments.last().unwrap().id;e.reply_to(id,w,cx);e.send_comment("Checked. Thank you.",w,cx);}, comments_panel);
+        d!("comments_panel", |e, w, cx| {e.set_caret(xs_doc_model::FlowPos::new(first_para,0),false,cx);e.set_caret(xs_doc_model::FlowPos::new(first_para,1),true,cx);e.open_comments(w,cx);e.send_comment("Please check this section.",w,cx);let id=e.flow().unwrap().comments.last().unwrap().id;e.reply_to(id,w,cx);e.send_comment("Checked. Thank you.",w,cx);}, comments_panel);
         d!("style_panel", |e, w, cx| e.open_style_edit(w, cx), style_panel);
         d!("link_panel", |e, w, cx| e.open_link(w, cx), link_panel);
         d!("find_panel", |e, w, cx| {e.open_find(w,cx);e.doc_state_mut().unwrap().find.as_mut().unwrap().replace_mode=true;}, find_panel);
         d!("ruby_panel", |e,w,cx|{
             let (para,offset)=e.flow().unwrap().body.iter().find_map(|b| {
-                if let ibis_doc_model::Block::Paragraph(p)=b {let mut at=0;for run in &p.runs {if matches!(&run.kind,ibis_doc_model::FlowRunKind::Text(t) if !t.is_empty()){return Some((p.id,at));}at+=run.len();}}None
+                if let xs_doc_model::Block::Paragraph(p)=b {let mut at=0;for run in &p.runs {if matches!(&run.kind,xs_doc_model::FlowRunKind::Text(t) if !t.is_empty()){return Some((p.id,at));}at+=run.len();}}None
             }).expect("plain text for ruby");
-            let state=e.doc_state_mut().unwrap();state.anchor=Some(ibis_doc_model::FlowPos::new(para,offset));state.caret=Some(ibis_doc_model::FlowPos::new(para,offset+1));
+            let state=e.doc_state_mut().unwrap();state.anchor=Some(xs_doc_model::FlowPos::new(para,offset));state.caret=Some(xs_doc_model::FlowPos::new(para,offset+1));
             e.open_ruby(w,cx);assert!(e.doc_state().unwrap().ruby.is_some(),"ruby fixture selected plain text");
         },ruby_panel);
         d!("merge_panel", |e,w,cx|{e.open_merge(w,cx);let input=e.doc_state().unwrap().merge.as_ref().unwrap().text.clone();input.update(cx,|i,cx|i.set_value("Name,Company,City\nAlice,Sample A,Tokyo\nBob,Sample B,Osaka\nCarol,Sample C,Nagoya",w,cx));e.apply_merge_data(cx);},merge_panel);
@@ -202,11 +202,11 @@ pub(crate) fn dump_all_right_panels() {
         let pic_pos = s.with(|e, _| {
             let doc = e.flow().unwrap();
             for b in &doc.body {
-                if let ibis_doc_model::Block::Paragraph(p) = b {
+                if let xs_doc_model::Block::Paragraph(p) = b {
                     let mut off = 0;
                     for r in &p.runs {
-                        if matches!(r.kind, ibis_doc_model::FlowRunKind::Picture { .. }) {
-                            return ibis_doc_model::FlowPos::new(p.id, off);
+                        if matches!(r.kind, xs_doc_model::FlowRunKind::Picture { .. }) {
+                            return xs_doc_model::FlowPos::new(p.id, off);
                         }
                         off += r.len();
                     }
@@ -223,10 +223,10 @@ pub(crate) fn dump_all_right_panels() {
         let tbl_pos = s.with(|e, _| {
             let doc = e.flow().unwrap();
             for b in &doc.body {
-                if let ibis_doc_model::Block::Table(t) = b {
+                if let xs_doc_model::Block::Table(t) = b {
                     for b2 in &t.rows[0].cells[0].blocks {
-                        if let ibis_doc_model::Block::Paragraph(p) = b2 {
-                            return ibis_doc_model::FlowPos::new(p.id, 0);
+                        if let xs_doc_model::Block::Paragraph(p) = b2 {
+                            return xs_doc_model::FlowPos::new(p.id, 0);
                         }
                     }
                 }
@@ -244,23 +244,23 @@ pub(crate) fn dump_all_right_panels() {
 
         // Text box panel: insert a text box at first paragraph
         d!("text_box_panel", move |e, w, cx| {
-            e.set_caret(ibis_doc_model::FlowPos::new(first_para, 0), false, cx);
+            e.set_caret(xs_doc_model::FlowPos::new(first_para, 0), false, cx);
             e.doc_insert_text_box(w, cx);
             e.open_text_box(w, cx);
         }, text_box_panel);
 
         // Chart panel: insert a chart
         d!("doc_chart_panel", move |e, w, cx| {
-            e.set_caret(ibis_doc_model::FlowPos::new(first_para, 0), false, cx);
-            e.doc_insert_chart(ibis_formats::NewChartKind::Column3D, w, cx);
+            e.set_caret(xs_doc_model::FlowPos::new(first_para, 0), false, cx);
+            e.doc_insert_chart(xs_formats::NewChartKind::Column3D, w, cx);
             e.open_doc_chart_panel(w, cx);
         }, doc_chart_panel);
 
         // Content control panel: insert a picture control and select it
-        s.update(move |e, _, cx| e.set_caret(ibis_doc_model::FlowPos::new(first_para, 0), false, cx));
+        s.update(move |e, _, cx| e.set_caret(xs_doc_model::FlowPos::new(first_para, 0), false, cx));
         s.menu("insert.picture-control");
         d!("control_panel", move |e, w, cx| {
-            e.set_caret(ibis_doc_model::FlowPos::new(first_para, 0), false, cx);
+            e.set_caret(xs_doc_model::FlowPos::new(first_para, 0), false, cx);
             e.open_control_properties(w, cx);
         }, control_panel);
         d!("ruler_panel", |e, _, cx| e.open_ruler_panel(cx), ruler_panel);
@@ -335,13 +335,13 @@ pub(crate) fn dump_all_right_panels() {
         x!("advanced_filter_panel", |e, w, cx| e.open_advanced_filter_panel(w, cx), advanced_filter_panel);
         x!("consolidate_panel", |e, w, cx| e.open_consolidate_panel(w, cx), consolidate_panel);
         x!("analysis_panel", |e, w, cx| e.open_analysis_panel(w, cx), analysis_panel);
-        x!("solver_panel", |e, w, cx| {e.open_solver_panel(w,cx);let p=e.wb_mut().panels.solver.as_mut().unwrap();p.constraints=vec![("B2".into(),ibis_doc_model::solver::Rel::Le,"100".into()),("B3".into(),ibis_doc_model::solver::Rel::Ge,"0".into()),("B4".into(),ibis_doc_model::solver::Rel::Int,"".into())];}, solver_panel);
+        x!("solver_panel", |e, w, cx| {e.open_solver_panel(w,cx);let p=e.wb_mut().panels.solver.as_mut().unwrap();p.constraints=vec![("B2".into(),xs_doc_model::solver::Rel::Le,"100".into()),("B3".into(),xs_doc_model::solver::Rel::Ge,"0".into()),("B4".into(),xs_doc_model::solver::Rel::Int,"".into())];}, solver_panel);
         x!("solver_constraint_editor", |e,w,cx| {e.open_solver_panel(w,cx);e.open_solver_constraint(None,w,cx);}, solver_panel);
         x!("ink_panel", |e, w, cx| e.open_ink_panel(w, cx), ink_panel);
         x!("slicer_insert_panel", |e, w, cx| {
             // The panel needs a table to make slicers of; without one it shows a message box (#261).
             let slide = e.current_slide;
-            let _ = e.make_table(ibis_doc_model::CellRange { first_column: 0, first_row: 1, last_column: 3, last_row: 5 }, true, cx);
+            let _ = e.make_table(xs_doc_model::CellRange { first_column: 0, first_row: 1, last_column: 3, last_row: 5 }, true, cx);
             let state = e.wb_mut();
             state.cells.insert(slide, (0, 2));
             state.cell_ends.insert(slide, (0, 2));
@@ -350,7 +350,7 @@ pub(crate) fn dump_all_right_panels() {
         x!("timeline_insert_panel", |e, w, cx| {
             // The panel needs a table to make slicers of; without one it shows a message box (#261).
             let slide = e.current_slide;
-            let _ = e.make_table(ibis_doc_model::CellRange { first_column: 0, first_row: 1, last_column: 3, last_row: 5 }, true, cx);
+            let _ = e.make_table(xs_doc_model::CellRange { first_column: 0, first_row: 1, last_column: 3, last_row: 5 }, true, cx);
             let state = e.wb_mut();
             state.cells.insert(slide, (0, 2));
             state.cell_ends.insert(slide, (0, 2));
@@ -390,14 +390,14 @@ pub(crate) fn dump_all_right_panels() {
         // Table design & new table style panels: create a table on A1:D5
         s.click_cell("A2");
         x!("table_design_panel", |e, w, cx| {
-            let _ = e.make_table(ibis_doc_model::CellRange { first_column: 0, first_row: 1, last_column: 3, last_row: 5 }, true, cx);
+            let _ = e.make_table(xs_doc_model::CellRange { first_column: 0, first_row: 1, last_column: 3, last_row: 5 }, true, cx);
             e.open_table_design(w, cx);
         }, table_design_panel);
         x!("new_table_style_panel", |e, w, cx| e.open_new_table_style(w, cx), new_table_style_panel);
 
         // Chart panels: select the chart on slide 0 of xlsx-sales.xlsx
         let chart_id = s.with(|e, _| {
-            e.slide().shapes.iter().find(|sh| matches!(sh.kind, ibis_doc_model::ShapeKind::Chart(_))).unwrap().id
+            e.slide().shapes.iter().find(|sh| matches!(sh.kind, xs_doc_model::ShapeKind::Chart(_))).unwrap().id
         });
         s.update(move |e, _, _| e.selection = Some(chart_id));
         x!("sheet_chart_panel", |e, w, cx| e.open_sheet_chart_panel(w, cx), sheet_chart_panel);
@@ -414,7 +414,7 @@ pub(crate) fn dump_all_right_panels() {
             e.open_sheet_frame_panel(w, cx);
         }, sheet_frame_panel);
         x!("control_properties_panel", |e, w, cx| {
-            e.insert_form_control(ibis_doc_model::ControlKind::Button, cx);
+            e.insert_form_control(xs_doc_model::ControlKind::Button, cx);
             let id = e.slide().shapes.last().unwrap().id;
             e.selection = Some(id);
             e.open_control_properties_panel(w, cx);
@@ -457,7 +457,7 @@ pub(crate) fn dump_all_right_panels() {
         xp!("pivot_calc_item_panel", |e, w, cx| e.open_pivot_calc_item(w, cx), pivot_calc_item_panel);
 
         let slicer_id = sp.with(|e, _| {
-            e.slide().shapes.iter().find(|sh| matches!(sh.kind, ibis_doc_model::ShapeKind::Slicer(_))).unwrap().id
+            e.slide().shapes.iter().find(|sh| matches!(sh.kind, xs_doc_model::ShapeKind::Slicer(_))).unwrap().id
         });
         sp.update(move |e, _, _| e.selection = Some(slicer_id));
         xp!("slicer_settings_panel", |e, w, cx| e.open_slicer_settings_panel(w, cx), slicer_settings_panel);
@@ -521,7 +521,7 @@ pub(crate) fn dump_all_right_panels() {
         p!("alt_text_panel", |e, w, cx| e.open_alt_text_panel(w, cx), alt_text_panel);
         p!("header_footer_panel", |e, w, cx| e.open_header_footer(w, cx), header_footer_panel);
         p!("animation_pane", |e, _, cx| {
-            use ibis_doc_model::*;
+            use xs_doc_model::*;
             let ids=seed_pptx_gallery_shapes(e,cx);
             let looks=[AnimationLook::Fade,AnimationLook::Fly(AnimationSide::Left),AnimationLook::Zoom];
             let animations=ids.into_iter().zip(looks).enumerate().map(|(i,(id,look))|{
@@ -562,7 +562,7 @@ pub(crate) fn dump_all_right_panels() {
         // Picture crop panel: find a slide with a picture
         let (pic_page, pic_idx) = s.with(|e, _| {
             e.presentation().slides.iter().enumerate().find_map(|(si, sl)| {
-                sl.shapes.iter().position(|sh| matches!(sh.kind, ibis_doc_model::ShapeKind::Picture(_))).map(| j | (si, j))
+                sl.shapes.iter().position(|sh| matches!(sh.kind, xs_doc_model::ShapeKind::Picture(_))).map(| j | (si, j))
             }).unwrap()
         });
         s.page(pic_page + 1);
@@ -598,11 +598,11 @@ pub(crate) fn dump_all_right_panels() {
         let mut s = Scenario::open("test/editing/docx-report.docx");
         let first_para = s.with(|e, _| {
             e.flow().unwrap().body.iter().find_map(|b| match b {
-                ibis_doc_model::Block::Paragraph(p) => Some(p.id),
+                xs_doc_model::Block::Paragraph(p) => Some(p.id),
                 _ => None,
             }).unwrap()
         });
-        s.double_click_text(ibis_doc_model::FlowPos::new(first_para, 0));
+        s.double_click_text(xs_doc_model::FlowPos::new(first_para, 0));
         let mut i = 99usize;
         macro_rules! d {
             ($name:expr, $setup:expr, $panel:ident) => {{
@@ -692,7 +692,7 @@ pub(crate) fn dump_all_right_panels() {
         // テーブルのデザイン: the コマンド tab.
         s.click_cell("A2");
         x!("table_design_commands_tab", |e, w, cx| {
-            let _ = e.make_table(ibis_doc_model::CellRange { first_column: 0, first_row: 1, last_column: 3, last_row: 5 }, true, cx);
+            let _ = e.make_table(xs_doc_model::CellRange { first_column: 0, first_row: 1, last_column: 3, last_row: 5 }, true, cx);
             e.open_table_design(w, cx);
             e.wb_mut().panels.table_design.as_mut().unwrap().tab = 1;
         }, table_design_panel);
@@ -719,7 +719,7 @@ pub(crate) fn dump_all_right_panels() {
         }
         xp!("slicer_insert_filled", |e, w, cx| {
             let slide = e.current_slide;
-            let _ = e.make_table(ibis_doc_model::CellRange { first_column: 0, first_row: 1, last_column: 3, last_row: 5 }, true, cx);
+            let _ = e.make_table(xs_doc_model::CellRange { first_column: 0, first_row: 1, last_column: 3, last_row: 5 }, true, cx);
             let state = e.wb_mut();
             state.cells.insert(slide, (0, 2));
             state.cell_ends.insert(slide, (0, 2));
@@ -728,7 +728,7 @@ pub(crate) fn dump_all_right_panels() {
         }, slicer_insert_panel);
         xp!("timeline_insert_filled", |e, w, cx| {
             let slide = e.current_slide;
-            let _ = e.make_table(ibis_doc_model::CellRange { first_column: 0, first_row: 1, last_column: 3, last_row: 5 }, true, cx);
+            let _ = e.make_table(xs_doc_model::CellRange { first_column: 0, first_row: 1, last_column: 3, last_row: 5 }, true, cx);
             let state = e.wb_mut();
             state.cells.insert(slide, (0, 2));
             state.cell_ends.insert(slide, (0, 2));
@@ -763,10 +763,10 @@ pub(crate) fn dump_all_right_panels() {
             let ids: Vec<_> = e.presentation().slides.iter().map(|sl| sl.id).collect();
             let half = ids.len().div_ceil(2);
             let sections = vec![
-                ibis_doc_model::Section { id: "{11111111-1111-4111-8111-111111111111}".into(), name: "はじめに".into(), slides: ids[..half].to_vec() }, // i18n-ok: Japanese test fixture, not a UI label.
-                ibis_doc_model::Section { id: "{22222222-2222-4222-8222-222222222222}".into(), name: "詳細".into(), slides: ids[half..].to_vec() }, // i18n-ok: Japanese test fixture, not a UI label.
+                xs_doc_model::Section { id: "{11111111-1111-4111-8111-111111111111}".into(), name: "はじめに".into(), slides: ids[..half].to_vec() }, // i18n-ok: Japanese test fixture, not a UI label.
+                xs_doc_model::Section { id: "{22222222-2222-4222-8222-222222222222}".into(), name: "詳細".into(), slides: ids[half..].to_vec() }, // i18n-ok: Japanese test fixture, not a UI label.
             ];
-            e.run(vec![ibis_doc_model::Command::SetSections { sections }], cx);
+            e.run(vec![xs_doc_model::Command::SetSections { sections }], cx);
         });
         p!("pptx_section_rename_panel", |e, w, cx| e.open_section_panel(true, w, cx), pptx_section_panel);
         o!("slide_zoom_dialog", |e, w, cx| e.open_slide_zoom_dialog(w, cx));
@@ -808,10 +808,10 @@ fn overlay_title(name: &str) -> &'static str {
 /// The first characters of the first run of text of a paragraph, selected (a fixture for the screens that need a selection).
 fn select_plain_text(e: &mut crate::shell::editor::SlideEditor, len: usize) {
     let (para, offset, chars) = e.flow().unwrap().body.iter().find_map(|b| {
-        if let ibis_doc_model::Block::Paragraph(p) = b {
+        if let xs_doc_model::Block::Paragraph(p) = b {
             let mut at = 0;
             for run in &p.runs {
-                if let ibis_doc_model::FlowRunKind::Text(t) = &run.kind {
+                if let xs_doc_model::FlowRunKind::Text(t) = &run.kind {
                     if t.chars().count() >= 2 {
                         return Some((p.id, at, t.chars().count()));
                     }
@@ -822,8 +822,8 @@ fn select_plain_text(e: &mut crate::shell::editor::SlideEditor, len: usize) {
         None
     }).expect("plain text to select");
     let state = e.doc_state_mut().unwrap();
-    state.anchor = Some(ibis_doc_model::FlowPos::new(para, offset));
-    state.caret = Some(ibis_doc_model::FlowPos::new(para, offset + len.min(chars)));
+    state.anchor = Some(xs_doc_model::FlowPos::new(para, offset));
+    state.caret = Some(xs_doc_model::FlowPos::new(para, offset + len.min(chars)));
 }
 
 fn panel_mode(_format: &str, name: &'static str) -> (&'static str, DialogMode) {
@@ -876,17 +876,17 @@ fn seed_recovery_gallery(e:&mut crate::shell::editor::SlideEditor) {
 }
 
 fn seed_autocorrect_entry(e:&mut crate::shell::editor::SlideEditor,w:&mut gpui_kit::Window,cx:&mut gpui_kit::Context<crate::shell::editor::SlideEditor>) {
-    let p=match e.format.kind(){ibis_formats::Kind::Document=>e.doc_state_mut().unwrap().autocorrect.as_mut().unwrap(),ibis_formats::Kind::Workbook=>e.wb_mut().panels.autocorrect.as_mut().unwrap(),_=>e.shape_edit.autocorrect.as_mut().unwrap()};
+    let p=match e.format.kind(){xs_formats::Kind::Document=>e.doc_state_mut().unwrap().autocorrect.as_mut().unwrap(),xs_formats::Kind::Workbook=>e.wb_mut().panels.autocorrect.as_mut().unwrap(),_=>e.shape_edit.autocorrect.as_mut().unwrap()};
     p.entry_open=true;p.editing=Some(0);let (a,b)=p.working.table[0].clone();p.replace.update(cx,|i,cx|i.set_value(a,w,cx));p.with.update(cx,|i,cx|i.set_value(b,w,cx));
 }
 
 fn seed_watch_gallery(e:&mut crate::shell::editor::SlideEditor){
- let slide=e.current_slide;let view=ibis_doc_model::BookView::new(e.presentation());let name=ibis_calc::eval::Book::sheet_name(&view,view.index_of_slide(slide).unwrap_or(0)).to_string();
- e.wb_mut().panels.watches=(0..3).map(|i|crate::xlsx::formula_audit::WatchEntry{id:i+1,slide_id:slide,sheet_name:name.clone(),col:i as u32,row:1,cell_ref:ibis_doc_model::cell_name(i as u32,1),name:None,value_text:format!("{}",(i+1)*100),formula_text:None}).collect();
+ let slide=e.current_slide;let view=xs_doc_model::BookView::new(e.presentation());let name=xs_calc::eval::Book::sheet_name(&view,view.index_of_slide(slide).unwrap_or(0)).to_string();
+ e.wb_mut().panels.watches=(0..3).map(|i|crate::xlsx::formula_audit::WatchEntry{id:i+1,slide_id:slide,sheet_name:name.clone(),col:i as u32,row:1,cell_ref:xs_doc_model::cell_name(i as u32,1),name:None,value_text:format!("{}",(i+1)*100),formula_text:None}).collect();
 }
 
-fn seed_pptx_gallery_shapes(e:&mut crate::shell::editor::SlideEditor,cx:&mut gpui_kit::Context<crate::shell::editor::SlideEditor>)->Vec<ibis_doc_model::ShapeId>{
- use ibis_doc_model::*;
+fn seed_pptx_gallery_shapes(e:&mut crate::shell::editor::SlideEditor,cx:&mut gpui_kit::Context<crate::shell::editor::SlideEditor>)->Vec<xs_doc_model::ShapeId>{
+ use xs_doc_model::*;
  while e.slide().shapes.len()<3{
   let id=e.document.ids().new_shape_id();let mut a=AutoShape::new(Geometry::Rect,Fill::Solid(Color::opaque(Rgb(0x4472c4))),None);
   a.text=Some(TextBody::plain("Supplement",TextStyle::default()));e.insert_shape(Shape::new(id,EmuRect::new(900000,3500000,3000000,900000),ShapeKind::Auto(a)),cx);

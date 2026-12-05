@@ -77,7 +77,7 @@ fn open_and_save_without_an_edit_keeps_every_part() {
             Err(error) => Some(format!("save: {error}")),
             Ok(()) => {
                 let after = std::fs::read(&target).unwrap_or_default();
-                match ibis_formats::ibis_ooxml::canon::diff_packages(&original, &after, &[]) {
+                match xs_formats::xs_ooxml::canon::diff_packages(&original, &after, &[]) {
                     Ok(report) if report.is_same() => None,
                     Ok(report) => {
                         let names: Vec<String> = report.differences.iter().take(5).map(|(n, _)| n.clone()).collect();

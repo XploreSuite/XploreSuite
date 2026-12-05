@@ -8,9 +8,9 @@
 //!
 //! The file is made from `xlsx-sales.xlsx` with synthetic parts (their
 //! content is arbitrary bytes: only that they are kept is checked).
-use ibis_doc_model::sheet_calc::sheet_of_slide;
-use ibis_doc_model::{CellEdit, CellInput, CellValue, Command, Document, SheetCommand};
-use ibis_formats::SaveOptions;
+use xs_doc_model::sheet_calc::sheet_of_slide;
+use xs_doc_model::{CellEdit, CellInput, CellValue, Command, Document, SheetCommand};
+use xs_formats::SaveOptions;
 
 const PARTS: [(&str, &str, &str, &[u8]); 4] = [
     ("xl/model/item.data", "application/vnd.ms-excel.model", "http://schemas.microsoft.com/office/2007/relationships/model", b"\x00\x01data model bytes\xff\xfe"),
@@ -22,7 +22,7 @@ const PARTS: [(&str, &str, &str, &[u8]); 4] = [
 #[test]
 fn model_connection_and_query_parts_survive_an_edit_and_save() {
     let stock = std::fs::read(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test/editing/xlsx-sales.xlsx")).unwrap();
-    let mut package = ibis_ooxml::Package::open(stock).unwrap();
+    let mut package = xs_ooxml::Package::open(stock).unwrap();
     for (name, content_type, relationship, bytes) in PARTS {
         package.set_bytes(name, bytes.to_vec());
         if content_type != "application/xml" {
@@ -33,7 +33,7 @@ fn model_connection_and_query_parts_survive_an_edit_and_save() {
     }
     let original = package.save(SaveOptions::default()).unwrap();
 
-    let opened = ibis_formats::open(original.clone()).unwrap();
+    let opened = xs_formats::open(original.clone()).unwrap();
     // The sheets read as usual.
     let sheet = sheet_of_slide(&opened.presentation.slides[0]).unwrap();
     assert!(!sheet.cells.is_empty());
@@ -42,7 +42,7 @@ fn model_connection_and_query_parts_survive_an_edit_and_save() {
     d.execute(vec![Command::Sheet(SheetCommand::SetCells { sheet: slide, edits: vec![CellEdit { row: 30, column: 3, input: CellInput::Value(CellValue::Number(42.0)) }] })]).unwrap();
     let saved = opened.source.save(d.presentation(), SaveOptions::default()).unwrap();
 
-    let after = ibis_ooxml::Package::open(saved.clone()).unwrap();
+    let after = xs_ooxml::Package::open(saved.clone()).unwrap();
     for (name, content_type, relationship, bytes) in PARTS {
         assert_eq!(after.read(name).unwrap(), bytes, "{name} is kept as it was");
         if content_type != "application/xml" {
@@ -52,6 +52,6 @@ fn model_connection_and_query_parts_survive_an_edit_and_save() {
         assert!(after.relationships("xl/workbook.xml").unwrap().iter().any(|r| r.kind == relationship && r.target == target), "{name}'s relationship");
     }
     // The edit is in, and the file reads again.
-    let again = ibis_formats::read(&saved).unwrap();
+    let again = xs_formats::read(&saved).unwrap();
     assert_eq!(sheet_of_slide(&again.slides[0]).unwrap().cell(30, 3).map(|c| c.value.clone()), Some(CellValue::Number(42.0)));
 }

@@ -20,7 +20,7 @@ use gpui_kit::{
     },
     *,
 };
-use ibis_doc_model::{Color, Fill, GradientStop, Reflection, Rgb, Shadow};
+use xs_doc_model::{Color, Fill, GradientStop, Reflection, Rgb, Shadow};
 use std::{collections::BTreeMap, rc::Rc};
 
 /// How many sections there are: 0 gradient, 1 shadow, 2 glow, 3 soft edge, 4 reflection, 5 text outline, 6 text shadow, 7 text glow.
@@ -41,8 +41,8 @@ pub struct EffectModel {
 
 impl EffectModel {
     /// What a drawn shape (and its first run, for the text part) has; `None` for a shape that is not a drawn shape.
-    pub fn of_shape(shape: &ibis_doc_model::Shape) -> Option<Self> {
-        let ibis_doc_model::ShapeKind::Auto(a) = &shape.kind else { return None };
+    pub fn of_shape(shape: &xs_doc_model::Shape) -> Option<Self> {
+        let xs_doc_model::ShapeKind::Auto(a) = &shape.kind else { return None };
         let mut model = EffectModel { fill: a.fill.clone(), shadow: a.shadow, glow: a.glow, soft: a.soft_edge, reflection: a.reflection, ..Default::default() };
         if let Some(run) = shape.text_body().and_then(|b| b.paragraphs.iter().flat_map(|p| p.runs.iter()).next()) {
             model.text_outline = run.style.outline;
@@ -56,7 +56,7 @@ impl EffectModel {
         [false, self.shadow.is_some(), self.glow.is_some(), self.soft.is_some(), self.reflection.is_some(), self.text_outline.is_some(), self.text_shadow.is_some(), self.text_glow.is_some()]
     }
     /// `auto` with the shape effects that differ between `initial` and `self` written in (the others are left as they are).
-    pub fn written_to(&self, initial: &EffectModel, auto: &ibis_doc_model::AutoShape) -> ibis_doc_model::AutoShape {
+    pub fn written_to(&self, initial: &EffectModel, auto: &xs_doc_model::AutoShape) -> xs_doc_model::AutoShape {
         let mut next = auto.clone();
         if self.shadow != initial.shadow {
             next.shadow = self.shadow;
@@ -73,8 +73,8 @@ impl EffectModel {
         next
     }
     /// The character change for the text effects that differ between `initial` and `self`.
-    pub fn text_change(&self, initial: &EffectModel) -> ibis_doc_model::CharacterFormat {
-        ibis_doc_model::CharacterFormat {
+    pub fn text_change(&self, initial: &EffectModel) -> xs_doc_model::CharacterFormat {
+        xs_doc_model::CharacterFormat {
             outline: (self.text_outline != initial.text_outline).then_some(self.text_outline),
             shadow: (self.text_shadow != initial.text_shadow).then_some(self.text_shadow),
             glow: (self.text_glow != initial.text_glow).then_some(self.text_glow),

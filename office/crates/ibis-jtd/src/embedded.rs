@@ -4,7 +4,7 @@
 //! Diagnostic extraction of one observed EmbeddedPress metafile envelope.
 //!
 //! No page association, geometry, paint order, or fidelity is inferred here.
-use ibis_formats::Error;
+use xs_formats::Error;
 
 const MAX_CANDIDATES: usize = 256;
 const MAX_TOTAL_BYTES: usize = 32 * 1024 * 1024;
@@ -30,7 +30,7 @@ pub struct EmbeddedMetafileInspection {
 /// correctly, or determine which page and position it belongs to.
 pub fn inspect_embedded_metafiles(data: &[u8]) -> Result<EmbeddedMetafileInspection, Error> {
     let document = super::source_document(data)?;
-    let entries = ibis_ooxml::cfb::directory(&document).map_err(|e| Error::new(e.to_string()))?;
+    let entries = xs_ooxml::cfb::directory(&document).map_err(|e| Error::new(e.to_string()))?;
     let mut result = EmbeddedMetafileInspection::default();
     let mut total = 0usize;
     for entry in entries {
@@ -52,7 +52,7 @@ pub fn inspect_embedded_metafiles(data: &[u8]) -> Result<EmbeddedMetafileInspect
         if result.metafiles.len() + result.rejected >= MAX_CANDIDATES {
             return Err(Error::new("埋め込み画像の数が多すぎます"));
         }
-        let stream = ibis_ooxml::cfb::stream_path(&document, &entry.path)
+        let stream = xs_ooxml::cfb::stream_path(&document, &entry.path)
             .map_err(|e| Error::new(e.to_string()))?;
         total = total
             .checked_add(stream.len())
@@ -137,8 +137,8 @@ mod tests {
 
     #[test]
     fn inspects_only_direct_embedded_press_streams() {
-        use ibis_ooxml::cfb::Item;
-        let data = ibis_ooxml::cfb::write(&[
+        use xs_ooxml::cfb::Item;
+        let data = xs_ooxml::cfb::write(&[
             Item::stream("DocumentText", crate::decode::fixture(&[0x7532])),
             Item::storage("EmbedItems"),
             Item::storage("EmbedItems/Embedding 7"),
@@ -157,7 +157,7 @@ mod tests {
         assert_eq!(result.metafiles.len(), 1);
         assert_eq!(result.metafiles[0].embedding_index, 7);
         assert_eq!(result.metafiles[0].wmf, envelope()[WMF_OFFSET..]);
-        let compressed = ibis_ooxml::cfb::write(&[Item::stream(
+        let compressed = xs_ooxml::cfb::write(&[Item::stream(
             "JSCompDocument",
             crate::compressed::fixture(&data),
         )]);
@@ -166,8 +166,8 @@ mod tests {
 
     #[test]
     fn preview_falls_back_only_for_a_decoded_empty_body() {
-        use ibis_ooxml::cfb::Item;
-        let document = |units: &[u16]| ibis_ooxml::cfb::write(&[
+        use xs_ooxml::cfb::Item;
+        let document = |units: &[u16]| xs_ooxml::cfb::write(&[
             Item::stream("DocumentText", crate::decode::fixture(units)),
             Item::storage("EmbedItems"),
             Item::storage("EmbedItems/Embedding 7"),
@@ -176,13 +176,13 @@ mod tests {
         let empty = document(&[10]);
         assert!(crate::read(&empty).is_err());
         assert!(matches!(crate::read_preview(&empty), Ok(crate::Preview::UnplacedImages(_))));
-        let compressed = ibis_ooxml::cfb::write(&[Item::stream("JSCompDocument", crate::compressed::fixture(&empty))]);
+        let compressed = xs_ooxml::cfb::write(&[Item::stream("JSCompDocument", crate::compressed::fixture(&empty))]);
         assert!(matches!(crate::read_preview(&compressed), Ok(crate::Preview::UnplacedImages(_))));
         assert!(matches!(crate::read_preview(&document(&[])), Ok(crate::Preview::UnplacedImages(_))));
-        let blank = ibis_ooxml::cfb::write(&[Item::stream("DocumentText", crate::decode::fixture(&[]))]);
+        let blank = xs_ooxml::cfb::write(&[Item::stream("DocumentText", crate::decode::fixture(&[]))]);
         assert!(matches!(crate::read_preview(&blank), Ok(crate::Preview::Document(_))));
         assert!(matches!(crate::read_preview(&document(&[0x7532])), Ok(crate::Preview::Document(_))));
-        let invalid = ibis_ooxml::cfb::write(&[
+        let invalid = xs_ooxml::cfb::write(&[
             Item::stream("DocumentText", b"not a document".to_vec()),
             Item::storage("EmbedItems"),
             Item::storage("EmbedItems/Embedding 7"),

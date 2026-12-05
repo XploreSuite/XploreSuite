@@ -4,9 +4,9 @@
 //! A Word file's font table (`word/fontTable.xml`, ECMA-376 Part 1 §17.8.3) is read (alternate names, character set, family,
 //! pitch, embedded fonts) and is saved as it was.
 
-use ibis_doc_model::{Command, Document, FlowCommand, FlowPos};
-use ibis_ooxml::{Package, SaveOptions as PackageOptions};
-use ibis_formats::SaveOptions;
+use xs_doc_model::{Command, Document, FlowCommand, FlowPos};
+use xs_ooxml::{Package, SaveOptions as PackageOptions};
+use xs_formats::SaveOptions;
 
 const KEY: &str = "{0A1B2C3D-4E5F-6071-8293-A4B5C6D7E8F9}";
 
@@ -49,7 +49,7 @@ fn docx_with_font_table() -> Vec<u8> {
 
 #[test]
 fn the_font_table_is_read() {
-    let opened = ibis_formats::open(docx_with_font_table()).unwrap();
+    let opened = xs_formats::open(docx_with_font_table()).unwrap();
     let flow = opened.presentation.flow.as_deref().unwrap();
     let mincho = &flow.font_table["Mincho Test"];
     assert_eq!(mincho.alt_names, ["ＭＳ 明朝", "Hiragino Mincho ProN"]);
@@ -60,7 +60,7 @@ fn the_font_table_is_read() {
 
 #[test]
 fn the_embedded_font_is_restored() {
-    let opened = ibis_formats::open(docx_with_font_table()).unwrap();
+    let opened = xs_formats::open(docx_with_font_table()).unwrap();
     let fonts = &opened.presentation.fonts;
     assert_eq!(fonts.len(), 1);
     assert_eq!(fonts[0].typeface, "Embedded Test");
@@ -71,10 +71,10 @@ fn the_embedded_font_is_restored() {
 #[test]
 fn saving_keeps_the_font_table_and_its_fonts() {
     let data = docx_with_font_table();
-    let opened = ibis_formats::open(data.clone()).unwrap();
+    let opened = xs_formats::open(data.clone()).unwrap();
     let mut d = Document::new(opened.presentation.clone());
     let para = match &d.presentation().flow.as_deref().unwrap().body[0] {
-        ibis_doc_model::Block::Paragraph(p) => p.id,
+        xs_doc_model::Block::Paragraph(p) => p.id,
         _ => panic!("a paragraph first"),
     };
     d.execute(vec![Command::Flow(FlowCommand::InsertText { at: FlowPos::new(para, 0), text: "x".into(), format: None })]).unwrap();
@@ -83,7 +83,7 @@ fn saving_keeps_the_font_table_and_its_fonts() {
     for name in ["word/fontTable.xml", "word/_rels/fontTable.xml.rels", "word/fonts/font1.odttf"] {
         assert_eq!(before.read(name).unwrap(), after.read(name).unwrap(), "{name} is saved as it was");
     }
-    let again = ibis_formats::open(saved).unwrap();
+    let again = xs_formats::open(saved).unwrap();
     assert_eq!(again.presentation.fonts.len(), 1);
     assert_eq!(again.presentation.flow.as_deref().unwrap().font_table["Mincho Test"].alt_names.len(), 2);
 }

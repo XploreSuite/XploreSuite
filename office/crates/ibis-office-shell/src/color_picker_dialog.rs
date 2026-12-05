@@ -13,7 +13,7 @@ use gpui_kit::{
     component::input::{InputEvent, InputState},
     *,
 };
-use ibis_doc_model::Rgb;
+use xs_doc_model::Rgb;
 use std::{cell::RefCell, rc::Rc};
 const KEY: &str = "color.picker-dialog";
 type Shared = Rc<RefCell<ColorPickerDialogState>>;
@@ -30,7 +30,7 @@ impl SlideEditor {
         self.document_memory.get::<Option<Shared>>(KEY).flatten()
     }
     /// The colour the open picker holds now.
-    pub fn picker_color(&self) -> Option<ibis_doc_model::Rgb> {
+    pub fn picker_color(&self) -> Option<xs_doc_model::Rgb> {
         self.color_picker_state().map(|s| s.borrow().picker.color)
     }
 

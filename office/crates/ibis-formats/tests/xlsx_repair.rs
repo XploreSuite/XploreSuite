@@ -2,9 +2,9 @@
 // Copyright (c) ibis inc.
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
-use ibis_doc_model::CellValue;
-use ibis_ooxml::zip::{EntryMeta, Writer};
-use ibis_formats::repair::{repair_workbook, RepairMode};
+use xs_doc_model::CellValue;
+use xs_ooxml::zip::{EntryMeta, Writer};
+use xs_formats::repair::{repair_workbook, RepairMode};
 
 fn make_sample_workbook_zip(sheet_xml: &str) -> Vec<u8> {
     let mut w = Writer::new();
@@ -74,7 +74,7 @@ fn test_repair_workbook_with_invalid_xml_control_chars() {
     let data = make_sample_workbook_zip(&sheet_with_bad_chars);
 
     // Standard open should fail due to invalid XML char
-    assert!(ibis_formats::open(&*data).is_err());
+    assert!(xs_formats::open(&*data).is_err());
 
     // Repair must sanitize and recover the workbook cleanly
     let repaired = repair_workbook(&data, RepairMode::Repair).expect("repair must recover invalid XML");
@@ -95,7 +95,7 @@ fn test_repair_workbook_with_unclosed_tags() {
     let data = make_sample_workbook_zip(truncated_sheet);
 
     // Standard open fails due to EOF in XML
-    assert!(ibis_formats::open(&*data).is_err());
+    assert!(xs_formats::open(&*data).is_err());
 
     // Repair must balance unclosed tags and recover data
     let repaired = repair_workbook(&data, RepairMode::Repair).expect("repair must balance unclosed tags");
@@ -120,7 +120,7 @@ fn test_repair_workbook_with_missing_workbook_xml_and_rels() {
     let data = w.finish().unwrap();
 
     // Standard open fails because [Content_Types].xml is missing
-    assert!(ibis_formats::open(&*data).is_err());
+    assert!(xs_formats::open(&*data).is_err());
 
     // Repair must reconstruct workbook.xml, [Content_Types].xml, and _rels
     let repaired = repair_workbook(&data, RepairMode::Repair).expect("repair must synthesize missing parts");
@@ -150,7 +150,7 @@ fn test_extract_values_mode() {
 
     let slide = &repaired.presentation.slides[0];
     let sheet = slide.shapes.iter().find_map(|s| {
-        if let ibis_doc_model::ShapeKind::Sheet(sheet) = &s.kind {
+        if let xs_doc_model::ShapeKind::Sheet(sheet) = &s.kind {
             Some(sheet)
         } else {
             None
@@ -182,7 +182,7 @@ fn test_extract_formulas_mode() {
 
     let slide = &repaired.presentation.slides[0];
     let sheet = slide.shapes.iter().find_map(|s| {
-        if let ibis_doc_model::ShapeKind::Sheet(sheet) = &s.kind {
+        if let xs_doc_model::ShapeKind::Sheet(sheet) = &s.kind {
             Some(sheet)
         } else {
             None

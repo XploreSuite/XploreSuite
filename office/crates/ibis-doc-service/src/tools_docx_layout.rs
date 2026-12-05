@@ -9,12 +9,12 @@
 //! with GPUI), and this crate has none. The field is marked to be made again (`w:dirty`), so Word makes the table again with its page numbers when it opens the file, and the
 //! screen's 目次の更新 does it too.
 
-use ibis_doc_model::flow::FlowRunKind;
-use ibis_doc_model::flow_command::{self, FlowCommand, FlowPos, TocInstruction};
-use ibis_doc_model::sheet::CellRange;
-use ibis_doc_model::sheet_command::{CellEdit, SheetCommand};
-use ibis_doc_model::{Chart, Command, EmuSize, PictureWrapType, Presentation, Shape, ShapeId, ShapeKind};
-use ibis_formats::{ChartData, NewChartKind, SaveOptions};
+use xs_doc_model::flow::FlowRunKind;
+use xs_doc_model::flow_command::{self, FlowCommand, FlowPos, TocInstruction};
+use xs_doc_model::sheet::CellRange;
+use xs_doc_model::sheet_command::{CellEdit, SheetCommand};
+use xs_doc_model::{Chart, Command, EmuSize, PictureWrapType, Presentation, Shape, ShapeId, ShapeKind};
+use xs_formats::{ChartData, NewChartKind, SaveOptions};
 use serde_json::{Value, json};
 
 use crate::catalog::{Access, Tool, document_id, integer, object};
@@ -126,8 +126,8 @@ pub(crate) fn edit_tools() -> Vec<Tool> {
 
 /// The rows of `data` as the sheet of a new workbook, and the workbook as the chart's data over them: the workbook as saved with the series' references, and the model of it.
 pub(crate) fn workbook_of(rows: &[Vec<Value>], scatter: bool, series_in: Option<bool>, sample: &Chart) -> Result<(Chart, ChartData), ToolError> {
-    let bytes = ibis_formats::blank_file(ibis_formats::Kind::Workbook).map_err(|e| ToolError::new("edit_rejected", e.to_string()))?;
-    let opened = ibis_formats::open(bytes).map_err(|e| ToolError::new("edit_rejected", e.to_string()))?;
+    let bytes = xs_formats::blank_file(xs_formats::Kind::Workbook).map_err(|e| ToolError::new("edit_rejected", e.to_string()))?;
+    let opened = xs_formats::open(bytes).map_err(|e| ToolError::new("edit_rejected", e.to_string()))?;
     let first = opened.presentation.slides.first().ok_or_else(|| ToolError::new("edit_rejected", "the new workbook has no sheet"))?;
     let (sheet, name) = (first.id, first.name.clone().unwrap_or_else(|| "Sheet1".to_string()));
     let mut edits = Vec::new();
@@ -136,21 +136,21 @@ pub(crate) fn workbook_of(rows: &[Vec<Value>], scatter: bool, series_in: Option<
             edits.push(CellEdit { row: r as u32, column: c as u32, input: input_of(value)? });
         }
     }
-    let mut doc = ibis_doc_model::Document::new(opened.presentation.clone());
+    let mut doc = xs_doc_model::Document::new(opened.presentation.clone());
     doc.execute(vec![Command::Sheet(SheetCommand::SetCells { sheet, edits })]).map_err(|e| ToolError::new("edit_rejected", format!("{e:?}")))?;
     let book: Presentation = doc.presentation().clone();
-    let quoted = ibis_formats::quote_sheet(&name);
+    let quoted = xs_formats::quote_sheet(&name);
     let columns = rows.iter().map(Vec::len).max().unwrap_or(0) as u32;
     let range = CellRange { first_row: 0, first_column: 0, last_row: rows.len() as u32 - 1, last_column: columns - 1 };
     // X-Y charts read the X column first: in columns unless the range is wider than tall (as xlsx_insert_chart does).
-    let by_columns = series_in.unwrap_or(if scatter { range.last_row - range.first_row >= range.last_column - range.first_column } else { ibis_formats::preferred_series_columns(&book, &quoted, range) });
-    let refs = if scatter { ibis_formats::scatter_refs_for_range(&book, &quoted, range, by_columns).or_else(|| ibis_formats::scatter_refs_for_range(&book, &quoted, range, !by_columns)) } else { None }
-        .or_else(|| ibis_formats::refs_for_range(&book, &quoted, range, by_columns))
-        .or_else(|| ibis_formats::refs_for_range(&book, &quoted, range, !by_columns))
+    let by_columns = series_in.unwrap_or(if scatter { range.last_row - range.first_row >= range.last_column - range.first_column } else { xs_formats::preferred_series_columns(&book, &quoted, range) });
+    let refs = if scatter { xs_formats::scatter_refs_for_range(&book, &quoted, range, by_columns).or_else(|| xs_formats::scatter_refs_for_range(&book, &quoted, range, !by_columns)) } else { None }
+        .or_else(|| xs_formats::refs_for_range(&book, &quoted, range, by_columns))
+        .or_else(|| xs_formats::refs_for_range(&book, &quoted, range, !by_columns))
         .filter(|r| !r.is_empty())
         .ok_or_else(|| ToolError::invalid("data has no numbers to chart: the first row names the series, the first column the categories, the rest are numbers"))?;
     let workbook = opened.source.save(&book, SaveOptions::default()).map_err(|e| ToolError::new("edit_rejected", e.to_string()))?;
-    let chart = ibis_formats::chart_from_data(sample, &book, &refs);
+    let chart = xs_formats::chart_from_data(sample, &book, &refs);
     Ok((chart, ChartData { workbook, series: refs }))
 }
 
@@ -179,7 +179,7 @@ pub(crate) fn series_in_arg(args: &Value) -> Result<Option<bool>, ToolError> {
 
 /// Whether the chart's first group is an X-Y chart (its data is read X first).
 pub(crate) fn is_scatter(chart: &Chart) -> bool {
-    chart.groups.first().is_some_and(|g| matches!(g.kind, ibis_doc_model::ChartType::Scatter { .. }))
+    chart.groups.first().is_some_and(|g| matches!(g.kind, xs_doc_model::ChartType::Scatter { .. }))
 }
 
 fn set_chart_data(service: &mut Service, args: &Value) -> Result<Value, ToolError> {

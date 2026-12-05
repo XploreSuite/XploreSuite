@@ -5,27 +5,27 @@
 //! filenames are selected by the operating system, without a conversion dialog.
 use std::path::Path;
 use gpui_kit::*;
-use ibis_formats::docx_convert::DocxConvertFormat;
+use xs_formats::docx_convert::DocxConvertFormat;
 use crate::shell::editor::SlideEditor;
 use crate::shell::i18n::text;
 
-/// `ibis_formats::docx_convert::export_docx_format`; `.odt` is written by `ibis-odf` (which sits above `ibis-formats`).
-fn export_docx_format(presentation: &ibis_doc_model::Presentation, format: DocxConvertFormat) -> Result<Vec<u8>, ibis_formats::Error> {
+/// `xs_formats::docx_convert::export_docx_format`; `.odt` is written by `ibis-odf` (which sits above `ibis-formats`).
+fn export_docx_format(presentation: &xs_doc_model::Presentation, format: DocxConvertFormat) -> Result<Vec<u8>, xs_formats::Error> {
     match format {
-        DocxConvertFormat::Odt => ibis_odf::export_docx_to_odt(presentation),
-        _ => ibis_formats::docx_convert::export_docx_format(presentation, format),
+        DocxConvertFormat::Odt => xs_odf::export_docx_to_odt(presentation),
+        _ => xs_formats::docx_convert::export_docx_format(presentation, format),
     }
 }
 
-/// `ibis_formats::docx_convert::import_docx_format`; `.odt` is read by `ibis-odf`.
-fn import_docx_format(data: &[u8], format: DocxConvertFormat) -> Result<ibis_formats::Opened, ibis_formats::Error> {
+/// `xs_formats::docx_convert::import_docx_format`; `.odt` is read by `ibis-odf`.
+fn import_docx_format(data: &[u8], format: DocxConvertFormat) -> Result<xs_formats::Opened, xs_formats::Error> {
     match format {
-        DocxConvertFormat::Odt => ibis_odf::import_odt(data),
-        _ => ibis_formats::docx_convert::import_docx_format(data, format),
+        DocxConvertFormat::Odt => xs_odf::import_odt(data),
+        _ => xs_formats::docx_convert::import_docx_format(data, format),
     }
 }
 
-#[ibis_office_macros::editor_ext(ConvertPanel)]
+#[xs_office_macros::editor_ext(ConvertPanel)]
 impl SlideEditor {
     /// File > Export > a supported text-document format.
     pub(crate) fn export_docx_format_dialog(&mut self, format: DocxConvertFormat, window: &mut Window, cx: &mut Context<Self>) {
@@ -74,7 +74,7 @@ impl SlideEditor {
                 // The charts and SmartArt as pictures drawn in this window into textures (`shell::html_raster`, #208).
                 let presentation = self.presentation().clone();
                 self.html_with_pictures(
-                    move |raster| ibis_formats::docx_convert::export_html_with(presentation.flow.as_ref().expect("a document"), raster),
+                    move |raster| xs_formats::docx_convert::export_html_with(presentation.flow.as_ref().expect("a document"), raster),
                     move |this, html, window, cx| {
                         if !this.browser_export(name.clone(), mime, html.into_bytes(), window, cx) {
                             this.set_status(format!("{}: {name}", text("docx.convert.exported")), cx);

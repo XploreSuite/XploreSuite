@@ -5,13 +5,13 @@
 //! under them. The picture is read as the inks it holds and the converter in use makes the colours.
 
 use super::{adobe_transform, decode};
-use ibis_doc_model::{Cmyk, CmykConverter, OpenCmykConverter};
+use xs_doc_model::{Cmyk, CmykConverter, OpenCmykConverter};
 
 fn file() -> Vec<u8> {
     std::fs::read(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test/editing/cmyk-inks.jpg")).expect("the test picture")
 }
 
-fn near(a: image::Rgba<u8>, b: ibis_doc_model::Rgb, tolerance: i32) -> bool {
+fn near(a: image::Rgba<u8>, b: xs_doc_model::Rgb, tolerance: i32) -> bool {
     (a[0] as i32 - b.r() as i32).abs() <= tolerance && (a[1] as i32 - b.g() as i32).abs() <= tolerance && (a[2] as i32 - b.b() as i32).abs() <= tolerance
 }
 
@@ -50,10 +50,10 @@ fn another_converter_makes_other_colours() {
         fn name(&self) -> String {
             "grey".into()
         }
-        fn to_rgb(&self, _: Cmyk) -> ibis_doc_model::Rgb {
-            ibis_doc_model::Rgb::from_rgb(120, 120, 120)
+        fn to_rgb(&self, _: Cmyk) -> xs_doc_model::Rgb {
+            xs_doc_model::Rgb::from_rgb(120, 120, 120)
         }
-        fn to_cmyk(&self, _: ibis_doc_model::Rgb) -> Cmyk {
+        fn to_cmyk(&self, _: xs_doc_model::Rgb) -> Cmyk {
             Cmyk::default()
         }
     }
@@ -73,10 +73,10 @@ fn a_three_component_jpeg_is_not_taken() {
 /// converter in use.
 #[test]
 fn a_picture_of_a_file_is_drawn_as_rgb() {
-    let (format, bytes) = crate::preload::metafile_picture(ibis_doc_model::MediaFormat::Jpeg, &file()).expect("drawable");
+    let (format, bytes) = crate::preload::metafile_picture(xs_doc_model::MediaFormat::Jpeg, &file()).expect("drawable");
     assert!(matches!(format, gpui_kit::ImageFormat::Png), "the four-component JPEG is made into a PNG");
     let img = image::load_from_memory_with_format(&bytes, image::ImageFormat::Png).unwrap().to_rgba8();
-    let want = ibis_office_base::cmyk::converter().to_rgb(Cmyk::new(100, 0, 0, 0));
+    let want = xs_office_base::cmyk::converter().to_rgb(Cmyk::new(100, 0, 0, 0));
     assert!(near(*img.get_pixel(8, 8), want, 6));
 }
 

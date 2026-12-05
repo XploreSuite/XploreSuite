@@ -5,7 +5,7 @@
 //! through the window with the shell's scenario driver
 //! (`shell/scenario.rs`). Each is named after its row in the list.
 
-use ibis_doc_model::{Block, FlowAlign, FlowCommand, FlowDocument, FlowParagraph, FlowPos, FlowRunKind, LineHeight, Presentation};
+use xs_doc_model::{Block, FlowAlign, FlowCommand, FlowDocument, FlowParagraph, FlowPos, FlowRunKind, LineHeight, Presentation};
 
 use crate::shell::scenario::Scenario;
 use crate::ext::*;
@@ -721,7 +721,7 @@ fn b8_word_selection() {
     assert!(a != c);
     let doc = s.document();
     assert_eq!(a.offset, 0);
-    assert_eq!(c.offset, ibis_doc_model::flow_command::paragraph(&doc, c.para).unwrap().len());
+    assert_eq!(c.offset, xs_doc_model::flow_command::paragraph(&doc, c.para).unwrap().len());
 }
 
 /// B9: ⌘↓ to the end of the 150-page document, type three paragraphs,
@@ -740,7 +740,7 @@ fn b9_append_at_the_end_of_a_long_document() {
     s.key("enter");
     s.type_text("third");
     let doc = s.document();
-    assert!(ibis_doc_model::flow_command::paragraph(&doc, end.para).unwrap().text().ends_with("末尾に追記"));
+    assert!(xs_doc_model::flow_command::paragraph(&doc, end.para).unwrap().text().ends_with("末尾に追記"));
     s.save_as("b9.docx");
     let saved = s.reopen();
     let texts: Vec<String> = flow(&saved).body.iter().rev().filter_map(|b| if let Block::Paragraph(p) = b { Some(p.text()) } else { None }).take(3).collect();
@@ -764,7 +764,7 @@ fn f1_macro_file() {
     let root = crate::shell::scenario::repo_root();
     let input = root.join("target/scenario-input/docx-macro.docm");
     std::fs::create_dir_all(input.parent().unwrap()).unwrap();
-    std::fs::write(&input, ibis_formats::test_files::docx_with_macros(&std::fs::read(root.join(REPORT)).unwrap(), b"VBA bytes kept as they are")).unwrap();
+    std::fs::write(&input, xs_formats::test_files::docx_with_macros(&std::fs::read(root.join(REPORT)).unwrap(), b"VBA bytes kept as they are")).unwrap();
     let mut s = Scenario::open("target/scenario-input/docx-macro.docm");
     assert!(s.with(|e, _| e.status.as_ref().is_some_and(|t| t.contains("マクロは実行されません"))));
     let (_, id, _) = text_paragraph(&mut s, 6);
@@ -774,10 +774,10 @@ fn f1_macro_file() {
     let path = s.with(|e, _| e.path.clone()).unwrap();
     assert_eq!(path.extension().unwrap(), "docm");
     let saved = std::fs::read(&path).unwrap();
-    assert_eq!(ibis_formats::test_files::part_bytes(&saved, "word/vbaProject.bin").unwrap(), b"VBA bytes kept as they are");
-    assert!(ibis_formats::test_files::part_text(&saved, "[Content_Types].xml").unwrap().contains("macroEnabled.main+xml"));
-    let reread = ibis_formats::read(&saved).unwrap();
-    assert!(ibis_doc_model::flow_command::paragraph(flow(&reread), id).unwrap().text().contains("追記"));
+    assert_eq!(xs_formats::test_files::part_bytes(&saved, "word/vbaProject.bin").unwrap(), b"VBA bytes kept as they are");
+    assert!(xs_formats::test_files::part_text(&saved, "[Content_Types].xml").unwrap().contains("macroEnabled.main+xml"));
+    let reread = xs_formats::read(&saved).unwrap();
+    assert!(xs_doc_model::flow_command::paragraph(flow(&reread), id).unwrap().text().contains("追記"));
 }
 
 /// NUMPAGES and SECTIONPAGES in the footers show the document's and the
@@ -788,14 +788,14 @@ fn f1_macro_file() {
 /// options are saved.
 fn c4_table_style_options() {
     let root = crate::shell::scenario::repo_root();
-    let data = ibis_formats::test_files::docx_with_styled_table(&std::fs::read(root.join(REPORT)).unwrap());
+    let data = xs_formats::test_files::docx_with_styled_table(&std::fs::read(root.join(REPORT)).unwrap());
     let input = root.join("target/scenario-input/docx-styled-table.docx");
     std::fs::create_dir_all(input.parent().unwrap()).unwrap();
     std::fs::write(&input, &data).unwrap();
     let mut s = Scenario::open("target/scenario-input/docx-styled-table.docx");
     let table = |doc: &FlowDocument| doc.body.iter().rev().find_map(|b| if let Block::Table(t) = b { Some(t.clone()) } else { None }).unwrap();
-    let fills = |t: &ibis_doc_model::FlowTable| t.rows.iter().map(|r| r.cells[1].style_fill.map(|c| c.0)).collect::<Vec<_>>();
-    let bold = |t: &ibis_doc_model::FlowTable| match &t.rows[0].cells[0].blocks[0] { Block::Paragraph(p) => p.runs[0].style.bold, _ => false };
+    let fills = |t: &xs_doc_model::FlowTable| t.rows.iter().map(|r| r.cells[1].style_fill.map(|c| c.0)).collect::<Vec<_>>();
+    let bold = |t: &xs_doc_model::FlowTable| match &t.rows[0].cells[0].blocks[0] { Block::Paragraph(p) => p.runs[0].style.bold, _ => false };
     let t = table(&s.document());
     assert_eq!(fills(&t), vec![Some(0x4472C4), Some(0xE2EFDA), None]);
     assert!(bold(&t));
@@ -822,7 +822,7 @@ fn c4_table_style_options() {
 /// one, a line between them; saved unchanged, the same file.
 fn h6_columns() {
     let root = crate::shell::scenario::repo_root();
-    let data = ibis_formats::test_files::docx_with_two_columns(&std::fs::read(root.join(REPORT)).unwrap());
+    let data = xs_formats::test_files::docx_with_two_columns(&std::fs::read(root.join(REPORT)).unwrap());
     let input = root.join("target/scenario-input/docx-columns.docx");
     std::fs::create_dir_all(input.parent().unwrap()).unwrap();
     std::fs::write(&input, &data).unwrap();
@@ -832,7 +832,7 @@ fn h6_columns() {
         (super::flow_layout::pages(&doc, &e.resources), doc.page)
     });
     let cols = page.columns.layout(page.size.width - page.left - page.right);
-    let pt = |v: i64| v as f32 / ibis_doc_model::EMU_PER_POINT as f32;
+    let pt = |v: i64| v as f32 / xs_doc_model::EMU_PER_POINT as f32;
     let (left, right) = (pt(page.left) + pt(cols[0].0), pt(page.left) + pt(cols[1].0));
     // The page the numbered paragraphs start on.
     let first = pages.pages.iter().find(|p| p.items.iter().any(|it| matches!(it, super::flow_layout::Item::Text { text, .. } if text.contains("段組みの行")))).unwrap();
@@ -850,7 +850,7 @@ fn h6_columns() {
 
 fn h6_page_count_fields() {
     let root = crate::shell::scenario::repo_root();
-    let data = ibis_formats::test_files::docx_with_page_count_footer(&std::fs::read(root.join(REPORT)).unwrap());
+    let data = xs_formats::test_files::docx_with_page_count_footer(&std::fs::read(root.join(REPORT)).unwrap());
     let input = root.join("target/scenario-input/docx-page-count.docx");
     std::fs::create_dir_all(input.parent().unwrap()).unwrap();
     std::fs::write(&input, &data).unwrap();
@@ -862,7 +862,7 @@ fn h6_page_count_fields() {
     let total = pages.pages.len();
     assert!(total > 1, "a document of several pages");
     let text = |n: usize| pages.pages[n].items.iter().filter_map(|it| if let super::flow_layout::Item::Text { text, .. } = it { Some(text.to_string()) } else { None }).collect::<String>();
-    let roman = |n: usize| ibis_doc_model::format_page_number(n as u32, "upperRoman");
+    let roman = |n: usize| xs_doc_model::format_page_number(n as u32, "upperRoman");
     for n in [0, total - 1] {
         let in_section = pages.pages.iter().filter(|p| p.section == pages.pages[n].section).count();
         let want = format!("{} / {total} ({})", pages.pages[n].number, roman(in_section));
@@ -921,14 +921,14 @@ fn b8_insert_date() {
     let first = body(&s.document())[0].id;
     s.click_text(FlowPos::new(first, 0));
     let today = crate::clock::local_now();
-    let text = ibis_doc_model::date_field::format_picture(&today, "yyyy'年'M'月'd'日'");
+    let text = xs_doc_model::date_field::format_picture(&today, "yyyy'年'M'月'd'日'");
     s.menu("docx.date.1");
     assert!(para(&s.document(), first).text().starts_with(&text), "{}", para(&s.document(), first).text());
     s.menu("docx.date.update");
     s.menu("docx.date.0");
     s.menu("docx.date.update");
     let field = |doc: &FlowDocument| para(doc, first).runs.iter().find_map(|r| if let FlowRunKind::Field { instruction, shown } = &r.kind { Some((instruction.clone(), shown.clone())) } else { None });
-    let slash = ibis_doc_model::date_field::format_picture(&today, "yyyy/MM/dd");
+    let slash = xs_doc_model::date_field::format_picture(&today, "yyyy/MM/dd");
     assert_eq!(field(&s.document()), Some(("DATE \\@ \"yyyy/MM/dd\"".to_string(), slash.clone())));
     s.save_as("b8.docx");
     let saved = s.reopen();
@@ -1003,7 +1003,7 @@ fn i8_english_ui() {
 /// 表示形式 > テキスト > 傍点: marks over the selected characters, drawn
 /// above them, saved and read back.
 fn b9_emphasis_mark() {
-    use ibis_doc_model::EmphasisMark;
+    use xs_doc_model::EmphasisMark;
     let mut s = Scenario::open(REPORT);
     let doc = s.document();
     let p = body(&doc).iter().find(|p| p.text().chars().count() > 6 && !p.text().contains('\u{fffc}')).copied().unwrap();
@@ -1061,7 +1061,7 @@ fn b9_ruby() {
 /// 表示形式 > テキスト > 組み文字: the selected characters in two lines in
 /// round brackets, saved and read back.
 fn b9_combine() {
-    use ibis_doc_model::Combine;
+    use xs_doc_model::Combine;
     let mut s = Scenario::open(REPORT);
     let doc = s.document();
     let p = body(&doc).iter().find(|p| p.text().chars().count() > 6 && !p.text().contains('\u{fffc}')).copied().unwrap();
@@ -1206,8 +1206,8 @@ fn f1_save_a_copy() {
     s.with(|e, _| e.copy_to(&copy)).unwrap();
     assert_eq!(s.with(|e, _| e.path.clone()), Some(own.clone()));
     assert_eq!(std::fs::read(&own).unwrap(), original, "the file itself is not saved");
-    let copied = ibis_formats::read(&std::fs::read(&copy).unwrap()).unwrap();
-    assert!(ibis_doc_model::flow_command::paragraph(flow(&copied), id).is_some_and(|p| p.text().contains("コピー")));
+    let copied = xs_formats::read(&std::fs::read(&copy).unwrap()).unwrap();
+    assert!(xs_doc_model::flow_command::paragraph(flow(&copied), id).is_some_and(|p| p.text().contains("コピー")));
 }
 
 /// ファイル > 新規作成 > ドキュメント from the start view: an empty A4
@@ -1355,11 +1355,11 @@ fn c1_make_a_table() {
 fn c6_insert_a_picture() {
     let mut s = Scenario::open(REPORT);
     // A picture's bytes: the report's own photo.
-    let data: Vec<u8> = s.with(|e, _| e.presentation().media.iter().find(|m| m.format == ibis_doc_model::MediaFormat::Png).map(|m| m.data.to_vec())).expect("a PNG in the report");
+    let data: Vec<u8> = s.with(|e, _| e.presentation().media.iter().find(|m| m.format == xs_doc_model::MediaFormat::Png).map(|m| m.data.to_vec())).expect("a PNG in the report");
     let (_, id, _) = text_paragraph(&mut s, 6);
     s.click_text(FlowPos::new(id, 2));
     assert_eq!(s.toolbar_state("image").map(|t| t.enabled), Some(true));
-    s.update(|e, _, cx| e.doc_insert_picture(data.clone(), ibis_doc_model::MediaFormat::Png, cx));
+    s.update(|e, _, cx| e.doc_insert_picture(data.clone(), xs_doc_model::MediaFormat::Png, cx));
     let has_picture = |s: &mut Scenario| s.with(|e, _| para(flow(e.presentation()), id).runs.iter().any(|r| matches!(r.kind, FlowRunKind::Picture { .. })));
     assert!(has_picture(&mut s));
     assert_eq!(s.selection().map(|(_, c)| c), Some(FlowPos::new(id, 3)), "the caret after the picture");
@@ -1380,7 +1380,7 @@ fn image010_insert_svg_picture() {
     s.click_text(FlowPos::new(id, 2));
 
     // 1. Insert SVG picture via doc_insert_picture
-    s.update(|e, _, cx| e.doc_insert_picture(svg_bytes.clone(), ibis_doc_model::MediaFormat::Svg, cx));
+    s.update(|e, _, cx| e.doc_insert_picture(svg_bytes.clone(), xs_doc_model::MediaFormat::Svg, cx));
 
     // Check picture run inserted
     let has_svg_picture = |s: &mut Scenario| {
@@ -1389,7 +1389,7 @@ fn image010_insert_svg_picture() {
             p.runs.iter().find_map(|r| {
                 if let FlowRunKind::Picture { media, size, .. } = r.kind {
                     let m = e.presentation().media.iter().find(|m| m.id == media)?;
-                    if m.format == ibis_doc_model::MediaFormat::Svg {
+                    if m.format == xs_doc_model::MediaFormat::Svg {
                         return Some((media, size));
                     }
                 }
@@ -1398,7 +1398,7 @@ fn image010_insert_svg_picture() {
         })
     };
     let inserted = has_svg_picture(&mut s).expect("SVG picture run inserted");
-    assert_eq!(inserted.1, ibis_doc_model::EmuSize::new(200 * 9525, 150 * 9525), "natural SVG dimensions parsed");
+    assert_eq!(inserted.1, xs_doc_model::EmuSize::new(200 * 9525, 150 * 9525), "natural SVG dimensions parsed");
 
     // Check resource Image loaded in memory
     s.with(|e, _| {
@@ -1414,7 +1414,7 @@ fn image010_insert_svg_picture() {
     let saved_pic = p_saved.runs.iter().find_map(|r| {
         if let FlowRunKind::Picture { media, .. } = r.kind {
             let m = saved.media.iter().find(|m| m.id == media)?;
-            if m.format == ibis_doc_model::MediaFormat::Svg {
+            if m.format == xs_doc_model::MediaFormat::Svg {
                 return Some(m);
             }
         }
@@ -1469,7 +1469,7 @@ fn d4_section_break_and_page_break() {
     s.save_as("d4.docx");
     let saved = s.reopen();
     let ps = body(flow(&saved));
-    assert!(ps.iter().any(|p| p.section_break == ibis_doc_model::SectionBreak::NextPage));
+    assert!(ps.iter().any(|p| p.section_break == xs_doc_model::SectionBreak::NextPage));
     assert!(ps.iter().any(|p| p.runs.iter().any(|r| matches!(r.kind, FlowRunKind::PageBreak))));
 }
 
@@ -1543,15 +1543,15 @@ fn e1_link() {
     assert!(s.with(|e, _| e.doc_state().is_some_and(|st| st.link.is_some())), "the link panel is open");
     s.type_text("https://example.com/");
     s.key("enter");
-    let linked = |s: &mut Scenario| s.with(|e, _| para(flow(e.presentation()), id).runs.iter().any(|r| r.link == Some(ibis_doc_model::Link::Url("https://example.com/".into()))));
+    let linked = |s: &mut Scenario| s.with(|e, _| para(flow(e.presentation()), id).runs.iter().any(|r| r.link == Some(xs_doc_model::Link::Url("https://example.com/".into()))));
     assert!(linked(&mut s));
     assert_eq!(s.toolbar_state("link").map(|t| t.on), Some(true));
     let styled = |s: &mut Scenario| {
         s.with(|e, _| {
             para(flow(e.presentation()), id).runs.iter().any(|r| {
-                r.link == Some(ibis_doc_model::Link::Url("https://example.com/".into()))
+                r.link == Some(xs_doc_model::Link::Url("https://example.com/".into()))
                     && r.char_style.as_deref() == Some("Hyperlink")
-                    && r.style.color == ibis_doc_model::Rgb(0x0563C1)
+                    && r.style.color == xs_doc_model::Rgb(0x0563C1)
                     && r.style.underline
             })
         })
@@ -1559,7 +1559,7 @@ fn e1_link() {
     assert!(styled(&mut s), "hyperlink character style applied");
     s.save_as("e1.docx");
     let saved = s.reopen();
-    assert!(body(flow(&saved)).iter().any(|p| p.runs.iter().any(|r| r.link == Some(ibis_doc_model::Link::Url("https://example.com/".into())) && r.char_style.as_deref() == Some("Hyperlink"))));
+    assert!(body(flow(&saved)).iter().any(|p| p.runs.iter().any(|r| r.link == Some(xs_doc_model::Link::Url("https://example.com/".into())) && r.char_style.as_deref() == Some("Hyperlink"))));
     s.update(|e, _, cx| e.set_link("", cx));
     assert!(!linked(&mut s));
     let cleared = s.with(|e, _| {
@@ -1655,8 +1655,8 @@ fn a2_table_of_contents() {
     let doc = flow(&saved);
     let start = body(doc).iter().find(|p| p.field_start.is_some()).copied().unwrap();
     assert!(start.field_start.as_deref().is_some_and(|i| i.contains("\"1-2\"")), "{:?}", start.field_start);
-    for p in body(doc).iter().filter(|p| p.runs.iter().any(|r| matches!(&r.link, Some(ibis_doc_model::Link::Anchor(_))))) {
-        let Some(ibis_doc_model::Link::Anchor(name)) = p.runs.iter().find_map(|r| r.link.clone()) else { continue };
+    for p in body(doc).iter().filter(|p| p.runs.iter().any(|r| matches!(&r.link, Some(xs_doc_model::Link::Anchor(_))))) {
+        let Some(xs_doc_model::Link::Anchor(name)) = p.runs.iter().find_map(|r| r.link.clone()) else { continue };
         assert!(body(doc).iter().any(|h| h.bookmarks.contains(&name)), "the bookmark {name} is on a heading");
     }
 }
@@ -1759,7 +1759,7 @@ fn h2_restart_and_continue_numbering() {
     s.key("enter");
     s.type_text("項目E");
     let labels = |doc: &FlowDocument| -> Vec<String> {
-        let all = ibis_doc_model::list_labels(doc);
+        let all = xs_doc_model::list_labels(doc);
         ["項目A", "項目B", "項目C", "項目D", "項目E"].iter().map(|t| body(doc).iter().rev().find(|p| p.text() == *t).and_then(|p| all.get(&p.id).cloned()).unwrap_or_default()).collect()
     };
     let first = labels(&s.document());
@@ -1819,11 +1819,11 @@ fn h7_a_table_across_pages() {
     for _ in 0..38 {
         s.menu("docx.table.row-below");
     }
-    let table_of = |e: &crate::shell::editor::SlideEditor| -> ibis_doc_model::FlowTable {
+    let table_of = |e: &crate::shell::editor::SlideEditor| -> xs_doc_model::FlowTable {
         let (id, _, _) = e.table_at_caret().expect("the caret in the table");
         flow(e.presentation()).body.iter().find_map(|b| if let Block::Table(t) = b && t.id == id { Some(t.clone()) } else { None }).unwrap()
     };
-    let first_para = |t: &ibis_doc_model::FlowTable, r: usize| t.rows[r].cells[0].blocks.iter().find_map(|b| if let Block::Paragraph(p) = b { Some(p.id) } else { None }).unwrap();
+    let first_para = |t: &xs_doc_model::FlowTable, r: usize| t.rows[r].cells[0].blocks.iter().find_map(|b| if let Block::Paragraph(p) = b { Some(p.id) } else { None }).unwrap();
     let t = s.with(|e, _| table_of(e));
     assert_eq!(t.rows.len(), 40);
     // The pages each row's first paragraph is drawn on.
@@ -1912,7 +1912,7 @@ fn h1_numbered_headings_and_contents() {
     }
     s.menu("docx.heading-numbers");
     let label_of = |doc: &FlowDocument, text: &str| -> String {
-        let labels = ibis_doc_model::list_labels(doc);
+        let labels = xs_doc_model::list_labels(doc);
         body(doc).iter().rev().find(|p| p.text() == text).and_then(|p| labels.get(&p.id).cloned()).unwrap_or_default()
     };
     let doc = s.document();
@@ -1975,7 +1975,7 @@ fn h8_headings_and_page_breaks() {
     let page_of = |s: &mut Scenario, id: u32| s.with(|e, _| e.flow_lines().iter().find(|l| l.para == id).map(|l| l.page)).unwrap();
     // A heading after the first, on the same page as the one before it.
     let doc = s.document();
-    let headings: Vec<(u32, String)> = body(&doc).iter().filter(|p| p.field_start.is_none() && ibis_doc_model::flow_command::heading_level(&doc.styles, p).is_some()).map(|p| (p.id, p.text())).collect();
+    let headings: Vec<(u32, String)> = body(&doc).iter().filter(|p| p.field_start.is_none() && xs_doc_model::flow_command::heading_level(&doc.styles, p).is_some()).map(|p| (p.id, p.text())).collect();
     assert!(headings.len() >= 3, "the report has headings");
     // The first heading after the first that is on the same page as the one before it (not the page's first: a break before that one changes nothing).
     let at = (1..headings.len()).find(|&i| page_of(&mut s, headings[i].0) == page_of(&mut s, headings[i - 1].0)).expect("a heading in the middle of a page");
@@ -2027,7 +2027,7 @@ fn h13_undo_edits_across_parts() {
         s.toolbar_menu("cell-fill", "docx.fill.light-blue");
         let png = report_png();
         s.click_text(FlowPos::new(id, 1));
-        s.update(|e, _, cx| e.doc_insert_picture(png.clone(), ibis_doc_model::MediaFormat::Png, cx));
+        s.update(|e, _, cx| e.doc_insert_picture(png.clone(), xs_doc_model::MediaFormat::Png, cx));
         s.menu("docx.header-footer");
         s.type_text("（改）");
         s.menu("docx.page-number");
@@ -2046,8 +2046,8 @@ fn h13_undo_edits_across_parts() {
 /// The report's photo (a PNG), for a picture to insert.
 fn report_png() -> Vec<u8> {
     let data = std::fs::read(crate::shell::scenario::repo_root().join(REPORT)).unwrap();
-    let p = ibis_formats::read(&data).unwrap();
-    p.media.iter().find(|m| m.format == ibis_doc_model::MediaFormat::Png).map(|m| m.data.to_vec()).expect("a PNG in the report")
+    let p = xs_formats::read(&data).unwrap();
+    p.media.iter().find(|m| m.format == xs_doc_model::MediaFormat::Png).map(|m| m.data.to_vec()).expect("a PNG in the report")
 }
 
 /// H4: two pictures with captions (図 1・図 2) → a cross-reference to 図 2
@@ -2060,14 +2060,14 @@ fn h4_captions_and_cross_references() {
     s.key("cmd-down");
     let picture = |s: &mut Scenario| {
         s.key("enter");
-        s.update(|e, _, cx| e.doc_insert_picture(png.clone(), ibis_doc_model::MediaFormat::Png, cx));
+        s.update(|e, _, cx| e.doc_insert_picture(png.clone(), xs_doc_model::MediaFormat::Png, cx));
         s.menu("docx.caption.figure");
     };
     picture(&mut s);
     s.type_text(" 店舗の外観");
     picture(&mut s);
     s.type_text(" 店舗の内装");
-    let caption_texts = |doc: &FlowDocument| -> Vec<String> { ibis_doc_model::flow_command::captions(doc).into_iter().map(|(_, _, t)| t).collect() };
+    let caption_texts = |doc: &FlowDocument| -> Vec<String> { xs_doc_model::flow_command::captions(doc).into_iter().map(|(_, _, t)| t).collect() };
     let shown = |doc: &FlowDocument| -> Vec<String> {
         body(doc).iter().flat_map(|p| p.runs.iter()).filter_map(|r| if let FlowRunKind::Field { instruction, shown } = &r.kind { Some(format!("{}={shown}", instruction.split_whitespace().next().unwrap_or(""))) } else { None }).collect()
     };
@@ -2077,17 +2077,17 @@ fn h4_captions_and_cross_references() {
     // The cross-reference, in a paragraph of text after them.
     s.key("enter");
     s.type_text("詳しくは");
-    let xref_items = s.with(|e, _| ibis_doc_model::flow_command::captions(flow(e.presentation())).len());
+    let xref_items = s.with(|e, _| xs_doc_model::flow_command::captions(flow(e.presentation())).len());
     s.menu(&format!("docx.cross-reference.{xref_items}"));
     s.type_text("を参照。");
     let reference = |doc: &FlowDocument| body(doc).iter().find(|p| p.text().starts_with("詳しくは")).map(|p| p.runs.iter().find_map(|r| if let FlowRunKind::Field { shown, .. } = &r.kind { Some(shown.clone()) } else { None }).unwrap_or_default()).unwrap();
     assert_eq!(reference(&s.document()), "図 2");
     // A picture and its caption between the two.
-    let first = s.with(|e, _| ibis_doc_model::flow_command::captions(flow(e.presentation())).iter().rev().nth(1).map(|(id, _, _)| *id)).unwrap();
+    let first = s.with(|e, _| xs_doc_model::flow_command::captions(flow(e.presentation())).iter().rev().nth(1).map(|(id, _, _)| *id)).unwrap();
     let len = s.with(|e, _| para(flow(e.presentation()), first).len());
     s.click_text(FlowPos::new(first, len));
     s.key("enter");
-    s.update(|e, _, cx| e.doc_insert_picture(png.clone(), ibis_doc_model::MediaFormat::Png, cx));
+    s.update(|e, _, cx| e.doc_insert_picture(png.clone(), xs_doc_model::MediaFormat::Png, cx));
     s.menu("docx.caption.figure");
 
     s.type_text(" 店舗の看板");
@@ -2108,8 +2108,8 @@ fn h4_captions_and_cross_references() {
 /// numbered i, ii and the second from 1 → even pages with their own header
 /// → saved and read back; everything undone, the original file.
 fn h6_sections_with_their_own_headers_and_numbers() {
-    use ibis_doc_model::PartKind;
-    use ibis_doc_model::flow_command::{resolved_part, sections};
+    use xs_doc_model::PartKind;
+    use xs_doc_model::flow_command::{resolved_part, sections};
     let mut s = Scenario::open(REPORT);
     let original = std::fs::read(crate::shell::scenario::repo_root().join(REPORT)).unwrap();
     // The pages: (section, width > height, number).
@@ -2154,7 +2154,7 @@ fn h6_sections_with_their_own_headers_and_numbers() {
     let second_numbers: Vec<u32> = ps.iter().filter(|p| p.0 == 1).map(|p| p.2).collect();
     assert_eq!(first_numbers[0], 1);
     assert_eq!(second_numbers[0], 1, "{ps:?}");
-    assert_eq!(s.with(|e, _| ibis_doc_model::flow_command::section_setup(e.flow().unwrap(), sections(e.flow().unwrap())[0]).unwrap().page_number_format), Some("lowerRoman".into()));
+    assert_eq!(s.with(|e, _| xs_doc_model::flow_command::section_setup(e.flow().unwrap(), sections(e.flow().unwrap())[0]).unwrap().page_number_format), Some("lowerRoman".into()));
     // Even pages with their own header (the report has one: the first
     // section's, which the second shows too, is edited).
     s.menu("docx.section.even-odd");
@@ -2187,7 +2187,7 @@ fn h6_sections_with_their_own_headers_and_numbers() {
 /// there still.
 fn h12_editing_around_complex_elements() {
     let root = crate::shell::scenario::repo_root();
-    let made = ibis_formats::test_files::docx_with_complex_paragraph(&std::fs::read(root.join(REPORT)).unwrap());
+    let made = xs_formats::test_files::docx_with_complex_paragraph(&std::fs::read(root.join(REPORT)).unwrap());
     let dir = root.join("target/scenario-input");
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("docx-complex.docx"), &made).unwrap();
@@ -2213,8 +2213,8 @@ fn h12_editing_around_complex_elements() {
     s.screenshot("edited");
     let path = s.save_as("h12.docx");
     let saved = std::fs::read(&path).unwrap();
-    let xml = ibis_formats::test_files::part_text(&saved, "word/document.xml").unwrap();
-    let original = ibis_formats::test_files::part_text(&made, "word/document.xml").unwrap();
+    let xml = xs_formats::test_files::part_text(&saved, "word/document.xml").unwrap();
+    let original = xs_formats::test_files::part_text(&made, "word/document.xml").unwrap();
     for tag in ["<w:commentRangeStart", "<w:commentRangeEnd", "<w:commentReference", "<w:ins ", "<w:del ", "<w:delText", "<w:footnoteReference", "<w:fldSimple"] {
         assert_eq!(xml.matches(tag).count(), original.matches(tag).count(), "{tag}");
     }
@@ -2344,7 +2344,7 @@ fn h10_comments() {
 /// hidden → saved and read back → the first change accepted, the rest
 /// rejected → saved: the document as it was but for the accepted change.
 fn h9_tracked_changes() {
-    use ibis_doc_model::RevisionKind;
+    use xs_doc_model::RevisionKind;
     let mut s = Scenario::open(REPORT);
     s.menu("docx.track.record");
     assert_eq!(s.menu_state("docx.track.record"), Some((true, true)));
@@ -2585,7 +2585,7 @@ fn revision_document(value: &str, from: usize, to: usize) -> (Scenario, u32) {
 }
 
 fn final_text(p: &FlowParagraph) -> String {
-    p.runs.iter().filter(|r| !matches!(r.revision.as_ref().map(|v| &v.kind), Some(ibis_doc_model::RevisionKind::Delete)))
+    p.runs.iter().filter(|r| !matches!(r.revision.as_ref().map(|v| &v.kind), Some(xs_doc_model::RevisionKind::Delete)))
         .map(|r| match &r.kind { FlowRunKind::Text(t) => t.as_str(), _ => "" }).collect()
 }
 
@@ -3000,7 +3000,7 @@ fn para004_char_unit_indents() {
 }
 
 fn a6_strike_and_position() {
-    use ibis_doc_model::VerticalPosition;
+    use xs_doc_model::VerticalPosition;
     let mut s = Scenario::open(REPORT);
     let (_, id, text) = text_paragraph(&mut s, 12);
     s.click_text(FlowPos::new(id, 1));
@@ -3034,7 +3034,7 @@ fn a6_strike_and_position() {
     let before = s.document();
     s.menu("docx.text.strike");
     let after = s.document();
-    assert!(para(&after, id).runs.iter().any(|r| matches!(r.revision.as_ref().map(|v| &v.kind), Some(ibis_doc_model::RevisionKind::Format(_)))));
+    assert!(para(&after, id).runs.iter().any(|r| matches!(r.revision.as_ref().map(|v| &v.kind), Some(xs_doc_model::RevisionKind::Format(_)))));
     s.key("cmd-z");
     assert_eq!(s.document(), before);
     s.key("cmd-shift-z");
@@ -3210,7 +3210,7 @@ fn a6_character_spacing_and_scale() {
     s.key("cmd-shift-z");
     assert_eq!(s.document(), scaled_150);
     let f = s.save_as("a6-scale-150.docx");
-    let xml = ibis_formats::test_files::part_text(&std::fs::read(&f).unwrap(), "word/document.xml").unwrap();
+    let xml = xs_formats::test_files::part_text(&std::fs::read(&f).unwrap(), "word/document.xml").unwrap();
     assert!(xml.contains("w:w w:val=\"150\""));
     let saved = s.reopen();
     let p = body(flow(&saved)).into_iter().find(|p| p.text() == text).unwrap();
@@ -3223,7 +3223,7 @@ fn a6_character_spacing_and_scale() {
     let run = para(&scaled_200, id).runs.iter().find(|r| matches!(&r.kind, FlowRunKind::Text(t) if t == &selected)).unwrap();
     assert_eq!(run.style.scale, 200);
     let f = s.save_as("a6-scale-200.docx");
-    let xml = ibis_formats::test_files::part_text(&std::fs::read(&f).unwrap(), "word/document.xml").unwrap();
+    let xml = xs_formats::test_files::part_text(&std::fs::read(&f).unwrap(), "word/document.xml").unwrap();
     assert!(xml.contains("w:w w:val=\"200\""));
 
     // Reset scale to 100% (runs merge back, matching original before state)
@@ -3232,7 +3232,7 @@ fn a6_character_spacing_and_scale() {
     assert_eq!(para(&reset_scale, id), para(&before, id));
     assert_eq!(s.menu_state("docx.text.scale-100"), Some((true, true)));
     let f = s.save_as("a6-scale-reset.docx");
-    let xml = ibis_formats::test_files::part_text(&std::fs::read(&f).unwrap(), "word/document.xml").unwrap();
+    let xml = xs_formats::test_files::part_text(&std::fs::read(&f).unwrap(), "word/document.xml").unwrap();
     assert!(!xml.contains("<w:w "));
     assert!(!xml.contains("<w:w/>"));
 
@@ -3256,7 +3256,7 @@ fn a6_character_spacing_and_scale() {
 
     // Save and reopen verification for spacing
     let f = s.save_as("a6-spacing-expand-1.docx");
-    let xml = ibis_formats::test_files::part_text(&std::fs::read(&f).unwrap(), "word/document.xml").unwrap();
+    let xml = xs_formats::test_files::part_text(&std::fs::read(&f).unwrap(), "word/document.xml").unwrap();
     assert!(xml.contains("w:spacing w:val=\"20\""));
     let saved = s.reopen();
     let p = body(flow(&saved)).into_iter().find(|p| p.text() == text).unwrap();
@@ -3270,7 +3270,7 @@ fn a6_character_spacing_and_scale() {
     assert_eq!(run.style.spacing, -6_350);
     assert_eq!(s.menu_state("docx.text.spacing-condense-05"), Some((true, true)));
     let f = s.save_as("a6-spacing-condense-05.docx");
-    let xml = ibis_formats::test_files::part_text(&std::fs::read(&f).unwrap(), "word/document.xml").unwrap();
+    let xml = xs_formats::test_files::part_text(&std::fs::read(&f).unwrap(), "word/document.xml").unwrap();
     assert!(xml.contains("w:spacing w:val=\"-10\""));
 
     // Reset spacing to normal (runs merge back, removing w:spacing element from XML)
@@ -3279,7 +3279,7 @@ fn a6_character_spacing_and_scale() {
     assert_eq!(para(&reset_spacing, id), para(&before, id));
     assert_eq!(s.menu_state("docx.text.spacing-normal"), Some((true, true)));
     let f = s.save_as("a6-spacing-reset.docx");
-    let xml = ibis_formats::test_files::part_text(&std::fs::read(&f).unwrap(), "word/document.xml").unwrap();
+    let xml = xs_formats::test_files::part_text(&std::fs::read(&f).unwrap(), "word/document.xml").unwrap();
     assert!(!xml.contains("<w:spacing w:val="));
 
     // Pending formatting at caret (typing receives spacing and scale)
@@ -3306,7 +3306,7 @@ fn a6_character_spacing_and_scale() {
 }
 
 fn a7_pending_position() {
-    use ibis_doc_model::VerticalPosition;
+    use xs_doc_model::VerticalPosition;
     let mut s = Scenario::open(REPORT);
     let (_, id, text) = text_paragraph(&mut s, 12);
     s.click_text(FlowPos::new(id, text.chars().count()));
@@ -3335,7 +3335,7 @@ fn a7_pending_position() {
 }
 
 fn a6_underline_types() {
-    use ibis_doc_model::UnderlineStyle;
+    use xs_doc_model::UnderlineStyle;
     let mut s = Scenario::open(REPORT);
     let (_, id, text) = text_paragraph(&mut s, 12);
     s.click_text(FlowPos::new(id, 1));
@@ -3363,8 +3363,8 @@ fn a6_underline_types() {
         let run = p.runs.iter().find(|r| matches!(&r.kind, FlowRunKind::Text(t) if t == &selected)).unwrap();
         assert!(run.style.underline && run.style.underline_style.name() == name);
     }
-    for (menu, color) in [("docx.underline.black", Some(ibis_doc_model::Rgb(0))), ("docx.underline.red", Some(ibis_doc_model::Rgb(0xff0000))),
-        ("docx.underline.blue", Some(ibis_doc_model::Rgb(0x0000ff))), ("docx.underline.green", Some(ibis_doc_model::Rgb(0x008000))), ("docx.underline.auto", None)] {
+    for (menu, color) in [("docx.underline.black", Some(xs_doc_model::Rgb(0))), ("docx.underline.red", Some(xs_doc_model::Rgb(0xff0000))),
+        ("docx.underline.blue", Some(xs_doc_model::Rgb(0x0000ff))), ("docx.underline.green", Some(xs_doc_model::Rgb(0x008000))), ("docx.underline.auto", None)] {
         let before = s.document();
         s.menu(menu);
         let after = s.document();
@@ -3393,7 +3393,7 @@ fn a6_underline_types() {
 }
 
 fn a7_pending_underline() {
-    use ibis_doc_model::UnderlineStyle;
+    use xs_doc_model::UnderlineStyle;
     let mut s = Scenario::open(REPORT);
     let (_, id, text) = text_paragraph(&mut s, 12);
     s.click_text(FlowPos::new(id, text.chars().count()));
@@ -3403,7 +3403,7 @@ fn a7_pending_underline() {
     let after = s.document();
     let last = para(&after, id).runs.last().unwrap();
     assert!(last.style.underline);
-    assert_eq!((last.style.underline_style, last.style.underline_color), (UnderlineStyle::Wave, Some(ibis_doc_model::Rgb(0x0000ff))));
+    assert_eq!((last.style.underline_style, last.style.underline_color), (UnderlineStyle::Wave, Some(xs_doc_model::Rgb(0x0000ff))));
     s.key("cmd-z");
     s.key("cmd-shift-z");
     assert_eq!(s.document(), after);
@@ -3424,7 +3424,7 @@ fn a6_underline_tracked() {
     let wave = s.document();
     s.menu("docx.underline.red");
     let after = s.document();
-    assert!(para(&after, id).runs.iter().any(|r| matches!(r.revision.as_ref().map(|v| &v.kind), Some(ibis_doc_model::RevisionKind::Format(_)))));
+    assert!(para(&after, id).runs.iter().any(|r| matches!(r.revision.as_ref().map(|v| &v.kind), Some(xs_doc_model::RevisionKind::Format(_)))));
     assert_eq!(s.selection(), Some((FlowPos::new(id, 1), FlowPos::new(id, 4))));
     s.key("cmd-z");
     assert_eq!(s.document(), wave);
@@ -3432,7 +3432,7 @@ fn a6_underline_tracked() {
     assert_eq!(s.document(), after);
     s.save_as("a6-underline-tracked.docx");
     let saved = s.reopen();
-    assert!(body(flow(&saved)).iter().any(|p| p.text() == text && p.runs.iter().any(|r| r.revision.is_some() && r.style.underline_color == Some(ibis_doc_model::Rgb(0xff0000)))));
+    assert!(body(flow(&saved)).iter().any(|p| p.text() == text && p.runs.iter().any(|r| r.revision.is_some() && r.style.underline_color == Some(xs_doc_model::Rgb(0xff0000)))));
     s.menu("docx.track.reject-all");
     assert_eq!(para(&s.document(), id), para(&before, id));
 }
@@ -3506,7 +3506,7 @@ fn edit012_format_brush_repeat() {
     s.menu("docx.underline.wave");
     s.key("cmd-b");
     s.key("cmd-r");
-    assert_eq!(para(&s.document(), id0).align, ibis_doc_model::FlowAlign::Right);
+    assert_eq!(para(&s.document(), id0).align, xs_doc_model::FlowAlign::Right);
     let target_str: String = text0.chars().skip(1).take(3).collect();
     let source_style = para(&s.document(), id0).runs.iter().find(|r| matches!(&r.kind, FlowRunKind::Text(t) if t == &target_str)).unwrap().style.clone();
 
@@ -3516,24 +3516,24 @@ fn edit012_format_brush_repeat() {
     assert_eq!(s.toolbar_state("format-paint").map(|t| t.on), Some(true));
 
     // First application
-    assert_ne!(para(&s.document(), id1).align, ibis_doc_model::FlowAlign::Right);
+    assert_ne!(para(&s.document(), id1).align, xs_doc_model::FlowAlign::Right);
     s.click_text(FlowPos::new(id1, 0));
     for _ in 0..4 { s.key("shift-right"); }
     s.menu("docx.format-brush.apply");
 
     assert_eq!(s.toolbar_state("format-paint").map(|t| t.on), Some(true), "brush remains on in repeat mode");
-    assert_eq!(para(&s.document(), id1).align, ibis_doc_model::FlowAlign::Right);
+    assert_eq!(para(&s.document(), id1).align, xs_doc_model::FlowAlign::Right);
     let applied1: String = text1.chars().take(4).collect();
     assert_eq!(para(&s.document(), id1).runs.iter().find(|r| matches!(&r.kind, FlowRunKind::Text(t) if t == &applied1)).unwrap().style, source_style);
 
     // Second application
-    assert_ne!(para(&s.document(), id2).align, ibis_doc_model::FlowAlign::Right);
+    assert_ne!(para(&s.document(), id2).align, xs_doc_model::FlowAlign::Right);
     s.click_text(FlowPos::new(id2, 0));
     for _ in 0..3 { s.key("shift-right"); }
     s.menu("docx.format-brush.apply");
 
     assert_eq!(s.toolbar_state("format-paint").map(|t| t.on), Some(true), "brush remains on after second application");
-    assert_eq!(para(&s.document(), id2).align, ibis_doc_model::FlowAlign::Right);
+    assert_eq!(para(&s.document(), id2).align, xs_doc_model::FlowAlign::Right);
     let applied2: String = text2.chars().take(3).collect();
     assert_eq!(para(&s.document(), id2).runs.iter().find(|r| matches!(&r.kind, FlowRunKind::Text(t) if t == &applied2)).unwrap().style, source_style);
 
@@ -3544,7 +3544,7 @@ fn edit012_format_brush_repeat() {
     // Undo / Redo (single step undo)
     let doc_after_apply2 = s.document();
     s.key("cmd-z");
-    assert_ne!(para(&s.document(), id2).align, ibis_doc_model::FlowAlign::Right);
+    assert_ne!(para(&s.document(), id2).align, xs_doc_model::FlowAlign::Right);
     s.key("cmd-shift-z");
     assert_eq!(s.document(), doc_after_apply2);
 
@@ -3553,17 +3553,17 @@ fn edit012_format_brush_repeat() {
     s.key("alt-cmd-c");
     assert_eq!(s.toolbar_state("format-paint").map(|t| t.on), Some(true));
 
-    assert_ne!(para(&s.document(), id3).align, ibis_doc_model::FlowAlign::Right);
+    assert_ne!(para(&s.document(), id3).align, xs_doc_model::FlowAlign::Right);
     s.click_text(FlowPos::new(id3, 0));
     for _ in 0..3 { s.key("shift-right"); }
     s.key("alt-cmd-v");
-    assert_eq!(para(&s.document(), id3).align, ibis_doc_model::FlowAlign::Right);
+    assert_eq!(para(&s.document(), id3).align, xs_doc_model::FlowAlign::Right);
 
     // Save and reopen
     s.save_as("edit012-format-brush-repeat.docx");
     let saved = s.reopen();
     let p1 = body(flow(&saved)).into_iter().find(|p| p.text() == text1).unwrap();
-    assert_eq!(p1.align, ibis_doc_model::FlowAlign::Right);
+    assert_eq!(p1.align, xs_doc_model::FlowAlign::Right);
 }
 
 fn bullet001_bullet_symbol_and_font() {
@@ -3584,7 +3584,7 @@ fn bullet001_bullet_symbol_and_font() {
     assert_eq!(lvl1.format, "bullet");
     assert_eq!(lvl1.text, "■");
     assert_eq!(lvl1.run.font.as_deref(), None, "a Unicode bullet is not written with Wingdings (#142)");
-    assert_eq!(lvl1.suffix, ibis_doc_model::ListSuffix::Tab);
+    assert_eq!(lvl1.suffix, xs_doc_model::ListSuffix::Tab);
 
     // Menu check states
     assert_eq!(s.menu_state("docx.bullet.square"), Some((true, true)));
@@ -3609,13 +3609,13 @@ fn bullet001_bullet_symbol_and_font() {
     let p3 = para(&doc3, id);
     let l3 = p3.list.unwrap();
     let lvl3 = doc3.styles.numbering.level(l3.num_id, l3.level).expect("level exists");
-    assert_eq!(lvl3.suffix, ibis_doc_model::ListSuffix::Space);
+    assert_eq!(lvl3.suffix, xs_doc_model::ListSuffix::Space);
 
     // 4. Undo and Redo
     s.key("cmd-z"); // Undo suffix change
     let doc_u1 = s.document();
     let lvl_u1 = doc_u1.styles.numbering.level(l3.num_id, l3.level).unwrap();
-    assert_eq!(lvl_u1.suffix, ibis_doc_model::ListSuffix::Tab);
+    assert_eq!(lvl_u1.suffix, xs_doc_model::ListSuffix::Tab);
     assert_eq!(lvl_u1.text, "○");
 
     s.key("cmd-z"); // Undo circle change -> back to square
@@ -3704,7 +3704,7 @@ fn a9_paragraph_decorations() {
     s.menu("docx.paragraph.border-color.red");
     for (menu,color) in [("black",0),("red",0xff0000),("blue",0x0000ff),("green",0x008000)] {
         let before=s.document();s.menu(&format!("docx.paragraph.border-color.{menu}"));let after=s.document();
-        assert!(para(&after,id).borders.iter().all(|b|b.unwrap().color==ibis_doc_model::Rgb(color)));
+        assert!(para(&after,id).borders.iter().all(|b|b.unwrap().color==xs_doc_model::Rgb(color)));
         s.key("cmd-z");assert_eq!(s.document(),before);s.key("cmd-shift-z");assert_eq!(s.document(),after);
         s.save_as(&format!("a9-paragraph-color-{menu}.docx"));
         let saved=s.reopen();assert_eq!(body(flow(&saved)).into_iter().find(|p|p.text()==text).unwrap().borders,para(&after,id).borders);
@@ -3714,11 +3714,11 @@ fn a9_paragraph_decorations() {
     assert_eq!(body(flow(&saved)).into_iter().find(|p|p.text()==text).unwrap().borders,para(&s.document(),id).borders);
     for (name,color) in [("blue",Some(0xdeeaf6)),("green",Some(0xe2efd9)),("yellow",Some(0xfff2cc)),("red",Some(0xfbe4d5)),("gray",Some(0xd9d9d9)),("none",None)] {
         let before=s.document();s.menu(&format!("docx.paragraph.fill.{name}"));let after=s.document();
-        assert_eq!(para(&after,id).shading,color.map(ibis_doc_model::Rgb));
+        assert_eq!(para(&after,id).shading,color.map(xs_doc_model::Rgb));
         assert_eq!(para(&after,id).borders,para(&before,id).borders);
         s.key("cmd-z");assert_eq!(s.document(),before);s.key("cmd-shift-z");assert_eq!(s.document(),after);
         s.save_as(&format!("a9-paragraph-fill-{name}.docx"));
-        let saved=s.reopen();assert_eq!(body(flow(&saved)).into_iter().find(|p|p.text()==text).unwrap().shading,color.map(ibis_doc_model::Rgb));
+        let saved=s.reopen();assert_eq!(body(flow(&saved)).into_iter().find(|p|p.text()==text).unwrap().shading,color.map(xs_doc_model::Rgb));
     }
     let before=s.document();s.menu("docx.paragraph.border.none");let after=s.document();
     assert_eq!(para(&after,id).borders,[None;4]);
@@ -3735,20 +3735,20 @@ fn a9_paragraph_decoration_range() {
     s.key("cmd-a");
     s.menu("docx.paragraph.fill.yellow");
     let after=s.document();
-    for p in body(&after) {assert_eq!(p.shading,Some(ibis_doc_model::Rgb(0xfff2cc)));assert_eq!(p.text(),para(&before,p.id).text());}
+    for p in body(&after) {assert_eq!(p.shading,Some(xs_doc_model::Rgb(0xfff2cc)));assert_eq!(p.text(),para(&before,p.id).text());}
     assert_eq!(s.menu_state("docx.paragraph.fill.yellow"),Some((true,true)));
     for (old,new) in before.body.iter().zip(&after.body) {
         if let (Block::Table(old),Block::Table(new))=(old,new) {
             assert_eq!(new.columns,old.columns);
             for (a,b) in old.rows.iter().zip(&new.rows) {for (a,b) in a.cells.iter().zip(&b.cells) {
                 assert_eq!(a.own_borders,b.own_borders);assert_eq!(a.diagonals,b.diagonals);
-                for (a,b) in a.blocks.iter().zip(&b.blocks) {if let (Block::Paragraph(a),Block::Paragraph(b))=(a,b) {assert_eq!(b.shading,Some(ibis_doc_model::Rgb(0xfff2cc)));assert_eq!(b.text(),a.text());assert_eq!(b.runs,a.runs);}}
+                for (a,b) in a.blocks.iter().zip(&b.blocks) {if let (Block::Paragraph(a),Block::Paragraph(b))=(a,b) {assert_eq!(b.shading,Some(xs_doc_model::Rgb(0xfff2cc)));assert_eq!(b.text(),a.text());assert_eq!(b.runs,a.runs);}}
             }}
         }
     }
     s.key("cmd-z");assert_eq!(s.document(),before);s.key("cmd-shift-z");assert_eq!(s.document(),after);
     s.save_as("a9-paragraph-decoration-range.docx");
-    let saved=s.reopen();assert!(body(flow(&saved)).iter().all(|p|p.shading==Some(ibis_doc_model::Rgb(0xfff2cc))));
+    let saved=s.reopen();assert!(body(flow(&saved)).iter().all(|p|p.shading==Some(xs_doc_model::Rgb(0xfff2cc))));
 }
 
 /// 分割ボタン（文字の色）: 左を押すと、最後に使った色（初めは既定の色）がすぐ付き、▼のパレットで選んだ色が次の色になる。
@@ -3782,12 +3782,12 @@ fn a6_highlight_colors() {
         })));
         let p=para(&after,id);
         assert_eq!(p.text(),text);
-        assert_eq!(p.runs.iter().find(|r|matches!(&r.kind,FlowRunKind::Text(t) if t==&selected)).unwrap().style.highlight,Some(ibis_doc_model::Rgb(color)));
+        assert_eq!(p.runs.iter().find(|r|matches!(&r.kind,FlowRunKind::Text(t) if t==&selected)).unwrap().style.highlight,Some(xs_doc_model::Rgb(color)));
         assert_eq!(p.runs[0].style,para(&before,id).runs[0].style);
         s.key("cmd-z");assert_eq!(s.document(),before);s.key("cmd-shift-z");assert_eq!(s.document(),after);
         s.save_as(&format!("a6-highlight-{}.docx",menu.trim_start_matches("docx.highlight.")));
         let saved=s.reopen();let p=body(flow(&saved)).into_iter().find(|p|p.text()==text).unwrap();
-        assert_eq!(p.runs.iter().find(|r|matches!(&r.kind,FlowRunKind::Text(t) if t==&selected)).unwrap().style.highlight,Some(ibis_doc_model::Rgb(color)));
+        assert_eq!(p.runs.iter().find(|r|matches!(&r.kind,FlowRunKind::Text(t) if t==&selected)).unwrap().style.highlight,Some(xs_doc_model::Rgb(color)));
     }
     let before=s.document();s.toolbar_menu("highlight","docx.highlight-none");let after=s.document();
     assert!(para(&after,id).runs.iter().find(|r|matches!(&r.kind,FlowRunKind::Text(t) if t==&selected)).unwrap().style.highlight.is_none());
@@ -3812,7 +3812,7 @@ fn c7_picture_size() {
     let(id,offset,initial)=s.with(|e,_|body(flow(e.presentation())).into_iter().find_map(|p|{let mut offset=0;for r in &p.runs{if let FlowRunKind::Picture{size,..}=r.kind{return Some((p.id,offset,size));}offset+=r.len();}None}).unwrap());
     s.click_text(FlowPos::new(id,offset));let before=s.document();let undo_before=s.with(|e,_|e.document.undo_len());
     s.menu("docx.picture.size");picture_field(&mut s,0,"90");
-    let expected=ibis_doc_model::EmuSize::new(90*12700,(90.*12700.*initial.height as f64/initial.width as f64).round() as i64);
+    let expected=xs_doc_model::EmuSize::new(90*12700,(90.*12700.*initial.height as f64/initial.width as f64).round() as i64);
     assert_eq!(s.with(|e,_|e.picture_at_caret().unwrap().2),expected,"each typed character updates the picture without rounding its aspect ratio repeatedly");
     let after=s.document();let steps=s.with(|e,_|e.document.undo_len())-undo_before;
     s.screenshot("picture-size-live");s.click_text(FlowPos::new(id,offset));
@@ -3820,11 +3820,11 @@ fn c7_picture_size() {
     for _ in 0..steps{s.key("cmd-shift-z");}assert_eq!(s.document(),after);
     s.save_as("c7-picture-ratio.docx");let saved=s.reopen();assert!(body(flow(&saved)).iter().any(|p|p.runs.iter().any(|r|matches!(r.kind,FlowRunKind::Picture{size,..}if size==expected))));
     s.menu("docx.picture.size");buttons::click(&mut s,"picture-ratio");picture_field(&mut s,0,"72");picture_field(&mut s,1,"48");
-    assert_eq!(s.with(|e,_|e.picture_at_caret().unwrap().2),ibis_doc_model::EmuSize::new(72*12700,48*12700));
+    assert_eq!(s.with(|e,_|e.picture_at_caret().unwrap().2),xs_doc_model::EmuSize::new(72*12700,48*12700));
     for value in ["0","-1","NaN","inf","1585","abc"] {
         let before=s.document();s.update(|e,w,cx|{let f=e.doc_state().unwrap().picture_edit.as_ref().unwrap().fields[0].clone();f.update(cx,|i,cx|{i.set_value(value,w,cx);cx.emit(InputEvent::Change);});});assert_eq!(s.document(),before,"invalid pasted size must preserve the last valid picture: {value}");
     }
-    s.save_as("c7-picture-unlocked.docx");let saved=s.reopen();assert!(body(flow(&saved)).iter().any(|p|p.runs.iter().any(|r|matches!(r.kind,FlowRunKind::Picture{size,..}if size==ibis_doc_model::EmuSize::new(72*12700,48*12700)))));
+    s.save_as("c7-picture-unlocked.docx");let saved=s.reopen();assert!(body(flow(&saved)).iter().any(|p|p.runs.iter().any(|r|matches!(r.kind,FlowRunKind::Picture{size,..}if size==xs_doc_model::EmuSize::new(72*12700,48*12700)))));
 }
 
 fn table_size_field(s:&mut Scenario,index:usize,value:&str) {
@@ -3840,7 +3840,7 @@ fn c2_table_dimensions() {
     });
     let table=|s:&mut Scenario|s.document().body.into_iter().find_map(|b|if let Block::Table(t)=b && t.id==table_id {Some(t)}else{None}).unwrap();
     s.click_text(FlowPos::new(para_id,0));
-    for (name,height) in [("minimum",ibis_doc_model::RowHeight::AtLeast(30*12700)),("exact",ibis_doc_model::RowHeight::Exact(24*12700)),("auto",ibis_doc_model::RowHeight::Auto)] {
+    for (name,height) in [("minimum",xs_doc_model::RowHeight::AtLeast(30*12700)),("exact",xs_doc_model::RowHeight::Exact(24*12700)),("auto",xs_doc_model::RowHeight::Auto)] {
         s.menu("docx.table.size");{let rule=match name {"minimum"=>super::table_size_panel::HeightRule::AtLeast,"exact"=>super::table_size_panel::HeightRule::Exact,_=>super::table_size_panel::HeightRule::Auto};s.update(|e,w,cx|e.choose_table_height(rule,w,cx));}
         let before=s.document();let old=table(&mut s);
         table_size_field(&mut s,0,"56.5");
@@ -3859,11 +3859,11 @@ fn c2_table_dimensions() {
     let before=s.document();s.update(|e,w,cx|e.choose_table_height(super::table_size_panel::HeightRule::Exact,w,cx));
     assert!(s.with(|e,_|e.doc_state().unwrap().table_size.as_ref().unwrap().rule==super::table_size_panel::HeightRule::Exact));
     table_size_field(&mut s,0,"84");table_size_field(&mut s,1,"18");paragraph_submit(&mut s);
-    let after=s.document();assert_eq!(table(&mut s).rows[0].height,ibis_doc_model::RowHeight::Exact(18*12700));assert_eq!(table(&mut s).columns[0],84*12700);
+    let after=s.document();assert_eq!(table(&mut s).rows[0].height,xs_doc_model::RowHeight::Exact(18*12700));assert_eq!(table(&mut s).columns[0],84*12700);
     close_modal(&mut s);s.key("cmd-z");assert_eq!(s.document(),before);s.key("cmd-shift-z");assert_eq!(s.document(),after);
     s.save_as("c2-table-buttons.docx");let saved=s.reopen();
     let t=flow(&saved).body.iter().find_map(|b|if let Block::Table(t)=b {Some(t)}else{None}).unwrap();
-    assert_eq!(t.rows[0].height,ibis_doc_model::RowHeight::Exact(18*12700));assert_eq!(t.columns[0],84*12700);
+    assert_eq!(t.rows[0].height,xs_doc_model::RowHeight::Exact(18*12700));assert_eq!(t.columns[0],84*12700);
     for (index,value) in [(0,"0"),(0,"-1"),(0,"NaN"),(0,"1585"),(1,"inf"),(1,"abc")] {
         s.menu("docx.table.size");let before=s.document();table_size_field(&mut s,index,value);paragraph_submit(&mut s);assert_eq!(s.document(),before);close_modal(&mut s);
     }
@@ -3902,12 +3902,12 @@ fn c3_cell_borders() {
     s.menu("docx.cell.border-color.red");
     for (menu,color) in [("black",0),("red",0xff0000),("blue",0x0000ff),("green",0x008000)] {
         let before=s.document();s.menu(&format!("docx.cell.border-color.{menu}"));let after=s.document();
-        let c=table(&mut s).rows[0].cells[0].clone();assert!(c.borders.iter().all(|b|b.unwrap().color==ibis_doc_model::Rgb(color)));
+        let c=table(&mut s).rows[0].cells[0].clone();assert!(c.borders.iter().all(|b|b.unwrap().color==xs_doc_model::Rgb(color)));
         s.key("cmd-z");assert_eq!(s.document(),before);s.key("cmd-shift-z");assert_eq!(s.document(),after);
         s.save_as(&format!("c3-cell-color-{menu}.docx"));assert_eq!(saved_cell(&mut s).own_borders,c.own_borders);
     }
     let green=s.document();s.menu("docx.cell.border-color.green");assert_eq!(s.document(),green);
-    s.key("cmd-z");assert!(table(&mut s).rows[0].cells[0].borders.iter().all(|b|b.unwrap().color==ibis_doc_model::Rgb(0x0000ff)),"same-value edit created an undo");
+    s.key("cmd-z");assert!(table(&mut s).rows[0].cells[0].borders.iter().all(|b|b.unwrap().color==xs_doc_model::Rgb(0x0000ff)),"same-value edit created an undo");
     s.key("cmd-shift-z");assert_eq!(s.document(),green);
     for (i,name) in [(0,"down"),(1,"up")] {
         for on in [true,false] {
@@ -3978,15 +3978,15 @@ fn c4_vertical_merge_and_equal_columns() {
     assert_eq!(s.menu_state("docx.cell.unmerge-below"),Some((false,false)));
     let before=s.document();let old=table(&mut s);
     s.menu("docx.cell.merge-below");let merged=s.document();let t=table(&mut s);
-    assert_eq!((t.rows[0].cells[0].merge,t.rows[1].cells[0].merge),(ibis_doc_model::VerticalMerge::Start,ibis_doc_model::VerticalMerge::Continue));
+    assert_eq!((t.rows[0].cells[0].merge,t.rows[1].cells[0].merge),(xs_doc_model::VerticalMerge::Start,xs_doc_model::VerticalMerge::Continue));
     assert_eq!(t.rows[0].cells.len(),old.rows[0].cells.len());
     s.key("cmd-z");assert_eq!(s.document(),before);s.key("cmd-shift-z");assert_eq!(s.document(),merged);
     s.save_as("c4-vertical-merge.docx");let saved=s.reopen();
     let t=flow(&saved).body.iter().find_map(|b|if let Block::Table(t)=b {Some(t)}else{None}).unwrap();
-    assert_eq!((t.rows[0].cells[0].merge,t.rows[1].cells[0].merge),(ibis_doc_model::VerticalMerge::Start,ibis_doc_model::VerticalMerge::Continue));
+    assert_eq!((t.rows[0].cells[0].merge,t.rows[1].cells[0].merge),(xs_doc_model::VerticalMerge::Start,xs_doc_model::VerticalMerge::Continue));
     assert_eq!(s.menu_state("docx.cell.unmerge-below"),Some((true,false)));
     s.menu("docx.cell.unmerge-below");let t=table(&mut s);
-    assert!(t.rows.iter().all(|r|r.cells.iter().all(|c|c.merge==ibis_doc_model::VerticalMerge::None)));
+    assert!(t.rows.iter().all(|r|r.cells.iter().all(|c|c.merge==xs_doc_model::VerticalMerge::None)));
     s.menu("docx.table.equal-columns");let t=table(&mut s);
     assert_eq!(t.columns.iter().sum::<i64>(),old.columns.iter().sum::<i64>());
     assert!(t.columns[..t.columns.len()-1].windows(2).all(|w|w[0]==w[1]));
@@ -4004,9 +4004,9 @@ fn c4_text_to_table_and_back() {
     assert_eq!(s.menu_state("docx.table.from-text"),Some((true,false)));
     let before=s.document();
     s.menu("docx.table.from-text");let converted=s.document();
-    let table=|d:&ibis_doc_model::FlowDocument|d.body.iter().filter_map(|b|if let Block::Table(t)=b {Some(t.clone())}else{None}).last().unwrap();
+    let table=|d:&xs_doc_model::FlowDocument|d.body.iter().filter_map(|b|if let Block::Table(t)=b {Some(t.clone())}else{None}).last().unwrap();
     let t=table(&converted);
-    let texts=|t:&ibis_doc_model::FlowTable|t.rows.iter().map(|r|r.cells.iter().map(|c|c.blocks.iter().map(|b|if let Block::Paragraph(p)=b {p.text()}else{String::new()}).collect::<String>()).collect::<Vec<_>>()).collect::<Vec<_>>();
+    let texts=|t:&xs_doc_model::FlowTable|t.rows.iter().map(|r|r.cells.iter().map(|c|c.blocks.iter().map(|b|if let Block::Paragraph(p)=b {p.text()}else{String::new()}).collect::<String>()).collect::<Vec<_>>()).collect::<Vec<_>>();
     assert_eq!(texts(&t),vec![vec!["甲","乙"],vec!["丙","丁"]]);
     s.key("cmd-z");assert_eq!(s.document(),before);s.key("cmd-shift-z");assert_eq!(s.document(),converted);
     s.save_as("c4-text-to-table.docx");let saved=s.reopen();
@@ -4024,7 +4024,7 @@ fn c4_text_to_table_and_back() {
 
 fn c4_complex_merge_rejected() {
     let root=std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let data=ibis_formats::test_files::docx_with_wrapped_cell_paragraph(&std::fs::read(root.join(REPORT)).unwrap());
+    let data=xs_formats::test_files::docx_with_wrapped_cell_paragraph(&std::fs::read(root.join(REPORT)).unwrap());
     let dir=root.join("target/scenario-fixtures");std::fs::create_dir_all(&dir).unwrap();
     let path=dir.join("docx-merge-wrapped.docx");std::fs::write(&path,&data).unwrap();
     let mut s=Scenario::open(path.to_str().unwrap());
@@ -4043,7 +4043,7 @@ fn custom_color_field(s:&mut Scenario,value:&str) {
     s.key("cmd-a");if value.is_empty() {s.key("backspace");} else {s.type_text(value); }
 }
 fn a6_custom_colors() {
-    use ibis_doc_model::Rgb;
+    use xs_doc_model::Rgb;
     let mut s=Scenario::open(REPORT);
     let (_,id,text)=text_paragraph(&mut s,12);
     let selected:String=text.chars().skip(1).take(3).collect();
@@ -4075,7 +4075,7 @@ fn a6_custom_colors() {
 }
 
 fn d4_section_start_types() {
-    use ibis_doc_model::SectionBreak;
+    use xs_doc_model::SectionBreak;
     for (name,kind) in [("continuous",SectionBreak::Continuous),("next",SectionBreak::NextPage),("odd",SectionBreak::OddPage),("even",SectionBreak::EvenPage)] {
         let mut s=Scenario::open(REPORT);
         let (_,id,text)=text_paragraph(&mut s,12);
@@ -4103,9 +4103,9 @@ fn d4_section_start_types() {
         }
 
         for p in body(&before) {if p.id!=id {assert_eq!(para(&after,p.id),p);}}
-        for section in ibis_doc_model::flow_command::sections(&after) {
-            assert_eq!(ibis_doc_model::flow_command::resolved_part(&after,section,ibis_doc_model::PartKind::Header),before.header);
-            assert_eq!(ibis_doc_model::flow_command::resolved_part(&after,section,ibis_doc_model::PartKind::Footer),before.footer);
+        for section in xs_doc_model::flow_command::sections(&after) {
+            assert_eq!(xs_doc_model::flow_command::resolved_part(&after,section,xs_doc_model::PartKind::Header),before.header);
+            assert_eq!(xs_doc_model::flow_command::resolved_part(&after,section,xs_doc_model::PartKind::Footer),before.footer);
         }
         assert_eq!(after.styles,before.styles);
         s.key("cmd-z");assert_eq!(s.document(),before);s.key("cmd-shift-z");assert_eq!(s.document(),after);
@@ -4133,7 +4133,7 @@ fn a9_paragraph_border_edges() {
     assert_eq!(s.menu_state("docx.paragraph.border.double"),Some((true,true)));
     for menu in ["docx.paragraph.border-color.red","docx.paragraph.border-color.blue","docx.paragraph.border-color.green","docx.paragraph.border-color.black","docx.paragraph.border-width.half","docx.paragraph.border-width.one"] {assert_eq!(s.menu_state(menu),Some((true,false)));}
     let before=s.document();s.menu("docx.paragraph.border.dotted");let after=s.document();
-    for i in 0..4 {let b=para(&after,id).borders[i].unwrap();let a=para(&before,id).borders[i].unwrap();assert_eq!(b.width,a.width);assert_eq!(b.color,a.color);assert_eq!(b.style,ibis_doc_model::BorderStyle::Dotted);}
+    for i in 0..4 {let b=para(&after,id).borders[i].unwrap();let a=para(&before,id).borders[i].unwrap();assert_eq!(b.width,a.width);assert_eq!(b.color,a.color);assert_eq!(b.style,xs_doc_model::BorderStyle::Dotted);}
     s.key("cmd-z");assert_eq!(s.document(),before);s.key("cmd-shift-z");assert_eq!(s.document(),after);
     s.menu("docx.paragraph.border.dotted");s.key("cmd-z");assert_eq!(s.document(),before);s.key("cmd-shift-z");assert_eq!(s.document(),after);
     s.menu("docx.paragraph.border-edge.right");s.menu("docx.paragraph.border.none");let removed=s.document();
@@ -4174,7 +4174,7 @@ fn c3_cell_border_edges() {
 }
 
 fn c3_cell_vertical_alignment() {
-    use ibis_doc_model::CellAnchor;
+    use xs_doc_model::CellAnchor;
     let root = crate::shell::scenario::repo_root();
     let original = std::fs::read(root.join(REPORT)).unwrap();
     let mut s = Scenario::open(REPORT);
@@ -4231,7 +4231,7 @@ fn c3_cell_vertical_alignment() {
     let center_path = s.save_as("b8-cell-valign-center.docx");
     assert_eq!(saved_cell(&mut s).anchor, CellAnchor::Center);
     let center_bytes = std::fs::read(center_path).unwrap();
-    let center_xml = ibis_formats::test_files::part_text(&center_bytes, "word/document.xml").unwrap();
+    let center_xml = xs_formats::test_files::part_text(&center_bytes, "word/document.xml").unwrap();
     assert!(center_xml.contains(r#"<w:vAlign w:val="center"/>"#));
 
     // Apply Bottom via toolbar_menu
@@ -4251,7 +4251,7 @@ fn c3_cell_vertical_alignment() {
     let bottom_path = s.save_as("b8-cell-valign-bottom.docx");
     assert_eq!(saved_cell(&mut s).anchor, CellAnchor::Bottom);
     let bottom_bytes = std::fs::read(bottom_path).unwrap();
-    let bottom_xml = ibis_formats::test_files::part_text(&bottom_bytes, "word/document.xml").unwrap();
+    let bottom_xml = xs_formats::test_files::part_text(&bottom_bytes, "word/document.xml").unwrap();
     assert!(bottom_xml.contains(r#"<w:vAlign w:val="bottom"/>"#));
 
     // Apply Top via toolbar_menu
@@ -4261,7 +4261,7 @@ fn c3_cell_vertical_alignment() {
     let top_path = s.save_as("b8-cell-valign-top.docx");
     assert_eq!(saved_cell(&mut s).anchor, CellAnchor::Top);
     let top_bytes = std::fs::read(top_path).unwrap();
-    let top_xml = ibis_formats::test_files::part_text(&top_bytes, "word/document.xml").unwrap();
+    let top_xml = xs_formats::test_files::part_text(&top_bytes, "word/document.xml").unwrap();
     assert!(!top_xml.contains(r#"<w:vAlign w:val="center"/>"#));
     assert!(!top_xml.contains(r#"<w:vAlign w:val="bottom"/>"#));
 }
@@ -4305,7 +4305,7 @@ fn c3_table_borders_and_margins() {
     // 4. Save and verify w:tblStyle and schema validation
     let saved_path = s.save_as("c3-table-inserted.docx");
     let saved_bytes = std::fs::read(&saved_path).unwrap();
-    let saved_xml = ibis_formats::test_files::part_text(&saved_bytes, "word/document.xml").unwrap();
+    let saved_xml = xs_formats::test_files::part_text(&saved_bytes, "word/document.xml").unwrap();
     assert!(saved_xml.contains("<w:tblStyle"));
 
     // 5. Undo restores original document byte-for-byte
@@ -4330,7 +4330,7 @@ fn c3_table_borders_and_margins() {
 
 fn c4_wrapped_split_preserved() {
     let root=std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let data=ibis_formats::test_files::docx_with_wrapped_spanned_cell(&std::fs::read(root.join(REPORT)).unwrap());
+    let data=xs_formats::test_files::docx_with_wrapped_spanned_cell(&std::fs::read(root.join(REPORT)).unwrap());
     let dir=root.join("target/scenario-fixtures");std::fs::create_dir_all(&dir).unwrap();let path=dir.join("docx-split-wrapped.docx");std::fs::write(&path,&data).unwrap();
     let mut s=Scenario::open(path.to_str().unwrap());
     let before=s.document();let old=before.body.iter().find_map(|b|if let Block::Table(t)=b {Some(t)}else{None}).unwrap();let c=&old.rows[0].cells[1];assert_eq!(c.span,2);
@@ -4342,7 +4342,7 @@ fn c4_wrapped_split_preserved() {
     s.key("cmd-shift-z");assert_eq!(s.document(),after);let path=s.save_as("c4-wrapped-split.docx");let saved=s.reopen();
     let t=flow(&saved).body.iter().find_map(|b|if let Block::Table(t)=b {Some(t)}else{None}).unwrap();assert_eq!(t.rows[0].cells[1].span,1);
     assert!(t.rows[0].cells[2].blocks.iter().all(|b|matches!(b,Block::Paragraph(p) if p.is_empty())));
-    let original=ibis_formats::test_files::part_text(&data,"word/document.xml").unwrap();let changed=ibis_formats::test_files::part_text(&std::fs::read(path).unwrap(),"word/document.xml").unwrap();
+    let original=xs_formats::test_files::part_text(&data,"word/document.xml").unwrap();let changed=xs_formats::test_files::part_text(&std::fs::read(path).unwrap(),"word/document.xml").unwrap();
     let wrapped=original.split("<w:sdt>").nth(1).unwrap().split("</w:sdt>").next().unwrap();
     assert!(changed.contains(&format!("<w:sdt>{wrapped}</w:sdt>")));assert_eq!(changed.matches("<w:sdt>").count(),original.matches("<w:sdt>").count());
 }
@@ -4388,7 +4388,7 @@ fn d4_section_nonbody_rejected() {
     let t=before.body.iter().find_map(|b|if let Block::Table(t)=b {Some(t)}else{None}).unwrap();ids.push(t.rows[0].cells[0].blocks.iter().find_map(|b|if let Block::Paragraph(p)=b {Some(p.id)}else{None}).unwrap());
     for id in ids {
         s.click_text(FlowPos::new(id,0));assert_eq!(s.selection().unwrap().1,FlowPos::new(id,0));
-        for (name,kind) in [("continuous",ibis_doc_model::SectionBreak::Continuous),("next",ibis_doc_model::SectionBreak::NextPage),("odd",ibis_doc_model::SectionBreak::OddPage),("even",ibis_doc_model::SectionBreak::EvenPage)] {
+        for (name,kind) in [("continuous",xs_doc_model::SectionBreak::Continuous),("next",xs_doc_model::SectionBreak::NextPage),("odd",xs_doc_model::SectionBreak::OddPage),("even",xs_doc_model::SectionBreak::EvenPage)] {
             assert_eq!(s.menu_state(&format!("docx.section-{name}")),Some((false,false)));
             s.update(|e,_,cx|e.insert_section_break(kind,cx));assert_eq!(s.document(),before);
         }
@@ -4399,7 +4399,7 @@ fn d4_section_nonbody_rejected() {
 fn a6_mixed_fonts() {
     let mut s=Scenario::open(REPORT);let (_,id,text)=text_paragraph(&mut s,12);
     s.click_text(FlowPos::new(id,1));s.key("shift-right");
-    s.update(|e,_,cx|{e.apply_run_change(ibis_doc_model::RunChange::Font("Arial".into()),cx);});
+    s.update(|e,_,cx|{e.apply_run_change(xs_doc_model::RunChange::Font("Arial".into()),cx);});
     s.click_text(FlowPos::new(id,1));for _ in 0..3 {s.key("shift-right");}
     s.toolbar_menu("font","docx.font.custom");
     assert_eq!(s.with(|e,cx|e.doc_state().unwrap().font_edit.as_ref().unwrap().fields[0].read(cx).value().to_string()),"");
@@ -4408,7 +4408,7 @@ fn a6_mixed_fonts() {
     assert_eq!(p.text(),text);assert_eq!(p.runs[0].style,para(&before,id).runs[0].style);
     close_modal(&mut s);s.key("cmd-z");assert_eq!(s.document(),before);close_modal(&mut s);s.key("cmd-shift-z");assert_eq!(s.document(),after);
     s.save_as("a6-mixed-fonts.docx");let saved=s.reopen();let p=body(flow(&saved)).into_iter().find(|p|p.text()==text).unwrap();assert_eq!(p.runs.iter().find(|r|matches!(&r.kind,FlowRunKind::Text(t) if t==&selected)).unwrap().style.font.as_deref(),Some("Arial"));
-    s.click_text(FlowPos::new(id,1));s.key("shift-right");s.update(|e,_,cx|{e.apply_run_change(ibis_doc_model::RunChange::EastAsianFont("Yu Gothic".into()),cx);});
+    s.click_text(FlowPos::new(id,1));s.key("shift-right");s.update(|e,_,cx|{e.apply_run_change(xs_doc_model::RunChange::EastAsianFont("Yu Gothic".into()),cx);});
     s.click_text(FlowPos::new(id,1));for _ in 0..3 {s.key("shift-right");}s.toolbar_menu("font","docx.font.custom");
     assert_eq!(s.with(|e,cx|e.doc_state().unwrap().font_edit.as_ref().unwrap().fields[1].read(cx).value().to_string()),"");
     let before=s.document();custom_font_field(&mut s,1,"Yu Gothic");font_apply(&mut s);let after=s.document();let p=para(&after,id);let r=p.runs.iter().find(|r|matches!(&r.kind,FlowRunKind::Text(t) if t==&selected)).unwrap();assert_eq!(r.style.east_asian_font.as_deref(),Some("Yu Gothic"));assert_eq!(r.style.font.as_deref(),Some("Arial"));
@@ -4427,30 +4427,30 @@ fn a9_mixed_paragraph_decorations() {
     let before=s.document();
     for menu in ["docx.paragraph.fill.red","docx.paragraph.fill.blue","docx.paragraph.fill.none","docx.paragraph.border.single","docx.paragraph.border.double","docx.paragraph.border.none"] {assert_eq!(s.menu_state(menu),Some((true,false)));}
     s.menu("docx.paragraph.fill.red");let filled=s.document();assert_eq!(s.menu_state("docx.paragraph.fill.red"),Some((true,true)));
-    for id in [first,last] {assert_eq!(para(&filled,id).shading,Some(ibis_doc_model::Rgb(0xfbe4d5)));assert_eq!(para(&filled,id).borders,para(&before,id).borders);assert_eq!(para(&filled,id).text(),para(&before,id).text());}
+    for id in [first,last] {assert_eq!(para(&filled,id).shading,Some(xs_doc_model::Rgb(0xfbe4d5)));assert_eq!(para(&filled,id).borders,para(&before,id).borders);assert_eq!(para(&filled,id).text(),para(&before,id).text());}
     for p in body(&before) {if p.id!=first && p.id!=last {assert_eq!(para(&filled,p.id),p);}}
     s.key("cmd-z");assert_eq!(s.document(),before);s.key("cmd-shift-z");assert_eq!(s.document(),filled);
     s.menu("docx.paragraph.border.single");let after=s.document();assert_eq!(s.menu_state("docx.paragraph.border.single"),Some((true,true)));
-    for id in [first,last] {assert!(para(&after,id).borders.iter().all(|b|b.is_some_and(|b|b.style==ibis_doc_model::BorderStyle::Single)));assert_eq!(para(&after,id).shading,para(&filled,id).shading);}
+    for id in [first,last] {assert!(para(&after,id).borders.iter().all(|b|b.is_some_and(|b|b.style==xs_doc_model::BorderStyle::Single)));assert_eq!(para(&after,id).shading,para(&filled,id).shading);}
     s.key("cmd-z");assert_eq!(s.document(),filled);s.key("cmd-shift-z");assert_eq!(s.document(),after);
     s.save_as("a9-mixed-paragraph-decoration.docx");let saved=s.reopen();
     for id in [first,last] {let original=para(&after,id);let p=body(flow(&saved)).into_iter().find(|p|p.text()==original.text()).unwrap();assert_eq!(p.shading,original.shading);assert_eq!(p.borders,original.borders);}
 }
 
 fn a9_nested_table_decorations() {
-    let root=std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");let data=ibis_formats::test_files::docx_with_nested_table(&std::fs::read(root.join(REPORT)).unwrap());
+    let root=std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");let data=xs_formats::test_files::docx_with_nested_table(&std::fs::read(root.join(REPORT)).unwrap());
     let dir=root.join("target/scenario-fixtures");std::fs::create_dir_all(&dir).unwrap();let path=dir.join("docx-decoration-nested.docx");std::fs::write(&path,&data).unwrap();let mut s=Scenario::open(path.to_str().unwrap());
     let first=body(&s.document()).into_iter().find(|p|!p.is_empty()).unwrap().id;s.click_text(FlowPos::new(first,0));s.key("cmd-a");let before=s.document();
     s.menu("docx.paragraph.fill.green");let after=s.document();assert_eq!(s.menu_state("docx.paragraph.fill.green"),Some((true,true)));
     let table=after.body.iter().find_map(|b|if let Block::Table(t)=b {Some(t)}else{None}).unwrap();let nested=table.rows[0].cells[0].blocks.iter().find_map(|b|if let Block::Table(t)=b {Some(t)}else{None}).unwrap();
-    for row in &nested.rows {for cell in &row.cells {for b in &cell.blocks {if let Block::Paragraph(p)=b {assert_eq!(p.shading,Some(ibis_doc_model::Rgb(0xe2efd9)));}}}}
+    for row in &nested.rows {for cell in &row.cells {for b in &cell.blocks {if let Block::Paragraph(p)=b {assert_eq!(p.shading,Some(xs_doc_model::Rgb(0xe2efd9)));}}}}
     s.key("cmd-z");assert_eq!(s.document(),before);let file=s.save_as("a9-nested-undone.docx");assert_eq!(std::fs::read(file).unwrap(),data);
     s.key("cmd-shift-z");assert_eq!(s.document(),after);s.save_as("a9-nested-fill.docx");let saved=s.reopen();let t=flow(&saved).body.iter().find_map(|b|if let Block::Table(t)=b {Some(t)}else{None}).unwrap();let nested=t.rows[0].cells[0].blocks.iter().find_map(|b|if let Block::Table(t)=b {Some(t)}else{None}).unwrap();
-    for row in &nested.rows {for cell in &row.cells {for b in &cell.blocks {if let Block::Paragraph(p)=b {assert_eq!(p.shading,Some(ibis_doc_model::Rgb(0xe2efd9)));}}}}
+    for row in &nested.rows {for cell in &row.cells {for b in &cell.blocks {if let Block::Paragraph(p)=b {assert_eq!(p.shading,Some(xs_doc_model::Rgb(0xe2efd9)));}}}}
 }
 
 fn a6_font_table_selection() {
-    let root=std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");let data=ibis_formats::test_files::docx_with_nested_table(&std::fs::read(root.join(REPORT)).unwrap());let dir=root.join("target/scenario-fixtures");std::fs::create_dir_all(&dir).unwrap();let path=dir.join("docx-font-nested.docx");std::fs::write(&path,&data).unwrap();let mut s=Scenario::open(path.to_str().unwrap());
+    let root=std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");let data=xs_formats::test_files::docx_with_nested_table(&std::fs::read(root.join(REPORT)).unwrap());let dir=root.join("target/scenario-fixtures");std::fs::create_dir_all(&dir).unwrap();let path=dir.join("docx-font-nested.docx");std::fs::write(&path,&data).unwrap();let mut s=Scenario::open(path.to_str().unwrap());
     let first=body(&s.document()).into_iter().find(|p|!p.is_empty()).unwrap().id;s.click_text(FlowPos::new(first,0));s.key("cmd-a");let before=s.document();s.toolbar_menu("font","docx.font.custom");custom_font_field(&mut s,0,"Arial");font_apply(&mut s);let after=s.document();assert_ne!(after,before);
     let table=after.body.iter().find_map(|b|if let Block::Table(t)=b {Some(t)}else{None}).unwrap();let nested=table.rows[0].cells[0].blocks.iter().find_map(|b|if let Block::Table(t)=b {Some(t)}else{None}).unwrap();
     for t in [table,nested] {for row in &t.rows {for cell in &row.cells {for block in &cell.blocks {if let Block::Paragraph(p)=block {assert_eq!(p.mark.font.as_deref(),Some("Arial"));for run in &p.runs {assert_eq!(run.style.font.as_deref(),Some("Arial"));}}}}}}
@@ -4462,7 +4462,7 @@ fn a6_font_table_selection() {
 
 fn a6_native_table_selection() {
     let root=std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let data=ibis_formats::test_files::docx_with_nested_table(&std::fs::read(root.join(REPORT)).unwrap());
+    let data=xs_formats::test_files::docx_with_nested_table(&std::fs::read(root.join(REPORT)).unwrap());
     let dir=root.join("target/scenario-fixtures");std::fs::create_dir_all(&dir).unwrap();let path=dir.join("docx-native-nested.docx");std::fs::write(&path,&data).unwrap();let mut s=Scenario::open(path.to_str().unwrap());
     let first=body(&s.document()).into_iter().find(|p|!p.is_empty()).unwrap().id;s.click_text(FlowPos::new(first,0));s.key("cmd-a");let before=s.document();s.key("cmd-b");let after=s.document();assert_ne!(after,before);
     fn check(blocks:&[Block]) {for block in blocks {match block {Block::Paragraph(p)=>{assert!(p.mark.bold);for run in &p.runs {assert!(run.style.bold);}},Block::Table(t)=>for row in &t.rows {for cell in &row.cells {check(&cell.blocks);}}}}}
@@ -4470,30 +4470,30 @@ fn a6_native_table_selection() {
     s.key("cmd-z");assert_eq!(s.document(),before);let undone=s.save_as("a6-native-table-undone.docx");assert_eq!(std::fs::read(undone).unwrap(),data);s.key("cmd-shift-z");assert_eq!(s.document(),after);
     s.save_as("a6-native-table.docx");let saved=s.reopen();check(&flow(&saved).body);
     s.menu("format.clear");let clear=s.document();
-    fn check_clear(blocks:&[Block]) {for block in blocks {match block {Block::Paragraph(p)=>{assert_eq!(p.mark_format,ibis_doc_model::RunFormat {hidden:p.mark_format.hidden,..Default::default()});for run in &p.runs {assert_eq!(run.format,ibis_doc_model::RunFormat {hidden:run.format.hidden,..Default::default()});}},Block::Table(t)=>for row in &t.rows {for cell in &row.cells {check_clear(&cell.blocks);}}}}}
+    fn check_clear(blocks:&[Block]) {for block in blocks {match block {Block::Paragraph(p)=>{assert_eq!(p.mark_format,xs_doc_model::RunFormat {hidden:p.mark_format.hidden,..Default::default()});for run in &p.runs {assert_eq!(run.format,xs_doc_model::RunFormat {hidden:run.format.hidden,..Default::default()});}},Block::Table(t)=>for row in &t.rows {for cell in &row.cells {check_clear(&cell.blocks);}}}}}
     check_clear(&clear.body);s.key("cmd-z");assert_eq!(s.document(),after);s.key("cmd-shift-z");assert_eq!(s.document(),clear);s.save_as("a6-native-table-clear.docx");let saved=s.reopen();check_clear(&flow(&saved).body);
 }
 
 fn h9_table_format_rejection() {
-    let root=std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");let data=ibis_formats::test_files::docx_with_nested_table(&std::fs::read(root.join(REPORT)).unwrap());let dir=root.join("target/scenario-fixtures");std::fs::create_dir_all(&dir).unwrap();let path=dir.join("docx-track-nested.docx");std::fs::write(&path,&data).unwrap();let mut s=Scenario::open(path.to_str().unwrap());
+    let root=std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");let data=xs_formats::test_files::docx_with_nested_table(&std::fs::read(root.join(REPORT)).unwrap());let dir=root.join("target/scenario-fixtures");std::fs::create_dir_all(&dir).unwrap();let path=dir.join("docx-track-nested.docx");std::fs::write(&path,&data).unwrap();let mut s=Scenario::open(path.to_str().unwrap());
     s.menu("docx.track.record");let first=body(&s.document()).into_iter().find(|p|!p.is_empty()).unwrap().id;s.click_text(FlowPos::new(first,0));s.key("cmd-a");let before=s.document();s.key("cmd-b");let after=s.document();
-    fn check(blocks:&[Block]) {for block in blocks {match block {Block::Paragraph(p)=>for run in &p.runs {assert!(run.style.bold);assert!(matches!(run.revision.as_ref().map(|r|&r.kind),Some(ibis_doc_model::RevisionKind::Format(_))));},Block::Table(t)=>for row in &t.rows {for cell in &row.cells {check(&cell.blocks);}}}}}
+    fn check(blocks:&[Block]) {for block in blocks {match block {Block::Paragraph(p)=>for run in &p.runs {assert!(run.style.bold);assert!(matches!(run.revision.as_ref().map(|r|&r.kind),Some(xs_doc_model::RevisionKind::Format(_))));},Block::Table(t)=>for row in &t.rows {for cell in &row.cells {check(&cell.blocks);}}}}}
     check(&after.body);s.key("cmd-z");assert_eq!(s.document(),before);s.key("cmd-shift-z");assert_eq!(s.document(),after);s.save_as("h9-table-format.docx");let saved=s.reopen();check(&flow(&saved).body);
     s.menu("docx.track.reject-all");let rejected=s.document();assert!(rejected.body==before.body,"reject restores all selected paragraph and table content/format");assert_eq!(rejected.header,before.header);assert_eq!(rejected.footer,before.footer);s.key("cmd-z");assert_eq!(s.document(),after);s.key("cmd-shift-z");assert_eq!(s.document(),rejected);s.save_as("h9-table-rejected.docx");let saved=s.reopen();
     fn plain(blocks:&[Block]) {for block in blocks {match block {Block::Paragraph(p)=>for r in &p.runs {assert!(r.revision.is_none());},Block::Table(t)=>for row in &t.rows {for cell in &row.cells {plain(&cell.blocks);}}}}}plain(&flow(&saved).body);
 }
 
 fn h9_table_font_rejection() {
-    let root=std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");let data=ibis_formats::test_files::docx_with_nested_table(&std::fs::read(root.join(REPORT)).unwrap());let dir=root.join("target/scenario-fixtures");std::fs::create_dir_all(&dir).unwrap();let path=dir.join("docx-track-font-nested.docx");std::fs::write(&path,&data).unwrap();let mut s=Scenario::open(path.to_str().unwrap());
+    let root=std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");let data=xs_formats::test_files::docx_with_nested_table(&std::fs::read(root.join(REPORT)).unwrap());let dir=root.join("target/scenario-fixtures");std::fs::create_dir_all(&dir).unwrap();let path=dir.join("docx-track-font-nested.docx");std::fs::write(&path,&data).unwrap();let mut s=Scenario::open(path.to_str().unwrap());
     s.menu("docx.track.record");let first=body(&s.document()).into_iter().find(|p|!p.is_empty()).unwrap().id;s.click_text(FlowPos::new(first,0));s.key("cmd-a");let before=s.document();s.toolbar_menu("font","docx.font.custom");custom_font_field(&mut s,0,"Arial");custom_font_field(&mut s,1,"Yu Gothic");font_apply(&mut s);let after=s.document();
-    fn check(blocks:&[Block]) {for block in blocks {match block {Block::Paragraph(p)=>for run in &p.runs {assert_eq!(run.style.font.as_deref(),Some("Arial"));assert_eq!(run.style.east_asian_font.as_deref(),Some("Yu Gothic"));assert!(matches!(run.revision.as_ref().map(|r|&r.kind),Some(ibis_doc_model::RevisionKind::Format(_))));},Block::Table(t)=>for row in &t.rows {for cell in &row.cells {check(&cell.blocks);}}}}}
+    fn check(blocks:&[Block]) {for block in blocks {match block {Block::Paragraph(p)=>for run in &p.runs {assert_eq!(run.style.font.as_deref(),Some("Arial"));assert_eq!(run.style.east_asian_font.as_deref(),Some("Yu Gothic"));assert!(matches!(run.revision.as_ref().map(|r|&r.kind),Some(xs_doc_model::RevisionKind::Format(_))));},Block::Table(t)=>for row in &t.rows {for cell in &row.cells {check(&cell.blocks);}}}}}
     check(&after.body);close_modal(&mut s);s.key("cmd-z");assert_eq!(s.document(),before);close_modal(&mut s);s.key("cmd-shift-z");assert_eq!(s.document(),after);s.save_as("h9-table-font.docx");let saved=s.reopen();check(&flow(&saved).body);
     s.menu("docx.track.reject-all");let rejected=s.document();assert!(rejected.body==before.body,"reject restores all selected paragraph and table content/format");assert_eq!(rejected.header,before.header);assert_eq!(rejected.footer,before.footer);close_modal(&mut s);s.key("cmd-z");assert_eq!(s.document(),after);close_modal(&mut s);s.key("cmd-shift-z");assert_eq!(s.document(),rejected);s.save_as("h9-table-font-rejected.docx");let saved=s.reopen();
     fn plain(blocks:&[Block]) {for block in blocks {match block {Block::Paragraph(p)=>for r in &p.runs {assert!(r.revision.is_none());},Block::Table(t)=>for row in &t.rows {for cell in &row.cells {plain(&cell.blocks);}}}}}plain(&flow(&saved).body);
 }
 
 fn a9_table_alignment_and_spacing() {
-    let root=std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");let data=ibis_formats::test_files::docx_with_nested_table(&std::fs::read(root.join(REPORT)).unwrap());let dir=root.join("target/scenario-fixtures");std::fs::create_dir_all(&dir).unwrap();let path=dir.join("docx-paragraph-nested.docx");std::fs::write(&path,&data).unwrap();let mut s=Scenario::open(path.to_str().unwrap());
+    let root=std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");let data=xs_formats::test_files::docx_with_nested_table(&std::fs::read(root.join(REPORT)).unwrap());let dir=root.join("target/scenario-fixtures");std::fs::create_dir_all(&dir).unwrap();let path=dir.join("docx-paragraph-nested.docx");std::fs::write(&path,&data).unwrap();let mut s=Scenario::open(path.to_str().unwrap());
     let first=body(&s.document()).into_iter().find(|p|!p.is_empty()).unwrap().id;s.click_text(FlowPos::new(first,0));s.key("cmd-a");let before=s.document();s.key("cmd-e");let aligned=s.document();
     fn check(blocks:&[Block],line:bool) {for block in blocks {match block {Block::Paragraph(p)=>{assert_eq!(p.align,FlowAlign::Center);if line {assert_eq!(p.line,LineHeight::Auto(360));}},Block::Table(t)=>for row in &t.rows {for cell in &row.cells {check(&cell.blocks,line);}}}}}check(&aligned.body,false);
     assert_eq!(aligned.header,before.header);assert_eq!(aligned.footer,before.footer);assert_eq!(aligned.styles,before.styles);
@@ -4504,7 +4504,7 @@ fn a9_table_alignment_and_spacing() {
 }
 
 fn a9_table_paragraph_details() {
-    let root=std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");let data=ibis_formats::test_files::docx_with_nested_table(&std::fs::read(root.join(REPORT)).unwrap());let dir=root.join("target/scenario-fixtures");std::fs::create_dir_all(&dir).unwrap();let path=dir.join("docx-details-nested.docx");std::fs::write(&path,&data).unwrap();let mut s=Scenario::open(path.to_str().unwrap());
+    let root=std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");let data=xs_formats::test_files::docx_with_nested_table(&std::fs::read(root.join(REPORT)).unwrap());let dir=root.join("target/scenario-fixtures");std::fs::create_dir_all(&dir).unwrap();let path=dir.join("docx-details-nested.docx");std::fs::write(&path,&data).unwrap();let mut s=Scenario::open(path.to_str().unwrap());
     let first=body(&s.document()).into_iter().find(|p|!p.is_empty()).unwrap().id;s.click_text(FlowPos::new(first,0));s.key("cmd-a");let before=s.document();s.menu("docx.paragraph.details");paragraph_rule(&mut s,super::paragraph_panel::LineRule::Multiple);for (i,value) in ["17","13","24","18","-12","1.5"].into_iter().enumerate() {paragraph_field(&mut s,i,value);}assert_eq!(s.document(),before);paragraph_submit(&mut s);let after=s.document();
     fn check(blocks:&[Block]) {for block in blocks {match block {Block::Paragraph(p)=>assert_eq!(paragraph_metrics(p),(17*12_700,13*12_700,24*12_700,18*12_700,-12*12_700,LineHeight::Auto(360))),Block::Table(t)=>for row in &t.rows {for cell in &row.cells {check(&cell.blocks);}}}}}check(&after.body);
     assert_eq!(after.header,before.header);assert_eq!(after.footer,before.footer);assert_eq!(after.styles,before.styles);
@@ -4520,7 +4520,7 @@ fn a9_mixed_paragraph_details() {
 }
 
 fn h9_full_paragraph_format_rejection() {
-    let mut s=Scenario::open(REPORT);let (_,id,text)=text_paragraph(&mut s,12);s.menu("docx.track.record");s.click_text(FlowPos::new(id,0));for _ in 0..text.chars().count() {s.key("shift-right");}let before=s.document();s.key("cmd-b");let after=s.document();assert_ne!(after,before);assert_eq!(para(&after,id).mark_format,para(&before,id).mark_format,"tracking must not silently change the paragraph mark");assert!(para(&after,id).runs.iter().all(|r|matches!(r.revision.as_ref().map(|v|&v.kind),Some(ibis_doc_model::RevisionKind::Format(_)))));
+    let mut s=Scenario::open(REPORT);let (_,id,text)=text_paragraph(&mut s,12);s.menu("docx.track.record");s.click_text(FlowPos::new(id,0));for _ in 0..text.chars().count() {s.key("shift-right");}let before=s.document();s.key("cmd-b");let after=s.document();assert_ne!(after,before);assert_eq!(para(&after,id).mark_format,para(&before,id).mark_format,"tracking must not silently change the paragraph mark");assert!(para(&after,id).runs.iter().all(|r|matches!(r.revision.as_ref().map(|v|&v.kind),Some(xs_doc_model::RevisionKind::Format(_)))));
     s.key("cmd-z");assert_eq!(s.document(),before);s.key("cmd-shift-z");assert_eq!(s.document(),after);s.save_as("h9-full-paragraph-format.docx");let saved=s.reopen();assert!(body(flow(&saved)).iter().find(|p|p.text()==text).unwrap().runs.iter().all(|r|r.revision.is_some()));
     s.menu("docx.track.reject-all");let rejected=s.document();assert_eq!(para(&rejected,id),para(&before,id));s.key("cmd-z");assert_eq!(s.document(),after);s.key("cmd-shift-z");assert_eq!(s.document(),rejected);s.save_as("h9-full-paragraph-rejected.docx");let saved=s.reopen();let p=body(flow(&saved)).into_iter().find(|p|p.text()==text).unwrap();assert_eq!(p.mark_format,para(&before,id).mark_format);assert!(p.runs.iter().all(|r|r.revision.is_none()));
 }
@@ -4535,14 +4535,14 @@ fn a9_mixed_line_rules() {
 
 fn h9_hidden_native_format() {
     let (mut s,id)=hidden_revision_document();s.menu("docx.track.record");assert!(!s.document().track_changes);assert!(!s.with(|e, _| e.showing_markup()));s.click_text(FlowPos::new(id,0));for _ in 0..4 {s.key("shift-right");}assert_eq!(s.selection(),Some((FlowPos::new(id,0),FlowPos::new(id,7))));let before=s.document();
-    let deleted=|doc:&FlowDocument|para(doc,id).runs.iter().filter(|r|matches!(r.revision.as_ref().map(|v|&v.kind),Some(ibis_doc_model::RevisionKind::Delete))).cloned().collect::<Vec<_>>();s.toolbar("bold");let after=s.document();assert_eq!(deleted(&after),deleted(&before),"hidden deleted runs retain original content, formatting and revision");assert_eq!(final_text(para(&after,id)),"abcd");assert!(para(&after,id).runs.iter().filter(|r|r.revision.is_none()).all(|r|r.style.bold));assert_eq!(after.header,before.header);assert_eq!(after.footer,before.footer);assert_eq!(after.styles,before.styles);
-    s.key("cmd-z");assert_eq!(s.document(),before);s.key("cmd-shift-z");assert_eq!(s.document(),after);s.save_as("h9-hidden-native-bold.docx");let saved=s.reopen();let p=body(flow(&saved)).into_iter().find(|p|p.text()=="abX Ycd").unwrap();assert_eq!(p.runs.iter().filter(|r|matches!(r.revision.as_ref().map(|v|&v.kind),Some(ibis_doc_model::RevisionKind::Delete))).cloned().collect::<Vec<_>>(),deleted(&before));assert_eq!(final_text(p),"abcd");
-    s.toolbar_menu("text-color","docx.color.red");let red=s.document();assert_eq!(deleted(&red),deleted(&before));assert!(para(&red,id).runs.iter().filter(|r|r.revision.is_none()).all(|r|r.style.color==ibis_doc_model::Rgb(0xff0000)));s.key("cmd-z");assert_eq!(s.document(),after);s.key("cmd-shift-z");assert_eq!(s.document(),red);s.save_as("h9-hidden-native-red.docx");let saved=s.reopen();let p=body(flow(&saved)).into_iter().find(|p|p.text()=="abX Ycd").unwrap();assert_eq!(p.runs.iter().filter(|r|matches!(r.revision.as_ref().map(|v|&v.kind),Some(ibis_doc_model::RevisionKind::Delete))).cloned().collect::<Vec<_>>(),deleted(&before));
-    s.toolbar("clear-format");let clear=s.document();assert_eq!(deleted(&clear),deleted(&before));for run in para(&clear,id).runs.iter().filter(|r|r.revision.is_none()) {assert_eq!(run.format,ibis_doc_model::RunFormat {hidden:run.format.hidden,..Default::default()});}s.key("cmd-z");assert_eq!(s.document(),red);s.key("cmd-shift-z");assert_eq!(s.document(),clear);s.save_as("h9-hidden-native-clear.docx");let saved=s.reopen();let p=body(flow(&saved)).into_iter().find(|p|p.text()=="abX Ycd").unwrap();assert_eq!(p.runs.iter().filter(|r|matches!(r.revision.as_ref().map(|v|&v.kind),Some(ibis_doc_model::RevisionKind::Delete))).cloned().collect::<Vec<_>>(),deleted(&before));s.menu("docx.track.show");
+    let deleted=|doc:&FlowDocument|para(doc,id).runs.iter().filter(|r|matches!(r.revision.as_ref().map(|v|&v.kind),Some(xs_doc_model::RevisionKind::Delete))).cloned().collect::<Vec<_>>();s.toolbar("bold");let after=s.document();assert_eq!(deleted(&after),deleted(&before),"hidden deleted runs retain original content, formatting and revision");assert_eq!(final_text(para(&after,id)),"abcd");assert!(para(&after,id).runs.iter().filter(|r|r.revision.is_none()).all(|r|r.style.bold));assert_eq!(after.header,before.header);assert_eq!(after.footer,before.footer);assert_eq!(after.styles,before.styles);
+    s.key("cmd-z");assert_eq!(s.document(),before);s.key("cmd-shift-z");assert_eq!(s.document(),after);s.save_as("h9-hidden-native-bold.docx");let saved=s.reopen();let p=body(flow(&saved)).into_iter().find(|p|p.text()=="abX Ycd").unwrap();assert_eq!(p.runs.iter().filter(|r|matches!(r.revision.as_ref().map(|v|&v.kind),Some(xs_doc_model::RevisionKind::Delete))).cloned().collect::<Vec<_>>(),deleted(&before));assert_eq!(final_text(p),"abcd");
+    s.toolbar_menu("text-color","docx.color.red");let red=s.document();assert_eq!(deleted(&red),deleted(&before));assert!(para(&red,id).runs.iter().filter(|r|r.revision.is_none()).all(|r|r.style.color==xs_doc_model::Rgb(0xff0000)));s.key("cmd-z");assert_eq!(s.document(),after);s.key("cmd-shift-z");assert_eq!(s.document(),red);s.save_as("h9-hidden-native-red.docx");let saved=s.reopen();let p=body(flow(&saved)).into_iter().find(|p|p.text()=="abX Ycd").unwrap();assert_eq!(p.runs.iter().filter(|r|matches!(r.revision.as_ref().map(|v|&v.kind),Some(xs_doc_model::RevisionKind::Delete))).cloned().collect::<Vec<_>>(),deleted(&before));
+    s.toolbar("clear-format");let clear=s.document();assert_eq!(deleted(&clear),deleted(&before));for run in para(&clear,id).runs.iter().filter(|r|r.revision.is_none()) {assert_eq!(run.format,xs_doc_model::RunFormat {hidden:run.format.hidden,..Default::default()});}s.key("cmd-z");assert_eq!(s.document(),red);s.key("cmd-shift-z");assert_eq!(s.document(),clear);s.save_as("h9-hidden-native-clear.docx");let saved=s.reopen();let p=body(flow(&saved)).into_iter().find(|p|p.text()=="abX Ycd").unwrap();assert_eq!(p.runs.iter().filter(|r|matches!(r.revision.as_ref().map(|v|&v.kind),Some(xs_doc_model::RevisionKind::Delete))).cloned().collect::<Vec<_>>(),deleted(&before));s.menu("docx.track.show");
 }
 
 fn h9_hidden_caret_format() {
-    let (mut s,id)=hidden_revision_document();s.menu("docx.track.record");s.click_text(FlowPos::new(id,0));for _ in 0..4 {s.key("shift-right");}s.toolbar("bold");let before=s.document();let deleted=|doc:&FlowDocument|para(doc,id).runs.iter().filter(|r|matches!(r.revision.as_ref().map(|v|&v.kind),Some(ibis_doc_model::RevisionKind::Delete))).cloned().collect::<Vec<_>>();assert!(deleted(&before).iter().all(|r|!r.style.bold));
+    let (mut s,id)=hidden_revision_document();s.menu("docx.track.record");s.click_text(FlowPos::new(id,0));for _ in 0..4 {s.key("shift-right");}s.toolbar("bold");let before=s.document();let deleted=|doc:&FlowDocument|para(doc,id).runs.iter().filter(|r|matches!(r.revision.as_ref().map(|v|&v.kind),Some(xs_doc_model::RevisionKind::Delete))).cloned().collect::<Vec<_>>();assert!(deleted(&before).iter().all(|r|!r.style.bold));
     s.click_text(FlowPos::new(id,5));assert_eq!(s.selection(),Some((FlowPos::new(id,5),FlowPos::new(id,5))));assert_eq!(s.toolbar_state("bold").map(|t|t.on),Some(true),"caret reflects preceding visible text, not hidden deleted text");s.type_text("N");let typed=s.document();assert_eq!(deleted(&typed),deleted(&before));assert!(para(&typed,id).runs.iter().find(|r|matches!(&r.kind,FlowRunKind::Text(t) if t.contains('N'))).unwrap().style.bold);s.key("cmd-z");assert_eq!(s.document(),before);s.key("cmd-shift-z");assert_eq!(s.document(),typed);s.save_as("h9-hidden-caret-typed.docx");let saved=s.reopen();let p=body(flow(&saved)).into_iter().find(|p|p.text()=="abX YNcd").unwrap();assert!(p.runs.iter().find(|r|matches!(&r.kind,FlowRunKind::Text(t) if t.contains('N'))).unwrap().style.bold);
     s.click_text(FlowPos::new(id,5));s.key("cmd-b");assert_eq!(s.toolbar_state("bold").map(|t|t.on),Some(false));s.type_text("P");let pending=s.document();assert_eq!(deleted(&pending),deleted(&before));assert!(!para(&pending,id).runs.iter().find(|r|matches!(&r.kind,FlowRunKind::Text(t) if t.contains('P'))).unwrap().style.bold);s.key("cmd-z");assert_eq!(s.document(),typed);s.key("cmd-shift-z");assert_eq!(s.document(),pending);s.save_as("h9-hidden-caret-pending.docx");let saved=s.reopen();let p=body(flow(&saved)).into_iter().find(|p|p.text()=="abX YPNcd").unwrap();assert!(!p.runs.iter().find(|r|matches!(&r.kind,FlowRunKind::Text(t) if t.contains('P'))).unwrap().style.bold);s.menu("docx.track.show");
 }
@@ -4552,8 +4552,8 @@ fn h9_hidden_caret_format_edges() {
         let (mut s,id)=revision_document(value,from,to);s.menu("docx.track.record");
         if visible>0 {s.click_text(FlowPos::new(id,if name=="prefix" {3}else{0}));for _ in 0..visible {s.key("shift-right");}s.toolbar("bold");}
         else {s.menu("docx.track.show");s.click_text(FlowPos::new(id,1));s.key("shift-right");s.toolbar("bold");s.menu("docx.track.show");assert!(!para(&s.document(),id).mark.bold);assert!(para(&s.document(),id).runs.last().unwrap().style.bold);}
-        let before=s.document();let deleted=para(&before,id).runs.iter().filter(|r|matches!(r.revision.as_ref().map(|v|&v.kind),Some(ibis_doc_model::RevisionKind::Delete))).cloned().collect::<Vec<_>>();s.click_text(FlowPos::new(id,caret));assert_eq!(s.selection(),Some((FlowPos::new(id,caret),FlowPos::new(id,caret))));assert_eq!(s.toolbar_state("bold").map(|t|t.on),Some(bold),"{name} visible/mark format");s.type_text("N");let after=s.document();let p=para(&after,id);assert_eq!(final_text(p),expected);assert_eq!(p.runs.iter().find(|r|matches!(&r.kind,FlowRunKind::Text(t) if t.contains('N'))).unwrap().style.bold,bold);assert_eq!(p.runs.iter().filter(|r|matches!(r.revision.as_ref().map(|v|&v.kind),Some(ibis_doc_model::RevisionKind::Delete))).cloned().collect::<Vec<_>>(),deleted);assert_eq!(after.header,before.header);assert_eq!(after.footer,before.footer);assert_eq!(after.styles,before.styles);
-        s.key("cmd-z");assert_eq!(s.document(),before);s.key("cmd-shift-z");assert_eq!(s.document(),after);s.save_as(&format!("h9-hidden-caret-{name}.docx"));let saved=s.reopen();let p=body(flow(&saved)).into_iter().find(|p|p.text()==para(&after,id).text()).unwrap();assert_eq!(final_text(p),expected);assert_eq!(p.runs.iter().find(|r|matches!(&r.kind,FlowRunKind::Text(t) if t.contains('N'))).unwrap().style.bold,bold);assert_eq!(p.runs.iter().filter(|r|matches!(r.revision.as_ref().map(|v|&v.kind),Some(ibis_doc_model::RevisionKind::Delete))).cloned().collect::<Vec<_>>(),deleted);s.menu("docx.track.show");
+        let before=s.document();let deleted=para(&before,id).runs.iter().filter(|r|matches!(r.revision.as_ref().map(|v|&v.kind),Some(xs_doc_model::RevisionKind::Delete))).cloned().collect::<Vec<_>>();s.click_text(FlowPos::new(id,caret));assert_eq!(s.selection(),Some((FlowPos::new(id,caret),FlowPos::new(id,caret))));assert_eq!(s.toolbar_state("bold").map(|t|t.on),Some(bold),"{name} visible/mark format");s.type_text("N");let after=s.document();let p=para(&after,id);assert_eq!(final_text(p),expected);assert_eq!(p.runs.iter().find(|r|matches!(&r.kind,FlowRunKind::Text(t) if t.contains('N'))).unwrap().style.bold,bold);assert_eq!(p.runs.iter().filter(|r|matches!(r.revision.as_ref().map(|v|&v.kind),Some(xs_doc_model::RevisionKind::Delete))).cloned().collect::<Vec<_>>(),deleted);assert_eq!(after.header,before.header);assert_eq!(after.footer,before.footer);assert_eq!(after.styles,before.styles);
+        s.key("cmd-z");assert_eq!(s.document(),before);s.key("cmd-shift-z");assert_eq!(s.document(),after);s.save_as(&format!("h9-hidden-caret-{name}.docx"));let saved=s.reopen();let p=body(flow(&saved)).into_iter().find(|p|p.text()==para(&after,id).text()).unwrap();assert_eq!(final_text(p),expected);assert_eq!(p.runs.iter().find(|r|matches!(&r.kind,FlowRunKind::Text(t) if t.contains('N'))).unwrap().style.bold,bold);assert_eq!(p.runs.iter().filter(|r|matches!(r.revision.as_ref().map(|v|&v.kind),Some(xs_doc_model::RevisionKind::Delete))).cloned().collect::<Vec<_>>(),deleted);s.menu("docx.track.show");
     }
 }
 
@@ -4578,21 +4578,21 @@ fn find_query(s:&mut Scenario,value:&str) {
     s.update(|e,window,cx| {let field=e.doc_state().unwrap().find.as_ref().unwrap().query.clone();field.update(cx,|i,cx|i.focus(window,cx));});s.key("cmd-a");s.key("backspace");s.type_text(value);
 }
 fn b7_hidden_find_replace() {
-    let (mut s,id)=hidden_revision_document();s.menu("docx.track.record");s.click_text(FlowPos::new(id,0));for _ in 0..4 {s.key("shift-right");}s.toolbar("bold");let before=s.document();let deleted=para(&before,id).runs.iter().filter(|r|matches!(r.revision.as_ref().map(|v|&v.kind),Some(ibis_doc_model::RevisionKind::Delete))).cloned().collect::<Vec<_>>();
-    s.menu("edit.find-replace");s.type_text("X Y");assert!(s.with(|e,_|e.doc_state().unwrap().find.as_ref().unwrap().matches.is_empty()),"hidden deleted text is not a final-view search result");find_query(&mut s,"bc");assert_eq!(s.with(|e,_|e.doc_state().unwrap().find.as_ref().unwrap().matches.clone()),vec![(FlowPos::new(id,1),FlowPos::new(id,6))]);s.update(|e,_,cx|e.replace_current("Q",cx));let after=s.document();let p=para(&after,id);assert_eq!(final_text(p),"aQd");assert_eq!(p.runs.iter().filter(|r|matches!(r.revision.as_ref().map(|v|&v.kind),Some(ibis_doc_model::RevisionKind::Delete))).cloned().collect::<Vec<_>>(),deleted);assert!(p.runs.iter().find(|r|matches!(&r.kind,FlowRunKind::Text(t) if t.contains('Q'))).unwrap().style.bold);assert_eq!(after.header,before.header);assert_eq!(after.footer,before.footer);assert_eq!(after.styles,before.styles);
-    s.update(|e,window,cx|e.focus_handle.focus(window,cx));s.key("cmd-z");assert_eq!(s.document(),before);s.key("cmd-shift-z");assert_eq!(s.document(),after);s.save_as("b7-hidden-replaced.docx");let saved=s.reopen();let p=body(flow(&saved)).into_iter().find(|p|p.text()==para(&after,id).text()).unwrap();assert_eq!(final_text(p),"aQd");assert_eq!(p.runs.iter().filter(|r|matches!(r.revision.as_ref().map(|v|&v.kind),Some(ibis_doc_model::RevisionKind::Delete))).cloned().collect::<Vec<_>>(),deleted);
+    let (mut s,id)=hidden_revision_document();s.menu("docx.track.record");s.click_text(FlowPos::new(id,0));for _ in 0..4 {s.key("shift-right");}s.toolbar("bold");let before=s.document();let deleted=para(&before,id).runs.iter().filter(|r|matches!(r.revision.as_ref().map(|v|&v.kind),Some(xs_doc_model::RevisionKind::Delete))).cloned().collect::<Vec<_>>();
+    s.menu("edit.find-replace");s.type_text("X Y");assert!(s.with(|e,_|e.doc_state().unwrap().find.as_ref().unwrap().matches.is_empty()),"hidden deleted text is not a final-view search result");find_query(&mut s,"bc");assert_eq!(s.with(|e,_|e.doc_state().unwrap().find.as_ref().unwrap().matches.clone()),vec![(FlowPos::new(id,1),FlowPos::new(id,6))]);s.update(|e,_,cx|e.replace_current("Q",cx));let after=s.document();let p=para(&after,id);assert_eq!(final_text(p),"aQd");assert_eq!(p.runs.iter().filter(|r|matches!(r.revision.as_ref().map(|v|&v.kind),Some(xs_doc_model::RevisionKind::Delete))).cloned().collect::<Vec<_>>(),deleted);assert!(p.runs.iter().find(|r|matches!(&r.kind,FlowRunKind::Text(t) if t.contains('Q'))).unwrap().style.bold);assert_eq!(after.header,before.header);assert_eq!(after.footer,before.footer);assert_eq!(after.styles,before.styles);
+    s.update(|e,window,cx|e.focus_handle.focus(window,cx));s.key("cmd-z");assert_eq!(s.document(),before);s.key("cmd-shift-z");assert_eq!(s.document(),after);s.save_as("b7-hidden-replaced.docx");let saved=s.reopen();let p=body(flow(&saved)).into_iter().find(|p|p.text()==para(&after,id).text()).unwrap();assert_eq!(final_text(p),"aQd");assert_eq!(p.runs.iter().filter(|r|matches!(r.revision.as_ref().map(|v|&v.kind),Some(xs_doc_model::RevisionKind::Delete))).cloned().collect::<Vec<_>>(),deleted);
     find_query(&mut s,"Q");s.click_text(FlowPos::new(id,1));s.type_text("Z");let changed=s.document();assert_eq!(s.with(|e,_|e.doc_state().unwrap().find.as_ref().unwrap().matches.clone()),vec![(FlowPos::new(id,1),FlowPos::new(id,2))]);s.update(|e,_,cx|e.replace_current("WRONG",cx));assert_eq!(s.document(),changed,"stale search range never replaces changed text");assert_eq!(s.with(|e,_|e.doc_state().unwrap().find.as_ref().unwrap().matches.clone()),vec![(FlowPos::new(id,2),FlowPos::new(id,3))]);s.update(|e,window,cx|e.focus_handle.focus(window,cx));s.key("cmd-z");assert_eq!(s.document(),after);s.key("cmd-shift-z");assert_eq!(s.document(),changed);s.save_as("b7-hidden-stale-guard.docx");let saved=s.reopen();assert!(body(flow(&saved)).iter().any(|p|final_text(p)=="aZQd"));s.menu("docx.track.show");
 }
 
 fn b7_tracked_hidden_replace() {
-    let (mut s,id)=hidden_revision_document();s.menu("docx.track.record");s.click_text(FlowPos::new(id,0));for _ in 0..4 {s.key("shift-right");}s.toolbar("bold");s.menu("docx.track.record");let before=s.document();let old=para(&before,id).runs.iter().find(|r|matches!(&r.kind,FlowRunKind::Text(t) if t=="X Y")).unwrap().clone();s.menu("edit.find-replace");find_query(&mut s,"bc");assert_eq!(s.with(|e,_|e.doc_state().unwrap().find.as_ref().unwrap().matches.clone()),vec![(FlowPos::new(id,1),FlowPos::new(id,6))]);s.update(|e,_,cx|e.replace_current("Q",cx));let after=s.document();assert_eq!(final_text(para(&after,id)),"aQd");assert_eq!(para(&after,id).runs.iter().find(|r|matches!(&r.kind,FlowRunKind::Text(t) if t=="X Y")).unwrap(),&old);assert!(para(&after,id).runs.iter().any(|r|matches!(&r.kind,FlowRunKind::Text(t) if t.contains('Q'))&&matches!(r.revision.as_ref().map(|v|&v.kind),Some(ibis_doc_model::RevisionKind::Insert))));s.update(|e,window,cx|e.focus_handle.focus(window,cx));s.key("cmd-z");assert_eq!(s.document(),before);s.key("cmd-shift-z");assert_eq!(s.document(),after);s.save_as("b7-tracked-hidden-Q.docx");let saved=s.reopen();let p=body(flow(&saved)).into_iter().find(|p|p.text()==para(&after,id).text()).unwrap();assert_eq!(p.runs,para(&after,id).runs);assert!(flow(&saved).track_changes);
+    let (mut s,id)=hidden_revision_document();s.menu("docx.track.record");s.click_text(FlowPos::new(id,0));for _ in 0..4 {s.key("shift-right");}s.toolbar("bold");s.menu("docx.track.record");let before=s.document();let old=para(&before,id).runs.iter().find(|r|matches!(&r.kind,FlowRunKind::Text(t) if t=="X Y")).unwrap().clone();s.menu("edit.find-replace");find_query(&mut s,"bc");assert_eq!(s.with(|e,_|e.doc_state().unwrap().find.as_ref().unwrap().matches.clone()),vec![(FlowPos::new(id,1),FlowPos::new(id,6))]);s.update(|e,_,cx|e.replace_current("Q",cx));let after=s.document();assert_eq!(final_text(para(&after,id)),"aQd");assert_eq!(para(&after,id).runs.iter().find(|r|matches!(&r.kind,FlowRunKind::Text(t) if t=="X Y")).unwrap(),&old);assert!(para(&after,id).runs.iter().any(|r|matches!(&r.kind,FlowRunKind::Text(t) if t.contains('Q'))&&matches!(r.revision.as_ref().map(|v|&v.kind),Some(xs_doc_model::RevisionKind::Insert))));s.update(|e,window,cx|e.focus_handle.focus(window,cx));s.key("cmd-z");assert_eq!(s.document(),before);s.key("cmd-shift-z");assert_eq!(s.document(),after);s.save_as("b7-tracked-hidden-Q.docx");let saved=s.reopen();let p=body(flow(&saved)).into_iter().find(|p|p.text()==para(&after,id).text()).unwrap();assert_eq!(p.runs,para(&after,id).runs);assert!(flow(&saved).track_changes);
     find_query(&mut s,"Q");s.update(|e,_,cx|e.replace_current("A\nB",cx));assert_eq!(s.document(),after);
     let count=s.update(|e,_,cx|e.replace_all("Q","R",cx));assert_eq!(count,1);let all=s.document();assert_eq!(final_text(para(&all,id)),"aRd");assert_eq!(para(&all,id).runs.iter().find(|r|matches!(&r.kind,FlowRunKind::Text(t) if t=="X Y")).unwrap(),&old);s.update(|e,window,cx|e.focus_handle.focus(window,cx));s.key("cmd-z");assert_eq!(s.document(),after);s.key("cmd-shift-z");assert_eq!(s.document(),all);s.save_as("b7-tracked-hidden-R.docx");let saved=s.reopen();let p=body(flow(&saved)).into_iter().find(|p|p.text()==para(&all,id).text()).unwrap();assert_eq!(p.runs,para(&all,id).runs);assert!(flow(&saved).track_changes);
     assert_eq!(s.update(|e,_,cx|e.replace_all("R","A\nB",cx)),0);assert_eq!(s.document(),all);s.menu("docx.track.reject-all");let rejected=s.document();assert_eq!(para(&rejected,id).text(),"abX Ycd");assert!(para(&rejected,id).runs.iter().all(|r|r.revision.is_none()));s.update(|e,window,cx|e.focus_handle.focus(window,cx));s.key("cmd-z");assert_eq!(s.document(),all);s.key("cmd-shift-z");assert_eq!(s.document(),rejected);s.save_as("b7-tracked-hidden-rejected.docx");let saved=s.reopen();assert!(body(flow(&saved)).iter().any(|p|p.text()=="abX Ycd"&&p.runs.iter().all(|r|r.revision.is_none())));s.menu("docx.track.show");
 }
 
 fn h9_hidden_typed_replacement() {
-    let (mut s,id)=hidden_revision_document();s.menu("docx.track.record");s.click_text(FlowPos::new(id,0));for _ in 0..4 {s.key("shift-right");}s.toolbar("bold");let before=s.document();let deleted=para(&before,id).runs.iter().filter(|r|matches!(r.revision.as_ref().map(|v|&v.kind),Some(ibis_doc_model::RevisionKind::Delete))).cloned().collect::<Vec<_>>();s.click_text(FlowPos::new(id,1));s.key("shift-right");s.key("shift-right");assert_eq!(s.selection(),Some((FlowPos::new(id,1),FlowPos::new(id,6))));s.type_text("Q");let after=s.document();let p=para(&after,id);assert_eq!(final_text(p),"aQd");assert_eq!(p.runs.iter().filter(|r|matches!(r.revision.as_ref().map(|v|&v.kind),Some(ibis_doc_model::RevisionKind::Delete))).cloned().collect::<Vec<_>>(),deleted,"typing over visible text retains older hidden deletion history");assert!(p.runs.iter().find(|r|matches!(&r.kind,FlowRunKind::Text(t) if t.contains('Q'))).unwrap().style.bold);assert_eq!(after.header,before.header);assert_eq!(after.footer,before.footer);assert_eq!(after.styles,before.styles);s.key("cmd-z");assert_eq!(s.document(),before);s.key("cmd-shift-z");assert_eq!(s.document(),after);s.save_as("h9-hidden-typed-replace.docx");let saved=s.reopen();let p=body(flow(&saved)).into_iter().find(|p|p.text()==para(&after,id).text()).unwrap();assert_eq!(p.runs,para(&after,id).runs);s.menu("docx.track.show");
+    let (mut s,id)=hidden_revision_document();s.menu("docx.track.record");s.click_text(FlowPos::new(id,0));for _ in 0..4 {s.key("shift-right");}s.toolbar("bold");let before=s.document();let deleted=para(&before,id).runs.iter().filter(|r|matches!(r.revision.as_ref().map(|v|&v.kind),Some(xs_doc_model::RevisionKind::Delete))).cloned().collect::<Vec<_>>();s.click_text(FlowPos::new(id,1));s.key("shift-right");s.key("shift-right");assert_eq!(s.selection(),Some((FlowPos::new(id,1),FlowPos::new(id,6))));s.type_text("Q");let after=s.document();let p=para(&after,id);assert_eq!(final_text(p),"aQd");assert_eq!(p.runs.iter().filter(|r|matches!(r.revision.as_ref().map(|v|&v.kind),Some(xs_doc_model::RevisionKind::Delete))).cloned().collect::<Vec<_>>(),deleted,"typing over visible text retains older hidden deletion history");assert!(p.runs.iter().find(|r|matches!(&r.kind,FlowRunKind::Text(t) if t.contains('Q'))).unwrap().style.bold);assert_eq!(after.header,before.header);assert_eq!(after.footer,before.footer);assert_eq!(after.styles,before.styles);s.key("cmd-z");assert_eq!(s.document(),before);s.key("cmd-shift-z");assert_eq!(s.document(),after);s.save_as("h9-hidden-typed-replace.docx");let saved=s.reopen();let p=body(flow(&saved)).into_iter().find(|p|p.text()==para(&after,id).text()).unwrap();assert_eq!(p.runs,para(&after,id).runs);s.menu("docx.track.show");
 }
 
 fn h9_inserted_typed_replacement() {
@@ -4603,7 +4603,7 @@ fn h9_inserted_typed_replacement() {
 
 fn h9_original_history_typed_replacement() {
     let root = crate::shell::scenario::repo_root();
-    let data = ibis_formats::test_files::docx_with_original_deletion_history(&std::fs::read(root.join(REPORT)).unwrap());
+    let data = xs_formats::test_files::docx_with_original_deletion_history(&std::fs::read(root.join(REPORT)).unwrap());
     let input = root.join("target/scenario-input/docx-original-history.docx");
     std::fs::create_dir_all(input.parent().unwrap()).unwrap();
     std::fs::write(&input, &data).unwrap();
@@ -4619,8 +4619,8 @@ fn h9_original_history_typed_replacement() {
         assert_eq!(after.header, before.header);assert_eq!(after.footer, before.footer);assert_eq!(after.styles, before.styles);
         s.key("cmd-z");assert_eq!(s.document(), before);s.key("cmd-shift-z");assert_eq!(s.document(), after);
         let saved = s.save_as(&format!("h9-original-history-typed-{tracked}.docx"));
-        let xml = ibis_formats::test_files::part_text(&std::fs::read(saved).unwrap(), "word/document.xml").unwrap();
-        assert!(xml.contains(ibis_formats::test_files::ORIGINAL_DELETION_XML), "old ZIP deletion XML must remain separate and exact");
+        let xml = xs_formats::test_files::part_text(&std::fs::read(saved).unwrap(), "word/document.xml").unwrap();
+        assert!(xml.contains(xs_formats::test_files::ORIGINAL_DELETION_XML), "old ZIP deletion XML must remain separate and exact");
         let reread = s.reopen();let p = body(flow(&reread)).into_iter().find(|p| final_text(p) == "aQd").unwrap();assert_eq!(p.runs, para(&after, id).runs);
         if tracked {
             s.menu("docx.track.reject-all");let rejected = s.document();assert_eq!(para(&rejected, id).text(), "abX Ycd");assert!(para(&rejected, id).runs.iter().all(|r|r.revision.is_none()));
@@ -4633,7 +4633,7 @@ fn h9_original_history_typed_replacement() {
 
 fn b7_hidden_history_edges() {
     let root=crate::shell::scenario::repo_root();
-    let data=ibis_formats::test_files::docx_with_search_history_edges(&std::fs::read(root.join(REPORT)).unwrap());
+    let data=xs_formats::test_files::docx_with_search_history_edges(&std::fs::read(root.join(REPORT)).unwrap());
     let input=root.join("target/scenario-input/docx-search-history-edges.docx");std::fs::create_dir_all(input.parent().unwrap()).unwrap();std::fs::write(input,&data).unwrap();
     for tracked in [false,true] {
         let mut s=Scenario::open("target/scenario-input/docx-search-history-edges.docx");
@@ -4645,14 +4645,14 @@ fn b7_hidden_history_edges() {
             find_query(&mut s,query);assert_eq!(s.with(|e,_|e.doc_state().unwrap().find.as_ref().unwrap().matches.clone()),vec![(FlowPos::new(id,from),FlowPos::new(id,to))]);s.update(|e,_,cx|e.replace_current("UV",cx));let after=s.document();assert_eq!(final_text(para(&after,id)),"UV");
             assert_eq!(after.header,before.header);assert_eq!(after.footer,before.footer);assert_eq!(after.styles,before.styles);
             s.update(|e,w,cx|e.focus_handle.focus(w,cx));s.key("cmd-z");assert_eq!(s.document(),before);s.key("cmd-shift-z");assert_eq!(s.document(),after);
-            let file=s.save_as(&format!("b7-history-{name}-{tracked}.docx"));let xml=ibis_formats::test_files::part_text(&std::fs::read(file).unwrap(),"word/document.xml").unwrap();for id in ["841","842","843","844","845"] {assert!(xml.contains(&ibis_formats::test_files::ORIGINAL_DELETION_XML.replace("841",id)));}let reread=s.reopen();assert!(body(flow(&reread)).iter().any(|p|p.runs==para(&after,id).runs));s.key("cmd-z");assert_eq!(s.document(),before);
+            let file=s.save_as(&format!("b7-history-{name}-{tracked}.docx"));let xml=xs_formats::test_files::part_text(&std::fs::read(file).unwrap(),"word/document.xml").unwrap();for id in ["841","842","843","844","845"] {assert!(xml.contains(&xs_formats::test_files::ORIGINAL_DELETION_XML.replace("841",id)));}let reread=s.reopen();assert!(body(flow(&reread)).iter().any(|p|p.runs==para(&after,id).runs));s.key("cmd-z");assert_eq!(s.document(),before);
         }
         find_query(&mut s,"bc");assert_eq!(s.with(|e,_|e.doc_state().unwrap().find.as_ref().unwrap().matches.clone()),vec![(FlowPos::new(multiple,1),FlowPos::new(multiple,6)),(FlowPos::new(multiple,9),FlowPos::new(multiple,14))]);assert_eq!(s.update(|e,_,cx|e.replace_all("bc","Q",cx)),2);let after=s.document();assert_eq!(final_text(para(&after,multiple)),"aQd aQd");
         assert_eq!(after.header,before.header);assert_eq!(after.footer,before.footer);assert_eq!(after.styles,before.styles);
         s.update(|e,w,cx|e.focus_handle.focus(w,cx));s.key("cmd-z");assert_eq!(s.document(),before,"both replacements are one undo");s.key("cmd-shift-z");assert_eq!(s.document(),after);
-        let file=s.save_as(&format!("b7-history-multiple-{tracked}.docx"));let xml=ibis_formats::test_files::part_text(&std::fs::read(file).unwrap(),"word/document.xml").unwrap();for id in ["841","842","843","844","845"] {assert!(xml.contains(&ibis_formats::test_files::ORIGINAL_DELETION_XML.replace("841",id)),"old deletion {id} changed");}let reread=s.reopen();assert!(body(flow(&reread)).iter().any(|p|p.runs==para(&after,multiple).runs));
+        let file=s.save_as(&format!("b7-history-multiple-{tracked}.docx"));let xml=xs_formats::test_files::part_text(&std::fs::read(file).unwrap(),"word/document.xml").unwrap();for id in ["841","842","843","844","845"] {assert!(xml.contains(&xs_formats::test_files::ORIGINAL_DELETION_XML.replace("841",id)),"old deletion {id} changed");}let reread=s.reopen();assert!(body(flow(&reread)).iter().any(|p|p.runs==para(&after,multiple).runs));
         if tracked {
-            let commands=ibis_doc_model::flow_command::resolve_revisions(&before,None,false);let mut base=s.with(|e,_|e.presentation().clone());base.flow=Some(std::sync::Arc::new(before.clone()));let mut expected=ibis_doc_model::Document::new(base);expected.execute(commands.into_iter().map(ibis_doc_model::Command::Flow).collect()).unwrap();
+            let commands=xs_doc_model::flow_command::resolve_revisions(&before,None,false);let mut base=s.with(|e,_|e.presentation().clone());base.flow=Some(std::sync::Arc::new(before.clone()));let mut expected=xs_doc_model::Document::new(base);expected.execute(commands.into_iter().map(xs_doc_model::Command::Flow).collect()).unwrap();
             s.menu("docx.track.reject-all");let rejected=s.document();assert_eq!(rejected.body,flow(expected.presentation()).body);s.update(|e,w,cx|e.focus_handle.focus(w,cx));s.key("cmd-z");assert_eq!(s.document(),after);s.key("cmd-shift-z");assert_eq!(s.document(),rejected);s.save_as("b7-history-multiple-rejected.docx");let reread=s.reopen();assert!(body(flow(&reread)).iter().any(|p|p.text()=="abX Ycd abX Ycd"&&p.runs.iter().all(|r|r.revision.is_none())));
         }
         s.menu("docx.track.show");
@@ -4660,13 +4660,13 @@ fn b7_hidden_history_edges() {
 }
 
 fn h9_history_adjacent_field() {
-    let root=crate::shell::scenario::repo_root();let data=ibis_formats::test_files::docx_with_history_adjacent_field(&std::fs::read(root.join(REPORT)).unwrap());
+    let root=crate::shell::scenario::repo_root();let data=xs_formats::test_files::docx_with_history_adjacent_field(&std::fs::read(root.join(REPORT)).unwrap());
     let input=root.join("target/scenario-input/docx-history-adjacent-field.docx");std::fs::create_dir_all(input.parent().unwrap()).unwrap();std::fs::write(input,&data).unwrap();let mut s=Scenario::open("target/scenario-input/docx-history-adjacent-field.docx");
     if s.with(|e, _| e.showing_markup()) {s.menu("docx.track.show");}if s.document().track_changes {s.menu("docx.track.record");}
     let before=s.document();let id=body(&before).into_iter().find(|p|p.text().starts_with("abX Ycd")).unwrap().id;assert_eq!(para(&before,id).len(),8);assert!(matches!(para(&before,id).runs.last().unwrap().kind,FlowRunKind::PageNumber));
     s.click_text(FlowPos::new(id,7));s.key("shift-right");assert_eq!(s.selection(),Some((FlowPos::new(id,7),FlowPos::new(id,8))));s.toolbar("bold");let after=s.document();assert!(para(&after,id).runs.last().unwrap().style.bold);assert_eq!(after.header,before.header);assert_eq!(after.footer,before.footer);assert_eq!(after.styles,before.styles);
-    s.key("cmd-z");assert_eq!(s.document(),before);s.key("cmd-shift-z");assert_eq!(s.document(),after);let file=s.save_as("h9-history-adjacent-page-bold.docx");let xml=ibis_formats::test_files::part_text(&std::fs::read(file).unwrap(),"word/document.xml").unwrap();assert!(xml.contains(ibis_formats::test_files::ORIGINAL_DELETION_XML));let reread=s.reopen();assert!(body(flow(&reread)).iter().any(|p|p.runs==para(&after,id).runs));s.key("cmd-z");assert_eq!(s.document(),before);
-    s.click_text(FlowPos::new(id,7));s.key("shift-right");s.key("backspace");let removed=s.document();assert_eq!(para(&removed,id).text(),"abX Ycd");s.key("cmd-z");assert_eq!(s.document(),before);s.key("cmd-shift-z");assert_eq!(s.document(),removed);let file=s.save_as("h9-history-adjacent-page-deleted.docx");let xml=ibis_formats::test_files::part_text(&std::fs::read(file).unwrap(),"word/document.xml").unwrap();assert!(xml.contains(ibis_formats::test_files::ORIGINAL_DELETION_XML));assert!(!xml.contains(ibis_formats::test_files::HISTORY_ADJACENT_FIELD_XML));let reread=s.reopen();assert!(body(flow(&reread)).iter().any(|p|p.runs==para(&removed,id).runs));s.menu("docx.track.show");
+    s.key("cmd-z");assert_eq!(s.document(),before);s.key("cmd-shift-z");assert_eq!(s.document(),after);let file=s.save_as("h9-history-adjacent-page-bold.docx");let xml=xs_formats::test_files::part_text(&std::fs::read(file).unwrap(),"word/document.xml").unwrap();assert!(xml.contains(xs_formats::test_files::ORIGINAL_DELETION_XML));let reread=s.reopen();assert!(body(flow(&reread)).iter().any(|p|p.runs==para(&after,id).runs));s.key("cmd-z");assert_eq!(s.document(),before);
+    s.click_text(FlowPos::new(id,7));s.key("shift-right");s.key("backspace");let removed=s.document();assert_eq!(para(&removed,id).text(),"abX Ycd");s.key("cmd-z");assert_eq!(s.document(),before);s.key("cmd-shift-z");assert_eq!(s.document(),removed);let file=s.save_as("h9-history-adjacent-page-deleted.docx");let xml=xs_formats::test_files::part_text(&std::fs::read(file).unwrap(),"word/document.xml").unwrap();assert!(xml.contains(xs_formats::test_files::ORIGINAL_DELETION_XML));assert!(!xml.contains(xs_formats::test_files::HISTORY_ADJACENT_FIELD_XML));let reread=s.reopen();assert!(body(flow(&reread)).iter().any(|p|p.runs==para(&removed,id).runs));s.menu("docx.track.show");
 }
 
 fn a11_hidden_source() {
@@ -4675,19 +4675,19 @@ fn a11_hidden_source() {
         if all_hidden {s.menu("docx.track.show");s.click_text(FlowPos::new(id,1));s.key("shift-right");s.toolbar("bold");s.menu("docx.track.show");}
         else {s.click_text(FlowPos::new(id,0));s.key("shift-right");s.key("shift-right");s.toolbar("bold");}
         let before=s.document();let source=if all_hidden {para(&before,id).mark.clone()}else{para(&before,id).runs.first().unwrap().style.clone()};assert_eq!(source.bold,!all_hidden);
-        let deleted=para(&before,id).runs.iter().filter(|r|matches!(r.revision.as_ref().map(|v|&v.kind),Some(ibis_doc_model::RevisionKind::Delete))).cloned().collect::<Vec<_>>();
+        let deleted=para(&before,id).runs.iter().filter(|r|matches!(r.revision.as_ref().map(|v|&v.kind),Some(xs_doc_model::RevisionKind::Delete))).cloned().collect::<Vec<_>>();
         let target=body(&before).into_iter().find(|p|p.id!=id&&p.len()>=3&&p.runs.iter().all(|r|matches!(r.kind,FlowRunKind::Text(_)))).unwrap().id;
         let target_text=para(&before,target).text();let selected=target_text.chars().take(2).collect::<String>();
-        s.click_text(FlowPos::new(id,if all_hidden {2}else{5}));s.toolbar("format-paint");s.click_text(FlowPos::new(target,0));s.key("shift-right");s.key("shift-right");s.menu("docx.format-brush.apply");let after=s.document();let run=para(&after,target).runs.iter().find(|r|matches!(&r.kind,FlowRunKind::Text(t) if t==&selected)).unwrap();assert_eq!(run.style,source,"brush uses visible/mark source instead of hidden last deleted run");assert_eq!(para(&after,id).runs.iter().filter(|r|matches!(r.revision.as_ref().map(|v|&v.kind),Some(ibis_doc_model::RevisionKind::Delete))).cloned().collect::<Vec<_>>(),deleted);assert_eq!(after.header,before.header);assert_eq!(after.footer,before.footer);assert_eq!(after.styles,before.styles);
+        s.click_text(FlowPos::new(id,if all_hidden {2}else{5}));s.toolbar("format-paint");s.click_text(FlowPos::new(target,0));s.key("shift-right");s.key("shift-right");s.menu("docx.format-brush.apply");let after=s.document();let run=para(&after,target).runs.iter().find(|r|matches!(&r.kind,FlowRunKind::Text(t) if t==&selected)).unwrap();assert_eq!(run.style,source,"brush uses visible/mark source instead of hidden last deleted run");assert_eq!(para(&after,id).runs.iter().filter(|r|matches!(r.revision.as_ref().map(|v|&v.kind),Some(xs_doc_model::RevisionKind::Delete))).cloned().collect::<Vec<_>>(),deleted);assert_eq!(after.header,before.header);assert_eq!(after.footer,before.footer);assert_eq!(after.styles,before.styles);
         s.key("cmd-z");assert_eq!(s.document(),before);s.key("cmd-shift-z");assert_eq!(s.document(),after);s.save_as(&format!("a11-hidden-source-{all_hidden}.docx"));let saved=s.reopen();let p=body(flow(&saved)).into_iter().find(|p|p.text()==target_text).unwrap();assert_eq!(p.runs.iter().find(|r|matches!(&r.kind,FlowRunKind::Text(t) if t==&selected)).unwrap().style,source);s.menu("docx.track.show");
     }
 }
 
 fn a11_tracked_table_rejection() {
-    let root=crate::shell::scenario::repo_root();let data=ibis_formats::test_files::docx_with_nested_table(&std::fs::read(root.join(REPORT)).unwrap());let input=root.join("target/scenario-input/docx-brush-tracked-table.docx");std::fs::create_dir_all(input.parent().unwrap()).unwrap();std::fs::write(input,&data).unwrap();let mut s=Scenario::open("target/scenario-input/docx-brush-tracked-table.docx");
+    let root=crate::shell::scenario::repo_root();let data=xs_formats::test_files::docx_with_nested_table(&std::fs::read(root.join(REPORT)).unwrap());let input=root.join("target/scenario-input/docx-brush-tracked-table.docx");std::fs::create_dir_all(input.parent().unwrap()).unwrap();std::fs::write(input,&data).unwrap();let mut s=Scenario::open("target/scenario-input/docx-brush-tracked-table.docx");
     let (_,id,text)=text_paragraph(&mut s,12);s.click_text(FlowPos::new(id,1));for _ in 0..3 {s.key("shift-right");}s.menu("docx.underline.wave");s.menu("docx.underline.red");s.key("cmd-b");let selected=text.chars().skip(1).take(3).collect::<String>();let source=para(&s.document(),id).runs.iter().find(|r|matches!(&r.kind,FlowRunKind::Text(t) if t==&selected)).unwrap().style.clone();
     if !s.document().track_changes {s.menu("docx.track.record");}s.toolbar("format-paint");s.key("cmd-a");let before=s.document();s.menu("docx.format-brush.apply");let after=s.document();
-    fn check(blocks:&[Block],style:&ibis_doc_model::FlowRunStyle) {for b in blocks {match b {Block::Paragraph(p)=>for r in &p.runs {assert_eq!(&r.style,style);assert!(matches!(r.revision.as_ref().map(|v|&v.kind),Some(ibis_doc_model::RevisionKind::Format(_))));},Block::Table(t)=>for row in &t.rows {for cell in &row.cells {check(&cell.blocks,style);}}}}}
+    fn check(blocks:&[Block],style:&xs_doc_model::FlowRunStyle) {for b in blocks {match b {Block::Paragraph(p)=>for r in &p.runs {assert_eq!(&r.style,style);assert!(matches!(r.revision.as_ref().map(|v|&v.kind),Some(xs_doc_model::RevisionKind::Format(_))));},Block::Table(t)=>for row in &t.rows {for cell in &row.cells {check(&cell.blocks,style);}}}}}
     check(&after.body,&source);assert_eq!(after.header,before.header);assert_eq!(after.footer,before.footer);assert_eq!(after.styles,before.styles);
     s.key("cmd-z");assert_eq!(s.document(),before);s.key("cmd-shift-z");assert_eq!(s.document(),after);s.save_as("a11-tracked-table-brush.docx");let saved=s.reopen();check(&flow(&saved).body,&source);
     s.menu("docx.track.reject-all");let rejected=s.document();assert_eq!(rejected.body,before.body,"reject restores text, run properties, marks and table metadata");assert_eq!(rejected.header,before.header);assert_eq!(rejected.footer,before.footer);assert_eq!(rejected.styles,before.styles);s.key("cmd-z");assert_eq!(s.document(),after);s.key("cmd-shift-z");assert_eq!(s.document(),rejected);s.save_as("a11-tracked-table-rejected.docx");let saved=s.reopen();
@@ -4695,11 +4695,11 @@ fn a11_tracked_table_rejection() {
 }
 
 fn b7_unicode_lowercase_offsets() {
-    let (mut s,id)=revision_document("AİX YZB İZ",2,5);s.menu("docx.track.record");s.click_text(FlowPos::new(id,1));s.key("shift-right");s.toolbar("bold");let before=s.document();let deleted=para(&before,id).runs.iter().filter(|r|matches!(r.revision.as_ref().map(|v|&v.kind),Some(ibis_doc_model::RevisionKind::Delete))).cloned().collect::<Vec<_>>();
+    let (mut s,id)=revision_document("AİX YZB İZ",2,5);s.menu("docx.track.record");s.click_text(FlowPos::new(id,1));s.key("shift-right");s.toolbar("bold");let before=s.document();let deleted=para(&before,id).runs.iter().filter(|r|matches!(r.revision.as_ref().map(|v|&v.kind),Some(xs_doc_model::RevisionKind::Delete))).cloned().collect::<Vec<_>>();
     s.menu("edit.find-replace");find_query(&mut s,"İ");assert_eq!(s.with(|e,_|e.doc_state().unwrap().find.as_ref().unwrap().matches.clone()),vec![(FlowPos::new(id,1),FlowPos::new(id,2)),(FlowPos::new(id,8),FlowPos::new(id,9))],"a character must find itself even when lowercase expands");
     find_query(&mut s,"\u{0307}");assert!(s.with(|e,_|e.doc_state().unwrap().find.as_ref().unwrap().matches.is_empty()),"a partial lowercase expansion must not become a destructive source range");
     find_query(&mut s,"i\u{0307}Z");assert_eq!(s.with(|e,_|e.doc_state().unwrap().find.as_ref().unwrap().matches.clone()),vec![(FlowPos::new(id,1),FlowPos::new(id,6)),(FlowPos::new(id,8),FlowPos::new(id,10))]);
-    find_query(&mut s,"İZ");assert_eq!(s.with(|e,_|e.doc_state().unwrap().find.as_ref().unwrap().matches.clone()),vec![(FlowPos::new(id,1),FlowPos::new(id,6)),(FlowPos::new(id,8),FlowPos::new(id,10))]);assert_eq!(s.update(|e,_,cx|e.replace_all("İZ","Q",cx)),2);let after=s.document();let p=para(&after,id);assert_eq!(final_text(p),"AQB Q");assert!(p.format_at(2).2.bold);assert!(!p.format_at(8).2.bold);assert_eq!(p.runs.iter().filter(|r|matches!(r.revision.as_ref().map(|v|&v.kind),Some(ibis_doc_model::RevisionKind::Delete))).cloned().collect::<Vec<_>>(),deleted);assert_eq!(after.header,before.header);assert_eq!(after.footer,before.footer);assert_eq!(after.styles,before.styles);
+    find_query(&mut s,"İZ");assert_eq!(s.with(|e,_|e.doc_state().unwrap().find.as_ref().unwrap().matches.clone()),vec![(FlowPos::new(id,1),FlowPos::new(id,6)),(FlowPos::new(id,8),FlowPos::new(id,10))]);assert_eq!(s.update(|e,_,cx|e.replace_all("İZ","Q",cx)),2);let after=s.document();let p=para(&after,id);assert_eq!(final_text(p),"AQB Q");assert!(p.format_at(2).2.bold);assert!(!p.format_at(8).2.bold);assert_eq!(p.runs.iter().filter(|r|matches!(r.revision.as_ref().map(|v|&v.kind),Some(xs_doc_model::RevisionKind::Delete))).cloned().collect::<Vec<_>>(),deleted);assert_eq!(after.header,before.header);assert_eq!(after.footer,before.footer);assert_eq!(after.styles,before.styles);
     s.update(|e,w,cx|e.focus_handle.focus(w,cx));s.key("cmd-z");assert_eq!(s.document(),before);s.key("cmd-shift-z");assert_eq!(s.document(),after);s.save_as("b7-unicode-replaced.docx");let saved=s.reopen();let p=body(flow(&saved)).into_iter().find(|p|final_text(p)=="AQB Q").unwrap();assert_eq!(p.runs,para(&after,id).runs);s.menu("docx.track.show");
 }
 
@@ -4712,26 +4712,26 @@ fn a9_stale_paragraph_details() {
 }
 
 fn b7_first_even_story_search() {
-    use ibis_doc_model::PartKind;
+    use xs_doc_model::PartKind;
     let root=crate::shell::scenario::repo_root();let mut s=Scenario::open(REPORT);let (_,id,_)=text_paragraph(&mut s,12);s.click_text(FlowPos::new(id,1));s.menu("docx.section.title-page");s.menu("docx.section.even-odd");
     let stories=[("docx.section.edit-first-header",PartKind::HeaderFirst),("docx.section.edit-first-footer",PartKind::FooterFirst),("docx.section.edit-even-header",PartKind::HeaderEven),("docx.section.edit-even-footer",PartKind::FooterEven)];
     for (index,(menu,_)) in stories.iter().enumerate() {s.menu(menu);s.type_text(&format!("StoryFind{index}"));}
     let input=root.join("target/scenario-input/docx-search-stories-ui-base.docx");std::fs::create_dir_all(input.parent().unwrap()).unwrap();s.save_as(input.to_str().unwrap());drop(s);let mut s=Scenario::open("target/scenario-input/docx-search-stories-ui-base.docx");let before=s.document();
     s.menu("edit.find-replace");s.type_text("StoryFind0");
     for (index,(_,kind)) in stories.iter().enumerate() {
-        let query=format!("StoryFind{index}");find_query(&mut s,&query);let blocks=ibis_doc_model::flow_command::resolved_part(&before,0,*kind);let p=blocks.iter().find_map(|b|if let Block::Paragraph(p)=b&&p.text().contains(&query) {Some(p)}else{None}).unwrap();let text=p.text();let start=text[..text.find(&query).unwrap()].chars().count();assert_eq!(s.with(|e,_|e.doc_state().unwrap().find.as_ref().unwrap().matches.clone()),vec![(FlowPos::new(p.id,start),FlowPos::new(p.id,start+query.chars().count()))],"first/even story has one real search result");
+        let query=format!("StoryFind{index}");find_query(&mut s,&query);let blocks=xs_doc_model::flow_command::resolved_part(&before,0,*kind);let p=blocks.iter().find_map(|b|if let Block::Paragraph(p)=b&&p.text().contains(&query) {Some(p)}else{None}).unwrap();let text=p.text();let start=text[..text.find(&query).unwrap()].chars().count();assert_eq!(s.with(|e,_|e.doc_state().unwrap().find.as_ref().unwrap().matches.clone()),vec![(FlowPos::new(p.id,start),FlowPos::new(p.id,start+query.chars().count()))],"first/even story has one real search result");
     }
     assert_eq!(s.update(|e,_,cx|e.replace_all("StoryFind","StoryDone",cx)),stories.len());let after=s.document();assert_eq!(after.body,before.body);assert_eq!(after.header,before.header);assert_eq!(after.footer,before.footer);assert_eq!(after.styles,before.styles);s.update(|e,w,cx|e.focus_handle.focus(w,cx));s.key("cmd-z");assert_eq!(s.document(),before);let undone=s.save_as("b7-first-even-stories-undone.docx");assert_eq!(std::fs::read(undone).unwrap(),std::fs::read(root.join("target/scenario-input/docx-search-stories-ui-base.docx")).unwrap());s.key("cmd-shift-z");assert_eq!(s.document(),after);s.save_as("b7-first-even-stories-replaced.docx");let saved=s.reopen();
-    for (index,(_,kind)) in stories.iter().enumerate() {let blocks=ibis_doc_model::flow_command::resolved_part(flow(&saved),0,*kind);assert!(blocks.iter().any(|b|matches!(b,Block::Paragraph(p) if p.text().contains(&format!("StoryDone{index}")))));}
+    for (index,(_,kind)) in stories.iter().enumerate() {let blocks=xs_doc_model::flow_command::resolved_part(flow(&saved),0,*kind);assert!(blocks.iter().any(|b|matches!(b,Block::Paragraph(p) if p.text().contains(&format!("StoryDone{index}")))));}
 }
 
 fn b7_section_story_search() {
-    use ibis_doc_model::{PartKind,flow_command};
+    use xs_doc_model::{PartKind,flow_command};
     let root=crate::shell::scenario::repo_root();let mut s=Scenario::open(REPORT);let (_,id,text)=text_paragraph(&mut s,12);s.click_text(FlowPos::new(id,text.chars().count()/2));s.menu("docx.section-next");s.click_text(FlowPos::new(id,1));s.menu("docx.section.edit-header");s.type_text("SectionNeedle");
     let input=root.join("target/scenario-input/docx-search-section-story-base.docx");std::fs::create_dir_all(input.parent().unwrap()).unwrap();s.save_as(input.to_str().unwrap());drop(s);let data=std::fs::read(&input).unwrap();let mut s=Scenario::open("target/scenario-input/docx-search-section-story-base.docx");let before=s.document();let section=flow_command::sections(&before)[0];let setup=flow_command::section_setup(&before,section).unwrap();assert!(setup.parts[PartKind::Header.index()].is_some());assert!(before.linked[PartKind::Header.index()]);let blocks=flow_command::resolved_part(&before,section,PartKind::Header);let p=blocks.iter().find_map(|b|if let Block::Paragraph(p)=b&&p.text().contains("SectionNeedle") {Some(p)}else{None}).unwrap();let value=p.text();let start=value[..value.find("SectionNeedle").unwrap()].chars().count();let expected=vec![(FlowPos::new(p.id,start),FlowPos::new(p.id,start+"SectionNeedle".chars().count()))];
     s.menu("edit.find-replace");s.type_text("SectionNeedle");assert_eq!(s.with(|e,_|e.doc_state().unwrap().find.as_ref().unwrap().matches.clone()),expected,"inherited story is one source match");for forward in [true,false,true] {s.update(|e,_,cx|e.find_next(forward,cx));assert_eq!(s.selection(),Some(expected[0]));}
     s.update(|e,_,cx|e.replace_current("SectionChanged",cx));let after=s.document();let mut changed_setup=flow_command::section_setup(&after,section).unwrap();changed_setup.parts[PartKind::Header.index()]=setup.parts[PartKind::Header.index()].clone();assert_eq!(changed_setup,setup);let mut body=after.body.clone();for block in &mut body {if let Block::Paragraph(p)=block&&p.id==section {p.section=para(&before,section).section.clone();}}assert_eq!(body,before.body);assert_eq!(after.header,before.header);assert_eq!(after.footer,before.footer);assert_eq!(after.styles,before.styles);
-    s.update(|e,w,cx|e.focus_handle.focus(w,cx));s.key("cmd-z");assert_eq!(s.document(),before);let undone=s.save_as("b7-section-story-undone.docx");assert_eq!(std::fs::read(undone).unwrap(),data);s.key("cmd-shift-z");assert_eq!(s.document(),after);let file=s.save_as("b7-section-story-replaced.docx");let saved_bytes=std::fs::read(file).unwrap();for name in ["word/document.xml","word/styles.xml","word/settings.xml","word/numbering.xml"] {assert_eq!(ibis_formats::test_files::part_text(&data,name),ibis_formats::test_files::part_text(&saved_bytes,name),"outside part changed: {name}");}let saved=s.reopen();let first=flow_command::sections(flow(&saved))[0];let resolved=flow_command::resolved_part(flow(&saved),first,PartKind::Header);assert!(resolved.iter().any(|b|matches!(b,Block::Paragraph(p) if p.text().contains("SectionChanged"))));let inherited=flow_command::resolved_part(flow(&saved),0,PartKind::Header);assert_eq!(resolved,inherited);
+    s.update(|e,w,cx|e.focus_handle.focus(w,cx));s.key("cmd-z");assert_eq!(s.document(),before);let undone=s.save_as("b7-section-story-undone.docx");assert_eq!(std::fs::read(undone).unwrap(),data);s.key("cmd-shift-z");assert_eq!(s.document(),after);let file=s.save_as("b7-section-story-replaced.docx");let saved_bytes=std::fs::read(file).unwrap();for name in ["word/document.xml","word/styles.xml","word/settings.xml","word/numbering.xml"] {assert_eq!(xs_formats::test_files::part_text(&data,name),xs_formats::test_files::part_text(&saved_bytes,name),"outside part changed: {name}");}let saved=s.reopen();let first=flow_command::sections(flow(&saved))[0];let resolved=flow_command::resolved_part(flow(&saved),first,PartKind::Header);assert!(resolved.iter().any(|b|matches!(b,Block::Paragraph(p) if p.text().contains("SectionChanged"))));let inherited=flow_command::resolved_part(flow(&saved),0,PartKind::Header);assert_eq!(resolved,inherited);
 }
 
 fn b7_case_sensitive() {
@@ -4751,60 +4751,60 @@ fn b7_whole_words() {
 }
 
 fn b7_whole_words_history() {
-    let root=crate::shell::scenario::repo_root();let data=ibis_formats::test_files::docx_with_original_deletion_history(&std::fs::read(root.join(REPORT)).unwrap());let input=root.join("target/scenario-input/docx-whole-word-history.docx");std::fs::create_dir_all(input.parent().unwrap()).unwrap();std::fs::write(input,&data).unwrap();
+    let root=crate::shell::scenario::repo_root();let data=xs_formats::test_files::docx_with_original_deletion_history(&std::fs::read(root.join(REPORT)).unwrap());let input=root.join("target/scenario-input/docx-whole-word-history.docx");std::fs::create_dir_all(input.parent().unwrap()).unwrap();std::fs::write(input,&data).unwrap();
     for tracked in [false,true] {
-        let mut s=Scenario::open("target/scenario-input/docx-whole-word-history.docx");if s.with(|e, _| e.showing_markup()){s.menu("docx.track.show");}if s.document().track_changes!=tracked{s.menu("docx.track.record");}let before=s.document();let id=body(&before).into_iter().find(|p|p.text()=="abX Ycd").unwrap().id;s.menu("edit.find-replace");s.type_text("bc");assert_eq!(s.with(|e,_|e.doc_state().unwrap().find.as_ref().unwrap().matches.len()),1);toggle_find_whole_words(&mut s);assert!(s.with(|e,_|e.doc_state().unwrap().find.as_ref().unwrap().matches.is_empty()),"hidden gap does not make a visible word boundary");find_query(&mut s,"abcd");assert_eq!(s.with(|e,_|e.doc_state().unwrap().find.as_ref().unwrap().matches.clone()),vec![(FlowPos::new(id,0),FlowPos::new(id,7))]);s.update(|e,_,cx|e.replace_current("Q",cx));let after=s.document();assert_eq!(final_text(para(&after,id)),"Q");assert_eq!(after.header,before.header);assert_eq!(after.footer,before.footer);assert_eq!(after.styles,before.styles);s.update(|e,w,cx|e.focus_handle.focus(w,cx));s.key("cmd-z");assert_eq!(s.document(),before);s.key("cmd-shift-z");assert_eq!(s.document(),after);let file=s.save_as(&format!("b7-whole-word-history-{tracked}.docx"));let xml=ibis_formats::test_files::part_text(&std::fs::read(file).unwrap(),"word/document.xml").unwrap();assert!(xml.contains(ibis_formats::test_files::ORIGINAL_DELETION_XML));let saved=s.reopen();assert!(body(flow(&saved)).iter().any(|p|p.runs==para(&after,id).runs));
+        let mut s=Scenario::open("target/scenario-input/docx-whole-word-history.docx");if s.with(|e, _| e.showing_markup()){s.menu("docx.track.show");}if s.document().track_changes!=tracked{s.menu("docx.track.record");}let before=s.document();let id=body(&before).into_iter().find(|p|p.text()=="abX Ycd").unwrap().id;s.menu("edit.find-replace");s.type_text("bc");assert_eq!(s.with(|e,_|e.doc_state().unwrap().find.as_ref().unwrap().matches.len()),1);toggle_find_whole_words(&mut s);assert!(s.with(|e,_|e.doc_state().unwrap().find.as_ref().unwrap().matches.is_empty()),"hidden gap does not make a visible word boundary");find_query(&mut s,"abcd");assert_eq!(s.with(|e,_|e.doc_state().unwrap().find.as_ref().unwrap().matches.clone()),vec![(FlowPos::new(id,0),FlowPos::new(id,7))]);s.update(|e,_,cx|e.replace_current("Q",cx));let after=s.document();assert_eq!(final_text(para(&after,id)),"Q");assert_eq!(after.header,before.header);assert_eq!(after.footer,before.footer);assert_eq!(after.styles,before.styles);s.update(|e,w,cx|e.focus_handle.focus(w,cx));s.key("cmd-z");assert_eq!(s.document(),before);s.key("cmd-shift-z");assert_eq!(s.document(),after);let file=s.save_as(&format!("b7-whole-word-history-{tracked}.docx"));let xml=xs_formats::test_files::part_text(&std::fs::read(file).unwrap(),"word/document.xml").unwrap();assert!(xml.contains(xs_formats::test_files::ORIGINAL_DELETION_XML));let saved=s.reopen();assert!(body(flow(&saved)).iter().any(|p|p.runs==para(&after,id).runs));
         if tracked{s.menu("docx.track.reject-all");assert_eq!(para(&s.document(),id).text(),"abX Ycd");}s.menu("docx.track.show");
     }
 }
 
 fn b7_note_story_search() {
-    use ibis_doc_model::flow_command;
+    use xs_doc_model::flow_command;
     let root=crate::shell::scenario::repo_root();let mut s=Scenario::open(REPORT);let (_,id,_)=text_paragraph(&mut s,12);
     for (menu,at) in [("docx.footnote",3),("docx.endnote",8)]{s.click_text(FlowPos::new(id,at));s.menu(menu);s.type_text("NoteNeedle");}
     let input=root.join("target/scenario-input/docx-search-note-stories.docx");std::fs::create_dir_all(input.parent().unwrap()).unwrap();s.save_as(input.to_str().unwrap());drop(s);let data=std::fs::read(&input).unwrap();let mut s=Scenario::open("target/scenario-input/docx-search-note-stories.docx");let before=s.document();assert_eq!(before.footnotes.len(),1);assert_eq!(before.endnotes.len(),1);
     let mut expected=Vec::new();for notes in [&before.footnotes,&before.endnotes]{for note in notes{for block in &note.blocks{if let Block::Paragraph(p)=block{let text=p.text();if let Some(at)=text.find("NoteNeedle"){let from=text[..at].chars().count();expected.push((FlowPos::new(p.id,from),FlowPos::new(p.id,from+10)));}}}}}assert_eq!(expected.len(),2);
-    s.menu("edit.find-replace");s.type_text("NoteNeedle");assert_eq!(s.with(|e,_|e.doc_state().unwrap().find.as_ref().unwrap().matches.clone()),expected,"footnote and endnote source stories searched");for forward in [true,false,true]{s.update(|e,_,cx|e.find_next(forward,cx));assert!(expected.contains(&s.selection().unwrap()));}s.update(|e,_,cx|e.find_next(false,cx));assert_eq!(s.selection(),Some(expected[0]),"the footnote is the one shown");find_query(&mut s,"NoteNeedle");s.update(|e,_,cx|e.replace_current("FootChanged",cx));let current=s.document();assert_eq!(current.endnotes,before.endnotes);assert_eq!(current.body,before.body);assert_eq!(current.header,before.header);assert_eq!(current.styles,before.styles);assert!(flow_command::paragraph(&current,expected[0].0.para).unwrap().text().contains("FootChanged"));s.update(|e,w,cx|e.focus_handle.focus(w,cx));s.key("cmd-z");assert_eq!(s.document(),before);let undone=s.save_as("b7-notes-undone.docx");assert_eq!(std::fs::read(undone).unwrap(),data);s.key("cmd-shift-z");assert_eq!(s.document(),current);let file=s.save_as("b7-note-current.docx");let bytes=std::fs::read(file).unwrap();for name in ["word/document.xml","word/styles.xml","word/endnotes.xml"]{assert_eq!(ibis_formats::test_files::part_text(&bytes,name),ibis_formats::test_files::part_text(&data,name),"outside part changed {name}");}let saved=s.reopen();assert_eq!(flow(&saved).footnotes[0].blocks,current.footnotes[0].blocks);
-    s.key("cmd-z");assert_eq!(s.document(),before);find_query(&mut s,"NoteNeedle");assert_eq!(s.update(|e,_,cx|e.replace_all("NoteNeedle","NoteDone",cx)),2);let after=s.document();assert_eq!(after.body,before.body);assert_eq!(after.header,before.header);assert_eq!(after.footer,before.footer);assert_eq!(after.styles,before.styles);s.update(|e,w,cx|e.focus_handle.focus(w,cx));s.key("cmd-z");assert_eq!(s.document(),before);s.key("cmd-shift-z");assert_eq!(s.document(),after);let file=s.save_as("b7-note-all.docx");let bytes=std::fs::read(file).unwrap();for name in ["word/document.xml","word/styles.xml","word/settings.xml","word/numbering.xml"]{assert_eq!(ibis_formats::test_files::part_text(&bytes,name),ibis_formats::test_files::part_text(&data,name));}let saved=s.reopen();assert_eq!(flow(&saved).footnotes[0].blocks,after.footnotes[0].blocks);assert_eq!(flow(&saved).endnotes[0].blocks,after.endnotes[0].blocks);
+    s.menu("edit.find-replace");s.type_text("NoteNeedle");assert_eq!(s.with(|e,_|e.doc_state().unwrap().find.as_ref().unwrap().matches.clone()),expected,"footnote and endnote source stories searched");for forward in [true,false,true]{s.update(|e,_,cx|e.find_next(forward,cx));assert!(expected.contains(&s.selection().unwrap()));}s.update(|e,_,cx|e.find_next(false,cx));assert_eq!(s.selection(),Some(expected[0]),"the footnote is the one shown");find_query(&mut s,"NoteNeedle");s.update(|e,_,cx|e.replace_current("FootChanged",cx));let current=s.document();assert_eq!(current.endnotes,before.endnotes);assert_eq!(current.body,before.body);assert_eq!(current.header,before.header);assert_eq!(current.styles,before.styles);assert!(flow_command::paragraph(&current,expected[0].0.para).unwrap().text().contains("FootChanged"));s.update(|e,w,cx|e.focus_handle.focus(w,cx));s.key("cmd-z");assert_eq!(s.document(),before);let undone=s.save_as("b7-notes-undone.docx");assert_eq!(std::fs::read(undone).unwrap(),data);s.key("cmd-shift-z");assert_eq!(s.document(),current);let file=s.save_as("b7-note-current.docx");let bytes=std::fs::read(file).unwrap();for name in ["word/document.xml","word/styles.xml","word/endnotes.xml"]{assert_eq!(xs_formats::test_files::part_text(&bytes,name),xs_formats::test_files::part_text(&data,name),"outside part changed {name}");}let saved=s.reopen();assert_eq!(flow(&saved).footnotes[0].blocks,current.footnotes[0].blocks);
+    s.key("cmd-z");assert_eq!(s.document(),before);find_query(&mut s,"NoteNeedle");assert_eq!(s.update(|e,_,cx|e.replace_all("NoteNeedle","NoteDone",cx)),2);let after=s.document();assert_eq!(after.body,before.body);assert_eq!(after.header,before.header);assert_eq!(after.footer,before.footer);assert_eq!(after.styles,before.styles);s.update(|e,w,cx|e.focus_handle.focus(w,cx));s.key("cmd-z");assert_eq!(s.document(),before);s.key("cmd-shift-z");assert_eq!(s.document(),after);let file=s.save_as("b7-note-all.docx");let bytes=std::fs::read(file).unwrap();for name in ["word/document.xml","word/styles.xml","word/settings.xml","word/numbering.xml"]{assert_eq!(xs_formats::test_files::part_text(&bytes,name),xs_formats::test_files::part_text(&data,name));}let saved=s.reopen();assert_eq!(flow(&saved).footnotes[0].blocks,after.footnotes[0].blocks);assert_eq!(flow(&saved).endnotes[0].blocks,after.endnotes[0].blocks);
 }
 
 fn h9_record_setting_only() {
     let root=crate::shell::scenario::repo_root();let mut source=root.join(REPORT);
     for wanted in [true,false] {
         let data=std::fs::read(&source).unwrap();let mut s=Scenario::open(source.to_str().unwrap());let before=s.document();assert_ne!(before.track_changes,wanted);s.menu("docx.track.record");let after=s.document();assert_eq!(after.track_changes,wanted);let mut untouched=after.clone();untouched.track_changes=before.track_changes;untouched.interaction_mode=before.interaction_mode;assert_eq!(untouched,before,"record setting must not mutate any story or style");
-        s.key("cmd-z");assert_eq!(s.document(),before);let undone=s.save_as(&format!("h9-record-only-undone-{wanted}.docx"));assert_eq!(std::fs::read(undone).unwrap(),data);s.key("cmd-shift-z");assert_eq!(s.document(),after);let fixed=root.join(format!("target/scenario-input/docx-record-only-{wanted}.docx"));std::fs::create_dir_all(fixed.parent().unwrap()).unwrap();let file=s.save_as(fixed.to_str().unwrap());let bytes=std::fs::read(&file).unwrap();for part in ["word/document.xml","word/styles.xml","word/numbering.xml","word/header1.xml","word/footer1.xml","word/footnotes.xml","word/endnotes.xml","word/comments.xml"] {assert_eq!(ibis_formats::test_files::part_text(&bytes,part),ibis_formats::test_files::part_text(&data,part),"setting-only touched {part}");}let saved=s.reopen();assert_eq!(flow(&saved).track_changes,wanted);let mut reread=flow(&saved).clone();let mut expected=after.clone();reread.file_name=None;expected.file_name=None;reread.file_size=expected.file_size;assert_eq!(reread,expected);source=file;
+        s.key("cmd-z");assert_eq!(s.document(),before);let undone=s.save_as(&format!("h9-record-only-undone-{wanted}.docx"));assert_eq!(std::fs::read(undone).unwrap(),data);s.key("cmd-shift-z");assert_eq!(s.document(),after);let fixed=root.join(format!("target/scenario-input/docx-record-only-{wanted}.docx"));std::fs::create_dir_all(fixed.parent().unwrap()).unwrap();let file=s.save_as(fixed.to_str().unwrap());let bytes=std::fs::read(&file).unwrap();for part in ["word/document.xml","word/styles.xml","word/numbering.xml","word/header1.xml","word/footer1.xml","word/footnotes.xml","word/endnotes.xml","word/comments.xml"] {assert_eq!(xs_formats::test_files::part_text(&bytes,part),xs_formats::test_files::part_text(&data,part),"setting-only touched {part}");}let saved=s.reopen();assert_eq!(flow(&saved).track_changes,wanted);let mut reread=flow(&saved).clone();let mut expected=after.clone();reread.file_name=None;expected.file_name=None;reread.file_size=expected.file_size;assert_eq!(reread,expected);source=file;
     }
 }
 
 fn e1_note_links() {
-    use ibis_doc_model::flow_command;
+    use xs_doc_model::flow_command;
     let root=crate::shell::scenario::repo_root();let mut s=Scenario::open(REPORT);let (_,id,_)=text_paragraph(&mut s,12);for (menu,at,text) in [("docx.footnote",3,"NoteLinkA"),("docx.endnote",8,"NoteLinkB")]{s.click_text(FlowPos::new(id,at));s.menu(menu);s.type_text(text);}
     let input=root.join("target/scenario-input/docx-note-links-ui-base.docx");std::fs::create_dir_all(input.parent().unwrap()).unwrap();s.save_as(input.to_str().unwrap());drop(s);let data=std::fs::read(&input).unwrap();let mut s=Scenario::open("target/scenario-input/docx-note-links-ui-base.docx");let initial=s.document();let mut ids=Vec::new();for notes in [&initial.footnotes,&initial.endnotes]{let p=match &notes[0].blocks[0]{Block::Paragraph(p)=>p,_=>panic!("note paragraph")};ids.push(p.id);}
-    for (&id,url) in ids.iter().zip(["https://example.com/ui-foot","https://example.com/ui-end"]){let before=s.document();s.click_text(FlowPos::new(id,2));for _ in 0..9{s.key("shift-right");}assert_eq!(s.selection(),Some((FlowPos::new(id,2),FlowPos::new(id,11))));s.key("cmd-k");s.type_text(url);s.key("enter");let after=s.document();assert!(flow_command::paragraph(&after,id).unwrap().runs.iter().any(|r|r.link==Some(ibis_doc_model::Link::Url(url.into()))));assert_eq!(after.body,before.body);let mut after_styles=(*after.styles).clone();after_styles.styles.remove("Hyperlink");let mut before_styles=(*before.styles).clone();before_styles.styles.remove("Hyperlink");assert_eq!(after_styles,before_styles);s.update(|e,w,cx|e.focus_handle.focus(w,cx));s.key("cmd-z");assert_eq!(s.document(),before);s.key("cmd-shift-z");assert_eq!(s.document(),after);}
-    let after=s.document();let fixed=root.join("target/scenario-input/docx-note-links-ui-linked.docx");let file=s.save_as(fixed.to_str().unwrap());let bytes=std::fs::read(&file).unwrap();for part in ["word/document.xml","word/settings.xml","word/numbering.xml"]{assert_eq!(ibis_formats::test_files::part_text(&data,part),ibis_formats::test_files::part_text(&bytes,part));}assert!(ibis_formats::test_files::part_text(&bytes,"word/styles.xml").unwrap().contains("Hyperlink"));let saved=s.reopen();assert_eq!(flow(&saved).footnotes[0].blocks,after.footnotes[0].blocks);assert_eq!(flow(&saved).endnotes[0].blocks,after.endnotes[0].blocks);drop(s);
+    for (&id,url) in ids.iter().zip(["https://example.com/ui-foot","https://example.com/ui-end"]){let before=s.document();s.click_text(FlowPos::new(id,2));for _ in 0..9{s.key("shift-right");}assert_eq!(s.selection(),Some((FlowPos::new(id,2),FlowPos::new(id,11))));s.key("cmd-k");s.type_text(url);s.key("enter");let after=s.document();assert!(flow_command::paragraph(&after,id).unwrap().runs.iter().any(|r|r.link==Some(xs_doc_model::Link::Url(url.into()))));assert_eq!(after.body,before.body);let mut after_styles=(*after.styles).clone();after_styles.styles.remove("Hyperlink");let mut before_styles=(*before.styles).clone();before_styles.styles.remove("Hyperlink");assert_eq!(after_styles,before_styles);s.update(|e,w,cx|e.focus_handle.focus(w,cx));s.key("cmd-z");assert_eq!(s.document(),before);s.key("cmd-shift-z");assert_eq!(s.document(),after);}
+    let after=s.document();let fixed=root.join("target/scenario-input/docx-note-links-ui-linked.docx");let file=s.save_as(fixed.to_str().unwrap());let bytes=std::fs::read(&file).unwrap();for part in ["word/document.xml","word/settings.xml","word/numbering.xml"]{assert_eq!(xs_formats::test_files::part_text(&data,part),xs_formats::test_files::part_text(&bytes,part));}assert!(xs_formats::test_files::part_text(&bytes,"word/styles.xml").unwrap().contains("Hyperlink"));let saved=s.reopen();assert_eq!(flow(&saved).footnotes[0].blocks,after.footnotes[0].blocks);assert_eq!(flow(&saved).endnotes[0].blocks,after.endnotes[0].blocks);drop(s);
     let _probe=crate::shell::scenario::button_probe::Probe::new();let mut s=Scenario::open("target/scenario-input/docx-note-links-ui-linked.docx");let before=s.document();let id=match &before.footnotes[0].blocks[0]{Block::Paragraph(p)=>p.id,_=>panic!("note")};
     // An ordinary click on a link follows it (hyperlinks.rs), so the caret is put in the linked note text directly.
-    s.update(|e,_,cx|e.set_caret(FlowPos::new(id,2),false,cx));for _ in 0..9{s.key("shift-right");}assert_eq!(s.selection(),Some((FlowPos::new(id,2),FlowPos::new(id,11))));s.key("cmd-k");s.key("cmd-a");s.type_text("https://example.com/ui-foot-changed");s.key("enter");let changed=s.document();assert_eq!(changed.endnotes,before.endnotes);s.update(|e,w,cx|e.focus_handle.focus(w,cx));s.key("cmd-z");assert_eq!(s.document(),before);let undone=s.save_as("e1-note-link-undone.docx");assert_eq!(std::fs::read(undone).unwrap(),bytes);s.key("cmd-shift-z");assert_eq!(s.document(),changed);let file=s.save_as("e1-note-link-changed.docx");let out=std::fs::read(file).unwrap();for part in ["word/document.xml","word/endnotes.xml","word/_rels/endnotes.xml.rels","word/styles.xml"]{assert_eq!(ibis_formats::test_files::part_text(&out,part),ibis_formats::test_files::part_text(&bytes,part));}let saved=s.reopen();assert_eq!(flow(&saved).footnotes[0].blocks,changed.footnotes[0].blocks);
+    s.update(|e,_,cx|e.set_caret(FlowPos::new(id,2),false,cx));for _ in 0..9{s.key("shift-right");}assert_eq!(s.selection(),Some((FlowPos::new(id,2),FlowPos::new(id,11))));s.key("cmd-k");s.key("cmd-a");s.type_text("https://example.com/ui-foot-changed");s.key("enter");let changed=s.document();assert_eq!(changed.endnotes,before.endnotes);s.update(|e,w,cx|e.focus_handle.focus(w,cx));s.key("cmd-z");assert_eq!(s.document(),before);let undone=s.save_as("e1-note-link-undone.docx");assert_eq!(std::fs::read(undone).unwrap(),bytes);s.key("cmd-shift-z");assert_eq!(s.document(),changed);let file=s.save_as("e1-note-link-changed.docx");let out=std::fs::read(file).unwrap();for part in ["word/document.xml","word/endnotes.xml","word/_rels/endnotes.xml.rels","word/styles.xml"]{assert_eq!(xs_formats::test_files::part_text(&out,part),xs_formats::test_files::part_text(&bytes,part));}let saved=s.reopen();assert_eq!(flow(&saved).footnotes[0].blocks,changed.footnotes[0].blocks);
     s.update(|e,_,cx|e.set_caret(FlowPos::new(id,2),false,cx));for _ in 0..9{s.key("shift-right");}s.key("cmd-k");crate::shell::scenario::button_probe::click(&mut s,"link-remove");let removed=s.document();assert!(flow_command::paragraph(&removed,id).unwrap().runs.iter().all(|r|r.link.is_none()));s.update(|e,w,cx|e.focus_handle.focus(w,cx));s.key("cmd-z");assert_eq!(s.document(),changed);s.key("cmd-shift-z");assert_eq!(s.document(),removed);s.save_as("e1-note-link-removed.docx");let saved=s.reopen();assert_eq!(flow(&saved).footnotes[0].blocks,removed.footnotes[0].blocks);assert_eq!(flow(&saved).endnotes[0].blocks,removed.endnotes[0].blocks);
 }
 
 fn h9_note_original_history() {
-    use ibis_doc_model::flow_command;
-    let root=crate::shell::scenario::repo_root();let data=ibis_formats::test_files::docx_with_note_deletion_history(&std::fs::read(root.join(REPORT)).unwrap());let input=root.join("target/scenario-input/docx-note-original-history.docx");std::fs::create_dir_all(input.parent().unwrap()).unwrap();std::fs::write(input,&data).unwrap();
+    use xs_doc_model::flow_command;
+    let root=crate::shell::scenario::repo_root();let data=xs_formats::test_files::docx_with_note_deletion_history(&std::fs::read(root.join(REPORT)).unwrap());let input=root.join("target/scenario-input/docx-note-original-history.docx");std::fs::create_dir_all(input.parent().unwrap()).unwrap();std::fs::write(input,&data).unwrap();
     for tracked in [false,true] {
-        let mut s=Scenario::open("target/scenario-input/docx-note-original-history.docx");if s.with(|e, _| e.showing_markup()){s.menu("docx.track.show");}if s.document().track_changes!=tracked{s.menu("docx.track.record");}let before=s.document();let p=match &before.footnotes[0].blocks[0]{Block::Paragraph(p)=>p,_=>panic!("note")};let id=p.id;assert_eq!(final_text(p)," abcd");let old=p.runs.iter().filter(|r|matches!(r.revision.as_ref().map(|v|&v.kind),Some(ibis_doc_model::RevisionKind::Delete))).cloned().collect::<Vec<_>>();assert_eq!(old.iter().map(|r|match &r.kind{FlowRunKind::Text(t)=>t.as_str(),_=>""}).collect::<String>(),"X Y");
-        s.click_text(FlowPos::new(id,3));s.key("shift-right");s.key("shift-right");assert_eq!(s.selection(),Some((FlowPos::new(id,3),FlowPos::new(id,8))));s.type_text("Q");let after=s.document();let p=flow_command::paragraph(&after,id).unwrap();assert_eq!(final_text(p)," aQd");for r in &old{assert!(p.runs.contains(r));}assert_eq!(after.body,before.body);assert_eq!(after.header,before.header);assert_eq!(after.styles,before.styles);assert_eq!(after.comments,before.comments);s.key("cmd-z");assert_eq!(s.document(),before);s.key("cmd-shift-z");assert_eq!(s.document(),after);let file=s.save_as(&format!("h9-note-history-typed-{tracked}.docx"));let bytes=std::fs::read(file).unwrap();let xml=ibis_formats::test_files::part_text(&bytes,"word/footnotes.xml").unwrap();assert!(xml.contains(ibis_formats::test_files::ORIGINAL_DELETION_XML));for name in ["word/document.xml","word/comments.xml","word/styles.xml","word/numbering.xml"]{assert_eq!(ibis_formats::test_files::part_text(&bytes,name),ibis_formats::test_files::part_text(&data,name));}let saved=s.reopen();let saved_note=flow_command::paragraph(flow(&saved),id).unwrap();assert_eq!(saved_note.runs,p.runs);
+        let mut s=Scenario::open("target/scenario-input/docx-note-original-history.docx");if s.with(|e, _| e.showing_markup()){s.menu("docx.track.show");}if s.document().track_changes!=tracked{s.menu("docx.track.record");}let before=s.document();let p=match &before.footnotes[0].blocks[0]{Block::Paragraph(p)=>p,_=>panic!("note")};let id=p.id;assert_eq!(final_text(p)," abcd");let old=p.runs.iter().filter(|r|matches!(r.revision.as_ref().map(|v|&v.kind),Some(xs_doc_model::RevisionKind::Delete))).cloned().collect::<Vec<_>>();assert_eq!(old.iter().map(|r|match &r.kind{FlowRunKind::Text(t)=>t.as_str(),_=>""}).collect::<String>(),"X Y");
+        s.click_text(FlowPos::new(id,3));s.key("shift-right");s.key("shift-right");assert_eq!(s.selection(),Some((FlowPos::new(id,3),FlowPos::new(id,8))));s.type_text("Q");let after=s.document();let p=flow_command::paragraph(&after,id).unwrap();assert_eq!(final_text(p)," aQd");for r in &old{assert!(p.runs.contains(r));}assert_eq!(after.body,before.body);assert_eq!(after.header,before.header);assert_eq!(after.styles,before.styles);assert_eq!(after.comments,before.comments);s.key("cmd-z");assert_eq!(s.document(),before);s.key("cmd-shift-z");assert_eq!(s.document(),after);let file=s.save_as(&format!("h9-note-history-typed-{tracked}.docx"));let bytes=std::fs::read(file).unwrap();let xml=xs_formats::test_files::part_text(&bytes,"word/footnotes.xml").unwrap();assert!(xml.contains(xs_formats::test_files::ORIGINAL_DELETION_XML));for name in ["word/document.xml","word/comments.xml","word/styles.xml","word/numbering.xml"]{assert_eq!(xs_formats::test_files::part_text(&bytes,name),xs_formats::test_files::part_text(&data,name));}let saved=s.reopen();let saved_note=flow_command::paragraph(flow(&saved),id).unwrap();assert_eq!(saved_note.runs,p.runs);
         if tracked{s.menu("docx.track.reject-all");let rejected=s.document();let p=flow_command::paragraph(&rejected,id).unwrap();assert_eq!(final_text(p)," abX Ycd");assert!(p.runs.iter().all(|r|r.revision.is_none()));s.key("cmd-z");assert_eq!(s.document(),after);s.key("cmd-shift-z");assert_eq!(s.document(),rejected);s.save_as("h9-note-history-rejected.docx");let saved=s.reopen();assert_eq!(flow_command::paragraph(flow(&saved),id).unwrap().runs,p.runs);}s.menu("docx.track.show");
     }
 }
 
 fn h9_note_selected_history() {
-    use ibis_doc_model::flow_command;
-    let root=crate::shell::scenario::repo_root();let data=ibis_formats::test_files::docx_with_note_deletion_history(&std::fs::read(root.join(REPORT)).unwrap());let input=root.join("target/scenario-input/docx-note-selected-history.docx");std::fs::create_dir_all(input.parent().unwrap()).unwrap();std::fs::write(input,&data).unwrap();
+    use xs_doc_model::flow_command;
+    let root=crate::shell::scenario::repo_root();let data=xs_formats::test_files::docx_with_note_deletion_history(&std::fs::read(root.join(REPORT)).unwrap());let input=root.join("target/scenario-input/docx-note-selected-history.docx");std::fs::create_dir_all(input.parent().unwrap()).unwrap();std::fs::write(input,&data).unwrap();
     for accept in [false,true] {
         let mut s=Scenario::open("target/scenario-input/docx-note-selected-history.docx");if !s.with(|e, _| e.showing_markup()){s.menu("docx.track.show");}let before=s.document();let id=match &before.footnotes[0].blocks[0]{Block::Paragraph(p)=>p.id,_=>panic!("note")};s.click_text(FlowPos::new(id,4));for _ in 0..3{s.key("shift-right");}assert_eq!(s.selection(),Some((FlowPos::new(id,4),FlowPos::new(id,7))));s.menu(if accept{"docx.track.accept"}else{"docx.track.reject"});let after=s.document();let p=flow_command::paragraph(&after,id).unwrap();assert_eq!(final_text(p),if accept{" abcd"}else{" abX Ycd"});assert!(p.runs.iter().all(|r|r.revision.is_none()));assert_eq!(after.body,before.body);assert_eq!(after.header,before.header);assert_eq!(after.footer,before.footer);assert_eq!(after.comments,before.comments);assert_eq!(after.styles,before.styles);s.key("cmd-z");assert_eq!(s.document(),before);
         s.update(|e,_,_|{let state=e.doc_state_mut().unwrap();state.anchor=None;state.caret=None;});s.menu("docx.track.reject");assert_eq!(s.document(),before,"missing selection must not fall back to resolving all stories");
-        let body_id=body(&before).into_iter().find(|p|p.runs.iter().any(|r|r.revision.is_some())).unwrap().id;s.update(|e,_,cx|{e.set_caret(FlowPos::new(body_id,0),false,cx);e.set_caret(FlowPos::new(id,4),true,cx);});s.menu("docx.track.reject");assert_eq!(s.document(),before,"cross-story selection refuses before any body mutation");assert!(s.with(|e,_|e.status.as_ref().is_some_and(|t|t.contains("同じ本文"))));s.key("cmd-shift-z");assert_eq!(s.document(),after,"refusal preserves redo entry");let file=s.save_as(&format!("h9-note-selected-{accept}.docx"));let bytes=std::fs::read(file).unwrap();for name in ["word/document.xml","word/comments.xml","word/styles.xml","word/numbering.xml"]{assert_eq!(ibis_formats::test_files::part_text(&bytes,name),ibis_formats::test_files::part_text(&data,name));}let saved=s.reopen();assert_eq!(flow_command::paragraph(flow(&saved),id).unwrap().runs,p.runs);
+        let body_id=body(&before).into_iter().find(|p|p.runs.iter().any(|r|r.revision.is_some())).unwrap().id;s.update(|e,_,cx|{e.set_caret(FlowPos::new(body_id,0),false,cx);e.set_caret(FlowPos::new(id,4),true,cx);});s.menu("docx.track.reject");assert_eq!(s.document(),before,"cross-story selection refuses before any body mutation");assert!(s.with(|e,_|e.status.as_ref().is_some_and(|t|t.contains("同じ本文"))));s.key("cmd-shift-z");assert_eq!(s.document(),after,"refusal preserves redo entry");let file=s.save_as(&format!("h9-note-selected-{accept}.docx"));let bytes=std::fs::read(file).unwrap();for name in ["word/document.xml","word/comments.xml","word/styles.xml","word/numbering.xml"]{assert_eq!(xs_formats::test_files::part_text(&bytes,name),xs_formats::test_files::part_text(&data,name));}let saved=s.reopen();assert_eq!(flow_command::paragraph(flow(&saved),id).unwrap().runs,p.runs);
     }
 }
 
@@ -4834,28 +4834,28 @@ fn xml_text(xml: &str) -> String {
 }
 
 fn h9_root_story_revisions() {
-    use ibis_doc_model::{PartKind,flow_command};
+    use xs_doc_model::{PartKind,flow_command};
     let root=crate::shell::scenario::repo_root();let menus=["docx.section.edit-header","docx.section.edit-footer","docx.section.edit-first-header","docx.section.edit-first-footer","docx.section.edit-even-header","docx.section.edit-even-footer"];let candidates=["word/header1.xml","word/footer1.xml","word/header2.xml","word/footer2.xml","word/header3.xml","word/footer3.xml"];
     let mut s=Scenario::open(REPORT);let (_,id,_)=text_paragraph(&mut s,12);s.click_text(FlowPos::new(id,1));s.key("cmd-down");for label in ["RootExtraPageA","RootExtraPageB"]{s.menu("docx.page-break");s.type_text(label);}s.click_text(FlowPos::new(id,1));s.menu("docx.section.title-page");s.menu("docx.section.even-odd");for (i,menu) in menus.iter().enumerate(){s.menu(menu);s.type_text(&format!("RootBase{i}"));}s.menu("docx.track.record");assert!(s.document().track_changes);for (i,menu) in menus.iter().enumerate(){s.menu(menu);s.type_text(&format!("RootChange{i}"));}
-    let input=root.join("target/scenario-input/docx-root-story-revisions.docx");std::fs::create_dir_all(input.parent().unwrap()).unwrap();s.save_as(input.to_str().unwrap());drop(s);let data=std::fs::read(&input).unwrap();let parts:Vec<_>=(0..6).map(|i|{let marker=format!("RootChange{i}");let matches:Vec<_>=candidates.iter().copied().filter(|part|xml_text(&ibis_formats::test_files::part_text(&data,part).unwrap()).contains(&marker)).collect();assert_eq!(matches.len(),1,"each source story has one physical part");matches[0]}).collect();
+    let input=root.join("target/scenario-input/docx-root-story-revisions.docx");std::fs::create_dir_all(input.parent().unwrap()).unwrap();s.save_as(input.to_str().unwrap());drop(s);let data=std::fs::read(&input).unwrap();let parts:Vec<_>=(0..6).map(|i|{let marker=format!("RootChange{i}");let matches:Vec<_>=candidates.iter().copied().filter(|part|xml_text(&xs_formats::test_files::part_text(&data,part).unwrap()).contains(&marker)).collect();assert_eq!(matches.len(),1,"each source story has one physical part");matches[0]}).collect();
     for accept in [false,true] {
         let mut s=Scenario::open("target/scenario-input/docx-root-story-revisions.docx");if !s.with(|e, _| e.showing_markup()){s.menu("docx.track.show");}let before=s.document();
-        for (i,kind) in PartKind::ALL.into_iter().enumerate(){let query=format!("RootChange{i}");let blocks=flow_command::resolved_part(&before,0,kind);let p=blocks.iter().find_map(|b|if let Block::Paragraph(p)=b&&p.text().contains(&query){Some(p)}else{None}).unwrap();let text=p.text();let from=text[..text.find(&query).unwrap()].chars().count();s.menu(menus[i]);s.click_text(FlowPos::new(p.id,from));for _ in query.chars(){s.key("shift-right");}assert_eq!(s.selection(),Some((FlowPos::new(p.id,from),FlowPos::new(p.id,from+query.chars().count()))));s.menu(if accept{"docx.track.accept"}else{"docx.track.reject"});let after=s.document();let actual=flow_command::paragraph(&after,p.id).unwrap();assert_eq!(actual.text(),if accept{text.clone()}else{text.replace(&query,"")});assert!(actual.runs.iter().all(|r|r.revision.is_none()));assert_eq!(after.body,before.body);assert_eq!(after.styles,before.styles);for other in PartKind::ALL{if other!=kind{assert_eq!(flow_command::resolved_part(&after,0,other),flow_command::resolved_part(&before,0,other));}}s.key("cmd-z");assert_eq!(s.document(),before);s.key("cmd-shift-z");assert_eq!(s.document(),after);let file=s.save_as(&format!("h9-root-selected-{i}-{accept}.docx"));let bytes=std::fs::read(file).unwrap();for part in parts.iter().copied().chain(["word/document.xml","word/styles.xml","word/settings.xml","word/numbering.xml"]){if part!=parts[i]{assert_eq!(ibis_formats::test_files::part_text(&bytes,part),ibis_formats::test_files::part_text(&data,part),"outside part changed {part}");}}let saved=s.reopen();assert_eq!(flow_command::resolved_part(flow(&saved),0,kind),flow_command::resolved_part(&after,0,kind));s.key("cmd-z");assert_eq!(s.document(),before);}
-        s.menu(if accept{"docx.track.accept-all"}else{"docx.track.reject-all"});let after=s.document();assert_eq!(after.body,before.body);assert_eq!(after.styles,before.styles);for (i,kind) in PartKind::ALL.into_iter().enumerate(){let blocks=flow_command::resolved_part(&after,0,kind);assert!(blocks.iter().any(|b|matches!(b,Block::Paragraph(p) if p.text().contains(&format!("RootBase{i}")))));assert_eq!(blocks.iter().any(|b|matches!(b,Block::Paragraph(p) if p.text().contains(&format!("RootChange{i}")))),accept);assert!(blocks.iter().all(|b|matches!(b,Block::Paragraph(p) if p.runs.iter().all(|r|r.revision.is_none()))));}s.key("cmd-z");assert_eq!(s.document(),before);let undone=s.save_as(&format!("h9-root-all-undone-{accept}.docx"));assert_eq!(std::fs::read(undone).unwrap(),data);s.key("cmd-shift-z");assert_eq!(s.document(),after);let file=s.save_as(&format!("h9-root-all-{accept}.docx"));let bytes=std::fs::read(file).unwrap();for part in ["word/document.xml","word/styles.xml","word/settings.xml","word/numbering.xml"]{assert_eq!(ibis_formats::test_files::part_text(&bytes,part),ibis_formats::test_files::part_text(&data,part));}let saved=s.reopen();for kind in PartKind::ALL{assert_eq!(flow_command::resolved_part(flow(&saved),0,kind),flow_command::resolved_part(&after,0,kind));}
+        for (i,kind) in PartKind::ALL.into_iter().enumerate(){let query=format!("RootChange{i}");let blocks=flow_command::resolved_part(&before,0,kind);let p=blocks.iter().find_map(|b|if let Block::Paragraph(p)=b&&p.text().contains(&query){Some(p)}else{None}).unwrap();let text=p.text();let from=text[..text.find(&query).unwrap()].chars().count();s.menu(menus[i]);s.click_text(FlowPos::new(p.id,from));for _ in query.chars(){s.key("shift-right");}assert_eq!(s.selection(),Some((FlowPos::new(p.id,from),FlowPos::new(p.id,from+query.chars().count()))));s.menu(if accept{"docx.track.accept"}else{"docx.track.reject"});let after=s.document();let actual=flow_command::paragraph(&after,p.id).unwrap();assert_eq!(actual.text(),if accept{text.clone()}else{text.replace(&query,"")});assert!(actual.runs.iter().all(|r|r.revision.is_none()));assert_eq!(after.body,before.body);assert_eq!(after.styles,before.styles);for other in PartKind::ALL{if other!=kind{assert_eq!(flow_command::resolved_part(&after,0,other),flow_command::resolved_part(&before,0,other));}}s.key("cmd-z");assert_eq!(s.document(),before);s.key("cmd-shift-z");assert_eq!(s.document(),after);let file=s.save_as(&format!("h9-root-selected-{i}-{accept}.docx"));let bytes=std::fs::read(file).unwrap();for part in parts.iter().copied().chain(["word/document.xml","word/styles.xml","word/settings.xml","word/numbering.xml"]){if part!=parts[i]{assert_eq!(xs_formats::test_files::part_text(&bytes,part),xs_formats::test_files::part_text(&data,part),"outside part changed {part}");}}let saved=s.reopen();assert_eq!(flow_command::resolved_part(flow(&saved),0,kind),flow_command::resolved_part(&after,0,kind));s.key("cmd-z");assert_eq!(s.document(),before);}
+        s.menu(if accept{"docx.track.accept-all"}else{"docx.track.reject-all"});let after=s.document();assert_eq!(after.body,before.body);assert_eq!(after.styles,before.styles);for (i,kind) in PartKind::ALL.into_iter().enumerate(){let blocks=flow_command::resolved_part(&after,0,kind);assert!(blocks.iter().any(|b|matches!(b,Block::Paragraph(p) if p.text().contains(&format!("RootBase{i}")))));assert_eq!(blocks.iter().any(|b|matches!(b,Block::Paragraph(p) if p.text().contains(&format!("RootChange{i}")))),accept);assert!(blocks.iter().all(|b|matches!(b,Block::Paragraph(p) if p.runs.iter().all(|r|r.revision.is_none()))));}s.key("cmd-z");assert_eq!(s.document(),before);let undone=s.save_as(&format!("h9-root-all-undone-{accept}.docx"));assert_eq!(std::fs::read(undone).unwrap(),data);s.key("cmd-shift-z");assert_eq!(s.document(),after);let file=s.save_as(&format!("h9-root-all-{accept}.docx"));let bytes=std::fs::read(file).unwrap();for part in ["word/document.xml","word/styles.xml","word/settings.xml","word/numbering.xml"]{assert_eq!(xs_formats::test_files::part_text(&bytes,part),xs_formats::test_files::part_text(&data,part));}let saved=s.reopen();for kind in PartKind::ALL{assert_eq!(flow_command::resolved_part(flow(&saved),0,kind),flow_command::resolved_part(&after,0,kind));}
     }
 }
 
 fn h9_section_story_revisions() {
-    use ibis_doc_model::{PartKind,flow_command};
-    let root=crate::shell::scenario::repo_root();let mut s=Scenario::open(REPORT);let (_,id,text)=text_paragraph(&mut s,12);s.click_text(FlowPos::new(id,text.chars().count()/2));s.menu("docx.section-next");s.click_text(FlowPos::new(id,1));s.menu("docx.section.edit-header");s.type_text("OwnedBase");s.menu("docx.track.record");s.type_text("OwnedChange");let input=root.join("target/scenario-input/docx-owned-revision-header.docx");std::fs::create_dir_all(input.parent().unwrap()).unwrap();s.save_as(input.to_str().unwrap());drop(s);let data=std::fs::read(&input).unwrap();let candidates=["word/header1.xml","word/header2.xml","word/header3.xml"];let affected:Vec<_>=candidates.iter().copied().filter(|n|ibis_formats::test_files::part_text(&data,n).is_some_and(|x|xml_text(&x).contains("OwnedChange"))).collect();assert_eq!(affected.len(),1);let part=affected[0];
+    use xs_doc_model::{PartKind,flow_command};
+    let root=crate::shell::scenario::repo_root();let mut s=Scenario::open(REPORT);let (_,id,text)=text_paragraph(&mut s,12);s.click_text(FlowPos::new(id,text.chars().count()/2));s.menu("docx.section-next");s.click_text(FlowPos::new(id,1));s.menu("docx.section.edit-header");s.type_text("OwnedBase");s.menu("docx.track.record");s.type_text("OwnedChange");let input=root.join("target/scenario-input/docx-owned-revision-header.docx");std::fs::create_dir_all(input.parent().unwrap()).unwrap();s.save_as(input.to_str().unwrap());drop(s);let data=std::fs::read(&input).unwrap();let candidates=["word/header1.xml","word/header2.xml","word/header3.xml"];let affected:Vec<_>=candidates.iter().copied().filter(|n|xs_formats::test_files::part_text(&data,n).is_some_and(|x|xml_text(&x).contains("OwnedChange"))).collect();assert_eq!(affected.len(),1);let part=affected[0];
     for accept in [false,true] {for all in [false,true] {
-        let mut s=Scenario::open("target/scenario-input/docx-owned-revision-header.docx");if !s.with(|e, _| e.showing_markup()){s.menu("docx.track.show");}let before=s.document();assert_eq!(flow_command::sections(&before).len(),2);let section=flow_command::sections(&before)[0];let setup=flow_command::section_setup(&before,section).unwrap();assert!(setup.parts[PartKind::Header.index()].is_some());assert!(before.linked[PartKind::Header.index()]);let owned=flow_command::resolved_part(&before,section,PartKind::Header);assert_eq!(owned,flow_command::resolved_part(&before,0,PartKind::Header));let p=owned.iter().find_map(|b|if let Block::Paragraph(p)=b&&p.text().contains("OwnedChange"){Some(p)}else{None}).unwrap();let text=p.text();let from=text[..text.find("OwnedChange").unwrap()].chars().count();s.click_text(FlowPos::new(p.id,from));for _ in 0..11{s.key("shift-right");}assert_eq!(s.selection(),Some((FlowPos::new(p.id,from),FlowPos::new(p.id,from+11))));let menu=match(all,accept){(false,false)=>"docx.track.reject",(false,true)=>"docx.track.accept",(true,false)=>"docx.track.reject-all",(true,true)=>"docx.track.accept-all"};s.menu(menu);let after=s.document();let actual=flow_command::paragraph(&after,p.id).unwrap();assert_eq!(actual.text(),if accept{text.clone()}else{text.replace("OwnedChange","")});assert!(actual.runs.iter().all(|r|r.revision.is_none()));assert_eq!(flow_command::resolved_part(&after,section,PartKind::Header),flow_command::resolved_part(&after,0,PartKind::Header));let mut changed_setup=flow_command::section_setup(&after,section).unwrap();changed_setup.parts[PartKind::Header.index()]=setup.parts[PartKind::Header.index()].clone();assert_eq!(changed_setup,setup);let mut body=after.body.clone();for b in &mut body{if let Block::Paragraph(q)=b&&q.id==section{q.section=para(&before,section).section.clone();}}assert_eq!(body,before.body);assert_eq!(after.header,before.header);assert_eq!(after.footer,before.footer);assert_eq!(after.styles,before.styles);assert_eq!(after.footnotes,before.footnotes);s.key("cmd-z");assert_eq!(s.document(),before);let undone=s.save_as(&format!("h9-owned-undone-{all}-{accept}.docx"));assert_eq!(std::fs::read(undone).unwrap(),data);s.key("cmd-shift-z");assert_eq!(s.document(),after);let file=s.save_as(&format!("h9-owned-resolved-{all}-{accept}.docx"));let bytes=std::fs::read(file).unwrap();for name in candidates.iter().copied().chain(["word/document.xml","word/styles.xml","word/settings.xml","word/numbering.xml","word/footer1.xml","word/footer2.xml","word/footer3.xml"]){if name!=part{assert_eq!(ibis_formats::test_files::part_text(&bytes,name),ibis_formats::test_files::part_text(&data,name),"outside owner part changed {name}");}}let saved=s.reopen();let owner=flow_command::sections(flow(&saved))[0];assert_eq!(flow_command::resolved_part(flow(&saved),owner,PartKind::Header),flow_command::resolved_part(&after,section,PartKind::Header));assert_eq!(flow_command::resolved_part(flow(&saved),0,PartKind::Header),flow_command::resolved_part(&after,0,PartKind::Header));
+        let mut s=Scenario::open("target/scenario-input/docx-owned-revision-header.docx");if !s.with(|e, _| e.showing_markup()){s.menu("docx.track.show");}let before=s.document();assert_eq!(flow_command::sections(&before).len(),2);let section=flow_command::sections(&before)[0];let setup=flow_command::section_setup(&before,section).unwrap();assert!(setup.parts[PartKind::Header.index()].is_some());assert!(before.linked[PartKind::Header.index()]);let owned=flow_command::resolved_part(&before,section,PartKind::Header);assert_eq!(owned,flow_command::resolved_part(&before,0,PartKind::Header));let p=owned.iter().find_map(|b|if let Block::Paragraph(p)=b&&p.text().contains("OwnedChange"){Some(p)}else{None}).unwrap();let text=p.text();let from=text[..text.find("OwnedChange").unwrap()].chars().count();s.click_text(FlowPos::new(p.id,from));for _ in 0..11{s.key("shift-right");}assert_eq!(s.selection(),Some((FlowPos::new(p.id,from),FlowPos::new(p.id,from+11))));let menu=match(all,accept){(false,false)=>"docx.track.reject",(false,true)=>"docx.track.accept",(true,false)=>"docx.track.reject-all",(true,true)=>"docx.track.accept-all"};s.menu(menu);let after=s.document();let actual=flow_command::paragraph(&after,p.id).unwrap();assert_eq!(actual.text(),if accept{text.clone()}else{text.replace("OwnedChange","")});assert!(actual.runs.iter().all(|r|r.revision.is_none()));assert_eq!(flow_command::resolved_part(&after,section,PartKind::Header),flow_command::resolved_part(&after,0,PartKind::Header));let mut changed_setup=flow_command::section_setup(&after,section).unwrap();changed_setup.parts[PartKind::Header.index()]=setup.parts[PartKind::Header.index()].clone();assert_eq!(changed_setup,setup);let mut body=after.body.clone();for b in &mut body{if let Block::Paragraph(q)=b&&q.id==section{q.section=para(&before,section).section.clone();}}assert_eq!(body,before.body);assert_eq!(after.header,before.header);assert_eq!(after.footer,before.footer);assert_eq!(after.styles,before.styles);assert_eq!(after.footnotes,before.footnotes);s.key("cmd-z");assert_eq!(s.document(),before);let undone=s.save_as(&format!("h9-owned-undone-{all}-{accept}.docx"));assert_eq!(std::fs::read(undone).unwrap(),data);s.key("cmd-shift-z");assert_eq!(s.document(),after);let file=s.save_as(&format!("h9-owned-resolved-{all}-{accept}.docx"));let bytes=std::fs::read(file).unwrap();for name in candidates.iter().copied().chain(["word/document.xml","word/styles.xml","word/settings.xml","word/numbering.xml","word/footer1.xml","word/footer2.xml","word/footer3.xml"]){if name!=part{assert_eq!(xs_formats::test_files::part_text(&bytes,name),xs_formats::test_files::part_text(&data,name),"outside owner part changed {name}");}}let saved=s.reopen();let owner=flow_command::sections(flow(&saved))[0];assert_eq!(flow_command::resolved_part(flow(&saved),owner,PartKind::Header),flow_command::resolved_part(&after,section,PartKind::Header));assert_eq!(flow_command::resolved_part(flow(&saved),0,PartKind::Header),flow_command::resolved_part(&after,0,PartKind::Header));
     }}
 }
 
 fn h9_original_history_linked_typing() {
     let root = crate::shell::scenario::repo_root();
-    let data = ibis_formats::test_files::docx_with_linked_history_tail(&std::fs::read(root.join(REPORT)).unwrap());
+    let data = xs_formats::test_files::docx_with_linked_history_tail(&std::fs::read(root.join(REPORT)).unwrap());
     let input = root.join("target/scenario-input/docx-history-linked-typing.docx");
     std::fs::create_dir_all(input.parent().unwrap()).unwrap();
     std::fs::write(&input, &data).unwrap();
@@ -4880,15 +4880,15 @@ fn h9_original_history_linked_typing() {
         if !tracked { assert!(p.runs.iter().any(|r| matches!(&r.kind, FlowRunKind::Text(t) if t.contains('Q')) && r.link.is_none())); }
         // Recorded insertion is placed after the selection and currently
         // inherits that insertion position's link. Native semantics remain open.
-        assert!(p.runs.iter().any(|r| matches!(&r.kind, FlowRunKind::Text(t) if t == "d") && r.link == Some(ibis_doc_model::Link::Url("https://example.com/history-tail".into()))));
+        assert!(p.runs.iter().any(|r| matches!(&r.kind, FlowRunKind::Text(t) if t == "d") && r.link == Some(xs_doc_model::Link::Url("https://example.com/history-tail".into()))));
         s.key("cmd-z"); assert_eq!(s.document(), before);
         if !tracked { let undone = s.save_as("h9-linked-history-undone.docx"); assert_eq!(std::fs::read(undone).unwrap(), data); }
         s.key("cmd-shift-z"); assert_eq!(s.document(), after);
         let file = s.save_as(&format!("h9-linked-history-typed-{tracked}.docx"));
         let bytes = std::fs::read(file).unwrap();
-        let xml = ibis_formats::test_files::part_text(&bytes, "word/document.xml").unwrap();
-        assert!(xml.contains(ibis_formats::test_files::ORIGINAL_DELETION_XML), "unchanged original history must survive linked-tail replacement");
-        for part in ["word/_rels/document.xml.rels", "word/styles.xml", "word/numbering.xml"] { assert_eq!(ibis_formats::test_files::part_text(&bytes, part), ibis_formats::test_files::part_text(&data, part)); }
+        let xml = xs_formats::test_files::part_text(&bytes, "word/document.xml").unwrap();
+        assert!(xml.contains(xs_formats::test_files::ORIGINAL_DELETION_XML), "unchanged original history must survive linked-tail replacement");
+        for part in ["word/_rels/document.xml.rels", "word/styles.xml", "word/numbering.xml"] { assert_eq!(xs_formats::test_files::part_text(&bytes, part), xs_formats::test_files::part_text(&data, part)); }
         let saved = s.reopen(); assert!(body(flow(&saved)).iter().any(|p| p.runs == para(&after, id).runs));
         s.menu("docx.track.show");
     }
@@ -4896,7 +4896,7 @@ fn h9_original_history_linked_typing() {
 
 fn h9_original_history_split() {
     let root = crate::shell::scenario::repo_root();
-    let data = ibis_formats::test_files::docx_with_original_deletion_history(&std::fs::read(root.join(REPORT)).unwrap());
+    let data = xs_formats::test_files::docx_with_original_deletion_history(&std::fs::read(root.join(REPORT)).unwrap());
     let input = root.join("target/scenario-input/docx-history-split.docx");
     std::fs::create_dir_all(input.parent().unwrap()).unwrap(); std::fs::write(&input, &data).unwrap();
     for offset in [1, 6] {
@@ -4913,13 +4913,13 @@ fn h9_original_history_split() {
         s.key("cmd-z"); assert_eq!(s.document(), before); let undone = s.save_as(&format!("h9-history-split-undone-{offset}.docx")); assert_eq!(std::fs::read(undone).unwrap(), data);
         s.key("cmd-shift-z"); assert_eq!(s.document(), after);
         let file = s.save_as(&format!("h9-history-split-{offset}.docx")); let bytes = std::fs::read(file).unwrap();
-        let xml = ibis_formats::test_files::part_text(&bytes, "word/document.xml").unwrap();
-        assert_eq!(xml.matches(ibis_formats::test_files::ORIGINAL_DELETION_XML).count(), 1, "whole old scope survives a split on either side");
-        for part in ["word/_rels/document.xml.rels", "word/styles.xml", "word/settings.xml", "word/numbering.xml"] { assert_eq!(ibis_formats::test_files::part_text(&bytes, part), ibis_formats::test_files::part_text(&data, part)); }
+        let xml = xs_formats::test_files::part_text(&bytes, "word/document.xml").unwrap();
+        assert_eq!(xml.matches(xs_formats::test_files::ORIGINAL_DELETION_XML).count(), 1, "whole old scope survives a split on either side");
+        for part in ["word/_rels/document.xml.rels", "word/styles.xml", "word/settings.xml", "word/numbering.xml"] { assert_eq!(xs_formats::test_files::part_text(&bytes, part), xs_formats::test_files::part_text(&data, part)); }
         let saved = s.reopen(); let ps = body(flow(&saved)); for expected in [para(&after,id),para(&after,new_id)] { assert!(ps.iter().any(|p| p.text()==expected.text() && p.runs==expected.runs)); }
         s.click_text(FlowPos::new(new_id,0)); s.key("backspace"); let joined = s.document(); assert_eq!(para(&joined,id).runs, para(&before,id).runs);
         s.key("cmd-z"); assert_eq!(s.document(),after); s.key("cmd-shift-z"); assert_eq!(s.document(),joined);
-        let file=s.save_as(&format!("h9-history-joined-{offset}.docx")); let bytes=std::fs::read(file).unwrap(); let xml=ibis_formats::test_files::part_text(&bytes,"word/document.xml").unwrap(); assert_eq!(xml.matches(ibis_formats::test_files::ORIGINAL_DELETION_XML).count(),1);
+        let file=s.save_as(&format!("h9-history-joined-{offset}.docx")); let bytes=std::fs::read(file).unwrap(); let xml=xs_formats::test_files::part_text(&bytes,"word/document.xml").unwrap(); assert_eq!(xml.matches(xs_formats::test_files::ORIGINAL_DELETION_XML).count(),1);
         let saved=s.reopen(); assert!(body(flow(&saved)).iter().any(|p|p.runs==para(&before,id).runs));
         s.menu("docx.track.show");
     }
@@ -4927,7 +4927,7 @@ fn h9_original_history_split() {
 
 fn h9_cross_paragraph_history_guard() {
     let root=crate::shell::scenario::repo_root();
-    let data=ibis_formats::test_files::docx_with_search_history_edges(&std::fs::read(root.join(REPORT)).unwrap());
+    let data=xs_formats::test_files::docx_with_search_history_edges(&std::fs::read(root.join(REPORT)).unwrap());
     let input=root.join("target/scenario-input/docx-cross-paragraph-history.docx");std::fs::create_dir_all(input.parent().unwrap()).unwrap();std::fs::write(&input,&data).unwrap();
     for action in ["typing","backspace","delete","cut","paste","plain-paste"] {
         let mut s=Scenario::open("target/scenario-input/docx-cross-paragraph-history.docx");if s.with(|e, _| e.showing_markup()){s.menu("docx.track.show");}
@@ -4960,7 +4960,7 @@ fn h11_tracked_paste_original_history() {
 
 fn paste_original_history_cases(tracked: bool) {
     let root = crate::shell::scenario::repo_root();
-    let data = ibis_formats::test_files::docx_with_linked_history_tail(
+    let data = xs_formats::test_files::docx_with_linked_history_tail(
         &std::fs::read(root.join(REPORT)).unwrap(),
     );
     let relative = if tracked {
@@ -5039,13 +5039,13 @@ fn paste_original_history_cases(tracked: bool) {
         if tracked {
             assert!(matches!(
                 pasted.revision.as_ref().map(|r| &r.kind),
-                Some(ibis_doc_model::RevisionKind::Insert)
+                Some(xs_doc_model::RevisionKind::Insert)
             ));
         }
         if !plain {
             assert_eq!(
                 pasted.link,
-                Some(ibis_doc_model::Link::Url(
+                Some(xs_doc_model::Link::Url(
                     "https://example.com/paste-source".into()
                 ))
             );
@@ -5055,7 +5055,7 @@ fn paste_original_history_cases(tracked: bool) {
                 .iter()
                 .any(|r| matches!(&r.kind,FlowRunKind::Text(t) if t=="d")
                     && r.link
-                        == Some(ibis_doc_model::Link::Url(
+                        == Some(xs_doc_model::Link::Url(
                             "https://example.com/history-tail".into()
                         )))
         );
@@ -5081,18 +5081,18 @@ fn paste_original_history_cases(tracked: bool) {
         assert_eq!(s.document(), after);
         let file = s.save_as(&format!("{prefix}-pasted-{plain}.docx"));
         let bytes = std::fs::read(file).unwrap();
-        let xml = ibis_formats::test_files::part_text(&bytes, "word/document.xml").unwrap();
-        assert!(xml.contains(ibis_formats::test_files::ORIGINAL_DELETION_XML));
+        let xml = xs_formats::test_files::part_text(&bytes, "word/document.xml").unwrap();
+        assert!(xml.contains(xs_formats::test_files::ORIGINAL_DELETION_XML));
         for part in ["word/styles.xml", "word/numbering.xml"] {
             assert_eq!(
-                ibis_formats::test_files::part_text(&bytes, part),
-                ibis_formats::test_files::part_text(&data, part)
+                xs_formats::test_files::part_text(&bytes, part),
+                xs_formats::test_files::part_text(&data, part)
             );
         }
-        let settings = ibis_formats::test_files::part_text(&bytes, "word/settings.xml").unwrap();
+        let settings = xs_formats::test_files::part_text(&bytes, "word/settings.xml").unwrap();
         assert_eq!(
             settings.replace("<w:trackRevisions/>", ""),
-            ibis_formats::test_files::part_text(&data, "word/settings.xml").unwrap()
+            xs_formats::test_files::part_text(&data, "word/settings.xml").unwrap()
         );
         assert_eq!(settings.contains("<w:trackRevisions/>"), tracked);
         let saved = s.reopen();
@@ -5103,7 +5103,7 @@ fn paste_original_history_cases(tracked: bool) {
             .unwrap();
         let mut expected_runs = p.runs.clone();
         for r in &mut expected_runs {
-            if r.format.underline_style == Some(ibis_doc_model::UnderlineStyle::Single) {
+            if r.format.underline_style == Some(xs_doc_model::UnderlineStyle::Single) {
                 r.format.underline_style = None;
             }
             if r.format.underline_color == Some(None) {
@@ -5130,7 +5130,7 @@ fn paste_original_history_cases(tracked: bool) {
 
 fn h9_original_insertion_format() {
     let root = crate::shell::scenario::repo_root();
-    let data = ibis_formats::test_files::docx_with_original_insertion_history(
+    let data = xs_formats::test_files::docx_with_original_insertion_history(
         &std::fs::read(root.join(REPORT)).unwrap(),
     );
     let input = root.join("target/scenario-input/docx-original-insertion-format.docx");
@@ -5164,7 +5164,7 @@ fn h9_original_insertion_format() {
                 && r.style.bold
                 && matches!(
                     r.revision.as_ref().map(|v| &v.kind),
-                    Some(ibis_doc_model::RevisionKind::Insert)
+                    Some(xs_doc_model::RevisionKind::Insert)
                 )
         ));
         assert!(p.runs.iter().any(
@@ -5183,15 +5183,15 @@ fn h9_original_insertion_format() {
         assert_eq!(s.document(), after);
         let file = s.save_as(&format!("h9-insertion-format-bold-{count}.docx"));
         let bytes = std::fs::read(file).unwrap();
-        let xml = ibis_formats::test_files::part_text(&bytes, "word/document.xml").unwrap();
+        let xml = xs_formats::test_files::part_text(&bytes, "word/document.xml").unwrap();
         assert!(xml.contains("w:id=\"941\""));
         assert!(xml.contains("ibis:marker=\"old\""));
         assert!(xml.contains("<!--old history container-->"));
         assert!(xml.contains("w:rsidR=\"12345678\""));
         for part in ["word/styles.xml", "word/settings.xml", "word/numbering.xml"] {
             assert_eq!(
-                ibis_formats::test_files::part_text(&bytes, part),
-                ibis_formats::test_files::part_text(&data, part)
+                xs_formats::test_files::part_text(&bytes, part),
+                xs_formats::test_files::part_text(&data, part)
             );
         }
         let saved = s.reopen();
@@ -5202,7 +5202,7 @@ fn h9_original_insertion_format() {
 
 fn h9_insertion_unknown_run_save_guard() {
     let root = crate::shell::scenario::repo_root();
-    let data = ibis_formats::test_files::docx_with_insertion_run_comment(
+    let data = xs_formats::test_files::docx_with_insertion_run_comment(
         &std::fs::read(root.join(REPORT)).unwrap(),
     );
     let input = root.join("target/scenario-input/docx-insertion-unknown-run.docx");
@@ -5253,7 +5253,7 @@ fn h9_insertion_unknown_run_save_guard() {
 
 fn h9_original_insertion_page() {
     let root = crate::shell::scenario::repo_root();
-    let data = ibis_formats::test_files::docx_with_insertion_page_field(
+    let data = xs_formats::test_files::docx_with_insertion_page_field(
         &std::fs::read(root.join(REPORT)).unwrap(),
     );
     let input = root.join("target/scenario-input/docx-insertion-page-field.docx");
@@ -5282,7 +5282,7 @@ fn h9_original_insertion_page() {
     assert!(
         matches!(
             field.revision.as_ref().map(|v| &v.kind),
-            Some(ibis_doc_model::RevisionKind::Insert)
+            Some(xs_doc_model::RevisionKind::Insert)
         ),
         "PAGE must inherit its original insertion wrapper"
     );
@@ -5307,13 +5307,13 @@ fn h9_original_insertion_page() {
     assert_eq!(s.document(), after);
     let file = s.save_as("h9-insertion-page-rejected.docx");
     let bytes = std::fs::read(file).unwrap();
-    let xml = ibis_formats::test_files::part_text(&bytes, "word/document.xml").unwrap();
+    let xml = xs_formats::test_files::part_text(&bytes, "word/document.xml").unwrap();
     assert!(!xml.contains("w:id=\"941\""));
-    assert!(!xml.contains(ibis_formats::test_files::INSERTION_COMPLEX_PAGE_XML));
+    assert!(!xml.contains(xs_formats::test_files::INSERTION_COMPLEX_PAGE_XML));
     for part in ["word/styles.xml", "word/settings.xml", "word/numbering.xml"] {
         assert_eq!(
-            ibis_formats::test_files::part_text(&bytes, part),
-            ibis_formats::test_files::part_text(&data, part)
+            xs_formats::test_files::part_text(&bytes, part),
+            xs_formats::test_files::part_text(&data, part)
         );
     }
     let saved = s.reopen();
@@ -5328,7 +5328,7 @@ fn h9_original_insertion_page() {
 fn h9_insertion_field_edit() {
     let root = crate::shell::scenario::repo_root();
     for place in 0..3 {
-        let data = ibis_formats::test_files::docx_with_insertion_page_field_at(
+        let data = xs_formats::test_files::docx_with_insertion_page_field_at(
             &std::fs::read(root.join(REPORT)).unwrap(),
             place,
         );
@@ -5336,7 +5336,7 @@ fn h9_insertion_field_edit() {
         let input = root.join(&name);
         std::fs::create_dir_all(input.parent().unwrap()).unwrap();
         std::fs::write(&input, &data).unwrap();
-        let xml = ibis_formats::test_files::part_text(&data, "word/document.xml").unwrap();
+        let xml = xs_formats::test_files::part_text(&data, "word/document.xml").unwrap();
         let start = xml.find("<w:ins w:id=\"941\"").unwrap();
         let end = start + xml[start..].find("</w:ins>").unwrap() + "</w:ins>".len();
         let raw = xml[start..end].to_owned();
@@ -5406,15 +5406,15 @@ fn h9_insertion_field_edit() {
                 assert_eq!(s.document(), after);
                 let file = s.save_as(&format!("h9-field-outside-bold-{place}.docx"));
                 let bytes = std::fs::read(file).unwrap();
-                let xml = ibis_formats::test_files::part_text(&bytes, "word/document.xml").unwrap();
+                let xml = xs_formats::test_files::part_text(&bytes, "word/document.xml").unwrap();
                 assert!(
                     xml.contains(&raw),
                     "unchanged entire original field scope must stay exact"
                 );
                 for part in ["word/styles.xml", "word/settings.xml", "word/numbering.xml"] {
                     assert_eq!(
-                        ibis_formats::test_files::part_text(&bytes, part),
-                        ibis_formats::test_files::part_text(&data, part)
+                        xs_formats::test_files::part_text(&bytes, part),
+                        xs_formats::test_files::part_text(&data, part)
                     );
                 }
                 let saved = s.reopen();
@@ -5431,13 +5431,13 @@ fn h9_insertion_field_edit() {
 
 fn h9_linked_source_insertion_format() {
     let root = crate::shell::scenario::repo_root();
-    let data = ibis_formats::test_files::docx_with_linked_insertion_history(
+    let data = xs_formats::test_files::docx_with_linked_insertion_history(
         &std::fs::read(root.join(REPORT)).unwrap(),
     );
     let input = root.join("target/scenario-input/docx-linked-insertion-history.docx");
     std::fs::create_dir_all(input.parent().unwrap()).unwrap();
     std::fs::write(&input, &data).unwrap();
-    let raw = ibis_formats::test_files::ORIGINAL_DELETION_XML
+    let raw = xs_formats::test_files::ORIGINAL_DELETION_XML
         .replace("w:delText", "w:t")
         .replace("w:del", "w:ins")
         .replace("841", "941");
@@ -5476,7 +5476,7 @@ fn h9_linked_source_insertion_format() {
                 .iter()
                 .filter(|r| r.revision.is_some())
                 .all(|r| r.link
-                    == Some(ibis_doc_model::Link::Url(
+                    == Some(xs_doc_model::Link::Url(
                         "https://example.com/original-insertion".into()
                     )))
         );
@@ -5491,7 +5491,7 @@ fn h9_linked_source_insertion_format() {
         assert_eq!(s.document(), after);
         let file = s.save_as(&format!("h9-linked-insertion-bold-{inside}.docx"));
         let bytes = std::fs::read(file).unwrap();
-        let xml = ibis_formats::test_files::part_text(&bytes, "word/document.xml").unwrap();
+        let xml = xs_formats::test_files::part_text(&bytes, "word/document.xml").unwrap();
         if !inside {
             assert!(
                 xml.contains(&raw),
@@ -5510,8 +5510,8 @@ fn h9_linked_source_insertion_format() {
             "word/numbering.xml",
         ] {
             assert_eq!(
-                ibis_formats::test_files::part_text(&bytes, part),
-                ibis_formats::test_files::part_text(&data, part)
+                xs_formats::test_files::part_text(&bytes, part),
+                xs_formats::test_files::part_text(&data, part)
             );
         }
         let saved = s.reopen();
@@ -5538,8 +5538,8 @@ fn linked_source_insertion_typing_cases(namespace_variant: Option<usize>) {
     let root = crate::shell::scenario::repo_root();
     let report = std::fs::read(root.join(REPORT)).unwrap();
     let data = namespace_variant.map_or_else(
-        || ibis_formats::test_files::docx_with_linked_insertion_history(&report),
-        |variant| ibis_formats::test_files::docx_with_link_relationship_namespace(&report, variant),
+        || xs_formats::test_files::docx_with_linked_insertion_history(&report),
+        |variant| xs_formats::test_files::docx_with_link_relationship_namespace(&report, variant),
     );
     let relative = namespace_variant.map_or_else(
         || "target/scenario-input/docx-linked-insertion-typing.docx".to_string(),
@@ -5552,11 +5552,11 @@ fn linked_source_insertion_typing_cases(namespace_variant: Option<usize>) {
     let input = root.join(&relative);
     std::fs::create_dir_all(input.parent().unwrap()).unwrap();
     std::fs::write(&input, &data).unwrap();
-    let raw = ibis_formats::test_files::ORIGINAL_DELETION_XML
+    let raw = xs_formats::test_files::ORIGINAL_DELETION_XML
         .replace("w:delText", "w:t")
         .replace("w:del", "w:ins")
         .replace("841", "941");
-    let source_xml = ibis_formats::test_files::part_text(&data, "word/document.xml").unwrap();
+    let source_xml = xs_formats::test_files::part_text(&data, "word/document.xml").unwrap();
     let begin = source_xml.find("<w:hyperlink ").unwrap();
     let end = source_xml[begin..].find("</w:hyperlink>").unwrap() + begin + "</w:hyperlink>".len();
     let original_link = &source_xml[begin..end];
@@ -5589,7 +5589,7 @@ fn linked_source_insertion_typing_cases(namespace_variant: Option<usize>) {
             assert!(!old.is_empty());
             assert!(
                 old.iter().all(|r| r.link
-                    == Some(ibis_doc_model::Link::Url(
+                    == Some(xs_doc_model::Link::Url(
                         "https://example.com/original-insertion".into()
                     ))),
                 "qualified relationship must select original URL"
@@ -5621,7 +5621,7 @@ fn linked_source_insertion_typing_cases(namespace_variant: Option<usize>) {
             assert_eq!(s.document(), after);
             let f = s.save_as(&format!("{prefix}-typed-{at}-{tracked}.docx"));
             let bytes = std::fs::read(f).unwrap();
-            let xml = ibis_formats::test_files::part_text(&bytes, "word/document.xml").unwrap();
+            let xml = xs_formats::test_files::part_text(&bytes, "word/document.xml").unwrap();
             assert!(xml.contains(&raw));
             assert!(xml.contains(original_link), "original link XML intact");
             assert!(xml.contains("w:history=\"0\" w:tgtFrame=\"frame\""));
@@ -5631,13 +5631,13 @@ fn linked_source_insertion_typing_cases(namespace_variant: Option<usize>) {
                 "word/numbering.xml",
             ] {
                 assert_eq!(
-                    ibis_formats::test_files::part_text(&bytes, part),
-                    ibis_formats::test_files::part_text(&data, part)
+                    xs_formats::test_files::part_text(&bytes, part),
+                    xs_formats::test_files::part_text(&data, part)
                 );
             }
-            let settings = ibis_formats::test_files::part_text(&bytes, "word/settings.xml").unwrap();
+            let settings = xs_formats::test_files::part_text(&bytes, "word/settings.xml").unwrap();
             let source_settings =
-                ibis_formats::test_files::part_text(&data, "word/settings.xml").unwrap();
+                xs_formats::test_files::part_text(&data, "word/settings.xml").unwrap();
             assert_eq!(settings.replace("<w:trackRevisions/>", ""), source_settings);
             assert_eq!(settings.contains("<w:trackRevisions/>"), tracked);
             let saved = s.reopen();
@@ -5656,17 +5656,17 @@ fn linked_source_insertion_typing_cases(namespace_variant: Option<usize>) {
 }
 
 fn h9_note_id_namespace_typing() {
-    use ibis_doc_model::flow_command;
+    use xs_doc_model::flow_command;
     let root=crate::shell::scenario::repo_root();let original=std::fs::read(root.join(REPORT)).unwrap();
     for variant in 0..3 {
-        let data=ibis_formats::test_files::docx_with_note_id_namespace(&original,variant);let relative=format!("target/scenario-input/docx-note-id-namespace-{variant}.docx");let input=root.join(&relative);std::fs::create_dir_all(input.parent().unwrap()).unwrap();std::fs::write(input,&data).unwrap();
+        let data=xs_formats::test_files::docx_with_note_id_namespace(&original,variant);let relative=format!("target/scenario-input/docx-note-id-namespace-{variant}.docx");let input=root.join(&relative);std::fs::create_dir_all(input.parent().unwrap()).unwrap();std::fs::write(input,&data).unwrap();
         let mut s=Scenario::open(&relative);if s.with(|e, _| e.showing_markup()){s.menu("docx.track.show");}let before=s.document();let note=&before.footnotes[0];let p=match &note.blocks[0]{Block::Paragraph(p)=>p,_=>panic!()};assert_eq!(final_text(p)," abcd");let id=p.id;
         let mut at=0;for run in &p.runs {if matches!(&run.kind,FlowRunKind::Text(t) if t.starts_with(" ab"))&&run.revision.is_none(){at+=1;break;}at+=run.len();}
         s.click_text(FlowPos::new(id,at));s.type_text("Q");let after=s.document();let edited=flow_command::paragraph(&after,id).unwrap();assert_eq!(final_text(edited)," Qabcd");
         let mut outside=after.clone();outside.footnotes=before.footnotes.clone();assert_eq!(outside,before);for old in &before.footnotes {if old.id!=note.id {assert!(after.footnotes.contains(old));}}
         s.key("cmd-z");assert_eq!(s.document(),before);let undo=s.save_as(&format!("h9-note-namespace-{variant}-undone.docx"));assert_eq!(std::fs::read(undo).unwrap(),data);s.key("cmd-shift-z");assert_eq!(s.document(),after);
-        let path=s.save_as(&format!("h9-note-namespace-{variant}-typed.docx"));let bytes=std::fs::read(path).unwrap();let xml=ibis_formats::test_files::part_text(&bytes,"word/footnotes.xml").unwrap();
-        let source_xml=ibis_formats::test_files::part_text(&data,"word/footnotes.xml").unwrap();assert_eq!(ibis_formats::test_files::positive_footnote_ids(&xml),ibis_formats::test_files::positive_footnote_ids(&source_xml),"source note IDs/order must remain unique");assert!(xml.contains(ibis_formats::test_files::ORIGINAL_DELETION_XML));
+        let path=s.save_as(&format!("h9-note-namespace-{variant}-typed.docx"));let bytes=std::fs::read(path).unwrap();let xml=xs_formats::test_files::part_text(&bytes,"word/footnotes.xml").unwrap();
+        let source_xml=xs_formats::test_files::part_text(&data,"word/footnotes.xml").unwrap();assert_eq!(xs_formats::test_files::positive_footnote_ids(&xml),xs_formats::test_files::positive_footnote_ids(&source_xml),"source note IDs/order must remain unique");assert!(xml.contains(xs_formats::test_files::ORIGINAL_DELETION_XML));
         let saved=s.reopen();assert_eq!(flow_command::paragraph(flow(&saved),id).unwrap().runs,edited.runs);
         s.menu("docx.track.show");
     }
@@ -5677,7 +5677,7 @@ fn d3_story_reference_settings_preservation() {
     let original = std::fs::read(root.join(REPORT)).unwrap();
     for variant in 0..3 {
         let data =
-            ibis_formats::test_files::docx_with_story_relationship_namespace(&original, variant);
+            xs_formats::test_files::docx_with_story_relationship_namespace(&original, variant);
         let relative =
             format!("target/scenario-input/docx-story-settings-namespace-{variant}.docx");
         let input = root.join(&relative);
@@ -5702,19 +5702,19 @@ fn d3_story_reference_settings_preservation() {
         assert_eq!(s.document(), after);
         let path = s.save_as(&format!("d3-story-settings-{variant}-edited.docx"));
         let bytes = std::fs::read(path).unwrap();
-        let before_xml = ibis_formats::test_files::part_text(&data, "word/document.xml").unwrap();
-        let after_xml = ibis_formats::test_files::part_text(&bytes, "word/document.xml").unwrap();
+        let before_xml = xs_formats::test_files::part_text(&data, "word/document.xml").unwrap();
+        let after_xml = xs_formats::test_files::part_text(&bytes, "word/document.xml").unwrap();
         assert_eq!(
-            ibis_formats::test_files::story_reference_xmls(&after_xml),
-            ibis_formats::test_files::story_reference_xmls(&before_xml),
+            xs_formats::test_files::story_reference_xmls(&after_xml),
+            xs_formats::test_files::story_reference_xmls(&before_xml),
             "unrelated page setting must preserve all original reference scopes"
         );
         let saved = s.reopen();
         assert_eq!(flow(&saved).page, after.page);
-        for kind in ibis_doc_model::PartKind::ALL {
+        for kind in xs_doc_model::PartKind::ALL {
             assert_eq!(
-                ibis_doc_model::flow_command::resolved_part(flow(&saved), 0, kind),
-                ibis_doc_model::flow_command::resolved_part(&after, 0, kind)
+                xs_doc_model::flow_command::resolved_part(flow(&saved), 0, kind),
+                xs_doc_model::flow_command::resolved_part(&after, 0, kind)
             );
         }
     }
@@ -5729,15 +5729,15 @@ fn d3_all_story_relationship_namespaces() {
 }
 
 fn story_relationship_namespace_cases(all_types: bool) {
-    use ibis_doc_model::{PartKind, flow_command};
+    use xs_doc_model::{PartKind, flow_command};
     let root = crate::shell::scenario::repo_root();
     let original = std::fs::read(root.join(REPORT)).unwrap();
-    let reference = ibis_formats::read_docx(&original).unwrap();
+    let reference = xs_formats::read_docx(&original).unwrap();
     for variant in 0..3 {
         let data = if all_types {
-            ibis_formats::test_files::docx_with_all_story_relationship_namespaces(&original, variant)
+            xs_formats::test_files::docx_with_all_story_relationship_namespaces(&original, variant)
         } else {
-            ibis_formats::test_files::docx_with_story_relationship_namespace(&original, variant)
+            xs_formats::test_files::docx_with_story_relationship_namespace(&original, variant)
         };
         let prefix = if all_types {
             "d3-all-story-namespace"
@@ -5831,8 +5831,8 @@ fn story_relationship_namespace_cases(all_types: bool) {
             let path = s.save_as(&format!("{prefix}-{variant}-{}-edited.docx", kind.index()));
             let bytes = std::fs::read(path).unwrap();
             assert_eq!(
-                ibis_formats::test_files::part_text(&bytes, "word/document.xml"),
-                ibis_formats::test_files::part_text(&data, "word/document.xml")
+                xs_formats::test_files::part_text(&bytes, "word/document.xml"),
+                xs_formats::test_files::part_text(&data, "word/document.xml")
             );
             let saved = s.reopen();
             assert_eq!(
@@ -5847,14 +5847,14 @@ fn h11_picture_relationship_namespace() {
     let root = crate::shell::scenario::repo_root();
     let source = std::fs::read(root.join("test/editing/docx-paste-source.docx")).unwrap();
     let destination = std::fs::read(root.join("test/editing/docx-paste-destination.docx")).unwrap();
-    let reference = ibis_formats::read_docx(&source).unwrap();
+    let reference = xs_formats::read_docx(&source).unwrap();
     let expected_png = reference.media[0].data.clone();
-    let foreign = ibis_formats::read_docx(&destination).unwrap().media[0]
+    let foreign = xs_formats::read_docx(&destination).unwrap().media[0]
         .data
         .clone();
     assert_ne!(expected_png, foreign);
     for variant in 0..3 {
-        let data = ibis_formats::test_files::docx_with_picture_relationship_namespace(
+        let data = xs_formats::test_files::docx_with_picture_relationship_namespace(
             &source, &foreign, variant,
         );
         let relative = format!("target/scenario-input/docx-picture-namespace-{variant}.docx");
@@ -5873,7 +5873,7 @@ fn h11_picture_relationship_namespace() {
                 _ => None,
             })
             .unwrap();
-        assert_eq!(size, ibis_doc_model::EmuSize::new(190500, 190500));
+        assert_eq!(size, xs_doc_model::EmuSize::new(190500, 190500));
         s.with(|e, _| {
             assert_eq!(
                 e.presentation()
@@ -5909,10 +5909,10 @@ fn h11_picture_relationship_namespace() {
         assert_eq!(s.document(), after);
         let saved_path = s.save_as(&format!("h11-picture-namespace-{variant}-edited.docx"));
         let bytes = std::fs::read(saved_path).unwrap();
-        let source_xml = ibis_formats::test_files::part_text(&data, "word/document.xml").unwrap();
+        let source_xml = xs_formats::test_files::part_text(&data, "word/document.xml").unwrap();
         let begin = source_xml.find("<a:blip ").unwrap();
         let end = source_xml[begin..].find("/>").unwrap() + begin + 2;
-        let xml = ibis_formats::test_files::part_text(&bytes, "word/document.xml").unwrap();
+        let xml = xs_formats::test_files::part_text(&bytes, "word/document.xml").unwrap();
         assert!(
             xml.contains(&source_xml[begin..end]),
             "original drawing reference attrs retained"
@@ -5923,8 +5923,8 @@ fn h11_picture_relationship_namespace() {
             "word/numbering.xml",
         ] {
             assert_eq!(
-                ibis_formats::test_files::part_text(&bytes, part),
-                ibis_formats::test_files::part_text(&data, part)
+                xs_formats::test_files::part_text(&bytes, part),
+                xs_formats::test_files::part_text(&data, part)
             );
         }
         let saved = s.reopen();
@@ -5943,7 +5943,7 @@ fn h11_picture_relationship_namespace() {
 fn h9_history_namespace_typing() {
     for variant in 0..3 {
         let root = crate::shell::scenario::repo_root();
-        let data = ibis_formats::test_files::docx_with_history_namespace_attributes(
+        let data = xs_formats::test_files::docx_with_history_namespace_attributes(
             &std::fs::read(root.join(REPORT)).unwrap(),
             variant,
         );
@@ -5957,7 +5957,7 @@ fn h9_history_namespace_typing() {
             &data,
         )
         .unwrap();
-        let source_xml = ibis_formats::test_files::part_text(&data, "word/document.xml").unwrap();
+        let source_xml = xs_formats::test_files::part_text(&data, "word/document.xml").unwrap();
         let begin = source_xml.find("<w:ins ").unwrap();
         let end = source_xml[begin..].find("</w:ins>").unwrap() + begin + "</w:ins>".len();
         let raw = &source_xml[begin..end];
@@ -6016,7 +6016,7 @@ fn h9_history_namespace_typing() {
                 assert_eq!(s.document(), after);
                 let f = s.save_as(&format!("h9-namespace-typed-{variant}-{at}-{tracked}.docx"));
                 let bytes = std::fs::read(f).unwrap();
-                let xml = ibis_formats::test_files::part_text(&bytes, "word/document.xml").unwrap();
+                let xml = xs_formats::test_files::part_text(&bytes, "word/document.xml").unwrap();
                 assert!(xml.contains(&raw));
 
                 for part in [
@@ -6025,14 +6025,14 @@ fn h9_history_namespace_typing() {
                     "word/numbering.xml",
                 ] {
                     assert_eq!(
-                        ibis_formats::test_files::part_text(&bytes, part),
-                        ibis_formats::test_files::part_text(&data, part)
+                        xs_formats::test_files::part_text(&bytes, part),
+                        xs_formats::test_files::part_text(&data, part)
                     );
                 }
                 let settings =
-                    ibis_formats::test_files::part_text(&bytes, "word/settings.xml").unwrap();
+                    xs_formats::test_files::part_text(&bytes, "word/settings.xml").unwrap();
                 let source_settings =
-                    ibis_formats::test_files::part_text(&data, "word/settings.xml").unwrap();
+                    xs_formats::test_files::part_text(&data, "word/settings.xml").unwrap();
                 assert_eq!(settings.replace("<w:trackRevisions/>", ""), source_settings);
                 assert_eq!(settings.contains("<w:trackRevisions/>"), tracked);
                 let saved = s.reopen();
@@ -6053,7 +6053,7 @@ fn h9_history_namespace_typing() {
 
 fn h9_linked_source_hidden_delete() {
     let root = crate::shell::scenario::repo_root();
-    let data = ibis_formats::test_files::docx_with_linked_deletion_history(
+    let data = xs_formats::test_files::docx_with_linked_deletion_history(
         &std::fs::read(root.join(REPORT)).unwrap(),
     );
     let input = root.join("target/scenario-input/docx-linked-hidden-delete.docx");
@@ -6126,8 +6126,8 @@ fn h9_linked_source_hidden_delete() {
             assert_eq!(s.document(), after);
             let f = s.save_as(&format!("h9-linked-hidden-{key}-{tracked}.docx"));
             let bytes = std::fs::read(f).unwrap();
-            let xml = ibis_formats::test_files::part_text(&bytes, "word/document.xml").unwrap();
-            assert!(xml.contains(ibis_formats::test_files::ORIGINAL_DELETION_XML));
+            let xml = xs_formats::test_files::part_text(&bytes, "word/document.xml").unwrap();
+            assert!(xml.contains(xs_formats::test_files::ORIGINAL_DELETION_XML));
             assert!(xml.contains("w:history=\"0\" w:tgtFrame=\"frame\""));
             for part in [
                 "word/_rels/document.xml.rels",
@@ -6135,14 +6135,14 @@ fn h9_linked_source_hidden_delete() {
                 "word/numbering.xml",
             ] {
                 assert_eq!(
-                    ibis_formats::test_files::part_text(&bytes, part),
-                    ibis_formats::test_files::part_text(&data, part)
+                    xs_formats::test_files::part_text(&bytes, part),
+                    xs_formats::test_files::part_text(&data, part)
                 );
             }
-            let settings = ibis_formats::test_files::part_text(&bytes, "word/settings.xml").unwrap();
+            let settings = xs_formats::test_files::part_text(&bytes, "word/settings.xml").unwrap();
             assert_eq!(
                 settings.replace("<w:trackRevisions/>", ""),
-                ibis_formats::test_files::part_text(&data, "word/settings.xml").unwrap()
+                xs_formats::test_files::part_text(&data, "word/settings.xml").unwrap()
             );
             assert_eq!(settings.contains("<w:trackRevisions/>"), tracked);
             let saved = s.reopen();
@@ -6172,9 +6172,9 @@ fn source_insertion_delete_cases(linked: bool) {
     let root = crate::shell::scenario::repo_root();
     let report = std::fs::read(root.join(REPORT)).unwrap();
     let data = if linked {
-        ibis_formats::test_files::docx_with_linked_insertion_history(&report)
+        xs_formats::test_files::docx_with_linked_insertion_history(&report)
     } else {
-        ibis_formats::test_files::docx_with_original_insertion_history(&report)
+        xs_formats::test_files::docx_with_original_insertion_history(&report)
     };
     let prefix = if linked {
         "h9-linked-insertion-partial"
@@ -6269,7 +6269,7 @@ fn source_insertion_delete_cases(linked: bool) {
             assert_eq!(s.document(), after);
             let f = s.save_as(&format!("{prefix}-{label}-{tracked}.docx"));
             let bytes = std::fs::read(f).unwrap();
-            let xml = ibis_formats::test_files::part_text(&bytes, "word/document.xml").unwrap();
+            let xml = xs_formats::test_files::part_text(&bytes, "word/document.xml").unwrap();
             assert_eq!(
                 xml.matches("w:id=\"941\"").count(),
                 usize::from(count != 3),
@@ -6294,8 +6294,8 @@ fn source_insertion_delete_cases(linked: bool) {
                 "word/numbering.xml",
             ] {
                 assert_eq!(
-                    ibis_formats::test_files::part_text(&bytes, part),
-                    ibis_formats::test_files::part_text(&data, part)
+                    xs_formats::test_files::part_text(&bytes, part),
+                    xs_formats::test_files::part_text(&data, part)
                 );
             }
             let saved = s.reopen();
@@ -6317,9 +6317,9 @@ fn h9_insertion_partial_delete_save_guard() {
     let report = std::fs::read(root.join(REPORT)).unwrap();
     for field in [false, true] {
         let data = if field {
-            ibis_formats::test_files::docx_with_insertion_page_field(&report)
+            xs_formats::test_files::docx_with_insertion_page_field(&report)
         } else {
-            ibis_formats::test_files::docx_with_insertion_run_comment(&report)
+            xs_formats::test_files::docx_with_insertion_run_comment(&report)
         };
         let relative = format!("target/scenario-input/docx-insertion-partial-guard-{field}.docx");
         let input = root.join(&relative);
@@ -6379,11 +6379,11 @@ fn source_insertion_replacement_cases(linked: bool, namespace_variant: Option<us
     let root = crate::shell::scenario::repo_root();
     let report = std::fs::read(root.join(REPORT)).unwrap();
     let data = if let Some(variant) = namespace_variant {
-        ibis_formats::test_files::docx_with_history_namespace_attributes(&report, variant)
+        xs_formats::test_files::docx_with_history_namespace_attributes(&report, variant)
     } else if linked {
-        ibis_formats::test_files::docx_with_linked_insertion_history(&report)
+        xs_formats::test_files::docx_with_linked_insertion_history(&report)
     } else {
-        ibis_formats::test_files::docx_with_original_insertion_history(&report)
+        xs_formats::test_files::docx_with_original_insertion_history(&report)
     };
     let relative = if linked {
         "target/scenario-input/docx-linked-insertion-replacement.docx"
@@ -6482,8 +6482,8 @@ fn source_insertion_replacement_cases(linked: bool, namespace_variant: Option<us
             assert_eq!(s.document(), after);
             let f = s.save_as(&format!("{prefix}-{at}-{tracked}.docx"));
             let bytes = std::fs::read(f).unwrap();
-            let xml = ibis_formats::test_files::part_text(&bytes, "word/document.xml").unwrap();
-            let ids = ibis_formats::test_files::word_revision_ids(&xml);
+            let xml = xs_formats::test_files::part_text(&bytes, "word/document.xml").unwrap();
+            let ids = xs_formats::test_files::word_revision_ids(&xml);
             assert_eq!(
                 ids.iter().filter(|&&id| id == 941).count(),
                 1,
@@ -6513,14 +6513,14 @@ fn source_insertion_replacement_cases(linked: bool, namespace_variant: Option<us
                 "word/_rels/document.xml.rels",
             ] {
                 assert_eq!(
-                    ibis_formats::test_files::part_text(&bytes, part),
-                    ibis_formats::test_files::part_text(&data, part)
+                    xs_formats::test_files::part_text(&bytes, part),
+                    xs_formats::test_files::part_text(&data, part)
                 );
             }
-            let settings = ibis_formats::test_files::part_text(&bytes, "word/settings.xml").unwrap();
+            let settings = xs_formats::test_files::part_text(&bytes, "word/settings.xml").unwrap();
             assert_eq!(
                 settings.replace("<w:trackRevisions/>", ""),
-                ibis_formats::test_files::part_text(&data, "word/settings.xml").unwrap()
+                xs_formats::test_files::part_text(&data, "word/settings.xml").unwrap()
             );
             assert_eq!(settings.contains("<w:trackRevisions/>"), tracked);
             if linked {
@@ -6534,7 +6534,7 @@ fn source_insertion_replacement_cases(linked: bool, namespace_variant: Option<us
                         .iter()
                         .filter(|r| r.revision.as_ref() == Some(&original))
                         .all(|r| r.link
-                            == Some(ibis_doc_model::Link::Url(
+                            == Some(xs_doc_model::Link::Url(
                                 "https://example.com/original-insertion".into()
                             )))
                 );
@@ -6566,9 +6566,9 @@ fn h9_insertion_replacement_save_guard() {
     for field in [false, true] {
         for tracked in [false, true] {
             let data = if field {
-                ibis_formats::test_files::docx_with_insertion_page_field(&report)
+                xs_formats::test_files::docx_with_insertion_page_field(&report)
             } else {
-                ibis_formats::test_files::docx_with_insertion_run_comment(&report)
+                xs_formats::test_files::docx_with_insertion_run_comment(&report)
             };
             let relative = format!(
                 "target/scenario-input/docx-insertion-replace-guard-{field}-{tracked}.docx"
@@ -6632,7 +6632,7 @@ fn h9_insertion_replacement_save_guard() {
 
 fn h9_distinct_source_link_frames() {
     let root = crate::shell::scenario::repo_root();
-    let data = ibis_formats::test_files::docx_with_distinct_link_frames(
+    let data = xs_formats::test_files::docx_with_distinct_link_frames(
         &std::fs::read(root.join(REPORT)).unwrap(),
     );
     let input = root.join("target/scenario-input/docx-distinct-link-frames.docx");
@@ -6676,7 +6676,7 @@ fn h9_distinct_source_link_frames() {
     assert_eq!(s.document(), after);
     let f = s.save_as("h9-link-frames-edited.docx");
     let bytes = std::fs::read(f).unwrap();
-    let xml = ibis_formats::test_files::part_text(&bytes, "word/document.xml").unwrap();
+    let xml = xs_formats::test_files::part_text(&bytes, "word/document.xml").unwrap();
     for frame in ["first", "second"] {
         assert_eq!(
             xml.matches(&format!("w:history=\"0\" w:tgtFrame=\"{frame}\""))
@@ -6684,7 +6684,7 @@ fn h9_distinct_source_link_frames() {
             1
         );
     }
-    let first = ibis_formats::test_files::ORIGINAL_DELETION_XML
+    let first = xs_formats::test_files::ORIGINAL_DELETION_XML
         .replace("w:delText", "w:t")
         .replace("w:del", "w:ins")
         .replace("841", "941");
@@ -6698,11 +6698,11 @@ fn h9_distinct_source_link_frames() {
     assert!(xml.contains(&second));
     for part in ["word/settings.xml", "word/numbering.xml"] {
         assert_eq!(
-            ibis_formats::test_files::part_text(&bytes, part),
-            ibis_formats::test_files::part_text(&data, part)
+            xs_formats::test_files::part_text(&bytes, part),
+            xs_formats::test_files::part_text(&data, part)
         );
     }
-    assert!(ibis_formats::test_files::part_text(&bytes, "word/styles.xml").unwrap().contains("Hyperlink"));
+    assert!(xs_formats::test_files::part_text(&bytes, "word/styles.xml").unwrap().contains("Hyperlink"));
     let saved = s.reopen();
     assert!(
         body(flow(&saved))
@@ -6769,7 +6769,7 @@ fn page003_page_setup_panel() {
     page_setup_tab(&mut s, 3);
     page_setup_click(&mut s, "valign-center");
     page_setup_click(&mut s, "apply");
-    assert_eq!(s.with(|e, _| flow(e.presentation()).page.v_align), ibis_doc_model::PageVAlign::Center);
+    assert_eq!(s.with(|e, _| flow(e.presentation()).page.v_align), xs_doc_model::PageVAlign::Center);
     // Too large.
     page_setup_field(&mut s, 2, "300");
     page_setup_click(&mut s, "apply");
@@ -6780,7 +6780,7 @@ fn page003_page_setup_panel() {
     let page = flow(&saved).page;
     // (Saved in twips: within one.)
     assert!((page.gutter - mm(10.0)).abs() <= 635, "{}", page.gutter);
-    assert_eq!((page.mirror_margins, page.v_align), (true, ibis_doc_model::PageVAlign::Center));
+    assert_eq!((page.mirror_margins, page.v_align), (true, xs_doc_model::PageVAlign::Center));
 }
 
 /// ページ設定… の文字列の方向（縦書き）と開始ページ番号: set, drawn (the
@@ -6797,7 +6797,7 @@ fn page003_direction_and_start() {
     s.type_text("5");
     page_setup_click(&mut s, "apply");
     let page = s.with(|e, _| flow(e.presentation()).page);
-    assert_eq!((page.direction, page.first_page), (ibis_doc_model::CellDirection::TbRl, 5));
+    assert_eq!((page.direction, page.first_page), (xs_doc_model::CellDirection::TbRl, 5));
     // The first line's box is at the paper's right now.
     let (w, x) = s.with(|e, _| {
         let pages = super::flow_layout::pages(e.flow().unwrap(), &e.resources);
@@ -6809,12 +6809,12 @@ fn page003_direction_and_start() {
     s.save_as("page003-vertical.docx");
     let saved = s.reopen();
     let page = flow(&saved).page;
-    assert_eq!((page.direction, page.first_page), (ibis_doc_model::CellDirection::TbRl, 5));
+    assert_eq!((page.direction, page.first_page), (xs_doc_model::CellDirection::TbRl, 5));
     menu_closing(&mut s, "docx.page.setup");
     page_setup_tab(&mut s, 0);
     page_setup_click(&mut s, "direction-across");
     page_setup_click(&mut s, "apply");
-    assert_eq!(s.with(|e, _| flow(e.presentation()).page.direction), ibis_doc_model::CellDirection::LrTb);
+    assert_eq!(s.with(|e, _| flow(e.presentation()).page.direction), xs_doc_model::CellDirection::LrTb);
 }
 
 fn notes_click(s: &mut Scenario, id: &str) {
@@ -6835,14 +6835,14 @@ fn ref004_note_settings() {
         s.type_text(&format!("注{}", i + 1));
     }
     s.menu("docx.notes.settings");
-    s.update(|e, window, cx| e.edit_notes_panel(|n| n.format = ibis_doc_model::NoteFormat::DecimalEnclosedCircle, window, cx));
+    s.update(|e, window, cx| e.edit_notes_panel(|n| n.format = xs_doc_model::NoteFormat::DecimalEnclosedCircle, window, cx));
     notes_click(&mut s, "start");
     s.key("cmd-a");
     s.type_text("3");
     notes_click(&mut s, "restart-1");
     notes_click(&mut s, "apply");
     let page = s.with(|e, _| flow(e.presentation()).page);
-    assert_eq!((page.footnotes.format, page.footnotes.start, page.footnotes.restart), (ibis_doc_model::NoteFormat::DecimalEnclosedCircle, 3, ibis_doc_model::NoteRestart::EachSection));
+    assert_eq!((page.footnotes.format, page.footnotes.start, page.footnotes.restart), (xs_doc_model::NoteFormat::DecimalEnclosedCircle, 3, xs_doc_model::NoteRestart::EachSection));
     let texts = s.with(|e, _| {
         let pages = super::flow_layout::pages(e.flow().unwrap(), &e.resources);
         pages.pages.iter().flat_map(|p| p.items.iter()).filter_map(|i| if let super::flow_layout::Item::Text { text, .. } = i { Some(text.to_string()) } else { None }).collect::<String>()
@@ -6851,7 +6851,7 @@ fn ref004_note_settings() {
     s.save_as("ref004.docx");
     let saved = s.reopen();
     let page = flow(&saved).page;
-    assert_eq!((page.footnotes.format, page.footnotes.start, page.footnotes.restart), (ibis_doc_model::NoteFormat::DecimalEnclosedCircle, 3, ibis_doc_model::NoteRestart::EachSection));
+    assert_eq!((page.footnotes.format, page.footnotes.start, page.footnotes.restart), (xs_doc_model::NoteFormat::DecimalEnclosedCircle, 3, xs_doc_model::NoteRestart::EachSection));
 }
 
 fn bookmark_click(s: &mut Scenario, id: &str) {
@@ -6916,7 +6916,7 @@ fn watermark_click(s: &mut Scenario, id: &str) {
 /// The parts of a saved file whose text has `needle`.
 fn parts_with(path: &std::path::Path, needle: &str) -> Vec<String> {
     let bytes = std::fs::read(path).unwrap();
-    (1..=6).flat_map(|i| [format!("word/header{i}.xml")]).filter(|name| ibis_formats::test_files::part_text(&bytes, name).is_some_and(|t| t.contains(needle))).collect()
+    (1..=6).flat_map(|i| [format!("word/header{i}.xml")]).filter(|name| xs_formats::test_files::part_text(&bytes, name).is_some_and(|t| t.contains(needle))).collect()
 }
 
 /// DOCX-PAGE-019 デザイン > 透かし…: Word's 社外秘, red, horizontal, drawn
@@ -6945,7 +6945,7 @@ fn page019_watermark() {
     let saved = s.reopen();
     let back = flow(&saved).watermark.clone().expect("read back");
     assert!(back.size.is_some(), "the size written");
-    assert_eq!(ibis_doc_model::Watermark { size: None, ..back }, w);
+    assert_eq!(xs_doc_model::Watermark { size: None, ..back }, w);
     // Removed: no header keeps it.
     s.menu("docx.watermark");
     watermark_click(&mut s, "remove");
@@ -6999,7 +6999,7 @@ fn style005_new_style() {
     s.screenshot("style005-panel.png");
     new_style_click(&mut s, "create");
     let (id, style) = s.with(|e, _| flow(e.presentation()).styles.styles.iter().find(|(_, st)| st.name == "要点").map(|(i, st)| (i.clone(), st.clone()))).unwrap_or_else(|| panic!("made: {:?}", s.with(|e, cx| e.doc_state().and_then(|st| st.helper.new_style.as_ref()).map(|p| (p.message.clone(), p.name.read(cx).value().to_string())))));
-    assert_eq!((style.kind, style.based_on.clone(), style.next.clone(), style.run.bold), (ibis_doc_model::StyleKind::Paragraph, before.clone(), Some(id.clone()), Some(true)));
+    assert_eq!((style.kind, style.based_on.clone(), style.next.clone(), style.run.bold), (xs_doc_model::StyleKind::Paragraph, before.clone(), Some(id.clone()), Some(true)));
     assert_eq!(style_of(&mut s, a), Some(id.clone()), "applied");
     assert!(s.with(move |e, _| body(flow(e.presentation())).into_iter().find(|p| p.id == a).unwrap().runs.iter().all(|r| r.style.bold)), "drawn bold");
     assert!(s.with(|e, _| e.doc_state().unwrap().helper.new_style.is_none()), "closed when made");
@@ -7039,7 +7039,7 @@ fn style005_new_style() {
     assert_eq!((made.name.as_str(), made.based_on.clone(), made.run.bold), ("要点", before, Some(true)));
     assert_eq!(body(d).into_iter().find(|p| p.id == a).and_then(|p| p.style.clone()), Some(id));
     let red_style = d.styles.styles.get(&red).expect("赤字 saved");
-    assert_eq!((red_style.kind, red_style.run.color, red_style.run.bold), (ibis_doc_model::StyleKind::Character, Some(ibis_doc_model::Rgb(0xFF0000)), None));
+    assert_eq!((red_style.kind, red_style.run.color, red_style.run.bold), (xs_doc_model::StyleKind::Character, Some(xs_doc_model::Rgb(0xFF0000)), None));
     assert!(body(d).into_iter().any(|p| p.runs.iter().any(|r| r.char_style.as_ref() == Some(&red) && r.style.color.0 == 0xFF0000)));
     assert_eq!(d.styles.styles["2"].based_on, None);
 }
@@ -7105,13 +7105,13 @@ fn style003_hyperlink_style() {
             para(flow(e.presentation()), id)
                 .runs
                 .iter()
-                .find(|r| r.link == Some(ibis_doc_model::Link::Url("https://ibis.inc/".into())))
-                .map(|r| (r.char_style.clone(), r.style.color, r.style.underline, para(flow(e.presentation()), id).runs.iter().filter(|r|r.link==Some(ibis_doc_model::Link::Url("https://ibis.inc/".into()))).map(|r|r.len()).sum::<usize>()))
+                .find(|r| r.link == Some(xs_doc_model::Link::Url("https://ibis.inc/".into())))
+                .map(|r| (r.char_style.clone(), r.style.color, r.style.underline, para(flow(e.presentation()), id).runs.iter().filter(|r|r.link==Some(xs_doc_model::Link::Url("https://ibis.inc/".into()))).map(|r|r.len()).sum::<usize>()))
         })
     };
     let info = run_info(&mut s).expect("linked run exists");
     assert_eq!(info.0.as_deref(), Some("Hyperlink"), "char_style is Hyperlink");
-    assert_eq!(info.1, ibis_doc_model::Rgb(0x0563C1), "color is Office hyperlink blue #0563C1");
+    assert_eq!(info.1, xs_doc_model::Rgb(0x0563C1), "color is Office hyperlink blue #0563C1");
     assert!(info.2, "underline is enabled");
     assert_eq!(info.3, 4, "4 characters styled");
 
@@ -7127,7 +7127,7 @@ fn style003_hyperlink_style() {
     s.menu("edit.redo");
     let redone = run_info(&mut s).expect("link redone");
     assert_eq!(redone.0.as_deref(), Some("Hyperlink"));
-    assert_eq!(redone.1, ibis_doc_model::Rgb(0x0563C1));
+    assert_eq!(redone.1, xs_doc_model::Rgb(0x0563C1));
     assert!(redone.2);
 
     // Save and reopen persists w:hyperlink and w:rStyle w:val="Hyperlink"
@@ -7137,10 +7137,10 @@ fn style003_hyperlink_style() {
     let saved_run = saved_para
         .runs
         .iter()
-        .find(|r| r.link == Some(ibis_doc_model::Link::Url("https://ibis.inc/".into())))
+        .find(|r| r.link == Some(xs_doc_model::Link::Url("https://ibis.inc/".into())))
         .expect("saved linked run exists");
     assert_eq!(saved_run.char_style.as_deref(), Some("Hyperlink"));
-    assert_eq!(saved_run.style.color, ibis_doc_model::Rgb(0x0563C1));
+    assert_eq!(saved_run.style.color, xs_doc_model::Rgb(0x0563C1));
     assert!(saved_run.style.underline);
 
     // Select linked text with the caret API; ordinary clicking now opens its URL.
@@ -7179,7 +7179,7 @@ fn list003_number_formats() {
         let lv = d.styles.numbering.level(l.num_id, l.level).unwrap();
         (lv.format.clone(), lv.text.clone(), lv.suffix)
     });
-    assert_eq!(level(&mut s, id), ("decimalEnclosedCircle".into(), "%1".into(), ibis_doc_model::ListSuffix::Tab));
+    assert_eq!(level(&mut s, id), ("decimalEnclosedCircle".into(), "%1".into(), xs_doc_model::ListSuffix::Tab));
     let texts = s.with(|e, _| {
         let pages = super::flow_layout::pages(e.flow().unwrap(), &e.resources);
         pages.pages.iter().flat_map(|p| p.items.iter()).filter_map(|i| if let super::flow_layout::Item::Text { text, .. } = i { Some(text.to_string()) } else { None }).collect::<String>()
@@ -7187,7 +7187,7 @@ fn list003_number_formats() {
     assert!(texts.contains('①'), "drawn as ①");
     assert_eq!(s.menu_state("docx.list.format-circled").map(|m| m.1), Some(true));
     s.menu("docx.list.suffix-none");
-    assert_eq!(level(&mut s, id).2, ibis_doc_model::ListSuffix::Nothing);
+    assert_eq!(level(&mut s, id).2, xs_doc_model::ListSuffix::Nothing);
     // Out of a list: a new list in the library's format.
     let (_, other, _) = text_paragraph(&mut s, 20);
     s.click_text(FlowPos::new(other, 0));
@@ -7205,13 +7205,13 @@ fn ja008_vertical_horizontal() {
     let mut s = Scenario::open(REPORT);
     let (_, id, _) = text_paragraph(&mut s, 10);
     // 最初は横書き
-    assert_eq!(s.with(|e, _| flow(e.presentation()).page.direction), ibis_doc_model::CellDirection::LrTb);
+    assert_eq!(s.with(|e, _| flow(e.presentation()).page.direction), xs_doc_model::CellDirection::LrTb);
     assert_eq!(s.menu_state("docx.page.direction.horizontal").map(|m| m.1), Some(true));
     assert_eq!(s.menu_state("docx.page.direction.vertical").map(|m| m.1), Some(false));
 
     // メニューから縦書きに切り替え
     s.menu("docx.page.direction.vertical");
-    assert_eq!(s.with(|e, _| flow(e.presentation()).page.direction), ibis_doc_model::CellDirection::TbRl);
+    assert_eq!(s.with(|e, _| flow(e.presentation()).page.direction), xs_doc_model::CellDirection::TbRl);
     assert_eq!(s.menu_state("docx.page.direction.horizontal").map(|m| m.1), Some(false));
     assert_eq!(s.menu_state("docx.page.direction.vertical").map(|m| m.1), Some(true));
 
@@ -7239,11 +7239,11 @@ fn ja008_vertical_horizontal() {
     // 保存して開き直しても縦書きが保持される
     s.save_as("ja008_vertical.docx");
     let saved = s.reopen();
-    assert_eq!(flow(&saved).page.direction, ibis_doc_model::CellDirection::TbRl);
+    assert_eq!(flow(&saved).page.direction, xs_doc_model::CellDirection::TbRl);
 
     // 再度横書きに戻す
     s.menu("docx.page.direction.horizontal");
-    assert_eq!(s.with(|e, _| flow(e.presentation()).page.direction), ibis_doc_model::CellDirection::LrTb);
+    assert_eq!(s.with(|e, _| flow(e.presentation()).page.direction), xs_doc_model::CellDirection::LrTb);
     assert_eq!(s.menu_state("docx.page.direction.horizontal").map(|m| m.1), Some(true));
     assert_eq!(s.menu_state("docx.page.direction.vertical").map(|m| m.1), Some(false));
 }
@@ -7274,7 +7274,7 @@ fn font009_character_border_and_shading() {
     assert_eq!(s.menu_state("docx.text.shading").map(|m| m.1), Some(true));
     let doc = s.document();
     let p = para(&doc, id);
-    assert!(p.runs.iter().any(|r| r.style.highlight == Some(ibis_doc_model::Rgb(0xd9d9d9))), "shading is applied to run");
+    assert!(p.runs.iter().any(|r| r.style.highlight == Some(xs_doc_model::Rgb(0xd9d9d9))), "shading is applied to run");
 
     // 保存して開き直しても保持される
     s.save_as("font009_border_shading.docx");
@@ -7282,7 +7282,7 @@ fn font009_character_border_and_shading() {
     let d = flow(&saved);
     let p_saved = para(d, id);
     assert!(p_saved.runs.iter().any(|r| r.style.border.is_some()), "border saved and reopened");
-    assert!(p_saved.runs.iter().any(|r| r.style.highlight == Some(ibis_doc_model::Rgb(0xd9d9d9))), "shading saved and reopened");
+    assert!(p_saved.runs.iter().any(|r| r.style.highlight == Some(xs_doc_model::Rgb(0xd9d9d9))), "shading saved and reopened");
 
     // トグルして解除
     s.menu("docx.text.border");
@@ -7295,7 +7295,7 @@ fn font009_character_border_and_shading() {
     assert_eq!(s.menu_state("docx.text.shading").map(|m| m.1), Some(false));
     let doc = s.document();
     let p = para(&doc, id);
-    assert!(!p.runs.iter().any(|r| r.style.highlight == Some(ibis_doc_model::Rgb(0xd9d9d9))), "shading removed");
+    assert!(!p.runs.iter().any(|r| r.style.highlight == Some(xs_doc_model::Rgb(0xd9d9d9))), "shading removed");
 }
 
 /// DOCX-JA-020 文字種の変換（全角半角・大文字小文字・ひらがなカタカナ）
@@ -7401,14 +7401,14 @@ fn tblfmt007_distribute_columns_and_rows() {
     let after_equal = s.document();
     let t_eq_rows = table(&mut s);
     assert_eq!(t_eq_rows.rows.len(), 3);
-    assert_eq!(t_eq_rows.rows[0].height, ibis_doc_model::RowHeight::AtLeast(20 * 12700));
-    assert_eq!(t_eq_rows.rows[1].height, ibis_doc_model::RowHeight::AtLeast(20 * 12700));
-    assert_eq!(t_eq_rows.rows[2].height, ibis_doc_model::RowHeight::AtLeast(20 * 12700));
+    assert_eq!(t_eq_rows.rows[0].height, xs_doc_model::RowHeight::AtLeast(20 * 12700));
+    assert_eq!(t_eq_rows.rows[1].height, xs_doc_model::RowHeight::AtLeast(20 * 12700));
+    assert_eq!(t_eq_rows.rows[2].height, xs_doc_model::RowHeight::AtLeast(20 * 12700));
 
     // Undo で元の行高 (Auto) に戻る
     s.key("cmd-z");
     let t_undone = table(&mut s);
-    assert_eq!(t_undone.rows[0].height, ibis_doc_model::RowHeight::Auto);
+    assert_eq!(t_undone.rows[0].height, xs_doc_model::RowHeight::Auto);
 
     // Redo で均等化が再適用される
     s.key("cmd-shift-z");
@@ -7419,9 +7419,9 @@ fn tblfmt007_distribute_columns_and_rows() {
     let saved = s.reopen();
     let d = flow(&saved);
     let t_saved = d.body.iter().rev().find_map(|b| if let Block::Table(t) = b { Some(t) } else { None }).unwrap();
-    assert_eq!(t_saved.rows[0].height, ibis_doc_model::RowHeight::AtLeast(20 * 12700));
-    assert_eq!(t_saved.rows[1].height, ibis_doc_model::RowHeight::AtLeast(20 * 12700));
-    assert_eq!(t_saved.rows[2].height, ibis_doc_model::RowHeight::AtLeast(20 * 12700));
+    assert_eq!(t_saved.rows[0].height, xs_doc_model::RowHeight::AtLeast(20 * 12700));
+    assert_eq!(t_saved.rows[1].height, xs_doc_model::RowHeight::AtLeast(20 * 12700));
+    assert_eq!(t_saved.rows[2].height, xs_doc_model::RowHeight::AtLeast(20 * 12700));
 }
 
 fn tblfmt011_cell_text_direction() {
@@ -7439,7 +7439,7 @@ fn tblfmt011_cell_text_direction() {
             .unwrap()
     };
     let t_init = table(&mut s);
-    assert_eq!(t_init.rows[0].cells[0].direction, ibis_doc_model::CellDirection::LrTb);
+    assert_eq!(t_init.rows[0].cells[0].direction, xs_doc_model::CellDirection::LrTb);
 
     // Initial check state
     assert_eq!(s.menu_state("docx.cell.direction.lrtb"), Some((true, true)));
@@ -7448,36 +7448,36 @@ fn tblfmt011_cell_text_direction() {
     // 1. Change text direction to vertical right-to-left (tbRl)
     s.menu("docx.cell.direction.tbrl");
     let t_v1 = table(&mut s);
-    assert_eq!(t_v1.rows[0].cells[0].direction, ibis_doc_model::CellDirection::TbRlV);
+    assert_eq!(t_v1.rows[0].cells[0].direction, xs_doc_model::CellDirection::TbRlV);
     assert_eq!(s.menu_state("docx.cell.direction.tbrl"), Some((true, true)));
     assert_eq!(s.menu_state("docx.cell.direction.lrtb"), Some((true, false)));
 
     // 2. Change text direction to rotated 270 (btLr)
     s.menu("docx.cell.direction.btlr");
     let t_v2 = table(&mut s);
-    assert_eq!(t_v2.rows[0].cells[0].direction, ibis_doc_model::CellDirection::BtLr);
+    assert_eq!(t_v2.rows[0].cells[0].direction, xs_doc_model::CellDirection::BtLr);
     assert_eq!(s.menu_state("docx.cell.direction.btlr"), Some((true, true)));
     assert_eq!(s.menu_state("docx.cell.direction.tbrl"), Some((true, false)));
 
     // 3. Undo / Redo
     s.key("cmd-z");
     let t_u1 = table(&mut s);
-    assert_eq!(t_u1.rows[0].cells[0].direction, ibis_doc_model::CellDirection::TbRlV);
+    assert_eq!(t_u1.rows[0].cells[0].direction, xs_doc_model::CellDirection::TbRlV);
 
     s.key("cmd-z");
     let t_u2 = table(&mut s);
-    assert_eq!(t_u2.rows[0].cells[0].direction, ibis_doc_model::CellDirection::LrTb);
+    assert_eq!(t_u2.rows[0].cells[0].direction, xs_doc_model::CellDirection::LrTb);
 
     s.key("cmd-shift-z");
     let t_r1 = table(&mut s);
-    assert_eq!(t_r1.rows[0].cells[0].direction, ibis_doc_model::CellDirection::TbRlV);
+    assert_eq!(t_r1.rows[0].cells[0].direction, xs_doc_model::CellDirection::TbRlV);
 
     // 4. Save and reopen
     s.save_as("tblfmt011_direction.docx");
     let saved = s.reopen();
     let d = flow(&saved);
     let t_saved = d.body.iter().rev().find_map(|b| if let Block::Table(t) = b { Some(t) } else { None }).unwrap();
-    assert_eq!(t_saved.rows[0].cells[0].direction, ibis_doc_model::CellDirection::TbRlV);
+    assert_eq!(t_saved.rows[0].cells[0].direction, xs_doc_model::CellDirection::TbRlV);
 }
 
 fn tblfmt008_cell_margins() {
@@ -7578,7 +7578,7 @@ fn tblfmt001_table_alignment_and_indent() {
             .unwrap()
     };
     let t_init = table(&mut s);
-    assert_eq!(t_init.align, ibis_doc_model::FlowAlign::Left);
+    assert_eq!(t_init.align, xs_doc_model::FlowAlign::Left);
     assert_eq!(t_init.indent, 0);
 
     // Initial check state
@@ -7592,14 +7592,14 @@ fn tblfmt001_table_alignment_and_indent() {
     // 1. Change alignment to Center
     s.menu("docx.table.align.center");
     let t_center = table(&mut s);
-    assert_eq!(t_center.align, ibis_doc_model::FlowAlign::Center);
+    assert_eq!(t_center.align, xs_doc_model::FlowAlign::Center);
     assert_eq!(s.menu_state("docx.table.align.center"), Some((true, true)));
     assert_eq!(s.menu_state("docx.table.align.left"), Some((true, false)));
 
     // 2. Change alignment to Right
     s.menu("docx.table.align.right");
     let t_right = table(&mut s);
-    assert_eq!(t_right.align, ibis_doc_model::FlowAlign::Right);
+    assert_eq!(t_right.align, xs_doc_model::FlowAlign::Right);
     assert_eq!(s.menu_state("docx.table.align.right"), Some((true, true)));
     assert_eq!(s.menu_state("docx.table.align.center"), Some((true, false)));
 
@@ -7617,19 +7617,19 @@ fn tblfmt001_table_alignment_and_indent() {
 
     s.key("cmd-z");
     let t_u2 = table(&mut s);
-    assert_eq!(t_u2.align, ibis_doc_model::FlowAlign::Center);
+    assert_eq!(t_u2.align, xs_doc_model::FlowAlign::Center);
 
     s.key("cmd-z");
     let t_u3 = table(&mut s);
-    assert_eq!(t_u3.align, ibis_doc_model::FlowAlign::Left);
+    assert_eq!(t_u3.align, xs_doc_model::FlowAlign::Left);
 
     s.key("cmd-shift-z");
     let t_r1 = table(&mut s);
-    assert_eq!(t_r1.align, ibis_doc_model::FlowAlign::Center);
+    assert_eq!(t_r1.align, xs_doc_model::FlowAlign::Center);
 
     s.key("cmd-shift-z");
     let t_r2 = table(&mut s);
-    assert_eq!(t_r2.align, ibis_doc_model::FlowAlign::Right);
+    assert_eq!(t_r2.align, xs_doc_model::FlowAlign::Right);
 
     s.key("cmd-shift-z");
     let t_r3 = table(&mut s);
@@ -7640,14 +7640,14 @@ fn tblfmt001_table_alignment_and_indent() {
     let saved = s.reopen();
     let d = flow(&saved);
     let t_saved = d.body.iter().rev().find_map(|b| if let Block::Table(t) = b { Some(t) } else { None }).unwrap();
-    assert_eq!(t_saved.align, ibis_doc_model::FlowAlign::Right);
+    assert_eq!(t_saved.align, xs_doc_model::FlowAlign::Right);
     assert_eq!(t_saved.indent, 266_700);
 
     // 6. Reset to Left align and 0 indent and save/reopen
     s.menu("docx.table.align.left");
     s.menu("docx.table.indent.0");
     let t_def = table(&mut s);
-    assert_eq!(t_def.align, ibis_doc_model::FlowAlign::Left);
+    assert_eq!(t_def.align, xs_doc_model::FlowAlign::Left);
     assert_eq!(t_def.indent, 0);
     assert_eq!(s.menu_state("docx.table.align.left"), Some((true, true)));
     assert_eq!(s.menu_state("docx.table.indent.0"), Some((true, true)));
@@ -7656,7 +7656,7 @@ fn tblfmt001_table_alignment_and_indent() {
     let saved_def = s.reopen();
     let d_def = flow(&saved_def);
     let t_saved_def = d_def.body.iter().rev().find_map(|b| if let Block::Table(t) = b { Some(t) } else { None }).unwrap();
-    assert_eq!(t_saved_def.align, ibis_doc_model::FlowAlign::Left);
+    assert_eq!(t_saved_def.align, xs_doc_model::FlowAlign::Left);
     assert_eq!(t_saved_def.indent, 0);
 }
 
@@ -7820,7 +7820,7 @@ fn tblfmt005_table_autofit() {
     let doc = s.document();
     let avail = doc.page.size.width - doc.page.left - doc.page.right;
     assert_eq!(total_w, avail);
-    assert_eq!(t_win.autofit.as_ref().unwrap().width, ibis_doc_model::PreferredWidth::Percent(5000));
+    assert_eq!(t_win.autofit.as_ref().unwrap().width, xs_doc_model::PreferredWidth::Percent(5000));
 
     // 3. 列の幅を固定 (FixedColumns)
     s.menu("docx.table.autofit-fixed");
@@ -7847,7 +7847,7 @@ fn page020_page_color() {
 
     // 1. ページの色メニューから「薄い黄」（#FFF2CC）を選択
     s.menu("docx.page.color.light-yellow");
-    let yellow = ibis_doc_model::Rgb(0xFFF2CC);
+    let yellow = xs_doc_model::Rgb(0xFFF2CC);
     assert_eq!(s.document().page_color, Some(yellow));
 
     // スクリーンショット撮影
@@ -7868,7 +7868,7 @@ fn page020_page_color() {
 
     // 5. 別の色（「薄い青」#DDEBF7）に変更
     s.menu("docx.page.color.light-blue");
-    let blue = ibis_doc_model::Rgb(0xDDEBF7);
+    let blue = xs_doc_model::Rgb(0xDDEBF7);
     assert_eq!(s.document().page_color, Some(blue));
 
     // 6. 「色なし」（docx.page.color.none）を選択してクリア
@@ -7899,7 +7899,7 @@ fn view007_scroll_pages_vertically() {
 /// DOCX-FLOAT-003/004: a picture's wrap switched to tight, through and top-and-bottom from the menu (one step of undo each),
 /// kept in the file (`wp:wrapTight`, `wp:wrapThrough`, `wp:wrapTopAndBottom`).
 fn float003_wrap_tight_through_top_bottom() {
-    use ibis_doc_model::PictureWrapType as W;
+    use xs_doc_model::PictureWrapType as W;
     let mut s = Scenario::open(REPORT);
     let (id, offset) = s.with(|e, _| {
         for p in body(flow(e.presentation())) {
@@ -7923,7 +7923,7 @@ fn float003_wrap_tight_through_top_bottom() {
         assert_eq!(s.document(), before, "{menu}: one undo");
         s.key("cmd-shift-z");
         let path = s.save_as(&format!("float003-{xml}.docx"));
-        let xml_text = ibis_formats::test_files::part_text(&std::fs::read(&path).unwrap(), "word/document.xml").unwrap();
+        let xml_text = xs_formats::test_files::part_text(&std::fs::read(&path).unwrap(), "word/document.xml").unwrap();
         assert!(xml_text.contains(&format!("<wp:{xml}")), "{menu} is saved as wp:{xml}");
         s.menu("docx.picture.wrap.inline");
     }
@@ -7940,7 +7940,7 @@ fn fcode_document_info_fields() {
         s.update(|e, _, cx| {
             let doc = e.flow().unwrap();
             let range = e.ordered_selection();
-            let (cmds, new_pos) = ibis_doc_model::flow_command::insert_field_at_range(doc, range, code, false).unwrap();
+            let (cmds, new_pos) = xs_doc_model::flow_command::insert_field_at_range(doc, range, code, false).unwrap();
             if e.run_flow(cmds, cx) {
                 e.set_caret(new_pos, false, cx);
             }
@@ -7953,9 +7953,9 @@ fn fcode_document_info_fields() {
     // The values come with the update of the fields (F9).
     s.update(|e, _, cx| {
         let doc = e.flow().unwrap();
-        let cmds = ibis_doc_model::updated_fields_in_range(doc, None, None);
+        let cmds = xs_doc_model::updated_fields_in_range(doc, None, None);
         for cmd in cmds {
-            e.execute(vec![ibis_doc_model::Command::Flow(cmd)], cx);
+            e.execute(vec![xs_doc_model::Command::Flow(cmd)], cx);
         }
     });
     let shown = fields(&s.document());
@@ -7967,7 +7967,7 @@ fn fcode_document_info_fields() {
     assert!(value("NUMWORDS").trim().parse::<u32>().is_ok_and(|n| n > 0), "NUMWORDS: {}", value("NUMWORDS"));
     assert!(value("NUMCHARS").trim().parse::<u32>().is_ok_and(|n| n > 0), "NUMCHARS: {}", value("NUMCHARS"));
     let path = s.save_as("fcode-info.docx");
-    let xml = ibis_formats::test_files::part_text(&std::fs::read(&path).unwrap(), "word/document.xml").unwrap();
+    let xml = xs_formats::test_files::part_text(&std::fs::read(&path).unwrap(), "word/document.xml").unwrap();
     for code in codes {
         assert!(xml.contains(&format!(" {code} ")) || xml.contains(&format!(" {code}\"")) || xml.contains(&format!("{code} \\")) || xml.contains(&format!(">{code}<")) || xml.contains(&format!(" {code}<")), "{code} is kept as a field in the file");
     }
@@ -7979,7 +7979,7 @@ fn fcode_document_info_fields() {
 /// Word's Mac shortcuts that the menus show or that people type: ⌘⇧D (double underline), ⌘⇧W (words only), ⌘⌥F (footnote), ⌘⌥E
 /// (endnote) and ⌘⇧L (bullets); each toggles back or makes one step of undo.
 fn edit016_word_shortcuts() {
-    use ibis_doc_model::UnderlineStyle as U;
+    use xs_doc_model::UnderlineStyle as U;
     let mut s = Scenario::open(REPORT);
     let (index, id) = {
         let doc = s.document();
@@ -8104,7 +8104,7 @@ fn edit009_paste_match_format() {
     let source_style = para(&source.document(), id).runs[0].style.clone();
     assert!(source_style.bold);
     assert!(source_style.italic);
-    assert_eq!(source_style.color, ibis_doc_model::Rgb(0xff0000));
+    assert_eq!(source_style.color, xs_doc_model::Rgb(0xff0000));
     source.key("cmd-c");
     let clipboard = source.update(|_, _, cx| cx.read_from_clipboard().unwrap());
     drop(source);
@@ -8341,16 +8341,16 @@ fn image008_picture_border() {
     s.menu("docx.picture.border.dash.dash");
     assert_eq!(s.menu_state("docx.picture.border.dash.dash"), Some((true, true)), "border dash should be checked");
     let stroke = s.with(|e, _| e.picture_stroke_at_caret().expect("stroke after setting dash"));
-    assert_eq!(stroke.dash, ibis_doc_model::LineDash::Dash, "dash should be Dash");
+    assert_eq!(stroke.dash, xs_doc_model::LineDash::Dash, "dash should be Dash");
     assert!(stroke.dashed, "dashed flag should be true");
 
     // 6. Undo / Redo の検証
     s.key("cmd-z");
     let stroke_after_undo = s.with(|e, _| e.picture_stroke_at_caret().expect("stroke after undo"));
-    assert_eq!(stroke_after_undo.dash, ibis_doc_model::LineDash::Solid, "dash should be restored to Solid after undo");
+    assert_eq!(stroke_after_undo.dash, xs_doc_model::LineDash::Solid, "dash should be restored to Solid after undo");
     s.key("cmd-shift-z");
     let stroke_after_redo = s.with(|e, _| e.picture_stroke_at_caret().expect("stroke after redo"));
-    assert_eq!(stroke_after_redo.dash, ibis_doc_model::LineDash::Dash, "dash should be re-applied after redo");
+    assert_eq!(stroke_after_redo.dash, xs_doc_model::LineDash::Dash, "dash should be re-applied after redo");
 
     // 7. スクリーンショット撮影
     s.screenshot("docx-image008-picture-border");
@@ -8373,7 +8373,7 @@ fn image008_picture_border() {
     };
     assert_eq!(saved_pic_stroke.width, 19_050, "saved stroke width should be 1.5 pt");
     assert_eq!(saved_pic_stroke.color.rgb.0, 0xD32F2F, "saved stroke color should be red");
-    assert_eq!(saved_pic_stroke.dash, ibis_doc_model::LineDash::Dash, "saved stroke dash should be Dash");
+    assert_eq!(saved_pic_stroke.dash, xs_doc_model::LineDash::Dash, "saved stroke dash should be Dash");
 
     // 9. 枠線なし（クリア）の検証
     s.click_text(FlowPos::new(id, offset));
@@ -8859,13 +8859,13 @@ fn table011_sort_table() {
     assert_eq!(t_init.rows.len(), 3);
     assert_eq!(t_init.columns.len(), 3);
 
-    let cell_para_id = |t: &ibis_doc_model::FlowTable, r: usize, c: usize| {
+    let cell_para_id = |t: &xs_doc_model::FlowTable, r: usize, c: usize| {
         match &t.rows[r].cells[c].blocks[0] {
             Block::Paragraph(p) => p.id,
             _ => panic!("expected paragraph"),
         }
     };
-    let cell_text = |t: &ibis_doc_model::FlowTable, r: usize, c: usize| {
+    let cell_text = |t: &xs_doc_model::FlowTable, r: usize, c: usize| {
         match &t.rows[r].cells[c].blocks[0] {
             Block::Paragraph(p) => p.text(),
             _ => panic!("expected paragraph"),
@@ -8968,7 +8968,7 @@ fn table011_sort_table() {
 }
 
 fn tblfmt020_table_floating() {
-    use ibis_doc_model::{TableAlign, TableAnchor};
+    use xs_doc_model::{TableAlign, TableAnchor};
 
     let mut s = Scenario::open(REPORT);
     s.key("cmd-down");
@@ -9134,12 +9134,12 @@ fn float002_picture_wrap_and_floating() {
 
     // 2. キャレットを画像位置に移動し、初期状態（行内画像）を検証
     s.click_text(FlowPos::new(id, offset));
-    assert_eq!(s.with(|e, _| e.picture_wrap_at_caret()), Some(ibis_doc_model::PictureWrapType::Inline), "初期状態は行内画像");
+    assert_eq!(s.with(|e, _| e.picture_wrap_at_caret()), Some(xs_doc_model::PictureWrapType::Inline), "初期状態は行内画像");
     assert_eq!(s.menu_state("docx.picture.wrap.inline"), Some((true, true)), "wrap inline がチェックされている");
 
     // 3. 折り返しを「四角形（Square）」に変更
     s.menu("docx.picture.wrap.square");
-    assert_eq!(s.with(|e, _| e.picture_wrap_at_caret()), Some(ibis_doc_model::PictureWrapType::Square));
+    assert_eq!(s.with(|e, _| e.picture_wrap_at_caret()), Some(xs_doc_model::PictureWrapType::Square));
     assert_eq!(s.menu_state("docx.picture.wrap.square"), Some((true, true)));
     assert_eq!(s.menu_state("docx.picture.wrap.inline"), Some((true, false)));
     let anchor = s.with(|e, _| e.picture_floating_at_caret()).expect("floating anchor exists");
@@ -9168,7 +9168,7 @@ fn float002_picture_wrap_and_floating() {
 
     // 6. 折り返しを「前面（InFrontOfText）」に変更
     s.menu("docx.picture.wrap.in-front-of-text");
-    assert_eq!(s.with(|e, _| e.picture_wrap_at_caret()), Some(ibis_doc_model::PictureWrapType::InFrontOfText));
+    assert_eq!(s.with(|e, _| e.picture_wrap_at_caret()), Some(xs_doc_model::PictureWrapType::InFrontOfText));
     assert_eq!(s.menu_state("docx.picture.wrap.in-front-of-text"), Some((true, true)));
 
     // 6b. アンカー固定（locked）をオン、オーバーラップ許可をオフ、表のセル内で配置（layout-in-cell）をオフに変更
@@ -9226,9 +9226,9 @@ fn float002_picture_wrap_and_floating() {
     for p in body(d_saved) {
         for r in &p.runs {
             if let FlowRunKind::Shape(ref shape) = r.kind {
-                if let ibis_doc_model::ShapeKind::Picture(_) = shape.kind {
+                if let xs_doc_model::ShapeKind::Picture(_) = shape.kind {
                     if let Some(ref fl) = shape.floating {
-                        assert_eq!(ibis_doc_model::PictureWrapType::from_anchor(fl), ibis_doc_model::PictureWrapType::InFrontOfText);
+                        assert_eq!(xs_doc_model::PictureWrapType::from_anchor(fl), xs_doc_model::PictureWrapType::InFrontOfText);
                         assert_eq!(fl.align_h.as_deref(), Some("center"));
                         assert_eq!(fl.align_v.as_deref(), Some("top"));
                         assert_eq!(fl.dist_l, 114_300);
@@ -9253,7 +9253,7 @@ fn float002_picture_wrap_and_floating() {
             for r in &p.runs {
                 let is_pic = match r.kind {
                     FlowRunKind::Picture { .. } => true,
-                    FlowRunKind::Shape(ref sh) => matches!(sh.kind, ibis_doc_model::ShapeKind::Picture(_)),
+                    FlowRunKind::Shape(ref sh) => matches!(sh.kind, xs_doc_model::ShapeKind::Picture(_)),
                     _ => false,
                 };
                 if is_pic {
@@ -9269,7 +9269,7 @@ fn float002_picture_wrap_and_floating() {
     assert_eq!(s.menu_state("docx.picture.move-with-text"), Some((true, true)));
     assert_eq!(s.with(|e, _| e.picture_floating_at_caret()).unwrap().relative_v, "paragraph");
     s.menu("docx.picture.wrap.inline");
-    assert_eq!(s.with(|e, _| e.picture_wrap_at_caret()), Some(ibis_doc_model::PictureWrapType::Inline));
+    assert_eq!(s.with(|e, _| e.picture_wrap_at_caret()), Some(xs_doc_model::PictureWrapType::Inline));
     s.save_as("float002_picture_inline.docx");
     let saved_inline = s.reopen();
     let d_saved_inline = flow(&saved_inline);
@@ -9288,22 +9288,22 @@ fn float015_picture_align_and_distribute() {
     let mut s = Scenario::open(REPORT);
 
     // 1. 画像データを取得して段落に計 3 つの画像を挿入
-    let data: Vec<u8> = s.with(|e, _| e.presentation().media.iter().find(|m| m.format == ibis_doc_model::MediaFormat::Png).map(|m| m.data.to_vec())).expect("a PNG in the report");
+    let data: Vec<u8> = s.with(|e, _| e.presentation().media.iter().find(|m| m.format == xs_doc_model::MediaFormat::Png).map(|m| m.data.to_vec())).expect("a PNG in the report");
     let (_, id1, _) = text_paragraph(&mut s, 2);
     let (_, id2, _) = text_paragraph(&mut s, 4);
 
     s.click_text(FlowPos::new(id1, 0));
-    s.update(|e, _, cx| e.doc_insert_picture(data.clone(), ibis_doc_model::MediaFormat::Png, cx));
+    s.update(|e, _, cx| e.doc_insert_picture(data.clone(), xs_doc_model::MediaFormat::Png, cx));
     s.click_text(FlowPos::new(id1, 0));
     s.menu("docx.picture.wrap.square");
 
     s.click_text(FlowPos::new(id1, 5));
-    s.update(|e, _, cx| e.doc_insert_picture(data.clone(), ibis_doc_model::MediaFormat::Png, cx));
+    s.update(|e, _, cx| e.doc_insert_picture(data.clone(), xs_doc_model::MediaFormat::Png, cx));
     s.click_text(FlowPos::new(id1, 5));
     s.menu("docx.picture.wrap.square");
 
     s.click_text(FlowPos::new(id2, 0));
-    s.update(|e, _, cx| e.doc_insert_picture(data.clone(), ibis_doc_model::MediaFormat::Png, cx));
+    s.update(|e, _, cx| e.doc_insert_picture(data.clone(), xs_doc_model::MediaFormat::Png, cx));
     s.click_text(FlowPos::new(id2, 0));
     s.menu("docx.picture.wrap.square");
 
@@ -9357,7 +9357,7 @@ fn float015_picture_align_and_distribute() {
         pics[1].anchor.align_h = None;
         pics[2].anchor.offset_x = 500_000;
         pics[2].anchor.align_h = None;
-        let cmds = pics.into_iter().map(|p| ibis_doc_model::FlowCommand::SetPictureFloating { at: p.at, anchor: Some(p.anchor) }).collect();
+        let cmds = pics.into_iter().map(|p| xs_doc_model::FlowCommand::SetPictureFloating { at: p.at, anchor: Some(p.anchor) }).collect();
         e.run_flow(cmds, cx);
     });
 
@@ -9398,7 +9398,7 @@ fn float015_picture_align_and_distribute() {
         pics[1].anchor.align_v = None;
         pics[2].anchor.offset_y = 450_000;
         pics[2].anchor.align_v = None;
-        let cmds = pics.into_iter().map(|p| ibis_doc_model::FlowCommand::SetPictureFloating { at: p.at, anchor: Some(p.anchor) }).collect();
+        let cmds = pics.into_iter().map(|p| xs_doc_model::FlowCommand::SetPictureFloating { at: p.at, anchor: Some(p.anchor) }).collect();
         e.run_flow(cmds, cx);
     });
 
@@ -9420,7 +9420,7 @@ fn float015_picture_align_and_distribute() {
     for p in body(d_saved) {
         for r in &p.runs {
             if let FlowRunKind::Shape(ref shape) = r.kind {
-                if let ibis_doc_model::ShapeKind::Picture(_) = shape.kind {
+                if let xs_doc_model::ShapeKind::Picture(_) = shape.kind {
                     if shape.floating.is_some() {
                         saved_floating_count += 1;
                     }
@@ -9448,7 +9448,7 @@ fn page018_page_borders() {
         let doc = s.document();
         for i in 0..4 {
             let b = doc.page.borders[i].as_ref().expect("border exists");
-            assert_eq!(b.style, ibis_doc_model::BorderStyle::Single);
+            assert_eq!(b.style, xs_doc_model::BorderStyle::Single);
             assert_eq!(b.width, 12_700);
             assert_eq!(b.space, 24 * 12_700);
         }
@@ -9476,7 +9476,7 @@ fn page018_page_borders() {
         let doc = s.document();
         for i in 0..4 {
             let b = doc.page.borders[i].as_ref().expect("double border exists");
-            assert_eq!(b.style, ibis_doc_model::BorderStyle::Double);
+            assert_eq!(b.style, xs_doc_model::BorderStyle::Double);
         }
     }
 
@@ -9493,7 +9493,7 @@ fn page018_page_borders() {
     assert!(doc_saved.page.borders_from_text, "再読込後も borders_from_text が保持される");
     for i in 0..4 {
         let b = doc_saved.page.borders[i].as_ref().expect("再読込後も border が保持される");
-        assert_eq!(b.style, ibis_doc_model::BorderStyle::Double);
+        assert_eq!(b.style, xs_doc_model::BorderStyle::Double);
         assert_eq!(b.width, 19_050);
         assert_eq!(b.space, 12_700);
     }
@@ -9830,7 +9830,7 @@ fn ja016_snap_to_grid() {
 /// FIELD010 / FIELD009: AUTHOR, TITLE, SUBJECT, COMMENTS, DOCPROPERTY, CREATEDATE, SAVEDATE
 /// Document properties reading, dynamic field layout, update, save & reopen, and Undo/Redo.
 fn field010_author_title_docproperty() {
-    use ibis_doc_model::{Command, DocProperties, FlowCommand, FlowPos, FlowRunKind};
+    use xs_doc_model::{Command, DocProperties, FlowCommand, FlowPos, FlowRunKind};
 
     let mut s = Scenario::open(REPORT);
     let mut props = DocProperties::default();
@@ -9863,7 +9863,7 @@ fn field010_author_title_docproperty() {
     s.update(|e, _, cx| {
         let doc = e.flow().unwrap();
         let at = FlowPos::new(p_id, 0);
-        let (cmds, _) = ibis_doc_model::flow_command::insert_field_at_range(doc, Some((at, at)), "AUTHOR", false).unwrap();
+        let (cmds, _) = xs_doc_model::flow_command::insert_field_at_range(doc, Some((at, at)), "AUTHOR", false).unwrap();
         e.execute(cmds.into_iter().map(Command::Flow).collect(), cx);
     });
 
@@ -9877,7 +9877,7 @@ fn field010_author_title_docproperty() {
     s.update(|e, _, cx| {
         let doc = e.flow().unwrap();
         let at = FlowPos::new(p_id, 1);
-        let (cmds, _) = ibis_doc_model::flow_command::insert_field_at_range(doc, Some((at, at)), r#"DOCPROPERTY "Subject""#, false).unwrap();
+        let (cmds, _) = xs_doc_model::flow_command::insert_field_at_range(doc, Some((at, at)), r#"DOCPROPERTY "Subject""#, false).unwrap();
         e.execute(cmds.into_iter().map(Command::Flow).collect(), cx);
     });
 
@@ -9891,7 +9891,7 @@ fn field010_author_title_docproperty() {
     s.update(|e, _, cx| {
         let doc = e.flow().unwrap();
         let at = FlowPos::new(p_id, 2);
-        let (cmds, _) = ibis_doc_model::flow_command::insert_field_at_range(doc, Some((at, at)), r#"CREATEDATE \@ "yyyy/MM/dd""#, false).unwrap();
+        let (cmds, _) = xs_doc_model::flow_command::insert_field_at_range(doc, Some((at, at)), r#"CREATEDATE \@ "yyyy/MM/dd""#, false).unwrap();
         e.execute(cmds.into_iter().map(Command::Flow).collect(), cx);
     });
 
@@ -9958,21 +9958,21 @@ fn file017_doc_properties_and_noteref() {
     s.update(|e, _, cx| {
         let doc_ref = e.flow().unwrap();
         let at = FlowPos::new(p_id, 0);
-        let (cmds, _) = ibis_doc_model::flow_command::insert_field_at_range(doc_ref, Some((at, at)), "TITLE", false).unwrap();
+        let (cmds, _) = xs_doc_model::flow_command::insert_field_at_range(doc_ref, Some((at, at)), "TITLE", false).unwrap();
         e.run_flow(cmds, cx);
     });
 
     s.update(|e, _, cx| {
         let doc_ref = e.flow().unwrap();
         let at = FlowPos::new(p_id, 1);
-        let (cmds, _) = ibis_doc_model::flow_command::insert_field_at_range(doc_ref, Some((at, at)), "AUTHOR", false).unwrap();
+        let (cmds, _) = xs_doc_model::flow_command::insert_field_at_range(doc_ref, Some((at, at)), "AUTHOR", false).unwrap();
         e.run_flow(cmds, cx);
     });
 
     s.update(|e, _, cx| {
         let doc_ref = e.flow().unwrap();
         let at = FlowPos::new(p_id, 2);
-        let (cmds, _) = ibis_doc_model::flow_command::insert_field_at_range(doc_ref, Some((at, at)), "NOTEREF _Ref100000000 \\f", false).unwrap();
+        let (cmds, _) = xs_doc_model::flow_command::insert_field_at_range(doc_ref, Some((at, at)), "NOTEREF _Ref100000000 \\f", false).unwrap();
         e.run_flow(cmds, cx);
     });
 
@@ -10038,10 +10038,10 @@ fn ref010_cross_reference_dialog() {
     let target_p_id = p_last.id;
     let bm_name = "ref_target_bookmark".to_string();
     s.update(|e, _, cx| {
-        e.run_flow(vec![ibis_doc_model::FlowCommand::SetParagraphFormat {
+        e.run_flow(vec![xs_doc_model::FlowCommand::SetParagraphFormat {
             first: target_p_id,
             last: target_p_id,
-            change: ibis_doc_model::ParaChange::AddBookmark(bm_name.clone()),
+            change: xs_doc_model::ParaChange::AddBookmark(bm_name.clone()),
         }], cx);
     });
 
@@ -10050,8 +10050,8 @@ fn ref010_cross_reference_dialog() {
     s.type_text("ページ：");
     s.menu("docx.cross-reference.dialog");
     s.update(|e, _, cx| {
-        e.choose_cross_reference_type(ibis_doc_model::CrossReferenceType::Bookmark, cx);
-        e.choose_cross_reference_kind(ibis_doc_model::CrossReferenceKind::PageNumber, cx);
+        e.choose_cross_reference_type(xs_doc_model::CrossReferenceType::Bookmark, cx);
+        e.choose_cross_reference_kind(xs_doc_model::CrossReferenceKind::PageNumber, cx);
     });
     // ブックマーク一覧から選択して挿入
     let bm_targets = s.with(|e, _| e.doc_state().unwrap().helper.cross_reference.as_ref().unwrap().targets.clone());
@@ -10080,7 +10080,7 @@ fn ref010_cross_reference_dialog() {
     s.type_text("参照注：");
     s.menu("docx.cross-reference.dialog");
     s.update(|e, _, cx| {
-        e.choose_cross_reference_type(ibis_doc_model::CrossReferenceType::Footnote, cx);
+        e.choose_cross_reference_type(xs_doc_model::CrossReferenceType::Footnote, cx);
     });
     let fn_targets = s.with(|e, _| e.doc_state().unwrap().helper.cross_reference.as_ref().unwrap().targets.clone());
     assert!(!fn_targets.is_empty(), "footnotes should exist");
@@ -10120,7 +10120,7 @@ fn field013_styleref() {
 
     // 1. REPORT 内の見出し段落を確認
     let doc = s.document();
-    let heading_p = body(&doc).into_iter().find(|p| ibis_doc_model::flow_command::heading_level(&doc.styles, p).is_some()).expect("heading paragraph");
+    let heading_p = body(&doc).into_iter().find(|p| xs_doc_model::flow_command::heading_level(&doc.styles, p).is_some()).expect("heading paragraph");
     let initial_heading_text = heading_p.text();
 
     // 2. 本文先頭でフィールドパネルを開き、STYLEREF "Heading 1" を設定して適用
@@ -10162,7 +10162,7 @@ fn field013_styleref() {
 /// 画像選択時の「代替テキスト…」メニュー（docx.picture.alt-text）、サイドバーパネルでのタイトル・説明文入力、
 /// 適用、Undo / Redo、ファイル保存・再読込保持を検証。
 fn access002_picture_alt_text() {
-    use ibis_doc_model::AltText;
+    use xs_doc_model::AltText;
     let mut s = Scenario::open(REPORT);
 
     // 1. REPORT ドキュメント内の画像の位置を探索
@@ -10258,12 +10258,12 @@ fn ref011_cross_reference_relative_and_captions() {
     s.key("cmd-down");
     s.key("enter");
     s.update(|e, _, cx| {
-        let (cmds, _) = ibis_doc_model::flow_command::insert_caption_detailed(
+        let (cmds, _) = xs_doc_model::flow_command::insert_caption_detailed(
             &e.flow().unwrap(),
             e.ordered_selection().unwrap().0.para,
             "図",
             ": システム設計図",
-            ibis_doc_model::CaptionNumberFormat::Arabic,
+            xs_doc_model::CaptionNumberFormat::Arabic,
             false,
         ).unwrap();
         e.run_flow(cmds, cx);
@@ -10277,8 +10277,8 @@ fn ref011_cross_reference_relative_and_captions() {
 
     // 3. 参照する項目で「図表」を選択し、「説明文のみ」を挿入
     s.update(|e, _, cx| {
-        e.choose_cross_reference_type(ibis_doc_model::CrossReferenceType::Caption, cx);
-        e.choose_cross_reference_kind(ibis_doc_model::CrossReferenceKind::CaptionText, cx);
+        e.choose_cross_reference_type(xs_doc_model::CrossReferenceType::Caption, cx);
+        e.choose_cross_reference_kind(xs_doc_model::CrossReferenceKind::CaptionText, cx);
         e.select_cross_reference_item(0, cx);
         e.apply_cross_reference(cx);
     });
@@ -10289,8 +10289,8 @@ fn ref011_cross_reference_relative_and_captions() {
     s.type_text(" (位置: ");
     s.menu("docx.cross-reference.dialog");
     s.update(|e, _, cx| {
-        e.choose_cross_reference_type(ibis_doc_model::CrossReferenceType::Caption, cx);
-        e.choose_cross_reference_kind(ibis_doc_model::CrossReferenceKind::RelativePosition, cx);
+        e.choose_cross_reference_type(xs_doc_model::CrossReferenceType::Caption, cx);
+        e.choose_cross_reference_kind(xs_doc_model::CrossReferenceKind::RelativePosition, cx);
         e.select_cross_reference_item(0, cx);
         e.apply_cross_reference(cx);
     });
@@ -10302,8 +10302,8 @@ fn ref011_cross_reference_relative_and_captions() {
     s.type_text("下記参照 (位置: ");
     s.menu("docx.cross-reference.dialog");
     s.update(|e, _, cx| {
-        e.choose_cross_reference_type(ibis_doc_model::CrossReferenceType::Caption, cx);
-        e.choose_cross_reference_kind(ibis_doc_model::CrossReferenceKind::RelativePosition, cx);
+        e.choose_cross_reference_type(xs_doc_model::CrossReferenceType::Caption, cx);
+        e.choose_cross_reference_kind(xs_doc_model::CrossReferenceKind::RelativePosition, cx);
         e.select_cross_reference_item(0, cx);
         e.apply_cross_reference(cx);
     });
@@ -10571,40 +10571,40 @@ fn access001_check_accessibility() {
     let styles = std::sync::Arc::make_mut(&mut doc.styles);
     styles.styles.insert(
         "Heading1".to_string(),
-        ibis_doc_model::FlowStyle { name: "heading 1".to_string(), ..Default::default() },
+        xs_doc_model::FlowStyle { name: "heading 1".to_string(), ..Default::default() },
     );
     styles.styles.insert(
         "Heading3".to_string(),
-        ibis_doc_model::FlowStyle { name: "heading 3".to_string(), ..Default::default() },
+        xs_doc_model::FlowStyle { name: "heading 3".to_string(), ..Default::default() },
     );
 
     // (1) Heading skip
     let mut p1 = FlowParagraph::default();
     p1.id = 101;
     p1.style = Some("Heading1".to_string());
-    p1.runs.push(ibis_doc_model::FlowRun::new(ibis_doc_model::FlowRunKind::Text("章 1".to_string()), ibis_doc_model::FlowRunStyle::default()));
+    p1.runs.push(xs_doc_model::FlowRun::new(xs_doc_model::FlowRunKind::Text("章 1".to_string()), xs_doc_model::FlowRunStyle::default()));
 
     let mut p2 = FlowParagraph::default();
     p2.id = 102;
     p2.style = Some("Heading3".to_string());
-    p2.runs.push(ibis_doc_model::FlowRun::new(ibis_doc_model::FlowRunKind::Text("小節 1.1.1".to_string()), ibis_doc_model::FlowRunStyle::default()));
+    p2.runs.push(xs_doc_model::FlowRun::new(xs_doc_model::FlowRunKind::Text("小節 1.1.1".to_string()), xs_doc_model::FlowRunStyle::default()));
 
     // (2) Ambiguous link
     let mut p3 = FlowParagraph::default();
     p3.id = 103;
-    let mut r_link = ibis_doc_model::FlowRun::new(ibis_doc_model::FlowRunKind::Text("ここをクリック".to_string()), ibis_doc_model::FlowRunStyle::default());
-    r_link.link = Some(ibis_doc_model::Link::Url("https://example.com".to_string()));
+    let mut r_link = xs_doc_model::FlowRun::new(xs_doc_model::FlowRunKind::Text("ここをクリック".to_string()), xs_doc_model::FlowRunStyle::default());
+    r_link.link = Some(xs_doc_model::Link::Url("https://example.com".to_string()));
     p3.runs.push(r_link);
 
     // (3) Table without header
-    let mut table = ibis_doc_model::FlowTable::default();
+    let mut table = xs_doc_model::FlowTable::default();
     table.id = 104;
-    let mut row = ibis_doc_model::FlowRow::default();
+    let mut row = xs_doc_model::FlowRow::default();
     row.header = false;
-    let mut cell = ibis_doc_model::FlowCell::default();
+    let mut cell = xs_doc_model::FlowCell::default();
     let mut cell_p = FlowParagraph::default();
     cell_p.id = 105;
-    cell_p.runs.push(ibis_doc_model::FlowRun::new(ibis_doc_model::FlowRunKind::Text("データセル".to_string()), ibis_doc_model::FlowRunStyle::default()));
+    cell_p.runs.push(xs_doc_model::FlowRun::new(xs_doc_model::FlowRunKind::Text("データセル".to_string()), xs_doc_model::FlowRunStyle::default()));
     cell.blocks.push(Block::Paragraph(cell_p));
     row.cells.push(cell);
     table.rows.push(row);
@@ -10625,7 +10625,7 @@ fn access001_check_accessibility() {
         p.style = Some("Heading1".to_string());
     }
     if let Block::Paragraph(p) = &mut doc.body[2] {
-        p.runs[0].kind = ibis_doc_model::FlowRunKind::Text("公式製品マニュアル".to_string());
+        p.runs[0].kind = xs_doc_model::FlowRunKind::Text("公式製品マニュアル".to_string());
     }
     if let Block::Table(t) = &mut doc.body[3] {
         t.rows[0].header = true;
@@ -10765,7 +10765,7 @@ fn toc006_update_toc_options() {
 
     // 2. 目次のエントリーテキストを手動で編集する（ユーザーが目次内テキストを加筆・修正）
     let ok = s.update(|e, _, cx| {
-        e.run_flow(vec![ibis_doc_model::FlowCommand::InsertText {
+        e.run_flow(vec![xs_doc_model::FlowCommand::InsertText {
             at: FlowPos::new(entry2, 8),
             text: "（手動加筆）".into(),
             format: None,
@@ -10781,7 +10781,7 @@ fn toc006_update_toc_options() {
     let chapter2_id = find_para(&s.document(), "第2章 発展応用").expect("chapter 2 paragraph");
 
     s.update(|e, _, cx| {
-        e.run_flow(vec![ibis_doc_model::FlowCommand::InsertText {
+        e.run_flow(vec![xs_doc_model::FlowCommand::InsertText {
             at: FlowPos::new(chapter2_id, 0),
             text: "\u{c}".into(),
             format: None,
@@ -10974,27 +10974,27 @@ fn sec011_018_inspect_document_and_compatibility() {
         props.title = Some("秘密の企画書".to_string());
         props.creator = Some("山田太郎".to_string());
         props.company = Some("アイビス".to_string());
-        props.custom.push(ibis_doc_model::flow::CustomProperty {
+        props.custom.push(xs_doc_model::flow::CustomProperty {
             name: "ProjectCode".to_string(),
-            value: ibis_doc_model::flow::CustomPropertyValue::Text("SECRET-007".to_string()),
+            value: xs_doc_model::flow::CustomPropertyValue::Text("SECRET-007".to_string()),
         });
-        e.run_flow(vec![ibis_doc_model::FlowCommand::SetDocumentProperties(props)], cx);
+        e.run_flow(vec![xs_doc_model::FlowCommand::SetDocumentProperties(props)], cx);
     });
 
     // (b) コメントを追加
     s.update(|e, _, cx| {
         let Some(doc) = e.flow() else { return };
         if let Some(first_para) = doc.body.first() {
-            if let ibis_doc_model::Block::Paragraph(p) = first_para {
-                let who = ibis_doc_model::flow_command::CommentAuthor {
+            if let xs_doc_model::Block::Paragraph(p) = first_para {
+                let who = xs_doc_model::flow_command::CommentAuthor {
                     author: "山田太郎".to_string(),
                     initials: "TY".to_string(),
                     date: "2026-10-16T15:00:00Z".to_string(),
                 };
-                if let Some(cmds) = ibis_doc_model::flow_command::add_comment(
+                if let Some(cmds) = xs_doc_model::flow_command::add_comment(
                     doc,
-                    ibis_doc_model::FlowPos::new(p.id, 0),
-                    ibis_doc_model::FlowPos::new(p.id, p.len().min(4)),
+                    xs_doc_model::FlowPos::new(p.id, 0),
+                    xs_doc_model::FlowPos::new(p.id, p.len().min(4)),
                     &who,
                     "社外秘メモ",
                 ) {
@@ -11007,21 +11007,21 @@ fn sec011_018_inspect_document_and_compatibility() {
     // (c) 変更履歴 (Tracked Changes) を追加
     s.update(|e, _, cx| {
         let Some(doc) = e.flow() else { return };
-        if let Some(ibis_doc_model::Block::Paragraph(p)) = doc.body.get(1) {
+        if let Some(xs_doc_model::Block::Paragraph(p)) = doc.body.get(1) {
             let mut q = p.clone();
-            let mut rev_run = ibis_doc_model::flow::FlowRun::new(
-                ibis_doc_model::flow::FlowRunKind::Text("追記したテキスト".to_string()),
+            let mut rev_run = xs_doc_model::flow::FlowRun::new(
+                xs_doc_model::flow::FlowRunKind::Text("追記したテキスト".to_string()),
                 Default::default(),
             );
-            rev_run.revision = Some(ibis_doc_model::flow::Revision {
+            rev_run.revision = Some(xs_doc_model::flow::Revision {
                 author: "山田太郎".to_string(),
                 date: "2026-10-16T15:00:00Z".to_string(),
-                kind: ibis_doc_model::flow::RevisionKind::Insert,
+                kind: xs_doc_model::flow::RevisionKind::Insert,
             });
             q.runs.push(rev_run);
             q.normalize();
-            if let Some((container, index)) = ibis_doc_model::flow_command::locate(doc, p.id) {
-                e.run_flow(vec![ibis_doc_model::FlowCommand::ReplaceBlockRange { container, index, remove: 1, blocks: vec![ibis_doc_model::Block::Paragraph(q)] }], cx);
+            if let Some((container, index)) = xs_doc_model::flow_command::locate(doc, p.id) {
+                e.run_flow(vec![xs_doc_model::FlowCommand::ReplaceBlockRange { container, index, remove: 1, blocks: vec![xs_doc_model::Block::Paragraph(q)] }], cx);
             }
         }
     });
@@ -11029,17 +11029,17 @@ fn sec011_018_inspect_document_and_compatibility() {
     // (d) 隠し文字 (Hidden Text) を追加
     s.update(|e, _, cx| {
         let Some(doc) = e.flow() else { return };
-        if let Some(ibis_doc_model::Block::Paragraph(p)) = doc.body.get(2) {
+        if let Some(xs_doc_model::Block::Paragraph(p)) = doc.body.get(2) {
             let mut q = p.clone();
-            let mut hidden_run = ibis_doc_model::flow::FlowRun::new(
-                ibis_doc_model::flow::FlowRunKind::Text("非公開の隠し文章".to_string()),
+            let mut hidden_run = xs_doc_model::flow::FlowRun::new(
+                xs_doc_model::flow::FlowRunKind::Text("非公開の隠し文章".to_string()),
                 Default::default(),
             );
             hidden_run.style.hidden = true;
             q.runs.push(hidden_run);
             q.normalize();
-            if let Some((container, index)) = ibis_doc_model::flow_command::locate(doc, p.id) {
-                e.run_flow(vec![ibis_doc_model::FlowCommand::ReplaceBlockRange { container, index, remove: 1, blocks: vec![ibis_doc_model::Block::Paragraph(q)] }], cx);
+            if let Some((container, index)) = xs_doc_model::flow_command::locate(doc, p.id) {
+                e.run_flow(vec![xs_doc_model::FlowCommand::ReplaceBlockRange { container, index, remove: 1, blocks: vec![xs_doc_model::Block::Paragraph(q)] }], cx);
             }
         }
     });
@@ -11107,21 +11107,21 @@ fn sec011_018_inspect_document_and_compatibility() {
     let mut math_target_pos = None;
     s.update(|e, _, cx| {
         let Some(doc) = e.flow() else { return };
-        if let Some(ibis_doc_model::Block::Paragraph(p)) = doc.body.get(3) {
+        if let Some(xs_doc_model::Block::Paragraph(p)) = doc.body.get(3) {
             let mut q = p.clone();
-            let pos = ibis_doc_model::FlowPos::new(p.id, 0);
+            let pos = xs_doc_model::FlowPos::new(p.id, 0);
             math_target_pos = Some(pos);
-            let math_run = ibis_doc_model::flow::FlowRun::new(
-                ibis_doc_model::flow::FlowRunKind::Math {
-                    math: ibis_doc_model::math::Math::Text("x+y=z".to_string()),
+            let math_run = xs_doc_model::flow::FlowRun::new(
+                xs_doc_model::flow::FlowRunKind::Math {
+                    math: xs_doc_model::math::Math::Text("x+y=z".to_string()),
                     display: false,
                 },
                 Default::default(),
             );
             q.runs.insert(0, math_run);
             q.normalize();
-            if let Some((container, index)) = ibis_doc_model::flow_command::locate(doc, p.id) {
-                e.run_flow(vec![ibis_doc_model::FlowCommand::ReplaceBlockRange { container, index, remove: 1, blocks: vec![ibis_doc_model::Block::Paragraph(q)] }], cx);
+            if let Some((container, index)) = xs_doc_model::flow_command::locate(doc, p.id) {
+                e.run_flow(vec![xs_doc_model::FlowCommand::ReplaceBlockRange { container, index, remove: 1, blocks: vec![xs_doc_model::Block::Paragraph(q)] }], cx);
             }
         }
     });
@@ -11174,8 +11174,8 @@ fn ja015_doc_grid_and_line_pitch() {
     page_setup_click(&mut s, "close");
 
     let doc_after = s.document();
-    assert_eq!(doc_after.page.doc_grid_type, ibis_doc_model::DocGridType::Lines);
-    let expected_pitch = 36 * ibis_doc_model::EMU_PER_POINT;
+    assert_eq!(doc_after.page.doc_grid_type, xs_doc_model::DocGridType::Lines);
+    let expected_pitch = 36 * xs_doc_model::EMU_PER_POINT;
     assert_eq!(doc_after.page.line_pitch, Some(expected_pitch));
 
     // 3. Undo / Redo の検証
@@ -11189,7 +11189,7 @@ fn ja015_doc_grid_and_line_pitch() {
     s.save_as("test-ja015-lines.docx");
     let saved = s.reopen();
     let saved_doc = flow(&saved);
-    assert_eq!(saved_doc.page.doc_grid_type, ibis_doc_model::DocGridType::Lines);
+    assert_eq!(saved_doc.page.doc_grid_type, xs_doc_model::DocGridType::Lines);
     assert_eq!(saved_doc.page.line_pitch, Some(expected_pitch));
 
     // 5. ページ設定パネルで「文字数と行数」を選択し、字送りに 5 pt を指定
@@ -11207,12 +11207,12 @@ fn ja015_doc_grid_and_line_pitch() {
     let units = ((5.0 * 12_700.0 - base as f64) * 4096.0 / 12_700.0).round() as i64;
     let expected_space = units * 12_700 / 4096;
     let doc_chars = s.document();
-    assert_eq!(doc_chars.page.doc_grid_type, ibis_doc_model::DocGridType::LinesAndChars);
+    assert_eq!(doc_chars.page.doc_grid_type, xs_doc_model::DocGridType::LinesAndChars);
     assert_eq!(doc_chars.page.char_space, Some(expected_space));
 
     s.save_as("test-ja015-chars.docx");
     let saved_chars = s.reopen();
-    assert_eq!(flow(&saved_chars).page.doc_grid_type, ibis_doc_model::DocGridType::LinesAndChars);
+    assert_eq!(flow(&saved_chars).page.doc_grid_type, xs_doc_model::DocGridType::LinesAndChars);
     assert_eq!(flow(&saved_chars).page.char_space, Some(expected_space));
 
     // 6. 「グリッドなし」に切り替えて適用
@@ -11222,27 +11222,27 @@ fn ja015_doc_grid_and_line_pitch() {
     page_setup_click(&mut s, "close");
 
     let doc_default = s.document();
-    assert_eq!(doc_default.page.doc_grid_type, ibis_doc_model::DocGridType::Default);
+    assert_eq!(doc_default.page.doc_grid_type, xs_doc_model::DocGridType::Default);
     assert_eq!(doc_default.page.line_pitch, None);
 
     s.save_as("test-ja015-default.docx");
     let saved_default = s.reopen();
-    assert_eq!(flow(&saved_default).page.doc_grid_type, ibis_doc_model::DocGridType::Default);
+    assert_eq!(flow(&saved_default).page.doc_grid_type, xs_doc_model::DocGridType::Default);
     assert_eq!(flow(&saved_default).page.line_pitch, None);
 
     // 7. エディタメソッド（set_line_pitch, set_doc_grid）の直接動作検証
-    s.update(|e, _, cx| e.set_doc_grid(ibis_doc_model::DocGridType::LinesAndChars, Some(360_000), Some(20_000), cx));
+    s.update(|e, _, cx| e.set_doc_grid(xs_doc_model::DocGridType::LinesAndChars, Some(360_000), Some(20_000), cx));
     assert_eq!(s.document().page.line_pitch, Some(360_000));
     assert_eq!(s.document().page.char_space, Some(20_000));
-    assert_eq!(s.document().page.doc_grid_type, ibis_doc_model::DocGridType::LinesAndChars);
+    assert_eq!(s.document().page.doc_grid_type, xs_doc_model::DocGridType::LinesAndChars);
 
     s.update(|e, _, cx| e.set_line_pitch(Some(228_600), cx));
     assert_eq!(s.document().page.line_pitch, Some(228_600));
-    assert_eq!(s.document().page.doc_grid_type, ibis_doc_model::DocGridType::LinesAndChars);
+    assert_eq!(s.document().page.doc_grid_type, xs_doc_model::DocGridType::LinesAndChars);
 
     s.update(|e, _, cx| e.set_line_pitch(None, cx));
     assert_eq!(s.document().page.line_pitch, None);
-    assert_eq!(s.document().page.doc_grid_type, ibis_doc_model::DocGridType::Default);
+    assert_eq!(s.document().page.doc_grid_type, xs_doc_model::DocGridType::Default);
 }
 
 fn font001_complex_script_font() {
@@ -11322,12 +11322,12 @@ fn font007_theme_color_and_text_color() {
     }
 
     // テーマカラーを適用
-    let theme_accent1 = ibis_doc_model::FlowThemeColor::new("accent1", None::<String>, None::<String>);
-    s.update(|e, _, cx| e.set_theme_color(ibis_doc_model::Rgb(0x4472c4), theme_accent1.clone(), cx));
+    let theme_accent1 = xs_doc_model::FlowThemeColor::new("accent1", None::<String>, None::<String>);
+    s.update(|e, _, cx| e.set_theme_color(xs_doc_model::Rgb(0x4472c4), theme_accent1.clone(), cx));
 
     // モデル上の反映検証
     let fmt = s.with(|e, _| e.current_format());
-    assert_eq!(fmt.as_ref().map(|(_, s)| s.color), Some(ibis_doc_model::Rgb(0x4472c4)));
+    assert_eq!(fmt.as_ref().map(|(_, s)| s.color), Some(xs_doc_model::Rgb(0x4472c4)));
     assert_eq!(fmt.as_ref().and_then(|(f, _)| f.theme_color.clone()), Some(theme_accent1.clone()));
 
     // 2. Undo / Redo 検証
@@ -11346,7 +11346,7 @@ fn font007_theme_color_and_text_color() {
     let saved_doc = flow(&saved);
     let p_saved = body(saved_doc).into_iter().find(|p| p.id == id).unwrap();
     let run0 = &p_saved.runs[0];
-    assert_eq!(run0.style.color, ibis_doc_model::Rgb(0x4472c4));
+    assert_eq!(run0.style.color, xs_doc_model::Rgb(0x4472c4));
     assert_eq!(run0.format.theme_color, Some(theme_accent1));
 
     // 4. カスタム色 (0xFF0000) を適用して保存 -> themeColor がクリアされカスタム色が保存されること
@@ -11354,28 +11354,28 @@ fn font007_theme_color_and_text_color() {
     for _ in 0..5 {
         s.key("shift-right");
     }
-    s.update(|e, _, cx| e.set_text_color(ibis_doc_model::Rgb(0xff0000), cx));
+    s.update(|e, _, cx| e.set_text_color(xs_doc_model::Rgb(0xff0000), cx));
     let fmt_custom = s.with(|e, _| e.current_format());
-    assert_eq!(fmt_custom.as_ref().map(|(_, s)| s.color), Some(ibis_doc_model::Rgb(0xff0000)));
+    assert_eq!(fmt_custom.as_ref().map(|(_, s)| s.color), Some(xs_doc_model::Rgb(0xff0000)));
     assert_eq!(fmt_custom.as_ref().and_then(|(f, _)| f.theme_color.clone()), None);
 
     s.save_as("test-font007-custom-color.docx");
     let saved_custom = s.reopen();
     let p_custom = body(flow(&saved_custom)).into_iter().find(|p| p.id == id).unwrap();
-    assert_eq!(p_custom.runs[0].style.color, ibis_doc_model::Rgb(0xff0000));
+    assert_eq!(p_custom.runs[0].style.color, xs_doc_model::Rgb(0xff0000));
     assert_eq!(p_custom.runs[0].format.theme_color, None);
 }
 
 /// DOCX-FIELD-014: IF・COMPARE 条件フィールドの挿入・動的更新・保存再読込・Undo/Redo
 fn field014_if_and_compare_fields() {
-    use ibis_doc_model::{Command, FlowPos, FlowRunKind};
+    use xs_doc_model::{Command, FlowPos, FlowRunKind};
 
     let mut s = Scenario::open(REPORT);
     let p_id = body(&s.document())[0].id;
 
     let find_field = |d: &FlowDocument, prefix: &str| -> Option<(String, String)> {
         for b in &d.body {
-            if let ibis_doc_model::Block::Paragraph(p) = b {
+            if let xs_doc_model::Block::Paragraph(p) = b {
                 for r in &p.runs {
                     if let FlowRunKind::Field { instruction, shown } = &r.kind {
                         if instruction.starts_with(prefix) {
@@ -11392,7 +11392,7 @@ fn field014_if_and_compare_fields() {
     s.update(|e, _, cx| {
         let doc = e.flow().unwrap();
         let at = FlowPos::new(p_id, 0);
-        let (cmds, _) = ibis_doc_model::flow_command::insert_field_at_range(doc, Some((at, at)), r#"IF 10 > 2 "大" "小""#, false).unwrap();
+        let (cmds, _) = xs_doc_model::flow_command::insert_field_at_range(doc, Some((at, at)), r#"IF 10 > 2 "大" "小""#, false).unwrap();
         e.execute(cmds.into_iter().map(Command::Flow).collect(), cx);
     });
 
@@ -11417,7 +11417,7 @@ fn field014_if_and_compare_fields() {
     s.update(|e, _, cx| {
         let doc = e.flow().unwrap();
         let at = FlowPos::new(p_id, 0);
-        let cmds = ibis_doc_model::flow_command::edit_field_at(doc, at, r#"IF 10 < 2 "大" "小""#).unwrap();
+        let cmds = xs_doc_model::flow_command::edit_field_at(doc, at, r#"IF 10 < 2 "大" "小""#).unwrap();
         e.execute(cmds.into_iter().map(Command::Flow).collect(), cx);
     });
     s.menu("docx.fields.update");
@@ -11432,7 +11432,7 @@ fn field014_if_and_compare_fields() {
     s.update(|e, _, cx| {
         let doc = e.flow().unwrap();
         let at = FlowPos::new(p_id, 1);
-        let (cmds, _) = ibis_doc_model::flow_command::insert_field_at_range(doc, Some((at, at)), "COMPARE 5 >= 5", false).unwrap();
+        let (cmds, _) = xs_doc_model::flow_command::insert_field_at_range(doc, Some((at, at)), "COMPARE 5 >= 5", false).unwrap();
         e.execute(cmds.into_iter().map(Command::Flow).collect(), cx);
     });
     {
@@ -11455,9 +11455,9 @@ fn field014_if_and_compare_fields() {
 }
 
 fn toc004_custom_styles_in_toc() {
-    use ibis_doc_model::Command;
-    use ibis_doc_model::flow::{FlowStyle, StyleKind};
-    use ibis_doc_model::flow_command::{FlowCommand, ParaChange};
+    use xs_doc_model::Command;
+    use xs_doc_model::flow::{FlowStyle, StyleKind};
+    use xs_doc_model::flow_command::{FlowCommand, ParaChange};
     let mut s = Scenario::open(REPORT);
 
     // 1. 新しいカスタムスタイル "CustomSection" を追加し、本文の段落に適用
@@ -11487,7 +11487,7 @@ fn toc004_custom_styles_in_toc() {
     }).unwrap();
 
     // 2. 任意スタイル指定（\t "CustomSection,2"）を含む目次を挿入
-    let instruction = ibis_doc_model::TocInstruction {
+    let instruction = xs_doc_model::TocInstruction {
         heading_levels: Some((1, 2)),
         custom_styles: vec![("CustomSection".to_string(), 2)],
         caption_label: None,
@@ -11572,7 +11572,7 @@ fn ref005_note_restart_each_page() {
     notes_click(&mut s, "apply");
 
     let page_set = s.with(|e, _| flow(e.presentation()).page);
-    assert_eq!(page_set.footnotes.restart, ibis_doc_model::NoteRestart::EachPage);
+    assert_eq!(page_set.footnotes.restart, xs_doc_model::NoteRestart::EachPage);
 
     // レイアウト結果でページごとの注番号と描画を確認
     s.with(|e, _| {
@@ -11604,7 +11604,7 @@ fn ref005_note_restart_each_page() {
     s.save_as("test-ref005-restart-each-page.docx");
     let saved = s.reopen();
     let saved_doc = flow(&saved);
-    assert_eq!(saved_doc.page.footnotes.restart, ibis_doc_model::NoteRestart::EachPage);
+    assert_eq!(saved_doc.page.footnotes.restart, xs_doc_model::NoteRestart::EachPage);
 }
 
 /// 表内の数式（DOCX-TABLE-012, DOCX-FIELD-016: = (Formula) フィールド）、
@@ -11622,7 +11622,7 @@ fn table012_formula() {
     assert_eq!(t_init.rows.len(), 3);
     assert_eq!(t_init.columns.len(), 3);
 
-    let cell_para_id = |t: &ibis_doc_model::FlowTable, r: usize, c: usize| {
+    let cell_para_id = |t: &xs_doc_model::FlowTable, r: usize, c: usize| {
         match &t.rows[r].cells[c].blocks[0] {
             Block::Paragraph(p) => p.id,
             _ => panic!("expected paragraph"),
@@ -11720,9 +11720,9 @@ fn table012_formula() {
     // 全フィールド更新（F9 更新に相当）
     s.update(|e, _, cx| {
         let doc = e.flow().unwrap();
-        let cmds = ibis_doc_model::updated_fields_in_range(doc, None, None);
+        let cmds = xs_doc_model::updated_fields_in_range(doc, None, None);
         for cmd in cmds {
-            e.execute(vec![ibis_doc_model::Command::Flow(cmd)], cx);
+            e.execute(vec![xs_doc_model::Command::Flow(cmd)], cx);
         }
     });
 
@@ -11769,7 +11769,7 @@ fn field012_listnum() {
         s.update(|e, _, cx| {
             let doc = e.flow().unwrap();
             let range = e.ordered_selection();
-            let (cmds, new_pos) = ibis_doc_model::flow_command::insert_field_at_range(doc, range, code, false).unwrap();
+            let (cmds, new_pos) = xs_doc_model::flow_command::insert_field_at_range(doc, range, code, false).unwrap();
             if e.run_flow(cmds, cx) {
                 e.set_caret(new_pos, false, cx);
             }
@@ -11800,9 +11800,9 @@ fn field012_listnum() {
     // 6. 全フィールド更新（F9 更新）を実行
     s.update(|e, _, cx| {
         let doc = e.flow().unwrap();
-        let cmds = ibis_doc_model::updated_fields_in_range(doc, None, None);
+        let cmds = xs_doc_model::updated_fields_in_range(doc, None, None);
         for cmd in cmds {
-            e.execute(vec![ibis_doc_model::Command::Flow(cmd)], cx);
+            e.execute(vec![xs_doc_model::Command::Flow(cmd)], cx);
         }
     });
 
@@ -11885,7 +11885,7 @@ fn ref006_note_position() {
     notes_click(&mut s, "apply");
 
     let page_settings = s.with(|e, _| flow(e.presentation()).page);
-    assert_eq!(page_settings.footnotes.position, ibis_doc_model::NotePosition::BeneathText);
+    assert_eq!(page_settings.footnotes.position, xs_doc_model::NotePosition::BeneathText);
 
     // 3. レイアウト結果で、脚注区切り線が「本文の直後」（default_sep_y より大幅に上）に移動したことを検証
     let beneath_sep_y = s.with(|e, _| {
@@ -11912,21 +11912,21 @@ fn ref006_note_position() {
     notes_click(&mut s, "apply");
 
     let page_settings2 = s.with(|e, _| flow(e.presentation()).page);
-    assert_eq!(page_settings2.endnotes.position, ibis_doc_model::NotePosition::SectionEnd);
+    assert_eq!(page_settings2.endnotes.position, xs_doc_model::NotePosition::SectionEnd);
 
     // 5. 保存と再読込で設定が保持されることを検証
     s.save_as("test-ref006-note-position.docx");
     let saved = s.reopen();
     let saved_page = flow(&saved).page;
-    assert_eq!(saved_page.footnotes.position, ibis_doc_model::NotePosition::BeneathText, "reopened footnote position beneathText preserved");
-    assert_eq!(saved_page.endnotes.position, ibis_doc_model::NotePosition::SectionEnd, "reopened endnote position sectEnd preserved");
+    assert_eq!(saved_page.footnotes.position, xs_doc_model::NotePosition::BeneathText, "reopened footnote position beneathText preserved");
+    assert_eq!(saved_page.endnotes.position, xs_doc_model::NotePosition::SectionEnd, "reopened endnote position sectEnd preserved");
 }
 
 /// DOCX-FIELD-007 数値・文字・日付の書式スイッチ（Format Switches）:
 /// 文字書式スイッチ（\* Upper, \* Lower, \* Caps, \* FirstCap）の Title Case と First capital letter の差別化、
 /// フィールド挿入時の初期評価、レイアウト描画、プロパティ変更後の F9 更新、および OOXML 保存・再オープンによる保持を検証。
 fn field007_format_switches() {
-    use ibis_doc_model::{Command, DocProperties, FlowCommand};
+    use xs_doc_model::{Command, DocProperties, FlowCommand};
 
     let mut s = Scenario::open(REPORT);
     s.key("cmd-down");
@@ -11944,7 +11944,7 @@ fn field007_format_switches() {
         s.update(|e, _, cx| {
             let doc = e.flow().unwrap();
             let range = e.ordered_selection();
-            let (cmds, new_pos) = ibis_doc_model::flow_command::insert_field_at_range(doc, range, code, false).unwrap();
+            let (cmds, new_pos) = xs_doc_model::flow_command::insert_field_at_range(doc, range, code, false).unwrap();
             if e.run_flow(cmds, cx) {
                 e.set_caret(new_pos, false, cx);
             }
@@ -12041,7 +12041,7 @@ fn field_autonum_and_filesize() {
         s.update(|e, _, cx| {
             let doc = e.flow().unwrap();
             let range = e.ordered_selection();
-            let (cmds, new_pos) = ibis_doc_model::flow_command::insert_field_at_range(doc, range, code, false).unwrap();
+            let (cmds, new_pos) = xs_doc_model::flow_command::insert_field_at_range(doc, range, code, false).unwrap();
             if e.run_flow(cmds, cx) {
                 e.set_caret(new_pos, false, cx);
             }
@@ -12126,7 +12126,7 @@ fn field_doc_variable_and_user_fields() {
         let mut vars = std::collections::BTreeMap::new();
         vars.insert("ReleaseVer".to_string(), "v3.5.0".to_string());
         vars.insert("DeptName".to_string(), "engineering dev team".to_string());
-        e.run_flow(vec![ibis_doc_model::flow_command::FlowCommand::SetDocumentVariables(vars)], cx);
+        e.run_flow(vec![xs_doc_model::flow_command::FlowCommand::SetDocumentVariables(vars)], cx);
     });
 
     s.key("cmd-down");
@@ -12136,7 +12136,7 @@ fn field_doc_variable_and_user_fields() {
         s.update(|e, _, cx| {
             let doc = e.flow().unwrap();
             let range = e.ordered_selection();
-            let (cmds, new_pos) = ibis_doc_model::flow_command::insert_field_at_range(doc, range, code, false).unwrap();
+            let (cmds, new_pos) = xs_doc_model::flow_command::insert_field_at_range(doc, range, code, false).unwrap();
             if e.run_flow(cmds, cx) {
                 e.set_caret(new_pos, false, cx);
             }
@@ -12186,7 +12186,7 @@ fn field_doc_variable_and_user_fields() {
     s.update(|e, _, cx| {
         let mut props = e.flow().unwrap().properties.clone();
         props.creator = Some("Alice Smith".to_string());
-        e.run_flow(vec![ibis_doc_model::flow_command::FlowCommand::SetDocumentProperties(props)], cx);
+        e.run_flow(vec![xs_doc_model::flow_command::FlowCommand::SetDocumentProperties(props)], cx);
         e.update_fields(false, cx);
     });
 
@@ -12214,7 +12214,7 @@ fn field_doc_variable_and_user_fields() {
     // 8. 保存と再オープンで OOXML 保持を検証
     let file_path = s.save_as("test-field-docvar-user.docx");
     let bytes = std::fs::read(&file_path).unwrap();
-    let settings_xml = ibis_formats::test_files::part_text(&bytes, "word/settings.xml").unwrap();
+    let settings_xml = xs_formats::test_files::part_text(&bytes, "word/settings.xml").unwrap();
     assert!(settings_xml.contains("w:docVars"), "settings.xml should contain w:docVars");
     assert!(settings_xml.contains("w:name=\"ReleaseVer\""), "settings.xml should contain ReleaseVer");
     assert!(settings_xml.contains("w:val=\"v3.5.0\""), "settings.xml should contain v3.5.0");
@@ -12238,7 +12238,7 @@ fn field_quote_symbol_and_set_fields() {
         s.update(|e, _, cx| {
             let doc = e.flow().unwrap();
             let range = e.ordered_selection();
-            let (cmds, new_pos) = ibis_doc_model::flow_command::insert_field_at_range(doc, range, code, false).unwrap();
+            let (cmds, new_pos) = xs_doc_model::flow_command::insert_field_at_range(doc, range, code, false).unwrap();
             if e.run_flow(cmds, cx) {
                 e.set_caret(new_pos, false, cx);
             }
@@ -12305,7 +12305,7 @@ fn field_quote_symbol_and_set_fields() {
     // 9. 保存と再オープンで OOXML 保持を検証
     let file_path = s.save_as("test-field-quote-symbol-set.docx");
     let bytes = std::fs::read(&file_path).unwrap();
-    let document_xml = ibis_formats::test_files::part_text(&bytes, "word/document.xml").unwrap();
+    let document_xml = xs_formats::test_files::part_text(&bytes, "word/document.xml").unwrap();
     assert!(document_xml.contains("QUOTE"), "document.xml should contain QUOTE field");
     assert!(document_xml.contains("SYMBOL"), "document.xml should contain SYMBOL field");
     assert!(document_xml.contains("SET"), "document.xml should contain SET field");
@@ -12328,7 +12328,7 @@ fn field_hyperlink_template_advance_fields() {
         s.update(|e, _, cx| {
             let doc = e.flow().unwrap();
             let range = e.ordered_selection();
-            let (cmds, new_pos) = ibis_doc_model::flow_command::insert_field_at_range(doc, range, code, false).unwrap();
+            let (cmds, new_pos) = xs_doc_model::flow_command::insert_field_at_range(doc, range, code, false).unwrap();
             if e.run_flow(cmds, cx) {
                 e.set_caret(new_pos, false, cx);
             }
@@ -12390,7 +12390,7 @@ fn field_hyperlink_template_advance_fields() {
     // 8. 保存と再オープンで OOXML 保持を検証
     let file_path = s.save_as("test-field-hyperlink-template-advance.docx");
     let bytes = std::fs::read(&file_path).unwrap();
-    let document_xml = ibis_formats::test_files::part_text(&bytes, "word/document.xml").unwrap();
+    let document_xml = xs_formats::test_files::part_text(&bytes, "word/document.xml").unwrap();
     assert!(document_xml.contains("HYPERLINK"), "document.xml should contain HYPERLINK field");
     assert!(document_xml.contains("TEMPLATE"), "document.xml should contain TEMPLATE field");
     assert!(document_xml.contains("ADVANCE"), "document.xml should contain ADVANCE field");
@@ -12403,7 +12403,7 @@ fn field_hyperlink_template_advance_fields() {
     assert_eq!(s_hl_fields, vec!["https://www.example.com", "HTTPS://IBIS.INC"], "reopened HYPERLINK fields preserved");
 
     let first_hl_run = s_p_hl.runs.iter().find(|r| matches!(&r.kind, FlowRunKind::Field { instruction, .. } if instruction.contains("example.com"))).unwrap();
-    assert_eq!(first_hl_run.link, Some(ibis_doc_model::Link::Url("https://www.example.com".to_string())));
+    assert_eq!(first_hl_run.link, Some(xs_doc_model::Link::Url("https://www.example.com".to_string())));
 }
 
 fn field_nested_and_info_fields() {
@@ -12414,7 +12414,7 @@ fn field_nested_and_info_fields() {
         let mut props = e.flow().unwrap().properties.clone();
         props.creator = Some("Scenario Author".to_string());
         props.title = Some("Scenario Title".to_string());
-        e.run_flow(vec![ibis_doc_model::FlowCommand::SetDocumentProperties(props)], cx);
+        e.run_flow(vec![xs_doc_model::FlowCommand::SetDocumentProperties(props)], cx);
     });
 
     // 先頭（1ページ目）に移動して段落を作成
@@ -12426,7 +12426,7 @@ fn field_nested_and_info_fields() {
         s.update(|e, _, cx| {
             let doc = e.flow().unwrap();
             let range = e.ordered_selection();
-            let (cmds, new_pos) = ibis_doc_model::flow_command::insert_field_at_range(doc, range, code, false).unwrap();
+            let (cmds, new_pos) = xs_doc_model::flow_command::insert_field_at_range(doc, range, code, false).unwrap();
             if e.run_flow(cmds, cx) {
                 e.set_caret(new_pos, false, cx);
             }
@@ -12483,7 +12483,7 @@ fn field_nested_and_info_fields() {
     // 7. 保存と再オープン検証
     let file_path = s.save_as("test-field-nested-and-info.docx");
     let bytes = std::fs::read(&file_path).unwrap();
-    let document_xml = ibis_formats::test_files::part_text(&bytes, "word/document.xml").unwrap();
+    let document_xml = xs_formats::test_files::part_text(&bytes, "word/document.xml").unwrap();
     assert!(document_xml.contains("INFO Author"), "document.xml contains INFO Author");
 
     let saved = s.reopen();
@@ -12509,7 +12509,7 @@ fn field_ask_and_fillin_fields() {
         s.update(|e, _, cx| {
             let doc = e.flow().unwrap();
             let range = e.ordered_selection();
-            let (cmds, new_pos) = ibis_doc_model::flow_command::insert_field_at_range(doc, range, code, false).unwrap();
+            let (cmds, new_pos) = xs_doc_model::flow_command::insert_field_at_range(doc, range, code, false).unwrap();
             if e.run_flow(cmds, cx) {
                 e.set_caret(new_pos, false, cx);
             }
@@ -12565,7 +12565,7 @@ fn field_ask_and_fillin_fields() {
     // 7. 保存と再オープン検証
     let file_path = s.save_as("test-field-ask-and-fillin.docx");
     let bytes = std::fs::read(&file_path).unwrap();
-    let document_xml = ibis_formats::test_files::part_text(&bytes, "word/document.xml").unwrap();
+    let document_xml = xs_formats::test_files::part_text(&bytes, "word/document.xml").unwrap();
     assert!(document_xml.contains("ASK"), "document.xml contains ASK field");
     assert!(document_xml.contains("FILLIN"), "document.xml contains FILLIN field");
 
@@ -12743,7 +12743,7 @@ fn review085_view_state_per_window() {
     use crate::flow_layout::MarkupDisplayMode;
     let mut s = Scenario::open(REPORT);
     let own = s.with_app(|cx| cx.windows());
-    s.with_app(|cx| crate::open_window_with(cx, |e, w, cx| e.new_file(ibis_formats::Kind::Document, w, cx)));
+    s.with_app(|cx| crate::open_window_with(cx, |e, w, cx| e.new_file(xs_formats::Kind::Document, w, cx)));
     let (other, view) = s
         .with_app(|cx| {
             cx.windows().into_iter().filter(|w| !own.contains(w)).find_map(|w| {
@@ -12817,7 +12817,7 @@ fn review006_markup_display_mode() {
         })
     };
     let is_revision_color = |items: &[Item], text_sub: &str| -> bool {
-        let rev_hsla = crate::render::shape_view::hsla(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0xC00000)));
+        let rev_hsla = crate::render::shape_view::hsla(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0xC00000)));
         items.iter().any(|it| match it {
             Item::Text { text, color, .. } if text.contains(text_sub) => *color == rev_hsla,
             _ => false,
@@ -12956,11 +12956,11 @@ fn opt004_overtype_mode() {
     let doc = s.document();
     let p_after = para(&doc, p_id);
     let kinds: String = p_after.runs.iter().filter_map(|r| r.revision.as_ref().map(|rev| match rev.kind {
-        ibis_doc_model::RevisionKind::Insert => 'i',
-        ibis_doc_model::RevisionKind::Delete => 'd',
-        ibis_doc_model::RevisionKind::MoveTo => 'M',
-        ibis_doc_model::RevisionKind::MoveFrom => 'm',
-        ibis_doc_model::RevisionKind::Format(_) => 'f',
+        xs_doc_model::RevisionKind::Insert => 'i',
+        xs_doc_model::RevisionKind::Delete => 'd',
+        xs_doc_model::RevisionKind::MoveTo => 'M',
+        xs_doc_model::RevisionKind::MoveFrom => 'm',
+        xs_doc_model::RevisionKind::Format(_) => 'f',
     })).collect();
     assert!(kinds.contains('d') && kinds.contains('i'), "Overtype with track changes records both deletion and insertion: {}", kinds);
 
@@ -13127,7 +13127,7 @@ fn opt006_default_paste_mode() {
     let source_style = para(&source.document(), id).runs[0].style.clone();
     assert!(source_style.bold);
     assert!(source_style.italic);
-    assert_eq!(source_style.color, ibis_doc_model::Rgb(0xff0000));
+    assert_eq!(source_style.color, xs_doc_model::Rgb(0xff0000));
     source.key("cmd-c");
     let clipboard = source.update(|_, _, cx| cx.read_from_clipboard().unwrap());
     drop(source);
@@ -13153,7 +13153,7 @@ fn opt006_default_paste_mode() {
     let run1 = &p1.runs[0];
     assert!(run1.style.bold, "KeepSource preserves bold");
     assert!(run1.style.italic, "KeepSource preserves italic");
-    assert_eq!(run1.style.color, ibis_doc_model::Rgb(0xff0000), "KeepSource preserves color");
+    assert_eq!(run1.style.color, xs_doc_model::Rgb(0xff0000), "KeepSource preserves color");
 
     // Undo
     s.key("cmd-z");
@@ -13208,7 +13208,7 @@ fn opt006_default_paste_mode() {
     s.menu("docx.paste-special.keep-source");
     let doc_ks = s.document();
     let p_ks = para(&doc_ks, dest_id);
-    assert_eq!(p_ks.runs[0].style.color, ibis_doc_model::Rgb(0xff0000));
+    assert_eq!(p_ks.runs[0].style.color, xs_doc_model::Rgb(0xff0000));
     s.key("cmd-z");
 
     s.click_text(FlowPos::new(dest_id, 0));
@@ -13273,7 +13273,7 @@ fn opt003_user_name_and_author() {
     s.menu("insert.comment");
     s.type_text("ユーザー名テスト用コメント");
     s.key("cmd-enter");
-    let comment_text = |c: &ibis_doc_model::Comment| -> String {
+    let comment_text = |c: &xs_doc_model::Comment| -> String {
         c.blocks.iter().filter_map(|b| if let Block::Paragraph(p) = b { Some(p.text()) } else { None }).collect::<Vec<_>>().join("\n")
     };
     let comments = s.with(|e, _| flow(e.presentation()).comments.clone());
@@ -13290,7 +13290,7 @@ fn opt003_user_name_and_author() {
     let p_tracked = para(&doc_tracked, p_id);
     let inserted_run = p_tracked.runs.iter().find(|r| {
         if let FlowRunKind::Text(t) = &r.kind {
-            t.contains("TrackedText") && r.revision.as_ref().is_some_and(|rev| matches!(rev.kind, ibis_doc_model::RevisionKind::Insert))
+            t.contains("TrackedText") && r.revision.as_ref().is_some_and(|rev| matches!(rev.kind, xs_doc_model::RevisionKind::Insert))
         } else {
             false
         }
@@ -13298,9 +13298,9 @@ fn opt003_user_name_and_author() {
     assert_eq!(inserted_run.revision.as_ref().unwrap().author, "Taro Yamada", "revision author should match custom user name");
 
     // 6. USERNAME / USERINITIALS フィールドの評価に反映されることを検証
-    let username_eval = ibis_doc_model::format_user_name(&s.with(|e, _| e.user_name()), "USERNAME");
+    let username_eval = xs_doc_model::format_user_name(&s.with(|e, _| e.user_name()), "USERNAME");
     assert_eq!(username_eval, "Taro Yamada");
-    let userinitials_eval = ibis_doc_model::format_user_initials(&s.with(|e, _| e.user_initials()), "USERINITIALS");
+    let userinitials_eval = xs_doc_model::format_user_initials(&s.with(|e, _| e.user_initials()), "USERINITIALS");
     assert_eq!(userinitials_eval, "TY");
 
     // 7. 校閲メニュー「変更履歴 > ユーザー名の変更…」（docx.track.change-user-name）からパネルを開き、既定値リセットを検証
@@ -13382,7 +13382,7 @@ fn opt009_update_fields_before_printing() {
 
     // 5. prepare_print_or_export によるフィールド更新動作の検証
     // ドキュメントプロパティ AUTHOR を設定し、AUTHOR フィールドを持つ段落を追加
-    let mut initial_props = ibis_doc_model::DocProperties::default();
+    let mut initial_props = xs_doc_model::DocProperties::default();
     initial_props.creator = Some("Original Author".to_string());
     s.update(|e, _, cx| {
         e.run_flow(vec![FlowCommand::SetDocumentProperties(initial_props)], cx);
@@ -13392,7 +13392,7 @@ fn opt009_update_fields_before_printing() {
     s.update(|e, _, cx| {
         let para = FlowParagraph {
             id: p_field_id,
-            runs: vec![ibis_doc_model::FlowRun {
+            runs: vec![xs_doc_model::FlowRun {
                 kind: FlowRunKind::Field {
                     instruction: "AUTHOR".to_string(),
                     shown: "Original Author".to_string(),
@@ -13402,11 +13402,11 @@ fn opt009_update_fields_before_printing() {
             ..Default::default()
         };
         let body_len = e.flow().unwrap().body.len();
-        e.run_flow(vec![FlowCommand::ReplaceBlockRange { container: ibis_doc_model::flow_command::Container::Body, index: body_len, remove: 0, blocks: vec![Block::Paragraph(para)] }], cx);
+        e.run_flow(vec![FlowCommand::ReplaceBlockRange { container: xs_doc_model::flow_command::Container::Body, index: body_len, remove: 0, blocks: vec![Block::Paragraph(para)] }], cx);
     });
 
     // プロパティを変更 (AUTHOR -> "New Printed Author")
-    let mut updated_props = ibis_doc_model::DocProperties::default();
+    let mut updated_props = xs_doc_model::DocProperties::default();
     updated_props.creator = Some("New Printed Author".to_string());
     s.update(|e, _, cx| {
         e.run_flow(vec![FlowCommand::SetDocumentProperties(updated_props)], cx);
@@ -13496,7 +13496,7 @@ fn opt010_print_backgrounds_and_hidden_text() {
 
     // 4. 背景色印刷（print_backgrounds）の挙動検証
     // ページ色を設定
-    let page_bg_color = ibis_doc_model::Rgb(0xfff2cc);
+    let page_bg_color = xs_doc_model::Rgb(0xfff2cc);
     s.update(|e, _, cx| {
         e.set_page_color(Some(page_bg_color), cx);
     });
@@ -13523,13 +13523,13 @@ fn opt010_print_backgrounds_and_hidden_text() {
         let para = FlowParagraph {
             id: p_test_id,
             runs: vec![
-                ibis_doc_model::FlowRun {
+                xs_doc_model::FlowRun {
                     kind: FlowRunKind::Text("NormalText".to_string()),
                     ..Default::default()
                 },
-                ibis_doc_model::FlowRun {
+                xs_doc_model::FlowRun {
                     kind: FlowRunKind::Text("HiddenSecretText".to_string()),
-                    style: ibis_doc_model::FlowRunStyle {
+                    style: xs_doc_model::FlowRunStyle {
                         hidden: true,
                         ..Default::default()
                     },
@@ -13540,7 +13540,7 @@ fn opt010_print_backgrounds_and_hidden_text() {
         };
         let body_len = e.flow().unwrap().body.len();
         e.run_flow(vec![FlowCommand::ReplaceBlockRange {
-            container: ibis_doc_model::flow_command::Container::Body,
+            container: xs_doc_model::flow_command::Container::Body,
             index: body_len,
             remove: 0,
             blocks: vec![Block::Paragraph(para)],
@@ -13636,41 +13636,41 @@ fn review005_filter_by_author() {
         let para = FlowParagraph {
             id: p_test_id,
             runs: vec![
-                ibis_doc_model::FlowRun {
+                xs_doc_model::FlowRun {
                     kind: FlowRunKind::Text("Base ".to_string()),
                     ..Default::default()
                 },
-                ibis_doc_model::FlowRun {
+                xs_doc_model::FlowRun {
                     kind: FlowRunKind::Text("AliceAdded ".to_string()),
-                    revision: Some(ibis_doc_model::Revision {
-                        kind: ibis_doc_model::RevisionKind::Insert,
+                    revision: Some(xs_doc_model::Revision {
+                        kind: xs_doc_model::RevisionKind::Insert,
                         author: "Alice".to_string(),
                         date: "2026-10-09T10:00:00Z".to_string(),
                     }),
                     ..Default::default()
                 },
-                ibis_doc_model::FlowRun {
+                xs_doc_model::FlowRun {
                     kind: FlowRunKind::Text("AliceDeleted ".to_string()),
-                    revision: Some(ibis_doc_model::Revision {
-                        kind: ibis_doc_model::RevisionKind::Delete,
+                    revision: Some(xs_doc_model::Revision {
+                        kind: xs_doc_model::RevisionKind::Delete,
                         author: "Alice".to_string(),
                         date: "2026-10-09T10:01:00Z".to_string(),
                     }),
                     ..Default::default()
                 },
-                ibis_doc_model::FlowRun {
+                xs_doc_model::FlowRun {
                     kind: FlowRunKind::Text("BobAdded ".to_string()),
-                    revision: Some(ibis_doc_model::Revision {
-                        kind: ibis_doc_model::RevisionKind::Insert,
+                    revision: Some(xs_doc_model::Revision {
+                        kind: xs_doc_model::RevisionKind::Insert,
                         author: "Bob".to_string(),
                         date: "2026-10-09T10:02:00Z".to_string(),
                     }),
                     ..Default::default()
                 },
-                ibis_doc_model::FlowRun {
+                xs_doc_model::FlowRun {
                     kind: FlowRunKind::Text("BobDeleted ".to_string()),
-                    revision: Some(ibis_doc_model::Revision {
-                        kind: ibis_doc_model::RevisionKind::Delete,
+                    revision: Some(xs_doc_model::Revision {
+                        kind: xs_doc_model::RevisionKind::Delete,
                         author: "Bob".to_string(),
                         date: "2026-10-09T10:03:00Z".to_string(),
                     }),
@@ -13681,7 +13681,7 @@ fn review005_filter_by_author() {
         };
         let body_len = e.flow().unwrap().body.len();
         e.run_flow(vec![FlowCommand::ReplaceBlockRange {
-            container: ibis_doc_model::flow_command::Container::Body,
+            container: xs_doc_model::flow_command::Container::Body,
             index: body_len,
             remove: 0,
             blocks: vec![Block::Paragraph(para)],
@@ -13810,41 +13810,41 @@ fn review009_resolve_shown_revisions() {
         let para = FlowParagraph {
             id: p_test_id,
             runs: vec![
-                ibis_doc_model::FlowRun {
+                xs_doc_model::FlowRun {
                     kind: FlowRunKind::Text("Base ".to_string()),
                     ..Default::default()
                 },
-                ibis_doc_model::FlowRun {
+                xs_doc_model::FlowRun {
                     kind: FlowRunKind::Text("AliceAdded ".to_string()),
-                    revision: Some(ibis_doc_model::Revision {
-                        kind: ibis_doc_model::RevisionKind::Insert,
+                    revision: Some(xs_doc_model::Revision {
+                        kind: xs_doc_model::RevisionKind::Insert,
                         author: "Alice".to_string(),
                         date: "2026-10-09T10:00:00Z".to_string(),
                     }),
                     ..Default::default()
                 },
-                ibis_doc_model::FlowRun {
+                xs_doc_model::FlowRun {
                     kind: FlowRunKind::Text("AliceDeleted ".to_string()),
-                    revision: Some(ibis_doc_model::Revision {
-                        kind: ibis_doc_model::RevisionKind::Delete,
+                    revision: Some(xs_doc_model::Revision {
+                        kind: xs_doc_model::RevisionKind::Delete,
                         author: "Alice".to_string(),
                         date: "2026-10-09T10:01:00Z".to_string(),
                     }),
                     ..Default::default()
                 },
-                ibis_doc_model::FlowRun {
+                xs_doc_model::FlowRun {
                     kind: FlowRunKind::Text("BobAdded ".to_string()),
-                    revision: Some(ibis_doc_model::Revision {
-                        kind: ibis_doc_model::RevisionKind::Insert,
+                    revision: Some(xs_doc_model::Revision {
+                        kind: xs_doc_model::RevisionKind::Insert,
                         author: "Bob".to_string(),
                         date: "2026-10-09T10:02:00Z".to_string(),
                     }),
                     ..Default::default()
                 },
-                ibis_doc_model::FlowRun {
+                xs_doc_model::FlowRun {
                     kind: FlowRunKind::Text("BobDeleted ".to_string()),
-                    revision: Some(ibis_doc_model::Revision {
-                        kind: ibis_doc_model::RevisionKind::Delete,
+                    revision: Some(xs_doc_model::Revision {
+                        kind: xs_doc_model::RevisionKind::Delete,
                         author: "Bob".to_string(),
                         date: "2026-10-09T10:03:00Z".to_string(),
                     }),
@@ -13855,7 +13855,7 @@ fn review009_resolve_shown_revisions() {
         };
         let body_len = e.flow().unwrap().body.len();
         e.run_flow(vec![FlowCommand::ReplaceBlockRange {
-            container: ibis_doc_model::flow_command::Container::Body,
+            container: xs_doc_model::flow_command::Container::Body,
             index: body_len,
             remove: 0,
             blocks: vec![Block::Paragraph(para)],
@@ -13895,11 +13895,11 @@ fn review009_resolve_shown_revisions() {
 
     let bob_ins = p_after_accept.runs.iter().find(|r| match &r.kind { FlowRunKind::Text(t) => t.contains("BobAdded"), _ => false });
     assert!(bob_ins.is_some(), "BobAdded run must still exist");
-    assert!(bob_ins.unwrap().revision.as_ref().is_some_and(|rev| rev.author == "Bob" && matches!(rev.kind, ibis_doc_model::RevisionKind::Insert)), "BobAdded revision must remain intact");
+    assert!(bob_ins.unwrap().revision.as_ref().is_some_and(|rev| rev.author == "Bob" && matches!(rev.kind, xs_doc_model::RevisionKind::Insert)), "BobAdded revision must remain intact");
 
     let bob_del = p_after_accept.runs.iter().find(|r| match &r.kind { FlowRunKind::Text(t) => t.contains("BobDeleted"), _ => false });
     assert!(bob_del.is_some(), "BobDeleted run must still exist");
-    assert!(bob_del.unwrap().revision.as_ref().is_some_and(|rev| rev.author == "Bob" && matches!(rev.kind, ibis_doc_model::RevisionKind::Delete)), "BobDeleted revision must remain intact");
+    assert!(bob_del.unwrap().revision.as_ref().is_some_and(|rev| rev.author == "Bob" && matches!(rev.kind, xs_doc_model::RevisionKind::Delete)), "BobDeleted revision must remain intact");
 
     // 5. Undo / Redo の検証
     s.menu("edit.undo");
@@ -13908,8 +13908,8 @@ fn review009_resolve_shown_revisions() {
             if let Block::Paragraph(p) = b && p.id == p_test_id { Some(p.clone()) } else { None }
         }).unwrap()
     });
-    assert!(p_undone.runs.iter().any(|r| r.revision.as_ref().is_some_and(|rev| rev.author == "Alice" && matches!(rev.kind, ibis_doc_model::RevisionKind::Insert))));
-    assert!(p_undone.runs.iter().any(|r| r.revision.as_ref().is_some_and(|rev| rev.author == "Alice" && matches!(rev.kind, ibis_doc_model::RevisionKind::Delete))));
+    assert!(p_undone.runs.iter().any(|r| r.revision.as_ref().is_some_and(|rev| rev.author == "Alice" && matches!(rev.kind, xs_doc_model::RevisionKind::Insert))));
+    assert!(p_undone.runs.iter().any(|r| r.revision.as_ref().is_some_and(|rev| rev.author == "Alice" && matches!(rev.kind, xs_doc_model::RevisionKind::Delete))));
 
     s.menu("edit.redo");
     let p_redone = s.with(|e, _| {
@@ -13918,8 +13918,8 @@ fn review009_resolve_shown_revisions() {
         }).unwrap()
     });
     assert!(!p_redone.runs.iter().any(|r| r.revision.as_ref().is_some_and(|rev| rev.author == "Alice")));
-    assert!(p_redone.runs.iter().any(|r| r.revision.as_ref().is_some_and(|rev| rev.author == "Bob" && matches!(rev.kind, ibis_doc_model::RevisionKind::Insert))));
-    assert!(p_redone.runs.iter().any(|r| r.revision.as_ref().is_some_and(|rev| rev.author == "Bob" && matches!(rev.kind, ibis_doc_model::RevisionKind::Delete))));
+    assert!(p_redone.runs.iter().any(|r| r.revision.as_ref().is_some_and(|rev| rev.author == "Bob" && matches!(rev.kind, xs_doc_model::RevisionKind::Insert))));
+    assert!(p_redone.runs.iter().any(|r| r.revision.as_ref().is_some_and(|rev| rev.author == "Bob" && matches!(rev.kind, xs_doc_model::RevisionKind::Delete))));
 
     // 6. Bob の表示を ON にする（Alice は承諾済のため校閲者一覧から消去され、Bob のみが校閲者として存在）
     let remaining_authors = s.with(|e, _| e.revision_authors());
@@ -13951,10 +13951,10 @@ fn review009_resolve_shown_revisions() {
         let para = FlowParagraph {
             id: p_stop1_id,
             runs: vec![
-                ibis_doc_model::FlowRun {
+                xs_doc_model::FlowRun {
                     kind: FlowRunKind::Text("CharlieAdded ".to_string()),
-                    revision: Some(ibis_doc_model::Revision {
-                        kind: ibis_doc_model::RevisionKind::Insert,
+                    revision: Some(xs_doc_model::Revision {
+                        kind: xs_doc_model::RevisionKind::Insert,
                         author: "Charlie".to_string(),
                         date: "2026-10-09T10:04:00Z".to_string(),
                     }),
@@ -13965,7 +13965,7 @@ fn review009_resolve_shown_revisions() {
         };
         let body_len = e.flow().unwrap().body.len();
         e.run_flow(vec![FlowCommand::ReplaceBlockRange {
-            container: ibis_doc_model::flow_command::Container::Body,
+            container: xs_doc_model::flow_command::Container::Body,
             index: body_len,
             remove: 0,
             blocks: vec![Block::Paragraph(para)],
@@ -13989,10 +13989,10 @@ fn review009_resolve_shown_revisions() {
         let para = FlowParagraph {
             id: p_stop2_id,
             runs: vec![
-                ibis_doc_model::FlowRun {
+                xs_doc_model::FlowRun {
                     kind: FlowRunKind::Text("DaveAdded ".to_string()),
-                    revision: Some(ibis_doc_model::Revision {
-                        kind: ibis_doc_model::RevisionKind::Insert,
+                    revision: Some(xs_doc_model::Revision {
+                        kind: xs_doc_model::RevisionKind::Insert,
                         author: "Dave".to_string(),
                         date: "2026-10-09T10:05:00Z".to_string(),
                     }),
@@ -14003,7 +14003,7 @@ fn review009_resolve_shown_revisions() {
         };
         let body_len = e.flow().unwrap().body.len();
         e.run_flow(vec![FlowCommand::ReplaceBlockRange {
-            container: ibis_doc_model::flow_command::Container::Body,
+            container: xs_doc_model::flow_command::Container::Body,
             index: body_len,
             remove: 0,
             blocks: vec![Block::Paragraph(para)],
@@ -14069,7 +14069,7 @@ fn review010_lock_tracking() {
     // 4. 保存と再オープンの往復テスト
     let locked_path = s.save_as("review010-locked.docx");
     let locked_bytes = std::fs::read(&locked_path).unwrap();
-    let settings_xml = ibis_formats::test_files::part_text(&locked_bytes, "word/settings.xml").unwrap();
+    let settings_xml = xs_formats::test_files::part_text(&locked_bytes, "word/settings.xml").unwrap();
     assert!(settings_xml.contains("documentProtection"), "settings.xml must contain documentProtection");
     assert!(settings_xml.contains("trackedChanges"), "settings.xml must specify edit=\"trackedChanges\"");
     assert!(settings_xml.contains(r#"enforcement="1""#), "settings.xml must specify enforcement=\"1\"");
@@ -14089,7 +14089,7 @@ fn review010_lock_tracking() {
 
     let unlocked_path = s.save_as("review010-unlocked.docx");
     let unlocked_bytes = std::fs::read(&unlocked_path).unwrap();
-    let unlocked_settings_xml = ibis_formats::test_files::part_text(&unlocked_bytes, "word/settings.xml").unwrap();
+    let unlocked_settings_xml = xs_formats::test_files::part_text(&unlocked_bytes, "word/settings.xml").unwrap();
     assert!(!unlocked_settings_xml.contains("documentProtection"), "unlocked settings.xml must not contain documentProtection");
 
     // 6. Undo / Redo テスト
@@ -14118,13 +14118,13 @@ fn file018_custom_properties() {
     s.update(|e, _, cx| {
         let doc_ref = e.flow().unwrap();
         let at = FlowPos::new(p_id, 0);
-        let (cmds, _) = ibis_doc_model::flow_command::insert_field_at_range(doc_ref, Some((at, at)), r#"DOCPROPERTY "ProjectName""#, false).unwrap();
+        let (cmds, _) = xs_doc_model::flow_command::insert_field_at_range(doc_ref, Some((at, at)), r#"DOCPROPERTY "ProjectName""#, false).unwrap();
         e.run_flow(cmds, cx);
     });
     s.update(|e, _, cx| {
         let doc_ref = e.flow().unwrap();
         let at = FlowPos::new(p_id, 1);
-        let (cmds, _) = ibis_doc_model::flow_command::insert_field_at_range(doc_ref, Some((at, at)), r#"DOCPROPERTY "Department""#, false).unwrap();
+        let (cmds, _) = xs_doc_model::flow_command::insert_field_at_range(doc_ref, Some((at, at)), r#"DOCPROPERTY "Department""#, false).unwrap();
         e.run_flow(cmds, cx);
     });
 
@@ -14160,9 +14160,9 @@ fn file018_custom_properties() {
     let doc = s.document();
     assert_eq!(doc.properties.custom.len(), 2);
     assert_eq!(doc.properties.custom[0].name, "ProjectName");
-    assert_eq!(doc.properties.custom[0].value, ibis_doc_model::CustomPropertyValue::Text("NextOffice".to_string()));
+    assert_eq!(doc.properties.custom[0].value, xs_doc_model::CustomPropertyValue::Text("NextOffice".to_string()));
     assert_eq!(doc.properties.custom[1].name, "Department");
-    assert_eq!(doc.properties.custom[1].value, ibis_doc_model::CustomPropertyValue::Text("Development".to_string()));
+    assert_eq!(doc.properties.custom[1].value, xs_doc_model::CustomPropertyValue::Text("Development".to_string()));
 
     let p_updated = body(&doc).into_iter().find(|p| p.id == p_id).unwrap();
     assert!(p_updated.runs.iter().any(|r| matches!(&r.kind, FlowRunKind::Field { instruction, shown } if instruction.contains("ProjectName") && shown == "NextOffice")), "ProjectName field reflects custom property");
@@ -14171,7 +14171,7 @@ fn file018_custom_properties() {
     // 4. 保存と再オープンの永続化検証
     let saved_path = s.save_as("file018_custom_props.docx");
     let bytes = std::fs::read(&saved_path).unwrap();
-    let custom_xml = ibis_formats::test_files::part_text(&bytes, "docProps/custom.xml").unwrap();
+    let custom_xml = xs_formats::test_files::part_text(&bytes, "docProps/custom.xml").unwrap();
     assert!(custom_xml.contains(r#"name="ProjectName""#), "custom.xml must contain ProjectName");
     assert!(custom_xml.contains("NextOffice"), "custom.xml must contain NextOffice");
     assert!(custom_xml.contains(r#"name="Department""#), "custom.xml must contain Department");
@@ -14181,9 +14181,9 @@ fn file018_custom_properties() {
     let doc_saved = flow(&saved);
     assert_eq!(doc_saved.properties.custom.len(), 2);
     assert_eq!(doc_saved.properties.custom[0].name, "ProjectName");
-    assert_eq!(doc_saved.properties.custom[0].value, ibis_doc_model::CustomPropertyValue::Text("NextOffice".to_string()));
+    assert_eq!(doc_saved.properties.custom[0].value, xs_doc_model::CustomPropertyValue::Text("NextOffice".to_string()));
     assert_eq!(doc_saved.properties.custom[1].name, "Department");
-    assert_eq!(doc_saved.properties.custom[1].value, ibis_doc_model::CustomPropertyValue::Text("Development".to_string()));
+    assert_eq!(doc_saved.properties.custom[1].value, xs_doc_model::CustomPropertyValue::Text("Development".to_string()));
 
     // 5. カスタムプロパティの削除
     s.update(|e, _, cx| {
@@ -14196,7 +14196,7 @@ fn file018_custom_properties() {
 
     let saved_removed_path = s.save_as("file018_custom_props_removed.docx");
     let bytes_removed = std::fs::read(&saved_removed_path).unwrap();
-    let custom_xml_removed = ibis_formats::test_files::part_text(&bytes_removed, "docProps/custom.xml").unwrap();
+    let custom_xml_removed = xs_formats::test_files::part_text(&bytes_removed, "docProps/custom.xml").unwrap();
     assert!(custom_xml_removed.contains(r#"name="ProjectName""#));
     assert!(!custom_xml_removed.contains(r#"name="Department""#));
 
@@ -14278,10 +14278,10 @@ fn find010_go_to() {
     let p_target = body(&doc_bm)[2].id;
     s.update(|e, _, cx| {
         e.set_caret(FlowPos::new(p_target, 0), false, cx);
-        let cmd = ibis_doc_model::FlowCommand::SetParagraphFormat {
+        let cmd = xs_doc_model::FlowCommand::SetParagraphFormat {
             first: p_target,
             last: p_target,
-            change: ibis_doc_model::ParaChange::AddBookmark("TargetBM".to_string()),
+            change: xs_doc_model::ParaChange::AddBookmark("TargetBM".to_string()),
         };
         e.run_flow(vec![cmd], cx);
         e.set_caret(FlowPos::new(p1_para, 0), false, cx);
@@ -14466,7 +14466,7 @@ fn find009_search_direction_and_scope() {
 
 fn find008_format_and_style_find_replace() {
     use crate::find::{FindFormatting, ReplaceFormatting};
-    use ibis_doc_model::{FlowPos, FlowRunKind};
+    use xs_doc_model::{FlowPos, FlowRunKind};
 
     let mut s = Scenario::open(REPORT);
 
@@ -15291,8 +15291,8 @@ fn form007_date_picker_control() {
         }
     };
     assert_eq!(initial_fmt, "yyyy/M/d");
-    let t0 = ibis_doc_model::date_field::parse_iso8601(&initial_full_date).expect("valid iso date");
-    assert_eq!(initial_text, ibis_doc_model::date_field::format_picture(&t0, &initial_fmt));
+    let t0 = xs_doc_model::date_field::parse_iso8601(&initial_full_date).expect("valid iso date");
+    assert_eq!(initial_text, xs_doc_model::date_field::format_picture(&t0, &initial_fmt));
 
     // 3. Step date via single click on the control
     let t1 = t0.add_days(1);
@@ -15303,7 +15303,7 @@ fn form007_date_picker_control() {
         match p.runs.first().map(|r| &r.kind) {
             Some(FlowRunKind::DatePicker { full_date, text, .. }) => {
                 assert_eq!(full_date, &t1.to_iso_date(), "clicking should step date by 1 day");
-                assert_eq!(text, &ibis_doc_model::date_field::format_picture(&t1, &initial_fmt));
+                assert_eq!(text, &xs_doc_model::date_field::format_picture(&t1, &initial_fmt));
             }
             other => panic!("expected DatePicker, got {:?}", other),
         }
@@ -15318,7 +15318,7 @@ fn form007_date_picker_control() {
         match p.runs.first().map(|r| &r.kind) {
             Some(FlowRunKind::DatePicker { full_date, text, .. }) => {
                 assert_eq!(full_date, &t2.to_iso_date(), "menu docx.form.date.step should step date by another day");
-                assert_eq!(text, &ibis_doc_model::date_field::format_picture(&t2, &initial_fmt));
+                assert_eq!(text, &xs_doc_model::date_field::format_picture(&t2, &initial_fmt));
             }
             other => panic!("expected DatePicker, got {:?}", other),
         }
@@ -15354,7 +15354,7 @@ fn form007_date_picker_control() {
     match p_saved.runs.first().map(|r| &r.kind) {
         Some(FlowRunKind::DatePicker { full_date, text, .. }) => {
             assert_eq!(full_date, &t2.to_iso_date(), "reopened document should preserve t2");
-            assert_eq!(text, &ibis_doc_model::date_field::format_picture(&t2, &initial_fmt));
+            assert_eq!(text, &xs_doc_model::date_field::format_picture(&t2, &initial_fmt));
         }
         other => panic!("expected DatePicker in reopened document, got {:?}", other),
     }
@@ -15368,7 +15368,7 @@ fn form007_date_picker_control() {
         match para(&doc, id).runs.first().map(|r| &r.kind) {
             Some(FlowRunKind::DatePicker { full_date, text, .. }) => {
                 assert_eq!(full_date, &t3.to_iso_date(), "reloaded document advances to t3 on click");
-                assert_eq!(text, &ibis_doc_model::date_field::format_picture(&t3, &initial_fmt));
+                assert_eq!(text, &xs_doc_model::date_field::format_picture(&t3, &initial_fmt));
             }
             other => panic!("expected DatePicker, got {:?}", other),
         }
@@ -15380,7 +15380,7 @@ fn form007_date_picker_control() {
     match p_saved2.runs.first().map(|r| &r.kind) {
         Some(FlowRunKind::DatePicker { full_date, text, .. }) => {
             assert_eq!(full_date, &t3.to_iso_date(), "second reopened document preserves t3");
-            assert_eq!(text, &ibis_doc_model::date_field::format_picture(&t3, &initial_fmt));
+            assert_eq!(text, &xs_doc_model::date_field::format_picture(&t3, &initial_fmt));
         }
         other => panic!("expected DatePicker, got {:?}", other),
     }
@@ -15835,7 +15835,7 @@ fn form002_plain_text_control() {
 
 /// DOCX-FORM-003: 画像コントロール（Word Content Control: w:sdt + w14:picture）.
 fn form003_picture_control() {
-    use ibis_doc_model::ControlLock;
+    use xs_doc_model::ControlLock;
     let mut s = Scenario::open(REPORT);
 
     // 1. Initial menu state
@@ -15853,8 +15853,8 @@ fn form003_picture_control() {
     let initial_media = match p.runs.first().map(|r| &r.kind) {
         Some(FlowRunKind::PictureControl { placeholder, media, size, .. }) => {
             assert!(*placeholder, "newly inserted picture control should be in placeholder state");
-            assert_eq!(size.width, ibis_doc_model::DEFAULT_PICTURE_CONTROL_WIDTH_EMU);
-            assert_eq!(size.height, ibis_doc_model::DEFAULT_PICTURE_CONTROL_HEIGHT_EMU);
+            assert_eq!(size.width, xs_doc_model::DEFAULT_PICTURE_CONTROL_WIDTH_EMU);
+            assert_eq!(size.height, xs_doc_model::DEFAULT_PICTURE_CONTROL_HEIGHT_EMU);
             *media
         }
         other => panic!("expected PictureControl, got {:?}", other),
@@ -15899,7 +15899,7 @@ fn form003_picture_control() {
         0x42, 0x60, 0x82,
     ];
     s.update(|e, _, cx| {
-        e.replace_picture_control_around_caret(test_png, ibis_doc_model::MediaFormat::Png, false, cx);
+        e.replace_picture_control_around_caret(test_png, xs_doc_model::MediaFormat::Png, false, cx);
     });
     s.settle();
 
@@ -15964,7 +15964,7 @@ fn form003_picture_control() {
     // Trying to replace picture while content is locked should fail safely
     let dummy_png = vec![0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
     let replaced_locked = s.update(|e, _, cx| {
-        e.replace_picture_control_around_caret(dummy_png, ibis_doc_model::MediaFormat::Png, false, cx)
+        e.replace_picture_control_around_caret(dummy_png, xs_doc_model::MediaFormat::Png, false, cx)
     });
     assert!(!replaced_locked, "replacing picture on content-locked control should fail");
 
@@ -15991,7 +15991,7 @@ fn form003_picture_control() {
 /// コントロール プロパティでのタイトル・タグ・ギャラリー・カテゴリ・ロック設定、内容ロック時の編集保護、
 /// および保存・再読み込み（w:sdt + w:docPartList / w:docPartGallery / w:docPartCategory / w:showingPlcHdr）を確認する。
 fn form008_building_block_gallery_control() {
-    use ibis_doc_model::ControlLock;
+    use xs_doc_model::ControlLock;
     let mut s = Scenario::open(REPORT);
 
     // 1. Initial menu state
@@ -16010,8 +16010,8 @@ fn form008_building_block_gallery_control() {
     match p.runs.first().map(|r| &r.kind) {
         Some(FlowRunKind::BuildingBlockGallery { gallery, category, text, placeholder }) => {
             assert!(*placeholder, "newly inserted gallery control should be in placeholder state");
-            assert_eq!(gallery, ibis_doc_model::DEFAULT_BUILDING_BLOCK_GALLERY_NAME);
-            assert_eq!(category, ibis_doc_model::DEFAULT_BUILDING_BLOCK_GALLERY_CATEGORY);
+            assert_eq!(gallery, xs_doc_model::DEFAULT_BUILDING_BLOCK_GALLERY_NAME);
+            assert_eq!(category, xs_doc_model::DEFAULT_BUILDING_BLOCK_GALLERY_CATEGORY);
             assert_eq!(text, prompt);
         }
         other => panic!("expected BuildingBlockGallery, got {:?}", other),
@@ -16179,7 +16179,7 @@ fn form008_building_block_gallery_control() {
 
     // 10. Save and Reopen document roundtrip verification
     let saved_file = s.save_as("docx-form008-building-block-gallery.docx");
-    let xml = ibis_formats::test_files::part_text(&std::fs::read(&saved_file).unwrap(), "word/document.xml").unwrap();
+    let xml = xs_formats::test_files::part_text(&std::fs::read(&saved_file).unwrap(), "word/document.xml").unwrap();
     assert!(xml.contains("<w:docPartGallery w:val=\"Custom Headers\"/>"), "{xml}");
     assert!(xml.contains("<w:docPartCategory w:val=\"Financial\"/>"), "{xml}");
     assert!(xml.contains("<w:showingPlcHdr/>"), "{xml}");
@@ -16203,7 +16203,7 @@ fn form008_building_block_gallery_control() {
 /// w15:repeatingSectionItem。セクション項目の追加・削除・選択切り替え、案内文の置換と復元、
 /// 編集・削除ロック、プロパティパネルでのタイトル・タグ・セクション名・挿入削除禁止の変更。
 fn form009_repeating_section_control() {
-    use ibis_doc_model::ControlLock;
+    use xs_doc_model::ControlLock;
     let mut s = Scenario::open(REPORT);
 
     // 1. Initial menu state
@@ -16222,7 +16222,7 @@ fn form009_repeating_section_control() {
     let p = para(&doc, id);
     match p.runs.first().map(|r| &r.kind) {
         Some(FlowRunKind::RepeatingSection { section_title, items, selected, do_not_allow_insert_delete }) => {
-            assert_eq!(section_title, ibis_doc_model::DEFAULT_REPEATING_SECTION_TITLE);
+            assert_eq!(section_title, xs_doc_model::DEFAULT_REPEATING_SECTION_TITLE);
             assert_eq!(items, &[prompt.to_string()]);
             assert_eq!(*selected, 0);
             assert!(!do_not_allow_insert_delete);
@@ -16411,7 +16411,7 @@ fn form009_repeating_section_control() {
 
     // 12. Save and Reopen document roundtrip verification
     let saved_file = s.save_as("docx-form009-repeating-section.docx");
-    let xml = ibis_formats::test_files::part_text(&std::fs::read(&saved_file).unwrap(), "word/document.xml").unwrap();
+    let xml = xs_formats::test_files::part_text(&std::fs::read(&saved_file).unwrap(), "word/document.xml").unwrap();
     assert!(xml.contains("repeatingSection"), "{xml}");
     assert!(xml.contains("sectionTitle"), "{xml}");
     assert!(xml.contains("明細行"), "{xml}");
@@ -16431,7 +16431,7 @@ fn form009_repeating_section_control() {
 }
 
 fn form014_group_control() {
-    use ibis_doc_model::ControlLock;
+    use xs_doc_model::ControlLock;
     let mut s = Scenario::open(REPORT);
 
     // 1. Initial menu state
@@ -16444,7 +16444,7 @@ fn form014_group_control() {
     s.click_text(FlowPos::new(id, 0));
     s.menu("insert.group");
 
-    let prompt = ibis_doc_model::DEFAULT_GROUP_PROMPT;
+    let prompt = xs_doc_model::DEFAULT_GROUP_PROMPT;
     let doc = s.document();
     let p = para(&doc, id);
     match p.runs.first().map(|r| &r.kind) {
@@ -16647,7 +16647,7 @@ fn form014_group_control() {
 
     // 11. Save and Reopen document roundtrip verification
     let saved_file = s.save_as("docx-form014-group-control.docx");
-    let xml = ibis_formats::test_files::part_text(&std::fs::read(&saved_file).unwrap(), "word/document.xml").unwrap();
+    let xml = xs_formats::test_files::part_text(&std::fs::read(&saved_file).unwrap(), "word/document.xml").unwrap();
     assert!(xml.contains("<w:sdt>"), "{xml}");
     assert!(xml.contains("<w:group/>"), "{xml}");
     assert!(xml.contains("ProjectGroup"), "{xml}");
@@ -16685,9 +16685,9 @@ fn form011_placeholder_prompt() {
     };
     let (text, placeholder, color) = first(&mut s);
     assert_eq!((text.as_str(), placeholder), (prompt, true));
-    assert_eq!(color, Some(ibis_doc_model::Rgb(0x808080)), "the prompt is grey");
+    assert_eq!(color, Some(xs_doc_model::Rgb(0x808080)), "the prompt is grey");
     let saved = s.save_as("docx-form011-prompt.docx");
-    let xml = ibis_formats::test_files::part_text(&std::fs::read(&saved).unwrap(), "word/document.xml").unwrap();
+    let xml = xs_formats::test_files::part_text(&std::fs::read(&saved).unwrap(), "word/document.xml").unwrap();
     assert!(xml.contains("<w:showingPlcHdr/>"), "{xml}");
 
     // Typing in the prompt replaces it.
@@ -16698,7 +16698,7 @@ fn form011_placeholder_prompt() {
     s.type_text("です");
     assert_eq!(first(&mut s).0, "見積書です");
     let saved = s.save_as("docx-form011-typed.docx");
-    let xml = ibis_formats::test_files::part_text(&std::fs::read(&saved).unwrap(), "word/document.xml").unwrap();
+    let xml = xs_formats::test_files::part_text(&std::fs::read(&saved).unwrap(), "word/document.xml").unwrap();
     assert!(!xml.contains("showingPlcHdr"), "{xml}");
     assert!(xml.contains("見積書です"));
     let reopened = s.reopen();
@@ -16718,7 +16718,7 @@ fn form011_placeholder_prompt() {
 /// でタイトルとタグとロックを付ける。内容のロックでは入力できず、コントロールのロックでは消せない。
 /// 保存は w:alias・w:tag・w:lock を書き、読み直しても残る。
 fn form010_control_properties() {
-    use ibis_doc_model::{ControlInfo, ControlLock};
+    use xs_doc_model::{ControlInfo, ControlLock};
     let mut s = Scenario::open(REPORT);
     let (_, id, _) = text_paragraph(&mut s, 10);
     s.click_text(FlowPos::new(id, 0));
@@ -16763,7 +16763,7 @@ fn form010_control_properties() {
     s.key("backspace");
     assert_eq!(control(&mut s).0, "田中様", "the locked control stays");
     let saved = s.save_as("docx-form010-control.docx");
-    let xml = ibis_formats::test_files::part_text(&std::fs::read(&saved).unwrap(), "word/document.xml").unwrap();
+    let xml = xs_formats::test_files::part_text(&std::fs::read(&saved).unwrap(), "word/document.xml").unwrap();
     assert!(xml.contains("<w:alias w:val=\"顧客名\"/>") && xml.contains("<w:tag w:val=\"client\"/>") && xml.contains("<w:lock w:val=\"sdtLocked\"/>"), "{xml}");
     let reopened = s.reopen();
     let run = &para(flow(&reopened), id).runs[0];
@@ -16794,7 +16794,7 @@ fn header014_header_style() {
     s.type_text("社外秘");
     let saved = s.save_as("docx-header014.docx");
     let bytes = std::fs::read(&saved).unwrap();
-    let styles = ibis_formats::test_files::part_text(&bytes, "word/styles.xml").unwrap();
+    let styles = xs_formats::test_files::part_text(&bytes, "word/styles.xml").unwrap();
     assert!(styles.contains("w:val=\"header\"") && styles.contains("w:val=\"center\""), "{styles}");
     let reopened = s.reopen();
     let again = flow(&reopened).header.iter().find_map(|b| if let Block::Paragraph(p) = b { Some(p.clone()) } else { None }).unwrap();
@@ -16816,7 +16816,7 @@ fn file007_save_as_template() {
     s.type_text("雛形：");
     let saved = s.save_as("docx-file007.dotx");
     let bytes = std::fs::read(&saved).unwrap();
-    let types = ibis_formats::test_files::part_text(&bytes, "[Content_Types].xml").unwrap();
+    let types = xs_formats::test_files::part_text(&bytes, "[Content_Types].xml").unwrap();
     assert!(types.contains("wordprocessingml.template.main+xml"), "{types}");
     assert!(!types.contains("wordprocessingml.document.main+xml"), "{types}");
     let reopened = s.reopen();
@@ -16902,7 +16902,7 @@ fn view005_read_mode() {
 
     let saved = s.reopen();
     let saved_doc = flow(&saved);
-    assert_eq!(saved_doc.view_mode, ibis_doc_model::DocumentViewMode::Reading, "reading view mode persisted in OOXML");
+    assert_eq!(saved_doc.view_mode, xs_doc_model::DocumentViewMode::Reading, "reading view mode persisted in OOXML");
     assert!(s.with(|e, _| e.is_read_mode()), "reopened editor is in read mode");
     assert_eq!(s.menu_state("docx.view.read-mode"), Some((true, true)));
     assert!(s.update(|e, _, cx| e.render_infobar(cx)).is_some());
@@ -16952,7 +16952,7 @@ fn sec002_protect_read_only() {
     let mut s = Scenario::open(REPORT);
 
     // 1. 初期状態: 保護なし
-    assert_eq!(s.with(|e, _| e.document_protection()), ibis_doc_model::DocumentProtection::None);
+    assert_eq!(s.with(|e, _| e.document_protection()), xs_doc_model::DocumentProtection::None);
     assert!(!s.with(|e, _| e.is_protection_read_only()));
     assert!(s.update(|e, _, cx| e.render_infobar(cx)).is_none(), "no infobar initially");
     assert_eq!(s.menu_state("docx.protect.read-only"), Some((true, false)));
@@ -16961,7 +16961,7 @@ fn sec002_protect_read_only() {
 
     // 2. メニュー「docx.protect.read-only」で読み取り専用保護を有効化
     s.menu("docx.protect.read-only");
-    assert_eq!(s.with(|e, _| e.document_protection()), ibis_doc_model::DocumentProtection::ReadOnly);
+    assert_eq!(s.with(|e, _| e.document_protection()), xs_doc_model::DocumentProtection::ReadOnly);
     assert!(s.with(|e, _| e.is_protection_read_only()));
     assert_eq!(s.menu_state("docx.protect.read-only"), Some((true, true)));
     assert_eq!(s.menu_state("docx.protect.stop"), Some((true, false)), "stop protection enabled when protected");
@@ -16976,7 +16976,7 @@ fn sec002_protect_read_only() {
 
     // 4. 情報バーまたはメニューからの保護解除
     s.menu("docx.protect.stop");
-    assert_eq!(s.with(|e, _| e.document_protection()), ibis_doc_model::DocumentProtection::None);
+    assert_eq!(s.with(|e, _| e.document_protection()), xs_doc_model::DocumentProtection::None);
     assert!(!s.with(|e, _| e.is_protection_read_only()));
     assert!(s.update(|e, _, cx| e.render_infobar(cx)).is_none(), "infobar dismissed after stop protection");
 
@@ -16992,18 +16992,18 @@ fn sec002_protect_read_only() {
         before_len
     );
     s.key("cmd-z"); // stop_protection を Undo -> 再び ReadOnly
-    assert_eq!(s.with(|e, _| e.document_protection()), ibis_doc_model::DocumentProtection::ReadOnly);
+    assert_eq!(s.with(|e, _| e.document_protection()), xs_doc_model::DocumentProtection::ReadOnly);
     assert!(s.with(|e, _| e.is_protection_read_only()));
     assert!(s.update(|e, _, cx| e.render_infobar(cx)).is_some(), "infobar restored after undo to protected");
 
     s.key("shift-cmd-z"); // Redo stop_protection -> None
-    assert_eq!(s.with(|e, _| e.document_protection()), ibis_doc_model::DocumentProtection::None);
+    assert_eq!(s.with(|e, _| e.document_protection()), xs_doc_model::DocumentProtection::None);
 
     // 6. 保存と再オープンの検証（OOXML settings.xml への保存・復元）
     s.menu("docx.protect.read-only");
     s.save_as("protected_readonly.docx");
     let reopened = s.reopen();
-    assert_eq!(flow(&reopened).protection, ibis_doc_model::DocumentProtection::ReadOnly, "protection persisted in settings.xml");
+    assert_eq!(flow(&reopened).protection, xs_doc_model::DocumentProtection::ReadOnly, "protection persisted in settings.xml");
 }
 
 fn sec004_protect_forms() {
@@ -17029,7 +17029,7 @@ fn sec004_protect_forms() {
 
     // 2. メニュー「docx.protect.forms」でフォーム入力のみ許可保護を有効化
     s.menu("docx.protect.forms");
-    assert_eq!(s.with(|e, _| e.document_protection()), ibis_doc_model::DocumentProtection::Forms);
+    assert_eq!(s.with(|e, _| e.document_protection()), xs_doc_model::DocumentProtection::Forms);
     assert!(s.with(|e, _| e.is_protection_forms()));
     assert_eq!(s.menu_state("docx.protect.forms"), Some((true, true)));
     assert_eq!(s.menu_state("docx.protect.stop"), Some((true, false)));
@@ -17044,7 +17044,7 @@ fn sec004_protect_forms() {
     // 4. フォーム部品の操作（チェックボックスのトグル）は許可されること
     let is_checked = |s: &mut Scenario| {
         let doc = s.document();
-        let p = ibis_doc_model::flow_command::paragraph(&doc, cb_pos.para).unwrap();
+        let p = xs_doc_model::flow_command::paragraph(&doc, cb_pos.para).unwrap();
         match &p.runs[cb_pos.offset].kind {
             FlowRunKind::CheckBox { checked, .. } => *checked,
             _ => panic!("expected checkbox"),
@@ -17062,7 +17062,7 @@ fn sec004_protect_forms() {
 
     // 5. 保護の解除
     s.menu("docx.protect.stop");
-    assert_eq!(s.with(|e, _| e.document_protection()), ibis_doc_model::DocumentProtection::None);
+    assert_eq!(s.with(|e, _| e.document_protection()), xs_doc_model::DocumentProtection::None);
     assert!(!s.with(|e, _| e.is_protection_forms()));
     assert!(s.update(|e, _, cx| e.render_infobar(cx)).is_none());
 
@@ -17075,7 +17075,7 @@ fn sec004_protect_forms() {
     s.menu("docx.protect.forms");
     s.save_as("protected_forms.docx");
     let reopened = s.reopen();
-    assert_eq!(flow(&reopened).protection, ibis_doc_model::DocumentProtection::Forms, "forms protection persisted in settings.xml");
+    assert_eq!(flow(&reopened).protection, xs_doc_model::DocumentProtection::Forms, "forms protection persisted in settings.xml");
 }
 
 fn sec003_protect_formatting() {
@@ -17107,7 +17107,7 @@ fn sec003_protect_formatting() {
         e.run_flow(vec![FlowCommand::SetRunFormat {
             from,
             to,
-            change: ibis_doc_model::RunChange::Bold(true),
+            change: xs_doc_model::RunChange::Bold(true),
         }], cx)
     });
     assert!(!bold_applied, "bold formatting must be rejected under formatting protection");
@@ -17118,7 +17118,7 @@ fn sec003_protect_formatting() {
         e.run_flow(vec![FlowCommand::SetParagraphFormat {
             first: para_id,
             last: para_id,
-            change: ibis_doc_model::ParaChange::Alignment(FlowAlign::Center),
+            change: xs_doc_model::ParaChange::Alignment(FlowAlign::Center),
         }], cx)
     });
     assert!(!align_applied, "paragraph alignment change must be rejected under formatting protection");
@@ -17135,7 +17135,7 @@ fn sec003_protect_formatting() {
         e.run_flow(vec![FlowCommand::SetRunFormat {
             from,
             to,
-            change: ibis_doc_model::RunChange::Bold(true),
+            change: xs_doc_model::RunChange::Bold(true),
         }], cx)
     });
     assert!(bold_after, "bold formatting succeeds after stop protection");
@@ -17160,14 +17160,14 @@ fn sec005_protect_comments() {
     let mut s = Scenario::open(REPORT);
 
     // 1. 初期状態: コメント保護なし
-    assert_eq!(s.with(|e, _| e.document_protection()), ibis_doc_model::DocumentProtection::None);
+    assert_eq!(s.with(|e, _| e.document_protection()), xs_doc_model::DocumentProtection::None);
     assert!(!s.with(|e, _| e.is_protection_comments()));
     assert_eq!(s.menu_state("docx.protect.comments"), Some((true, false)));
     assert_eq!(s.menu_state("docx.protect.stop"), Some((false, false)));
 
     // 2. メニュー「docx.protect.comments」でコメント保護を有効化
     s.menu("docx.protect.comments");
-    assert_eq!(s.with(|e, _| e.document_protection()), ibis_doc_model::DocumentProtection::Comments);
+    assert_eq!(s.with(|e, _| e.document_protection()), xs_doc_model::DocumentProtection::Comments);
     assert!(s.with(|e, _| e.is_protection_comments()));
     assert_eq!(s.menu_state("docx.protect.comments"), Some((true, true)));
     assert_eq!(s.menu_state("docx.protect.stop"), Some((true, false)));
@@ -17202,7 +17202,7 @@ fn sec005_protect_comments() {
 
     // 5. 保護の解除 (docx.protect.stop)
     s.menu("docx.protect.stop");
-    assert_eq!(s.with(|e, _| e.document_protection()), ibis_doc_model::DocumentProtection::None);
+    assert_eq!(s.with(|e, _| e.document_protection()), xs_doc_model::DocumentProtection::None);
     assert!(!s.with(|e, _| e.is_protection_comments()));
     assert_eq!(s.menu_state("docx.protect.comments"), Some((true, false)));
     assert_eq!(s.menu_state("docx.protect.stop"), Some((false, false)));
@@ -17223,18 +17223,18 @@ fn sec005_protect_comments() {
         before_len2
     );
     s.key("cmd-z"); // stop_protection を Undo -> 再び Comments 保護
-    assert_eq!(s.with(|e, _| e.document_protection()), ibis_doc_model::DocumentProtection::Comments);
+    assert_eq!(s.with(|e, _| e.document_protection()), xs_doc_model::DocumentProtection::Comments);
     assert!(s.with(|e, _| e.is_protection_comments()));
     assert!(s.update(|e, _, cx| e.render_infobar(cx)).is_some());
 
     s.key("shift-cmd-z"); // Redo stop_protection -> 解除
-    assert_eq!(s.with(|e, _| e.document_protection()), ibis_doc_model::DocumentProtection::None);
+    assert_eq!(s.with(|e, _| e.document_protection()), xs_doc_model::DocumentProtection::None);
 
     // 7. 保存と再オープンの検証（Comments 保護設定の永続化）
     s.menu("docx.protect.comments");
     s.save_as("protected_comments.docx");
     let reopened = s.reopen();
-    assert_eq!(flow(&reopened).protection, ibis_doc_model::DocumentProtection::Comments, "comments protection persisted in settings.xml");
+    assert_eq!(flow(&reopened).protection, xs_doc_model::DocumentProtection::Comments, "comments protection persisted in settings.xml");
 }
 
 /// DOCX-VIEW-002 Web レイアウト表示 (Web Layout Mode):
@@ -17259,7 +17259,7 @@ fn view002_web_layout_mode() {
     // 2. Web レイアウト表示へ切り替え
     s.menu("docx.view.web-layout");
     assert!(s.with(|e, _| e.is_web_layout_mode()), "now in web layout mode");
-    assert_eq!(s.with(|e, _| e.document_view_mode()), ibis_doc_model::DocumentViewMode::Web);
+    assert_eq!(s.with(|e, _| e.document_view_mode()), xs_doc_model::DocumentViewMode::Web);
     assert_eq!(s.menu_state("docx.view.web-layout"), Some((true, true)));
     assert_eq!(s.menu_state("docx.print-layout"), Some((true, false)));
     assert_eq!(s.with(|e, _| e.page_gap()), crate::doc_ui::COLLAPSED_PAGE_GAP);
@@ -17277,7 +17277,7 @@ fn view002_web_layout_mode() {
     // 4. 保存と再オープン
     s.save_as("docx-view002-web-layout.docx");
     let reopened = s.reopen();
-    assert_eq!(flow(&reopened).view_mode, ibis_doc_model::DocumentViewMode::Web, "web view mode persisted in OOXML");
+    assert_eq!(flow(&reopened).view_mode, xs_doc_model::DocumentViewMode::Web, "web view mode persisted in OOXML");
     assert!(s.with(|e, _| e.is_web_layout_mode()));
     assert_eq!(s.menu_state("docx.view.web-layout"), Some((true, true)));
 }
@@ -17303,7 +17303,7 @@ fn view003_draft_mode() {
     // 2. 下書き表示へ切り替え
     s.menu("docx.view.draft");
     assert!(s.with(|e, _| e.is_draft_mode()), "now in draft mode");
-    assert_eq!(s.with(|e, _| e.document_view_mode()), ibis_doc_model::DocumentViewMode::Draft);
+    assert_eq!(s.with(|e, _| e.document_view_mode()), xs_doc_model::DocumentViewMode::Draft);
     assert_eq!(s.menu_state("docx.view.draft"), Some((true, true)));
     assert_eq!(s.menu_state("docx.print-layout"), Some((true, false)));
     assert_eq!(s.with(|e, _| e.page_gap()), crate::doc_ui::COLLAPSED_PAGE_GAP);
@@ -17321,7 +17321,7 @@ fn view003_draft_mode() {
     // 4. 保存と再オープン
     s.save_as("docx-view003-draft.docx");
     let reopened = s.reopen();
-    assert_eq!(flow(&reopened).view_mode, ibis_doc_model::DocumentViewMode::Draft, "draft view mode persisted in OOXML");
+    assert_eq!(flow(&reopened).view_mode, xs_doc_model::DocumentViewMode::Draft, "draft view mode persisted in OOXML");
     assert!(s.with(|e, _| e.is_draft_mode()));
     assert_eq!(s.menu_state("docx.view.draft"), Some((true, true)));
 }
@@ -17347,7 +17347,7 @@ fn view004_outline_mode() {
     // 2. アウトライン表示へ切り替え
     s.menu("docx.view.outline");
     assert!(s.with(|e, _| e.is_outline_mode()), "now in outline mode");
-    assert_eq!(s.with(|e, _| e.document_view_mode()), ibis_doc_model::DocumentViewMode::Outline);
+    assert_eq!(s.with(|e, _| e.document_view_mode()), xs_doc_model::DocumentViewMode::Outline);
     assert_eq!(s.menu_state("docx.view.outline"), Some((true, true)));
     assert_eq!(s.menu_state("docx.print-layout"), Some((true, false)));
     assert!(s.with(|e, _| e.outline_open), "outline pane opened in outline view");
@@ -17365,7 +17365,7 @@ fn view004_outline_mode() {
     // 4. 保存と再オープン
     s.save_as("docx-view004-outline.docx");
     let reopened = s.reopen();
-    assert_eq!(flow(&reopened).view_mode, ibis_doc_model::DocumentViewMode::Outline, "outline view mode persisted in OOXML");
+    assert_eq!(flow(&reopened).view_mode, xs_doc_model::DocumentViewMode::Outline, "outline view mode persisted in OOXML");
     assert!(s.with(|e, _| e.is_outline_mode()));
     assert_eq!(s.menu_state("docx.view.outline"), Some((true, true)));
 }
@@ -17403,7 +17403,7 @@ fn view021_interaction_modes() {
     let mut s = Scenario::open(REPORT);
 
     // 1. 初期状態
-    assert_eq!(s.with(|e, _| e.interaction_mode()), ibis_doc_model::DocumentInteractionMode::Editing);
+    assert_eq!(s.with(|e, _| e.interaction_mode()), xs_doc_model::DocumentInteractionMode::Editing);
     assert!(s.with(|e, _| e.is_editing_mode()));
     assert!(!s.with(|e, _| e.is_reviewing_mode()));
     assert!(!s.with(|e, _| e.is_viewing_mode()));
@@ -17414,7 +17414,7 @@ fn view021_interaction_modes() {
 
     // 2. Reviewing モードへ切替
     s.menu("docx.interaction.reviewing");
-    assert_eq!(s.with(|e, _| e.interaction_mode()), ibis_doc_model::DocumentInteractionMode::Reviewing);
+    assert_eq!(s.with(|e, _| e.interaction_mode()), xs_doc_model::DocumentInteractionMode::Reviewing);
     assert!(s.with(|e, _| e.is_reviewing_mode()));
     assert!(s.with(|e, _| e.flow().unwrap().track_changes));
     assert_eq!(s.menu_state("docx.interaction.editing"), Some((true, false)));
@@ -17427,11 +17427,11 @@ fn view021_interaction_modes() {
     s.click_text(FlowPos::new(id, 0));
     s.type_text("R");
     let p_after = body(&s.document()).into_iter().find(|p| p.id == id).unwrap().clone();
-    assert!(p_after.runs.iter().any(|r| matches!(r.revision.as_ref().map(|v| &v.kind), Some(ibis_doc_model::RevisionKind::Insert))));
+    assert!(p_after.runs.iter().any(|r| matches!(r.revision.as_ref().map(|v| &v.kind), Some(xs_doc_model::RevisionKind::Insert))));
 
     // 3. Viewing モードへ切替
     s.menu("docx.interaction.viewing");
-    assert_eq!(s.with(|e, _| e.interaction_mode()), ibis_doc_model::DocumentInteractionMode::Viewing);
+    assert_eq!(s.with(|e, _| e.interaction_mode()), xs_doc_model::DocumentInteractionMode::Viewing);
     assert!(s.with(|e, _| e.is_viewing_mode()));
     assert_eq!(s.menu_state("docx.interaction.viewing"), Some((true, true)));
     assert_eq!(s.menu_state("docx.interaction.editing"), Some((true, false)));
@@ -17446,8 +17446,8 @@ fn view021_interaction_modes() {
     assert_eq!(before_len, after_len, "typing must be rejected in viewing mode");
 
     // 4. 情報バーの「編集に切り替える」ボタン（set_interaction_mode(Editing)）
-    s.update(|e, window, cx| e.set_interaction_mode(ibis_doc_model::DocumentInteractionMode::Editing, window, cx));
-    assert_eq!(s.with(|e, _| e.interaction_mode()), ibis_doc_model::DocumentInteractionMode::Editing);
+    s.update(|e, window, cx| e.set_interaction_mode(xs_doc_model::DocumentInteractionMode::Editing, window, cx));
+    assert_eq!(s.with(|e, _| e.interaction_mode()), xs_doc_model::DocumentInteractionMode::Editing);
     assert!(s.with(|e, _| e.is_editing_mode()));
     assert_eq!(s.menu_state("docx.interaction.editing"), Some((true, true)));
     assert!(s.update(|e, _, cx| e.render_infobar(cx)).is_none(), "infobar dismissed");
@@ -17461,30 +17461,30 @@ fn view021_interaction_modes() {
     s.key("cmd-z"); // "Z" の Undo
     assert_eq!(s.document().body.iter().filter_map(|b| if let Block::Paragraph(p) = b { Some(p.text().len()) } else { None }).sum::<usize>(), before_len);
     s.key("cmd-z"); // switch-to-editing の Undo -> Viewing モードへ戻る
-    assert_eq!(s.with(|e, _| e.interaction_mode()), ibis_doc_model::DocumentInteractionMode::Viewing);
+    assert_eq!(s.with(|e, _| e.interaction_mode()), xs_doc_model::DocumentInteractionMode::Viewing);
     assert!(s.with(|e, _| e.is_viewing_mode()));
     assert!(s.update(|e, _, cx| e.render_infobar(cx)).is_some());
 
     s.key("cmd-z"); // viewing 切替の Undo -> Reviewing モードへ戻る
-    assert_eq!(s.with(|e, _| e.interaction_mode()), ibis_doc_model::DocumentInteractionMode::Reviewing);
+    assert_eq!(s.with(|e, _| e.interaction_mode()), xs_doc_model::DocumentInteractionMode::Reviewing);
     assert!(s.with(|e, _| e.is_reviewing_mode()));
 
     s.key("shift-cmd-z"); // Redo -> Viewing モード
-    assert_eq!(s.with(|e, _| e.interaction_mode()), ibis_doc_model::DocumentInteractionMode::Viewing);
+    assert_eq!(s.with(|e, _| e.interaction_mode()), xs_doc_model::DocumentInteractionMode::Viewing);
 
     // 6. 保存と再オープンによる永続化検証
     s.menu("docx.interaction.reviewing");
     s.save_as("interaction_reviewing.docx");
     let reopened = s.reopen();
-    assert_eq!(flow(&reopened).interaction_mode, ibis_doc_model::DocumentInteractionMode::Reviewing);
+    assert_eq!(flow(&reopened).interaction_mode, xs_doc_model::DocumentInteractionMode::Reviewing);
     assert!(flow(&reopened).track_changes);
 
     // 7. 変更履歴の記録がロックされている場合のガード
     s.menu("docx.track.lock");
     assert!(s.with(|e, _| e.is_track_changes_locked()));
     assert_eq!(s.menu_state("docx.interaction.editing"), Some((false, false)), "editing menu item must be disabled when tracking is locked");
-    s.update(|e, window, cx| e.set_interaction_mode(ibis_doc_model::DocumentInteractionMode::Editing, window, cx));
-    assert_eq!(s.with(|e, _| e.interaction_mode()), ibis_doc_model::DocumentInteractionMode::Reviewing, "cannot switch to editing when tracking locked");
+    s.update(|e, window, cx| e.set_interaction_mode(xs_doc_model::DocumentInteractionMode::Editing, window, cx));
+    assert_eq!(s.with(|e, _| e.interaction_mode()), xs_doc_model::DocumentInteractionMode::Reviewing, "cannot switch to editing when tracking locked");
 }
 
 fn ja018_complex_script_font_and_size() {
@@ -17703,7 +17703,7 @@ fn font016_opentype_features() {
     let doc1 = s.document();
     let p1 = para(&doc1, id);
     let r1 = p1.runs.iter().find(|r| matches!(&r.kind, FlowRunKind::Text(t) if !t.is_empty() && selected.starts_with(t.as_str()))).unwrap();
-    assert_eq!(r1.style.ligatures, ibis_doc_model::Ligatures::StandardContextual);
+    assert_eq!(r1.style.ligatures, xs_doc_model::Ligatures::StandardContextual);
 
     // (b) 数字の間隔: tabular
     s.menu("docx.text.opentype.num-spacing.tabular");
@@ -17712,7 +17712,7 @@ fn font016_opentype_features() {
     let doc2 = s.document();
     let p2 = para(&doc2, id);
     let r2 = p2.runs.iter().find(|r| matches!(&r.kind, FlowRunKind::Text(t) if !t.is_empty() && selected.starts_with(t.as_str()))).unwrap();
-    assert_eq!(r2.style.num_spacing, ibis_doc_model::NumberSpacing::Tabular);
+    assert_eq!(r2.style.num_spacing, xs_doc_model::NumberSpacing::Tabular);
 
     // (c) 数字のスタイル: old-style
     s.menu("docx.text.opentype.num-form.old-style");
@@ -17721,7 +17721,7 @@ fn font016_opentype_features() {
     let doc3 = s.document();
     let p3 = para(&doc3, id);
     let r3 = p3.runs.iter().find(|r| matches!(&r.kind, FlowRunKind::Text(t) if !t.is_empty() && selected.starts_with(t.as_str()))).unwrap();
-    assert_eq!(r3.style.num_form, ibis_doc_model::NumberForm::OldStyle);
+    assert_eq!(r3.style.num_form, xs_doc_model::NumberForm::OldStyle);
 
     // (d) コンテキスト代替: true
     s.menu("docx.text.opentype.cntxt-alts");
@@ -17745,13 +17745,13 @@ fn font016_opentype_features() {
     let saved = s.reopen();
     let p_saved = body(flow(&saved)).into_iter().find(|p| p.text() == text).unwrap();
     let r_saved = p_saved.runs.iter().find(|r| matches!(&r.kind, FlowRunKind::Text(t) if !t.is_empty() && selected.starts_with(t.as_str()))).unwrap();
-    assert_eq!(r_saved.format.ligatures, Some(ibis_doc_model::Ligatures::StandardContextual));
-    assert_eq!(r_saved.format.num_spacing, Some(ibis_doc_model::NumberSpacing::Tabular));
-    assert_eq!(r_saved.format.num_form, Some(ibis_doc_model::NumberForm::OldStyle));
+    assert_eq!(r_saved.format.ligatures, Some(xs_doc_model::Ligatures::StandardContextual));
+    assert_eq!(r_saved.format.num_spacing, Some(xs_doc_model::NumberSpacing::Tabular));
+    assert_eq!(r_saved.format.num_form, Some(xs_doc_model::NumberForm::OldStyle));
     assert_eq!(r_saved.format.contextual_alternates, Some(true));
-    assert_eq!(r_saved.style.ligatures, ibis_doc_model::Ligatures::StandardContextual);
-    assert_eq!(r_saved.style.num_spacing, ibis_doc_model::NumberSpacing::Tabular);
-    assert_eq!(r_saved.style.num_form, ibis_doc_model::NumberForm::OldStyle);
+    assert_eq!(r_saved.style.ligatures, xs_doc_model::Ligatures::StandardContextual);
+    assert_eq!(r_saved.style.num_spacing, xs_doc_model::NumberSpacing::Tabular);
+    assert_eq!(r_saved.style.num_form, xs_doc_model::NumberForm::OldStyle);
     assert!(r_saved.style.contextual_alternates);
 
     // 描画レイアウト検証
@@ -17776,10 +17776,10 @@ fn image015_text_box_insert_and_edit() {
     let (_, id, _) = text_paragraph(&mut s, 10);
     s.click_text(FlowPos::new(id, 3));
     let before = s.document();
-    let text_box = |doc: &ibis_doc_model::FlowDocument| -> Option<String> {
+    let text_box = |doc: &xs_doc_model::FlowDocument| -> Option<String> {
         para(doc, id).runs.iter().find_map(|r| match &r.kind {
             FlowRunKind::Shape(shape) => match &shape.kind {
-                ibis_doc_model::ShapeKind::Auto(a) => a.text.as_ref().map(|t| t.text()),
+                xs_doc_model::ShapeKind::Auto(a) => a.text.as_ref().map(|t| t.text()),
                 _ => None,
             },
             _ => None,
@@ -17801,7 +17801,7 @@ fn image015_text_box_insert_and_edit() {
     let _edited = s.document();
 
     // The panel's size, place and text format, in one step.
-    let shape_of = |doc: &ibis_doc_model::FlowDocument| -> ibis_doc_model::Shape {
+    let shape_of = |doc: &xs_doc_model::FlowDocument| -> xs_doc_model::Shape {
         para(doc, id).runs.iter().find_map(|r| match &r.kind { FlowRunKind::Shape(shape) => Some((**shape).clone()), _ => None }).unwrap()
     };
     let before_panel = s.document();
@@ -17824,7 +17824,7 @@ fn image015_text_box_insert_and_edit() {
     assert_eq!((panel_shape.frame.width, panel_shape.frame.height), (200 * 12_700, 80 * 12_700));
     let floating = panel_shape.floating.clone().unwrap();
     assert_eq!((floating.offset_x, floating.offset_y), (30 * 12_700, 10 * 12_700));
-    let ibis_doc_model::ShapeKind::Auto(auto) = &panel_shape.kind else { panic!("an auto shape") };
+    let xs_doc_model::ShapeKind::Auto(auto) = &panel_shape.kind else { panic!("an auto shape") };
     let first = &auto.text.as_ref().unwrap().paragraphs[0].runs[0];
     assert_eq!((first.style.bold, first.style.font_size), (Some(true), Some(1400)));
     s.menu("edit.undo");
@@ -17855,7 +17855,7 @@ fn image015_text_box_insert_and_edit() {
     // 5. The box is laid out (drawn on its page).
     let drawn = s.with(|e, _| {
         let doc = e.flow().unwrap().clone();
-        super::flow_layout::pages(&doc, &e.resources).pages.iter().flat_map(|pg| pg.items.iter()).any(|i| matches!(i, super::flow_layout::Item::Shape { shape, .. } if matches!(&shape.kind, ibis_doc_model::ShapeKind::Auto(a) if a.text.as_ref().is_some_and(|t| t.text().contains("Text box")))))
+        super::flow_layout::pages(&doc, &e.resources).pages.iter().flat_map(|pg| pg.items.iter()).any(|i| matches!(i, super::flow_layout::Item::Shape { shape, .. } if matches!(&shape.kind, xs_doc_model::ShapeKind::Auto(a) if a.text.as_ref().is_some_and(|t| t.text().contains("Text box")))))
     });
     assert!(drawn, "the text box is on the page");
 }
@@ -17950,8 +17950,8 @@ fn edit004_typing_paste_and_paragraph_format_in_ranges() {
     assert_eq!(s.document(), before);
     // The alignment of the paragraphs of the ranges: here the one paragraph, centred; the ranges stay.
     select(&mut s);
-    s.update(|e, _, cx| e.apply_para_change(ibis_doc_model::ParaChange::Alignment(ibis_doc_model::FlowAlign::Center), cx));
-    assert_eq!(para(&s.document(), id).align, ibis_doc_model::FlowAlign::Center);
+    s.update(|e, _, cx| e.apply_para_change(xs_doc_model::ParaChange::Alignment(xs_doc_model::FlowAlign::Center), cx));
+    assert_eq!(para(&s.document(), id).align, xs_doc_model::FlowAlign::Center);
     assert_eq!(s.with(|e, _| e.selection_ranges().len()), 2, "the ranges stay selected");
     s.menu("edit.undo");
     assert_eq!(s.document(), before);
@@ -18021,7 +18021,7 @@ fn ja019_text_language() {
 /// where the bullet goes, not a character, and keeps the list when saved.
 fn list002_picture_bullet() {
     let root = crate::shell::scenario::repo_root();
-    let data = ibis_formats::test_files::docx_with_picture_bullet(&std::fs::read(root.join(REPORT)).unwrap());
+    let data = xs_formats::test_files::docx_with_picture_bullet(&std::fs::read(root.join(REPORT)).unwrap());
     let input = root.join("target/scenario-input/docx-picture-bullet.docx");
     std::fs::create_dir_all(input.parent().unwrap()).unwrap();
     std::fs::write(&input, &data).unwrap();
@@ -18072,7 +18072,7 @@ fn image015_drag_text_box() {
         let doc = e.flow().unwrap().clone();
         let laid = super::flow_layout::pages(&doc, &e.resources);
         laid.pages.iter().enumerate().find_map(|(i, pg)| pg.items.iter().find_map(|item| match item {
-            super::flow_layout::Item::Shape { shape, x, y, w, h } if matches!(&shape.kind, ibis_doc_model::ShapeKind::Auto(a) if a.text.as_ref().is_some_and(|t| t.text() == "move me")) => Some((i, (*x, *y, *w, *h))),
+            super::flow_layout::Item::Shape { shape, x, y, w, h } if matches!(&shape.kind, xs_doc_model::ShapeKind::Auto(a) if a.text.as_ref().is_some_and(|t| t.text() == "move me")) => Some((i, (*x, *y, *w, *h))),
             _ => None,
         })).expect("the box is on a page")
     });
@@ -18119,7 +18119,7 @@ fn image015_drag_text_box() {
 /// with what is under it (both from the Format menu), each as one undo step.
 fn toc015_outline_level_and_move() {
     let root = crate::shell::scenario::repo_root();
-    let data = ibis_formats::test_files::docx_with_outline(&std::fs::read(root.join(REPORT)).unwrap());
+    let data = xs_formats::test_files::docx_with_outline(&std::fs::read(root.join(REPORT)).unwrap());
     let input = root.join("target/scenario-input/docx-outline.docx");
     std::fs::create_dir_all(input.parent().unwrap()).unwrap();
     std::fs::write(&input, &data).unwrap();
@@ -18127,7 +18127,7 @@ fn toc015_outline_level_and_move() {
     let before = s.document();
     let tail = |doc: &FlowDocument| -> Vec<(String, Option<u32>)> {
         let all = body(doc);
-        all[all.len() - 6..].iter().map(|p| (p.text(), ibis_doc_model::flow_command::heading_level(&doc.styles, p))).collect()
+        all[all.len() - 6..].iter().map(|p| (p.text(), xs_doc_model::flow_command::heading_level(&doc.styles, p))).collect()
     };
     let id_of = |doc: &FlowDocument, text: &str| body(doc).into_iter().find(|p| p.text() == text).unwrap().id;
     assert_eq!(tail(&before), vec![("章A".into(), Some(1)), ("A本文".into(), None), ("節A-1".into(), Some(2)), ("A-1本文".into(), None), ("章B".into(), Some(1)), ("B本文".into(), None)]);
@@ -18175,7 +18175,7 @@ fn toc015_outline_level_and_move() {
 /// body text; each one undo step, and the order saved.
 fn toc015_outline_keys_drag_and_body_text() {
     let root = crate::shell::scenario::repo_root();
-    let data = ibis_formats::test_files::docx_with_outline(&std::fs::read(root.join(REPORT)).unwrap());
+    let data = xs_formats::test_files::docx_with_outline(&std::fs::read(root.join(REPORT)).unwrap());
     let input = root.join("target/scenario-input/docx-outline-keys.docx");
     std::fs::create_dir_all(input.parent().unwrap()).unwrap();
     std::fs::write(&input, &data).unwrap();
@@ -18183,7 +18183,7 @@ fn toc015_outline_keys_drag_and_body_text() {
     let before = s.document();
     let tail = |doc: &FlowDocument| -> Vec<(String, Option<u32>)> {
         let all = body(doc);
-        all[all.len() - 6..].iter().map(|p| (p.text(), ibis_doc_model::flow_command::heading_level(&doc.styles, p))).collect()
+        all[all.len() - 6..].iter().map(|p| (p.text(), xs_doc_model::flow_command::heading_level(&doc.styles, p))).collect()
     };
     let id_of = |doc: &FlowDocument, text: &str| body(doc).into_iter().find(|p| p.text() == text).unwrap().id;
     let key = |k: &str| if cfg!(target_os = "macos") { format!("ctrl-shift-{k}") } else { format!("alt-shift-{k}") };
@@ -18231,7 +18231,7 @@ fn toc015_outline_keys_drag_and_body_text() {
 /// with 1-step undo/redo.
 fn toc014_collapse_headings() {
     let root = crate::shell::scenario::repo_root();
-    let data = ibis_formats::test_files::docx_with_outline(&std::fs::read(root.join(REPORT)).unwrap());
+    let data = xs_formats::test_files::docx_with_outline(&std::fs::read(root.join(REPORT)).unwrap());
     let input = root.join("target/scenario-input/docx-outline-collapse.docx");
     std::fs::create_dir_all(input.parent().unwrap()).unwrap();
     std::fs::write(&input, &data).unwrap();
@@ -18280,7 +18280,7 @@ fn toc014_collapse_headings() {
     s.click_text(FlowPos::new(a, 1));
     s.menu("docx.outline.collapse");
     let saved = s.save_as("test-toc014-collapse.docx");
-    let xml = ibis_formats::test_files::part_text(&std::fs::read(&saved).unwrap(), "word/document.xml");
+    let xml = xs_formats::test_files::part_text(&std::fs::read(&saved).unwrap(), "word/document.xml");
     assert!(xml.as_deref().is_some_and(|s| s.contains("collapsed")), "persisted w15:collapsed in document.xml");
 
     // Reload saved file and verify it starts collapsed in both model and layout.
@@ -18303,10 +18303,10 @@ fn style010_auto_update_style() {
     let before = s.document();
     // Off: centring the paragraph is direct formatting only.
     s.click_text(FlowPos::new(id, 2));
-    s.update(|e, _, cx| e.set_alignment(ibis_doc_model::FlowAlign::Center, cx));
+    s.update(|e, _, cx| e.set_alignment(xs_doc_model::FlowAlign::Center, cx));
     let direct = s.document();
     assert_eq!(style_of(&direct).para.align, style_of(&before).para.align);
-    assert_eq!(para(&direct, id).direct.align, Some(ibis_doc_model::FlowAlign::Center));
+    assert_eq!(para(&direct, id).direct.align, Some(xs_doc_model::FlowAlign::Center));
     s.menu("edit.undo");
     assert_eq!(s.document(), before);
     // On (the file's style says w:autoRedefine): the style takes it, the paragraph keeps none.
@@ -18316,9 +18316,9 @@ fn style010_auto_update_style() {
         e.set_style(style_id.clone(), style, cx);
     });
     let on = s.document();
-    s.update(|e, _, cx| e.set_alignment(ibis_doc_model::FlowAlign::Center, cx));
+    s.update(|e, _, cx| e.set_alignment(xs_doc_model::FlowAlign::Center, cx));
     let after = s.document();
-    assert_eq!(style_of(&after).para.align, Some(ibis_doc_model::FlowAlign::Center));
+    assert_eq!(style_of(&after).para.align, Some(xs_doc_model::FlowAlign::Center));
     assert_eq!(para(&after, id).direct.align, None);
     // One undo step takes both back; bold over the whole text goes into the style too.
     s.menu("edit.undo");
@@ -18332,7 +18332,7 @@ fn style010_auto_update_style() {
     assert_eq!(style_of(&s.document()).run.bold, Some(true));
     // Saved: w:autoRedefine, and read again.
     let saved_path = s.save_as("test-style010-auto-update.docx");
-    let xml = ibis_formats::test_files::part_text(&std::fs::read(saved_path).unwrap(), "word/styles.xml").unwrap();
+    let xml = xs_formats::test_files::part_text(&std::fs::read(saved_path).unwrap(), "word/styles.xml").unwrap();
     assert!(xml.contains("autoRedefine"));
     let saved = s.reopen();
     assert!(flow(&saved).styles.styles.get(&style_id).is_some_and(|st| st.auto_update));
@@ -18371,13 +18371,13 @@ fn image015_wrap_beside_text_box() {
         let laid = super::flow_layout::pages(&doc, &e.resources);
         laid.pages[0].items.iter().rev().find_map(|i| match i {
             super::flow_layout::Item::Shape { shape, .. } => match &shape.kind {
-                ibis_doc_model::ShapeKind::Auto(a) => a.text.as_ref().and_then(|t| t.paragraphs.first().and_then(|p| p.line_spacing)),
+                xs_doc_model::ShapeKind::Auto(a) => a.text.as_ref().and_then(|t| t.paragraphs.first().and_then(|p| p.line_spacing)),
                 _ => None,
             },
             _ => None,
         })
     });
-    assert!(matches!(spacing, Some(ibis_doc_model::LineSpacing::Points(p)) if p > 0 && p % 2000 == 0), "a grid line: {spacing:?}");
+    assert!(matches!(spacing, Some(xs_doc_model::LineSpacing::Points(p)) if p > 0 && p % 2000 == 0), "a grid line: {spacing:?}");
     let title: String = texts.iter().map(|t| t.1.clone()).collect();
     assert_eq!(title, text, "the title is all there");
     assert!(texts.iter().all(|(x, _)| *x >= box_right - 0.5), "all of the title is right of the box: {texts:?}");
@@ -18436,7 +18436,7 @@ fn image005_crop_picture_to_shape() {
     assert_eq!(s.menu_state("docx.picture.crop-to-shape.round-rect"), Some((true, true)));
     let look = s.with(|e, _| e.picture_look_at_caret()).unwrap();
     assert!(!look.is_visual_default(), "picture with roundRect is not visual default");
-    assert!(matches!(look.geometry, Some(ibis_doc_model::Geometry::RoundRect { .. })));
+    assert!(matches!(look.geometry, Some(xs_doc_model::Geometry::RoundRect { .. })));
 
     // 3. 1-step Undo restores Rect
     s.menu("edit.undo");
@@ -18470,7 +18470,7 @@ fn image005_crop_picture_to_shape() {
     for p in body(flow(&saved)) {
         for r in &p.runs {
             if let FlowRunKind::Picture { look, .. } = &r.kind {
-                assert!(matches!(look.geometry, Some(ibis_doc_model::Geometry::Ellipse)), "reopened picture has ellipse geometry: {:?}", look.geometry);
+                assert!(matches!(look.geometry, Some(xs_doc_model::Geometry::Ellipse)), "reopened picture has ellipse geometry: {:?}", look.geometry);
                 found = true;
                 break;
             }
@@ -18503,9 +18503,9 @@ fn image023_reset_picture() {
         e.change_picture_look(|l| {
             l.rotation = 5_400_000;
             l.flip_h = true;
-            l.crop = ibis_doc_model::Crop { left: 10_000, top: 5_000, right: 0, bottom: 0 };
+            l.crop = xs_doc_model::Crop { left: 10_000, top: 5_000, right: 0, bottom: 0 };
             l.luminance = Some((20_000, 0));
-            l.duotone = Some((ibis_doc_model::Rgb(0), ibis_doc_model::Rgb(0xFFFFFF)));
+            l.duotone = Some((xs_doc_model::Rgb(0), xs_doc_model::Rgb(0xFFFFFF)));
             l.alt_text.description = "説明".into();
         }, cx);
     });
@@ -18529,8 +18529,8 @@ fn image024_shape_styles() {
     s.click_text(FlowPos::new(id, 3));
     s.menu("shape.ellipse");
     s.click_text(FlowPos::new(id, 3));
-    let auto = |doc: &FlowDocument| -> ibis_doc_model::AutoShape {
-        para(doc, id).runs.iter().find_map(|r| match &r.kind { FlowRunKind::Shape(shape) => match &shape.kind { ibis_doc_model::ShapeKind::Auto(a) => Some(a.clone()), _ => None }, _ => None }).unwrap()
+    let auto = |doc: &FlowDocument| -> xs_doc_model::AutoShape {
+        para(doc, id).runs.iter().find_map(|r| match &r.kind { FlowRunKind::Shape(shape) => match &shape.kind { xs_doc_model::ShapeKind::Auto(a) => Some(a.clone()), _ => None }, _ => None }).unwrap()
     };
     let inserted = s.document();
     s.update(|e, window, cx| {
@@ -18538,12 +18538,12 @@ fn image024_shape_styles() {
         e.apply_shape_style(3, window, cx);
     });
     let a = auto(&s.document());
-    assert!(matches!(&a.fill, ibis_doc_model::Fill::Solid(c) if c.rgb == ibis_doc_model::Rgb(0xED7D31)), "the orange fill");
+    assert!(matches!(&a.fill, xs_doc_model::Fill::Solid(c) if c.rgb == xs_doc_model::Rgb(0xED7D31)), "the orange fill");
     let line = a.stroke.as_ref().expect("a line");
-    assert_eq!(line.color.rgb, ibis_doc_model::Rgb(0xAE5A21));
+    assert_eq!(line.color.rgb, xs_doc_model::Rgb(0xAE5A21));
     s.update(|e, window, cx| e.apply_shape_style(7, window, cx));
     let a = auto(&s.document());
-    assert_eq!(a.stroke.as_ref().map(|l| (l.color.rgb, l.width)), Some((ibis_doc_model::Rgb(0), 28_575)), "black, 2.25 pt");
+    assert_eq!(a.stroke.as_ref().map(|l| (l.color.rgb, l.width)), Some((xs_doc_model::Rgb(0), 28_575)), "black, 2.25 pt");
     s.menu("edit.undo");
     s.menu("edit.undo");
     assert_eq!(s.document(), inserted, "each style is one step of undo");
@@ -18575,7 +18575,7 @@ fn page022_cover_page() {
     assert_eq!(s.document(), before, "one step of undo");
     s.menu("edit.redo");
     let saved = s.save_as("test-page022-cover.docx");
-    let xml = ibis_formats::test_files::part_text(&std::fs::read(&saved).unwrap(), "word/document.xml").unwrap();
+    let xml = xs_formats::test_files::part_text(&std::fs::read(&saved).unwrap(), "word/document.xml").unwrap();
     assert!(xml.contains("サブタイトル") && xml.contains("w:shd"), "the cover is in the file: {}", xml.find("<w:body>").map(|i| xml[i..(i + 1800).min(xml.len())].to_string()).unwrap_or_default());
     let again = s.reopen();
     assert!(body(flow(&again)).iter().any(|p| p.text() == "サブタイトル"));
@@ -18668,10 +18668,10 @@ fn image015_selection_format() {
     s.menu("insert.text-box");
     let at = s.with(|e, _| e.text_box_at_caret().map(|t| t.at)).expect("the text box");
     s.update(|e, _, cx| e.set_text_box_text(at, "alpha beta gamma", cx));
-    let looks = |doc: &FlowDocument| -> Vec<(String, bool, Option<u32>, Option<ibis_doc_model::Rgb>)> {
+    let looks = |doc: &FlowDocument| -> Vec<(String, bool, Option<u32>, Option<xs_doc_model::Rgb>)> {
         para(doc, id).runs.iter().find_map(|r| match &r.kind {
             FlowRunKind::Shape(shape) => match &shape.kind {
-                ibis_doc_model::ShapeKind::Auto(a) => a.text.as_ref().map(|t| t.paragraphs.iter().flat_map(|p| p.runs.iter()).map(|r| (r.text.clone(), r.style.bold.unwrap_or(t.style.bold), r.style.font_size, r.style.color)).collect()),
+                xs_doc_model::ShapeKind::Auto(a) => a.text.as_ref().map(|t| t.paragraphs.iter().flat_map(|p| p.runs.iter()).map(|r| (r.text.clone(), r.style.bold.unwrap_or(t.style.bold), r.style.font_size, r.style.color)).collect()),
                 _ => None,
             },
             _ => None,
@@ -18691,18 +18691,18 @@ fn image015_selection_format() {
     let texts: Vec<&str> = runs.iter().map(|r| r.0.as_str()).collect();
     assert_eq!(texts, ["alpha ", "beta", " gamma"], "cut at the selection");
     let (inside, outside): (Vec<_>, Vec<_>) = runs.iter().enumerate().partition(|(i, _)| *i == 1);
-    assert!(inside.iter().all(|(_, r)| r.1 && r.2 == Some(2000) && r.3 == Some(ibis_doc_model::Rgb(0xC00000))), "the selection is bold, 20 pt, red: {runs:?}");
-    assert!(outside.iter().all(|(_, r)| !r.1 && r.3 != Some(ibis_doc_model::Rgb(0xC00000))), "the rest is as it was: {runs:?}");
+    assert!(inside.iter().all(|(_, r)| r.1 && r.2 == Some(2000) && r.3 == Some(xs_doc_model::Rgb(0xC00000))), "the selection is bold, 20 pt, red: {runs:?}");
+    assert!(outside.iter().all(|(_, r)| !r.1 && r.3 != Some(xs_doc_model::Rgb(0xC00000))), "the rest is as it was: {runs:?}");
     s.menu("edit.undo");
     assert_eq!(looks(&s.document()).iter().map(|r| r.0.clone()).collect::<String>(), "alpha beta gamma");
     s.menu("edit.redo");
     let saved = s.save_as("test-image015-selection.docx");
-    let xml = ibis_formats::test_files::part_text(&std::fs::read(&saved).unwrap(), "word/document.xml").unwrap();
+    let xml = xs_formats::test_files::part_text(&std::fs::read(&saved).unwrap(), "word/document.xml").unwrap();
     assert!(xml.contains("<w:t xml:space=\"preserve\">alpha </w:t>") && xml.contains(">beta</w:t>"), "written run by run");
     let again = looks(flow(&s.reopen()));
     let texts: Vec<&str> = again.iter().map(|r| r.0.as_str()).collect();
     assert_eq!(texts, ["alpha ", "beta", " gamma"]);
-    assert!(again[1].1 && again[1].3 == Some(ibis_doc_model::Rgb(0xC00000)) && !again[0].1 && !again[2].1, "read again: {again:?}");
+    assert!(again[1].1 && again[1].3 == Some(xs_doc_model::Rgb(0xC00000)) && !again[0].1 && !again[2].1, "read again: {again:?}");
     let _ = before;
 }
 
@@ -18729,21 +18729,21 @@ fn image014_connectors() {
     let before_connector = s.document();
     // From a's right-hand site (100, 70 below the caret line's top) to b's left-hand site (250, 170).
     draw(&mut s, "docx.shape.elbow-arrow", (x + 102.0, y + 71.0), (x + 248.0, y + 169.0));
-    let shapes = |doc: &FlowDocument| -> Vec<ibis_doc_model::Shape> {
+    let shapes = |doc: &FlowDocument| -> Vec<xs_doc_model::Shape> {
         doc.body.iter().filter_map(|b| if let Block::Paragraph(p) = b { Some(p) } else { None }).flat_map(|p| p.runs.iter()).filter_map(|r| if let FlowRunKind::Shape(sh) = &r.kind { Some((**sh).clone()) } else { None }).collect()
     };
     let all = shapes(&s.document());
-    let connector = all.iter().find(|sh| ibis_doc_model::connector::is_connector(sh)).expect("a connector").clone();
-    let rects: Vec<&ibis_doc_model::Shape> = all.iter().filter(|sh| !ibis_doc_model::connector::is_connector(sh)).collect();
+    let connector = all.iter().find(|sh| xs_doc_model::connector::is_connector(sh)).expect("a connector").clone();
+    let rects: Vec<&xs_doc_model::Shape> = all.iter().filter(|sh| !xs_doc_model::connector::is_connector(sh)).collect();
     assert_eq!(rects.len(), 2);
     let glue = connector.floating.as_ref().unwrap().glue;
     let (a, b) = (*rects.iter().min_by_key(|r| r.frame.x).unwrap(), *rects.iter().max_by_key(|r| r.frame.x).unwrap());
     assert_eq!(glue.start, Some((a.id.0, 3)), "glued to a's right-hand site");
     assert_eq!(glue.end, Some((b.id.0, 1)), "glued to b's left-hand site");
-    let ibis_doc_model::ShapeKind::Auto(auto) = &connector.kind else { panic!("an elbow connector is a shape of its geometry") };
+    let xs_doc_model::ShapeKind::Auto(auto) = &connector.kind else { panic!("an elbow connector is a shape of its geometry") };
     assert_eq!(auto.geometry.preset_name(), Some("bentConnector3"));
-    assert!(auto.stroke.as_ref().is_some_and(|st| st.tail != ibis_doc_model::LineEnd::None), "an arrow at its end");
-    let (start, end) = ibis_doc_model::connector::ends(&connector);
+    assert!(auto.stroke.as_ref().is_some_and(|st| st.tail != xs_doc_model::LineEnd::None), "an arrow at its end");
+    let (start, end) = xs_doc_model::connector::ends(&connector);
     assert_eq!(start, (a.frame.x + a.frame.width, a.frame.y + a.frame.height / 2));
     assert_eq!(end, (b.frame.x, b.frame.y + b.frame.height / 2));
     // b is moved 40 pt down by the shape's panel: the connector's end goes with it, in the same step of undo.
@@ -18755,8 +18755,8 @@ fn image014_connectors() {
         e.run_flow(vec![FlowCommand::SetShapeGeometry { at: FlowPos::new(b_at.0, b_at.1), size: None, offset: Some((offset_x, moved_to)) }, FlowCommand::RerouteConnectors], cx);
     });
     let after = shapes(&s.document());
-    let connector2 = after.iter().find(|sh| ibis_doc_model::connector::is_connector(sh)).unwrap();
-    let (_, end2) = ibis_doc_model::connector::ends(connector2);
+    let connector2 = after.iter().find(|sh| xs_doc_model::connector::is_connector(sh)).unwrap();
+    let (_, end2) = xs_doc_model::connector::ends(connector2);
     assert_eq!(end2, (b.frame.x, b.frame.y + 40 * 12_700 + b.frame.height / 2), "the end followed b");
     assert_eq!(connector2.floating.as_ref().unwrap().glue, glue, "still glued");
     s.menu("edit.undo");
@@ -18767,12 +18767,12 @@ fn image014_connectors() {
     let keep = crate::shell::scenario::repo_root().join("target/office-check/ibis-connectors.docx");
     std::fs::create_dir_all(keep.parent().unwrap()).unwrap();
     std::fs::write(&keep, std::fs::read(&saved).unwrap()).unwrap();
-    let xml = ibis_formats::test_files::part_text(&std::fs::read(&saved).unwrap(), "word/document.xml").unwrap();
+    let xml = xs_formats::test_files::part_text(&std::fs::read(&saved).unwrap(), "word/document.xml").unwrap();
     assert!(xml.contains("<a:stCxn id=\"") && xml.contains("<a:endCxn id=\""), "the glue is in the file");
     assert!(xml.contains(&format!("<a:stCxn id=\"{}\" idx=\"3\"", a.id.0)), "named by the shape's number in the file");
     assert!(xml.contains(&format!("wp:docPr id=\"{}\"", a.id.0)));
     let again = shapes(flow(&s.reopen()));
-    let reread = again.iter().find(|sh| ibis_doc_model::connector::is_connector(sh)).expect("kept");
+    let reread = again.iter().find(|sh| xs_doc_model::connector::is_connector(sh)).expect("kept");
     let g = reread.floating.as_ref().unwrap().glue;
     assert_eq!((g.start.map(|v| v.1), g.end.map(|v| v.1)), (Some(3), Some(1)));
     // Put by hand, it is not glued any more.
@@ -18790,7 +18790,7 @@ fn image011_draw_shape() {
         let (page, x, y, _) = e.caret_box(&lines, FlowPos::new(id, 3)).expect("laid out");
         (page, x, y)
     });
-    let find = |doc: &FlowDocument| -> Option<ibis_doc_model::Shape> {
+    let find = |doc: &FlowDocument| -> Option<xs_doc_model::Shape> {
         para(doc, id).runs.iter().find_map(|r| match &r.kind { FlowRunKind::Shape(shape) => Some((**shape).clone()), _ => None })
     };
     s.menu("shape.ellipse");
@@ -18821,7 +18821,7 @@ fn image011_draw_shape() {
         e.end_draw_table(cx);
     });
     let line = find(&s.document()).expect("a line was drawn");
-    assert!(matches!(line.kind, ibis_doc_model::ShapeKind::Line(_)));
+    assert!(matches!(line.kind, xs_doc_model::ShapeKind::Line(_)));
     assert_eq!(line.frame.width, 100 * 12_700);
     s.menu("edit.undo");
     assert_eq!(s.document(), before, "one step of undo");
@@ -18834,16 +18834,16 @@ fn image011_insert_shape() {
     let (_, id, _) = text_paragraph(&mut s, 10);
     s.click_text(FlowPos::new(id, 3));
     let before = s.document();
-    let shape_of = |doc: &FlowDocument| -> ibis_doc_model::Shape {
+    let shape_of = |doc: &FlowDocument| -> xs_doc_model::Shape {
         para(doc, id).runs.iter().find_map(|r| match &r.kind { FlowRunKind::Shape(shape) => Some((**shape).clone()), _ => None }).unwrap()
     };
     assert_eq!(s.menu_state("shape.rightArrow"), Some((true, false)));
     s.menu("shape.rightArrow");
     s.click_text(FlowPos::new(id, 3));
     let shape = shape_of(&s.document());
-    let ibis_doc_model::ShapeKind::Auto(a) = &shape.kind else { panic!("an auto shape") };
+    let xs_doc_model::ShapeKind::Auto(a) = &shape.kind else { panic!("an auto shape") };
     assert_eq!(a.geometry.preset_name(), Some("rightArrow"));
-    assert!(matches!(&a.fill, ibis_doc_model::Fill::Solid(c) if c.rgb == ibis_doc_model::Rgb(0x4472C4)));
+    assert!(matches!(&a.fill, xs_doc_model::Fill::Solid(c) if c.rgb == xs_doc_model::Rgb(0x4472C4)));
     assert_eq!(a.text.as_ref().map(|t| t.text()), Some(String::new()));
     assert!(s.with(|e, _| e.text_box_at_caret().is_some_and(|i| i.has_text)), "the shape is selected and can hold text");
     assert_eq!(s.menu_state("docx.textbox.edit"), Some((true, false)));
@@ -18862,8 +18862,8 @@ fn image011_insert_shape() {
     });
     let styled = shape_of(&s.document());
     assert_eq!((styled.frame.width, styled.frame.height), (100 * 12_700, 50 * 12_700));
-    let ibis_doc_model::ShapeKind::Auto(a) = &styled.kind else { panic!() };
-    assert!(matches!(&a.fill, ibis_doc_model::Fill::Solid(c) if c.rgb == ibis_doc_model::Rgb(0xC00000)));
+    let xs_doc_model::ShapeKind::Auto(a) = &styled.kind else { panic!() };
+    assert!(matches!(&a.fill, xs_doc_model::Fill::Solid(c) if c.rgb == xs_doc_model::Rgb(0xC00000)));
     assert!(a.stroke.is_none());
     assert_eq!(a.text.as_ref().map(|t| t.text()), Some("Hello shape".to_string()), "text inside the shape");
     s.menu("edit.undo");
@@ -18882,13 +18882,13 @@ fn image011_insert_shape() {
     let saved = s.reopen();
     let reread = shape_of(flow(&saved));
     assert_eq!((reread.frame.width, reread.frame.height), (100 * 12_700, 50 * 12_700));
-    let ibis_doc_model::ShapeKind::Auto(a) = &reread.kind else { panic!() };
+    let xs_doc_model::ShapeKind::Auto(a) = &reread.kind else { panic!() };
     assert_eq!(a.geometry.preset_name(), Some("rightArrow"));
     assert!(a.stroke.is_none());
     assert_eq!(a.text.as_ref().map(|t| t.text()), Some("Hello shape".to_string()), "the text is saved");
     let drawn = s.with(|e, _| {
         let doc = e.flow().unwrap().clone();
-        super::flow_layout::pages(&doc, &e.resources).pages.iter().flat_map(|pg| pg.items.iter()).any(|i| matches!(i, super::flow_layout::Item::Shape { shape, .. } if matches!(&shape.kind, ibis_doc_model::ShapeKind::Auto(a) if a.geometry.preset_name() == Some("rightArrow"))))
+        super::flow_layout::pages(&doc, &e.resources).pages.iter().flat_map(|pg| pg.items.iter()).any(|i| matches!(i, super::flow_layout::Item::Shape { shape, .. } if matches!(&shape.kind, xs_doc_model::ShapeKind::Auto(a) if a.geometry.preset_name() == Some("rightArrow"))))
     });
     assert!(drawn, "the shape is on the page");
 }
@@ -18911,7 +18911,7 @@ fn header011_chapter_in_page_numbers() {
     }
     // The section's chapter setting is saved as it was.
     let saved = s.save_as("test-header011-chapter.docx");
-    let xml = ibis_formats::test_files::part_text(&std::fs::read(saved).unwrap(), "word/document.xml").unwrap();
+    let xml = xs_formats::test_files::part_text(&std::fs::read(saved).unwrap(), "word/document.xml").unwrap();
     assert!(xml.contains("w:chapStyle=\"1\"") && xml.contains("w:chapSep=\"hyphen\""));
 }
 
@@ -18929,13 +18929,13 @@ fn header011_chapter_menu() {
     assert_eq!(chapter(&mut s), Some((2, "hyphen".to_string())));
     s.menu("edit.redo");
     let saved = s.save_as("test-header011-chapter-menu.docx");
-    let xml = ibis_formats::test_files::part_text(&std::fs::read(&saved).unwrap(), "word/document.xml").unwrap();
+    let xml = xs_formats::test_files::part_text(&std::fs::read(&saved).unwrap(), "word/document.xml").unwrap();
     assert!(xml.contains("w:chapStyle=\"2\"") && xml.contains("w:chapSep=\"colon\""), "the chapter number is in the page numbering");
     assert_eq!(flow(&s.reopen()).page_chapter, Some((2, "colon".to_string())));
     s.menu("docx.section.chapter-none");
     assert_eq!(chapter(&mut s), None);
     let saved = s.save_as("test-header011-chapter-menu-none.docx");
-    let xml = ibis_formats::test_files::part_text(&std::fs::read(&saved).unwrap(), "word/document.xml").unwrap();
+    let xml = xs_formats::test_files::part_text(&std::fs::read(&saved).unwrap(), "word/document.xml").unwrap();
     assert!(!xml.contains("w:chapStyle"), "taken away");
 }
 
@@ -18943,7 +18943,7 @@ fn header011_chapter_menu() {
 /// paired moves are resolved together on accept/reject, and both untouched and edited paragraphs save moveFrom/moveTo.
 fn review004_tracked_move_text() {
     let root = crate::shell::scenario::repo_root();
-    let data = ibis_formats::test_files::docx_with_tracked_move(&std::fs::read(root.join(REPORT)).unwrap());
+    let data = xs_formats::test_files::docx_with_tracked_move(&std::fs::read(root.join(REPORT)).unwrap());
     let input = root.join("target/scenario-input/docx-tracked-move.docx");
     std::fs::create_dir_all(input.parent().unwrap()).unwrap();
     std::fs::write(&input, &data).unwrap();
@@ -18953,10 +18953,10 @@ fn review004_tracked_move_text() {
     let doc = s.document();
     let ps = body(&doc);
     let revision = |p: &FlowParagraph, text: &str| p.runs.iter().find(|r| matches!(&r.kind, FlowRunKind::Text(t) if t == text)).and_then(|r| r.revision.as_ref().map(|v| v.kind.clone()));
-    assert_eq!(revision(ps[ps.len() - 2], "移動前"), Some(ibis_doc_model::RevisionKind::MoveFrom));
-    assert_eq!(revision(ps[ps.len() - 1], "移動後"), Some(ibis_doc_model::RevisionKind::MoveTo));
+    assert_eq!(revision(ps[ps.len() - 2], "移動前"), Some(xs_doc_model::RevisionKind::MoveFrom));
+    assert_eq!(revision(ps[ps.len() - 1], "移動後"), Some(xs_doc_model::RevisionKind::MoveTo));
     // Shown on the page in Word's standard green color (#008000).
-    let green = crate::render::shape_view::hsla(ibis_doc_model::Color::opaque(super::flow_layout::MOVE_REVISION_COLOR));
+    let green = crate::render::shape_view::hsla(xs_doc_model::Color::opaque(super::flow_layout::MOVE_REVISION_COLOR));
     let (colors, has_green_rect) = s.with(|e, _| {
         let doc = e.flow().unwrap().clone();
         let pages = super::flow_layout::pages(&doc, &e.resources);
@@ -18976,7 +18976,7 @@ fn review004_tracked_move_text() {
     assert!(has_green_rect, "green underline/strike rect drawn");
     // Untouched: the saved file has the move as it was.
     let saved = s.save_as("review004-move-untouched.docx");
-    let xml = ibis_formats::test_files::part_text(&std::fs::read(&saved).unwrap(), "word/document.xml").unwrap();
+    let xml = xs_formats::test_files::part_text(&std::fs::read(&saved).unwrap(), "word/document.xml").unwrap();
     assert!(xml.contains("<w:moveFrom ") && xml.contains("<w:moveTo "), "the move is kept");
     // Paired resolution: selecting MoveTo and accepting resolves both MoveTo (kept) and MoveFrom (removed).
     let doc = s.document();
@@ -19016,7 +19016,7 @@ fn review004_tracked_move_text() {
     s.click_text(FlowPos::new(p_to.id, 0));
     s.type_text("加筆 ");
     let saved_edited = s.save_as("review004-move-edited.docx");
-    let xml_edited = ibis_formats::test_files::part_text(&std::fs::read(&saved_edited).unwrap(), "word/document.xml").unwrap();
+    let xml_edited = xs_formats::test_files::part_text(&std::fs::read(&saved_edited).unwrap(), "word/document.xml").unwrap();
     assert!(xml_edited.contains("<w:moveFrom ") && xml_edited.contains("<w:moveTo "), "the move tags are retained when edited");
 }
 
@@ -19116,7 +19116,7 @@ fn access008_keyboard_operations() {
     // Formatting the selected words.
     let selected = |s: &mut Scenario| { s.click_text(FlowPos::new(id, 10)); for _ in 0..3 { s.key("shift-right"); } };
     // What the selected words look like (the resolved style and the direct format), as text.
-    let look = |s: &mut Scenario, f: &dyn Fn(&ibis_doc_model::FlowRun) -> String| -> String {
+    let look = |s: &mut Scenario, f: &dyn Fn(&xs_doc_model::FlowRun) -> String| -> String {
         let doc = s.document();
         let p = para(&doc, id);
         let mut at = 0;
@@ -19129,16 +19129,16 @@ fn access008_keyboard_operations() {
         }
         out.join("|")
     };
-    type Look = Box<dyn Fn(&ibis_doc_model::FlowRun) -> String>;
+    type Look = Box<dyn Fn(&xs_doc_model::FlowRun) -> String>;
     for (key, what, property) in [
-        (cmd("b"), "bold", Box::new(|r: &ibis_doc_model::FlowRun| format!("{:?}", r.style.bold)) as Look),
-        (cmd("i"), "italic", Box::new(|r: &ibis_doc_model::FlowRun| format!("{:?}", r.style.italic))),
-        (cmd("u"), "underline", Box::new(|r: &ibis_doc_model::FlowRun| format!("{:?}", r.style.underline))),
-        (cmd("shift-a"), "all capitals", Box::new(|r: &ibis_doc_model::FlowRun| format!("{:?}", r.style.caps))),
-        (cmd("shift-k"), "small capitals", Box::new(|r: &ibis_doc_model::FlowRun| format!("{:?}", r.style.small_caps))),
-        (cmd("="), "subscript", Box::new(|r: &ibis_doc_model::FlowRun| format!("{:?}", r.format.position))),
-        (cmd("shift-="), "superscript", Box::new(|r: &ibis_doc_model::FlowRun| format!("{:?}", r.format.position))),
-        (cmd("]"), "larger", Box::new(|r: &ibis_doc_model::FlowRun| format!("{:?}", r.style.size))),
+        (cmd("b"), "bold", Box::new(|r: &xs_doc_model::FlowRun| format!("{:?}", r.style.bold)) as Look),
+        (cmd("i"), "italic", Box::new(|r: &xs_doc_model::FlowRun| format!("{:?}", r.style.italic))),
+        (cmd("u"), "underline", Box::new(|r: &xs_doc_model::FlowRun| format!("{:?}", r.style.underline))),
+        (cmd("shift-a"), "all capitals", Box::new(|r: &xs_doc_model::FlowRun| format!("{:?}", r.style.caps))),
+        (cmd("shift-k"), "small capitals", Box::new(|r: &xs_doc_model::FlowRun| format!("{:?}", r.style.small_caps))),
+        (cmd("="), "subscript", Box::new(|r: &xs_doc_model::FlowRun| format!("{:?}", r.format.position))),
+        (cmd("shift-="), "superscript", Box::new(|r: &xs_doc_model::FlowRun| format!("{:?}", r.format.position))),
+        (cmd("]"), "larger", Box::new(|r: &xs_doc_model::FlowRun| format!("{:?}", r.style.size))),
     ] {
         selected(&mut s);
         let was = look(&mut s, &*property);
@@ -19150,11 +19150,11 @@ fn access008_keyboard_operations() {
     // Paragraph formats: alignment, line spacing, styles.
     s.click_text(FlowPos::new(id, 10));
     for (key, what, check) in [
-        (cmd("e"), "centre", Box::new(|p: &FlowParagraph| p.align == ibis_doc_model::FlowAlign::Center) as Box<dyn Fn(&FlowParagraph) -> bool>),
-        (cmd("r"), "right", Box::new(|p: &FlowParagraph| p.align == ibis_doc_model::FlowAlign::Right)),
-        (cmd("j"), "justify", Box::new(|p: &FlowParagraph| p.align == ibis_doc_model::FlowAlign::Justify)),
-        (cmd("2"), "double spacing", Box::new(|p: &FlowParagraph| matches!(p.line, ibis_doc_model::LineHeight::Auto(480)))),
-        (cmd("5"), "1.5 spacing", Box::new(|p: &FlowParagraph| matches!(p.line, ibis_doc_model::LineHeight::Auto(360)))),
+        (cmd("e"), "centre", Box::new(|p: &FlowParagraph| p.align == xs_doc_model::FlowAlign::Center) as Box<dyn Fn(&FlowParagraph) -> bool>),
+        (cmd("r"), "right", Box::new(|p: &FlowParagraph| p.align == xs_doc_model::FlowAlign::Right)),
+        (cmd("j"), "justify", Box::new(|p: &FlowParagraph| p.align == xs_doc_model::FlowAlign::Justify)),
+        (cmd("2"), "double spacing", Box::new(|p: &FlowParagraph| matches!(p.line, xs_doc_model::LineHeight::Auto(480)))),
+        (cmd("5"), "1.5 spacing", Box::new(|p: &FlowParagraph| matches!(p.line, xs_doc_model::LineHeight::Auto(360)))),
         (if cfg!(target_os = "macos") { "alt-cmd-1".to_string() } else { "alt-ctrl-1".to_string() }, "heading 1", Box::new(|p: &FlowParagraph| p.style.is_some())),
     ] {
         s.key(&key);
@@ -19186,34 +19186,34 @@ fn ref007_note_separator() {
             super::flow_layout::pages(&doc, &e.resources).pages.iter().flat_map(|p| p.items.clone()).filter_map(|i| match i { super::flow_layout::Item::Rect { w, h, .. } if (h - 0.5).abs() < 0.01 && w > 100.0 => Some(w), _ => None }).fold(None, |m: Option<f32>, w| Some(m.map_or(w, |x| x.max(w))))
         })
     };
-    assert_eq!(kind(&mut s)[0], ibis_doc_model::NoteSeparator::Standard);
+    assert_eq!(kind(&mut s)[0], xs_doc_model::NoteSeparator::Standard);
     let standard = rule_width(&mut s);
     assert!(standard.is_some_and(|w| (w - 144.0).abs() < 0.5), "the short line, 2 inches: {standard:?}");
     s.menu("docx.notes.separator-full");
-    assert_eq!(kind(&mut s)[0], ibis_doc_model::NoteSeparator::Full);
+    assert_eq!(kind(&mut s)[0], xs_doc_model::NoteSeparator::Full);
     let full = rule_width(&mut s);
     assert!(full.is_some_and(|w| w > 300.0), "a line across the text: {full:?} {:?}", kind(&mut s));
     s.menu("edit.undo");
-    assert_eq!(kind(&mut s)[0], ibis_doc_model::NoteSeparator::Standard, "one undo step");
+    assert_eq!(kind(&mut s)[0], xs_doc_model::NoteSeparator::Standard, "one undo step");
     s.menu("edit.redo");
     let saved = s.save_as("test-ref007-separator.docx");
     let bytes = std::fs::read(&saved).unwrap();
-    let notes = ibis_formats::test_files::part_text(&bytes, "word/footnotes.xml").unwrap();
+    let notes = xs_formats::test_files::part_text(&bytes, "word/footnotes.xml").unwrap();
     let separator = &notes[notes.find("w:type=\"separator\"").unwrap()..];
     let separator = &separator[..separator.find("</w:footnote>").unwrap()];
     assert!(separator.contains("<w:continuationSeparator/>") && !separator.contains("<w:separator/>"), "{separator}");
-    assert_eq!(flow(&s.reopen()).note_separators[0], ibis_doc_model::NoteSeparator::Full);
+    assert_eq!(flow(&s.reopen()).note_separators[0], xs_doc_model::NoteSeparator::Full);
     s.menu("docx.notes.separator-none");
     s.menu("docx.notes.separator-none-end");
     assert_eq!(rule_width(&mut s), None, "no line above the footnotes or the endnotes");
     let saved = s.save_as("test-ref007-separator-none.docx");
-    let notes = ibis_formats::test_files::part_text(&std::fs::read(&saved).unwrap(), "word/footnotes.xml").unwrap();
+    let notes = xs_formats::test_files::part_text(&std::fs::read(&saved).unwrap(), "word/footnotes.xml").unwrap();
     let separator = &notes[notes.find("w:type=\"separator\"").unwrap()..];
     let separator = &separator[..separator.find("</w:footnote>").unwrap()];
     assert!(!separator.contains("Separator/>") && !separator.contains("<w:separator/>"), "{separator}");
     // The endnotes' line is its own.
     s.menu("docx.notes.separator-full-end");
-    assert_eq!(kind(&mut s), [ibis_doc_model::NoteSeparator::Hidden, ibis_doc_model::NoteSeparator::Full]);
+    assert_eq!(kind(&mut s), [xs_doc_model::NoteSeparator::Hidden, xs_doc_model::NoteSeparator::Full]);
     assert!(rule_width(&mut s).is_some_and(|w| w > 300.0), "the endnotes' line across the text");
 }
 
@@ -19243,7 +19243,7 @@ fn ja019_no_proof() {
         assert_eq!(word_issues(&mut s), 0, "marked: not checked");
     }
     let saved = s.save_as("test-ja019-noproof.docx");
-    let xml = ibis_formats::test_files::part_text(&std::fs::read(&saved).unwrap(), "word/document.xml").unwrap();
+    let xml = xs_formats::test_files::part_text(&std::fs::read(&saved).unwrap(), "word/document.xml").unwrap();
     assert!(xml.contains("<w:noProof/>"), "saved as w:noProof");
     assert!(para(flow(&s.reopen()), id).runs.iter().any(|r| r.format.no_proof == Some(true)), "read again");
     s.menu("edit.undo");
@@ -19269,7 +19269,7 @@ fn list002_picture_bullet_from_a_file() {
     let drawn = pictures(&mut s);
     // A real 16 x 16 pixel PNG (Word shows a broken picture for one it cannot read).
     let tiny: Vec<u8> = vec![0x89, 0x50, 0x4e, 0x47, 0xd, 0xa, 0x1a, 0xa, 0x0, 0x0, 0x0, 0xd, 0x49, 0x48, 0x44, 0x52, 0x0, 0x0, 0x0, 0x10, 0x0, 0x0, 0x0, 0x10, 0x8, 0x2, 0x0, 0x0, 0x0, 0x90, 0x91, 0x68, 0x36, 0x0, 0x0, 0x0, 0x16, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9c, 0x63, 0xd0, 0xf, 0xea, 0x27, 0x9, 0x31, 0x8c, 0x6a, 0x18, 0xd5, 0x30, 0x7c, 0x35, 0x0, 0x0, 0x3b, 0x70, 0x10, 0x10, 0x9b, 0x94, 0xbb, 0x6e, 0x0, 0x0, 0x0, 0x0, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82];
-    s.update(move |e, _, cx| e.apply_picture_bullet(tiny.clone(), ibis_doc_model::MediaFormat::Png, cx));
+    s.update(move |e, _, cx| e.apply_picture_bullet(tiny.clone(), xs_doc_model::MediaFormat::Png, cx));
     let doc = s.document();
     let list = para(&doc, id).list.expect("a list item");
     let level = doc.styles.numbering.level(list.num_id, list.level).expect("its level").clone();
@@ -19284,7 +19284,7 @@ fn list002_picture_bullet_from_a_file() {
     let keep = crate::shell::scenario::repo_root().join("target/office-check/ibis-picture-bullet.docx");
     std::fs::create_dir_all(keep.parent().unwrap()).unwrap();
     std::fs::write(&keep, &bytes).unwrap();
-    let numbering = ibis_formats::test_files::part_text(&bytes, "word/numbering.xml").unwrap();
+    let numbering = xs_formats::test_files::part_text(&bytes, "word/numbering.xml").unwrap();
     assert!(numbering.contains("<w:numPicBullet ") && numbering.contains("v:imagedata") && numbering.contains("<w:lvlPicBulletId"), "{numbering}");
     let reread = s.reopen();
     let again = flow(&reread);
@@ -19302,13 +19302,13 @@ fn image012_shape_dash_gradient_shadow() {
     s.menu("shape.rightArrow");
     s.click_text(FlowPos::new(id, 3));
     let inserted = s.document();
-    let auto_of = |doc: &FlowDocument| -> ibis_doc_model::AutoShape {
-        para(doc, id).runs.iter().find_map(|r| match &r.kind { FlowRunKind::Shape(shape) => match &shape.kind { ibis_doc_model::ShapeKind::Auto(a) => Some(a.clone()), _ => None }, _ => None }).unwrap()
+    let auto_of = |doc: &FlowDocument| -> xs_doc_model::AutoShape {
+        para(doc, id).runs.iter().find_map(|r| match &r.kind { FlowRunKind::Shape(shape) => match &shape.kind { xs_doc_model::ShapeKind::Auto(a) => Some(a.clone()), _ => None }, _ => None }).unwrap()
     };
     s.update(|e, window, cx| {
         e.open_text_box(window, cx);
         let state = e.doc_state_mut().unwrap().text_box.as_mut().unwrap();
-        state.dash_ui.dash = ibis_doc_model::LineDash::Dash;
+        state.dash_ui.dash = xs_doc_model::LineDash::Dash;
         state.gradient = true;
         state.shadow = true;
         state.glow = true;
@@ -19317,8 +19317,8 @@ fn image012_shape_dash_gradient_shadow() {
         e.apply_text_box(cx);
     });
     let a = auto_of(&s.document());
-    assert_eq!(a.stroke.as_ref().map(|s| s.dash), Some(ibis_doc_model::LineDash::Dash), "a dashed line");
-    assert!(matches!(&a.fill, ibis_doc_model::Fill::Linear { stops, .. } if stops.len() == 2), "a gradient");
+    assert_eq!(a.stroke.as_ref().map(|s| s.dash), Some(xs_doc_model::LineDash::Dash), "a dashed line");
+    assert!(matches!(&a.fill, xs_doc_model::Fill::Linear { stops, .. } if stops.len() == 2), "a gradient");
     assert!(a.shadow.is_some() && a.glow.is_some() && a.soft_edge.is_some() && a.reflection.is_some(), "a shadow, a glow, soft edges, a reflection");
     s.menu("edit.undo");
     assert_eq!(s.document(), inserted, "one undo step");
@@ -19328,16 +19328,16 @@ fn image012_shape_dash_gradient_shadow() {
     let keep = crate::shell::scenario::repo_root().join("target/office-check/ibis-shape-effects.docx");
     std::fs::create_dir_all(keep.parent().unwrap()).unwrap();
     std::fs::write(&keep, std::fs::read(&saved).unwrap()).unwrap();
-    let xml = ibis_formats::test_files::part_text(&std::fs::read(&saved).unwrap(), "word/document.xml").unwrap();
+    let xml = xs_formats::test_files::part_text(&std::fs::read(&saved).unwrap(), "word/document.xml").unwrap();
     assert!(xml.contains("<a:prstDash val=\"dash\"/>") && xml.contains("<a:gradFill") && xml.contains("<a:outerShdw") && xml.contains("<a:glow") && xml.contains("<a:softEdge") && xml.contains("<a:reflection"), "the look is in the file: {}", xml.find("<wps:spPr").map(|i| xml[i..(i + 900).min(xml.len())].to_string()).unwrap_or_default());
     let reread = auto_of(flow(&s.reopen()));
-    assert_eq!(reread.stroke.as_ref().map(|s| s.dash), Some(ibis_doc_model::LineDash::Dash));
-    assert!(matches!(&reread.fill, ibis_doc_model::Fill::Linear { .. }) && reread.shadow.is_some() && reread.glow.is_some() && reread.soft_edge.is_some() && reread.reflection.is_some());
+    assert_eq!(reread.stroke.as_ref().map(|s| s.dash), Some(xs_doc_model::LineDash::Dash));
+    assert!(matches!(&reread.fill, xs_doc_model::Fill::Linear { .. }) && reread.shadow.is_some() && reread.glow.is_some() && reread.soft_edge.is_some() && reread.reflection.is_some());
     // Taken away again (the panel's switches off).
     s.update(|e, window, cx| {
         e.open_text_box(window, cx);
         let state = e.doc_state_mut().unwrap().text_box.as_mut().unwrap();
-        state.dash_ui.dash = ibis_doc_model::LineDash::Solid;
+        state.dash_ui.dash = xs_doc_model::LineDash::Solid;
         state.gradient = false;
         state.shadow = false;
         state.glow = false;
@@ -19346,8 +19346,8 @@ fn image012_shape_dash_gradient_shadow() {
         e.apply_text_box(cx);
     });
     let a = auto_of(&s.document());
-    assert_eq!(a.stroke.as_ref().map(|s| s.dash), Some(ibis_doc_model::LineDash::Solid));
-    assert!(matches!(&a.fill, ibis_doc_model::Fill::Solid(_)) && a.shadow.is_none() && a.glow.is_none() && a.soft_edge.is_none() && a.reflection.is_none());
+    assert_eq!(a.stroke.as_ref().map(|s| s.dash), Some(xs_doc_model::LineDash::Solid));
+    assert!(matches!(&a.fill, xs_doc_model::Fill::Solid(_)) && a.shadow.is_none() && a.glow.is_none() && a.soft_edge.is_none() && a.reflection.is_none());
 }
 
 /// DOCX-IMAGE-013: 挿入 > 図形 > 矢印 puts a floating line with an arrow at its end at the caret, selected; its panel changes
@@ -19357,13 +19357,13 @@ fn image013_insert_line() {
     let (_, id, _) = text_paragraph(&mut s, 10);
     s.click_text(FlowPos::new(id, 3));
     let before = s.document();
-    let stroke_of = |doc: &FlowDocument| -> ibis_doc_model::Stroke {
-        para(doc, id).runs.iter().find_map(|r| match &r.kind { FlowRunKind::Shape(shape) => match &shape.kind { ibis_doc_model::ShapeKind::Line(s) => Some(s.clone()), _ => None }, _ => None }).expect("a line")
+    let stroke_of = |doc: &FlowDocument| -> xs_doc_model::Stroke {
+        para(doc, id).runs.iter().find_map(|r| match &r.kind { FlowRunKind::Shape(shape) => match &shape.kind { xs_doc_model::ShapeKind::Line(s) => Some(s.clone()), _ => None }, _ => None }).expect("a line")
     };
     s.menu("docx.shape.arrow");
     s.click_text(FlowPos::new(id, 3));
     let drawn = stroke_of(&s.document());
-    assert!(drawn.tail != ibis_doc_model::LineEnd::None && drawn.head == ibis_doc_model::LineEnd::None);
+    assert!(drawn.tail != xs_doc_model::LineEnd::None && drawn.head == xs_doc_model::LineEnd::None);
     assert!(s.with(|e, _| e.text_box_at_caret().is_some_and(|i| i.is_line)), "the line is selected");
 
     s.update(|e, window, cx| {
@@ -19376,8 +19376,8 @@ fn image013_insert_line() {
         e.apply_text_box(cx);
     });
     let changed = stroke_of(&s.document());
-    assert_eq!((changed.color.rgb, changed.width), (ibis_doc_model::Rgb(0xC00000), 3 * 12_700));
-    assert!(changed.head != ibis_doc_model::LineEnd::None && changed.tail == ibis_doc_model::LineEnd::None);
+    assert_eq!((changed.color.rgb, changed.width), (xs_doc_model::Rgb(0xC00000), 3 * 12_700));
+    assert!(changed.head != xs_doc_model::LineEnd::None && changed.tail == xs_doc_model::LineEnd::None);
     s.menu("edit.undo");
     assert_eq!(stroke_of(&s.document()), drawn);
     s.menu("edit.redo");
@@ -19391,7 +19391,7 @@ fn image013_insert_line() {
 
     s.save_as("test-image013-line.docx");
     let saved = s.reopen();
-    let reread = body(flow(&saved)).into_iter().find(|p| p.id == id).unwrap().runs.iter().find_map(|r| match &r.kind { FlowRunKind::Shape(shape) => match &shape.kind { ibis_doc_model::ShapeKind::Line(s) => Some(s.clone()), _ => None }, _ => None }).expect("the line");
+    let reread = body(flow(&saved)).into_iter().find(|p| p.id == id).unwrap().runs.iter().find_map(|r| match &r.kind { FlowRunKind::Shape(shape) => match &shape.kind { xs_doc_model::ShapeKind::Line(s) => Some(s.clone()), _ => None }, _ => None }).expect("the line");
     assert_eq!((reread.color.rgb, reread.width, reread.head, reread.tail), (changed.color.rgb, changed.width, changed.head, changed.tail));
 }
 
@@ -19430,7 +19430,7 @@ fn merge001_mail_merge() {
     // Saved as MERGEFIELD fields, and read again.
     s.save_as("test-merge001-main.docx");
     let saved = s.reopen();
-    let used = ibis_doc_model::merge::merge_fields_used(flow(&saved));
+    let used = xs_doc_model::merge::merge_fields_used(flow(&saved));
     assert_eq!(used, ["氏名", "住所"]);
 
     // The preview: the first record's values, then the next; off again.
@@ -19506,7 +19506,7 @@ fn merge001_mail_merge() {
     std::fs::create_dir_all(out.parent().unwrap()).unwrap();
     let written = s.update(|e, _, _| e.write_merged_documents(&out));
     assert_eq!(written, Ok(2));
-    let merged = ibis_formats::read(&std::fs::read(&out).unwrap()).unwrap();
+    let merged = xs_formats::read(&std::fs::read(&out).unwrap()).unwrap();
     let merged_texts: Vec<String> = body(flow(&merged)).iter().map(|p| p.text()).collect();
     let letters: Vec<usize> = merged_texts.iter().enumerate().filter(|(_, t)| t.contains("山田太郎") || t.contains("鈴木花子")).map(|(i, _)| i).collect();
     assert_eq!(letters.len(), 2, "{merged_texts:?}");
@@ -19540,7 +19540,7 @@ fn merge003_recipient_list_edit_filter_and_find() {
     let (_, records, _) = state(&mut s);
     assert_eq!(records.iter().map(|r| r[0].clone()).collect::<Vec<_>>(), ["山田", "鈴木"]);
     let text = s.with(|e, cx| e.doc_state().unwrap().merge.as_ref().unwrap().text.read(cx).value().to_string());
-    assert_eq!(ibis_doc_model::merge::parse_table(&text).1, records, "the text follows the list");
+    assert_eq!(xs_doc_model::merge::parse_table(&text).1, records, "the text follows the list");
     s.update(|e, window, cx| e.add_merge_field("備考", window, cx));
     assert_eq!(state(&mut s).0, ["氏名", "年齢", "市", "備考"]);
     s.update(|e, window, cx| e.delete_merge_field(3, window, cx));
@@ -19609,13 +19609,13 @@ fn merge001_document_type_saved() {
     s.menu("edit.redo");
     let path = s.save_as("merge001_type.docx");
     let bytes = std::fs::read(&path).unwrap();
-    let settings = ibis_formats::test_files::part_text(&bytes, "word/settings.xml").unwrap_or_default();
+    let settings = xs_formats::test_files::part_text(&bytes, "word/settings.xml").unwrap_or_default();
     assert!(settings.contains("<w:mailMerge><w:mainDocumentType w:val=\"envelopes\"/></w:mailMerge>"), "{settings}");
     let reopened = s.reopen();
     assert_eq!(flow(&reopened).mail_merge_type.as_deref(), Some("envelopes"));
     s.update(|e, _, cx| e.set_mail_merge_type(None, cx));
     let path = s.save_as("merge001_type_none.docx");
-    let settings = ibis_formats::test_files::part_text(&std::fs::read(&path).unwrap(), "word/settings.xml").unwrap_or_default();
+    let settings = xs_formats::test_files::part_text(&std::fs::read(&path).unwrap(), "word/settings.xml").unwrap_or_default();
     assert!(!settings.contains("mailMerge"), "{settings}");
     assert_eq!(flow(&s.reopen()).mail_merge_type, None);
 }
@@ -19639,7 +19639,7 @@ fn image006_picture_corrections() {
     };
     s.update(|e, _, cx| e.set_caret(FlowPos::new(id, offset), false, cx));
     let before = s.document();
-    let look_of = |doc: &FlowDocument| -> ibis_doc_model::PictureLook {
+    let look_of = |doc: &FlowDocument| -> xs_doc_model::PictureLook {
         para(doc, id).runs.iter().find_map(|r| match &r.kind { FlowRunKind::Picture { look, .. } => Some(look.clone()), _ => None }).expect("the picture")
     };
     s.update(|e, _, cx| e.adjust_picture_luminance(true, 10, cx));
@@ -19647,12 +19647,12 @@ fn image006_picture_corrections() {
     s.update(|e, _, cx| e.adjust_picture_luminance(false, -10, cx));
     assert_eq!(look_of(&s.document()).luminance, Some((20_000, -10_000)));
     s.update(|e, _, cx| e.recolor_picture(Some(super::picture_panel::PictureRecolor::Grayscale), cx));
-    assert_eq!(look_of(&s.document()).duotone, Some((ibis_doc_model::Rgb(0), ibis_doc_model::Rgb(0xFFFFFF))));
+    assert_eq!(look_of(&s.document()).duotone, Some((xs_doc_model::Rgb(0), xs_doc_model::Rgb(0xFFFFFF))));
     let edited = s.document();
     // Drawn with them: the picture is a shape of the layout with its luminance and duotone.
     let drawn = s.with(|e, _| {
         let doc = e.flow().unwrap().clone();
-        super::flow_layout::pages(&doc, &e.resources).pages.iter().flat_map(|pg| pg.items.iter()).any(|i| matches!(i, super::flow_layout::Item::Shape { shape, .. } if matches!(&shape.kind, ibis_doc_model::ShapeKind::Picture(p) if p.luminance == Some((20_000, -10_000)) && p.duotone.is_some())))
+        super::flow_layout::pages(&doc, &e.resources).pages.iter().flat_map(|pg| pg.items.iter()).any(|i| matches!(i, super::flow_layout::Item::Shape { shape, .. } if matches!(&shape.kind, xs_doc_model::ShapeKind::Picture(p) if p.luminance == Some((20_000, -10_000)) && p.duotone.is_some())))
     });
     assert!(drawn, "the picture is drawn with the corrections");
     // Each is a step of undo.
@@ -19690,12 +19690,12 @@ fn image006_extended_picture_corrections() {
     };
     s.update(|e, _, cx| e.set_caret(FlowPos::new(id, offset), false, cx));
 
-    let look_of = |doc: &FlowDocument| -> ibis_doc_model::PictureLook {
+    let look_of = |doc: &FlowDocument| -> xs_doc_model::PictureLook {
         para(doc, id).runs.iter().find_map(|r| match &r.kind {
             FlowRunKind::Picture { look, .. } => Some(look.clone()),
             FlowRunKind::Shape(shape) => {
-                if let ibis_doc_model::ShapeKind::Picture(pic) = &shape.kind {
-                    Some(ibis_doc_model::PictureLook {
+                if let xs_doc_model::ShapeKind::Picture(pic) = &shape.kind {
+                    Some(xs_doc_model::PictureLook {
                         luminance: pic.luminance,
                         duotone: pic.duotone,
                         effects: pic.effects.clone(),
@@ -19765,17 +19765,17 @@ fn image006_extended_picture_corrections() {
 
     // Recolor via menu: Blue duotone
     s.menu("docx.picture.recolor.blue");
-    assert_eq!(look_of(&s.document()).duotone, Some((ibis_doc_model::Rgb(0x002060), ibis_doc_model::Rgb(0xD9E1F2))));
+    assert_eq!(look_of(&s.document()).duotone, Some((xs_doc_model::Rgb(0x002060), xs_doc_model::Rgb(0xD9E1F2))));
 
     // Verify drawing in layout
     let drawn = s.with(|e, _| {
         let doc = e.flow().unwrap().clone();
         super::flow_layout::pages(&doc, &e.resources).pages.iter().flat_map(|pg| pg.items.iter()).any(|i| {
-            matches!(i, super::flow_layout::Item::Shape { shape, .. } if matches!(&shape.kind, ibis_doc_model::ShapeKind::Picture(p)
+            matches!(i, super::flow_layout::Item::Shape { shape, .. } if matches!(&shape.kind, xs_doc_model::ShapeKind::Picture(p)
                 if p.effects.opacity == Some(50_000)
                     && p.effects.saturation == Some(200_000)
                     && p.soft_edge == Some(31_750)
-                    && p.duotone == Some((ibis_doc_model::Rgb(0x002060), ibis_doc_model::Rgb(0xD9E1F2)))
+                    && p.duotone == Some((xs_doc_model::Rgb(0x002060), xs_doc_model::Rgb(0xD9E1F2)))
             ))
         })
     });
@@ -19788,7 +19788,7 @@ fn image006_extended_picture_corrections() {
     assert_eq!(read_look.effects.opacity, Some(50_000));
     assert_eq!(read_look.effects.saturation, Some(200_000));
     assert_eq!(read_look.soft_edge, Some(31_750));
-    assert_eq!(read_look.duotone, Some((ibis_doc_model::Rgb(0x002060), ibis_doc_model::Rgb(0xD9E1F2))));
+    assert_eq!(read_look.duotone, Some((xs_doc_model::Rgb(0x002060), xs_doc_model::Rgb(0xD9E1F2))));
 }
 
 /// DOCX-HEADER-006: a picture inserted with the caret in the header is saved in the header (a logo): the header
@@ -19796,11 +19796,11 @@ fn image006_extended_picture_corrections() {
 fn header006_picture_in_header() {
     let mut s = Scenario::open(REPORT);
     let root = crate::shell::scenario::repo_root();
-    let png = ibis_formats::test_files::part_bytes(&std::fs::read(root.join(REPORT)).unwrap(), "word/media/image1.png").expect("a picture in the report");
+    let png = xs_formats::test_files::part_bytes(&std::fs::read(root.join(REPORT)).unwrap(), "word/media/image1.png").expect("a picture in the report");
     s.menu("docx.header-footer");
     let pictures = |doc: &FlowDocument| doc.header.iter().filter(|b| matches!(b, Block::Paragraph(p) if p.runs.iter().any(|r| matches!(r.kind, FlowRunKind::Picture { .. } | FlowRunKind::Shape(_))))).count();
     assert_eq!(pictures(&s.document()), 0);
-    s.update(|e, _, cx| e.doc_insert_picture(png.clone(), ibis_doc_model::MediaFormat::Png, cx));
+    s.update(|e, _, cx| e.doc_insert_picture(png.clone(), xs_doc_model::MediaFormat::Png, cx));
     assert_eq!(pictures(&s.document()), 1, "the picture is in the header");
     s.save_as("test-header006-picture.docx");
     let saved = s.reopen();
@@ -19863,7 +19863,7 @@ fn merge006_address_and_greeting() {
     let doc = s.document();
     let instructions: Vec<String> = para(&doc, id).runs.iter().filter_map(|r| match &r.kind { FlowRunKind::Field { instruction, .. } => Some(instruction.clone()), _ => None }).collect();
     assert_eq!(instructions, ["ADDRESSBLOCK \\f \"〒<郵便番号>\\n<住所>\\n<氏名> 様\" ", "GREETINGLINE \\f \"<氏名> 様\" "]);
-    assert_eq!(ibis_doc_model::merge::merge_fields_used(&doc), ["郵便番号", "住所", "氏名"]);
+    assert_eq!(xs_doc_model::merge::merge_fields_used(&doc), ["郵便番号", "住所", "氏名"]);
     let texts = |s: &mut Scenario| -> String {
         s.with(|e, _| {
             let doc = e.flow().unwrap().clone();
@@ -19881,13 +19881,13 @@ fn merge006_address_and_greeting() {
     // The empty 住所's line is not there: the block has two lines for the second record, three for the first.
     let main = s.document();
     let fields = vec!["郵便番号".to_string(), "住所".to_string(), "氏名".to_string()];
-    let letters = ibis_doc_model::merge::merged_letters(&main, &fields, &[vec!["100-0001".into(), "東京都千代田区".into(), "山田太郎".into()], vec!["530-0001".into(), String::new(), "鈴木花子".into()]]);
+    let letters = xs_doc_model::merge::merged_letters(&main, &fields, &[vec!["100-0001".into(), "東京都千代田区".into(), "山田太郎".into()], vec!["530-0001".into(), String::new(), "鈴木花子".into()]]);
     let breaks = |p: &FlowParagraph| p.runs.iter().filter(|r| matches!(r.kind, FlowRunKind::LineBreak)).count();
     let blocks: Vec<usize> = letters.body.iter().filter_map(|b| match b { Block::Paragraph(p) if p.text().contains("〒") => Some(breaks(p)), _ => None }).collect();
     assert_eq!(blocks, [2, 1]);
     s.save_as("docx-merge006-main.docx");
     let saved = s.reopen();
-    assert_eq!(ibis_doc_model::merge::merge_fields_used(flow(&saved)), ["郵便番号", "住所", "氏名"]);
+    assert_eq!(xs_doc_model::merge::merge_fields_used(flow(&saved)), ["郵便番号", "住所", "氏名"]);
 }
 
 /// DOCX-MERGE-010/013 規則（IF）と宛先ごとの別ファイル：パネルの規則の欄の IF を入れ、プレビューは宛先の値で
@@ -19939,7 +19939,7 @@ fn merge010_rules_and_separate_files() {
     let mut names: Vec<String> = std::fs::read_dir(&dir).unwrap().map(|f| f.unwrap().file_name().to_string_lossy().into_owned()).collect();
     names.sort();
     assert_eq!(names, ["宛名 1.docx", "宛名 2.docx"]);
-    let second = ibis_formats::read(&std::fs::read(dir.join("宛名 2.docx")).unwrap()).unwrap();
+    let second = xs_formats::read(&std::fs::read(dir.join("宛名 2.docx")).unwrap()).unwrap();
     let text: String = body(flow(&second)).iter().map(|p| p.text()).collect::<Vec<_>>().join("|");
     assert!(text.contains("未成年") && !text.contains("成人|"), "{text}");
 }
@@ -19992,7 +19992,7 @@ fn options007_autocorrect() {
 /// DOCX-STYLE-011 スタイル ギャラリーの表示順：文書が qFormat を付けたスタイルだけを uiPriority の順に出す
 /// （付けていない文書は全部を名前順）。ファイルの w:uiPriority・w:qFormat を読む。
 fn style011_gallery_order() {
-    use ibis_doc_model::{FlowStyle, StyleKind};
+    use xs_doc_model::{FlowStyle, StyleKind};
     let mut doc = FlowDocument::default();
     let styles = std::sync::Arc::make_mut(&mut doc.styles);
     for (id, priority, quick) in [("Zeta", Some(5), true), ("Alpha", Some(20), true), ("Beta", None, true), ("Gamma", Some(1), false)] {
@@ -20096,11 +20096,11 @@ fn table002_draw_table() {
     let doc = s.document();
     assert_eq!(tables(&doc), before + 1, "a table was drawn");
     assert_eq!(s.menu_state("docx.insert.draw-table"), Some((true, false)), "the mode is off again");
-    let table = doc.body.iter().filter_map(|b| if let Block::Table(t) = b { Some(t) } else { None }).find(|t| t.rows.len() == 1 && t.rows[0].cells.len() == 1 && matches!(t.rows[0].height, ibis_doc_model::RowHeight::AtLeast(h) if h == 60 * 12_700)).expect("a one-cell table 60 pt high");
+    let table = doc.body.iter().filter_map(|b| if let Block::Table(t) = b { Some(t) } else { None }).find(|t| t.rows.len() == 1 && t.rows[0].cells.len() == 1 && matches!(t.rows[0].height, xs_doc_model::RowHeight::AtLeast(h) if h == 60 * 12_700)).expect("a one-cell table 60 pt high");
     assert_eq!(table.columns.iter().sum::<i64>() / 12_700, 200, "200 pt wide");
     s.save_as("docx-table002.docx");
     let saved = s.reopen();
-    assert!(flow(&saved).body.iter().any(|b| matches!(b, Block::Table(t) if t.rows.len() == 1 && matches!(t.rows[0].height, ibis_doc_model::RowHeight::AtLeast(h) if (h - 60 * 12_700).abs() < 12_700))), "the height is saved");
+    assert!(flow(&saved).body.iter().any(|b| matches!(b, Block::Table(t) if t.rows.len() == 1 && matches!(t.rows[0].height, xs_doc_model::RowHeight::AtLeast(h) if (h - 60 * 12_700).abs() < 12_700))), "the height is saved");
     s.key("cmd-z");
     assert_eq!(tables(&s.document()), before, "one step of undo");
 }
@@ -20134,7 +20134,7 @@ fn merge011_next_record() {
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
     let count = s.update(|e, _, _| e.write_merged_documents(&path)).unwrap();
     assert_eq!(count, 4);
-    let letters = ibis_formats::read(&std::fs::read(&path).unwrap()).unwrap();
+    let letters = xs_formats::read(&std::fs::read(&path).unwrap()).unwrap();
     let names: Vec<&str> = body(flow(&letters)).iter().flat_map(|p| ["山田", "鈴木", "佐藤", "高橋"].into_iter().filter(move |n| p.text().starts_with(*n))).collect();
     assert_eq!(names, ["山田", "鈴木", "佐藤", "高橋"], "two records to a copy, each in order");
     let pages = body(flow(&letters)).iter().filter(|p| p.page_break_before).count();
@@ -20159,24 +20159,24 @@ fn merge016_envelope_setup() {
 
     // Apply Chou3 envelope setup with return address
     s.update(|e, _, cx| {
-        e.setup_envelope(ibis_doc_model::merge::EnvelopePreset::Chou3, Some("アイビス\n東京都渋谷区"), cx);
+        e.setup_envelope(xs_doc_model::merge::EnvelopePreset::Chou3, Some("アイビス\n東京都渋谷区"), cx);
     });
 
     // Verify envelope page size and mail_merge_type
     let env_size = s.with(|e, _| e.flow().unwrap().page.size);
-    assert_eq!(env_size, ibis_doc_model::merge::EnvelopePreset::Chou3.size());
+    assert_eq!(env_size, xs_doc_model::merge::EnvelopePreset::Chou3.size());
     assert_eq!(s.document().mail_merge_type.as_deref(), Some("envelopes"));
 
     // Verify body blocks: delivery address and return address
     let has_address_block = s.with(|e, _| {
-        if let Some(ibis_doc_model::flow::Block::Paragraph(p)) = e.flow().unwrap().body.first() {
+        if let Some(xs_doc_model::flow::Block::Paragraph(p)) = e.flow().unwrap().body.first() {
             p.runs.iter().any(|r| matches!(&r.kind, FlowRunKind::Field { instruction, .. } if instruction.starts_with("ADDRESSBLOCK")))
         } else {
             false
         }
     });
     assert!(has_address_block, "delivery address has address block field");
-    let texts: Vec<String> = s.with(|e, _| e.flow().unwrap().body.iter().filter_map(|b| if let ibis_doc_model::flow::Block::Paragraph(p) = b { Some(p.text()) } else { None }).collect());
+    let texts: Vec<String> = s.with(|e, _| e.flow().unwrap().body.iter().filter_map(|b| if let xs_doc_model::flow::Block::Paragraph(p) = b { Some(p.text()) } else { None }).collect());
     assert_eq!(texts.len(), 2);
     assert!(texts[1].contains("アイビス") && texts[1].contains("東京都渋谷区"), "return address block");
 
@@ -20201,7 +20201,7 @@ fn merge016_envelope_setup() {
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
     let count = s.update(|e, _, _| e.write_merged_documents(&path)).unwrap();
     assert_eq!(count, 2, "2 envelopes generated");
-    let letters = ibis_formats::read(&std::fs::read(&path).unwrap()).unwrap();
+    let letters = xs_formats::read(&std::fs::read(&path).unwrap()).unwrap();
     let letter_texts: Vec<String> = body(flow(&letters)).iter().map(|p| p.text()).collect();
     assert!(letter_texts.iter().any(|t| t.contains("山田太郎") && t.contains("150-0002")));
     assert!(letter_texts.iter().any(|t| t.contains("鈴木花子") && t.contains("530-0001")));
@@ -20225,13 +20225,13 @@ fn merge017_label_sheet_setup() {
 
     // Apply A4 24面 label setup
     s.update(|e, _, cx| {
-        e.setup_labels(ibis_doc_model::merge::LabelPreset::A4_24, cx);
+        e.setup_labels(xs_doc_model::merge::LabelPreset::A4_24, cx);
     });
 
     // Verify mail_merge_type and table structure
     assert_eq!(s.document().mail_merge_type.as_deref(), Some("mailingLabels"));
     let (rows, cols) = s.with(|e, _| {
-        if let Some(ibis_doc_model::flow::Block::Table(t)) = e.flow().unwrap().body.first() {
+        if let Some(xs_doc_model::flow::Block::Table(t)) = e.flow().unwrap().body.first() {
             (t.rows.len(), t.columns.len())
         } else {
             (0, 0)
@@ -20252,7 +20252,7 @@ fn merge017_label_sheet_setup() {
     s.save_as("docx-merge017-labels.docx");
     let saved = s.reopen();
     assert_eq!(flow(&saved).mail_merge_type.as_deref(), Some("mailingLabels"), "mailingLabels preserved in OOXML settings");
-    let saved_table = flow(&saved).body.iter().find_map(|b| if let ibis_doc_model::flow::Block::Table(t) = b { Some((t.rows.len(), t.columns.len())) } else { None });
+    let saved_table = flow(&saved).body.iter().find_map(|b| if let xs_doc_model::flow::Block::Table(t) = b { Some((t.rows.len(), t.columns.len())) } else { None });
     assert_eq!(saved_table, Some((8, 3)), "label table preserved in OOXML");
 
     // Test merged documents output: 5 recipients placed sequentially on the label sheet
@@ -20260,14 +20260,14 @@ fn merge017_label_sheet_setup() {
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
     let count = s.update(|e, _, _| e.write_merged_documents(&path)).unwrap();
     assert_eq!(count, 5);
-    let letters = ibis_formats::read(&std::fs::read(&path).unwrap()).unwrap();
+    let letters = xs_formats::read(&std::fs::read(&path).unwrap()).unwrap();
     let mut cell_texts = Vec::new();
     for b in &flow(&letters).body {
-        if let ibis_doc_model::flow::Block::Table(t) = b {
+        if let xs_doc_model::flow::Block::Table(t) = b {
             for r in &t.rows {
                 for c in &r.cells {
                     for cb in &c.blocks {
-                        if let ibis_doc_model::flow::Block::Paragraph(p) = cb {
+                        if let xs_doc_model::flow::Block::Paragraph(p) = cb {
                             cell_texts.push(p.text().trim().to_string());
                         }
                     }
@@ -20382,7 +20382,7 @@ fn merge009_match_fields() {
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
     let count = s.update(|e, _, _| e.write_merged_documents(&path)).unwrap();
     assert_eq!(count, 2, "2 merged documents created");
-    let letters = ibis_formats::read(&std::fs::read(&path).unwrap()).unwrap();
+    let letters = xs_formats::read(&std::fs::read(&path).unwrap()).unwrap();
     let letter_texts: Vec<String> = body(flow(&letters)).iter().map(|p| p.text()).collect();
     assert!(letter_texts.iter().any(|t| t.contains("山田太郎") && t.contains("150-0002") && t.contains("アイビス")));
     assert!(letter_texts.iter().any(|t| t.contains("鈴木花子") && t.contains("530-0001") && t.contains("サンプル商事")));
@@ -20393,7 +20393,7 @@ fn merge009_match_fields() {
 /// 差し込み文書生成（merged_document_for_range）、PDF書き出し（write_merged_pdf / export_merged_pdf）、
 /// 印刷（print_merged_documents）およびメニュー連携（docx.merge.print, docx.merge.export-pdf）を検証。
 fn merge014_print_merged_documents() {
-    use ibis_doc_model::merge::MergePrintRange;
+    use xs_doc_model::merge::MergePrintRange;
 
     let mut s = Scenario::open(REPORT);
     let (_, id, _) = text_paragraph(&mut s, 10);
@@ -20547,7 +20547,7 @@ fn file016_backup_copy() {
 /// DOCX-IMAGE-015 テキスト ボックスの文字列の折り返し：パネルの折り返し（四角・上下・背面・前面）を変えると、保存して読み直しても
 /// 同じ折り返し・背面の設定になる。
 fn image015_text_box_wrap() {
-    use ibis_doc_model::PictureWrapType;
+    use xs_doc_model::PictureWrapType;
     let mut s = Scenario::open(REPORT);
     let (_, id, _) = text_paragraph(&mut s, 10);
     s.click_text(FlowPos::new(id, 3));
@@ -20578,7 +20578,7 @@ fn math_in_text_and_display() {
     let root = crate::shell::scenario::repo_root();
     let input = root.join("target/scenario-input/docx-math.docx");
     std::fs::create_dir_all(input.parent().unwrap()).unwrap();
-    std::fs::write(&input, ibis_formats::test_files::docx_with_math(&std::fs::read(root.join(REPORT)).unwrap())).unwrap();
+    std::fs::write(&input, xs_formats::test_files::docx_with_math(&std::fs::read(root.join(REPORT)).unwrap())).unwrap();
     let mut s = Scenario::open("target/scenario-input/docx-math.docx");
     let doc = s.document();
     let maths: Vec<(u32, bool)> = body(&doc).iter().flat_map(|p| p.runs.iter().filter_map(move |r| match &r.kind { FlowRunKind::Math { display, .. } => Some((p.id, *display)), _ => None })).collect();
@@ -20608,7 +20608,7 @@ fn math_in_text_and_display() {
     s.click_text(FlowPos::new(inline_id, 0));
     s.type_text("前に");
     let saved = s.save_as("docx-math-edited.docx");
-    let xml = ibis_formats::test_files::part_text(&std::fs::read(&saved).unwrap(), "word/document.xml").unwrap();
+    let xml = xs_formats::test_files::part_text(&std::fs::read(&saved).unwrap(), "word/document.xml").unwrap();
     assert!(xml.contains("<m:oMath") && xml.contains("<m:f>") && xml.contains("<m:oMathPara") && xml.contains("<m:rad>"), "the formulas are kept");
     assert!(xml.contains("前に"));
     let reopened = s.reopen();
@@ -20633,7 +20633,7 @@ fn math_structures_convert_and_quick_parts() {
     s.update(|e,w,cx|e.close_dialog(w,cx));
     let has_math = s.with(|e, _| {
         e.flow().unwrap().body.iter().any(|b| {
-            matches!(b, ibis_doc_model::flow::Block::Paragraph(p) if p.runs.iter().any(|r| matches!(r.kind, FlowRunKind::Math { .. })))
+            matches!(b, xs_doc_model::flow::Block::Paragraph(p) if p.runs.iter().any(|r| matches!(r.kind, FlowRunKind::Math { .. })))
         })
     });
     assert!(has_math, "inserted math structure should exist in paragraph");
@@ -20645,7 +20645,7 @@ fn math_structures_convert_and_quick_parts() {
     s.menu("edit.undo");
     let has_math_again = s.with(|e, _| {
         e.flow().unwrap().body.iter().any(|b| {
-            matches!(b, ibis_doc_model::flow::Block::Paragraph(p) if p.runs.iter().any(|r| matches!(r.kind, FlowRunKind::Math { .. })))
+            matches!(b, xs_doc_model::flow::Block::Paragraph(p) if p.runs.iter().any(|r| matches!(r.kind, FlowRunKind::Math { .. })))
         })
     });
     assert!(has_math_again, "undo restores 2D math");
@@ -20658,7 +20658,7 @@ fn math_structures_convert_and_quick_parts() {
     s.menu("docx.quick-parts.autotext");
     let has_field = s.with(|e, _| {
         e.flow().unwrap().body.iter().any(|b| {
-            matches!(b, ibis_doc_model::flow::Block::Paragraph(p) if p.runs.iter().any(|r| r.is_field()))
+            matches!(b, xs_doc_model::flow::Block::Paragraph(p) if p.runs.iter().any(|r| r.is_field()))
         })
     });
     assert!(has_field, "quick parts field inserted");
@@ -20667,7 +20667,7 @@ fn math_structures_convert_and_quick_parts() {
     let saved = s.save_as("math-quick-parts-roundtrip.docx");
     let bytes = std::fs::read(&saved).expect("saved file exists");
     assert!(!bytes.is_empty());
-    let xml = ibis_formats::test_files::part_text(&bytes, "word/document.xml").expect("document.xml present");
+    let xml = xs_formats::test_files::part_text(&bytes, "word/document.xml").expect("document.xml present");
     assert!(xml.contains("<m:oMath") || xml.contains("<w:fldSimple") || xml.contains("w:instrText"), "saved XML contains inserted math or field elements");
 
     // Reopen and ensure doc loaded cleanly
@@ -20689,17 +20689,17 @@ fn ref012_caption_with_chapter_number() {
     for (paragraph, text) in [("第2章の行 1 ", "二つ目"), ("第3章の行 1 ", "三つ目")] {
         let id = find(&mut s, paragraph);
         s.click_text(FlowPos::new(id, 0));
-        s.update(|e, _, cx| e.insert_caption_detailed("図", text, ibis_doc_model::CaptionNumberFormat::Arabic, false, Some((1, "-")), cx));
+        s.update(|e, _, cx| e.insert_caption_detailed("図", text, xs_doc_model::CaptionNumberFormat::Arabic, false, Some((1, "-")), cx));
     }
     assert_eq!(caption(&mut s), ["図 2-1 二つ目", "図 3-1 三つ目"]);
     let id = find(&mut s, "第2章の行 3 ");
     s.click_text(FlowPos::new(id, 0));
-    s.update(|e, _, cx| e.insert_caption_detailed("図", "追加", ibis_doc_model::CaptionNumberFormat::Arabic, false, Some((1, "-")), cx));
+    s.update(|e, _, cx| e.insert_caption_detailed("図", "追加", xs_doc_model::CaptionNumberFormat::Arabic, false, Some((1, "-")), cx));
     assert_eq!(caption(&mut s), ["図 2-1 二つ目", "図 2-2 追加", "図 3-1 三つ目"]);
     // Without the chapter number the numbers go on across the chapters.
     let id = find(&mut s, "第1章の行 2 ");
     s.click_text(FlowPos::new(id, 0));
-    s.update(|e, _, cx| e.insert_caption_detailed("表", "数だけ", ibis_doc_model::CaptionNumberFormat::Arabic, false, None, cx));
+    s.update(|e, _, cx| e.insert_caption_detailed("表", "数だけ", xs_doc_model::CaptionNumberFormat::Arabic, false, None, cx));
     let tables: Vec<String> = body(&s.document()).into_iter().map(shown).filter(|t| t.starts_with("表 ")).collect();
     assert_eq!(tables, ["表 1 数だけ"]);
     // One undo step takes a caption away, the others' numbers go back.
@@ -20734,7 +20734,7 @@ fn ref012_caption_with_chapter_number() {
     let saved = s.reopen();
     let texts: Vec<String> = body(flow(&saved)).into_iter().map(shown).filter(|t| t.starts_with("図 ")).collect();
     assert_eq!(texts, ["図 2-1 二つ目", "図 2.2 パネル挿入", "図 2-3 追加", "図 3-1 三つ目"]);
-    let xml = ibis_formats::test_files::part_text(&std::fs::read(s.with(|e, _| e.path.clone()).unwrap()).unwrap(), "word/document.xml").unwrap();
+    let xml = xs_formats::test_files::part_text(&std::fs::read(s.with(|e, _| e.path.clone()).unwrap()).unwrap(), "word/document.xml").unwrap();
     assert!(xml.contains("STYLEREF 1") && xml.contains("SEQ 図 \\* ARABIC \\s 1"), "saved as fields");
 }
 
@@ -21000,11 +21000,11 @@ fn fcode029_include_picture_update() {
     let mut other = tiny.to_vec();
     other[16..20].copy_from_slice(&[0, 0, 0, 2]);
     std::fs::write(&second, &other).unwrap();
-    let data = ibis_formats::test_files::docx_with_include_picture(&std::fs::read(root.join(REPORT)).unwrap(), &first.display().to_string());
+    let data = xs_formats::test_files::docx_with_include_picture(&std::fs::read(root.join(REPORT)).unwrap(), &first.display().to_string());
     let input = dir.join("docx-include-picture.docx");
     std::fs::write(&input, &data).unwrap();
     let mut s = Scenario::open("target/scenario-input/docx-include-picture.docx");
-    let linked = |s: &mut Scenario| -> Option<(String, ibis_doc_model::MediaId, ibis_doc_model::EmuSize)> {
+    let linked = |s: &mut Scenario| -> Option<(String, xs_doc_model::MediaId, xs_doc_model::EmuSize)> {
         let doc = s.document();
         body(&doc).iter().flat_map(|p| p.runs.iter()).find_map(|r| match &r.kind { FlowRunKind::Picture { media, size, look } => look.linked_file.clone().map(|f| (f, *media, *size)), _ => None })
     };
@@ -21112,7 +21112,7 @@ fn sec001_open_password() {
     std::fs::create_dir_all(&root).unwrap();
     let plain = std::fs::read(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test/editing/docx-chapter-pages.docx")).unwrap();
     let mut n = 0u8;
-    let encrypted = ibis_formats::encrypt(&plain, "ibis123", &mut |b: &mut [u8]| {
+    let encrypted = xs_formats::encrypt(&plain, "ibis123", &mut |b: &mut [u8]| {
         for x in b.iter_mut() {
             n = n.wrapping_mul(31).wrapping_add(17);
             *x = n;
@@ -21149,12 +21149,12 @@ fn sec001_open_password() {
     s.type_text("確認");
     let saved = s.save_as(root.join("saved.docx").to_str().unwrap());
     let bytes = std::fs::read(&saved).unwrap();
-    assert!(ibis_formats::is_encrypted(&bytes), "saved protected again");
-    let again = ibis_formats::read(&ibis_formats::decrypt(&bytes, "ibis123").unwrap()).unwrap();
+    assert!(xs_formats::is_encrypted(&bytes), "saved protected again");
+    let again = xs_formats::read(&xs_formats::decrypt(&bytes, "ibis123").unwrap()).unwrap();
     assert!(body(flow(&again)).iter().any(|p| p.text().contains("確認")), "the edit is in the decrypted file");
     s.update(|e, w, cx| e.set_protection(None, w, cx));
     let bytes = std::fs::read(&saved).unwrap();
-    assert!(!ibis_formats::is_encrypted(&bytes) && ibis_formats::read(&bytes).is_ok(), "saved without the password");
+    assert!(!xs_formats::is_encrypted(&bytes) && xs_formats::read(&bytes).is_ok(), "saved without the password");
 }
 
 /// Copy and paste go through the system clipboard: the text copied in the document is on it for other apps, and what another app
@@ -21216,9 +21216,9 @@ fn review014_compare_documents() {
     let edited = body(&s.document()).into_iter().map(|p| p.text()).collect::<Vec<_>>();
     s.update(|e, _, cx| e.compare_with_file(&path, cx));
     let runs = |s: &mut Scenario| body(&s.document()).iter().flat_map(|p| p.runs.iter().cloned().collect::<Vec<_>>()).collect::<Vec<_>>();
-    let inserted: String = runs(&mut s).iter().filter(|r| matches!(r.revision.as_ref().map(|v| &v.kind), Some(ibis_doc_model::RevisionKind::Insert))).filter_map(|r| if let FlowRunKind::Text(t) = &r.kind { Some(t.clone()) } else { None }).collect();
+    let inserted: String = runs(&mut s).iter().filter(|r| matches!(r.revision.as_ref().map(|v| &v.kind), Some(xs_doc_model::RevisionKind::Insert))).filter_map(|r| if let FlowRunKind::Text(t) = &r.kind { Some(t.clone()) } else { None }).collect();
     assert!(inserted.contains("追記"), "the typed words are an insertion: {inserted:?}");
-    assert!(runs(&mut s).iter().all(|r| !matches!(r.revision.as_ref().map(|v| &v.kind), Some(ibis_doc_model::RevisionKind::Delete))), "nothing was deleted");
+    assert!(runs(&mut s).iter().all(|r| !matches!(r.revision.as_ref().map(|v| &v.kind), Some(xs_doc_model::RevisionKind::Delete))), "nothing was deleted");
     // One step of undo.
     s.menu("edit.undo");
     let after = body(&s.document()).into_iter().map(|p| p.text()).collect::<Vec<_>>();
@@ -21231,7 +21231,7 @@ fn review014_compare_documents() {
     assert!(new_doc.track_changes, "new document has tracked changes enabled");
     assert!(s.with(|e, _| e.path.is_none()), "new document is unsaved");
     assert_eq!(s.with(|e, _| e.file_name.clone()), Some("比較結果".into()));
-    let new_inserted: String = body(&new_doc).iter().flat_map(|p| p.runs.iter()).filter(|r| matches!(r.revision.as_ref().map(|v| &v.kind), Some(ibis_doc_model::RevisionKind::Insert))).filter_map(|r| if let FlowRunKind::Text(t) = &r.kind { Some(t.clone()) } else { None }).collect();
+    let new_inserted: String = body(&new_doc).iter().flat_map(|p| p.runs.iter()).filter(|r| matches!(r.revision.as_ref().map(|v| &v.kind), Some(xs_doc_model::RevisionKind::Insert))).filter_map(|r| if let FlowRunKind::Text(t) = &r.kind { Some(t.clone()) } else { None }).collect();
     assert!(new_inserted.contains("追記"), "new document preserves tracked insertion: {new_inserted:?}");
 }
 
@@ -21301,13 +21301,13 @@ fn review014_compare_tables() {
     s.menu("docx.compare.tables");
     s.update(|e, _, cx| e.compare_with_file(&path, cx));
     let doc = s.document();
-    let cell_runs: Vec<ibis_doc_model::FlowRun> = doc.body.iter().filter_map(|b| if let Block::Table(t) = b { Some(t) } else { None }).flat_map(|t| t.rows.iter().flat_map(|r| &r.cells).flat_map(|c| c.blocks.iter())).filter_map(|b| if let Block::Paragraph(p) = b { Some(p.runs.clone()) } else { None }).flatten().collect();
-    let inserted: String = cell_runs.iter().filter(|r| matches!(r.revision.as_ref().map(|v| &v.kind), Some(ibis_doc_model::RevisionKind::Insert))).filter_map(|r| if let FlowRunKind::Text(t) = &r.kind { Some(t.clone()) } else { None }).collect();
+    let cell_runs: Vec<xs_doc_model::FlowRun> = doc.body.iter().filter_map(|b| if let Block::Table(t) = b { Some(t) } else { None }).flat_map(|t| t.rows.iter().flat_map(|r| &r.cells).flat_map(|c| c.blocks.iter())).filter_map(|b| if let Block::Paragraph(p) = b { Some(p.runs.clone()) } else { None }).flatten().collect();
+    let inserted: String = cell_runs.iter().filter(|r| matches!(r.revision.as_ref().map(|v| &v.kind), Some(xs_doc_model::RevisionKind::Insert))).filter_map(|r| if let FlowRunKind::Text(t) = &r.kind { Some(t.clone()) } else { None }).collect();
     assert!(inserted.contains("追記"), "the typed words are an insertion in the cell: {inserted:?}");
-    assert!(cell_runs.iter().all(|r| !matches!(r.revision.as_ref().map(|v| &v.kind), Some(ibis_doc_model::RevisionKind::Delete))), "nothing in the cells was deleted");
+    assert!(cell_runs.iter().all(|r| !matches!(r.revision.as_ref().map(|v| &v.kind), Some(xs_doc_model::RevisionKind::Delete))), "nothing in the cells was deleted");
     // Saved with the tracked change in the cell, and read again.
     let saved = s.save_as("test-review014-table.docx");
-    let xml = ibis_formats::test_files::part_text(&std::fs::read(&saved).unwrap(), "word/document.xml").unwrap();
+    let xml = xs_formats::test_files::part_text(&std::fs::read(&saved).unwrap(), "word/document.xml").unwrap();
     assert!(xml.contains("<w:ins ") && xml.contains("追記"));
 }
 
@@ -21325,7 +21325,7 @@ fn ja010_kinsoku_lists() {
     s.update(|e, _, cx| e.close_kinsoku_panel(cx));
     // Kept in the file, and read back.
     let saved = s.save_as(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/kinsoku.docx").to_str().unwrap());
-    let xml = ibis_formats::test_files::part_text(&std::fs::read(&saved).unwrap(), "word/settings.xml").unwrap();
+    let xml = xs_formats::test_files::part_text(&std::fs::read(&saved).unwrap(), "word/settings.xml").unwrap();
     assert!(xml.contains("noLineBreaksBefore") && xml.contains("、。あ") && xml.contains("noLineBreaksAfter"), "{xml}");
     let again = s.reopen();
     let doc = flow(&again);
@@ -21517,12 +21517,12 @@ fn review018_grammar_and_spelling_check() {
 }
 
 /// The charts in the document's body, in order: (series values, categories) of each.
-fn body_charts(doc: &FlowDocument) -> Vec<ibis_doc_model::Chart> {
+fn body_charts(doc: &FlowDocument) -> Vec<xs_doc_model::Chart> {
     let mut out = Vec::new();
     for block in &doc.body {
         if let Block::Paragraph(p) = block {
             for r in &p.runs {
-                if let FlowRunKind::Shape(shape) = &r.kind && let ibis_doc_model::ShapeKind::Chart(c) = &shape.kind {
+                if let FlowRunKind::Shape(shape) = &r.kind && let xs_doc_model::ShapeKind::Chart(c) = &shape.kind {
                     out.push((**c).clone());
                 }
             }
@@ -21535,7 +21535,7 @@ fn body_charts(doc: &FlowDocument) -> Vec<ibis_doc_model::Chart> {
 /// page, kept by a save (its chart part and workbook in the package, listed by its content types)
 /// and read again with the same series; the file is kept in `target/scenario` for a check in Word.
 fn insert_chart() {
-    use ibis_formats::NewChartKind;
+    use xs_formats::NewChartKind;
     let mut s = Scenario::open(REPORT);
     let before = body_charts(&s.document()).len();
     let (_, id, _) = text_paragraph(&mut s, 10);
@@ -21579,14 +21579,14 @@ fn insert_chart() {
     // Saved: the parts are in the package, and the file reads back with the same charts.
     let path = s.save_as("chart-inserted.docx");
     let bytes = std::fs::read(&path).unwrap();
-    let package = ibis_formats::ibis_ooxml::Package::open(bytes).unwrap();
+    let package = xs_formats::xs_ooxml::Package::open(bytes).unwrap();
     let names: Vec<String> = package.names().map(|n| n.to_string()).collect();
     assert!(names.iter().any(|n| n.starts_with("word/charts/chart") && n.ends_with(".xml")), "{names:?}");
     assert!(names.iter().any(|n| n.starts_with("word/embeddings/") && n.ends_with(".xlsx")), "{names:?}");
     let saved = crate::read_file(&path).unwrap().presentation;
     let again = body_charts(saved.flow.as_ref().unwrap());
     assert_eq!(again.len(), before + 2);
-    let values = |c: &ibis_doc_model::Chart| c.groups.iter().flat_map(|g| g.series.iter().map(|x| x.values.clone())).collect::<Vec<_>>();
+    let values = |c: &xs_doc_model::Chart| c.groups.iter().flat_map(|g| g.series.iter().map(|x| x.values.clone())).collect::<Vec<_>>();
     assert_eq!(values(&again[before]), values(&body_charts(&s.document())[before]));
     assert_eq!(first(&saved.flow.as_ref().map(|f| (**f).clone()).unwrap()), Some(6.0), "the edit is in the file");
     let _ = NewChartKind::Pie;
@@ -21654,7 +21654,7 @@ fn split_buttons_bullets_numbering_shading() {
 /// chart part and workbook, and the kind is changed (the 書式 menu's グラフの種類); read again, the
 /// file has the new values and kind. The files are kept in `target/scenario` for a check in Word.
 fn edit_existing_chart() {
-    use ibis_doc_model::ChartType;
+    use xs_doc_model::ChartType;
     // A file with a chart of its own: one saved with a chart inserted.
     let fixture = {
         let mut s = Scenario::open(REPORT);
@@ -21671,7 +21671,7 @@ fn edit_existing_chart() {
     // Select the chart (the one position of its paragraph) and edit its data.
     let para = s.with(|e, _| {
         let flow = e.flow().unwrap();
-        let p = body(flow).into_iter().find(|p| p.runs.iter().any(|r| matches!(&r.kind, FlowRunKind::Shape(sh) if matches!(sh.kind, ibis_doc_model::ShapeKind::Chart(_))))).unwrap();
+        let p = body(flow).into_iter().find(|p| p.runs.iter().any(|r| matches!(&r.kind, FlowRunKind::Shape(sh) if matches!(sh.kind, xs_doc_model::ShapeKind::Chart(_))))).unwrap();
         p.id
     });
     s.click_text(FlowPos::new(para, 0));
@@ -21684,7 +21684,7 @@ fn edit_existing_chart() {
     // Another kind: a line chart.
     s.update(|e, _, cx| e.set_doc_chart_type(crate::shell::chart_panel::ChartPreset::Line, cx));
     assert!(matches!(body_charts(&s.document())[0].groups[0].kind, ChartType::Line));
-    assert!(body_charts(&s.document())[0].groups[0].series.iter().all(|x| x.stroke.is_some() && x.fill == ibis_doc_model::Fill::None), "a line is drawn by its colour");
+    assert!(body_charts(&s.document())[0].groups[0].series.iter().all(|x| x.stroke.is_some() && x.fill == xs_doc_model::Fill::None), "a line is drawn by its colour");
     s.click_text(FlowPos::new(para, 0));
     s.screenshot("chart-line");
     let path = s.save_as("chart-edited.docx");
@@ -21693,14 +21693,14 @@ fn edit_existing_chart() {
     assert_eq!(first(&flow), Some(5.5), "the new value is in the file");
     assert!(matches!(body_charts(&flow)[0].groups[0].kind, ChartType::Line), "the kind is in the file");
     assert_eq!(body_charts(&flow)[0].groups[0].series[0].stroke.as_ref().map(|x| x.color), body_charts(&s.document())[0].groups[0].series[0].stroke.as_ref().map(|x| x.color), "the line's colour");
-    let package = ibis_formats::ibis_ooxml::Package::open(std::fs::read(&path).unwrap()).unwrap();
+    let package = xs_formats::xs_ooxml::Package::open(std::fs::read(&path).unwrap()).unwrap();
     for name in package.names().filter(|n| n.starts_with("word/charts/chart") && n.ends_with(".xml")).map(str::to_string).collect::<Vec<_>>() {
         let xml = String::from_utf8(package.read(&name).unwrap()).unwrap();
         assert!(xml.contains("<a:ln") && !xml.contains("<c:ln ") && !xml.contains("<c:ln>") && !xml.contains("<c:round/>"), "a line is DrawingML's a:ln: {name}");
     }
     // The workbook has the value too.
     let book = package.names().find(|n| n.starts_with("word/embeddings/") && n.ends_with(".xlsx")).expect("the workbook").to_string();
-    let workbook = ibis_formats::ibis_ooxml::Package::open(package.read(&book).unwrap()).unwrap();
+    let workbook = xs_formats::xs_ooxml::Package::open(package.read(&book).unwrap()).unwrap();
     let sheet = String::from_utf8(workbook.read("xl/worksheets/sheet1.xml").unwrap()).unwrap();
     assert!(sheet.contains("<v>5.5</v>"), "{sheet}");
     // One more kind from the line chart: a chart of the file changed twice, then back by undo.
@@ -21711,7 +21711,7 @@ fn edit_existing_chart() {
 /// The underline button as a split button (Word's): the left half takes the underline off, or underlines in the kind last
 /// chosen from the ▼ (single at first); every kind chosen from the ▼ is saved as its `w:u/@w:val`.
 fn split_button_underline_kinds() {
-    use ibis_doc_model::UnderlineStyle;
+    use xs_doc_model::UnderlineStyle;
     let mut s = Scenario::open(REPORT);
     let b = s.tool_button("underline").expect("the underline button");
     assert!(b.left_action().is_some() && b.menu.as_ref().is_some_and(|m| m.len() >= 17), "a split button with the kinds");
@@ -21814,18 +21814,18 @@ fn options011_image_quality_and_compression() {
 
     let (_, insert_para, _) = text_paragraph(&mut s, 6);
     s.click_text(FlowPos::new(insert_para, 0));
-    s.update(|e, _, cx| e.doc_insert_picture(large_png, ibis_doc_model::MediaFormat::Png, cx));
+    s.update(|e, _, cx| e.doc_insert_picture(large_png, xs_doc_model::MediaFormat::Png, cx));
 
     // Caret is right after the picture
     let (pic_pos, orig_media, _) = s.with(|e, _| e.picture_at_caret().expect("picture at caret"));
     s.update(|e, _, cx| {
         e.run_flow(
             vec![
-                FlowCommand::SetPictureSize { at: pic_pos, size: ibis_doc_model::EmuSize::new(914_400, 914_400) },
+                FlowCommand::SetPictureSize { at: pic_pos, size: xs_doc_model::EmuSize::new(914_400, 914_400) },
                 FlowCommand::SetPictureLook {
                     at: pic_pos,
-                    look: ibis_doc_model::PictureLook {
-                        crop: ibis_doc_model::Crop { left: 10_000, top: 10_000, right: 10_000, bottom: 10_000 },
+                    look: xs_doc_model::PictureLook {
+                        crop: xs_doc_model::Crop { left: 10_000, top: 10_000, right: 10_000, bottom: 10_000 },
                         ..Default::default()
                     },
                 },
@@ -21936,7 +21936,7 @@ fn options012_autorecover_and_save_frequency() {
     assert_eq!(flow_doc.save_frequency, Some(20), "saveFrequency 20 preserved");
 
     // Verify word/settings.xml content
-    let package = ibis_formats::ibis_ooxml::Package::open(std::fs::read(&path).unwrap()).unwrap();
+    let package = xs_formats::xs_ooxml::Package::open(std::fs::read(&path).unwrap()).unwrap();
     let settings_xml = String::from_utf8(package.read("word/settings.xml").unwrap()).unwrap();
     assert!(settings_xml.contains("saveFrequency"), "settings.xml contains saveFrequency");
     assert!(settings_xml.contains("val=\"20\""), "settings.xml contains val=\"20\"");
@@ -21950,7 +21950,7 @@ fn options012_autorecover_and_save_frequency() {
     let saved_default = s.reopen();
     assert_eq!(flow(&saved_default).save_frequency, None, "saveFrequency reset to None");
 
-    let default_package = ibis_formats::ibis_ooxml::Package::open(std::fs::read(&default_path).unwrap()).unwrap();
+    let default_package = xs_formats::xs_ooxml::Package::open(std::fs::read(&default_path).unwrap()).unwrap();
     let default_settings_xml = String::from_utf8(default_package.read("word/settings.xml").unwrap()).unwrap();
     assert!(!default_settings_xml.contains("saveFrequency"), "settings.xml does not contain saveFrequency when default");
 
@@ -22067,7 +22067,7 @@ fn options013_font_embedding_and_compatibility() {
     assert!(!flow_doc.do_not_expand_shift_return, "do_not_expand_shift_return false preserved");
 
     // Inspect word/settings.xml package content
-    let package = ibis_formats::ibis_ooxml::Package::open(std::fs::read(&path).unwrap()).unwrap();
+    let package = xs_formats::xs_ooxml::Package::open(std::fs::read(&path).unwrap()).unwrap();
     let settings_xml = String::from_utf8(package.read("word/settings.xml").unwrap()).unwrap();
     assert!(settings_xml.contains("embedTrueTypeFonts"), "contains embedTrueTypeFonts");
     assert!(settings_xml.contains("embedSystemFonts"), "contains embedSystemFonts");
@@ -22092,7 +22092,7 @@ fn options013_font_embedding_and_compatibility() {
     assert!(flow(&reset_saved).use_fe_layout);
     assert!(flow(&reset_saved).do_not_expand_shift_return);
 
-    let reset_pkg = ibis_formats::ibis_ooxml::Package::open(std::fs::read(&reset_path).unwrap()).unwrap();
+    let reset_pkg = xs_formats::xs_ooxml::Package::open(std::fs::read(&reset_path).unwrap()).unwrap();
     let reset_xml = String::from_utf8(reset_pkg.read("word/settings.xml").unwrap()).unwrap();
     assert!(!reset_xml.contains("embedTrueTypeFonts"), "embedTrueTypeFonts removed");
     assert!(reset_xml.contains("<w:useFELayout"), "useFELayout restored");
@@ -22103,31 +22103,31 @@ fn page006_multiple_pages_and_book_fold() {
     let mut s = Scenario::open(REPORT);
 
     // 1. Initial document has Normal multiple pages
-    assert_eq!(s.with(|e, _| e.caret_multiple_pages()), ibis_doc_model::MultiplePages::Normal);
+    assert_eq!(s.with(|e, _| e.caret_multiple_pages()), xs_doc_model::MultiplePages::Normal);
     assert_eq!(s.with(|e, _| e.caret_book_fold_sheets()), None);
     assert!(!s.with(|e, _| e.caret_page().unwrap().is_mirrored()));
 
     // 2. Menu selection: Mirror Margins
     menu_closing(&mut s,"docx.page.multiple-pages.mirror-margins");
-    assert_eq!(s.with(|e, _| e.caret_multiple_pages()), ibis_doc_model::MultiplePages::MirrorMargins);
+    assert_eq!(s.with(|e, _| e.caret_multiple_pages()), xs_doc_model::MultiplePages::MirrorMargins);
     assert!(s.with(|e, _| e.caret_page().unwrap().is_mirrored()));
 
     // 1-step Undo / Redo
     menu_closing(&mut s,"edit.undo");
-    assert_eq!(s.with(|e, _| e.caret_multiple_pages()), ibis_doc_model::MultiplePages::Normal);
+    assert_eq!(s.with(|e, _| e.caret_multiple_pages()), xs_doc_model::MultiplePages::Normal);
     assert!(!s.with(|e, _| e.caret_page().unwrap().is_mirrored()));
     menu_closing(&mut s,"edit.redo");
-    assert_eq!(s.with(|e, _| e.caret_multiple_pages()), ibis_doc_model::MultiplePages::MirrorMargins);
+    assert_eq!(s.with(|e, _| e.caret_multiple_pages()), xs_doc_model::MultiplePages::MirrorMargins);
     assert!(s.with(|e, _| e.caret_page().unwrap().is_mirrored()));
 
     // 3. Menu selection: Reverse Book Fold
     menu_closing(&mut s,"docx.page.multiple-pages.reverse-book-fold");
-    assert_eq!(s.with(|e, _| e.caret_multiple_pages()), ibis_doc_model::MultiplePages::ReverseBookFold);
+    assert_eq!(s.with(|e, _| e.caret_multiple_pages()), xs_doc_model::MultiplePages::ReverseBookFold);
     assert!(s.with(|e, _| e.caret_page().unwrap().is_mirrored()));
 
     // 4. Menu selection: Two On One (2 pages per sheet)
     menu_closing(&mut s,"docx.page.multiple-pages.two-on-one");
-    assert_eq!(s.with(|e, _| e.caret_multiple_pages()), ibis_doc_model::MultiplePages::TwoOnOne);
+    assert_eq!(s.with(|e, _| e.caret_multiple_pages()), xs_doc_model::MultiplePages::TwoOnOne);
     assert!(!s.with(|e, _| e.caret_page().unwrap().is_mirrored()));
 
     // 5. Page Setup Panel: Book Fold with 16 sheets
@@ -22136,13 +22136,13 @@ fn page006_multiple_pages_and_book_fold() {
 
     s.update(|e, window, cx| {
         let p = e.doc_state_mut().unwrap().helper.page_setup.as_mut().unwrap();
-        p.multiple_pages = ibis_doc_model::MultiplePages::BookFold;
+        p.multiple_pages = xs_doc_model::MultiplePages::BookFold;
         p.mirror = true;
         p.book_fold_sheets.update(cx, |i, cx| i.set_value("16".to_string(), window, cx));
         e.apply_page_setup_panel(cx);
     });
 
-    assert_eq!(s.with(|e, _| e.caret_multiple_pages()), ibis_doc_model::MultiplePages::BookFold);
+    assert_eq!(s.with(|e, _| e.caret_multiple_pages()), xs_doc_model::MultiplePages::BookFold);
     assert_eq!(s.with(|e, _| e.caret_book_fold_sheets()), Some(16));
     assert!(s.with(|e, _| e.caret_page().unwrap().is_mirrored()));
 
@@ -22150,13 +22150,13 @@ fn page006_multiple_pages_and_book_fold() {
     let path = s.save_as("docx-page-006-bookfold.docx");
     let reopened = s.reopen();
     let doc = flow(&reopened);
-    assert_eq!(doc.page.multiple_pages, ibis_doc_model::MultiplePages::BookFold);
+    assert_eq!(doc.page.multiple_pages, xs_doc_model::MultiplePages::BookFold);
     assert_eq!(doc.page.book_fold_sheets, Some(16));
     assert!(doc.page.mirror_margins);
     assert!(doc.page.is_mirrored());
 
     // Check saved XML in word/settings.xml
-    let pkg = ibis_formats::ibis_ooxml::Package::open(std::fs::read(&path).unwrap()).unwrap();
+    let pkg = xs_formats::xs_ooxml::Package::open(std::fs::read(&path).unwrap()).unwrap();
     let xml = String::from_utf8(pkg.read("word/settings.xml").unwrap()).unwrap();
     assert!(xml.contains("<w:bookFoldPrinting"), "bookFoldPrinting missing: {xml}");
     assert!(xml.contains("<w:bookFoldPrintingSheets w:val=\"16\"/>"), "bookFoldPrintingSheets missing: {xml}");
@@ -22164,11 +22164,11 @@ fn page006_multiple_pages_and_book_fold() {
 
     // 7. Reset to Normal
     menu_closing(&mut s,"docx.page.multiple-pages.normal");
-    assert_eq!(s.with(|e, _| e.caret_multiple_pages()), ibis_doc_model::MultiplePages::Normal);
+    assert_eq!(s.with(|e, _| e.caret_multiple_pages()), xs_doc_model::MultiplePages::Normal);
     assert!(!s.with(|e, _| e.caret_page().unwrap().is_mirrored()));
 
     let normal_path = s.save_as("docx-page-006-normal.docx");
-    let normal_pkg = ibis_formats::ibis_ooxml::Package::open(std::fs::read(&normal_path).unwrap()).unwrap();
+    let normal_pkg = xs_formats::xs_ooxml::Package::open(std::fs::read(&normal_path).unwrap()).unwrap();
     let normal_xml = String::from_utf8(normal_pkg.read("word/settings.xml").unwrap()).unwrap();
     assert!(!normal_xml.contains("bookFoldPrinting"), "bookFoldPrinting removed");
     assert!(!normal_xml.contains("bookFoldPrintingSheets"), "bookFoldPrintingSheets removed");
@@ -22240,7 +22240,7 @@ fn doc_properties_embed_fonts() {
     assert!(flow_doc.embed_system_fonts, "embed_system_fonts preserved");
 
     // Inspect word/settings.xml package content
-    let package = ibis_formats::ibis_ooxml::Package::open(std::fs::read(&path).unwrap()).unwrap();
+    let package = xs_formats::xs_ooxml::Package::open(std::fs::read(&path).unwrap()).unwrap();
     let settings_xml = String::from_utf8(package.read("word/settings.xml").unwrap()).unwrap();
     assert!(settings_xml.contains("embedTrueTypeFonts"), "embedTrueTypeFonts in settings.xml");
     assert!(settings_xml.contains("saveSubsetFonts"), "saveSubsetFonts in settings.xml");
@@ -22276,7 +22276,7 @@ fn doc_properties_embed_fonts() {
     assert!(!flow_cleared.save_subset_fonts);
     assert!(!flow_cleared.embed_system_fonts);
 
-    let cleared_pkg = ibis_formats::ibis_ooxml::Package::open(std::fs::read(&cleared_path).unwrap()).unwrap();
+    let cleared_pkg = xs_formats::xs_ooxml::Package::open(std::fs::read(&cleared_path).unwrap()).unwrap();
     let cleared_xml = String::from_utf8(cleared_pkg.read("word/settings.xml").unwrap()).unwrap();
     assert!(!cleared_xml.contains("embedTrueTypeFonts"), "embedTrueTypeFonts removed");
 }
@@ -22423,7 +22423,7 @@ fn review017_view_side_by_side_and_sync_scrolling() {
 /// - 1ステップ完全 Undo/Redo 連動
 /// - OOXML 保存・再読込保持（word/document.xml の w:fldChar / w:ffData 構造）
 fn form016_018_legacy_form_fields() {
-    use ibis_doc_model::{FormFieldKind, FlowRunKind};
+    use xs_doc_model::{FormFieldKind, FlowRunKind};
     let mut s = Scenario::open(REPORT);
 
     // 1. Move to end of document and create an empty line
@@ -22499,7 +22499,7 @@ fn form016_018_legacy_form_fields() {
     // Verify initial values
     let is_checked = |s: &mut Scenario| {
         let doc = s.document();
-        let p = ibis_doc_model::flow_command::paragraph(&doc, ff_check_pos.para).unwrap();
+        let p = xs_doc_model::flow_command::paragraph(&doc, ff_check_pos.para).unwrap();
         let mut offset = 0;
         for r in &p.runs {
             if offset == ff_check_pos.offset {
@@ -22516,7 +22516,7 @@ fn form016_018_legacy_form_fields() {
 
     let selected_dropdown = |s: &mut Scenario| {
         let doc = s.document();
-        let p = ibis_doc_model::flow_command::paragraph(&doc, ff_drop_pos.para).unwrap();
+        let p = xs_doc_model::flow_command::paragraph(&doc, ff_drop_pos.para).unwrap();
         let mut offset = 0;
         for r in &p.runs {
             if offset == ff_drop_pos.offset {
@@ -22533,7 +22533,7 @@ fn form016_018_legacy_form_fields() {
 
     let text_value = |s: &mut Scenario| {
         let doc = s.document();
-        let p = ibis_doc_model::flow_command::paragraph(&doc, ff_text_pos.para).unwrap();
+        let p = xs_doc_model::flow_command::paragraph(&doc, ff_text_pos.para).unwrap();
         let mut offset = 0;
         for r in &p.runs {
             if offset == ff_text_pos.offset {
@@ -22612,7 +22612,7 @@ fn form016_018_legacy_form_fields() {
     let reopened_doc = flow(&reopened);
 
     // Check saved XML contains w:ffData, w:textInput, w:checkBox, w:ddList
-    let pkg = ibis_formats::ibis_ooxml::Package::open(std::fs::read(&path).unwrap()).unwrap();
+    let pkg = xs_formats::xs_ooxml::Package::open(std::fs::read(&path).unwrap()).unwrap();
     let doc_xml = String::from_utf8(pkg.read("word/document.xml").unwrap()).unwrap();
     assert!(doc_xml.contains("<w:ffData>"), "missing w:ffData: {doc_xml}");
     assert!(doc_xml.contains("FORMTEXT") && doc_xml.contains("<w:textInput"), "missing textInput");
@@ -22706,7 +22706,7 @@ fn sec014_print_markup() {
         })
     };
     let is_revision_color = |items: &[Item], text_sub: &str| -> bool {
-        let rev_hsla = crate::render::shape_view::hsla(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0xC00000)));
+        let rev_hsla = crate::render::shape_view::hsla(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0xC00000)));
         items.iter().any(|it| match it {
             Item::Text { text, color, .. } if text.contains(text_sub) => *color == rev_hsla,
             _ => false,
@@ -22812,10 +22812,10 @@ fn design_paragraph_spacing_presets() {
     assert_eq!(s.menu_state("docx.design.paragraph-spacing.default"), Some((true, false)));
 
     let doc = s.document();
-    assert_eq!(doc.paragraph_spacing_preset, Some(ibis_doc_model::ParagraphSpacingPreset::Compact));
+    assert_eq!(doc.paragraph_spacing_preset, Some(xs_doc_model::ParagraphSpacingPreset::Compact));
     let normal_p = body(&doc).into_iter().find(|p| is_normal(p, &doc)).expect("normal paragraph");
     assert_eq!(normal_p.space_after, 4 * 12_700);
-    assert_eq!(normal_p.line, ibis_doc_model::LineHeight::Auto(240));
+    assert_eq!(normal_p.line, xs_doc_model::LineHeight::Auto(240));
 
     // 3. Select Double preset (after: 8pt = 101,600 EMU, line: double Auto(480))
     s.menu("docx.design.paragraph-spacing.double");
@@ -22823,17 +22823,17 @@ fn design_paragraph_spacing_presets() {
     assert_eq!(s.menu_state("docx.design.paragraph-spacing.compact"), Some((true, false)));
 
     let doc = s.document();
-    assert_eq!(doc.paragraph_spacing_preset, Some(ibis_doc_model::ParagraphSpacingPreset::Double));
+    assert_eq!(doc.paragraph_spacing_preset, Some(xs_doc_model::ParagraphSpacingPreset::Double));
     let normal_p = body(&doc).into_iter().find(|p| is_normal(p, &doc)).expect("normal paragraph");
     assert_eq!(normal_p.space_after, 8 * 12_700);
-    assert_eq!(normal_p.line, ibis_doc_model::LineHeight::Auto(480));
+    assert_eq!(normal_p.line, xs_doc_model::LineHeight::Auto(480));
 
     // 4. Undo to Compact
     s.key("cmd-z");
     assert_eq!(s.menu_state("docx.design.paragraph-spacing.compact"), Some((true, true)));
     assert_eq!(s.menu_state("docx.design.paragraph-spacing.double"), Some((true, false)));
     let doc = s.document();
-    assert_eq!(doc.paragraph_spacing_preset, Some(ibis_doc_model::ParagraphSpacingPreset::Compact));
+    assert_eq!(doc.paragraph_spacing_preset, Some(xs_doc_model::ParagraphSpacingPreset::Compact));
     let normal_p = body(&doc).into_iter().find(|p| is_normal(p, &doc)).expect("normal paragraph");
     assert_eq!(normal_p.space_after, 4 * 12_700);
 
@@ -22852,17 +22852,17 @@ fn design_paragraph_spacing_presets() {
     let saved_doc = flow(&saved);
     let normal_p = body(saved_doc).into_iter().find(|p| is_normal(p, saved_doc)).expect("normal paragraph");
     assert_eq!(normal_p.space_after, 4 * 12_700);
-    assert_eq!(normal_p.line, ibis_doc_model::LineHeight::Auto(240));
+    assert_eq!(normal_p.line, xs_doc_model::LineHeight::Auto(240));
 
     // 8. Select No Paragraph Space
     s.menu("docx.design.paragraph-spacing.none");
     assert_eq!(s.menu_state("docx.design.paragraph-spacing.none"), Some((true, true)));
     let doc = s.document();
-    assert_eq!(doc.paragraph_spacing_preset, Some(ibis_doc_model::ParagraphSpacingPreset::NoSpace));
+    assert_eq!(doc.paragraph_spacing_preset, Some(xs_doc_model::ParagraphSpacingPreset::NoSpace));
     let normal_p = body(&doc).into_iter().find(|p| is_normal(p, &doc)).expect("normal paragraph");
     assert_eq!(normal_p.space_after, 0);
     assert_eq!(normal_p.space_before, 0);
-    assert_eq!(normal_p.line, ibis_doc_model::LineHeight::Auto(240));
+    assert_eq!(normal_p.line, xs_doc_model::LineHeight::Auto(240));
 }
 
 /// Word Header & Footer contextual tab > Options > Show Document Text:
@@ -22943,7 +22943,7 @@ fn header_footer_mode() {
         })
     };
     let page = s.document().page;
-    let pt = |emu: i64| emu as f32 / ibis_doc_model::EMU_PER_POINT as f32;
+    let pt = |emu: i64| emu as f32 / xs_doc_model::EMU_PER_POINT as f32;
     assert!((area[0] - pt(page.left + page.gutter)).abs() < 0.5 && (area[1] - pt(page.top)).abs() < 0.5, "{area:?}");
     assert!((area[3] - (pt(page.size.height) - pt(page.bottom))).abs() < 0.5 && area[2] > area[0], "{area:?}");
     // The pill leaves the mode: the caret is back in the paragraph it was in.
@@ -22982,7 +22982,7 @@ fn para019_drop_cap() {
     assert_eq!(s.menu_state("docx.drop-cap.drop"), Some((true, false)));
     assert_eq!(s.menu_state("docx.drop-cap.margin"), Some((true, false)));
     assert_eq!(s.with(|e, _| e.caret_drop_cap()), None);
-    assert_eq!(s.with(|e, _| e.caret_drop_cap_location()), ibis_doc_model::DropCapLocation::None);
+    assert_eq!(s.with(|e, _| e.caret_drop_cap_location()), xs_doc_model::DropCapLocation::None);
 
     // 2. Set Drop Cap to "Drop" (本文内に配置)
     s.menu("docx.drop-cap.drop");
@@ -22993,7 +22993,7 @@ fn para019_drop_cap() {
     assert_eq!(s.menu_state("docx.drop-cap.lines.4"), Some((true, false)));
     assert_eq!(s.menu_state("docx.drop-cap.distance.0"), Some((true, true)));
     let dc = s.with(|e, _| e.caret_drop_cap()).expect("drop cap should be set");
-    assert_eq!(dc.location, ibis_doc_model::DropCapLocation::Drop);
+    assert_eq!(dc.location, xs_doc_model::DropCapLocation::Drop);
     assert_eq!(dc.lines, 3);
     assert_eq!(dc.space, 0);
 
@@ -23013,7 +23013,7 @@ fn para019_drop_cap() {
     assert_eq!(s.menu_state("docx.drop-cap.distance.6"), Some((true, true)));
     assert_eq!(s.menu_state("docx.drop-cap.distance.0"), Some((true, false)));
     let dc = s.with(|e, _| e.caret_drop_cap()).expect("drop cap");
-    assert_eq!(dc.space, 6 * ibis_doc_model::EMU_PER_POINT);
+    assert_eq!(dc.space, 6 * xs_doc_model::EMU_PER_POINT);
 
     // 5. Change location to Margin (余白に配置)
     s.menu("docx.drop-cap.margin");
@@ -23021,27 +23021,27 @@ fn para019_drop_cap() {
     assert_eq!(s.menu_state("docx.drop-cap.drop"), Some((true, false)));
     assert_eq!(s.menu_state("docx.drop-cap.margin"), Some((true, true)));
     let dc = s.with(|e, _| e.caret_drop_cap()).expect("drop cap");
-    assert_eq!(dc.location, ibis_doc_model::DropCapLocation::Margin);
+    assert_eq!(dc.location, xs_doc_model::DropCapLocation::Margin);
     assert_eq!(dc.lines, 4);
-    assert_eq!(dc.space, 6 * ibis_doc_model::EMU_PER_POINT);
+    assert_eq!(dc.space, 6 * xs_doc_model::EMU_PER_POINT);
 
     // 6. Test Undo / Redo
     s.key("cmd-z"); // Undo margin -> Drop
     let dc = s.with(|e, _| e.caret_drop_cap()).expect("drop cap");
-    assert_eq!(dc.location, ibis_doc_model::DropCapLocation::Drop);
+    assert_eq!(dc.location, xs_doc_model::DropCapLocation::Drop);
 
     s.key("cmd-shift-z"); // Redo -> Margin
     let dc = s.with(|e, _| e.caret_drop_cap()).expect("drop cap");
-    assert_eq!(dc.location, ibis_doc_model::DropCapLocation::Margin);
+    assert_eq!(dc.location, xs_doc_model::DropCapLocation::Margin);
 
     // 7. Save and reopen: verify DropCap is retained across OOXML roundtrip
     s.save_as("test-drop-cap.docx");
     let saved = s.reopen();
     let p_saved = body(flow(&saved))[0];
     let dc_saved = p_saved.drop_cap.expect("drop cap saved in ooxml");
-    assert_eq!(dc_saved.location, ibis_doc_model::DropCapLocation::Margin);
+    assert_eq!(dc_saved.location, xs_doc_model::DropCapLocation::Margin);
     assert_eq!(dc_saved.lines, 4);
-    assert_eq!(dc_saved.space, 6 * ibis_doc_model::EMU_PER_POINT);
+    assert_eq!(dc_saved.space, 6 * xs_doc_model::EMU_PER_POINT);
 
     // 8. Remove drop cap
     s.menu("docx.drop-cap.none");
@@ -23054,7 +23054,7 @@ fn para019_drop_cap() {
 /// #191: the editor's drop cap is Word's form: the capital is a paragraph of its own (`w:framePr w:dropCap`), the rest of the paragraph the one after it.
 /// Making it, saving and reading it again keep that form and the look; one undo takes it back; taking it away puts one paragraph back.
 fn drop_cap_word_form() {
-    use ibis_doc_model::DropCapLocation;
+    use xs_doc_model::DropCapLocation;
     let mut s = Scenario::open(REPORT);
     let (id0, count, text0) = s.with(|e, _| {
         let b = body(e.flow().unwrap());
@@ -23143,65 +23143,65 @@ fn shape001_align_text() {
     s.menu("insert.text-box");
     let at = s.with(|e, _| e.text_box_at_caret().map(|t| t.at)).expect("text box at caret");
     s.update(|e, _, cx| e.set_text_box_text(at, "Aligned Text in Shape", cx));
-    assert_eq!(s.with(|e, _| e.caret_shape_anchor()), Some(ibis_doc_model::VerticalAnchor::Top));
+    assert_eq!(s.with(|e, _| e.caret_shape_anchor()), Some(xs_doc_model::VerticalAnchor::Top));
     assert_eq!(s.menu_state("docx.shape.align-text.top"), Some((true, true)));
     assert_eq!(s.menu_state("docx.shape.align-text.middle"), Some((true, false)));
     assert_eq!(s.menu_state("docx.shape.align-text.bottom"), Some((true, false)));
 
     // 3. Switch anchor to Middle (上下中央揃え)
     s.menu("docx.shape.align-text.middle");
-    assert_eq!(s.with(|e, _| e.caret_shape_anchor()), Some(ibis_doc_model::VerticalAnchor::Middle));
+    assert_eq!(s.with(|e, _| e.caret_shape_anchor()), Some(xs_doc_model::VerticalAnchor::Middle));
     assert_eq!(s.menu_state("docx.shape.align-text.top"), Some((true, false)));
     assert_eq!(s.menu_state("docx.shape.align-text.middle"), Some((true, true)));
     assert_eq!(s.menu_state("docx.shape.align-text.bottom"), Some((true, false)));
 
     // 4. Switch anchor to Bottom (下揃え)
     s.menu("docx.shape.align-text.bottom");
-    assert_eq!(s.with(|e, _| e.caret_shape_anchor()), Some(ibis_doc_model::VerticalAnchor::Bottom));
+    assert_eq!(s.with(|e, _| e.caret_shape_anchor()), Some(xs_doc_model::VerticalAnchor::Bottom));
     assert_eq!(s.menu_state("docx.shape.align-text.top"), Some((true, false)));
     assert_eq!(s.menu_state("docx.shape.align-text.middle"), Some((true, false)));
     assert_eq!(s.menu_state("docx.shape.align-text.bottom"), Some((true, true)));
 
     // 5. Test Undo / Redo
     s.menu("edit.undo"); // Undo bottom -> middle
-    assert_eq!(s.with(|e, _| e.caret_shape_anchor()), Some(ibis_doc_model::VerticalAnchor::Middle));
+    assert_eq!(s.with(|e, _| e.caret_shape_anchor()), Some(xs_doc_model::VerticalAnchor::Middle));
     assert_eq!(s.menu_state("docx.shape.align-text.middle"), Some((true, true)));
 
     s.menu("edit.undo"); // Undo middle -> top
-    assert_eq!(s.with(|e, _| e.caret_shape_anchor()), Some(ibis_doc_model::VerticalAnchor::Top));
+    assert_eq!(s.with(|e, _| e.caret_shape_anchor()), Some(xs_doc_model::VerticalAnchor::Top));
     assert_eq!(s.menu_state("docx.shape.align-text.top"), Some((true, true)));
 
     s.menu("edit.redo"); // Redo top -> middle
-    assert_eq!(s.with(|e, _| e.caret_shape_anchor()), Some(ibis_doc_model::VerticalAnchor::Middle));
+    assert_eq!(s.with(|e, _| e.caret_shape_anchor()), Some(xs_doc_model::VerticalAnchor::Middle));
 
     s.menu("edit.redo"); // Redo middle -> bottom
-    assert_eq!(s.with(|e, _| e.caret_shape_anchor()), Some(ibis_doc_model::VerticalAnchor::Bottom));
+    assert_eq!(s.with(|e, _| e.caret_shape_anchor()), Some(xs_doc_model::VerticalAnchor::Bottom));
 
     // 6. Test panel integration: modifying anchor via text box panel
     s.update(|e, window, cx| {
         e.open_text_box(window, cx);
-        e.doc_state_mut().unwrap().text_box.as_mut().unwrap().anchor = ibis_doc_model::VerticalAnchor::Top;
+        e.doc_state_mut().unwrap().text_box.as_mut().unwrap().anchor = xs_doc_model::VerticalAnchor::Top;
         e.apply_text_box(cx);
     });
-    assert_eq!(s.with(|e, _| e.caret_shape_anchor()), Some(ibis_doc_model::VerticalAnchor::Top));
+    assert_eq!(s.with(|e, _| e.caret_shape_anchor()), Some(xs_doc_model::VerticalAnchor::Top));
     s.menu("edit.undo");
-    assert_eq!(s.with(|e, _| e.caret_shape_anchor()), Some(ibis_doc_model::VerticalAnchor::Bottom));
+    assert_eq!(s.with(|e, _| e.caret_shape_anchor()), Some(xs_doc_model::VerticalAnchor::Bottom));
 
     // 7. Save and reopen: verify anchor is preserved across OOXML roundtrip
     s.save_as("test-shape-align-text.docx");
     let saved = s.reopen();
-    let shape_anchor = |doc: &ibis_doc_model::FlowDocument| -> Option<ibis_doc_model::VerticalAnchor> {
+    let shape_anchor = |doc: &xs_doc_model::FlowDocument| -> Option<xs_doc_model::VerticalAnchor> {
         for block in &doc.body {
             if let Block::Paragraph(p) = block {
                 for run in &p.runs {
                     if let FlowRunKind::Shape(shape) = &run.kind {
                         match &shape.kind {
-                            ibis_doc_model::ShapeKind::Auto(a) => {
+                            xs_doc_model::ShapeKind::Auto(a) => {
                                 if let Some(t) = &a.text {
                                     return Some(t.anchor);
                                 }
                             }
-                            ibis_doc_model::ShapeKind::TextBox(tb) => {
+                            xs_doc_model::ShapeKind::TextBox(tb) => {
                                 return Some(tb.anchor);
                             }
                             _ => {}
@@ -23212,7 +23212,7 @@ fn shape001_align_text() {
         }
         None
     };
-    assert_eq!(shape_anchor(flow(&saved)), Some(ibis_doc_model::VerticalAnchor::Bottom));
+    assert_eq!(shape_anchor(flow(&saved)), Some(xs_doc_model::VerticalAnchor::Bottom));
 }
 
 fn design002_theme_fonts() {
@@ -23271,7 +23271,7 @@ fn design003_set_as_default() {
 
     // 1. Change paragraph spacing to Tight
     s.menu("docx.design.paragraph-spacing.tight");
-    assert_eq!(s.with(|e, _| e.document_paragraph_spacing_preset()), Some(ibis_doc_model::ParagraphSpacingPreset::Tight));
+    assert_eq!(s.with(|e, _| e.document_paragraph_spacing_preset()), Some(xs_doc_model::ParagraphSpacingPreset::Tight));
 
     // 2. Change theme fonts to calibri
     s.menu("docx.design.theme-fonts.calibri");
@@ -23292,10 +23292,10 @@ fn design003_set_as_default() {
     drop(s);
 
     // 6. Test creating a new document and applying default design
-    let mut s2 = Scenario::new_document(ibis_formats::Kind::Document);
+    let mut s2 = Scenario::new_document(xs_formats::Kind::Document);
     s2.update(|e, _window, cx| e.apply_docx_default_design(cx));
 
-    assert_eq!(s2.with(|e, _| e.document_paragraph_spacing_preset()), Some(ibis_doc_model::ParagraphSpacingPreset::Tight));
+    assert_eq!(s2.with(|e, _| e.document_paragraph_spacing_preset()), Some(xs_doc_model::ParagraphSpacingPreset::Tight));
     assert_eq!(s2.with(|e, _| e.current_docx_theme_fonts_preset()), Some("calibri"));
 }
 
@@ -23307,13 +23307,13 @@ fn design004_style_set() {
 
     // 1. Apply Centered style set
     s.menu("docx.design.style-set.centered");
-    assert_eq!(s.with(|e, _| e.document_style_set_preset()), Some(ibis_doc_model::StyleSetPreset::Centered));
+    assert_eq!(s.with(|e, _| e.document_style_set_preset()), Some(xs_doc_model::StyleSetPreset::Centered));
 
     // Verify Heading 1 style has Center alignment
     let doc = s.document();
     let h1_id = doc.styles.paragraph_style_named("heading 1").expect("heading 1 style exists");
     let h1_style = doc.styles.styles.get(h1_id).expect("heading 1 FlowStyle exists");
-    assert_eq!(h1_style.para.align, Some(ibis_doc_model::FlowAlign::Center));
+    assert_eq!(h1_style.para.align, Some(xs_doc_model::FlowAlign::Center));
 
     // 2. Test Undo
     s.menu("edit.undo");
@@ -23321,16 +23321,16 @@ fn design004_style_set() {
 
     // 3. Test Redo
     s.menu("edit.redo");
-    assert_eq!(s.with(|e, _| e.document_style_set_preset()), Some(ibis_doc_model::StyleSetPreset::Centered));
+    assert_eq!(s.with(|e, _| e.document_style_set_preset()), Some(xs_doc_model::StyleSetPreset::Centered));
 
     // 4. Apply Casual style set
     s.menu("docx.design.style-set.casual");
-    assert_eq!(s.with(|e, _| e.document_style_set_preset()), Some(ibis_doc_model::StyleSetPreset::Casual));
+    assert_eq!(s.with(|e, _| e.document_style_set_preset()), Some(xs_doc_model::StyleSetPreset::Casual));
     let doc = s.document();
     let h1_id = doc.styles.paragraph_style_named("heading 1").expect("heading 1 style exists");
     let h1_style = doc.styles.styles.get(h1_id).expect("heading 1 FlowStyle exists");
     assert_eq!(h1_style.run.italic, Some(true));
-    assert_eq!(h1_style.run.color, Some(ibis_doc_model::drawing::Rgb(0x7030A0)));
+    assert_eq!(h1_style.run.color, Some(xs_doc_model::drawing::Rgb(0x7030A0)));
 
     // 5. Test Save & Reopen
     s.save_as("test-style-set.docx");
@@ -23339,7 +23339,7 @@ fn design004_style_set() {
     let h1_id = saved_styles.paragraph_style_named("heading 1").expect("heading 1 style exists after reopen");
     let h1_style = saved_styles.styles.get(h1_id).expect("heading 1 FlowStyle exists after reopen");
     assert_eq!(h1_style.run.italic, Some(true));
-    assert_eq!(h1_style.run.color, Some(ibis_doc_model::drawing::Rgb(0x7030A0)));
+    assert_eq!(h1_style.run.color, Some(xs_doc_model::drawing::Rgb(0x7030A0)));
 }
 
 fn design005_theme_effects() {
@@ -23370,7 +23370,7 @@ fn design005_theme_effects() {
 
     // 5. Save as docx, verify word/theme/theme1.xml contains <a:fmtScheme name="Aspect">
     let saved = s.save_as("docx-design005-theme-effects.docx");
-    let xml = ibis_formats::test_files::part_text(&std::fs::read(&saved).unwrap(), "word/theme/theme1.xml").unwrap();
+    let xml = xs_formats::test_files::part_text(&std::fs::read(&saved).unwrap(), "word/theme/theme1.xml").unwrap();
     assert!(xml.contains(r#"<a:fmtScheme name="Aspect""#), "Aspect fmtScheme written to theme1.xml: {xml}");
 
     // 6. Reopen and verify theme_effects loaded
@@ -23385,7 +23385,7 @@ fn design005_theme_effects() {
     drop(s);
 
     // 8. New document inherits default theme effects
-    let mut s2 = Scenario::new_document(ibis_formats::Kind::Document);
+    let mut s2 = Scenario::new_document(xs_formats::Kind::Document);
     s2.update(|e, _window, cx| e.apply_docx_default_design(cx));
     assert!(s2.with(|e, _| e.is_docx_theme_effects_active("aspect")));
 }
@@ -23411,7 +23411,7 @@ fn form020_design_mode() {
     assert_eq!(s.menu_state("docx.form.design-mode"), Some((true, false)));
     let (text, placeholder, color) = get_plain_text(&mut s);
     assert_eq!((text.as_str(), placeholder), (prompt, true));
-    assert_eq!(color, Some(ibis_doc_model::drawing::Rgb(0x808080)));
+    assert_eq!(color, Some(xs_doc_model::drawing::Rgb(0x808080)));
 
     // 2. Toggle Design Mode ON
     s.menu("docx.form.design-mode");
@@ -23448,7 +23448,7 @@ fn form020_design_mode() {
 
     // 6. Save and Reopen, verify custom prompt and showingPlcHdr are preserved
     let saved = s.save_as("docx-form020-design-mode.docx");
-    let xml = ibis_formats::test_files::part_text(&std::fs::read(&saved).unwrap(), "word/document.xml").unwrap();
+    let xml = xs_formats::test_files::part_text(&std::fs::read(&saved).unwrap(), "word/document.xml").unwrap();
     assert!(xml.contains("<w:showingPlcHdr/>"), "showingPlcHdr is written for custom prompt");
     assert!(xml.contains("【案内】"), "custom prompt is written");
 
@@ -23713,14 +23713,14 @@ fn review016_combine_documents() {
         let para = FlowParagraph {
             id: p_test_id,
             runs: vec![
-                ibis_doc_model::FlowRun {
+                xs_doc_model::FlowRun {
                     kind: FlowRunKind::Text("Base Document: ".to_string()),
                     ..Default::default()
                 },
-                ibis_doc_model::FlowRun {
+                xs_doc_model::FlowRun {
                     kind: FlowRunKind::Text("Alice's proposal. ".to_string()),
-                    revision: Some(ibis_doc_model::Revision {
-                        kind: ibis_doc_model::RevisionKind::Insert,
+                    revision: Some(xs_doc_model::Revision {
+                        kind: xs_doc_model::RevisionKind::Insert,
                         author: "Alice".to_string(),
                         date: "2026-10-09T10:00:00Z".to_string(),
                     }),
@@ -23729,7 +23729,7 @@ fn review016_combine_documents() {
             ],
             ..Default::default()
         };
-        e.run_flow(vec![FlowCommand::ReplaceBlockRange { container: ibis_doc_model::Container::Body, index: 0, remove: 0, blocks: vec![Block::Paragraph(para)] }], cx);
+        e.run_flow(vec![FlowCommand::ReplaceBlockRange { container: xs_doc_model::Container::Body, index: 0, remove: 0, blocks: vec![Block::Paragraph(para)] }], cx);
     });
 
     let doc1_path = s1.save_as(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/combine-alice.docx").to_str().unwrap());
@@ -23742,14 +23742,14 @@ fn review016_combine_documents() {
         let para = FlowParagraph {
             id: p_test_id2,
             runs: vec![
-                ibis_doc_model::FlowRun {
+                xs_doc_model::FlowRun {
                     kind: FlowRunKind::Text("Base Document: ".to_string()),
                     ..Default::default()
                 },
-                ibis_doc_model::FlowRun {
+                xs_doc_model::FlowRun {
                     kind: FlowRunKind::Text("Bob's amendment. ".to_string()),
-                    revision: Some(ibis_doc_model::Revision {
-                        kind: ibis_doc_model::RevisionKind::Insert,
+                    revision: Some(xs_doc_model::Revision {
+                        kind: xs_doc_model::RevisionKind::Insert,
                         author: "Bob".to_string(),
                         date: "2026-10-10T12:00:00Z".to_string(),
                     }),
@@ -23758,7 +23758,7 @@ fn review016_combine_documents() {
             ],
             ..Default::default()
         };
-        e.run_flow(vec![FlowCommand::ReplaceBlockRange { container: ibis_doc_model::Container::Body, index: 0, remove: 0, blocks: vec![Block::Paragraph(para)] }], cx);
+        e.run_flow(vec![FlowCommand::ReplaceBlockRange { container: xs_doc_model::Container::Body, index: 0, remove: 0, blocks: vec![Block::Paragraph(para)] }], cx);
     });
 
     // 3. Combine document 1 (Alice's file) into document 2 (Bob's document)
@@ -23767,7 +23767,7 @@ fn review016_combine_documents() {
 
     // 4. Verify that revisions from both Alice and Bob are present in the combined document
     let doc_combined = s2.document();
-    let runs: Vec<ibis_doc_model::FlowRun> = doc_combined.body.iter().filter_map(|b| if let Block::Paragraph(p) = b { Some(p.runs.clone()) } else { None }).flatten().collect();
+    let runs: Vec<xs_doc_model::FlowRun> = doc_combined.body.iter().filter_map(|b| if let Block::Paragraph(p) = b { Some(p.runs.clone()) } else { None }).flatten().collect();
     let authors: Vec<String> = runs.iter().filter_map(|r| r.revision.as_ref().map(|v| v.author.clone())).collect();
     assert!(authors.contains(&"Alice".to_string()), "Alice's revision is preserved: {authors:?}");
     assert!(authors.contains(&"Bob".to_string()), "Bob's revision is preserved: {authors:?}");
@@ -23788,7 +23788,7 @@ fn review016_combine_documents() {
 
     // 7. Save and reopen to verify OOXML document.xml roundtrip
     let saved = s2.save_as("test-review016-combine.docx");
-    let xml = ibis_formats::test_files::part_text(&std::fs::read(&saved).unwrap(), "word/document.xml").unwrap();
+    let xml = xs_formats::test_files::part_text(&std::fs::read(&saved).unwrap(), "word/document.xml").unwrap();
     assert!(xml.contains("w:author=\"Alice\""), "Alice's revision saved in XML: {xml}");
     assert!(xml.contains("w:author=\"Bob\""), "Bob's revision saved in XML: {xml}");
 }
@@ -23905,7 +23905,7 @@ fn issue1_comment_anchors_and_navigation() {
     let doc = s.document();
     assert_eq!(doc.comments.len(), 1, "comment added");
     let c_id = doc.comments[0].id;
-    let (from, to) = ibis_doc_model::comment_range(&doc, c_id).expect("comment range exists");
+    let (from, to) = xs_doc_model::comment_range(&doc, c_id).expect("comment range exists");
 
     // 1. Verify highlight: the pages must contain Item::Rect with COMMENT_HIGHLIGHT_COLOR
     let pagination = s.with(|e, _| crate::flow_layout::pages(e.flow().unwrap(), &e.resources));
@@ -23925,7 +23925,7 @@ fn issue1_comment_anchors_and_navigation() {
     let has_comment_underline = pagination.pages.iter().any(|pg| {
         pg.items.iter().any(|it| {
             if let crate::flow_layout::Item::Rect { color, h, .. } = it {
-                let expected = crate::render::shape_view::hsla(ibis_doc_model::Color::opaque(crate::flow_layout::COMMENT_BUBBLE_ICON));
+                let expected = crate::render::shape_view::hsla(xs_doc_model::Color::opaque(crate::flow_layout::COMMENT_BUBBLE_ICON));
                 (color.h - expected.h).abs() < 0.01 && (color.s - expected.s).abs() < 0.01 && (color.l - expected.l).abs() < 0.01 && *h < 3.0
             } else {
                 false
@@ -24160,7 +24160,7 @@ fn math003_builtin_equations_and_structures() {
             matches!(b, Block::Paragraph(p) if p.runs.iter().any(|r| {
                 if let FlowRunKind::Math { math, .. } = &r.kind {
                     let tex = math.to_latex();
-                    tex.contains(r"\vec") || matches!(math, ibis_doc_model::math::Math::Mark { .. })
+                    tex.contains(r"\vec") || matches!(math, xs_doc_model::math::Math::Mark { .. })
                 } else {
                     false
                 }
@@ -24187,7 +24187,7 @@ fn math003_builtin_equations_and_structures() {
     assert!(has_limit, "inserted limit structure exists in document");
 
     // 6. Test Math AutoCorrect (\alpha + \beta in linear mode) and 2D/1D conversion & display mode
-    let autocorrect_math = ibis_doc_model::math::parse_linear(r"\alpha+\beta=\gamma\pm\infty");
+    let autocorrect_math = xs_doc_model::math::parse_linear(r"\alpha+\beta=\gamma\pm\infty");
     assert_eq!(autocorrect_math.linear(), "α+β=γ±∞");
 
     click_closing(&mut s,FlowPos::new(id, 0));
@@ -24200,7 +24200,7 @@ fn math003_builtin_equations_and_structures() {
     let saved = s.save_as("test-math-builtin-roundtrip.docx");
     let bytes = std::fs::read(&saved).expect("saved file exists");
     assert!(!bytes.is_empty());
-    let xml = ibis_formats::test_files::part_text(&bytes, "word/document.xml").expect("document.xml present");
+    let xml = xs_formats::test_files::part_text(&bytes, "word/document.xml").expect("document.xml present");
     assert!(xml.contains("<m:oMath"), "saved XML contains m:oMath element");
     assert!(xml.contains("<m:f>"), "saved XML contains m:f element for fraction");
     assert!(xml.contains("<m:rad>"), "saved XML contains m:rad element for radical");
@@ -24849,7 +24849,7 @@ fn opt001_mini_toolbar() {
 
     // 蛍光ペン適用（黄）
     s.update(|e, _, cx| {
-        e.set_highlight(Some(ibis_doc_model::Rgb(0xffff00)), cx);
+        e.set_highlight(Some(xs_doc_model::Rgb(0xffff00)), cx);
     });
     let is_highlighted = s.with(|e, _| e.current_format().and_then(|(_, s)| s.highlight)).is_some();
     assert!(is_highlighted, "selected text should have highlight");
@@ -24979,8 +24979,8 @@ fn opt005_drag_select_options() {
     // "Sales" の "ale"（オフセット 1..4）を選択指定 -> 単語全体 "Sales" (0..5) にスナップ
     let (snapped_start, snapped_end) = s.with(|e, _| {
         e.snap_selection_to_word_boundaries(
-            ibis_doc_model::FlowPos::new(sales_para_id, 1),
-            ibis_doc_model::FlowPos::new(sales_para_id, 4),
+            xs_doc_model::FlowPos::new(sales_para_id, 1),
+            xs_doc_model::FlowPos::new(sales_para_id, 4),
         )
     });
     assert_eq!(
@@ -24992,8 +24992,8 @@ fn opt005_drag_select_options() {
     // 続いて "rose" の "os"（オフセット 7..9）を選択指定 -> 単語全体 "rose" (6..10) にスナップ
     let (rose_start, rose_end) = s.with(|e, _| {
         e.snap_selection_to_word_boundaries(
-            ibis_doc_model::FlowPos::new(sales_para_id, 7),
-            ibis_doc_model::FlowPos::new(sales_para_id, 9),
+            xs_doc_model::FlowPos::new(sales_para_id, 7),
+            xs_doc_model::FlowPos::new(sales_para_id, 9),
         )
     });
     assert_eq!(
@@ -25012,8 +25012,8 @@ fn opt005_drag_select_options() {
     // 無効時はスナップ拡張されず元の範囲がそのまま返る
     let (unsnapped_start, unsnapped_end) = s.with(|e, _| {
         e.snap_selection_to_word_boundaries(
-            ibis_doc_model::FlowPos::new(sales_para_id, 1),
-            ibis_doc_model::FlowPos::new(sales_para_id, 4),
+            xs_doc_model::FlowPos::new(sales_para_id, 1),
+            xs_doc_model::FlowPos::new(sales_para_id, 4),
         )
     });
     assert_eq!(
@@ -25047,8 +25047,8 @@ fn opt005_drag_select_options() {
 }
 
 fn file020_open_and_repair() {
-    use ibis_formats::repair::RepairMode;
-    use ibis_formats::ibis_ooxml::zip::{EntryMeta, Writer};
+    use xs_formats::repair::RepairMode;
+    use xs_formats::xs_ooxml::zip::{EntryMeta, Writer};
 
     let mut s = Scenario::open(REPORT);
 
@@ -25512,7 +25512,7 @@ fn list011_define_list_style() {
 
     // styles.xml のリストスタイル検証
     let style = fdoc.styles.styles.get("契約書条項").expect("saved style exists");
-    assert_eq!(style.kind, ibis_doc_model::StyleKind::Numbering);
+    assert_eq!(style.kind, xs_doc_model::StyleKind::Numbering);
     assert_eq!(style.num_id, Some(num_id));
 
     // numbering.xml の numStyleLink 検証
@@ -25618,8 +25618,8 @@ fn style012_013_document_themes_and_theme_colors() {
     s.key("shift-right");
     s.update(|e, _, cx| {
         e.set_theme_color(
-            ibis_doc_model::Rgb(0x4472c4),
-            ibis_doc_model::FlowThemeColor::new("accent1", None::<String>, None::<String>),
+            xs_doc_model::Rgb(0x4472c4),
+            xs_doc_model::FlowThemeColor::new("accent1", None::<String>, None::<String>),
             cx,
         );
     });
@@ -25639,18 +25639,18 @@ fn style012_013_document_themes_and_theme_colors() {
     });
     assert_eq!(major_latin.as_deref(), Some("Century Gothic"));
     assert_eq!(minor_latin.as_deref(), Some("Century Gothic"));
-    assert_eq!(accent1_rgb, Some(ibis_doc_model::Rgb(0x549e39)));
+    assert_eq!(accent1_rgb, Some(xs_doc_model::Rgb(0x549e39)));
 
     // 段落ランの解決色も Facet の accent1 (#549E39) に自動再計算されていることを確認
     let run_rgb = para(&s.document(), id).runs[0].format.color;
-    assert_eq!(run_rgb, Some(ibis_doc_model::Rgb(0x549e39)));
-    assert_eq!(para(&s.document(), id).runs[0].style.color, ibis_doc_model::Rgb(0x549e39));
+    assert_eq!(run_rgb, Some(xs_doc_model::Rgb(0x549e39)));
+    assert_eq!(para(&s.document(), id).runs[0].style.color, xs_doc_model::Rgb(0x549e39));
 
     // 2. 1ステップ Undo / Redo（テーマ一括変更）
     s.key("cmd-z");
-    assert_ne!(para(&s.document(), id).runs[0].format.color, Some(ibis_doc_model::Rgb(0x549e39)));
+    assert_ne!(para(&s.document(), id).runs[0].format.color, Some(xs_doc_model::Rgb(0x549e39)));
     s.key("cmd-shift-z");
-    assert_eq!(para(&s.document(), id).runs[0].format.color, Some(ibis_doc_model::Rgb(0x549e39)));
+    assert_eq!(para(&s.document(), id).runs[0].format.color, Some(xs_doc_model::Rgb(0x549e39)));
 
     // 3. 「デザイン > 配色 > ブルー ウォーム (docx.design.theme-colors.blue_warm)」を適用
     s.menu("docx.design.theme-colors.blue_warm");
@@ -25662,7 +25662,7 @@ fn style012_013_document_themes_and_theme_colors() {
         s.with(|e, _| e.presentation().theme_fonts.as_ref().and_then(|f| f.major.latin.clone())).as_deref(),
         Some("Century Gothic")
     );
-    assert_eq!(para(&s.document(), id).runs[0].format.color, Some(ibis_doc_model::Rgb(0x4a66ac)));
+    assert_eq!(para(&s.document(), id).runs[0].format.color, Some(xs_doc_model::Rgb(0x4a66ac)));
 
     // 4. 「デザイン > 配色 > 配色のカスタマイズ… (docx.design.theme-colors.customize)」パネルを開く
     s.menu("docx.design.theme-colors.customize");
@@ -25683,7 +25683,7 @@ fn style012_013_document_themes_and_theme_colors() {
     });
     s.settle();
 
-    assert_eq!(para(&s.document(), id).runs[0].format.color, Some(ibis_doc_model::Rgb(0xe1306c)));
+    assert_eq!(para(&s.document(), id).runs[0].format.color, Some(xs_doc_model::Rgb(0xe1306c)));
     assert_eq!(
         s.with(|e, _| e.presentation().theme_fonts.as_ref().and_then(|f| f.major.latin.clone())).as_deref(),
         Some("Georgia")
@@ -25699,9 +25699,9 @@ fn style012_013_document_themes_and_theme_colors() {
     assert_eq!(saved.theme_fonts.as_ref().and_then(|f| f.major.latin.as_deref()), Some("Georgia"));
     assert_eq!(saved.theme_fonts.as_ref().and_then(|f| f.major.east_asian.as_deref()), Some("游明朝"));
     let reopened_acc1 = saved.theme_colors.iter().find(|(k, _)| k == "accent1").map(|(_, c)| *c);
-    assert_eq!(reopened_acc1, Some(ibis_doc_model::Rgb(0xe1306c)));
+    assert_eq!(reopened_acc1, Some(xs_doc_model::Rgb(0xe1306c)));
     let fdoc = flow(&saved);
-    assert_eq!(para(fdoc, id).runs[0].format.color, Some(ibis_doc_model::Rgb(0xe1306c)));
+    assert_eq!(para(fdoc, id).runs[0].format.color, Some(xs_doc_model::Rgb(0xe1306c)));
 }
 
 /// DOCX-FLOAT-006 折り返し点の編集 (`wp:wrapPolygon`)：
@@ -25730,9 +25730,9 @@ fn float006_edit_wrap_points() {
     s.menu("docx.picture.edit-wrap-points");
     s.settle();
     assert!(s.with(|e, _| e.is_editing_wrap_points()));
-    assert_eq!(s.with(|e, _| e.picture_wrap_at_caret()), Some(ibis_doc_model::PictureWrapType::Tight));
+    assert_eq!(s.with(|e, _| e.picture_wrap_at_caret()), Some(xs_doc_model::PictureWrapType::Tight));
     let poly0 = s.with(|e, _| e.picture_wrap_polygon_at_caret()).expect("wrap polygon created");
-    assert_eq!(poly0.start, ibis_doc_model::WrapPoint::new(0, 0));
+    assert_eq!(poly0.start, xs_doc_model::WrapPoint::new(0, 0));
 
     // 2. ひし形プリセットと頂点移動・頂点追加を検証
     s.update(|e, _, cx| {
@@ -25740,29 +25740,29 @@ fn float006_edit_wrap_points() {
     });
     s.settle();
     let poly_diamond = s.with(|e, _| e.picture_wrap_polygon_at_caret()).unwrap();
-    assert_eq!(poly_diamond.start, ibis_doc_model::WrapPoint::new(10_800, 0));
+    assert_eq!(poly_diamond.start, xs_doc_model::WrapPoint::new(10_800, 0));
     assert!(poly_diamond.edited);
 
     // 1ステップ Undo / Redo
     s.key("cmd-z");
     assert_eq!(
         s.with(|e, _| e.picture_wrap_polygon_at_caret()).unwrap().start,
-        ibis_doc_model::WrapPoint::new(0, 0)
+        xs_doc_model::WrapPoint::new(0, 0)
     );
     s.key("cmd-shift-z");
     assert_eq!(
         s.with(|e, _| e.picture_wrap_polygon_at_caret()).unwrap().start,
-        ibis_doc_model::WrapPoint::new(10_800, 0)
+        xs_doc_model::WrapPoint::new(10_800, 0)
     );
 
     // 頂点の微調整（nudge）と追加（insert）
     s.update(|e, _, cx| {
         assert!(e.nudge_picture_wrap_point(0, 1000, 500, cx));
-        assert!(e.insert_picture_wrap_point(1, ibis_doc_model::WrapPoint::new(5000, 5000), cx));
+        assert!(e.insert_picture_wrap_point(1, xs_doc_model::WrapPoint::new(5000, 5000), cx));
     });
     s.settle();
     let poly_edited = s.with(|e, _| e.picture_wrap_polygon_at_caret()).unwrap();
-    assert_eq!(poly_edited.start, ibis_doc_model::WrapPoint::new(11_800, 500));
+    assert_eq!(poly_edited.start, xs_doc_model::WrapPoint::new(11_800, 500));
     assert_eq!(poly_edited.line_to.len(), 5);
 
     // 3. OOXML 保存・再オープンで <wp:wrapPolygon> が往復保持されることを検証
@@ -25778,7 +25778,7 @@ fn float006_edit_wrap_points() {
         })
         .expect("reopened wrap polygon");
     assert!(saved_poly.edited);
-    assert_eq!(saved_poly.start, ibis_doc_model::WrapPoint::new(11_800, 500));
+    assert_eq!(saved_poly.start, xs_doc_model::WrapPoint::new(11_800, 500));
     assert_eq!(saved_poly.line_to.len(), 5);
 }
 
@@ -25903,10 +25903,10 @@ fn ink001_007_draw_erase_select_move_resize_and_to_shape() {
             .flat_map(|p| &p.runs)
             .any(|r| match &r.kind {
                 FlowRunKind::Shape(sh) => match &sh.kind {
-                    ibis_doc_model::ShapeKind::Auto(a) => a
+                    xs_doc_model::ShapeKind::Auto(a) => a
                         .stroke
                         .as_ref()
-                        .is_some_and(|st| matches!(st.fill, Some(ibis_doc_model::Fill::Linear { .. }))),
+                        .is_some_and(|st| matches!(st.fill, Some(xs_doc_model::Fill::Linear { .. }))),
                     _ => false,
                 },
                 _ => false,
@@ -25931,7 +25931,7 @@ fn ink001_007_draw_erase_select_move_resize_and_to_shape() {
 
     let before_pos = s.with(|e, _| {
         let pos = e.target_docx_ink_positions()[0];
-        let p = ibis_doc_model::flow_command::paragraph(flow(e.presentation()), pos.para).unwrap();
+        let p = xs_doc_model::flow_command::paragraph(flow(e.presentation()), pos.para).unwrap();
         p.runs.iter().find_map(|r| match &r.kind {
             FlowRunKind::Shape(sh) if is_docx_ink_shape(sh) => sh.floating.as_ref().map(|f| (f.offset_x, f.offset_y, sh.frame.width)),
             _ => None,
@@ -25944,7 +25944,7 @@ fn ink001_007_draw_erase_select_move_resize_and_to_shape() {
     s.settle();
     let after_pos = s.with(|e, _| {
         let pos = e.target_docx_ink_positions()[0];
-        let p = ibis_doc_model::flow_command::paragraph(flow(e.presentation()), pos.para).unwrap();
+        let p = xs_doc_model::flow_command::paragraph(flow(e.presentation()), pos.para).unwrap();
         p.runs.iter().find_map(|r| match &r.kind {
             FlowRunKind::Shape(sh) if is_docx_ink_shape(sh) => sh.floating.as_ref().map(|f| (f.offset_x, f.offset_y, sh.frame.width)),
             _ => None,
@@ -26092,8 +26092,8 @@ fn ink010_ink_editor_gestures() {
 /// 2. パネルから数式を編集・確定 (`insert_docx_math_from_panel`) すると、新規挿入ではなく既存の数式がその場で置き換えられ（表示モードも `display = true` の独立表示数式へ変更可能）、1ステップ Undo / Redo が効くことを検証。
 /// 3. 斜め分数 (`docx.math.struct.fraction-skewed` / `\sfrac`)、1行分数 (`docx.math.struct.fraction-linear` / `\lfrac`)、線なし分数 (`docx.math.struct.fraction-nobar` / `\nobarfrac`) を挿入し、OOXML 保存・再読込で `<m:fPr><m:type m:val="skw|lin|noBar"/></m:fPr>` が完全往復することを検証。
 fn math001_002_023_inplace_edit_and_skewed_linear_frac_roundtrip() {
-    use ibis_doc_model::FlowRunKind;
-    use ibis_doc_model::math::{FracKind, Math};
+    use xs_doc_model::FlowRunKind;
+    use xs_doc_model::math::{FracKind, Math};
     let mut s = Scenario::open(REPORT);
     let (_, id, _) = text_paragraph(&mut s, 0);
     s.click_text(FlowPos::new(id, 0));
@@ -26177,7 +26177,7 @@ fn math001_002_023_inplace_edit_and_skewed_linear_frac_roundtrip() {
     // 3. Save and reopen OOXML roundtrip
     let saved = s.save_as("test-math-inplace-and-frac-kinds.docx");
     let bytes = std::fs::read(&saved).expect("read saved docx");
-    let reopened = ibis_formats::read(&bytes).expect("reopen saved docx");
+    let reopened = xs_formats::read(&bytes).expect("reopen saved docx");
     let re_p = body(flow(&reopened))
         .into_iter()
         .find(|p| p.id == id)
@@ -26209,7 +26209,7 @@ fn math001_002_023_inplace_edit_and_skewed_linear_frac_roundtrip() {
 /// 3. OOXML 保存・再読込で `<wpg:wgp>`（WordprocessingGroup）として書き出され、再読込後も `shape_groups` と各子図形の座標・サイズが保持されることを検証。
 /// 4. メニュー `docx.shape.ungroup` でグループ解除でき、1ステップ Undo / Redo が効くことを検証。
 fn float016_group_and_ungroup_shapes() {
-    use ibis_doc_model::{Command, EmuSize, FlowCommand, FlowRunKind, Geometry, Rgb};
+    use xs_doc_model::{Command, EmuSize, FlowCommand, FlowRunKind, Geometry, Rgb};
     let mut s = Scenario::open(REPORT);
     let (_, id, _) = text_paragraph(&mut s, 0);
     s.click_text(FlowPos::new(id, 0));
@@ -26297,7 +26297,7 @@ fn float016_group_and_ungroup_shapes() {
     // 3. Save and reopen OOXML roundtrip (<wpg:wgp>)
     let saved = s.save_as("test-float016-wpg-group.docx");
     let bytes = std::fs::read(&saved).expect("read saved docx");
-    let reopened = ibis_formats::read(&bytes).expect("reopen saved docx");
+    let reopened = xs_formats::read(&bytes).expect("reopen saved docx");
     assert_eq!(flow(&reopened).shape_groups.len(), 1);
     assert_eq!(flow(&reopened).shape_groups[0].leaf_shape_ids().len(), 2);
 
@@ -26318,7 +26318,7 @@ fn float016_group_and_ungroup_shapes() {
 /// 2. `.doc` (Word 97-2003 OLE2 CFB)、`.rtf`、`.txt`、`.html`、`.odt` の各形式への書き出しと再変換読み込みを検証。
 /// 3. `.pdf` (PDF ストリーム) から Word 文書へのリフロー変換読み込みと `.docx` 保存ラウンドトリップを検証。
 fn file010_012_013_sec019_document_conversions() {
-    use ibis_formats::docx_convert::DocxConvertFormat;
+    use xs_formats::docx_convert::DocxConvertFormat;
 
     let mut s = Scenario::open(REPORT);
 
@@ -26350,7 +26350,7 @@ fn file010_012_013_sec019_document_conversions() {
         assert!(written > 0);
         assert!(path.exists());
         let opened=crate::read_file(&path).expect("the ordinary OS Open path must import each document format");
-        assert_eq!(ibis_formats::Kind::of(&opened.presentation),ibis_formats::Kind::Document);
+        assert_eq!(xs_formats::Kind::of(&opened.presentation),xs_formats::Kind::Document);
         assert!(opened.presentation.flow.is_some(),"external documents open as text documents, not worksheets");
     }
 
@@ -26414,7 +26414,7 @@ endstream\nendobj\n\
     // Save imported PDF as .docx and verify roundtrip
     let saved = s.save_as("test-pdf-converted.docx");
     let bytes = std::fs::read(&saved).expect("read saved docx");
-    let reopened = ibis_formats::read(&bytes).expect("reopen saved docx");
+    let reopened = xs_formats::read(&bytes).expect("reopen saved docx");
     let re_texts: Vec<String> = body(flow(&reopened)).iter().map(|p| p.text()).collect();
     assert_eq!(re_texts, pdf_texts);
 }
@@ -26592,7 +26592,7 @@ fn audit_core_editing_formatting_layout_and_review() {
 /// header's end), so no body line overlaps a header line.
 fn header015_tall_header_pushes_body_down() {
     let root = crate::shell::scenario::repo_root();
-    let data = ibis_formats::test_files::docx_with_tall_header(&std::fs::read(root.join(REPORT)).unwrap());
+    let data = xs_formats::test_files::docx_with_tall_header(&std::fs::read(root.join(REPORT)).unwrap());
     let input = root.join("target/scenario-input/docx-tall-header.docx");
     std::fs::create_dir_all(input.parent().unwrap()).unwrap();
     std::fs::write(&input, &data).unwrap();
@@ -26643,7 +26643,7 @@ fn image015_text_box_panel_follows_box() {
         let doc = e.flow().unwrap().clone();
         let laid = super::flow_layout::pages(&doc, &e.resources);
         laid.pages.iter().enumerate().find_map(|(i, pg)| pg.items.iter().find_map(|item| match item {
-            super::flow_layout::Item::Shape { shape, x, y, w, h } if matches!(&shape.kind, ibis_doc_model::ShapeKind::Auto(a) if a.text.as_ref().is_some_and(|t| t.text() == "first")) => Some((i, (*x, *y, *w, *h))),
+            super::flow_layout::Item::Shape { shape, x, y, w, h } if matches!(&shape.kind, xs_doc_model::ShapeKind::Auto(a) if a.text.as_ref().is_some_and(|t| t.text() == "first")) => Some((i, (*x, *y, *w, *h))),
             _ => None,
         })).expect("the box is on a page")
     });
@@ -26665,7 +26665,7 @@ fn image015_text_box_panel_follows_box() {
         let doc = e.flow().unwrap().clone();
         let laid = super::flow_layout::pages(&doc, &e.resources);
         laid.pages.iter().enumerate().find_map(|(i, pg)| pg.items.iter().find_map(|item| match item {
-            super::flow_layout::Item::Shape { shape, x, y, w, h } if matches!(&shape.kind, ibis_doc_model::ShapeKind::Auto(a) if a.text.as_ref().is_some_and(|t| t.text() == "first")) => Some((i, (*x, *y, *w, *h))),
+            super::flow_layout::Item::Shape { shape, x, y, w, h } if matches!(&shape.kind, xs_doc_model::ShapeKind::Auto(a) if a.text.as_ref().is_some_and(|t| t.text() == "first")) => Some((i, (*x, *y, *w, *h))),
             _ => None,
         })).expect("the first box is on a page")
     });
@@ -26689,7 +26689,7 @@ fn image015_panel_applies_live() {
     let bold = |s: &mut Scenario| -> Option<bool> {
         let doc = s.document();
         para(&doc, id).runs.iter().find_map(|r| match &r.kind {
-            FlowRunKind::Shape(shape) => match &shape.kind { ibis_doc_model::ShapeKind::Auto(a) => a.text.as_ref().and_then(|t| t.paragraphs[0].runs.first().map(|r| r.style.bold)).flatten(), _ => None },
+            FlowRunKind::Shape(shape) => match &shape.kind { xs_doc_model::ShapeKind::Auto(a) => a.text.as_ref().and_then(|t| t.paragraphs[0].runs.first().map(|r| r.style.bold)).flatten(), _ => None },
             _ => None,
         })
     };
@@ -26732,7 +26732,7 @@ fn image015_inline_text_box_edit() {
     let text_of = |s: &mut Scenario| -> Option<String> {
         let doc = s.document();
         para(&doc, id).runs.iter().find_map(|r| match &r.kind {
-            FlowRunKind::Shape(shape) => match &shape.kind { ibis_doc_model::ShapeKind::Auto(a) => a.text.as_ref().map(|t| t.text()), _ => None },
+            FlowRunKind::Shape(shape) => match &shape.kind { xs_doc_model::ShapeKind::Auto(a) => a.text.as_ref().map(|t| t.text()), _ => None },
             _ => None,
         })
     };
@@ -26781,7 +26781,7 @@ fn image015_inline_text_box_edit() {
 /// GitHub issue 94: 縦中横 of the text in a text box: the dialog (行の幅に合わせる on and off, 削除, キャンセル) on the selected text, saved as
 /// `w:eastAsianLayout` and read back.
 fn issue94_tate_chu_yoko_dialog() {
-    use ibis_doc_model::TateChuYoko;
+    use xs_doc_model::TateChuYoko;
     let mut s = Scenario::open(REPORT);
     let (_, id, _) = text_paragraph(&mut s, 10);
     s.click_text(FlowPos::new(id, 3));
@@ -26790,11 +26790,11 @@ fn issue94_tate_chu_yoko_dialog() {
         let t = e.doc_state().unwrap().text_box.as_ref().unwrap().text.clone();
         t.update(cx, |i, cx| i.replace_all("2027", window, cx));
     });
-    let modes = |doc: &ibis_doc_model::FlowDocument| -> Vec<Option<TateChuYoko>> {
-        doc.body.iter().filter_map(|b| match b { ibis_doc_model::Block::Paragraph(p) if p.id == id => Some(p), _ => None }).flat_map(|p| p.runs.iter()).filter_map(|r| match &r.kind {
+    let modes = |doc: &xs_doc_model::FlowDocument| -> Vec<Option<TateChuYoko>> {
+        doc.body.iter().filter_map(|b| match b { xs_doc_model::Block::Paragraph(p) if p.id == id => Some(p), _ => None }).flat_map(|p| p.runs.iter()).filter_map(|r| match &r.kind {
             FlowRunKind::Shape(shape) => match &shape.kind {
-                ibis_doc_model::ShapeKind::Auto(a) => a.text.as_ref().map(|t| t.paragraphs.iter().flat_map(|p| p.runs.iter().map(|r| r.style.tate_chu_yoko)).collect::<Vec<_>>()),
-                ibis_doc_model::ShapeKind::TextBox(t) => Some(t.paragraphs.iter().flat_map(|p| p.runs.iter().map(|r| r.style.tate_chu_yoko)).collect::<Vec<_>>()),
+                xs_doc_model::ShapeKind::Auto(a) => a.text.as_ref().map(|t| t.paragraphs.iter().flat_map(|p| p.runs.iter().map(|r| r.style.tate_chu_yoko)).collect::<Vec<_>>()),
+                xs_doc_model::ShapeKind::TextBox(t) => Some(t.paragraphs.iter().flat_map(|p| p.runs.iter().map(|r| r.style.tate_chu_yoko)).collect::<Vec<_>>()),
                 _ => None,
             },
             _ => None,
@@ -26883,7 +26883,7 @@ fn ui_review_selection_table_reorder() {
     s.update(|e, _, cx| {
         let at = FlowPos::new(id, 0);
         let commands = (1..=3).map(|n| FlowCommand::InsertTextBox {
-            at, size: ibis_doc_model::EmuSize::new(914400, 457200), text: format!("Layer {n}"),
+            at, size: xs_doc_model::EmuSize::new(914400, 457200), text: format!("Layer {n}"),
         }).collect();
         e.run_flow(commands, cx);
         e.open_selection_pane(cx);
@@ -26944,7 +26944,7 @@ fn toc017_unupdated_toc_is_made_on_open() {
         let file = format!("target/scenario-input/{name}.docx");
         let input = root.join(&file);
         std::fs::create_dir_all(input.parent().unwrap()).unwrap();
-        std::fs::write(&input, ibis_formats::test_files::docx_with_unupdated_toc(&base, result, dirty, update_fields)).unwrap();
+        std::fs::write(&input, xs_formats::test_files::docx_with_unupdated_toc(&base, result, dirty, update_fields)).unwrap();
         let mut s = Scenario::open(&file);
         let doc = s.document();
         let entries = table(&doc);
@@ -26958,7 +26958,7 @@ fn toc017_unupdated_toc_is_made_on_open() {
             // Saved and read back: the same table, linked to the headings, and no w:dirty left.
             let path = s.save_as(&format!("{name}.docx"));
             let saved = std::fs::read(path).unwrap();
-            let xml = ibis_formats::test_files::part_text(&saved, "word/document.xml").unwrap();
+            let xml = xs_formats::test_files::part_text(&saved, "word/document.xml").unwrap();
             assert!(!xml.contains("w:dirty"), "{name}: the made field is not dirty");
             assert!(xml.contains("PAGEREF _Toc"), "{name}: page numbers are PAGEREF fields");
             assert!(xml.contains("docPartGallery"), "{name}: the content control is kept");

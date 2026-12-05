@@ -6,7 +6,7 @@
 //! `+ - * / &`, comparisons, `and`, `or`, `not`, `if … then … else`, and
 //! calls of the `Text.`, `Number.` and `Date.` functions listed in
 //! [`FUNCTIONS`].
-use ibis_calc::{CellError, CellValue};
+use xs_calc::{CellError, CellValue};
 
 use super::{compare, value_text};
 
@@ -597,7 +597,7 @@ pub(super) fn call(name: &str, a: &[CellValue]) -> CellValue {
         "Date.Year" | "Date.Month" | "Date.Day" | "Date.DayOfWeek" => match number(0) {
             Some(serial) => {
                 let days = serial.floor() as i64 - 25569;
-                let (y, m, d) = ibis_calc::eval::convert::civil_from_days(days);
+                let (y, m, d) = xs_calc::eval::convert::civil_from_days(days);
                 CellValue::Number(match name {
                     "Date.Year" => y as f64,
                     "Date.Month" => f64::from(m),
@@ -615,11 +615,11 @@ pub(super) fn call(name: &str, a: &[CellValue]) -> CellValue {
         "Date.AddMonths" => match (number(0), number(1)) {
             (Some(s), Some(n)) => {
                 let days = s.floor() as i64 - 25569;
-                let (y, m, d) = ibis_calc::eval::convert::civil_from_days(days);
+                let (y, m, d) = xs_calc::eval::convert::civil_from_days(days);
                 let total = y * 12 + i64::from(m) - 1 + n.trunc() as i64;
                 let (ny, nm) = (total.div_euclid(12), total.rem_euclid(12) + 1);
                 let last = last_day(ny, nm);
-                let serial = ibis_calc::eval::convert::days_from_civil(ny, nm, i64::from(d).min(last)) + 25569;
+                let serial = xs_calc::eval::convert::days_from_civil(ny, nm, i64::from(d).min(last)) + 25569;
                 CellValue::Number(serial as f64 + (s - s.floor()))
             }
             _ => err(),

@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) ibis inc.
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
-//! The app's commands (GPUI actions, in the namespace `ibis_office`): the menus, the keys and the formats name them.
+//! The app's commands (GPUI actions, in the namespace `xs_office`): the menus, the keys and the formats name them.
 
 use gpui_kit::*;
 
 actions!(
-    ibis_office,
+    xs_office,
     [
         AddSlide,
         DuplicatePresentationSelection,
@@ -170,7 +170,7 @@ actions!(
 
 /// A file of ファイル > 最近使ったファイル in the system menu (macOS), opened by its path.
 #[derive(Clone, PartialEq, Action)]
-#[action(namespace = ibis_office, no_json)]
+#[action(namespace = xs_office, no_json)]
 pub struct OpenRecent {
     pub path: std::path::PathBuf,
 }

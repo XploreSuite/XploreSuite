@@ -11,7 +11,7 @@ use std::cell::RefCell;
 use gpui_kit::component::input::InputState;
 use gpui_kit::component::{ActiveTheme as _, Sizable as _, h_flex, v_flex};
 use gpui_kit::*;
-use ibis_doc_model::{Block, FlowDocument, FlowPos, FlowRunKind};
+use xs_doc_model::{Block, FlowDocument, FlowPos, FlowRunKind};
 
 use crate::shell::chrome::SidebarPanel;
 use crate::shell::editor::SlideEditor;
@@ -258,7 +258,7 @@ pub(crate) fn document_comment_paras(editor: &SlideEditor) -> Vec<u32> {
     paras
 }
 
-#[ibis_office_macros::editor_ext(Goto)]
+#[xs_office_macros::editor_ext(Goto)]
 impl SlideEditor {
     /// 編集 > ジャンプ…: サイドバーにジャンプパネルを開く。
     pub fn open_go_to_panel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -756,7 +756,7 @@ impl SlideEditor {
     }
 }
 
-#[ibis_office_macros::editor_ext(Goto2)]
+#[xs_office_macros::editor_ext(Goto2)]
 impl SlideEditor {
     /// 参考資料 > 次の脚注／前の脚注（文末脚注）: the caret goes to the next (previous) note reference, round the end of the
     /// document (DOCX-REF-017).

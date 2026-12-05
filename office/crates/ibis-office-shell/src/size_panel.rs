@@ -7,7 +7,7 @@ use gpui_kit::component::input::InputState;
 use gpui_kit::component::v_flex;
 use gpui_kit::*;
 use crate::palette::rgb;
-use ibis_doc_model::EmuSize;
+use xs_doc_model::EmuSize;
 use crate::chrome::{ShownNumber, SidebarPanel, SpinnerSpec, Typed};
 use crate::editor::SlideEditor;
 use crate::format::with_format;
@@ -98,7 +98,7 @@ impl SlideEditor {
         }
         self.set_slide_size_scaled(EmuSize::new(width, height), mode, window, cx);
         if let Some(number) = first.filter(|n| *n != self.presentation().first_slide_number) {
-            self.run(vec![ibis_doc_model::Command::SetFirstSlideNumber { number }], cx);
+            self.run(vec![xs_doc_model::Command::SetFirstSlideNumber { number }], cx);
         }
         if self.uses_shape_edit() { self.shape_edit.size_panel = None; }
         self.focus_handle.focus(window, cx);

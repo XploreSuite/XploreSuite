@@ -9,7 +9,7 @@
 
 use gpui_kit::*;
 use crate::shell::palette::rgb;
-use ibis_calc::formula::{Expr, parse};
+use xs_calc::formula::{Expr, parse};
 use crate::render::shape_view::polygon;
 use crate::shell::editor::SlideEditor;
 use crate::ext::*;
@@ -26,7 +26,7 @@ pub(crate) enum TraceArrowKind {
 /// ワークシート上に描画するトレース矢印。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct TraceArrow {
-    pub sheet: ibis_doc_model::SlideId,
+    pub sheet: xs_doc_model::SlideId,
     /// 参照元範囲 (min_col, min_row, max_col, max_row)。
     pub(crate) from_range: (u32, u32, u32, u32),
     /// 参照先セル (col, row)。
@@ -54,7 +54,7 @@ pub(crate) fn collect_references(expr: &Expr, out: &mut Vec<Reference>) {
 /// 名前定義（DefinedName）を展開しながら数式表現（Expr）からセル参照を再帰的に抽出する。
 pub(crate) fn collect_references_with_names(
     expr: &Expr,
-    names: &[ibis_doc_model::DefinedName],
+    names: &[xs_doc_model::DefinedName],
     current_sheet_idx: Option<usize>,
     sheet_names: &[String],
     depth: u8,
@@ -128,7 +128,7 @@ pub(crate) fn collect_references_with_names(
     }
 }
 
-#[ibis_office_macros::editor_ext(Trace)]
+#[xs_office_macros::editor_ext(Trace)]
 impl SlideEditor {
     /// 選択中のセルが参照しているセル（参照元）へ向かうトレース矢印を追加する。
     /// 既に直近の参照元矢印が存在する場合は、さらに次の段階（多段）の参照元をトレースする。

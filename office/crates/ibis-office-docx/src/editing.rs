@@ -3,7 +3,7 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! Editing a document's text: the caret and the selection, moving them,
 //! and turning keys, typing and toolbar buttons into flow commands
-//! (`ibis_doc_model::FlowCommand`).
+//! (`xs_doc_model::FlowCommand`).
 //!
 //! What is here only decides which command to run; the commands (and
 //! undo) are in the model, so a new toolbar or menu calls the same
@@ -14,8 +14,8 @@ use std::sync::Arc;
 
 use gpui_kit::*;
 use crate::shell::palette::rgb;
-use ibis_doc_model::flow_command::{self, Container};
-use ibis_doc_model::{
+use xs_doc_model::flow_command::{self, Container};
+use xs_doc_model::{
     Block, CaseConversion, Command, DocumentProtection, FlowAlign, FlowCommand, FlowDocument, FlowParagraph, FlowPos, FlowRun, FlowRunKind, FlowRunStyle, FormFieldData, FormFieldKind, InsertFormat, LineHeight, ParaChange, Rgb,
     RunChange, RunFormat, ThemeFontLang,
 };
@@ -428,7 +428,7 @@ fn hidden_range(view: &crate::flow_layout::MarkupView, p: &FlowParagraph, offset
         let end = at + r.len();
         if at <= offset && offset < end {
             let is_del = !view.showing_markup()
-                && matches!(r.revision.as_ref().map(|v| &v.kind), Some(ibis_doc_model::RevisionKind::Delete));
+                && matches!(r.revision.as_ref().map(|v| &v.kind), Some(xs_doc_model::RevisionKind::Delete));
             let is_vanish = r.style.hidden && !view.show_hidden_text;
             if is_del || is_vanish {
                 return Some((at, end));
@@ -446,7 +446,7 @@ fn hidden_range_strictly_inside(view: &crate::flow_layout::MarkupView, p: &FlowP
         let end = at + r.len();
         if at < offset && offset < end {
             let is_del = !view.showing_markup()
-                && matches!(r.revision.as_ref().map(|v| &v.kind), Some(ibis_doc_model::RevisionKind::Delete));
+                && matches!(r.revision.as_ref().map(|v| &v.kind), Some(xs_doc_model::RevisionKind::Delete));
             let is_vanish = r.style.hidden && !view.show_hidden_text;
             if is_del || is_vanish {
                 return Some((at, end));
@@ -459,14 +459,14 @@ fn hidden_range_strictly_inside(view: &crate::flow_layout::MarkupView, p: &FlowP
 
 /// In final view, deleted text cannot supply the caret's character format.
 /// Prefer the preceding visible run, then following text, then the mark.
-pub(super) fn visible_format_at(view: &crate::flow_layout::MarkupView, p: &FlowParagraph, offset: usize) -> (RunFormat, Option<String>, ibis_doc_model::FlowRunStyle) {
+pub(super) fn visible_format_at(view: &crate::flow_layout::MarkupView, p: &FlowParagraph, offset: usize) -> (RunFormat, Option<String>, xs_doc_model::FlowRunStyle) {
     if view.showing_markup() && view.show_hidden_text || offset > p.len() { return p.format_at(offset); }
     let mut at = 0;
-    let mut previous: Option<&ibis_doc_model::FlowRun> = None;
-    let value = |r: &ibis_doc_model::FlowRun| (r.format.clone(), r.char_style.clone(), r.style.clone());
+    let mut previous: Option<&xs_doc_model::FlowRun> = None;
+    let value = |r: &xs_doc_model::FlowRun| (r.format.clone(), r.char_style.clone(), r.style.clone());
     for run in &p.runs {
         let end = at + run.len();
-        let is_del = !view.showing_markup() && matches!(run.revision.as_ref().map(|r| &r.kind), Some(ibis_doc_model::RevisionKind::Delete));
+        let is_del = !view.showing_markup() && matches!(run.revision.as_ref().map(|r| &r.kind), Some(xs_doc_model::RevisionKind::Delete));
         let is_vanish = run.style.hidden && !view.show_hidden_text;
         if run.len() > 0 && !is_del && !is_vanish {
             if offset == 0 || (offset > at && offset <= end) { return value(run); }
@@ -486,7 +486,7 @@ pub(super) fn after_tracked_delete(doc: &FlowDocument, from: FlowPos, to: FlowPo
     let mut offset = 0;
     for run in &p.runs {
         let end = offset + run.len();
-        if matches!(run.revision.as_ref().map(|r| &r.kind), Some(ibis_doc_model::RevisionKind::Insert)) {
+        if matches!(run.revision.as_ref().map(|r| &r.kind), Some(xs_doc_model::RevisionKind::Insert)) {
             removed += end.min(to.offset).saturating_sub(offset.max(first));
         }
         offset = end;
@@ -510,7 +510,7 @@ pub(super) fn visible_chars(view: &crate::flow_layout::MarkupView, p: &FlowParag
         let mut at = 0;
         for r in &p.runs {
             let end = at + r.len();
-            if matches!(r.revision.as_ref().map(|v| &v.kind), Some(ibis_doc_model::RevisionKind::Delete)) { ranges.push((at, end)); }
+            if matches!(r.revision.as_ref().map(|v| &v.kind), Some(xs_doc_model::RevisionKind::Delete)) { ranges.push((at, end)); }
             at = end;
         }
     }
@@ -526,7 +526,7 @@ fn selected_paragraph_text(view: &crate::flow_layout::MarkupView, p: &FlowParagr
         .map(|(_, c)| if matches!(c, '\u{b}' | '\u{c}' | '\u{e}') { '\n' } else { c }).collect()
 }
 
-#[ibis_office_macros::editor_ext(EditingExt)]
+#[xs_office_macros::editor_ext(EditingExt)]
 impl SlideEditor {
     pub fn flow(&self) -> Option<&Arc<FlowDocument>> {
         self.presentation().flow.as_ref()
@@ -723,7 +723,7 @@ impl SlideEditor {
         let mut start = 0;
         for run in &para.runs {
             let end = start + run.len();
-            if run.style.tate_chu_yoko && pos.offset > start && pos.offset < end && let ibis_doc_model::FlowRunKind::Text(text) = &run.kind {
+            if run.style.tate_chu_yoko && pos.offset > start && pos.offset < end && let xs_doc_model::FlowRunKind::Text(text) = &run.kind {
                 let size = run.style.size as f32 / 100.0;
                 let scale = run.style.scale as f32 / 100.0;
                 let advances: Vec<f32> = text.chars().map(|c| super::flow_layout::advance_em(&self.resources, run.style.font_for(c), c) * size * scale).collect();
@@ -1344,7 +1344,7 @@ impl SlideEditor {
         if container != other || first > last { return false; }
         fn deleted(block: &Block) -> bool {
             match block {
-                Block::Paragraph(p) => p.runs.iter().any(|r| matches!(r.revision.as_ref().map(|v| &v.kind), Some(ibis_doc_model::RevisionKind::Delete))),
+                Block::Paragraph(p) => p.runs.iter().any(|r| matches!(r.revision.as_ref().map(|v| &v.kind), Some(xs_doc_model::RevisionKind::Delete))),
                 Block::Table(t) => t.rows.iter().any(|row| row.cells.iter().any(|cell| cell.blocks.iter().any(deleted))),
             }
         }
@@ -1684,7 +1684,7 @@ impl SlideEditor {
                 | FlowRunKind::PlainText { placeholder: true, .. }
                 | FlowRunKind::BuildingBlockGallery { placeholder: true, .. } => true,
                 FlowRunKind::RepeatingSection { items, selected, .. } => {
-                    items.get(*selected).map_or(false, |s| s == ibis_doc_model::DEFAULT_REPEATING_SECTION_ITEM_PROMPT)
+                    items.get(*selected).map_or(false, |s| s == xs_doc_model::DEFAULT_REPEATING_SECTION_ITEM_PROMPT)
                 }
                 _ => false,
             };
@@ -1730,9 +1730,9 @@ impl SlideEditor {
                             let size_hp = (size_pt * 100.0) as u32;
                             commands.push(FlowCommand::SetStyle {
                                 id: id.clone(),
-                                style: Some(ibis_doc_model::FlowStyle {
+                                style: Some(xs_doc_model::FlowStyle {
                                     name: style_name,
-                                    kind: ibis_doc_model::StyleKind::Paragraph,
+                                    kind: xs_doc_model::StyleKind::Paragraph,
                                     based_on: doc.styles.default_paragraph.clone(),
                                     next: doc.styles.default_paragraph.clone(),
                                     quick: true,
@@ -1740,18 +1740,18 @@ impl SlideEditor {
                                     auto_update: false,
                                     conditional: Vec::new(),
                                     num_id: None,
-                                    para: ibis_doc_model::ParaFormat {
+                                    para: xs_doc_model::ParaFormat {
                                         before: Some(12 * 12_700),
                                         after: Some(4 * 12_700),
                                         keep_next: Some(true),
                                         keep_lines: Some(true),
-                                        ..ibis_doc_model::ParaFormat::default()
+                                        ..xs_doc_model::ParaFormat::default()
                                     },
-                                    run: ibis_doc_model::RunFormat {
+                                    run: xs_doc_model::RunFormat {
                                         bold: Some(true),
                                         size: Some(size_hp),
                                         cs_size: Some(size_hp),
-                                        ..ibis_doc_model::RunFormat::default()
+                                        ..xs_doc_model::RunFormat::default()
                                     },
                                 }),
                             });
@@ -1772,9 +1772,9 @@ impl SlideEditor {
                         if !doc.styles.styles.contains_key(&id) {
                             commands.push(FlowCommand::SetStyle {
                                 id: id.clone(),
-                                style: Some(ibis_doc_model::FlowStyle {
+                                style: Some(xs_doc_model::FlowStyle {
                                     name: "Quote".to_string(),
-                                    kind: ibis_doc_model::StyleKind::Paragraph,
+                                    kind: xs_doc_model::StyleKind::Paragraph,
                                     based_on: doc.styles.default_paragraph.clone(),
                                     next: doc.styles.default_paragraph.clone(),
                                     quick: true,
@@ -1782,7 +1782,7 @@ impl SlideEditor {
                                     auto_update: false,
                                     conditional: Vec::new(),
                                     num_id: None,
-                                    para: ibis_doc_model::ParaFormat {
+                                    para: xs_doc_model::ParaFormat {
                                         left: Some(228_600),
                                         before: Some(6 * 12_700),
                                         after: Some(6 * 12_700),
@@ -1790,20 +1790,20 @@ impl SlideEditor {
                                             None,
                                             None,
                                             None,
-                                            Some(Some(ibis_doc_model::FlowBorder {
-                                                style: ibis_doc_model::BorderStyle::Single,
+                                            Some(Some(xs_doc_model::FlowBorder {
+                                                style: xs_doc_model::BorderStyle::Single,
                                                 width: 18,
-                                                color: ibis_doc_model::Rgb::from_rgb(0x4f, 0x81, 0xbd),
+                                                color: xs_doc_model::Rgb::from_rgb(0x4f, 0x81, 0xbd),
                                                 space: 8,
                                                 art: None,
                                             })),
                                         ],
-                                        ..ibis_doc_model::ParaFormat::default()
+                                        ..xs_doc_model::ParaFormat::default()
                                     },
-                                    run: ibis_doc_model::RunFormat {
+                                    run: xs_doc_model::RunFormat {
                                         italic: Some(true),
-                                        color: Some(ibis_doc_model::Rgb::from_rgb(0x40, 0x40, 0x40)),
-                                        ..ibis_doc_model::RunFormat::default()
+                                        color: Some(xs_doc_model::Rgb::from_rgb(0x40, 0x40, 0x40)),
+                                        ..xs_doc_model::RunFormat::default()
                                     },
                                 }),
                             });
@@ -1874,7 +1874,7 @@ impl SlideEditor {
             commands.push(FlowCommand::InsertText { at: start, text: text.clone(), format: format.clone() });
         }
         if track && breaks == 0 && typed > 0 {
-            let revision = ibis_doc_model::Revision { kind: ibis_doc_model::RevisionKind::Insert, author: who.author.clone(), date: who.date.clone() };
+            let revision = xs_doc_model::Revision { kind: xs_doc_model::RevisionKind::Insert, author: who.author.clone(), date: who.date.clone() };
             commands.push(FlowCommand::MarkRevision { from: start, to: FlowPos::new(start.para, start.offset + typed), revision: Some(revision) });
         }
         if self.run_flow(commands, cx) {
@@ -1971,7 +1971,7 @@ impl SlideEditor {
             match next(self) {
                 Some(Some(id)) => self.set_caret(FlowPos::new(id, 0), false, cx),
                 Some(None) => {
-                    self.edit_table(|r, _, _| ibis_doc_model::TableEdit::InsertRow { row: r, below: true }, cx);
+                    self.edit_table(|r, _, _| xs_doc_model::TableEdit::InsertRow { row: r, below: true }, cx);
                     if let Some(Some(id)) = next(self) {
                         self.set_caret(FlowPos::new(id, 0), false, cx);
                     }
@@ -2039,8 +2039,8 @@ impl SlideEditor {
             let p = flow_command::paragraph(doc, start.para)?;
             let (container, index) = flow_command::locate(doc, start.para)?;
             let (format, char_style, style) = p.format_at(start.offset);
-            let bare = |p: &mut ibis_doc_model::FlowParagraph| {
-                p.section_break = ibis_doc_model::SectionBreak::None;
+            let bare = |p: &mut xs_doc_model::FlowParagraph| {
+                p.section_break = xs_doc_model::SectionBreak::None;
                 p.section = None;
                 p.bookmarks = Vec::new();
                 p.field_start = None;
@@ -2084,7 +2084,7 @@ impl SlideEditor {
     /// characters away and gives the paragraph the border below it, and a new paragraph follows (as one step). Whether it was done.
     fn auto_border_on_enter(&mut self, cx: &mut Context<Self>) -> bool {
         use crate::shell::autocorrect::AutoBorder;
-        use ibis_doc_model::{BorderStyle, FlowBorder};
+        use xs_doc_model::{BorderStyle, FlowBorder};
         let Some((start, end)) = self.ordered_selection() else { return false };
         if start != end || self.doc_state().is_some_and(|s| s.autocorrect_off) || !crate::shell::autocorrect::settings().auto_borders {
             return false;
@@ -2106,7 +2106,7 @@ impl SlideEditor {
         };
         let mut line = p.clone();
         line.runs.clear();
-        line.direct.borders[2] = Some(Some(FlowBorder { style, width, color: ibis_doc_model::Rgb(0), space: 12_700, art: None }));
+        line.direct.borders[2] = Some(Some(FlowBorder { style, width, color: xs_doc_model::Rgb(0), space: 12_700, art: None }));
         line.resolve(&doc.styles);
         let mut next = p.clone();
         next.id = doc.new_id();
@@ -2224,14 +2224,14 @@ impl SlideEditor {
                                 .is_some_and(|b| matches!(b.text.as_str(), "\u{2610}" | "\u{2611}"))
                         });
                     let list = if all_checked {
-                        ibis_doc_model::ListKind::None
+                        xs_doc_model::ListKind::None
                     } else {
-                        ibis_doc_model::ListKind::Symbol('\u{2610}')
+                        xs_doc_model::ListKind::Symbol('\u{2610}')
                     };
                     body.format_paragraphs(
                         s,
                         e,
-                        &ibis_doc_model::ParagraphFormat {
+                        &xs_doc_model::ParagraphFormat {
                             list: Some(list),
                             ..Default::default()
                         },
@@ -2265,7 +2265,7 @@ impl SlideEditor {
             },
         };
         let mut run = FlowRun::new(FlowRunKind::FormField(ff), FlowRunStyle::default());
-        run.style.highlight = Some(ibis_doc_model::Rgb(0xd9d9d9));
+        run.style.highlight = Some(xs_doc_model::Rgb(0xd9d9d9));
         self.run_flow(vec![
             FlowCommand::InsertText { at: start, text: " ".to_string(), format: None },
             FlowCommand::InsertField { at: start, kind: run.kind },
@@ -2287,7 +2287,7 @@ impl SlideEditor {
             },
         };
         let mut run = FlowRun::new(FlowRunKind::FormField(ff), FlowRunStyle::default());
-        run.style.highlight = Some(ibis_doc_model::Rgb(0xd9d9d9));
+        run.style.highlight = Some(xs_doc_model::Rgb(0xd9d9d9));
         self.run_flow(vec![
             FlowCommand::InsertField { at: start, kind: run.kind },
             FlowCommand::InsertText { at: FlowPos::new(start.para, start.offset + 1), text: " ".to_string(), format: None },
@@ -2318,7 +2318,7 @@ impl SlideEditor {
             },
         };
         let mut run = FlowRun::new(FlowRunKind::FormField(ff), FlowRunStyle::default());
-        run.style.highlight = Some(ibis_doc_model::Rgb(0xd9d9d9));
+        run.style.highlight = Some(xs_doc_model::Rgb(0xd9d9d9));
         self.run_flow(vec![
             FlowCommand::InsertField { at: start, kind: run.kind },
             FlowCommand::InsertText { at: FlowPos::new(start.para, start.offset + display_len), text: " ".to_string(), format: None },
@@ -2459,7 +2459,7 @@ impl SlideEditor {
     }
 
     /// 注の区切り線: the line above the footnotes (`endnote` false) or the endnotes.
-    pub(crate) fn set_note_separator(&mut self, endnote: bool, kind: ibis_doc_model::NoteSeparator, cx: &mut Context<Self>) {
+    pub(crate) fn set_note_separator(&mut self, endnote: bool, kind: xs_doc_model::NoteSeparator, cx: &mut Context<Self>) {
         if self.flow().is_some_and(|d| d.note_separators[usize::from(endnote)] == kind) {
             return;
         }
@@ -2483,10 +2483,10 @@ impl SlideEditor {
             offset += len;
         }
         if let Some((target, full_date, date_format)) = target_info {
-            let current_time = ibis_doc_model::date_field::parse_iso8601(&full_date).unwrap_or_else(crate::clock::local_now);
+            let current_time = xs_doc_model::date_field::parse_iso8601(&full_date).unwrap_or_else(crate::clock::local_now);
             let next_time = current_time.add_days(days);
             let next_iso = next_time.to_iso_date();
-            let next_text = ibis_doc_model::date_field::format_picture(&next_time, &date_format);
+            let next_text = xs_doc_model::date_field::format_picture(&next_time, &date_format);
             let at = FlowPos::new(pos.para, target);
             self.run_flow(vec![FlowCommand::SetDatePickerDate { at, full_date: next_iso, text: next_text }], cx);
             true
@@ -2507,7 +2507,7 @@ impl SlideEditor {
         let fmt = date_format.unwrap_or_else(|| "yyyy/M/d".to_string());
         let now = crate::clock::local_now();
         let full_date = now.to_iso_date();
-        let text = ibis_doc_model::date_field::format_picture(&now, &fmt);
+        let text = xs_doc_model::date_field::format_picture(&now, &fmt);
         let display_len = text.chars().count();
         let kind = FlowRunKind::DatePicker {
             full_date,
@@ -2581,12 +2581,12 @@ impl SlideEditor {
     /// 画像コンテンツ コントロールの新規挿入 (DOCX-FORM-003):
     pub(crate) fn insert_picture_control(&mut self, cx: &mut Context<Self>) {
         let Some((start, _)) = self.ordered_selection() else { return };
-        let data = ibis_doc_model::DEFAULT_PICTURE_CONTROL_PLACEHOLDER_PNG.to_vec();
-        let media = self.document.ids().add_media(ibis_doc_model::MediaFormat::Png, data.clone());
+        let data = xs_doc_model::DEFAULT_PICTURE_CONTROL_PLACEHOLDER_PNG.to_vec();
+        let media = self.document.ids().add_media(xs_doc_model::MediaFormat::Png, data.clone());
         self.resources.images.insert(media, Arc::new(Image::from_bytes(ImageFormat::Png, data)));
-        let size = ibis_doc_model::EmuSize::new(
-            ibis_doc_model::DEFAULT_PICTURE_CONTROL_WIDTH_EMU,
-            ibis_doc_model::DEFAULT_PICTURE_CONTROL_HEIGHT_EMU,
+        let size = xs_doc_model::EmuSize::new(
+            xs_doc_model::DEFAULT_PICTURE_CONTROL_WIDTH_EMU,
+            xs_doc_model::DEFAULT_PICTURE_CONTROL_HEIGHT_EMU,
         );
         self.run_flow(vec![
             FlowCommand::InsertText { at: start, text: " ".to_string(), format: None },
@@ -2609,7 +2609,7 @@ impl SlideEditor {
     }
 
     /// キャレット位置またはその前後の画像コンテンツ コントロール
-    pub(crate) fn picture_control_at_caret(&self) -> Option<(FlowPos, ibis_doc_model::MediaId, ibis_doc_model::EmuSize, bool)> {
+    pub(crate) fn picture_control_at_caret(&self) -> Option<(FlowPos, xs_doc_model::MediaId, xs_doc_model::EmuSize, bool)> {
         let (start, _) = self.ordered_selection()?;
         let p = self.paragraph_of(start.para)?;
         let mut offset = 0;
@@ -2630,24 +2630,24 @@ impl SlideEditor {
     }
 
     /// 画像コンテンツ コントロールの画像を差し替える (DOCX-FORM-003)
-    pub(crate) fn replace_picture_control_at(&mut self, at: FlowPos, data: Vec<u8>, format: ibis_doc_model::MediaFormat, keep_size: bool, cx: &mut Context<Self>) -> bool {
+    pub(crate) fn replace_picture_control_at(&mut self, at: FlowPos, data: Vec<u8>, format: xs_doc_model::MediaFormat, keep_size: bool, cx: &mut Context<Self>) -> bool {
         self.doc_replace_picture(at, data, format, keep_size, cx)
     }
 
     /// キャレット周辺の画像コンテンツ コントロールの画像を差し替える
-    pub(crate) fn replace_picture_control_around_caret(&mut self, data: Vec<u8>, format: ibis_doc_model::MediaFormat, keep_size: bool, cx: &mut Context<Self>) -> bool {
+    pub(crate) fn replace_picture_control_around_caret(&mut self, data: Vec<u8>, format: xs_doc_model::MediaFormat, keep_size: bool, cx: &mut Context<Self>) -> bool {
         let Some((at, ..)) = self.picture_control_at_caret() else { return false };
         self.replace_picture_control_at(at, data, format, keep_size, cx)
     }
 
     /// 画像コンテンツ コントロールを初期プレースホルダーに戻す (DOCX-FORM-003)
     pub(crate) fn reset_picture_control_at(&mut self, at: FlowPos, cx: &mut Context<Self>) -> bool {
-        let placeholder_bytes = ibis_doc_model::DEFAULT_PICTURE_CONTROL_PLACEHOLDER_PNG.to_vec();
-        let placeholder_media = self.document.ids().add_media(ibis_doc_model::MediaFormat::Png, placeholder_bytes.clone());
+        let placeholder_bytes = xs_doc_model::DEFAULT_PICTURE_CONTROL_PLACEHOLDER_PNG.to_vec();
+        let placeholder_media = self.document.ids().add_media(xs_doc_model::MediaFormat::Png, placeholder_bytes.clone());
         self.resources.images.insert(placeholder_media, Arc::new(Image::from_bytes(ImageFormat::Png, placeholder_bytes)));
-        let size = ibis_doc_model::EmuSize::new(
-            ibis_doc_model::DEFAULT_PICTURE_CONTROL_WIDTH_EMU,
-            ibis_doc_model::DEFAULT_PICTURE_CONTROL_HEIGHT_EMU,
+        let size = xs_doc_model::EmuSize::new(
+            xs_doc_model::DEFAULT_PICTURE_CONTROL_WIDTH_EMU,
+            xs_doc_model::DEFAULT_PICTURE_CONTROL_HEIGHT_EMU,
         );
         self.run_flow(vec![FlowCommand::ResetPictureControl { at, placeholder_media, size }], cx)
     }
@@ -2673,7 +2673,7 @@ impl SlideEditor {
                 let Ok(Ok(Some(paths))) = picked.await else { return };
                 let Some(path) = paths.into_iter().next() else { return };
                 let Ok(data) = std::fs::read(&path) else { return };
-                let format = ibis_doc_model::MediaFormat::from_path(&path.to_string_lossy());
+                let format = xs_doc_model::MediaFormat::from_path(&path.to_string_lossy());
                 this.update(cx, |this, cx| {
                     this.replace_picture_control_around_caret(data, format, false, cx);
                 }).ok();
@@ -2687,8 +2687,8 @@ impl SlideEditor {
     /// 文書パーツギャラリー コンテンツ コントロールの新規挿入 (DOCX-FORM-008):
     pub(crate) fn insert_building_block_gallery(&mut self, gallery: Option<String>, category: Option<String>, cx: &mut Context<Self>) {
         let Some((start, _)) = self.ordered_selection() else { return };
-        let gallery = gallery.unwrap_or_else(|| ibis_doc_model::DEFAULT_BUILDING_BLOCK_GALLERY_NAME.to_string());
-        let category = category.unwrap_or_else(|| ibis_doc_model::DEFAULT_BUILDING_BLOCK_GALLERY_CATEGORY.to_string());
+        let gallery = gallery.unwrap_or_else(|| xs_doc_model::DEFAULT_BUILDING_BLOCK_GALLERY_NAME.to_string());
+        let category = category.unwrap_or_else(|| xs_doc_model::DEFAULT_BUILDING_BLOCK_GALLERY_CATEGORY.to_string());
         let text = crate::shell::i18n::text("_docx.building-block-gallery-placeholder").to_string();
         let display_len = text.chars().count();
         let kind = FlowRunKind::BuildingBlockGallery {
@@ -2811,7 +2811,7 @@ impl SlideEditor {
     /// 繰返しセクション コンテンツ コントロールの新規挿入 (DOCX-FORM-009):
     pub(crate) fn insert_repeating_section(&mut self, section_title: Option<String>, initial_text: Option<String>, cx: &mut Context<Self>) {
         let Some((start, _)) = self.ordered_selection() else { return };
-        let section_title = section_title.unwrap_or_else(|| ibis_doc_model::DEFAULT_REPEATING_SECTION_TITLE.to_string());
+        let section_title = section_title.unwrap_or_else(|| xs_doc_model::DEFAULT_REPEATING_SECTION_TITLE.to_string());
         let text = initial_text.unwrap_or_else(|| crate::shell::i18n::text("_docx.repeating-section-placeholder").to_string());
         let display_len = text.chars().count();
         let kind = FlowRunKind::RepeatingSection {
@@ -3070,7 +3070,7 @@ impl SlideEditor {
     pub fn toggle_form_design_mode(&mut self, cx: &mut Context<Self>) {
         let current = self.form_design_mode();
         let target = !current;
-        self.run_flow(vec![ibis_doc_model::flow_command::FlowCommand::SetFormDesignMode(target)], cx);
+        self.run_flow(vec![xs_doc_model::flow_command::FlowCommand::SetFormDesignMode(target)], cx);
         let msg = if target {
             crate::shell::i18n::text("docx.form.design-mode.enabled")
         } else {
@@ -3084,7 +3084,7 @@ impl SlideEditor {
     /// bullets (or numbers), or stop being list items if they are already.
     pub(crate) fn toggle_list(&mut self, bullet: bool, cx: &mut Context<Self>) {
         if self.active_shape_text_target().is_some() {
-            let want = if bullet { ibis_doc_model::ListKind::Bullet } else { ibis_doc_model::ListKind::Numbered };
+            let want = if bullet { xs_doc_model::ListKind::Bullet } else { xs_doc_model::ListKind::Numbered };
             self.mutate_active_shape_text(
                 move |body, range| {
                     let (s, e) = range.unwrap_or_else(|| (0, body.text().chars().count()));
@@ -3094,11 +3094,11 @@ impl SlideEditor {
                         .get(*pr.start())
                         .and_then(|p| p.bullet.as_ref())
                         .is_some_and(|b| b.auto.is_none() == bullet);
-                    let next = if cur_is_same { ibis_doc_model::ListKind::None } else { want };
+                    let next = if cur_is_same { xs_doc_model::ListKind::None } else { want };
                     body.format_paragraphs(
                         s,
                         e,
-                        &ibis_doc_model::ParagraphFormat {
+                        &xs_doc_model::ParagraphFormat {
                             list: Some(next),
                             ..Default::default()
                         },
@@ -3288,7 +3288,7 @@ impl SlideEditor {
     }
 
     /// The direct formatting at the selection's start (or what typing would take).
-    pub fn current_format(&self) -> Option<(RunFormat, ibis_doc_model::FlowRunStyle)> {
+    pub fn current_format(&self) -> Option<(RunFormat, xs_doc_model::FlowRunStyle)> {
         if let Some(fmt) = self.box_edit_current_format() {
             return Some(fmt);
         }
@@ -3376,7 +3376,7 @@ impl SlideEditor {
     }
 
     /// ⌘⇧D (double) and ⌘⇧W (words only): that kind of underline, or none when the text has it already.
-    pub(crate) fn toggle_underline_kind(&mut self, kind: ibis_doc_model::UnderlineStyle, cx: &mut Context<Self>) {
+    pub(crate) fn toggle_underline_kind(&mut self, kind: xs_doc_model::UnderlineStyle, cx: &mut Context<Self>) {
         let on = self.current_format().is_some_and(|(_, s)| s.underline && s.underline_style == kind);
         self.set_underline_style(if on { None } else { Some(kind) }, cx);
     }
@@ -3442,10 +3442,10 @@ impl SlideEditor {
         let border = if on {
             None
         } else {
-            Some(ibis_doc_model::FlowBorder {
-                style: ibis_doc_model::BorderStyle::Single,
+            Some(xs_doc_model::FlowBorder {
+                style: xs_doc_model::BorderStyle::Single,
                 width: 4 * 12_700 / 8, // 0.5 pt
-                color: ibis_doc_model::Rgb(0x000000),
+                color: xs_doc_model::Rgb(0x000000),
                 space: 0,
                 art: None,
             })
@@ -3455,7 +3455,7 @@ impl SlideEditor {
 
     /// 文字の網かけ (w:shd, Word 標準 15% グレー 0xD9D9D9) をトグル.
     pub(crate) fn toggle_character_shading(&mut self, cx: &mut Context<Self>) {
-        let shading_color = ibis_doc_model::Rgb(0xd9d9d9);
+        let shading_color = xs_doc_model::Rgb(0xd9d9d9);
         let on = self.current_format().is_some_and(|(_, s)| s.highlight == Some(shading_color));
         let highlight = if on { None } else { Some(shading_color) };
         self.apply_run_change(RunChange::Highlight(highlight), cx);
@@ -3492,9 +3492,9 @@ impl SlideEditor {
         }
     }
 
-    pub(crate) fn toggle_text_position(&mut self, position: ibis_doc_model::VerticalPosition, cx: &mut Context<Self>) {
+    pub(crate) fn toggle_text_position(&mut self, position: xs_doc_model::VerticalPosition, cx: &mut Context<Self>) {
         let on = self.current_format().is_some_and(|(_, s)| s.position == position);
-        self.apply_run_change(RunChange::Position(if on { ibis_doc_model::VerticalPosition::Baseline } else { position }), cx);
+        self.apply_run_change(RunChange::Position(if on { xs_doc_model::VerticalPosition::Baseline } else { position }), cx);
     }
 
     /// Returns `(font_name, size_hundredths_pt)` for every visible run in the current selection (or active shape text).
@@ -3518,8 +3518,8 @@ impl SlideEditor {
                         && let FlowRunKind::Shape(shape) = &run.kind
                     {
                         let body = match &shape.kind {
-                            ibis_doc_model::ShapeKind::Auto(a) => a.text.as_ref(),
-                            ibis_doc_model::ShapeKind::TextBox(b) => Some(b),
+                            xs_doc_model::ShapeKind::Auto(a) => a.text.as_ref(),
+                            xs_doc_model::ShapeKind::TextBox(b) => Some(b),
                             _ => None,
                         };
                         if let Some(body) = body {
@@ -3635,21 +3635,21 @@ impl SlideEditor {
                                 let n = run.text.chars().count();
                                 if pos >= from && pos + n <= to && n > 0 {
                                     let cur = run.style.font_size.unwrap_or(default_sz);
-                                    run.style.font_size = Some(ibis_doc_model::step_font_size(cur, grow));
+                                    run.style.font_size = Some(xs_doc_model::step_font_size(cur, grow));
                                 }
                                 pos += n;
                             }
                             pos += 1;
                         }
                     } else {
-                        body.style.font_size = ibis_doc_model::step_font_size(default_sz, grow);
+                        body.style.font_size = xs_doc_model::step_font_size(default_sz, grow);
                         for para in &mut body.paragraphs {
                             for run in &mut para.runs {
                                 let cur = run.style.font_size.unwrap_or(default_sz);
-                                run.style.font_size = Some(ibis_doc_model::step_font_size(cur, grow));
+                                run.style.font_size = Some(xs_doc_model::step_font_size(cur, grow));
                             }
                             let cur_end = para.end_style.font_size.unwrap_or(default_sz);
-                            para.end_style.font_size = Some(ibis_doc_model::step_font_size(cur_end, grow));
+                            para.end_style.font_size = Some(xs_doc_model::step_font_size(cur_end, grow));
                         }
                     }
                 },
@@ -3666,7 +3666,7 @@ impl SlideEditor {
             let anchor = self.text_selection();
             self.apply_selected_text_format(
                 |format| {
-                    let next = ibis_doc_model::step_font_size(format.style().size, grow);
+                    let next = xs_doc_model::step_font_size(format.style().size, grow);
                     RunChange::Size(next).apply(format);
                 },
                 cx,
@@ -3678,7 +3678,7 @@ impl SlideEditor {
             return;
         }
         let size = self.current_format().map_or(1050, |(_, s)| s.size);
-        self.apply_run_change(RunChange::Size(ibis_doc_model::step_font_size(size, grow)), cx);
+        self.apply_run_change(RunChange::Size(xs_doc_model::step_font_size(size, grow)), cx);
     }
 
     pub(crate) fn set_text_size(&mut self, size: u32, cx: &mut Context<Self>) {
@@ -3693,7 +3693,7 @@ impl SlideEditor {
         self.apply_run_change(RunChange::Color(color), cx);
     }
 
-    pub(crate) fn set_theme_color(&mut self, color: Rgb, theme_color: ibis_doc_model::FlowThemeColor, cx: &mut Context<Self>) {
+    pub(crate) fn set_theme_color(&mut self, color: Rgb, theme_color: xs_doc_model::FlowThemeColor, cx: &mut Context<Self>) {
         let resolved = theme_color.resolve(&self.presentation().theme_colors).unwrap_or(color);
         self.apply_run_change(RunChange::ThemeColor { color: resolved, theme_color }, cx);
     }
@@ -3702,7 +3702,7 @@ impl SlideEditor {
         self.apply_run_change(RunChange::Highlight(color), cx);
     }
 
-    pub(crate) fn set_character_spacing(&mut self, spacing: Option<ibis_doc_model::Emu>, cx: &mut Context<Self>) {
+    pub(crate) fn set_character_spacing(&mut self, spacing: Option<xs_doc_model::Emu>, cx: &mut Context<Self>) {
         if self.current_format().is_some_and(|(_, s)| s.spacing == spacing.unwrap_or(0)) {
             return;
         }
@@ -3790,24 +3790,24 @@ impl SlideEditor {
 
     pub(crate) fn apply_para_change(&mut self, change: ParaChange, cx: &mut Context<Self>) {
         if self.active_shape_text_target().is_some() {
-            let mut pf = ibis_doc_model::ParagraphFormat::default();
+            let mut pf = xs_doc_model::ParagraphFormat::default();
             match &change {
                 ParaChange::Alignment(a) => {
                     pf.align = Some(match a {
-                        FlowAlign::Left => ibis_doc_model::TextAlign::Left,
-                        FlowAlign::Center => ibis_doc_model::TextAlign::Center,
-                        FlowAlign::Right => ibis_doc_model::TextAlign::Right,
-                        FlowAlign::Justify => ibis_doc_model::TextAlign::Justify,
-                        FlowAlign::Distribute => ibis_doc_model::TextAlign::Distributed,
+                        FlowAlign::Left => xs_doc_model::TextAlign::Left,
+                        FlowAlign::Center => xs_doc_model::TextAlign::Center,
+                        FlowAlign::Right => xs_doc_model::TextAlign::Right,
+                        FlowAlign::Justify => xs_doc_model::TextAlign::Justify,
+                        FlowAlign::Distribute => xs_doc_model::TextAlign::Distributed,
                     });
                 }
                 ParaChange::LineSpacing(LineHeight::Auto(twips)) => {
                     let pct = ((*twips as f64 / 240.0) * 100_000.0).round().max(0.0) as u32;
-                    pf.line_spacing = Some(Some(ibis_doc_model::LineSpacing::Percent(pct)));
+                    pf.line_spacing = Some(Some(xs_doc_model::LineSpacing::Percent(pct)));
                 }
                 ParaChange::LineSpacing(LineHeight::Exact(emu) | LineHeight::AtLeast(emu)) => {
                     let hundredths_pt = (*emu as f64 / 127.0).round().max(0.0) as u32;
-                    pf.line_spacing = Some(Some(ibis_doc_model::LineSpacing::Points(hundredths_pt)));
+                    pf.line_spacing = Some(Some(xs_doc_model::LineSpacing::Points(hundredths_pt)));
                 }
                 ParaChange::SpaceBefore(emu) => {
                     let hundredths_pt = (*emu as f64 / 127.0).round().max(0.0) as u32;
@@ -3875,7 +3875,7 @@ impl SlideEditor {
                     body.format_paragraphs(
                         s,
                         e,
-                        &ibis_doc_model::ParagraphFormat {
+                        &xs_doc_model::ParagraphFormat {
                             indent_by: Some(delta),
                             ..Default::default()
                         },
@@ -3917,7 +3917,7 @@ impl SlideEditor {
     /// 句読点のぶら下げを行う（w:overflowPunct）の切り替え。
     pub(crate) fn toggle_overflow_punct(&mut self, cx: &mut Context<Self>) {
         let current = self.caret_overflow_punct();
-        self.apply_para_change(ibis_doc_model::ParaChange::OverflowPunct(!current), cx);
+        self.apply_para_change(xs_doc_model::ParaChange::OverflowPunct(!current), cx);
     }
 
     /// キャレット位置の段落の句読点のぶら下げ設定（既定値 true）。
@@ -3929,7 +3929,7 @@ impl SlideEditor {
     /// 日本語と英字の間隔を自動調整する（w:autoSpaceDE）の切り替え。
     pub(crate) fn toggle_auto_space_de(&mut self, cx: &mut Context<Self>) {
         let current = self.caret_auto_space_de();
-        self.apply_para_change(ibis_doc_model::ParaChange::AutoSpaceDE(!current), cx);
+        self.apply_para_change(xs_doc_model::ParaChange::AutoSpaceDE(!current), cx);
     }
 
     /// キャレット位置の段落の日本語と英字の間隔自動調整設定（既定値 true）。
@@ -3941,7 +3941,7 @@ impl SlideEditor {
     /// 日本語と数字の間隔を自動調整する（w:autoSpaceDN）の切り替え。
     pub(crate) fn toggle_auto_space_dn(&mut self, cx: &mut Context<Self>) {
         let current = self.caret_auto_space_dn();
-        self.apply_para_change(ibis_doc_model::ParaChange::AutoSpaceDN(!current), cx);
+        self.apply_para_change(xs_doc_model::ParaChange::AutoSpaceDN(!current), cx);
     }
 
     /// キャレット位置の段落の日本語と数字の間隔自動調整設定（既定値 true）。
@@ -3953,7 +3953,7 @@ impl SlideEditor {
     /// 禁則処理を行う（w:kinsoku）の切り替え。
     pub(crate) fn toggle_kinsoku(&mut self, cx: &mut Context<Self>) {
         let current = self.caret_kinsoku();
-        self.apply_para_change(ibis_doc_model::ParaChange::Kinsoku(!current), cx);
+        self.apply_para_change(xs_doc_model::ParaChange::Kinsoku(!current), cx);
     }
 
     /// キャレット位置の段落の禁則処理設定（既定値 true）。
@@ -3965,7 +3965,7 @@ impl SlideEditor {
     /// 単語の途中で改行しない（w:wordWrap）の切り替え。
     pub(crate) fn toggle_word_wrap(&mut self, cx: &mut Context<Self>) {
         let current = self.caret_word_wrap();
-        self.apply_para_change(ibis_doc_model::ParaChange::WordWrap(!current), cx);
+        self.apply_para_change(xs_doc_model::ParaChange::WordWrap(!current), cx);
     }
 
     /// キャレット位置の段落の単語途中改行禁止設定（既定値 true）。
@@ -3977,7 +3977,7 @@ impl SlideEditor {
     /// 右から左へ記述する（w:bidi）の切り替え。
     pub(crate) fn toggle_bidi(&mut self, cx: &mut Context<Self>) {
         let current = self.caret_bidi();
-        self.apply_para_change(ibis_doc_model::ParaChange::Bidi(!current), cx);
+        self.apply_para_change(xs_doc_model::ParaChange::Bidi(!current), cx);
     }
 
     /// キャレット位置の段落の右から左へ記述設定（既定値 false）。
@@ -3989,7 +3989,7 @@ impl SlideEditor {
     /// 行グリッド線に合わせる（w:snapToGrid）の切り替え。
     pub(crate) fn toggle_snap_to_grid(&mut self, cx: &mut Context<Self>) {
         let current = self.caret_snap_to_grid();
-        self.apply_para_change(ibis_doc_model::ParaChange::SnapToGrid(!current), cx);
+        self.apply_para_change(xs_doc_model::ParaChange::SnapToGrid(!current), cx);
     }
 
     /// キャレット位置の段落の行グリッド吸着設定（既定値 true）。
@@ -4001,7 +4001,7 @@ impl SlideEditor {
     /// 単語の途中で改行しない（ハイフネーションを行わない、w:suppressAutoHyphens）の切り替え。
     pub(crate) fn toggle_suppress_auto_hyphens(&mut self, cx: &mut Context<Self>) {
         let current = self.caret_suppress_auto_hyphens();
-        self.apply_para_change(ibis_doc_model::ParaChange::SuppressAutoHyphens(!current), cx);
+        self.apply_para_change(xs_doc_model::ParaChange::SuppressAutoHyphens(!current), cx);
     }
 
     /// キャレット位置の段落のハイフネーション除外設定（既定値 false）。
@@ -4016,7 +4016,7 @@ impl SlideEditor {
         let doc = self.flow()?;
         let (container, index) = flow_command::locate(doc, para)?;
         let list = flow_command::blocks(doc, container)?;
-        let is_frame = |at: usize| matches!(list.get(at), Some(Block::Paragraph(p)) if p.drop_cap.is_some_and(|d| d.location != ibis_doc_model::DropCapLocation::None));
+        let is_frame = |at: usize| matches!(list.get(at), Some(Block::Paragraph(p)) if p.drop_cap.is_some_and(|d| d.location != xs_doc_model::DropCapLocation::None));
         let is_paragraph = |at: usize| matches!(list.get(at), Some(Block::Paragraph(_)));
         if is_frame(index) && is_paragraph(index + 1) {
             Some((container, index))
@@ -4028,7 +4028,7 @@ impl SlideEditor {
     }
 
     /// キャレット位置の段落のドロップ キャップ設定。
-    pub(crate) fn caret_drop_cap(&self) -> Option<ibis_doc_model::DropCap> {
+    pub(crate) fn caret_drop_cap(&self) -> Option<xs_doc_model::DropCap> {
         let (start, _) = self.ordered_selection()?;
         let doc = self.flow()?;
         let (container, index) = self.drop_cap_pair(start.para)?;
@@ -4039,13 +4039,13 @@ impl SlideEditor {
     }
 
     /// キャレット位置の段落のドロップ キャップ配置（None / Drop / Margin）。
-    pub(crate) fn caret_drop_cap_location(&self) -> ibis_doc_model::DropCapLocation {
-        self.caret_drop_cap().map_or(ibis_doc_model::DropCapLocation::None, |dc| dc.location)
+    pub(crate) fn caret_drop_cap_location(&self) -> xs_doc_model::DropCapLocation {
+        self.caret_drop_cap().map_or(xs_doc_model::DropCapLocation::None, |dc| dc.location)
     }
 
     /// ドロップ キャップの配置（なし / ドロップ / 余白）を設定。
-    pub(crate) fn set_drop_cap_location(&mut self, location: ibis_doc_model::DropCapLocation, cx: &mut Context<Self>) {
-        if location == ibis_doc_model::DropCapLocation::None {
+    pub(crate) fn set_drop_cap_location(&mut self, location: xs_doc_model::DropCapLocation, cx: &mut Context<Self>) {
+        if location == xs_doc_model::DropCapLocation::None {
             self.edit_drop_cap(None, cx);
         } else {
             let mut dc = self.caret_drop_cap().unwrap_or_default();
@@ -4056,14 +4056,14 @@ impl SlideEditor {
 
     /// ドロップ キャップの行数を設定（2〜5行など）。
     pub(crate) fn set_drop_cap_lines(&mut self, lines: u32, cx: &mut Context<Self>) {
-        let mut dc = self.caret_drop_cap().unwrap_or(ibis_doc_model::DropCap { location: ibis_doc_model::DropCapLocation::Drop, ..Default::default() });
+        let mut dc = self.caret_drop_cap().unwrap_or(xs_doc_model::DropCap { location: xs_doc_model::DropCapLocation::Drop, ..Default::default() });
         dc.lines = lines.clamp(1, 10);
         self.edit_drop_cap(Some(dc), cx);
     }
 
     /// ドロップ キャップの本文からの距離を設定（EMU）。
-    pub(crate) fn set_drop_cap_distance(&mut self, space: ibis_doc_model::Emu, cx: &mut Context<Self>) {
-        let mut dc = self.caret_drop_cap().unwrap_or(ibis_doc_model::DropCap { location: ibis_doc_model::DropCapLocation::Drop, ..Default::default() });
+    pub(crate) fn set_drop_cap_distance(&mut self, space: xs_doc_model::Emu, cx: &mut Context<Self>) {
+        let mut dc = self.caret_drop_cap().unwrap_or(xs_doc_model::DropCap { location: xs_doc_model::DropCapLocation::Drop, ..Default::default() });
         dc.space = space;
         self.edit_drop_cap(Some(dc), cx);
     }
@@ -4072,7 +4072,7 @@ impl SlideEditor {
     /// (hundredths of a point) and its raise (half-points). `P_dc` is the body's natural line `P` off a line grid, the mean of it and the line the grid makes of it (`P_grid`, what the body's
     /// lines take on the grid) on one (Windows Word, 2026-11-14, `tasks/doc/requests/2026-11-14-dropcap-size-result.md`: 128 drop caps, `w:line` within 5 twips). The size and the raise are
     /// Word's (`flow_layout::drop_cap_size_and_raise`, 2026-11-16: 3790 drop caps). `e` is the foot of the body's single line (the line off the grid) below its baseline.
-    fn drop_cap_geometry(&self, doc: &Arc<FlowDocument>, body: &ibis_doc_model::FlowParagraph, cap: char, style: &ibis_doc_model::FlowRunStyle, lines: u32) -> Option<DropCapGeometry> {
+    fn drop_cap_geometry(&self, doc: &Arc<FlowDocument>, body: &xs_doc_model::FlowParagraph, cap: char, style: &xs_doc_model::FlowRunStyle, lines: u32) -> Option<DropCapGeometry> {
         let first_line = |pages: &Arc<super::flow_layout::Pagination>| {
             pages.pages.iter().flat_map(|pg| pg.items.iter()).find_map(|i| match i {
                 Item::Line { para, h, base, .. } if *para == body.id && *h > 0.5 => Some((*h, *base)),
@@ -4109,8 +4109,8 @@ impl SlideEditor {
     /// Give the caret's paragraph the drop cap `dc`, or take its drop cap away (`None`), in Word's form, as one step: the capital (the first character) is a
     /// paragraph of its own with `w:framePr w:dropCap` (its line `lines` of the body's lines high, the character's `w:sz` and `w:position` Word's, `drop_cap_geometry`), the rest of the paragraph
     /// goes after it and round it. Taking it away puts the character back into the paragraph. The caret and the selection stay on the same characters.
-    fn edit_drop_cap(&mut self, dc: Option<ibis_doc_model::DropCap>, cx: &mut Context<Self>) {
-        use ibis_doc_model::DropCapLocation;
+    fn edit_drop_cap(&mut self, dc: Option<xs_doc_model::DropCap>, cx: &mut Context<Self>) {
+        use xs_doc_model::DropCapLocation;
         let dc = dc.filter(|d| d.location != DropCapLocation::None);
         let Some((start, _)) = self.ordered_selection() else { return };
         let keep = self.text_selection();
@@ -4143,12 +4143,12 @@ impl SlideEditor {
                 frame.id = doc.new_id();
                 frame.runs = p.runs_before(1);
                 frame.bookmarks = Vec::new();
-                frame.section_break = ibis_doc_model::SectionBreak::None;
+                frame.section_break = xs_doc_model::SectionBreak::None;
                 frame.section = None;
                 frame.field_start = None;
                 frame.field_end = false;
                 frame.subdoc = None;
-                frame.direct = ibis_doc_model::ParaFormat {
+                frame.direct = xs_doc_model::ParaFormat {
                     drop_cap: Some(Some(dc)),
                     line: Some(LineHeight::Exact(crate::paragraph_decorations::drop_cap_line_emu(pitch as f64, dc.lines as u32))),
                     before: Some(0),
@@ -4239,23 +4239,23 @@ impl SlideEditor {
     }
 
     /// キャレット位置の図形・テキスト ボックスの垂直配置（上揃え / 中央揃え / 下揃え）。
-    pub(crate) fn caret_shape_anchor(&self) -> Option<ibis_doc_model::VerticalAnchor> {
+    pub(crate) fn caret_shape_anchor(&self) -> Option<xs_doc_model::VerticalAnchor> {
         self.text_box_at_caret().map(|i| i.anchor)
     }
 
     /// キャレット位置（および複数選択中のすべて）の図形・テキスト ボックスの垂直配置を設定。
-    pub(crate) fn set_shape_anchor(&mut self, anchor: ibis_doc_model::VerticalAnchor, cx: &mut Context<Self>) {
+    pub(crate) fn set_shape_anchor(&mut self, anchor: xs_doc_model::VerticalAnchor, cx: &mut Context<Self>) {
         let mut targets = self.selected_shape_positions();
         if targets.is_empty()
             && let Some(info) = self.text_box_at_caret()
         {
             targets.push(info.at);
         }
-        let commands: Vec<ibis_doc_model::FlowCommand> = targets
+        let commands: Vec<xs_doc_model::FlowCommand> = targets
             .into_iter()
             .filter_map(|at| {
                 let info = self.text_box_near(at)?;
-                (info.anchor != anchor).then_some(ibis_doc_model::FlowCommand::SetShapeAnchor { at: info.at, anchor })
+                (info.anchor != anchor).then_some(xs_doc_model::FlowCommand::SetShapeAnchor { at: info.at, anchor })
             })
             .collect();
         if commands.is_empty() {
@@ -4433,7 +4433,7 @@ impl SlideEditor {
             })
             .unwrap_or_else(|| crate::shell::i18n::text("docx.cover.title-placeholder").to_string());
         let date: String = who.date.chars().take(10).collect();
-        let blocks = ibis_doc_model::cover::cover_blocks(doc, design, &title, &who.author, &date);
+        let blocks = xs_doc_model::cover::cover_blocks(doc, design, &title, &who.author, &date);
         if self.run_flow(vec![FlowCommand::ReplaceBlockRange { container: Container::Body, index: 0, remove: 0, blocks }], cx) {
             self.status = Some(crate::shell::i18n::text("docx.cover.inserted").into());
             cx.notify();
@@ -4487,7 +4487,7 @@ impl SlideEditor {
 
     /// The changes from the document in the file at `path` to this one, as tracked changes.
     pub(crate) fn compare_with_file(&mut self, path: &std::path::Path, cx: &mut Context<Self>) {
-        let original = std::fs::read(path).ok().and_then(|data| ibis_odf::read(&data).ok()).and_then(|p| p.flow);
+        let original = std::fs::read(path).ok().and_then(|data| xs_odf::read(&data).ok()).and_then(|p| p.flow);
         let Some(original) = original else {
             self.status = Some(crate::shell::i18n::text("docx.merge-panel.cannot-read-file").into());
             return cx.notify();
@@ -4495,7 +4495,7 @@ impl SlideEditor {
         let Some(doc) = self.flow() else { return };
         let who = crate::comments::comment_author();
         let opts = self.doc_state().map(|s| s.compare_options).unwrap_or_default();
-        let compared = ibis_doc_model::compare::compare_documents_with(&original, doc, &who.author, &who.date, &opts);
+        let compared = xs_doc_model::compare::compare_documents_with(&original, doc, &who.author, &who.date, &opts);
         let remove = doc.body.len();
         let mut commands = vec![
             FlowCommand::ReplaceBlockRange { container: Container::Body, index: 0, remove, blocks: compared.body },
@@ -4559,7 +4559,7 @@ impl SlideEditor {
 
     /// Combines the document in the file at `path` with this one, merging revisions and comments.
     pub(crate) fn combine_with_file(&mut self, path: &std::path::Path, cx: &mut Context<Self>) {
-        let other = std::fs::read(path).ok().and_then(|data| ibis_odf::read(&data).ok()).and_then(|p| p.flow);
+        let other = std::fs::read(path).ok().and_then(|data| xs_odf::read(&data).ok()).and_then(|p| p.flow);
         let Some(other) = other else {
             self.status = Some(crate::shell::i18n::text("docx.merge-panel.cannot-read-file").into());
             return cx.notify();
@@ -4567,7 +4567,7 @@ impl SlideEditor {
         let Some(doc) = self.flow() else { return };
         let who = crate::comments::comment_author();
         let opts = self.doc_state().map(|s| s.compare_options).unwrap_or_default();
-        let blocks = ibis_doc_model::compare::combine_blocks_with(&other.body, &doc.body, &who.author, &who.date, &opts);
+        let blocks = xs_doc_model::compare::combine_blocks_with(&other.body, &doc.body, &who.author, &who.date, &opts);
         let remove = doc.body.len();
         let mut commands = vec![FlowCommand::ReplaceBlockRange { container: Container::Body, index: 0, remove, blocks }];
         if !other.comments.is_empty() {
@@ -4590,7 +4590,7 @@ impl SlideEditor {
 
     /// The shapes of a paste in Office's clipboard format (`SlideEditor::paste_office_shapes`) put at the caret: one
     /// stays in the line; several float, each where it was from the others.
-    pub(crate) fn paste_shapes_at_caret(&mut self, shapes: Vec<ibis_doc_model::Shape>, cx: &mut Context<Self>) -> bool {
+    pub(crate) fn paste_shapes_at_caret(&mut self, shapes: Vec<xs_doc_model::Shape>, cx: &mut Context<Self>) -> bool {
         let Some((_, caret)) = self.text_selection() else {
             return false;
         };
@@ -4601,7 +4601,7 @@ impl SlideEditor {
             .into_iter()
             .enumerate()
             .map(|(i, mut shape)| {
-                shape.floating = multiple.then(|| ibis_doc_model::FloatingAnchor {
+                shape.floating = multiple.then(|| xs_doc_model::FloatingAnchor {
                     offset_x: shape.frame.x - left,
                     offset_y: shape.frame.y - top,
                     relative_h: "column".into(),
@@ -4628,7 +4628,7 @@ impl SlideEditor {
         }
         // A drawing (SVG, a metafile) or a bitmap, named by what its bytes are.
         let Some((name, bytes)) = crate::native_shape_clipboard::clipboard_picture(item.as_ref()) else { return false };
-        let format = ibis_doc_model::MediaFormat::from_path(&name);
+        let format = xs_doc_model::MediaFormat::from_path(&name);
         self.doc_insert_picture(bytes, format, cx);
         true
     }
@@ -4691,7 +4691,7 @@ pub(crate) enum Move {
 
 /// Tables: what the caret is in, and the table commands of the menus and
 /// the toolbar.
-#[ibis_office_macros::editor_ext(EditingExt2)]
+#[xs_office_macros::editor_ext(EditingExt2)]
 impl SlideEditor {
     /// The table, row and cell the caret is in (the innermost table).
     pub fn table_at_caret(&self) -> Option<(u32, usize, usize)> {
@@ -4713,7 +4713,7 @@ impl SlideEditor {
                 .and_then(|t| {
                     let col_idx: usize = t.rows.get(row)?.cells[..cell].iter().map(|c| c.span.max(1) as usize).sum();
                     let span = t.rows.get(row)?.cells.get(cell).map_or(1, |c| c.span.max(1) as usize);
-                    let col_w: ibis_doc_model::Emu = t.columns.iter().skip(col_idx).take(span).sum();
+                    let col_w: xs_doc_model::Emu = t.columns.iter().skip(col_idx).take(span).sum();
                     let margins = t.rows.get(row)?.cells.get(cell).map_or(0, |c| c.margins[1] + c.margins[3]);
                     Some((col_w - margins).max(360_000))
                 })
@@ -4743,7 +4743,7 @@ impl SlideEditor {
     }
 
     /// The caret's cell vertical alignment (anchor).
-    pub(crate) fn caret_cell_anchor(&self) -> Option<ibis_doc_model::CellAnchor> {
+    pub(crate) fn caret_cell_anchor(&self) -> Option<xs_doc_model::CellAnchor> {
         let (table, row, cell) = self.table_at_caret()?;
         let d = self.flow()?;
         let t = d.body.iter().chain(d.header.iter()).chain(d.footer.iter()).find_map(|b| find_table(b, table))?;
@@ -4751,7 +4751,7 @@ impl SlideEditor {
     }
 
     /// The caret's cell text direction.
-    pub(crate) fn caret_cell_direction(&self) -> Option<ibis_doc_model::CellDirection> {
+    pub(crate) fn caret_cell_direction(&self) -> Option<xs_doc_model::CellDirection> {
         let (table, row, cell) = self.table_at_caret()?;
         let d = self.flow()?;
         let t = d.body.iter().chain(d.header.iter()).chain(d.footer.iter()).find_map(|b| find_table(b, table))?;
@@ -4759,7 +4759,7 @@ impl SlideEditor {
     }
 
     /// The caret's cell margins (top, right, bottom, left) in EMU.
-    pub(crate) fn caret_cell_margins(&self) -> Option<[ibis_doc_model::Emu; 4]> {
+    pub(crate) fn caret_cell_margins(&self) -> Option<[xs_doc_model::Emu; 4]> {
         let (table, row, cell) = self.table_at_caret()?;
         let d = self.flow()?;
         let t = d.body.iter().chain(d.header.iter()).chain(d.footer.iter()).find_map(|b| find_table(b, table))?;
@@ -4777,11 +4777,11 @@ impl SlideEditor {
     /// Toggle cell text wrapping (`w:noWrap`).
     pub(crate) fn toggle_cell_wrap_text(&mut self, cx: &mut gpui::Context<Self>) {
         let current = self.caret_cell_no_wrap().unwrap_or(false);
-        self.edit_table(|r, c, _| ibis_doc_model::TableEdit::NoWrap { cells: vec![(r, c)], no_wrap: !current }, cx);
+        self.edit_table(|r, c, _| xs_doc_model::TableEdit::NoWrap { cells: vec![(r, c)], no_wrap: !current }, cx);
     }
 
     /// The caret's table alignment.
-    pub(crate) fn caret_table_align(&self) -> Option<ibis_doc_model::FlowAlign> {
+    pub(crate) fn caret_table_align(&self) -> Option<xs_doc_model::FlowAlign> {
         let (table, _, _) = self.table_at_caret()?;
         let d = self.flow()?;
         let t = d.body.iter().chain(d.header.iter()).chain(d.footer.iter()).find_map(|b| find_table(b, table))?;
@@ -4789,7 +4789,7 @@ impl SlideEditor {
     }
 
     /// The caret's table indent in EMU.
-    pub(crate) fn caret_table_indent(&self) -> Option<ibis_doc_model::Emu> {
+    pub(crate) fn caret_table_indent(&self) -> Option<xs_doc_model::Emu> {
         let (table, _, _) = self.table_at_caret()?;
         let d = self.flow()?;
         let t = d.body.iter().chain(d.header.iter()).chain(d.footer.iter()).find_map(|b| find_table(b, table))?;
@@ -4797,7 +4797,7 @@ impl SlideEditor {
     }
 
     /// The caret's table cell spacing in EMU (None if not in a table; Some(None) if 0/none).
-    pub(crate) fn caret_table_cell_spacing(&self) -> Option<Option<ibis_doc_model::Emu>> {
+    pub(crate) fn caret_table_cell_spacing(&self) -> Option<Option<xs_doc_model::Emu>> {
         let (table, _, _) = self.table_at_caret()?;
         let d = self.flow()?;
         let t = d.body.iter().chain(d.header.iter()).chain(d.footer.iter()).find_map(|b| find_table(b, table))?;
@@ -4805,7 +4805,7 @@ impl SlideEditor {
     }
 
     /// The caret's table floating placement (`w:tblpPr`).
-    pub(crate) fn caret_table_floating(&self) -> Option<Option<ibis_doc_model::TableFloat>> {
+    pub(crate) fn caret_table_floating(&self) -> Option<Option<xs_doc_model::TableFloat>> {
         let (table, _, _) = self.table_at_caret()?;
         let d = self.flow()?;
         let t = d.body.iter().chain(d.header.iter()).chain(d.footer.iter()).find_map(|b| find_table(b, table))?;
@@ -4813,21 +4813,21 @@ impl SlideEditor {
     }
 
     /// Set or clear table floating (`w:tblpPr`).
-    pub(crate) fn set_table_floating(&mut self, floating: Option<ibis_doc_model::TableFloat>, cx: &mut Context<Self>) {
-        self.edit_table(move |_, _, _| ibis_doc_model::TableEdit::Floating(floating), cx);
+    pub(crate) fn set_table_floating(&mut self, floating: Option<xs_doc_model::TableFloat>, cx: &mut Context<Self>) {
+        self.edit_table(move |_, _, _| xs_doc_model::TableEdit::Floating(floating), cx);
     }
 
     /// Set table floating distance from surrounding text (`w:tblpPr` left/right/top/bottomFromText).
-    pub(crate) fn set_table_float_distance(&mut self, distance: [ibis_doc_model::Emu; 4], cx: &mut Context<Self>) {
-        self.edit_table(move |_, _, _| ibis_doc_model::TableEdit::FloatDistance(distance), cx);
+    pub(crate) fn set_table_float_distance(&mut self, distance: [xs_doc_model::Emu; 4], cx: &mut Context<Self>) {
+        self.edit_table(move |_, _, _| xs_doc_model::TableEdit::FloatDistance(distance), cx);
     }
 
     /// Set table floating horizontal alignment (`w:tblpPr tblpXSpec`).
-    pub(crate) fn set_table_float_horz_align(&mut self, align: Option<ibis_doc_model::TableAlign>, cx: &mut Context<Self>) {
-        let current = self.caret_table_floating().flatten().unwrap_or_else(ibis_doc_model::TableFloat::standard);
+    pub(crate) fn set_table_float_horz_align(&mut self, align: Option<xs_doc_model::TableAlign>, cx: &mut Context<Self>) {
+        let current = self.caret_table_floating().flatten().unwrap_or_else(xs_doc_model::TableFloat::standard);
         let mut updated = current;
         updated.x_align = align;
-        self.edit_table(move |_, _, _| ibis_doc_model::TableEdit::Floating(Some(updated)), cx);
+        self.edit_table(move |_, _, _| xs_doc_model::TableEdit::Floating(Some(updated)), cx);
     }
 
     /// The caret's table style ID (`w:tblStyle`). None if not in a table; Some(None) if no style.
@@ -4840,7 +4840,7 @@ impl SlideEditor {
 
     /// Set or clear table style (`w:tblStyle`).
     pub(crate) fn set_docx_table_style(&mut self, style_id: Option<String>, cx: &mut Context<Self>) {
-        self.edit_table(move |_, _, _| ibis_doc_model::TableEdit::Style(style_id), cx);
+        self.edit_table(move |_, _, _| xs_doc_model::TableEdit::Style(style_id), cx);
     }
 
     /// Document's table styles list (ID, display name).
@@ -4851,7 +4851,7 @@ impl SlideEditor {
         seen.insert("TableGrid".to_string());
         if let Some(d) = self.flow() {
             for (id, style) in &d.styles.styles {
-                if style.kind == ibis_doc_model::StyleKind::Table && seen.insert(id.clone()) {
+                if style.kind == xs_doc_model::StyleKind::Table && seen.insert(id.clone()) {
                     let name = if style.name.is_empty() { id.clone() } else { style.name.clone() };
                     list.push((id.clone(), name));
                 }
@@ -4859,7 +4859,7 @@ impl SlideEditor {
         }
         list
     }
-    pub(crate) fn edit_table(&mut self, edit: impl FnOnce(usize, usize, usize) -> ibis_doc_model::TableEdit, cx: &mut Context<Self>) {
+    pub(crate) fn edit_table(&mut self, edit: impl FnOnce(usize, usize, usize) -> xs_doc_model::TableEdit, cx: &mut Context<Self>) {
         let Some((table, row, cell)) = self.table_at_caret() else { return };
         // The cell's grid column.
         let column = self
@@ -4889,7 +4889,7 @@ impl SlideEditor {
 
     /// 表内の行を並べ替える (Sort rows by current column).
     pub(crate) fn sort_table(&mut self, ascending: bool, has_header: bool, cx: &mut Context<Self>) {
-        self.edit_table(|_row, _cell, column| ibis_doc_model::TableEdit::SortRows { column, ascending, has_header }, cx);
+        self.edit_table(|_row, _cell, column| xs_doc_model::TableEdit::SortRows { column, ascending, has_header }, cx);
     }
 
     pub(crate) fn can_select_table(&self) -> bool {
@@ -4976,7 +4976,7 @@ fn collect_block_paragraphs(blocks: &[Block]) -> Vec<u32> {
 }
 
 /// Table `id` in or under `block`.
-fn find_table(block: &Block, id: u32) -> Option<&ibis_doc_model::FlowTable> {
+fn find_table(block: &Block, id: u32) -> Option<&xs_doc_model::FlowTable> {
     let Block::Table(t) = block else { return None };
     if t.id == id {
         return Some(t);
@@ -5091,21 +5091,21 @@ pub(crate) fn picture_pixels(data: &[u8]) -> Option<(u32, u32)> {
 }
 
 /// Pictures.
-#[ibis_office_macros::editor_ext(EditingExt3)]
+#[xs_office_macros::editor_ext(EditingExt3)]
 impl SlideEditor {
     /// Insert the picture in `data` at the caret: its size at 96 pixels an
     /// inch, made smaller to fit the text's width (as Word does).
-    pub fn doc_insert_picture(&mut self, data: Vec<u8>, format: ibis_doc_model::MediaFormat, cx: &mut Context<Self>) {
+    pub fn doc_insert_picture(&mut self, data: Vec<u8>, format: xs_doc_model::MediaFormat, cx: &mut Context<Self>) {
         let Some((_, caret)) = self.text_selection() else { return };
         let Some(doc) = self.flow() else { return };
         // A metafile is saved as it is and drawn on screen as the SVG it draws (or the bitmap it holds).
         let screen: Option<(ImageFormat, Vec<u8>)> = match format {
-            ibis_doc_model::MediaFormat::Emf => match ibis_emf::emf_picture(&data) {
-                Some(ibis_emf::Picture::Svg(svg)) => Some((ImageFormat::Svg, svg.into_bytes())),
-                Some(ibis_emf::Picture::Image(_, bytes)) => crate::native_shape_clipboard::sniff_picture(&bytes, "png").and_then(|(ext, b)| Some((match ext { "jpg" => ImageFormat::Jpeg, "gif" => ImageFormat::Gif, "bmp" => ImageFormat::Bmp, _ => ImageFormat::Png }, b))),
+            xs_doc_model::MediaFormat::Emf => match xs_emf::emf_picture(&data) {
+                Some(xs_emf::Picture::Svg(svg)) => Some((ImageFormat::Svg, svg.into_bytes())),
+                Some(xs_emf::Picture::Image(_, bytes)) => crate::native_shape_clipboard::sniff_picture(&bytes, "png").and_then(|(ext, b)| Some((match ext { "jpg" => ImageFormat::Jpeg, "gif" => ImageFormat::Gif, "bmp" => ImageFormat::Bmp, _ => ImageFormat::Png }, b))),
                 None => None,
             },
-            ibis_doc_model::MediaFormat::Wmf => ibis_emf::wmf_to_svg(&data).map(|svg| (ImageFormat::Svg, svg.into_bytes())),
+            xs_doc_model::MediaFormat::Wmf => xs_emf::wmf_to_svg(&data).map(|svg| (ImageFormat::Svg, svg.into_bytes())),
             _ => None,
         };
         let (w, h) = picture_pixels(screen.as_ref().map_or(&data, |(_, bytes)| bytes)).unwrap_or((400, 300));
@@ -5117,12 +5117,12 @@ impl SlideEditor {
         }
         // Drawn on screen as well as saved.
         let image_format = match format {
-            ibis_doc_model::MediaFormat::Png => Some(ImageFormat::Png),
-            ibis_doc_model::MediaFormat::Jpeg => Some(ImageFormat::Jpeg),
-            ibis_doc_model::MediaFormat::Gif => Some(ImageFormat::Gif),
-            ibis_doc_model::MediaFormat::Bmp => Some(ImageFormat::Bmp),
-            ibis_doc_model::MediaFormat::Tiff => Some(ImageFormat::Tiff),
-            ibis_doc_model::MediaFormat::Svg => Some(ImageFormat::Svg),
+            xs_doc_model::MediaFormat::Png => Some(ImageFormat::Png),
+            xs_doc_model::MediaFormat::Jpeg => Some(ImageFormat::Jpeg),
+            xs_doc_model::MediaFormat::Gif => Some(ImageFormat::Gif),
+            xs_doc_model::MediaFormat::Bmp => Some(ImageFormat::Bmp),
+            xs_doc_model::MediaFormat::Tiff => Some(ImageFormat::Tiff),
+            xs_doc_model::MediaFormat::Svg => Some(ImageFormat::Svg),
             _ => None,
         };
         let media = self.document.ids().add_media(format, data.clone());
@@ -5131,7 +5131,7 @@ impl SlideEditor {
         } else if let Some((f, bytes)) = screen {
             self.resources.images.insert(media, Arc::new(Image::from_bytes(f, bytes)));
         }
-        let size = ibis_doc_model::EmuSize::new(cx_emu, cy_emu);
+        let size = xs_doc_model::EmuSize::new(cx_emu, cy_emu);
         if self.run_flow(vec![FlowCommand::InsertPicture { at: caret, media, size }], cx) {
             self.set_caret(FlowPos::new(caret.para, caret.offset + 1), false, cx);
         }
@@ -5146,7 +5146,7 @@ impl SlideEditor {
                 let Ok(Ok(Some(paths))) = picked.await else { return };
                 let Some(path) = paths.into_iter().next() else { return };
                 let Ok(data) = std::fs::read(&path) else { return };
-                let format = ibis_doc_model::MediaFormat::from_path(&path.to_string_lossy());
+                let format = xs_doc_model::MediaFormat::from_path(&path.to_string_lossy());
                 this.update(cx, |this, cx| this.doc_insert_picture(data, format, cx)).ok();
             })
             .detach();
@@ -5158,14 +5158,14 @@ impl SlideEditor {
     /// Replace the picture at `at` with new image `data`.
     /// If `keep_size` is true, the current size on screen is preserved;
     /// otherwise, the new image's natural dimensions (adjusted to fit page width) are used.
-    pub fn doc_replace_picture(&mut self, at: FlowPos, data: Vec<u8>, format: ibis_doc_model::MediaFormat, keep_size: bool, cx: &mut Context<Self>) -> bool {
+    pub fn doc_replace_picture(&mut self, at: FlowPos, data: Vec<u8>, format: xs_doc_model::MediaFormat, keep_size: bool, cx: &mut Context<Self>) -> bool {
         let image_format = match format {
-            ibis_doc_model::MediaFormat::Png => Some(ImageFormat::Png),
-            ibis_doc_model::MediaFormat::Jpeg => Some(ImageFormat::Jpeg),
-            ibis_doc_model::MediaFormat::Gif => Some(ImageFormat::Gif),
-            ibis_doc_model::MediaFormat::Bmp => Some(ImageFormat::Bmp),
-            ibis_doc_model::MediaFormat::Tiff => Some(ImageFormat::Tiff),
-            ibis_doc_model::MediaFormat::Svg => Some(ImageFormat::Svg),
+            xs_doc_model::MediaFormat::Png => Some(ImageFormat::Png),
+            xs_doc_model::MediaFormat::Jpeg => Some(ImageFormat::Jpeg),
+            xs_doc_model::MediaFormat::Gif => Some(ImageFormat::Gif),
+            xs_doc_model::MediaFormat::Bmp => Some(ImageFormat::Bmp),
+            xs_doc_model::MediaFormat::Tiff => Some(ImageFormat::Tiff),
+            xs_doc_model::MediaFormat::Svg => Some(ImageFormat::Svg),
             _ => None,
         };
         let media = self.document.ids().add_media(format, data.clone());
@@ -5183,21 +5183,21 @@ impl SlideEditor {
                 cy_emu = cy_emu * room / cx_emu;
                 cx_emu = room;
             }
-            Some(ibis_doc_model::EmuSize::new(cx_emu, cy_emu))
+            Some(xs_doc_model::EmuSize::new(cx_emu, cy_emu))
         };
         self.run_flow(vec![FlowCommand::ReplacePicture { at, media, size }], cx)
     }
 
     /// 図の箇条書き: the paragraphs of the selection become items of a new list whose bullets are the picture `data` (the file's bytes).
-    pub(crate) fn apply_picture_bullet(&mut self, data: Vec<u8>, format: ibis_doc_model::MediaFormat, cx: &mut Context<Self>) {
+    pub(crate) fn apply_picture_bullet(&mut self, data: Vec<u8>, format: xs_doc_model::MediaFormat, cx: &mut Context<Self>) {
         let Some(doc) = self.flow().cloned() else { return };
         let image_format = match format {
-            ibis_doc_model::MediaFormat::Png => Some(ImageFormat::Png),
-            ibis_doc_model::MediaFormat::Jpeg => Some(ImageFormat::Jpeg),
-            ibis_doc_model::MediaFormat::Gif => Some(ImageFormat::Gif),
-            ibis_doc_model::MediaFormat::Bmp => Some(ImageFormat::Bmp),
-            ibis_doc_model::MediaFormat::Tiff => Some(ImageFormat::Tiff),
-            ibis_doc_model::MediaFormat::Svg => Some(ImageFormat::Svg),
+            xs_doc_model::MediaFormat::Png => Some(ImageFormat::Png),
+            xs_doc_model::MediaFormat::Jpeg => Some(ImageFormat::Jpeg),
+            xs_doc_model::MediaFormat::Gif => Some(ImageFormat::Gif),
+            xs_doc_model::MediaFormat::Bmp => Some(ImageFormat::Bmp),
+            xs_doc_model::MediaFormat::Tiff => Some(ImageFormat::Tiff),
+            xs_doc_model::MediaFormat::Svg => Some(ImageFormat::Svg),
             _ => None,
         };
         if image_format.is_none() {
@@ -5227,7 +5227,7 @@ impl SlideEditor {
                 let Ok(Ok(Some(paths))) = picked.await else { return };
                 let Some(path) = paths.into_iter().next() else { return };
                 let Ok(data) = std::fs::read(&path) else { return };
-                let format = ibis_doc_model::MediaFormat::from_path(&path.to_string_lossy());
+                let format = xs_doc_model::MediaFormat::from_path(&path.to_string_lossy());
                 this.update(cx, |this, cx| this.apply_picture_bullet(data, format, cx)).ok();
             })
             .detach();
@@ -5248,7 +5248,7 @@ impl SlideEditor {
                 let Ok(Ok(Some(paths))) = picked.await else { return };
                 let Some(path) = paths.into_iter().next() else { return };
                 let Ok(data) = std::fs::read(&path) else { return };
-                let format = ibis_doc_model::MediaFormat::from_path(&path.to_string_lossy());
+                let format = xs_doc_model::MediaFormat::from_path(&path.to_string_lossy());
                 this.update(cx, |this, cx| this.doc_replace_picture(target, data, format, true, cx)).ok();
             })
             .detach();
@@ -5270,7 +5270,7 @@ pub(crate) enum PageBorderPreset {
 }
 
 /// Page setup.
-#[ibis_office_macros::editor_ext(EditingExt4)]
+#[xs_office_macros::editor_ext(EditingExt4)]
 impl SlideEditor {
     /// The section the caret is in (the paragraph that ends it; 0 for the
     /// last), in the body or in a section's header or footer.
@@ -5285,7 +5285,7 @@ impl SlideEditor {
     }
 
     /// Change the caret's section's setup (one step of undo).
-    pub(crate) fn set_section(&mut self, edit: impl FnOnce(&mut ibis_doc_model::SectionSetup), cx: &mut Context<Self>) {
+    pub(crate) fn set_section(&mut self, edit: impl FnOnce(&mut xs_doc_model::SectionSetup), cx: &mut Context<Self>) {
         let section = self.caret_section();
         let Some(command) = self.flow().and_then(|d| flow_command::set_section(d, section, edit)) else { return };
         self.run_flow(vec![command], cx);
@@ -5310,22 +5310,22 @@ impl SlideEditor {
     }
 
     /// The caret's section's page setup.
-    pub fn caret_page(&self) -> Option<ibis_doc_model::PageSetup> {
+    pub fn caret_page(&self) -> Option<xs_doc_model::PageSetup> {
         let doc = self.flow()?;
         let section = self.caret_section();
         if section == 0 {
             return Some(doc.page);
         }
-        ibis_doc_model::flow_command::section_setup(doc, section).map(|s| s.page)
+        xs_doc_model::flow_command::section_setup(doc, section).map(|s| s.page)
     }
 
     /// The caret's section's column settings.
-    pub(crate) fn caret_columns(&self) -> ibis_doc_model::PageColumns {
+    pub(crate) fn caret_columns(&self) -> xs_doc_model::PageColumns {
         self.caret_page().map(|p| p.columns).unwrap_or_default()
     }
 
     /// Change the page setup (the caret's section's).
-    pub(crate) fn set_page(&mut self, change: impl FnOnce(&mut ibis_doc_model::PageSetup), cx: &mut Context<Self>) {
+    pub(crate) fn set_page(&mut self, change: impl FnOnce(&mut xs_doc_model::PageSetup), cx: &mut Context<Self>) {
         if self.caret_section() != 0 {
             return self.set_section(|s| change(&mut s.page), cx);
         }
@@ -5339,9 +5339,9 @@ impl SlideEditor {
 
     /// 複数ページ設定の変更（通常、見開きページ、袋とじ、本（袋とじ）、1枚に2ページ）。
     /// 文書全体の設定として各セクションにも一括適用し、1ステップで Undo/Redo 可能。
-    pub(crate) fn set_multiple_pages(&mut self, mp: ibis_doc_model::MultiplePages, sheets: Option<u32>, cx: &mut Context<Self>) {
+    pub(crate) fn set_multiple_pages(&mut self, mp: xs_doc_model::MultiplePages, sheets: Option<u32>, cx: &mut Context<Self>) {
         let Some(doc) = self.flow() else { return };
-        let mut state = ibis_doc_model::flow_command::section_state(doc, &ibis_doc_model::flow_command::section_paragraphs(doc));
+        let mut state = xs_doc_model::flow_command::section_state(doc, &xs_doc_model::flow_command::section_paragraphs(doc));
         let is_mirrored = mp.is_mirrored();
         state.page.multiple_pages = mp;
         state.page.book_fold_sheets = sheets;
@@ -5358,7 +5358,7 @@ impl SlideEditor {
     }
 
     /// 現在の複数ページ設定を取得。
-    pub(crate) fn caret_multiple_pages(&self) -> ibis_doc_model::MultiplePages {
+    pub(crate) fn caret_multiple_pages(&self) -> xs_doc_model::MultiplePages {
         self.caret_page().map(|p| p.multiple_pages).unwrap_or_default()
     }
 
@@ -5368,18 +5368,18 @@ impl SlideEditor {
     }
 
     /// 行グリッドの行送り（None でグリッドなし）。
-    pub(crate) fn set_line_pitch(&mut self, pitch: Option<ibis_doc_model::Emu>, cx: &mut Context<Self>) {
+    pub(crate) fn set_line_pitch(&mut self, pitch: Option<xs_doc_model::Emu>, cx: &mut Context<Self>) {
         self.set_page(
             |p| {
                 p.line_pitch = pitch;
                 p.doc_grid_type = if pitch.is_some() {
-                    if p.doc_grid_type == ibis_doc_model::DocGridType::Default {
-                        ibis_doc_model::DocGridType::Lines
+                    if p.doc_grid_type == xs_doc_model::DocGridType::Default {
+                        xs_doc_model::DocGridType::Lines
                     } else {
                         p.doc_grid_type
                     }
                 } else {
-                    ibis_doc_model::DocGridType::Default
+                    xs_doc_model::DocGridType::Default
                 };
             },
             cx,
@@ -5389,9 +5389,9 @@ impl SlideEditor {
     /// 行数・文字数の原稿設定（w:docGrid）。
     pub(crate) fn set_doc_grid(
         &mut self,
-        grid_type: ibis_doc_model::DocGridType,
-        line_pitch: Option<ibis_doc_model::Emu>,
-        char_space: Option<ibis_doc_model::Emu>,
+        grid_type: xs_doc_model::DocGridType,
+        line_pitch: Option<xs_doc_model::Emu>,
+        char_space: Option<xs_doc_model::Emu>,
         cx: &mut Context<Self>,
     ) {
         self.set_page(
@@ -5406,7 +5406,7 @@ impl SlideEditor {
 
     /// 段組の段数（1..=3 または最大まで）。
     pub(crate) fn set_columns(&mut self, count: u8, cx: &mut Context<Self>) {
-        let count = count.clamp(1, ibis_doc_model::PageColumns::MAX as u8);
+        let count = count.clamp(1, xs_doc_model::PageColumns::MAX as u8);
         self.set_page(
             |p| {
                 p.columns.count = count;
@@ -5447,7 +5447,7 @@ impl SlideEditor {
     pub(crate) fn set_page_border_preset(&mut self, preset: PageBorderPreset, cx: &mut Context<Self>) {
         self.set_page(
             |p| {
-                use ibis_doc_model::{BorderStyle, FlowBorder, Rgb};
+                use xs_doc_model::{BorderStyle, FlowBorder, Rgb};
                 const PT: i64 = 12_700;
                 let default_space = if p.borders_from_text { PT } else { 24 * PT };
                 let border_of = |width: i64, style: BorderStyle| FlowBorder {
@@ -5505,7 +5505,7 @@ impl SlideEditor {
     /// 現在のページ罫線プリセットを取得。
     pub(crate) fn page_border_preset(&self) -> PageBorderPreset {
         let Some(p) = self.caret_page() else { return PageBorderPreset::None };
-        use ibis_doc_model::BorderStyle;
+        use xs_doc_model::BorderStyle;
         const PT: i64 = 12_700;
         let [t, r, b, l] = p.borders;
         if t.is_none() && r.is_none() && b.is_none() && l.is_none() {
@@ -5536,7 +5536,7 @@ impl SlideEditor {
         self.set_page(
             |p| {
                 let (w, h) = (p.size.width.min(p.size.height), p.size.width.max(p.size.height));
-                p.size = if landscape { ibis_doc_model::EmuSize::new(h, w) } else { ibis_doc_model::EmuSize::new(w, h) };
+                p.size = if landscape { xs_doc_model::EmuSize::new(h, w) } else { xs_doc_model::EmuSize::new(w, h) };
             },
             cx,
         );
@@ -5548,7 +5548,7 @@ impl SlideEditor {
             |p| {
                 let landscape = p.size.width > p.size.height;
                 let (w, h) = (width * 635, height * 635);
-                p.size = if landscape { ibis_doc_model::EmuSize::new(h, w) } else { ibis_doc_model::EmuSize::new(w, h) };
+                p.size = if landscape { xs_doc_model::EmuSize::new(h, w) } else { xs_doc_model::EmuSize::new(w, h) };
             },
             cx,
         );
@@ -5571,7 +5571,7 @@ impl SlideEditor {
     pub(crate) fn set_text_direction(&mut self, vertical: bool, cx: &mut Context<Self>) {
         self.set_page(
             |p| {
-                p.direction = if vertical { ibis_doc_model::CellDirection::TbRl } else { ibis_doc_model::CellDirection::LrTb };
+                p.direction = if vertical { xs_doc_model::CellDirection::TbRl } else { xs_doc_model::CellDirection::LrTb };
             },
             cx,
         );
@@ -5579,10 +5579,10 @@ impl SlideEditor {
     /// Line numbering restart mode (`None` for off). The numbering is the document's: every section gets it (a document
     /// that has several sections would otherwise keep the numbers in the sections the caret is not in, and 行番号 > なし could
     /// not remove them; issue #140). The count, the first number and the distance of the caret's section are kept.
-    pub(crate) fn set_line_numbers(&mut self, restart: Option<ibis_doc_model::LineNumberRestart>, cx: &mut Context<Self>) {
+    pub(crate) fn set_line_numbers(&mut self, restart: Option<xs_doc_model::LineNumberRestart>, cx: &mut Context<Self>) {
         let current = self.caret_page().and_then(|p| p.line_numbers);
         let numbers = restart.map(|r| {
-            let mut ln = current.unwrap_or(ibis_doc_model::LineNumbers { count_by: 1, start: 1, distance: 0, restart: r });
+            let mut ln = current.unwrap_or(xs_doc_model::LineNumbers { count_by: 1, start: 1, distance: 0, restart: r });
             ln.restart = r;
             ln
         });
@@ -5598,7 +5598,7 @@ impl SlideEditor {
     }
 
     /// The distance of the line numbers from the text (`w:distance`, in EMU; 0 is automatic). Only while numbering is on.
-    pub(crate) fn set_line_numbers_distance(&mut self, distance: ibis_doc_model::Emu, cx: &mut Context<Self>) {
+    pub(crate) fn set_line_numbers_distance(&mut self, distance: xs_doc_model::Emu, cx: &mut Context<Self>) {
         if let Some(mut ln) = self.caret_page().and_then(|p| p.line_numbers) {
             ln.distance = distance.max(0);
             self.set_line_numbers_all(Some(ln), cx);
@@ -5606,9 +5606,9 @@ impl SlideEditor {
     }
 
     /// 行番号 (`w:lnNumType`) of every section of the document (one step of undo); `None` turns it off.
-    pub(crate) fn set_line_numbers_all(&mut self, numbers: Option<ibis_doc_model::LineNumbers>, cx: &mut Context<Self>) {
+    pub(crate) fn set_line_numbers_all(&mut self, numbers: Option<xs_doc_model::LineNumbers>, cx: &mut Context<Self>) {
         let Some(doc) = self.flow() else { return };
-        let mut state = ibis_doc_model::flow_command::section_state(doc, &ibis_doc_model::flow_command::section_paragraphs(doc));
+        let mut state = xs_doc_model::flow_command::section_state(doc, &xs_doc_model::flow_command::section_paragraphs(doc));
         let mut changed = state.page.line_numbers != numbers;
         state.page.line_numbers = numbers;
         for (_, _, setup) in state.breaks.iter_mut() {
@@ -5629,25 +5629,25 @@ impl SlideEditor {
         if self.flow().is_some_and(|d| d.page_color == color) {
             return;
         }
-        self.run_flow(vec![ibis_doc_model::FlowCommand::SetPageColor(color)], cx);
+        self.run_flow(vec![xs_doc_model::FlowCommand::SetPageColor(color)], cx);
     }
 
     /// ドキュメント全体の段落の間隔のプリセット.
-    pub(crate) fn document_paragraph_spacing_preset(&self) -> Option<ibis_doc_model::ParagraphSpacingPreset> {
+    pub(crate) fn document_paragraph_spacing_preset(&self) -> Option<xs_doc_model::ParagraphSpacingPreset> {
         self.flow().and_then(|d| d.paragraph_spacing_preset)
     }
 
-    pub(crate) fn set_document_paragraph_spacing(&mut self, preset: ibis_doc_model::ParagraphSpacingPreset, cx: &mut Context<Self>) {
-        self.run_flow(vec![ibis_doc_model::FlowCommand::SetDocumentParagraphSpacing { preset: Some(preset), styles: None }], cx);
+    pub(crate) fn set_document_paragraph_spacing(&mut self, preset: xs_doc_model::ParagraphSpacingPreset, cx: &mut Context<Self>) {
+        self.run_flow(vec![xs_doc_model::FlowCommand::SetDocumentParagraphSpacing { preset: Some(preset), styles: None }], cx);
     }
 
     /// ドキュメント全体のスタイル セットのプリセット.
-    pub(crate) fn document_style_set_preset(&self) -> Option<ibis_doc_model::StyleSetPreset> {
+    pub(crate) fn document_style_set_preset(&self) -> Option<xs_doc_model::StyleSetPreset> {
         self.flow().and_then(|d| d.style_set_preset)
     }
 
-    pub(crate) fn set_document_style_set(&mut self, preset: ibis_doc_model::StyleSetPreset, cx: &mut Context<Self>) {
-        self.run_flow(vec![ibis_doc_model::FlowCommand::ApplyDocumentStyleSet { preset: Some(preset), styles: None }], cx);
+    pub(crate) fn set_document_style_set(&mut self, preset: xs_doc_model::StyleSetPreset, cx: &mut Context<Self>) {
+        self.run_flow(vec![xs_doc_model::FlowCommand::ApplyDocumentStyleSet { preset: Some(preset), styles: None }], cx);
     }
 
     /// ドキュメントのテーマ色のプリセットID（DOCX-STYLE-013）。
@@ -5682,7 +5682,7 @@ impl SlideEditor {
             }
         }
         let fonts = self.presentation().theme_fonts.clone();
-        let _ = self.document.execute(vec![ibis_doc_model::Command::SetTheme { colors, fonts }]);
+        let _ = self.document.execute(vec![xs_doc_model::Command::SetTheme { colors, fonts }]);
         self.sync_peers(cx);
         self.status = Some(crate::shell::i18n::format("docx.design.theme-colors.applied", &[("name", &crate::shell::i18n::text(preset.label_key))]).into());
         cx.notify();
@@ -5718,21 +5718,21 @@ impl SlideEditor {
                 colors.push((name.to_string(), rgb));
             }
         }
-        let fonts = ibis_doc_model::ThemeFonts {
-            major: ibis_doc_model::FontSet {
+        let fonts = xs_doc_model::ThemeFonts {
+            major: xs_doc_model::FontSet {
                 latin: Some(font_preset.major_latin.to_string()),
                 east_asian: Some(font_preset.major_ea.to_string()),
                 complex: None,
             },
-            minor: ibis_doc_model::FontSet {
+            minor: xs_doc_model::FontSet {
                 latin: Some(font_preset.minor_latin.to_string()),
                 east_asian: Some(font_preset.minor_ea.to_string()),
                 complex: None,
             },
         };
-        let mut cmds = vec![ibis_doc_model::Command::SetTheme { colors, fonts: Some(fonts) }];
-        if let Some(effect_preset) = ibis_formats::theme_effects::find_effect_preset(theme.effect_id) {
-            cmds.push(ibis_doc_model::Command::SetThemeEffects { name: Some(effect_preset.name.to_string()) });
+        let mut cmds = vec![xs_doc_model::Command::SetTheme { colors, fonts: Some(fonts) }];
+        if let Some(effect_preset) = xs_formats::theme_effects::find_effect_preset(theme.effect_id) {
+            cmds.push(xs_doc_model::Command::SetThemeEffects { name: Some(effect_preset.name.to_string()) });
         }
         let _ = self.document.execute(cmds);
         self.sync_peers(cx);
@@ -5756,7 +5756,7 @@ impl SlideEditor {
                     .find(|(n, _)| n.eq_ignore_ascii_case(name))
                     .map(|(_, c)| *c)
                     .or_else(|| default_colors.iter().find(|(n, _)| *n == *name).map(|(_, c)| *c))
-                    .unwrap_or(ibis_doc_model::Rgb(0x000000));
+                    .unwrap_or(xs_doc_model::Rgb(0x000000));
                 let input = cx.new(|cx| InputState::new(window, cx).default_value(format!("#{:06X}", rgb.0 & 0xffffff)));
                 (*name, *label, input)
             })
@@ -5805,9 +5805,9 @@ impl SlideEditor {
 
     pub(crate) fn apply_docx_theme_panel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some(panel) = self.doc_state().and_then(|s| s.theme_panel.as_ref()) else { return };
-        let parse_hex = |text: &str| -> Option<ibis_doc_model::Rgb> {
+        let parse_hex = |text: &str| -> Option<xs_doc_model::Rgb> {
             let t = text.trim().trim_start_matches('#');
-            (t.len() == 6).then(|| u32::from_str_radix(t, 16).ok()).flatten().map(ibis_doc_model::Rgb)
+            (t.len() == 6).then(|| u32::from_str_radix(t, 16).ok()).flatten().map(xs_doc_model::Rgb)
         };
         let mut colors = self.presentation().theme_colors.clone();
         for (name, _, input) in &panel.colors {
@@ -5825,20 +5825,20 @@ impl SlideEditor {
         }
         let text = |i: usize| Some(panel.fonts[i].read(cx).value().trim().to_string()).filter(|t| !t.is_empty());
         let old = self.presentation().theme_fonts.clone();
-        let fonts = ibis_doc_model::ThemeFonts {
-            major: ibis_doc_model::FontSet {
+        let fonts = xs_doc_model::ThemeFonts {
+            major: xs_doc_model::FontSet {
                 latin: text(0),
                 east_asian: text(1),
                 complex: old.as_ref().and_then(|f| f.major.complex.clone()),
             },
-            minor: ibis_doc_model::FontSet {
+            minor: xs_doc_model::FontSet {
                 latin: text(2),
                 east_asian: text(3),
                 complex: old.as_ref().and_then(|f| f.minor.complex.clone()),
             },
         };
-        let fonts = Some(fonts).filter(|f| old.is_some() || *f != ibis_doc_model::ThemeFonts::default());
-        let _ = self.document.execute(vec![ibis_doc_model::Command::SetTheme { colors, fonts }]);
+        let fonts = Some(fonts).filter(|f| old.is_some() || *f != xs_doc_model::ThemeFonts::default());
+        let _ = self.document.execute(vec![xs_doc_model::Command::SetTheme { colors, fonts }]);
         self.sync_peers(cx);
         self.status = Some(crate::shell::i18n::text("docx.design.theme-colors.custom-applied"));
         self.close_docx_theme_panel(window, cx);
@@ -5865,19 +5865,19 @@ impl SlideEditor {
     pub(crate) fn apply_docx_theme_fonts(&mut self, preset_id: &str, cx: &mut Context<Self>) {
         let Some(preset) = DOCX_THEME_FONTS_PRESETS.iter().find(|p| p.id == preset_id) else { return };
         let colors = self.presentation().theme_colors.clone();
-        let fonts = ibis_doc_model::ThemeFonts {
-            major: ibis_doc_model::FontSet {
+        let fonts = xs_doc_model::ThemeFonts {
+            major: xs_doc_model::FontSet {
                 latin: Some(preset.major_latin.to_string()),
                 east_asian: Some(preset.major_ea.to_string()),
                 complex: None,
             },
-            minor: ibis_doc_model::FontSet {
+            minor: xs_doc_model::FontSet {
                 latin: Some(preset.minor_latin.to_string()),
                 east_asian: Some(preset.minor_ea.to_string()),
                 complex: None,
             },
         };
-        let _ = self.document.execute(vec![ibis_doc_model::Command::SetTheme { colors, fonts: Some(fonts) }]);
+        let _ = self.document.execute(vec![xs_doc_model::Command::SetTheme { colors, fonts: Some(fonts) }]);
         self.sync_peers(cx);
         cx.notify();
     }
@@ -5890,14 +5890,14 @@ impl SlideEditor {
     /// テーマ効果プリセットが現在アクティブかどうか.
     pub(crate) fn is_docx_theme_effects_active(&self, preset_id: &str) -> bool {
         let current = self.presentation().theme_effects.as_deref().unwrap_or("Office");
-        let Some(preset) = ibis_formats::theme_effects::find_effect_preset(preset_id) else { return false };
+        let Some(preset) = xs_formats::theme_effects::find_effect_preset(preset_id) else { return false };
         current.eq_ignore_ascii_case(preset.id) || current.eq_ignore_ascii_case(preset.name)
     }
 
     /// ドキュメントのテーマ効果を適用.
     pub(crate) fn apply_docx_theme_effects(&mut self, preset_id: &str, cx: &mut Context<Self>) {
-        let Some(preset) = ibis_formats::theme_effects::find_effect_preset(preset_id) else { return };
-        let _ = self.document.execute(vec![ibis_doc_model::Command::SetThemeEffects { name: Some(preset.name.to_string()) }]);
+        let Some(preset) = xs_formats::theme_effects::find_effect_preset(preset_id) else { return };
+        let _ = self.document.execute(vec![xs_doc_model::Command::SetThemeEffects { name: Some(preset.name.to_string()) }]);
         self.sync_peers(cx);
         self.status = Some(crate::shell::i18n::format("docx.design.effects.applied", &[("name", &crate::shell::i18n::text(preset.label_key))]).into());
         cx.notify();
@@ -5908,15 +5908,15 @@ impl SlideEditor {
         let font_id = self.current_docx_theme_fonts_preset().unwrap_or("office");
         crate::shell::settings::set("docx.default.theme-fonts", font_id);
 
-        let ps = self.document_paragraph_spacing_preset().unwrap_or(ibis_doc_model::ParagraphSpacingPreset::Default);
+        let ps = self.document_paragraph_spacing_preset().unwrap_or(xs_doc_model::ParagraphSpacingPreset::Default);
         let s = match ps {
-            ibis_doc_model::ParagraphSpacingPreset::Default => "default",
-            ibis_doc_model::ParagraphSpacingPreset::NoSpace => "none",
-            ibis_doc_model::ParagraphSpacingPreset::Compact => "compact",
-            ibis_doc_model::ParagraphSpacingPreset::Tight => "tight",
-            ibis_doc_model::ParagraphSpacingPreset::Open => "open",
-            ibis_doc_model::ParagraphSpacingPreset::Relaxed => "relaxed",
-            ibis_doc_model::ParagraphSpacingPreset::Double => "double",
+            xs_doc_model::ParagraphSpacingPreset::Default => "default",
+            xs_doc_model::ParagraphSpacingPreset::NoSpace => "none",
+            xs_doc_model::ParagraphSpacingPreset::Compact => "compact",
+            xs_doc_model::ParagraphSpacingPreset::Tight => "tight",
+            xs_doc_model::ParagraphSpacingPreset::Open => "open",
+            xs_doc_model::ParagraphSpacingPreset::Relaxed => "relaxed",
+            xs_doc_model::ParagraphSpacingPreset::Double => "double",
         };
         crate::shell::settings::set("docx.default.paragraph-spacing", s);
 
@@ -5930,7 +5930,7 @@ impl SlideEditor {
             crate::shell::settings::set("docx.default.theme-colors", &serialized);
         }
 
-        let style_set = self.document_style_set_preset().unwrap_or(ibis_doc_model::StyleSetPreset::Default);
+        let style_set = self.document_style_set_preset().unwrap_or(xs_doc_model::StyleSetPreset::Default);
         crate::shell::settings::set("docx.default.style-set", style_set.as_str());
 
         let effects_id = self.current_docx_theme_effects().unwrap_or("Office");
@@ -5947,13 +5947,13 @@ impl SlideEditor {
         }
         if let Some(ps_str) = crate::shell::settings::get("docx.default.paragraph-spacing") {
             let preset = match ps_str.as_str() {
-                "none" => Some(ibis_doc_model::ParagraphSpacingPreset::NoSpace),
-                "compact" => Some(ibis_doc_model::ParagraphSpacingPreset::Compact),
-                "tight" => Some(ibis_doc_model::ParagraphSpacingPreset::Tight),
-                "open" => Some(ibis_doc_model::ParagraphSpacingPreset::Open),
-                "relaxed" => Some(ibis_doc_model::ParagraphSpacingPreset::Relaxed),
-                "double" => Some(ibis_doc_model::ParagraphSpacingPreset::Double),
-                "default" => Some(ibis_doc_model::ParagraphSpacingPreset::Default),
+                "none" => Some(xs_doc_model::ParagraphSpacingPreset::NoSpace),
+                "compact" => Some(xs_doc_model::ParagraphSpacingPreset::Compact),
+                "tight" => Some(xs_doc_model::ParagraphSpacingPreset::Tight),
+                "open" => Some(xs_doc_model::ParagraphSpacingPreset::Open),
+                "relaxed" => Some(xs_doc_model::ParagraphSpacingPreset::Relaxed),
+                "double" => Some(xs_doc_model::ParagraphSpacingPreset::Double),
+                "default" => Some(xs_doc_model::ParagraphSpacingPreset::Default),
                 _ => None,
             };
             if let Some(preset) = preset {
@@ -5961,7 +5961,7 @@ impl SlideEditor {
             }
         }
         if let Some(set_str) = crate::shell::settings::get("docx.default.style-set") {
-            if let Some(set) = ibis_doc_model::StyleSetPreset::from_str(&set_str) {
+            if let Some(set) = xs_doc_model::StyleSetPreset::from_str(&set_str) {
                 self.set_document_style_set(set, cx);
             }
         }
@@ -5973,13 +5973,13 @@ impl SlideEditor {
             for part in colors_str.split(';').filter(|s| !s.is_empty()) {
                 if let Some((name, hex)) = part.split_once(':') {
                     if let Ok(val) = u32::from_str_radix(hex, 16) {
-                        colors.push((name.to_string(), ibis_doc_model::Rgb(val)));
+                        colors.push((name.to_string(), xs_doc_model::Rgb(val)));
                     }
                 }
             }
             if !colors.is_empty() {
                 let fonts = self.presentation().theme_fonts.clone();
-                let _ = self.document.execute(vec![ibis_doc_model::Command::SetTheme { colors, fonts }]);
+                let _ = self.document.execute(vec![xs_doc_model::Command::SetTheme { colors, fonts }]);
             }
         }
         self.document.reset_history();
@@ -5993,7 +5993,7 @@ pub(crate) struct DocxThemeColorsPreset {
     pub(crate) id: &'static str,
     pub(crate) action_id: &'static str,
     pub(crate) label_key: &'static str,
-    pub(crate) colors: [(&'static str, ibis_doc_model::Rgb); 12],
+    pub(crate) colors: [(&'static str, xs_doc_model::Rgb); 12],
 }
 
 pub(crate) const DOCX_THEME_COLORS_PRESETS: [DocxThemeColorsPreset; 13] = [
@@ -6003,12 +6003,12 @@ pub(crate) const DOCX_THEME_COLORS_PRESETS: [DocxThemeColorsPreset; 13] = [
         label_key: "docx.design.theme-colors.office",
         // The Microsoft 365 default "Office" (2023): tasks/doc/requests/2026-11-24-290-office-colour-scheme-result.md (clrScheme of a new presentation, PowerPoint 16.0.20625).
         colors: [
-            ("dk1", ibis_doc_model::Rgb(0x000000)), ("lt1", ibis_doc_model::Rgb(0xffffff)),
-            ("dk2", ibis_doc_model::Rgb(0x0e2841)), ("lt2", ibis_doc_model::Rgb(0xe8e8e8)),
-            ("accent1", ibis_doc_model::Rgb(0x156082)), ("accent2", ibis_doc_model::Rgb(0xe97132)),
-            ("accent3", ibis_doc_model::Rgb(0x196b24)), ("accent4", ibis_doc_model::Rgb(0x0f9ed5)),
-            ("accent5", ibis_doc_model::Rgb(0xa02b93)), ("accent6", ibis_doc_model::Rgb(0x4ea72e)),
-            ("hlink", ibis_doc_model::Rgb(0x467886)), ("folHlink", ibis_doc_model::Rgb(0x96607d)),
+            ("dk1", xs_doc_model::Rgb(0x000000)), ("lt1", xs_doc_model::Rgb(0xffffff)),
+            ("dk2", xs_doc_model::Rgb(0x0e2841)), ("lt2", xs_doc_model::Rgb(0xe8e8e8)),
+            ("accent1", xs_doc_model::Rgb(0x156082)), ("accent2", xs_doc_model::Rgb(0xe97132)),
+            ("accent3", xs_doc_model::Rgb(0x196b24)), ("accent4", xs_doc_model::Rgb(0x0f9ed5)),
+            ("accent5", xs_doc_model::Rgb(0xa02b93)), ("accent6", xs_doc_model::Rgb(0x4ea72e)),
+            ("hlink", xs_doc_model::Rgb(0x467886)), ("folHlink", xs_doc_model::Rgb(0x96607d)),
         ],
     },
     // Office 2013 - 2022: the colours "Office" had before Microsoft 365's 2023 theme (#290).
@@ -6017,12 +6017,12 @@ pub(crate) const DOCX_THEME_COLORS_PRESETS: [DocxThemeColorsPreset; 13] = [
         action_id: "docx.design.theme-colors.office_2013_2022",
         label_key: "docx.design.theme-colors.office_2013_2022",
         colors: [
-            ("dk1", ibis_doc_model::Rgb(0x000000)), ("lt1", ibis_doc_model::Rgb(0xffffff)),
-            ("dk2", ibis_doc_model::Rgb(0x44546a)), ("lt2", ibis_doc_model::Rgb(0xe7e6e6)),
-            ("accent1", ibis_doc_model::Rgb(0x4472c4)), ("accent2", ibis_doc_model::Rgb(0xed7d31)),
-            ("accent3", ibis_doc_model::Rgb(0xa5a5a5)), ("accent4", ibis_doc_model::Rgb(0xffc000)),
-            ("accent5", ibis_doc_model::Rgb(0x5b9bd5)), ("accent6", ibis_doc_model::Rgb(0x70ad47)),
-            ("hlink", ibis_doc_model::Rgb(0x0563c1)), ("folHlink", ibis_doc_model::Rgb(0x954f72)),
+            ("dk1", xs_doc_model::Rgb(0x000000)), ("lt1", xs_doc_model::Rgb(0xffffff)),
+            ("dk2", xs_doc_model::Rgb(0x44546a)), ("lt2", xs_doc_model::Rgb(0xe7e6e6)),
+            ("accent1", xs_doc_model::Rgb(0x4472c4)), ("accent2", xs_doc_model::Rgb(0xed7d31)),
+            ("accent3", xs_doc_model::Rgb(0xa5a5a5)), ("accent4", xs_doc_model::Rgb(0xffc000)),
+            ("accent5", xs_doc_model::Rgb(0x5b9bd5)), ("accent6", xs_doc_model::Rgb(0x70ad47)),
+            ("hlink", xs_doc_model::Rgb(0x0563c1)), ("folHlink", xs_doc_model::Rgb(0x954f72)),
         ],
     },
     DocxThemeColorsPreset {
@@ -6030,12 +6030,12 @@ pub(crate) const DOCX_THEME_COLORS_PRESETS: [DocxThemeColorsPreset; 13] = [
         action_id: "docx.design.theme-colors.office_2007_2010",
         label_key: "docx.design.theme-colors.office_2007_2010",
         colors: [
-            ("dk1", ibis_doc_model::Rgb(0x000000)), ("lt1", ibis_doc_model::Rgb(0xffffff)),
-            ("dk2", ibis_doc_model::Rgb(0x1f497d)), ("lt2", ibis_doc_model::Rgb(0xeeece1)),
-            ("accent1", ibis_doc_model::Rgb(0x4f81bd)), ("accent2", ibis_doc_model::Rgb(0xc0504d)),
-            ("accent3", ibis_doc_model::Rgb(0x9bbb59)), ("accent4", ibis_doc_model::Rgb(0x8064a2)),
-            ("accent5", ibis_doc_model::Rgb(0x4bacc6)), ("accent6", ibis_doc_model::Rgb(0xf79646)),
-            ("hlink", ibis_doc_model::Rgb(0x0000ff)), ("folHlink", ibis_doc_model::Rgb(0x800080)),
+            ("dk1", xs_doc_model::Rgb(0x000000)), ("lt1", xs_doc_model::Rgb(0xffffff)),
+            ("dk2", xs_doc_model::Rgb(0x1f497d)), ("lt2", xs_doc_model::Rgb(0xeeece1)),
+            ("accent1", xs_doc_model::Rgb(0x4f81bd)), ("accent2", xs_doc_model::Rgb(0xc0504d)),
+            ("accent3", xs_doc_model::Rgb(0x9bbb59)), ("accent4", xs_doc_model::Rgb(0x8064a2)),
+            ("accent5", xs_doc_model::Rgb(0x4bacc6)), ("accent6", xs_doc_model::Rgb(0xf79646)),
+            ("hlink", xs_doc_model::Rgb(0x0000ff)), ("folHlink", xs_doc_model::Rgb(0x800080)),
         ],
     },
     DocxThemeColorsPreset {
@@ -6043,12 +6043,12 @@ pub(crate) const DOCX_THEME_COLORS_PRESETS: [DocxThemeColorsPreset; 13] = [
         action_id: "docx.design.theme-colors.grayscale",
         label_key: "docx.design.theme-colors.grayscale",
         colors: [
-            ("dk1", ibis_doc_model::Rgb(0x000000)), ("lt1", ibis_doc_model::Rgb(0xffffff)),
-            ("dk2", ibis_doc_model::Rgb(0x333333)), ("lt2", ibis_doc_model::Rgb(0xe6e6e6)),
-            ("accent1", ibis_doc_model::Rgb(0x595959)), ("accent2", ibis_doc_model::Rgb(0x7f7f7f)),
-            ("accent3", ibis_doc_model::Rgb(0x999999)), ("accent4", ibis_doc_model::Rgb(0xb2b2b2)),
-            ("accent5", ibis_doc_model::Rgb(0xcccccc)), ("accent6", ibis_doc_model::Rgb(0xd9d9d9)),
-            ("hlink", ibis_doc_model::Rgb(0x404040)), ("folHlink", ibis_doc_model::Rgb(0x737373)),
+            ("dk1", xs_doc_model::Rgb(0x000000)), ("lt1", xs_doc_model::Rgb(0xffffff)),
+            ("dk2", xs_doc_model::Rgb(0x333333)), ("lt2", xs_doc_model::Rgb(0xe6e6e6)),
+            ("accent1", xs_doc_model::Rgb(0x595959)), ("accent2", xs_doc_model::Rgb(0x7f7f7f)),
+            ("accent3", xs_doc_model::Rgb(0x999999)), ("accent4", xs_doc_model::Rgb(0xb2b2b2)),
+            ("accent5", xs_doc_model::Rgb(0xcccccc)), ("accent6", xs_doc_model::Rgb(0xd9d9d9)),
+            ("hlink", xs_doc_model::Rgb(0x404040)), ("folHlink", xs_doc_model::Rgb(0x737373)),
         ],
     },
     DocxThemeColorsPreset {
@@ -6056,12 +6056,12 @@ pub(crate) const DOCX_THEME_COLORS_PRESETS: [DocxThemeColorsPreset; 13] = [
         action_id: "docx.design.theme-colors.blue_warm",
         label_key: "docx.design.theme-colors.blue_warm",
         colors: [
-            ("dk1", ibis_doc_model::Rgb(0x000000)), ("lt1", ibis_doc_model::Rgb(0xffffff)),
-            ("dk2", ibis_doc_model::Rgb(0x232d4b)), ("lt2", ibis_doc_model::Rgb(0xe8edf5)),
-            ("accent1", ibis_doc_model::Rgb(0x4a66ac)), ("accent2", ibis_doc_model::Rgb(0x629dd1)),
-            ("accent3", ibis_doc_model::Rgb(0x297fd5)), ("accent4", ibis_doc_model::Rgb(0x7f8fa9)),
-            ("accent5", ibis_doc_model::Rgb(0x5a6e85)), ("accent6", ibis_doc_model::Rgb(0x8898ab)),
-            ("hlink", ibis_doc_model::Rgb(0x2b579a)), ("folHlink", ibis_doc_model::Rgb(0x604878)),
+            ("dk1", xs_doc_model::Rgb(0x000000)), ("lt1", xs_doc_model::Rgb(0xffffff)),
+            ("dk2", xs_doc_model::Rgb(0x232d4b)), ("lt2", xs_doc_model::Rgb(0xe8edf5)),
+            ("accent1", xs_doc_model::Rgb(0x4a66ac)), ("accent2", xs_doc_model::Rgb(0x629dd1)),
+            ("accent3", xs_doc_model::Rgb(0x297fd5)), ("accent4", xs_doc_model::Rgb(0x7f8fa9)),
+            ("accent5", xs_doc_model::Rgb(0x5a6e85)), ("accent6", xs_doc_model::Rgb(0x8898ab)),
+            ("hlink", xs_doc_model::Rgb(0x2b579a)), ("folHlink", xs_doc_model::Rgb(0x604878)),
         ],
     },
     DocxThemeColorsPreset {
@@ -6069,12 +6069,12 @@ pub(crate) const DOCX_THEME_COLORS_PRESETS: [DocxThemeColorsPreset; 13] = [
         action_id: "docx.design.theme-colors.blue",
         label_key: "docx.design.theme-colors.blue",
         colors: [
-            ("dk1", ibis_doc_model::Rgb(0x000000)), ("lt1", ibis_doc_model::Rgb(0xffffff)),
-            ("dk2", ibis_doc_model::Rgb(0x263859)), ("lt2", ibis_doc_model::Rgb(0xe8eef5)),
-            ("accent1", ibis_doc_model::Rgb(0x386fa4)), ("accent2", ibis_doc_model::Rgb(0x59a5d8)),
-            ("accent3", ibis_doc_model::Rgb(0x84d2f6)), ("accent4", ibis_doc_model::Rgb(0x91e5f6)),
-            ("accent5", ibis_doc_model::Rgb(0x133c55)), ("accent6", ibis_doc_model::Rgb(0x588b8b)),
-            ("hlink", ibis_doc_model::Rgb(0x1a759f)), ("folHlink", ibis_doc_model::Rgb(0x184e77)),
+            ("dk1", xs_doc_model::Rgb(0x000000)), ("lt1", xs_doc_model::Rgb(0xffffff)),
+            ("dk2", xs_doc_model::Rgb(0x263859)), ("lt2", xs_doc_model::Rgb(0xe8eef5)),
+            ("accent1", xs_doc_model::Rgb(0x386fa4)), ("accent2", xs_doc_model::Rgb(0x59a5d8)),
+            ("accent3", xs_doc_model::Rgb(0x84d2f6)), ("accent4", xs_doc_model::Rgb(0x91e5f6)),
+            ("accent5", xs_doc_model::Rgb(0x133c55)), ("accent6", xs_doc_model::Rgb(0x588b8b)),
+            ("hlink", xs_doc_model::Rgb(0x1a759f)), ("folHlink", xs_doc_model::Rgb(0x184e77)),
         ],
     },
     DocxThemeColorsPreset {
@@ -6082,12 +6082,12 @@ pub(crate) const DOCX_THEME_COLORS_PRESETS: [DocxThemeColorsPreset; 13] = [
         action_id: "docx.design.theme-colors.blue_green",
         label_key: "docx.design.theme-colors.blue_green",
         colors: [
-            ("dk1", ibis_doc_model::Rgb(0x000000)), ("lt1", ibis_doc_model::Rgb(0xffffff)),
-            ("dk2", ibis_doc_model::Rgb(0x1e3f47)), ("lt2", ibis_doc_model::Rgb(0xe6f2f5)),
-            ("accent1", ibis_doc_model::Rgb(0x3494ba)), ("accent2", ibis_doc_model::Rgb(0x58b6c0)),
-            ("accent3", ibis_doc_model::Rgb(0x75bda7)), ("accent4", ibis_doc_model::Rgb(0x7a8c8e)),
-            ("accent5", ibis_doc_model::Rgb(0x84acb6)), ("accent6", ibis_doc_model::Rgb(0x2683c6)),
-            ("hlink", ibis_doc_model::Rgb(0x1f7a8c)), ("folHlink", ibis_doc_model::Rgb(0x4b6584)),
+            ("dk1", xs_doc_model::Rgb(0x000000)), ("lt1", xs_doc_model::Rgb(0xffffff)),
+            ("dk2", xs_doc_model::Rgb(0x1e3f47)), ("lt2", xs_doc_model::Rgb(0xe6f2f5)),
+            ("accent1", xs_doc_model::Rgb(0x3494ba)), ("accent2", xs_doc_model::Rgb(0x58b6c0)),
+            ("accent3", xs_doc_model::Rgb(0x75bda7)), ("accent4", xs_doc_model::Rgb(0x7a8c8e)),
+            ("accent5", xs_doc_model::Rgb(0x84acb6)), ("accent6", xs_doc_model::Rgb(0x2683c6)),
+            ("hlink", xs_doc_model::Rgb(0x1f7a8c)), ("folHlink", xs_doc_model::Rgb(0x4b6584)),
         ],
     },
     DocxThemeColorsPreset {
@@ -6095,12 +6095,12 @@ pub(crate) const DOCX_THEME_COLORS_PRESETS: [DocxThemeColorsPreset; 13] = [
         action_id: "docx.design.theme-colors.green",
         label_key: "docx.design.theme-colors.green",
         colors: [
-            ("dk1", ibis_doc_model::Rgb(0x000000)), ("lt1", ibis_doc_model::Rgb(0xffffff)),
-            ("dk2", ibis_doc_model::Rgb(0x29421e)), ("lt2", ibis_doc_model::Rgb(0xebf2e6)),
-            ("accent1", ibis_doc_model::Rgb(0x549e39)), ("accent2", ibis_doc_model::Rgb(0x8ab833)),
-            ("accent3", ibis_doc_model::Rgb(0xc0cf3a)), ("accent4", ibis_doc_model::Rgb(0x029676)),
-            ("accent5", ibis_doc_model::Rgb(0x4ab5c4)), ("accent6", ibis_doc_model::Rgb(0x0989b1)),
-            ("hlink", ibis_doc_model::Rgb(0x3b7a26)), ("folHlink", ibis_doc_model::Rgb(0x5a734c)),
+            ("dk1", xs_doc_model::Rgb(0x000000)), ("lt1", xs_doc_model::Rgb(0xffffff)),
+            ("dk2", xs_doc_model::Rgb(0x29421e)), ("lt2", xs_doc_model::Rgb(0xebf2e6)),
+            ("accent1", xs_doc_model::Rgb(0x549e39)), ("accent2", xs_doc_model::Rgb(0x8ab833)),
+            ("accent3", xs_doc_model::Rgb(0xc0cf3a)), ("accent4", xs_doc_model::Rgb(0x029676)),
+            ("accent5", xs_doc_model::Rgb(0x4ab5c4)), ("accent6", xs_doc_model::Rgb(0x0989b1)),
+            ("hlink", xs_doc_model::Rgb(0x3b7a26)), ("folHlink", xs_doc_model::Rgb(0x5a734c)),
         ],
     },
     DocxThemeColorsPreset {
@@ -6108,12 +6108,12 @@ pub(crate) const DOCX_THEME_COLORS_PRESETS: [DocxThemeColorsPreset; 13] = [
         action_id: "docx.design.theme-colors.orange",
         label_key: "docx.design.theme-colors.orange",
         colors: [
-            ("dk1", ibis_doc_model::Rgb(0x000000)), ("lt1", ibis_doc_model::Rgb(0xffffff)),
-            ("dk2", ibis_doc_model::Rgb(0x52311c)), ("lt2", ibis_doc_model::Rgb(0xf7eee8)),
-            ("accent1", ibis_doc_model::Rgb(0xe48312)), ("accent2", ibis_doc_model::Rgb(0xbd582c)),
-            ("accent3", ibis_doc_model::Rgb(0x865640)), ("accent4", ibis_doc_model::Rgb(0x9b8357)),
-            ("accent5", ibis_doc_model::Rgb(0xc2bc80)), ("accent6", ibis_doc_model::Rgb(0x94a088)),
-            ("hlink", ibis_doc_model::Rgb(0xc65911)), ("folHlink", ibis_doc_model::Rgb(0x833c0c)),
+            ("dk1", xs_doc_model::Rgb(0x000000)), ("lt1", xs_doc_model::Rgb(0xffffff)),
+            ("dk2", xs_doc_model::Rgb(0x52311c)), ("lt2", xs_doc_model::Rgb(0xf7eee8)),
+            ("accent1", xs_doc_model::Rgb(0xe48312)), ("accent2", xs_doc_model::Rgb(0xbd582c)),
+            ("accent3", xs_doc_model::Rgb(0x865640)), ("accent4", xs_doc_model::Rgb(0x9b8357)),
+            ("accent5", xs_doc_model::Rgb(0xc2bc80)), ("accent6", xs_doc_model::Rgb(0x94a088)),
+            ("hlink", xs_doc_model::Rgb(0xc65911)), ("folHlink", xs_doc_model::Rgb(0x833c0c)),
         ],
     },
     DocxThemeColorsPreset {
@@ -6121,12 +6121,12 @@ pub(crate) const DOCX_THEME_COLORS_PRESETS: [DocxThemeColorsPreset; 13] = [
         action_id: "docx.design.theme-colors.red_orange",
         label_key: "docx.design.theme-colors.red_orange",
         colors: [
-            ("dk1", ibis_doc_model::Rgb(0x000000)), ("lt1", ibis_doc_model::Rgb(0xffffff)),
-            ("dk2", ibis_doc_model::Rgb(0x4f211c)), ("lt2", ibis_doc_model::Rgb(0xf5e8e6)),
-            ("accent1", ibis_doc_model::Rgb(0xd34817)), ("accent2", ibis_doc_model::Rgb(0x9b2d1f)),
-            ("accent3", ibis_doc_model::Rgb(0xa28e6a)), ("accent4", ibis_doc_model::Rgb(0x956251)),
-            ("accent5", ibis_doc_model::Rgb(0x918485)), ("accent6", ibis_doc_model::Rgb(0x855d5d)),
-            ("hlink", ibis_doc_model::Rgb(0xb83810)), ("folHlink", ibis_doc_model::Rgb(0x7a2518)),
+            ("dk1", xs_doc_model::Rgb(0x000000)), ("lt1", xs_doc_model::Rgb(0xffffff)),
+            ("dk2", xs_doc_model::Rgb(0x4f211c)), ("lt2", xs_doc_model::Rgb(0xf5e8e6)),
+            ("accent1", xs_doc_model::Rgb(0xd34817)), ("accent2", xs_doc_model::Rgb(0x9b2d1f)),
+            ("accent3", xs_doc_model::Rgb(0xa28e6a)), ("accent4", xs_doc_model::Rgb(0x956251)),
+            ("accent5", xs_doc_model::Rgb(0x918485)), ("accent6", xs_doc_model::Rgb(0x855d5d)),
+            ("hlink", xs_doc_model::Rgb(0xb83810)), ("folHlink", xs_doc_model::Rgb(0x7a2518)),
         ],
     },
     DocxThemeColorsPreset {
@@ -6134,12 +6134,12 @@ pub(crate) const DOCX_THEME_COLORS_PRESETS: [DocxThemeColorsPreset; 13] = [
         action_id: "docx.design.theme-colors.violet",
         label_key: "docx.design.theme-colors.violet",
         colors: [
-            ("dk1", ibis_doc_model::Rgb(0x000000)), ("lt1", ibis_doc_model::Rgb(0xffffff)),
-            ("dk2", ibis_doc_model::Rgb(0x3b2847)), ("lt2", ibis_doc_model::Rgb(0xf0eaf5)),
-            ("accent1", ibis_doc_model::Rgb(0x8064a2)), ("accent2", ibis_doc_model::Rgb(0xa088b7)),
-            ("accent3", ibis_doc_model::Rgb(0xb2a1c7)), ("accent4", ibis_doc_model::Rgb(0x5c4776)),
-            ("accent5", ibis_doc_model::Rgb(0x9c85c0)), ("accent6", ibis_doc_model::Rgb(0x705697)),
-            ("hlink", ibis_doc_model::Rgb(0x6b4c9a)), ("folHlink", ibis_doc_model::Rgb(0x4a356b)),
+            ("dk1", xs_doc_model::Rgb(0x000000)), ("lt1", xs_doc_model::Rgb(0xffffff)),
+            ("dk2", xs_doc_model::Rgb(0x3b2847)), ("lt2", xs_doc_model::Rgb(0xf0eaf5)),
+            ("accent1", xs_doc_model::Rgb(0x8064a2)), ("accent2", xs_doc_model::Rgb(0xa088b7)),
+            ("accent3", xs_doc_model::Rgb(0xb2a1c7)), ("accent4", xs_doc_model::Rgb(0x5c4776)),
+            ("accent5", xs_doc_model::Rgb(0x9c85c0)), ("accent6", xs_doc_model::Rgb(0x705697)),
+            ("hlink", xs_doc_model::Rgb(0x6b4c9a)), ("folHlink", xs_doc_model::Rgb(0x4a356b)),
         ],
     },
     DocxThemeColorsPreset {
@@ -6147,12 +6147,12 @@ pub(crate) const DOCX_THEME_COLORS_PRESETS: [DocxThemeColorsPreset; 13] = [
         action_id: "docx.design.theme-colors.aspect",
         label_key: "docx.design.theme-colors.aspect",
         colors: [
-            ("dk1", ibis_doc_model::Rgb(0x000000)), ("lt1", ibis_doc_model::Rgb(0xffffff)),
-            ("dk2", ibis_doc_model::Rgb(0x242852)), ("lt2", ibis_doc_model::Rgb(0xe3e3e3)),
-            ("accent1", ibis_doc_model::Rgb(0xf0a22e)), ("accent2", ibis_doc_model::Rgb(0xa56110)),
-            ("accent3", ibis_doc_model::Rgb(0x90a437)), ("accent4", ibis_doc_model::Rgb(0x43896a)),
-            ("accent5", ibis_doc_model::Rgb(0x427891)), ("accent6", ibis_doc_model::Rgb(0x4e4273)),
-            ("hlink", ibis_doc_model::Rgb(0xd86a14)), ("folHlink", ibis_doc_model::Rgb(0x745a45)),
+            ("dk1", xs_doc_model::Rgb(0x000000)), ("lt1", xs_doc_model::Rgb(0xffffff)),
+            ("dk2", xs_doc_model::Rgb(0x242852)), ("lt2", xs_doc_model::Rgb(0xe3e3e3)),
+            ("accent1", xs_doc_model::Rgb(0xf0a22e)), ("accent2", xs_doc_model::Rgb(0xa56110)),
+            ("accent3", xs_doc_model::Rgb(0x90a437)), ("accent4", xs_doc_model::Rgb(0x43896a)),
+            ("accent5", xs_doc_model::Rgb(0x427891)), ("accent6", xs_doc_model::Rgb(0x4e4273)),
+            ("hlink", xs_doc_model::Rgb(0xd86a14)), ("folHlink", xs_doc_model::Rgb(0x745a45)),
         ],
     },
     DocxThemeColorsPreset {
@@ -6160,12 +6160,12 @@ pub(crate) const DOCX_THEME_COLORS_PRESETS: [DocxThemeColorsPreset; 13] = [
         action_id: "docx.design.theme-colors.median",
         label_key: "docx.design.theme-colors.median",
         colors: [
-            ("dk1", ibis_doc_model::Rgb(0x000000)), ("lt1", ibis_doc_model::Rgb(0xffffff)),
-            ("dk2", ibis_doc_model::Rgb(0x444444)), ("lt2", ibis_doc_model::Rgb(0xefefef)),
-            ("accent1", ibis_doc_model::Rgb(0x775f55)), ("accent2", ibis_doc_model::Rgb(0x8c786e)),
-            ("accent3", ibis_doc_model::Rgb(0xa19187)), ("accent4", ibis_doc_model::Rgb(0xb6aaa1)),
-            ("accent5", ibis_doc_model::Rgb(0xcbc3bb)), ("accent6", ibis_doc_model::Rgb(0xe0ddd5)),
-            ("hlink", ibis_doc_model::Rgb(0x93381e)), ("folHlink", ibis_doc_model::Rgb(0x5f2e23)),
+            ("dk1", xs_doc_model::Rgb(0x000000)), ("lt1", xs_doc_model::Rgb(0xffffff)),
+            ("dk2", xs_doc_model::Rgb(0x444444)), ("lt2", xs_doc_model::Rgb(0xefefef)),
+            ("accent1", xs_doc_model::Rgb(0x775f55)), ("accent2", xs_doc_model::Rgb(0x8c786e)),
+            ("accent3", xs_doc_model::Rgb(0xa19187)), ("accent4", xs_doc_model::Rgb(0xb6aaa1)),
+            ("accent5", xs_doc_model::Rgb(0xcbc3bb)), ("accent6", xs_doc_model::Rgb(0xe0ddd5)),
+            ("hlink", xs_doc_model::Rgb(0x93381e)), ("folHlink", xs_doc_model::Rgb(0x5f2e23)),
         ],
     },
 ];
@@ -6195,20 +6195,20 @@ pub(crate) const DOCX_DOCUMENT_THEME_PRESETS: [DocxDocumentThemePreset; 10] = [
 
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct DocxStyleSetPreset {
-    pub(crate) preset: ibis_doc_model::StyleSetPreset,
+    pub(crate) preset: xs_doc_model::StyleSetPreset,
     pub(crate) action_id: &'static str,
     pub(crate) label_key: &'static str,
 }
 
 pub(crate) const DOCX_STYLE_SET_PRESETS: [DocxStyleSetPreset; 8] = [
-    DocxStyleSetPreset { preset: ibis_doc_model::StyleSetPreset::Default, action_id: "docx.design.style-set.default", label_key: "docx.design.style-set.default" },
-    DocxStyleSetPreset { preset: ibis_doc_model::StyleSetPreset::Casual, action_id: "docx.design.style-set.casual", label_key: "docx.design.style-set.casual" },
-    DocxStyleSetPreset { preset: ibis_doc_model::StyleSetPreset::Centered, action_id: "docx.design.style-set.centered", label_key: "docx.design.style-set.centered" },
-    DocxStyleSetPreset { preset: ibis_doc_model::StyleSetPreset::Formal, action_id: "docx.design.style-set.formal", label_key: "docx.design.style-set.formal" },
-    DocxStyleSetPreset { preset: ibis_doc_model::StyleSetPreset::Elegant, action_id: "docx.design.style-set.elegant", label_key: "docx.design.style-set.elegant" },
-    DocxStyleSetPreset { preset: ibis_doc_model::StyleSetPreset::Modern, action_id: "docx.design.style-set.modern", label_key: "docx.design.style-set.modern" },
-    DocxStyleSetPreset { preset: ibis_doc_model::StyleSetPreset::Simple, action_id: "docx.design.style-set.simple", label_key: "docx.design.style-set.simple" },
-    DocxStyleSetPreset { preset: ibis_doc_model::StyleSetPreset::Minimalist, action_id: "docx.design.style-set.minimalist", label_key: "docx.design.style-set.minimalist" },
+    DocxStyleSetPreset { preset: xs_doc_model::StyleSetPreset::Default, action_id: "docx.design.style-set.default", label_key: "docx.design.style-set.default" },
+    DocxStyleSetPreset { preset: xs_doc_model::StyleSetPreset::Casual, action_id: "docx.design.style-set.casual", label_key: "docx.design.style-set.casual" },
+    DocxStyleSetPreset { preset: xs_doc_model::StyleSetPreset::Centered, action_id: "docx.design.style-set.centered", label_key: "docx.design.style-set.centered" },
+    DocxStyleSetPreset { preset: xs_doc_model::StyleSetPreset::Formal, action_id: "docx.design.style-set.formal", label_key: "docx.design.style-set.formal" },
+    DocxStyleSetPreset { preset: xs_doc_model::StyleSetPreset::Elegant, action_id: "docx.design.style-set.elegant", label_key: "docx.design.style-set.elegant" },
+    DocxStyleSetPreset { preset: xs_doc_model::StyleSetPreset::Modern, action_id: "docx.design.style-set.modern", label_key: "docx.design.style-set.modern" },
+    DocxStyleSetPreset { preset: xs_doc_model::StyleSetPreset::Simple, action_id: "docx.design.style-set.simple", label_key: "docx.design.style-set.simple" },
+    DocxStyleSetPreset { preset: xs_doc_model::StyleSetPreset::Minimalist, action_id: "docx.design.style-set.minimalist", label_key: "docx.design.style-set.minimalist" },
 ];
 
 #[derive(Clone, Copy, Debug)]
@@ -6300,7 +6300,7 @@ pub(crate) const DOCX_THEME_EFFECTS_PRESETS: [DocxThemeEffectPreset; 10] = [
 ];
 
 /// Section breaks.
-#[ibis_office_macros::editor_ext(EditingExt5)]
+#[xs_office_macros::editor_ext(EditingExt5)]
 impl SlideEditor {
     /// 挿入 > セクション区切り: the paragraph is split at the caret, and a
     /// section ends with its first half.
@@ -6309,7 +6309,7 @@ impl SlideEditor {
         let Some(doc)=self.flow() else{return false};
         [start,end].into_iter().all(|pos|flow_command::locate(doc,pos.para).is_some_and(|(container,_)|container==Container::Body))
     }
-    pub(crate) fn insert_section_break(&mut self, kind: ibis_doc_model::SectionBreak, cx: &mut Context<Self>) {
+    pub(crate) fn insert_section_break(&mut self, kind: xs_doc_model::SectionBreak, cx: &mut Context<Self>) {
         if !self.can_insert_section_break() {return;}
         let Some((start, end)) = self.ordered_selection() else { return };
         let Some(doc) = self.flow() else { return };
@@ -6328,14 +6328,14 @@ impl SlideEditor {
 }
 
 /// Headers, footers and page numbers.
-#[ibis_office_macros::editor_ext(EditingExt6)]
+#[xs_office_macros::editor_ext(EditingExt6)]
 impl SlideEditor {
     /// 挿入 > ヘッダーとフッター: the caret into the header (made if the
     /// document has none).
     /// The caret into the header or footer of `kind` the caret's section
     /// shows (its own or an earlier section's), made when there is none.
-    pub(crate) fn edit_part(&mut self, kind: ibis_doc_model::PartKind, cx: &mut Context<Self>) {
-        use ibis_doc_model::PartKind;
+    pub(crate) fn edit_part(&mut self, kind: xs_doc_model::PartKind, cx: &mut Context<Self>) {
+        use xs_doc_model::PartKind;
         let section = self.caret_section();
         if section == 0 && matches!(kind, PartKind::Header | PartKind::Footer) && self.flow().is_some_and(|d| !d.linked[kind.index()] || flow_command::sections(d).len() == 1) {
             return self.edit_header(kind == PartKind::Footer, cx);
@@ -6369,7 +6369,7 @@ impl SlideEditor {
 
     /// 前と同じ: the caret's section's header or footer of `kind` made the
     /// previous section's again, or its own (a copy).
-    pub(crate) fn toggle_linked(&mut self, kind: ibis_doc_model::PartKind, cx: &mut Context<Self>) {
+    pub(crate) fn toggle_linked(&mut self, kind: xs_doc_model::PartKind, cx: &mut Context<Self>) {
         let section = self.caret_section();
         let Some(doc) = self.flow() else { return };
         let own = flow_command::section_setup(doc, section).is_some_and(|s| s.parts[kind.index()].is_some());
@@ -6387,7 +6387,7 @@ impl SlideEditor {
 
     /// Whether the caret's section's header or footer of `kind` is the
     /// previous section's (前と同じ), and whether there is a previous one.
-    pub(crate) fn part_linked(&self, kind: ibis_doc_model::PartKind) -> (bool, bool) {
+    pub(crate) fn part_linked(&self, kind: xs_doc_model::PartKind) -> (bool, bool) {
         let section = self.caret_section();
         let Some(doc) = self.flow() else { return (false, false) };
         let first = flow_command::sections(doc).first() == Some(&section);
@@ -6456,12 +6456,12 @@ impl SlideEditor {
             return true;
         }
         let Some(setup) = flow_command::section_setup(doc, flow_command::section_of(doc, pos.para)) else { return false };
-        let k = ibis_doc_model::EMU_PER_POINT as f32;
+        let k = xs_doc_model::EMU_PER_POINT as f32;
         let (top, bottom, height) = (setup.page.top as f32 / k, setup.page.bottom as f32 / k, setup.page.size.height as f32 / k);
         let kind = if y < top {
-            ibis_doc_model::PartKind::Header
+            xs_doc_model::PartKind::Header
         } else if y > height - bottom {
-            ibis_doc_model::PartKind::Footer
+            xs_doc_model::PartKind::Footer
         } else {
             return false;
         };
@@ -6551,12 +6551,12 @@ fn marked(doc: &FlowDocument) -> Marked {
                 Block::Paragraph(p) => {
                     for r in &p.runs {
                         match r.kind {
-                            ibis_doc_model::FlowRunKind::NoteRef { endnote, id } => {
+                            xs_doc_model::FlowRunKind::NoteRef { endnote, id } => {
                                 notes.insert((endnote, id));
                             }
-                            ibis_doc_model::FlowRunKind::CommentStart(i) => marks.entry(i).or_default()[0] = true,
-                            ibis_doc_model::FlowRunKind::CommentEnd(i) => marks.entry(i).or_default()[1] = true,
-                            ibis_doc_model::FlowRunKind::CommentRef(i) => marks.entry(i).or_default()[2] = true,
+                            xs_doc_model::FlowRunKind::CommentStart(i) => marks.entry(i).or_default()[0] = true,
+                            xs_doc_model::FlowRunKind::CommentEnd(i) => marks.entry(i).or_default()[1] = true,
+                            xs_doc_model::FlowRunKind::CommentRef(i) => marks.entry(i).or_default()[2] = true,
                             _ => {}
                         }
                     }
@@ -6572,7 +6572,7 @@ fn marked(doc: &FlowDocument) -> Marked {
 }
 
 /// Tables of contents, links to bookmarks, and the outline.
-#[ibis_office_macros::editor_ext(EditingExt7)]
+#[xs_office_macros::editor_ext(EditingExt7)]
 impl SlideEditor {
     /// 見出しに番号を付ける: the heading styles numbered 1 / 1.1 / 1.1.1 (one
     /// step of undo).
@@ -6648,7 +6648,7 @@ impl SlideEditor {
         let Some(doc) = self.flow().cloned() else { return Vec::new() };
         let order: Vec<u32> = doc.body.iter().filter_map(|b| if let Block::Paragraph(p) = b { Some(p.id) } else { None }).collect();
         let index = |id: u32| order.iter().position(|o| *o == id).unwrap_or(0);
-        let mut found: Vec<(FlowPos, String, ibis_doc_model::MediaId)> = Vec::new();
+        let mut found: Vec<(FlowPos, String, xs_doc_model::MediaId)> = Vec::new();
         for block in &doc.body {
             let Block::Paragraph(p) = block else { continue };
             let mut offset = 0;
@@ -6676,14 +6676,14 @@ impl SlideEditor {
             if self.presentation().media(old_media).is_some_and(|m| *m.data == *data) {
                 continue;
             }
-            let format = ibis_doc_model::MediaFormat::from_path(&full.to_string_lossy());
+            let format = xs_doc_model::MediaFormat::from_path(&full.to_string_lossy());
             let image_format = match format {
-                ibis_doc_model::MediaFormat::Png => Some(ImageFormat::Png),
-                ibis_doc_model::MediaFormat::Jpeg => Some(ImageFormat::Jpeg),
-                ibis_doc_model::MediaFormat::Gif => Some(ImageFormat::Gif),
-                ibis_doc_model::MediaFormat::Bmp => Some(ImageFormat::Bmp),
-                ibis_doc_model::MediaFormat::Tiff => Some(ImageFormat::Tiff),
-                ibis_doc_model::MediaFormat::Svg => Some(ImageFormat::Svg),
+                xs_doc_model::MediaFormat::Png => Some(ImageFormat::Png),
+                xs_doc_model::MediaFormat::Jpeg => Some(ImageFormat::Jpeg),
+                xs_doc_model::MediaFormat::Gif => Some(ImageFormat::Gif),
+                xs_doc_model::MediaFormat::Bmp => Some(ImageFormat::Bmp),
+                xs_doc_model::MediaFormat::Tiff => Some(ImageFormat::Tiff),
+                xs_doc_model::MediaFormat::Svg => Some(ImageFormat::Svg),
                 _ => None,
             };
             let media = self.document.ids().add_media(format, data.clone());
@@ -6713,13 +6713,13 @@ impl SlideEditor {
             let data = std::fs::read(&full).ok()?;
             let is_docx = full.extension().and_then(|e| e.to_str()).is_some_and(|e| e.eq_ignore_ascii_case("docx"));
             if !is_docx {
-                let text = ibis_formats::csv::decode(&data).unwrap_or_else(|_| String::from_utf8_lossy(&data).into_owned());
+                let text = xs_formats::csv::decode(&data).unwrap_or_else(|_| String::from_utf8_lossy(&data).into_owned());
                 return Some(text.lines().map(str::trim_end).collect::<Vec<_>>().join(" ").trim().to_string());
             }
-            let presentation = ibis_odf::read(&data).ok()?;
+            let presentation = xs_odf::read(&data).ok()?;
             let doc = presentation.flow.as_ref()?;
             let bookmark = words.get(2).filter(|w| !w.starts_with('\\'));
-            let paragraphs: Vec<&ibis_doc_model::FlowParagraph> = doc.body.iter().filter_map(|b| if let Block::Paragraph(p) = b { Some(p) } else { None }).collect();
+            let paragraphs: Vec<&xs_doc_model::FlowParagraph> = doc.body.iter().filter_map(|b| if let Block::Paragraph(p) = b { Some(p) } else { None }).collect();
             let range = match bookmark {
                 Some(name) => {
                     let start = paragraphs.iter().position(|p| p.bookmarks.iter().any(|b| b == name))?;
@@ -6851,8 +6851,8 @@ impl SlideEditor {
         let Some((_, caret)) = self.text_selection() else { return false };
         let Some(doc) = self.flow() else { return false };
         matches!(
-            ibis_doc_model::flow_command::locate(doc, caret.para),
-            Some((ibis_doc_model::flow_command::Container::Header | ibis_doc_model::flow_command::Container::Footer | ibis_doc_model::flow_command::Container::Part { .. }, _))
+            xs_doc_model::flow_command::locate(doc, caret.para),
+            Some((xs_doc_model::flow_command::Container::Header | xs_doc_model::flow_command::Container::Footer | xs_doc_model::flow_command::Container::Part { .. }, _))
         )
     }
 
@@ -6989,8 +6989,8 @@ impl SlideEditor {
         let Some(table) = self.caret_table() else {
             return "=SUM(ABOVE)".to_string();
         };
-        let resolver = ibis_doc_model::FlowTableCellResolver { table, row, col };
-        use ibis_doc_model::TableCellResolver;
+        let resolver = xs_doc_model::FlowTableCellResolver { table, row, col };
+        use xs_doc_model::TableCellResolver;
         if !resolver.resolve_direction("ABOVE").is_empty() {
             "=SUM(ABOVE)".to_string()
         } else if !resolver.resolve_direction("LEFT").is_empty() {
@@ -7005,7 +7005,7 @@ impl SlideEditor {
         &mut self,
         label: &str,
         text: &str,
-        format: ibis_doc_model::CaptionNumberFormat,
+        format: xs_doc_model::CaptionNumberFormat,
         exclude_label: bool,
         chapter: Option<(u32, &str)>,
         cx: &mut Context<Self>,
@@ -7026,7 +7026,7 @@ impl SlideEditor {
     /// 図表番号の挿入: a caption (`label` and its number) after the caret's
     /// paragraph, the caret at its end; the numbers after it go up.
     pub(crate) fn insert_caption(&mut self, label: &str, cx: &mut Context<Self>) {
-        self.insert_caption_detailed(label, "", ibis_doc_model::CaptionNumberFormat::Arabic, false, None, cx);
+        self.insert_caption_detailed(label, "", xs_doc_model::CaptionNumberFormat::Arabic, false, None, cx);
     }
 
     /// 相互参照: a reference to caption paragraph `caption` at the caret.
@@ -7046,7 +7046,7 @@ impl SlideEditor {
     /// date) when `update` (自動的に更新する), else its text.
     pub(crate) fn insert_date(&mut self, picture: &str, update: bool, cx: &mut Context<Self>) {
         let now = crate::clock::local_now();
-        let text = ibis_doc_model::date_field::format_picture(&now, picture);
+        let text = xs_doc_model::date_field::format_picture(&now, picture);
         if !update {
             self.type_text(&text, cx);
             return;
@@ -7057,7 +7057,7 @@ impl SlideEditor {
         }
         let Some((at, _)) = self.ordered_selection() else { return };
         let kind = if picture.contains(['y', 'M', 'd', 'g', 'e']) || picture.contains("aaa") { "DATE" } else { "TIME" };
-        let field = ibis_doc_model::FlowRunKind::Field { instruction: format!("{kind} \\@ \"{picture}\""), shown: text };
+        let field = xs_doc_model::FlowRunKind::Field { instruction: format!("{kind} \\@ \"{picture}\""), shown: text };
         if self.run_flow(vec![FlowCommand::InsertField { at, kind: field }], cx) {
             self.set_caret(FlowPos::new(at.para, at.offset + 1), false, cx);
         }
@@ -7812,8 +7812,8 @@ impl SlideEditor {
             }
             at += len;
         }
-        if let Some(ibis_doc_model::Link::Url(url))=&link {crate::shell::links::open_external_url(url,cx);return true;}
-        let Some(ibis_doc_model::Link::Anchor(name)) = link else { return false };
+        if let Some(xs_doc_model::Link::Url(url))=&link {crate::shell::links::open_external_url(url,cx);return true;}
+        let Some(xs_doc_model::Link::Anchor(name)) = link else { return false };
         let Some(target) = find_bookmark(doc, &name) else { return false };
         self.jump_to(target, cx);
         true
@@ -8213,7 +8213,7 @@ impl SlideEditor {
             return;
         }
         if self.is_read_mode() || self.is_viewing_mode() {
-            self.set_interaction_mode(ibis_doc_model::DocumentInteractionMode::Editing, window, cx);
+            self.set_interaction_mode(xs_doc_model::DocumentInteractionMode::Editing, window, cx);
             return;
         }
         if self.doc_state().is_some_and(|s| s.format_brush.is_some()) {
@@ -8273,10 +8273,10 @@ impl SlideEditor {
         let Some(doc) = self.flow() else { return Vec::new() };
         let mut authors = std::collections::BTreeSet::new();
 
-        fn collect_from_blocks(blocks: &[ibis_doc_model::Block], authors: &mut std::collections::BTreeSet<String>) {
+        fn collect_from_blocks(blocks: &[xs_doc_model::Block], authors: &mut std::collections::BTreeSet<String>) {
             for b in blocks {
                 match b {
-                    ibis_doc_model::Block::Paragraph(p) => {
+                    xs_doc_model::Block::Paragraph(p) => {
                         for r in &p.runs {
                             if let Some(rev) = &r.revision {
                                 if !rev.author.is_empty() {
@@ -8285,7 +8285,7 @@ impl SlideEditor {
                             }
                         }
                     }
-                    ibis_doc_model::Block::Table(t) => {
+                    xs_doc_model::Block::Table(t) => {
                         for row in &t.rows {
                             for cell in &row.cells {
                                 collect_from_blocks(&cell.blocks, authors);
@@ -8351,11 +8351,11 @@ impl SlideEditor {
     // =========================================================================
 
     /// 文書内のすべてのサブ文書段落 `(para_id, SubdocumentInfo)` を返す (DOCX-TOC-016).
-    pub(crate) fn subdocuments(&self) -> Vec<(u32, ibis_doc_model::SubdocumentInfo)> {
+    pub(crate) fn subdocuments(&self) -> Vec<(u32, xs_doc_model::SubdocumentInfo)> {
         let Some(doc) = self.flow() else { return Vec::new() };
         let mut out = Vec::new();
         for b in &doc.body {
-            if let ibis_doc_model::Block::Paragraph(p) = b
+            if let xs_doc_model::Block::Paragraph(p) = b
                 && let Some(ref sub) = p.subdoc
             {
                 out.push((p.id, sub.clone()));
@@ -8365,7 +8365,7 @@ impl SlideEditor {
     }
 
     /// キャレット位置の段落のサブ文書情報を返す (DOCX-TOC-016).
-    pub(crate) fn subdocument_at_caret(&self) -> Option<(u32, ibis_doc_model::SubdocumentInfo)> {
+    pub(crate) fn subdocument_at_caret(&self) -> Option<(u32, xs_doc_model::SubdocumentInfo)> {
         let (start, _) = self.ordered_selection()?;
         let p = self.paragraph_of(start.para)?;
         p.subdoc.clone().map(|s| (p.id, s))
@@ -8385,7 +8385,7 @@ impl SlideEditor {
         } else {
             existing_text.trim().to_string()
         };
-        let subdoc = ibis_doc_model::SubdocumentInfo {
+        let subdoc = xs_doc_model::SubdocumentInfo {
             target: target.to_string(),
             title,
             expanded: true,
@@ -8393,7 +8393,7 @@ impl SlideEditor {
             content_paragraphs: Vec::new(),
         };
         let ok = self.run_flow(
-            vec![ibis_doc_model::FlowCommand::SetParagraphSubdocument {
+            vec![xs_doc_model::FlowCommand::SetParagraphSubdocument {
                 para: start.para,
                 subdoc: Some(subdoc),
             }],
@@ -8407,12 +8407,12 @@ impl SlideEditor {
     pub(crate) fn create_subdocument_from_heading(&mut self, cx: &mut Context<Self>) -> bool {
         let Some((start, _)) = self.ordered_selection() else { return false };
         let Some(doc) = self.flow().cloned() else { return false };
-        let Some(idx) = doc.body.iter().position(|b| matches!(b, ibis_doc_model::Block::Paragraph(p) if p.id == start.para)) else {
+        let Some(idx) = doc.body.iter().position(|b| matches!(b, xs_doc_model::Block::Paragraph(p) if p.id == start.para)) else {
             return false;
         };
-        let ibis_doc_model::Block::Paragraph(head_p) = &doc.body[idx] else { return false };
+        let xs_doc_model::Block::Paragraph(head_p) = &doc.body[idx] else { return false };
         let head_id = head_p.id;
-        let head_lvl = ibis_doc_model::flow_command::heading_level(&doc.styles, head_p).unwrap_or(1);
+        let head_lvl = xs_doc_model::flow_command::heading_level(&doc.styles, head_p).unwrap_or(1);
         let head_title = head_p.text().trim().to_string();
         let slug: String = head_title
             .chars()
@@ -8430,8 +8430,8 @@ impl SlideEditor {
         let mut last_body_para_len = 0;
         for b in &doc.body[idx + 1..] {
             match b {
-                ibis_doc_model::Block::Paragraph(p) => {
-                    if let Some(lvl) = ibis_doc_model::flow_command::heading_level(&doc.styles, p)
+                xs_doc_model::Block::Paragraph(p) => {
+                    if let Some(lvl) = xs_doc_model::flow_command::heading_level(&doc.styles, p)
                         && lvl <= head_lvl
                     {
                         break;
@@ -8443,31 +8443,31 @@ impl SlideEditor {
                     last_body_para_id = Some(p.id);
                     last_body_para_len = p.len();
                 }
-                ibis_doc_model::Block::Table(_) => break,
+                xs_doc_model::Block::Table(_) => break,
             }
         }
 
         let mut cmds = Vec::new();
         if let Some(last_id) = last_body_para_id {
-            cmds.push(ibis_doc_model::FlowCommand::Delete {
-                from: ibis_doc_model::FlowPos::new(head_id, head_p.len()),
-                to: ibis_doc_model::FlowPos::new(last_id, last_body_para_len),
+            cmds.push(xs_doc_model::FlowCommand::Delete {
+                from: xs_doc_model::FlowPos::new(head_id, head_p.len()),
+                to: xs_doc_model::FlowPos::new(last_id, last_body_para_len),
             });
         }
-        let subdoc = ibis_doc_model::SubdocumentInfo {
+        let subdoc = xs_doc_model::SubdocumentInfo {
             target,
             title: if head_title.is_empty() { format!("Subdocument {head_id}") } else { head_title },
             expanded: false,
             locked: false,
             content_paragraphs,
         };
-        cmds.push(ibis_doc_model::FlowCommand::SetParagraphSubdocument {
+        cmds.push(xs_doc_model::FlowCommand::SetParagraphSubdocument {
             para: head_id,
             subdoc: Some(subdoc),
         });
         let ok = self.run_flow(cmds, cx);
         if ok {
-            self.set_caret(ibis_doc_model::FlowPos::new(head_id, 0), false, cx);
+            self.set_caret(xs_doc_model::FlowPos::new(head_id, 0), false, cx);
         }
         cx.notify();
         ok
@@ -8478,21 +8478,21 @@ impl SlideEditor {
         let Some((para_id, subdoc)) = self.subdocument_at_caret() else { return false };
         let Some(p) = self.paragraph_of(para_id) else { return false };
         let end_offset = p.len();
-        let mut cmds = vec![ibis_doc_model::FlowCommand::SetParagraphSubdocument {
+        let mut cmds = vec![xs_doc_model::FlowCommand::SetParagraphSubdocument {
             para: para_id,
             subdoc: None,
         }];
         if !subdoc.content_paragraphs.is_empty() {
             let joined = format!("\n{}", subdoc.content_paragraphs.join("\n"));
-            cmds.push(ibis_doc_model::FlowCommand::InsertText {
-                at: ibis_doc_model::FlowPos::new(para_id, end_offset),
+            cmds.push(xs_doc_model::FlowCommand::InsertText {
+                at: xs_doc_model::FlowPos::new(para_id, end_offset),
                 text: joined,
                 format: None,
             });
-            cmds.push(ibis_doc_model::FlowCommand::SetParagraphFormat {
+            cmds.push(xs_doc_model::FlowCommand::SetParagraphFormat {
                 first: para_id,
                 last: para_id,
-                change: ibis_doc_model::ParaChange::Style(p.style.clone()),
+                change: xs_doc_model::ParaChange::Style(p.style.clone()),
             });
         }
         let ok = self.run_flow(cmds, cx);
@@ -8507,11 +8507,11 @@ impl SlideEditor {
             return false;
         }
         let target_expanded = !subs.iter().all(|(_, s)| s.expanded);
-        let cmds: Vec<ibis_doc_model::FlowCommand> = subs
+        let cmds: Vec<xs_doc_model::FlowCommand> = subs
             .into_iter()
             .map(|(para, mut s)| {
                 s.expanded = target_expanded;
-                ibis_doc_model::FlowCommand::SetParagraphSubdocument {
+                xs_doc_model::FlowCommand::SetParagraphSubdocument {
                     para,
                     subdoc: Some(s),
                 }
@@ -8527,7 +8527,7 @@ impl SlideEditor {
         let Some((para, mut sub)) = self.subdocument_at_caret() else { return false };
         sub.locked = !sub.locked;
         let ok = self.run_flow(
-            vec![ibis_doc_model::FlowCommand::SetParagraphSubdocument {
+            vec![xs_doc_model::FlowCommand::SetParagraphSubdocument {
                 para,
                 subdoc: Some(sub),
             }],
@@ -8543,7 +8543,7 @@ impl SlideEditor {
         let Some(mut sub) = p.subdoc.clone() else { return false };
         sub.locked = locked;
         let ok = self.run_flow(
-            vec![ibis_doc_model::FlowCommand::SetParagraphSubdocument {
+            vec![xs_doc_model::FlowCommand::SetParagraphSubdocument {
                 para,
                 subdoc: Some(sub),
             }],
@@ -8580,20 +8580,20 @@ impl SlideEditor {
         if second_sub.locked {
             let mut unlocked = second_sub.clone();
             unlocked.locked = false;
-            cmds.push(ibis_doc_model::FlowCommand::SetParagraphSubdocument {
+            cmds.push(xs_doc_model::FlowCommand::SetParagraphSubdocument {
                 para: second_id,
                 subdoc: Some(unlocked),
             });
         }
-        cmds.push(ibis_doc_model::FlowCommand::SetParagraphSubdocument {
+        cmds.push(xs_doc_model::FlowCommand::SetParagraphSubdocument {
             para: second_id,
             subdoc: None,
         });
-        cmds.push(ibis_doc_model::FlowCommand::Delete {
-            from: ibis_doc_model::FlowPos::new(first_id, first_p.len()),
-            to: ibis_doc_model::FlowPos::new(second_id, second_p.len()),
+        cmds.push(xs_doc_model::FlowCommand::Delete {
+            from: xs_doc_model::FlowPos::new(first_id, first_p.len()),
+            to: xs_doc_model::FlowPos::new(second_id, second_p.len()),
         });
-        cmds.push(ibis_doc_model::FlowCommand::SetParagraphSubdocument {
+        cmds.push(xs_doc_model::FlowCommand::SetParagraphSubdocument {
             para: first_id,
             subdoc: Some(first_sub),
         });
@@ -8620,7 +8620,7 @@ impl SlideEditor {
         let stem = first_sub.target.trim_end_matches(".docx");
         let second_target = format!("{stem}_part2.docx");
         let second_title = format!("{} (2)", first_sub.title);
-        let second_sub = ibis_doc_model::SubdocumentInfo {
+        let second_sub = xs_doc_model::SubdocumentInfo {
             target: second_target,
             title: second_title.clone(),
             expanded: first_sub.expanded,
@@ -8633,29 +8633,29 @@ impl SlideEditor {
         if was_locked {
             let mut unlocked = first_sub.clone();
             unlocked.locked = false;
-            cmds.push(ibis_doc_model::FlowCommand::SetParagraphSubdocument {
+            cmds.push(xs_doc_model::FlowCommand::SetParagraphSubdocument {
                 para: para_id,
                 subdoc: Some(unlocked),
             });
         }
-        cmds.push(ibis_doc_model::FlowCommand::InsertText {
-            at: ibis_doc_model::FlowPos::new(para_id, p_len),
+        cmds.push(xs_doc_model::FlowCommand::InsertText {
+            at: xs_doc_model::FlowPos::new(para_id, p_len),
             text: format!("\n{second_title}"),
             format: None,
         });
         if let Some(style) = p_style {
-            cmds.push(ibis_doc_model::FlowCommand::SetParagraphFormat {
+            cmds.push(xs_doc_model::FlowCommand::SetParagraphFormat {
                 first: new_para_id,
                 last: new_para_id,
-                change: ibis_doc_model::ParaChange::Style(Some(style)),
+                change: xs_doc_model::ParaChange::Style(Some(style)),
             });
         }
         first_sub.locked = was_locked;
-        cmds.push(ibis_doc_model::FlowCommand::SetParagraphSubdocument {
+        cmds.push(xs_doc_model::FlowCommand::SetParagraphSubdocument {
             para: para_id,
             subdoc: Some(first_sub),
         });
-        cmds.push(ibis_doc_model::FlowCommand::SetParagraphSubdocument {
+        cmds.push(xs_doc_model::FlowCommand::SetParagraphSubdocument {
             para: new_para_id,
             subdoc: Some(second_sub),
         });

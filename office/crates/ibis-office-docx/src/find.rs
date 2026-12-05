@@ -20,8 +20,8 @@ use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::{Sizable as _, h_flex, v_flex};
 use gpui_kit::*;
 use crate::shell::palette::rgb;
-use ibis_doc_model::flow_command::{self, ParaChange, RunChange};
-use ibis_doc_model::{Block, FlowAlign, FlowCommand, FlowDocument, FlowPos, InsertFormat, Rgb};
+use xs_doc_model::flow_command::{self, ParaChange, RunChange};
+use xs_doc_model::{Block, FlowAlign, FlowCommand, FlowDocument, FlowPos, InsertFormat, Rgb};
 
 use crate::shell::chrome::SidebarPanel;
 use crate::shell::editor::SlideEditor;
@@ -85,7 +85,7 @@ impl FindFormatting {
             || self.highlight.is_some()
     }
 
-    pub(crate) fn matches_para(&self, doc: &FlowDocument, p: &ibis_doc_model::FlowParagraph) -> bool {
+    pub(crate) fn matches_para(&self, doc: &FlowDocument, p: &xs_doc_model::FlowParagraph) -> bool {
         if let Some(al) = self.align {
             if p.align != al {
                 return false;
@@ -107,7 +107,7 @@ impl FindFormatting {
         true
     }
 
-    pub(crate) fn matches_run_style(&self, style: &ibis_doc_model::FlowRunStyle) -> bool {
+    pub(crate) fn matches_run_style(&self, style: &xs_doc_model::FlowRunStyle) -> bool {
         if let Some(b) = self.bold {
             if style.bold != b {
                 return false;
@@ -622,7 +622,7 @@ fn matched_text(view: &crate::flow_layout::MarkupView, doc: &FlowDocument, a: Fl
     String::new()
 }
 
-#[ibis_office_macros::editor_ext(Find)]
+#[xs_office_macros::editor_ext(Find)]
 impl SlideEditor {
     /// Search for `query`: the matches, the first one after the caret shown.
     pub(crate) fn find_text(&mut self, query: &str, cx: &mut Context<Self>) -> usize {
@@ -850,7 +850,7 @@ impl SlideEditor {
             if !text.is_empty() {
                 commands.push(FlowCommand::InsertText { at: insert, text: text.to_string(), format });
                 commands.push(FlowCommand::MarkRevision { from: insert, to: FlowPos::new(insert.para, insert.offset + text.chars().count()),
-                    revision: Some(ibis_doc_model::Revision { kind: ibis_doc_model::RevisionKind::Insert, author: who.author, date: who.date }) });
+                    revision: Some(xs_doc_model::Revision { kind: xs_doc_model::RevisionKind::Insert, author: who.author, date: who.date }) });
             }
         } else {
             if view.showing_markup() {

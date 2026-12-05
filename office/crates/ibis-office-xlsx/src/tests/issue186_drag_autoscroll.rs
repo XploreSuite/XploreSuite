@@ -7,7 +7,7 @@
 use super::SheetSteps;
 use crate::shell::scenario::Scenario;
 use gpui_kit::{MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, PlatformInput, point, px};
-use ibis_doc_model::{Command, SheetCommand};
+use xs_doc_model::{Command, SheetCommand};
 use crate::ext::*;
 
 fn press(s: &mut Scenario, (x, y): (f32, f32)) {
@@ -37,7 +37,7 @@ fn offset(s: &mut Scenario) -> (f32, f32) {
     })
 }
 
-fn range(s: &mut Scenario) -> ibis_doc_model::CellRange {
+fn range(s: &mut Scenario) -> xs_doc_model::CellRange {
     s.with(|e, _| e.selected_range().expect("a selection"))
 }
 

@@ -115,10 +115,10 @@ pub struct EditPanels {
     /// The ranges it selected with the selection.
     pub(crate) extra_ranges: Option<super::goto_special::ExtraRanges>,
     /// 表示 > 分割: the split panes of the sheets split.
-    pub(crate) splits: std::collections::HashMap<ibis_doc_model::SlideId, super::split_view::SplitPanes>,
+    pub(crate) splits: std::collections::HashMap<xs_doc_model::SlideId, super::split_view::SplitPanes>,
     /// The built-in cell styles with the workbook's theme (made when the
     /// menu is first shown).
-    pub(crate) cell_styles: std::cell::RefCell<Option<std::rc::Rc<Vec<ibis_formats::PresetCellStyle>>>>,
+    pub(crate) cell_styles: std::cell::RefCell<Option<std::rc::Rc<Vec<xs_formats::PresetCellStyle>>>>,
     /// データ > 数式の検証…
     pub(crate) evaluate_formula: Option<super::formula_audit::EvaluateFormulaPanel>,
     /// データ > ウォッチ ウィンドウ…
@@ -246,7 +246,7 @@ impl EditPanels {
     }
 }
 
-#[ibis_office_macros::editor_ext(EditPanelsExt)]
+#[xs_office_macros::editor_ext(EditPanelsExt)]
 impl crate::shell::editor::SlideEditor {
     /// The editing basics' panel open, for the sidebar.
     pub(crate) fn edit_panel(&mut self, cx: &mut gpui_kit::Context<Self>) -> Option<crate::shell::chrome::SidebarPanel> {

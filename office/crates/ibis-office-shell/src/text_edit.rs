@@ -12,7 +12,7 @@
 use std::ops::Range;
 
 use gpui_kit::*;
-use ibis_doc_model::{Command, ShapeId, ShapeKind, TextBody};
+use xs_doc_model::{Command, ShapeId, ShapeKind, TextBody};
 
 use crate::editor::SlideEditor;
 use crate::format::with_format;
@@ -399,8 +399,8 @@ impl SlideEditor {
         let marker: String = chars[start..space_at].iter().collect();
         let numbered = !marker.is_empty() && marker.len() <= 4 && marker.chars().last().is_some_and(|c| c == '.' || c == ')') && marker[..marker.len() - 1].chars().all(|c| c.is_ascii_digit()) && marker.len() > 1;
         let kind = match marker.as_str() {
-            "-" | "*" | "•" | "・" | "–" => ibis_doc_model::ListKind::Bullet, // i18n-ok（入力の記号）
-            _ if numbered => ibis_doc_model::ListKind::Numbered,
+            "-" | "*" | "•" | "・" | "–" => xs_doc_model::ListKind::Bullet, // i18n-ok（入力の記号）
+            _ if numbered => xs_doc_model::ListKind::Numbered,
             _ => return,
         };
         // Not a paragraph that is that kind of list already.
@@ -416,7 +416,7 @@ impl SlideEditor {
             e.anchor = start;
             e.caret = start;
         }
-        let command = Command::SetParagraphFormat { slide, shape: edit.shape, start, end: start, format: ibis_doc_model::ParagraphFormat { list: Some(kind), ..Default::default() } };
+        let command = Command::SetParagraphFormat { slide, shape: edit.shape, start, end: start, format: xs_doc_model::ParagraphFormat { list: Some(kind), ..Default::default() } };
         let commands = self.in_edited_cell(vec![command]);
         self.run(commands, cx);
     }
@@ -460,7 +460,7 @@ impl SlideEditor {
         let url = autolink_target(&word);
         let Some(url) = url else { return };
         let slide = self.current_slide;
-        let command = Command::SetCharacterFormat { slide, shape: edit.shape, start, end, format: ibis_doc_model::CharacterFormat { link: Some(Some(ibis_doc_model::SlideLink::Url(url))), color:Some(ibis_doc_model::Rgb(0x0563c1)),underline:Some(true), ..Default::default() } };
+        let command = Command::SetCharacterFormat { slide, shape: edit.shape, start, end, format: xs_doc_model::CharacterFormat { link: Some(Some(xs_doc_model::SlideLink::Url(url))), color:Some(xs_doc_model::Rgb(0x0563c1)),underline:Some(true), ..Default::default() } };
         let commands = self.in_edited_cell(vec![command]);
         self.run(commands, cx);
     }
@@ -558,7 +558,7 @@ impl SlideEditor {
             let y = (at.y - frame.height / 2).clamp(0, (size.height - frame.height).max(0));
             if (x, y) != (frame.x, frame.y) {
                 let slide = self.current_slide;
-                self.run(vec![Command::SetFrame { slide, frames: vec![(first, ibis_doc_model::EmuRect::new(x, y, frame.width, frame.height))], with_attached: true }], cx);
+                self.run(vec![Command::SetFrame { slide, frames: vec![(first, xs_doc_model::EmuRect::new(x, y, frame.width, frame.height))], with_attached: true }], cx);
             }
         }
         if !inserted.is_empty() {
@@ -587,17 +587,17 @@ impl SlideEditor {
     /// picture's image (one picture selected), else the text of the shapes (paragraphs; shapes
     /// apart by a blank line). The shapes themselves are kept here (for pasting here).
     pub fn write_shapes_to_system_clipboard(&mut self, cx: &mut Context<Self>) {
-        let shapes: Vec<ibis_doc_model::Shape> = self.selected_shapes().into_iter().cloned().collect();
+        let shapes: Vec<xs_doc_model::Shape> = self.selected_shapes().into_iter().cloned().collect();
         if self.copy_office_shapes(&shapes,cx){return;}
         let picture = match shapes.as_slice() {
             [one] => match &one.kind {
-                ibis_doc_model::ShapeKind::Picture(p) => self.presentation().media(p.media).and_then(|m| {
+                xs_doc_model::ShapeKind::Picture(p) => self.presentation().media(p.media).and_then(|m| {
                     let format = match m.format {
-                        ibis_doc_model::MediaFormat::Png => ImageFormat::Png,
-                        ibis_doc_model::MediaFormat::Jpeg => ImageFormat::Jpeg,
-                        ibis_doc_model::MediaFormat::Gif => ImageFormat::Gif,
-                        ibis_doc_model::MediaFormat::Bmp => ImageFormat::Bmp,
-                        ibis_doc_model::MediaFormat::Svg => ImageFormat::Svg,
+                        xs_doc_model::MediaFormat::Png => ImageFormat::Png,
+                        xs_doc_model::MediaFormat::Jpeg => ImageFormat::Jpeg,
+                        xs_doc_model::MediaFormat::Gif => ImageFormat::Gif,
+                        xs_doc_model::MediaFormat::Bmp => ImageFormat::Bmp,
+                        xs_doc_model::MediaFormat::Svg => ImageFormat::Svg,
                         _ => return None,
                     };
                     Some(Image::from_bytes(format, m.data.to_vec()))
@@ -677,9 +677,9 @@ impl SlideEditor {
             return true;
         }
         let size = self.presentation().size_of(self.slide());
-        let frame = self.presentation().default_text_box_frame(ibis_doc_model::EmuPoint::new(size.width / 4, size.height / 3));
+        let frame = self.presentation().default_text_box_frame(xs_doc_model::EmuPoint::new(size.width / 4, size.height / 3));
         let id = self.document.ids().new_shape_id();
-        self.insert_shape(ibis_doc_model::Shape::text_box(id, frame, &text), cx);
+        self.insert_shape(xs_doc_model::Shape::text_box(id, frame, &text), cx);
         self.set_selection(vec![id]);
         let _ = window;
         true
@@ -942,15 +942,15 @@ impl SlideEditor {
 pub(crate) fn ime_formats(body: &mut TextBody, at: usize, marked: &str, clauses: &[ImeClause], word_box: bool) {
     for span in crate::render::ime_text::spans(marked, clauses) {
         let format = if word_box && span.thick {
-            ibis_doc_model::CharacterFormat {
-                color: Some(ibis_doc_model::Rgb::WHITE),
-                highlight: Some(Some(ibis_doc_model::Rgb::from_rgb(0, 0, 128))),
+            xs_doc_model::CharacterFormat {
+                color: Some(xs_doc_model::Rgb::WHITE),
+                highlight: Some(Some(xs_doc_model::Rgb::from_rgb(0, 0, 128))),
                 ..Default::default()
             }
         } else if word_box && span.line == gpui_kit::ImeLine::Solid {
-            ibis_doc_model::CharacterFormat { underline: Some(true), underline_kind: Some(ibis_doc_model::Underline::Dotted), ..Default::default() }
+            xs_doc_model::CharacterFormat { underline: Some(true), underline_kind: Some(xs_doc_model::Underline::Dotted), ..Default::default() }
         } else {
-            ibis_doc_model::CharacterFormat { underline: Some(true), underline_kind: Some(crate::render::ime_text::run_underline(&span)), ..Default::default() }
+            xs_doc_model::CharacterFormat { underline: Some(true), underline_kind: Some(crate::render::ime_text::run_underline(&span)), ..Default::default() }
         };
         body.format_runs(at + span.range.start, at + span.range.end, &format);
     }
@@ -969,7 +969,7 @@ impl SlideEditor {
     /// the body's insets, vertical anchor and each paragraph's alignment.
     /// (Until the drawn text's positions are recorded by the renderer.)
     pub fn caret_geometry(&self, scale: f32) -> Option<CaretGeometry> {
-        use ibis_doc_model::{EMU_PER_POINT, LineSpacing, TextAlign, VerticalAnchor};
+        use xs_doc_model::{EMU_PER_POINT, LineSpacing, TextAlign, VerticalAnchor};
         let edit = self.text_editing()?;
         let shape = self.slide().shape(edit.shape)?;
         let body = shape.text_body()?;
@@ -979,7 +979,7 @@ impl SlideEditor {
         let mut total = 0.0;
         for (i, p) in body.paragraphs.iter().enumerate() {
             let style = body.style.with_run(p.runs.first().map(|r| &r.style).unwrap_or(&p.end_style));
-            let size = ibis_doc_model::autofit_font_size_pt(style.font_size_pt(), body.font_scale) * px_per_point;
+            let size = xs_doc_model::autofit_font_size_pt(style.font_size_pt(), body.font_scale) * px_per_point;
             let height = match p.line_spacing {
                 Some(LineSpacing::Percent(v)) => size * 1.2 * v as f32 / 100_000.0,
                 Some(LineSpacing::Points(v)) => v as f32 / 100.0 * px_per_point,

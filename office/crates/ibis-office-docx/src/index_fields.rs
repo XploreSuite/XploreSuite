@@ -5,7 +5,7 @@
 //! them: sorted as Word sorts (Latin letters first, case apart; Japanese by the Shift_JIS code of the text, or of its reading when
 //! the field has `\y`), grouped under headings (`\h`), with the pages and ranges the entries are on.
 
-use ibis_doc_model::{Block, FlowDocument, FlowParagraph, FlowRun, FlowRunKind, FlowRunStyle, RunFormat};
+use xs_doc_model::{Block, FlowDocument, FlowParagraph, FlowRun, FlowRunKind, FlowRunStyle, RunFormat};
 
 /// What an XE field says.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -189,7 +189,7 @@ pub(crate) fn sort_key(text: &str) -> (Vec<u8>, Vec<u8>) {
     let lower: String = text.chars().map(|c| c.to_ascii_lowercase()).collect();
     // Of letters that differ only in case, the lower case one first.
     let swapped: String = text.chars().map(|c| if c.is_ascii_lowercase() { c.to_ascii_uppercase() } else { c.to_ascii_lowercase() }).collect();
-    (ibis_formats::csv::encode_sjis(&lower), ibis_formats::csv::encode_sjis(&swapped))
+    (xs_formats::csv::encode_sjis(&lower), xs_formats::csv::encode_sjis(&swapped))
 }
 
 /// The heading an entry goes under (Word's `\h`): a Latin letter as a full-width capital, a kana as itself (a katakana as the hiragana),
@@ -290,7 +290,7 @@ pub(crate) fn index_paragraphs(doc: &FlowDocument, instruction: &str, page_of: &
     let mut out: Vec<FlowParagraph> = Vec::new();
     let mut id = first_id;
     let mut heading: Option<String> = None;
-    let tab = ibis_doc_model::TabChange { position: width, stop: Some(ibis_doc_model::TabStop { position: width, align: ibis_doc_model::TabAlign::Right, leader: ibis_doc_model::TabLeader::Dot }) };
+    let tab = xs_doc_model::TabChange { position: width, stop: Some(xs_doc_model::TabStop { position: width, align: xs_doc_model::TabAlign::Right, leader: xs_doc_model::TabLeader::Dot }) };
     for &i in &order {
         let e = &entries[i];
         if spec.headings.is_some() && e.levels.len() == 1 {
@@ -376,14 +376,14 @@ pub(crate) fn index_field(doc: &FlowDocument) -> Option<(u32, String)> {
 
 /// The commands that make the index of the document again (or put a new one before paragraph `before`): the styles it
 /// uses first, then its paragraphs in place of the old field's. Empty when there is no such field.
-pub(crate) fn index_commands(doc: &FlowDocument, before: u32, replace: bool, instruction: &str, page_of: &dyn Fn(u32) -> Option<u32>) -> Vec<ibis_doc_model::FlowCommand> {
-    let mut commands: Vec<ibis_doc_model::FlowCommand> = missing_index_styles(&doc.styles, 1..=3).into_iter().map(|(id, style)| ibis_doc_model::FlowCommand::SetStyle { id, style: Some(style) }).collect();
+pub(crate) fn index_commands(doc: &FlowDocument, before: u32, replace: bool, instruction: &str, page_of: &dyn Fn(u32) -> Option<u32>) -> Vec<xs_doc_model::FlowCommand> {
+    let mut commands: Vec<xs_doc_model::FlowCommand> = missing_index_styles(&doc.styles, 1..=3).into_iter().map(|(id, style)| xs_doc_model::FlowCommand::SetStyle { id, style: Some(style) }).collect();
     // The paragraphs are made with the styles the document has once those are set.
     let mut with_styles = doc.clone();
     {
         let styles = std::sync::Arc::make_mut(&mut with_styles.styles);
         for c in &commands {
-            if let ibis_doc_model::FlowCommand::SetStyle { id, style: Some(style) } = c {
+            if let xs_doc_model::FlowCommand::SetStyle { id, style: Some(style) } = c {
                 styles.styles.insert(id.clone(), style.clone());
             }
         }
@@ -400,7 +400,7 @@ pub(crate) fn index_commands(doc: &FlowDocument, before: u32, replace: bool, ins
     }
     // An index in columns (`\c 2`) has section breaks: its first paragraph (the field's start, with nothing in it) ends the
     // section before it and its last ends the one of the columns. The new paragraphs take them over from the old.
-    let columns = index_spec(instruction).map_or(1, |s| s.columns).min(ibis_doc_model::PageColumns::MAX as u32) as u8;
+    let columns = index_spec(instruction).map_or(1, |s| s.columns).min(xs_doc_model::PageColumns::MAX as u32) as u8;
     let old: Vec<&FlowParagraph> = if replace { doc.body.iter().filter_map(|b| if let Block::Paragraph(p) = b { Some(p) } else { None }).skip_while(|p| p.id != before).collect() } else { Vec::new() };
     let end = old.iter().position(|p| p.field_end).unwrap_or(0);
     let inherited = (old.first().copied(), old.iter().take(end + 1).skip(1).rev().find(|p| p.section.is_some()).copied());
@@ -420,8 +420,8 @@ pub(crate) fn index_commands(doc: &FlowDocument, before: u32, replace: bool, ins
     } else if columns >= 2 {
         // A new index in columns: a continuous break before it ends the section it is in; one after the last entry ends the
         // section of the columns (the same page setup, with the columns and no header or footer of its own).
-        let section = ibis_doc_model::flow_command::section_of(doc, before);
-        if let Some(setup) = ibis_doc_model::flow_command::section_setup(doc, section) {
+        let section = xs_doc_model::flow_command::section_of(doc, before);
+        if let Some(setup) = xs_doc_model::flow_command::section_setup(doc, section) {
             let mut before_setup = setup.clone();
             before_setup.parts = Default::default();
             let mut column_setup = before_setup.clone();
@@ -430,22 +430,22 @@ pub(crate) fn index_commands(doc: &FlowDocument, before: u32, replace: bool, ins
             column_setup.page.columns.space = 720 * 635;
             before_setup.restart_numbering = false;
             column_setup.restart_numbering = false;
-            let mut lead = FlowParagraph { id: lead_id, field_start: entries[0].field_start.take(), section: Some(std::sync::Arc::new(before_setup)), section_break: ibis_doc_model::SectionBreak::Continuous, ..FlowParagraph::default() };
+            let mut lead = FlowParagraph { id: lead_id, field_start: entries[0].field_start.take(), section: Some(std::sync::Arc::new(before_setup)), section_break: xs_doc_model::SectionBreak::Continuous, ..FlowParagraph::default() };
             lead.resolve(&with_styles.styles);
             if let Some(tail) = entries.last_mut() {
                 tail.section = Some(std::sync::Arc::new(column_setup));
-                tail.section_break = ibis_doc_model::SectionBreak::Continuous;
+                tail.section_break = xs_doc_model::SectionBreak::Continuous;
             }
             entries.insert(0, lead);
         }
     }
-    commands.push(ibis_doc_model::FlowCommand::SetTableOfContents { before, replace, entries, bookmarks: Vec::new() });
+    commands.push(xs_doc_model::FlowCommand::SetTableOfContents { before, replace, entries, bookmarks: Vec::new() });
     commands
 }
 
 /// The styles an index uses (`index 1`…, `index heading`) that the document lacks, as Word defines them.
-pub(crate) fn missing_index_styles(styles: &ibis_doc_model::FlowStyles, levels: impl IntoIterator<Item = u32>) -> Vec<(String, ibis_doc_model::FlowStyle)> {
-    use ibis_doc_model::{FlowStyle, ParaFormat, StyleKind};
+pub(crate) fn missing_index_styles(styles: &xs_doc_model::FlowStyles, levels: impl IntoIterator<Item = u32>) -> Vec<(String, xs_doc_model::FlowStyle)> {
+    use xs_doc_model::{FlowStyle, ParaFormat, StyleKind};
     let normal = styles.default_paragraph.clone();
     let mut out = Vec::new();
     let mut taken: std::collections::HashSet<String> = styles.styles.keys().cloned().collect();

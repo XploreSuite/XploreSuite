@@ -5,7 +5,7 @@
 //!
 //! The four planes are read as they are (`zune-jpeg`, the decoder the `image` crate uses, asked for the picture's own colour
 //! space), made into inks, and the CMYK converter in use turns the inks into sRGB: the ICC profile the user chose, or the open
-//! model of `ibis_doc_model::OpenCmykConverter`. Photoshop and most other programs write such a JPEG with an Adobe `APP14`
+//! model of `xs_doc_model::OpenCmykConverter`. Photoshop and most other programs write such a JPEG with an Adobe `APP14`
 //! marker and the inks inverted (255 is no ink): transform 0 is CMYK, transform 2 is YCCK (the first three planes are YCbCr
 //! of the inverted inks). A picture with no Adobe marker has the inks as they are.
 //!
@@ -14,7 +14,7 @@
 
 use std::sync::Arc;
 
-use ibis_doc_model::{Cmyk, CmykConverter, OpenCmykConverter, Rgb};
+use xs_doc_model::{Cmyk, CmykConverter, OpenCmykConverter, Rgb};
 use moxcms::{ColorProfile, DataColorSpace, Layout, RenderingIntent, TransformExecutor, TransformOptions};
 use image::{Rgba, RgbaImage};
 use zune_core::{colorspace::ColorSpace, options::DecoderOptions};

@@ -5,7 +5,7 @@
 //! menus that come and go with the selection (a table, a picture, a shape), that they never open by themselves, that one
 //! that is open closes when its target goes away and another menu stays open, the rows of every context menu, and the menus
 //! folded into the ▾ in a narrow window and brought back when it widens. Pictures: `target/scenario/shell__*/`.
-use ibis_doc_model::FlowPos;
+use xs_doc_model::FlowPos;
 
 use super::{button_probe as buttons, Scenario};
 use crate::docx::scenarios::DocSteps;
@@ -13,7 +13,7 @@ use crate::shell::chrome::MenuId;
 use crate::shell::menu_bar::{BarMenu, OVERFLOW_IX};
 use crate::shell::menu_context::ContextMenu;
 use crate::shell::menu_layout::{layout_context, LayoutItem};
-use ibis_formats::Kind;
+use xs_formats::Kind;
 use crate::docx::ext::*;
 
 pub(crate) fn all() -> Vec<(&'static str, fn())> {
@@ -61,7 +61,7 @@ fn docx_table_picture() {
     assert_eq!(contexts(&mut s), vec![ContextMenu::TableDesign, ContextMenu::TableLayout], "the caret in a table");
     // A picture in a cell, selected as a click on it selects it (the one position the picture takes).
     let at = s.with(|e, _| e.text_selection().expect("a caret").1);
-    s.update(|e, _, cx| e.doc_insert_picture(PNG.to_vec(), ibis_doc_model::MediaFormat::Png, cx));
+    s.update(|e, _, cx| e.doc_insert_picture(PNG.to_vec(), xs_doc_model::MediaFormat::Png, cx));
     s.update(move |e, _, cx| {
         e.set_caret(at, false, cx);
         e.set_caret(FlowPos::new(at.para, at.offset + 1), true, cx);
@@ -123,9 +123,9 @@ fn xlsx_shape() {
     assert!(contexts(&mut s).is_empty(), "a cell: no context menu");
     s.update(|e, _, cx| {
         let id = e.document.ids().new_shape_id();
-        let frame = ibis_doc_model::EmuRect::new(1_000_000, 1_000_000, 1_500_000, 800_000);
+        let frame = xs_doc_model::EmuRect::new(1_000_000, 1_000_000, 1_500_000, 800_000);
         let slide = e.current_slide;
-        e.run(vec![ibis_doc_model::Command::InsertShape { slide, shapes: vec![(e.slide().shapes.len(), ibis_doc_model::Shape::text_box(id, frame, "x"))] }], cx);
+        e.run(vec![xs_doc_model::Command::InsertShape { slide, shapes: vec![(e.slide().shapes.len(), xs_doc_model::Shape::text_box(id, frame, "x"))] }], cx);
         e.set_selection(vec![id]);
         cx.notify();
     });
@@ -145,9 +145,9 @@ fn closes_when_target_gone() {
     let shape = |s: &mut Scenario| {
         s.update(|e, _, cx| {
             let id = e.document.ids().new_shape_id();
-            let frame = ibis_doc_model::EmuRect::new(1_000_000, 1_000_000, 1_500_000, 800_000);
+            let frame = xs_doc_model::EmuRect::new(1_000_000, 1_000_000, 1_500_000, 800_000);
             let slide = e.current_slide;
-            e.run(vec![ibis_doc_model::Command::InsertShape { slide, shapes: vec![(e.slide().shapes.len(), ibis_doc_model::Shape::text_box(id, frame, "x"))] }], cx);
+            e.run(vec![xs_doc_model::Command::InsertShape { slide, shapes: vec![(e.slide().shapes.len(), xs_doc_model::Shape::text_box(id, frame, "x"))] }], cx);
             e.set_selection(vec![id]);
             cx.notify();
         })

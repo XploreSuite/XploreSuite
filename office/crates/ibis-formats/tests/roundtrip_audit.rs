@@ -6,9 +6,9 @@
 //! embeddings, custom XML, extension lists, other masters…) has to come through: every part still there, and only the
 //! part of the moved shape's slide (with the content types and the document properties) written again.
 
-use ibis_doc_model::{Command, EmuRect};
-use ibis_ooxml::Package;
-use ibis_formats::SaveOptions;
+use xs_doc_model::{Command, EmuRect};
+use xs_ooxml::Package;
+use xs_formats::SaveOptions;
 
 fn files() -> Vec<std::path::PathBuf> {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test");
@@ -32,14 +32,14 @@ fn what_is_not_understood_comes_through_an_edit() {
     for path in files() {
         let name = path.file_name().unwrap().to_string_lossy().to_string();
         let data = std::fs::read(&path).unwrap();
-        let Ok(opened) = ibis_formats::open(data.clone()) else { continue };
+        let Ok(opened) = xs_formats::open(data.clone()) else { continue };
         let slide = &opened.presentation.slides[0];
         let Some(shape) = slide.shapes.iter().find(|s| s.frame.width > 0) else { continue };
         let moved = EmuRect::new(shape.frame.x + 12_700, shape.frame.y + 12_700, shape.frame.width, shape.frame.height);
         let mut edited = opened.presentation.clone();
         edited.apply(Command::SetFrame { slide: slide.id, frames: vec![(shape.id, moved)], with_attached: true }).unwrap();
         let saved = opened.source.save(&edited, SaveOptions::default()).unwrap_or_else(|e| panic!("{name}: {e:?}"));
-        let reread = ibis_formats::open(saved.clone()).unwrap();
+        let reread = xs_formats::open(saved.clone()).unwrap();
         let frame_after = reread.presentation.slides[0].shapes.iter().find(|s| s.id == shape.id).map(|s| s.frame);
         assert_eq!(frame_after, Some(moved), "{name}: the move is in the saved file");
         let (before, after) = (Package::open(data).unwrap(), Package::open(saved).unwrap());

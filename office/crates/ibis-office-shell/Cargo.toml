@@ -6,6 +6,9 @@ version.workspace = true
 edition.workspace = true
 publish.workspace = true
 
+[lib]
+name = "xs_office_shell"
+
 [dependencies]
 ibis-xdw.workspace = true
 ibis-calc.workspace = true

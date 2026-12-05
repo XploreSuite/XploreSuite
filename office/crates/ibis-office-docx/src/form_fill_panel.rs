@@ -2,15 +2,15 @@
 // Copyright (c) ibis inc.
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! #270: the input pane of a form document. The plain-text content controls tagged `ibis.form.<ID>` are the form's fields
-//! (`ibis_formats::form_fill`); the pane lists them, one box for each ID, and what is typed goes into every place of the ID. It also tags the
+//! (`xs_formats::form_fill`); the pane lists them, one box for each ID, and what is typed goes into every place of the ID. It also tags the
 //! control at the caret as a field, and writes the input out as a record (CSV or JSON, the shape `docx_form fill` reads).
 
 use gpui_kit::component::input::{InputEvent, InputState, TextareaState};
 use gpui_kit::component::{Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
-use ibis_formats::form_fill;
-use ibis_formats::form_template::{FieldSpec, Violation};
+use xs_formats::form_fill;
+use xs_formats::form_template::{FieldSpec, Violation};
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::shell::chrome::SidebarPanel;
@@ -88,7 +88,7 @@ pub(crate) fn write_documents(template: &std::path::Path, definition: &std::path
     use std::io::Write as _;
     let read = |path: &std::path::Path| std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()));
     let definition = String::from_utf8_lossy(&read(definition)?).into_owned();
-    let documents = ibis_formats::form_template::fill_csv(&read(template)?, &definition, csv).map_err(|e| e.to_string())?;
+    let documents = xs_formats::form_template::fill_csv(&read(template)?, &definition, csv).map_err(|e| e.to_string())?;
     for (n, bytes) in documents.iter().enumerate() {
         let path = folder.join(format!("record-{}.docx", n + 1));
         std::fs::OpenOptions::new().write(true).create_new(true).open(&path).and_then(|mut f| f.write_all(bytes)).map_err(|e| format!("{}: {e}", path.display()))?;
@@ -96,7 +96,7 @@ pub(crate) fn write_documents(template: &std::path::Path, definition: &std::path
     Ok(documents.len())
 }
 
-#[ibis_office_macros::editor_ext(FormFillPanel)]
+#[xs_office_macros::editor_ext(FormFillPanel)]
 impl SlideEditor {
     /// 表示 > 入力フォーム: open the pane.
     pub fn open_form_fill(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -240,8 +240,8 @@ impl SlideEditor {
 
     /// 定義を読み込み: the form definition (JSON or YAML) gives each field its `type`, `maxChars` and `format`. Returns the status text.
     pub(crate) fn form_fill_load_definition_text(&mut self, text: &str, cx: &mut Context<Self>) -> Result<String, String> {
-        let definition = ibis_formats::form_data::parse_structured(text.trim_start_matches('\u{feff}')).map_err(|e| e.to_string())?;
-        let specs = ibis_formats::form_template::field_specs(&definition).map_err(|e| e.to_string())?;
+        let definition = xs_formats::form_data::parse_structured(text.trim_start_matches('\u{feff}')).map_err(|e| e.to_string())?;
+        let specs = xs_formats::form_template::field_specs(&definition).map_err(|e| e.to_string())?;
         let count = specs.len();
         if let Some(state) = self.doc_state_mut().and_then(|s| s.form_fill.as_mut()) {
             state.specs = specs;
@@ -375,7 +375,7 @@ impl SlideEditor {
     /// The CSV text (the columns `form.id`, `form.version` and one for each field ID) becomes the records; the first row fills the fields.
     /// Returns the status text.
     pub(crate) fn form_fill_load_text(&mut self, text: &str, cx: &mut Context<Self>) -> Result<String, String> {
-        let records = ibis_formats::form_data::records_from_csv(text.trim_start_matches('\u{feff}')).map_err(|e| e.to_string())?;
+        let records = xs_formats::form_data::records_from_csv(text.trim_start_matches('\u{feff}')).map_err(|e| e.to_string())?;
         if records.is_empty() {
             return Ok(crate::shell::i18n::text("docx.form-fill.csv-empty").to_string());
         }

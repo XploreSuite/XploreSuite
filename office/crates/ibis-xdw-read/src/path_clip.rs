@@ -4,7 +4,7 @@
 //! Rasterize a clipped drawing locally when the viewer's rectangular mask
 //! cannot represent the DocuWorks path.
 
-use ibis_pdf::{
+use xs_pdf::{
     DisplayCmd, PdfRect,
     scene::{FillRule, PathCmd},
 };

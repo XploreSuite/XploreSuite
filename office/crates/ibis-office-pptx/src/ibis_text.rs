@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) ibis inc.
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
-//! ibisOffice's own text features PowerPoint does not have (`ibis_doc_model::ibis_text`): text wrap round pictures and
+//! ibisOffice's own text features PowerPoint does not have (`xs_doc_model::ibis_text`): text wrap round pictures and
 //! videos (GitHub issue #132) and linked text boxes (#131).
 //!
 //! A file uses them only once the user said yes to the question "この機能は Microsoft Office にない機能です。有効にしますか？"
 //! (`SlideEditor::require_ibis_extensions`); the answer is kept in the file.
 
-use ibis_doc_model::{Command, Emu, ObjectWrap, ObjectWrapKind, ShapeId, ShapeKind};
+use xs_doc_model::{Command, Emu, ObjectWrap, ObjectWrapKind, ShapeId, ShapeKind};
 
 use crate::shell::chrome::{MenuEntry, MenuItem, Submenu};
 use crate::shell::editor::SlideEditor;
@@ -16,7 +16,7 @@ use crate::ext::*;
 /// Space kept round an object, millimetres (the choices of 余白).
 const MARGINS_MM: [(&str, Emu); 4] = [("pptx.wrap.margin-0", 0), ("pptx.wrap.margin-2", 2 * 36_000), ("pptx.wrap.margin-5", 5 * 36_000), ("pptx.wrap.margin-10", 10 * 36_000)];
 
-#[ibis_office_macros::editor_ext(IbisText)]
+#[xs_office_macros::editor_ext(IbisText)]
 impl SlideEditor {
     /// The pictures and videos selected.
     fn wrap_targets(&self) -> Vec<ShapeId> {
@@ -105,7 +105,7 @@ pub(crate) fn wrap_ignore_item(editor: &SlideEditor) -> MenuEntry {
 
 // ----- Linked text boxes (#131) -------------------------------------------------------------------------------------
 
-#[ibis_office_macros::editor_ext(IbisText2)]
+#[xs_office_macros::editor_ext(IbisText2)]
 impl SlideEditor {
     /// 連結を作成: the text of `from` (and its chain) goes on in `to` (a text box not in a chain; what it holds is added at the end
     /// of the text). Asks first in a file that has not turned the features on.
@@ -167,7 +167,7 @@ impl SlideEditor {
             if !joined_first && let Some(j) = joined.first_mut() {
                 *j = false;
             }
-            ibis_doc_model::TextChain { boxes: chain.boxes[range.clone()].to_vec(), joined, padding: chain.padding[range].to_vec() }
+            xs_doc_model::TextChain { boxes: chain.boxes[range.clone()].to_vec(), joined, padding: chain.padding[range].to_vec() }
         };
         for c in [part(0..at + 1, true), part(at + 1..chain.boxes.len(), false)] {
             if c.boxes.len() >= 2 {
@@ -190,7 +190,7 @@ impl SlideEditor {
     }
 
     /// Whether the text of `shape` does not all fit its box (the last box of a chain, or a box of no chain).
-    pub(crate) fn box_overflows(&self, shape: &ibis_doc_model::Shape) -> bool {
+    pub(crate) fn box_overflows(&self, shape: &xs_doc_model::Shape) -> bool {
         let slide = self.slide();
         if slide.chain_of(shape.id).is_some_and(|c| c.boxes.last() != Some(&shape.id)) {
             return false;
@@ -221,7 +221,7 @@ impl SlideEditor {
         let mut segments: Vec<((f32, f32), (f32, f32))> = Vec::new();
         for shape in &selected {
             if let Some(chain) = slide.chain_of(shape.id) {
-                let boxes: Vec<&ibis_doc_model::Shape> = chain.boxes.iter().filter_map(|id| slide.shape(*id)).collect();
+                let boxes: Vec<&xs_doc_model::Shape> = chain.boxes.iter().filter_map(|id| slide.shape(*id)).collect();
                 for pair in boxes.windows(2) {
                     let seg = chain_link_segment(pair[0], pair[1], |s| self.preview(s), scale);
                     if !segments.contains(&seg) {
@@ -303,7 +303,7 @@ pub(crate) fn paint_dashed_line(window: &mut gpui_kit::Window, origin: gpui_kit:
     }
 }
 
-#[ibis_office_macros::editor_ext(ChainFrames)]
+#[xs_office_macros::editor_ext(ChainFrames)]
 impl SlideEditor {
     /// The frames of a chain while the caret is in one of its boxes: each box of the chain with whether its frame is solid (the box
     /// holding the caret) or dashed (the others), blue both. Empty when no box of a chain is being edited.
@@ -338,9 +338,9 @@ pub(crate) fn chain_menu(editor: &SlideEditor) -> MenuEntry {
 /// corner of the box it goes on in; in vertical text (the lines go from the right to the left), from the bottom left corner to the top right
 /// one. `frame_of` gives a box's frame and rotation as drawn now (so the line follows a box that is being dragged); a turned box has its
 /// corner turned with it.
-pub(crate) fn chain_link_segment(from: &ibis_doc_model::Shape, to: &ibis_doc_model::Shape, frame_of: impl Fn(&ibis_doc_model::Shape) -> (ibis_doc_model::EmuRect, i32), scale: f32) -> ((f32, f32), (f32, f32)) {
+pub(crate) fn chain_link_segment(from: &xs_doc_model::Shape, to: &xs_doc_model::Shape, frame_of: impl Fn(&xs_doc_model::Shape) -> (xs_doc_model::EmuRect, i32), scale: f32) -> ((f32, f32), (f32, f32)) {
     let vertical = from.text_body().is_some_and(|b| b.vertical);
-    let corner = |s: &ibis_doc_model::Shape, right: bool, bottom: bool| {
+    let corner = |s: &xs_doc_model::Shape, right: bool, bottom: bool| {
         let (f, rotation) = frame_of(s);
         let (cx, cy) = (f.x as f64 + f.width as f64 / 2.0, f.y as f64 + f.height as f64 / 2.0);
         let (px_, py_) = (f.x as f64 + if right { f.width as f64 } else { 0.0 } - cx, f.y as f64 + if bottom { f.height as f64 } else { 0.0 } - cy);

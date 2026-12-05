@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) ibis inc.
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
-use ibis_pdf::{DisplayCmd, ObjectId, PageInfo, PageScene, PdfRect};
+use xs_pdf::{DisplayCmd, ObjectId, PageInfo, PageScene, PdfRect};
 use image::{ImageFormat, ImageReader, imageops};
 use std::io::Cursor;
 

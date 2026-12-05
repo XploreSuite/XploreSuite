@@ -31,7 +31,7 @@ const NOT_YET: [&str; 0] = [];
 fn every_function_of_the_official_list_has_a_calculation_unless_it_is_out_of_scope() {
     let (all, out_of_scope) = official();
     assert_eq!(all.len(), 521, "the list of the todo");
-    let have: BTreeSet<String> = ibis_calc::functions::implemented().into_iter().map(str::to_string).collect();
+    let have: BTreeSet<String> = xs_calc::functions::implemented().into_iter().map(str::to_string).collect();
     let missing: Vec<&str> = all.iter().filter(|n| !have.contains(*n) && !out_of_scope.contains(*n)).map(String::as_str).collect();
     assert_eq!(missing, NOT_YET, "the names with no calculation");
     // What is out of scope is the user's decision, one by one.
@@ -41,7 +41,7 @@ fn every_function_of_the_official_list_has_a_calculation_unless_it_is_out_of_sco
 #[test]
 fn functions_beyond_the_official_list_are_explicitly_allowed() {
     let (all, _) = official();
-    let beyond: BTreeSet<String> = ibis_calc::functions::implemented().into_iter().map(str::to_string).filter(|n| !all.contains(n)).collect();
+    let beyond: BTreeSet<String> = xs_calc::functions::implemented().into_iter().map(str::to_string).filter(|n| !all.contains(n)).collect();
     println!("beyond the list: {beyond:?}");
     let allowed: BTreeSet<&str> = ["ANCHORARRAY", "SINGLE", "ECMA.CEILING", "FIELDVALUE", "PY", "COPILOT", "DATESTRING", "NUMBERSTRING", "IBIS.FIELDMATCH", "IBIS.RECORDMATCH"].into_iter().collect();
     let unexpected: Vec<&String> = beyond.iter().filter(|n| !allowed.contains(n.as_str())).collect();

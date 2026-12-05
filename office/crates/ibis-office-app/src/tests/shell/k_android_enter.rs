@@ -9,7 +9,7 @@
 use crate::shell::keyboard_toolbar::{KeyboardKind, SoftKeyboard};
 use crate::shell::scenario::{Scenario, button_probe as buttons};
 use crate::xlsx::scenarios::SheetSteps;
-use ibis_office_docx::ext::*;
+use xs_office_docx::ext::*;
 
 pub(crate) fn all() -> Vec<(&'static str, fn())> {
     vec![
@@ -77,7 +77,7 @@ fn sa2_keyboard() {
 }
 
 fn phone() -> Scenario {
-    let mut s = Scenario::new_document(ibis_formats::Kind::Workbook);
+    let mut s = Scenario::new_document(xs_formats::Kind::Workbook);
     s.size(390., 844.);
     s.update(|e, _, cx| {
         e.touch_seen = true;
@@ -148,7 +148,7 @@ fn ae5_document_newline() {
     });
     s.settle();
     let (id, _) = s.paragraph(0);
-    s.click_text(ibis_doc_model::FlowPos::new(id, 0));
+    s.click_text(xs_doc_model::FlowPos::new(id, 0));
     let before = s.with(|e, _| e.flow_lines().len());
     s.ime_commit("\n");
     let after = s.with(|e, _| e.flow_lines().len());

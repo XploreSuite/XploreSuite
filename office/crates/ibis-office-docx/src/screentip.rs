@@ -56,7 +56,7 @@ pub(crate) struct ScreenTipState {
     pub(crate) style: ScreenTipStyle,
 }
 
-#[ibis_office_macros::editor_ext(Screentip)]
+#[xs_office_macros::editor_ext(Screentip)]
 impl SlideEditor {
     /// 現在の画面のヒントスタイルを取得
     pub(crate) fn screentip_style(&self) -> ScreenTipStyle {

@@ -3,7 +3,7 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! Semantic limits of a single series' chart type. Whole-chart conversion remains independent.
 use crate::shell::chart_panel::ChartPreset;
-use ibis_doc_model::{Chart, ChartType};
+use xs_doc_model::{Chart, ChartType};
 #[derive(PartialEq, Eq)]
 enum Family {
     Axes,

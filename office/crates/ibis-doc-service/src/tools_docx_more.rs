@@ -6,9 +6,9 @@
 //! `add_comment`, `delete_comment`, `resolve_revisions` of `flow_command`), which the screen uses too. Read back with `docx_get_paragraph`, `docx_get_page_setup`,
 //! `docx_list_comments`, `docx_list_revisions` and `docx_list_content_controls`.
 
-use ibis_doc_model::flow::{Block, FlowRunKind};
-use ibis_doc_model::flow_command::{self, CommentAuthor, FlowCommand, FlowPos};
-use ibis_doc_model::Command;
+use xs_doc_model::flow::{Block, FlowRunKind};
+use xs_doc_model::flow_command::{self, CommentAuthor, FlowCommand, FlowPos};
+use xs_doc_model::Command;
 use serde_json::{Value, json};
 
 use crate::catalog::{Access, Tool, boolean, document_id, integer, object, string};
@@ -172,7 +172,7 @@ fn insert_content_control(service: &mut Service, args: &Value) -> Result<Value, 
         "date" => {
             let format = args.opt_str("date_format")?.unwrap_or("yyyy/M/d").to_string();
             let time = match args.opt_str("date")? {
-                None => ibis_doc_model::date_field::LocalTime::from_seconds(crate::clock::unix_seconds()),
+                None => xs_doc_model::date_field::LocalTime::from_seconds(crate::clock::unix_seconds()),
                 Some(d) => {
                     let bad = || ToolError::invalid("date is YYYY-MM-DD");
                     let parts: Vec<&str> = d.split('-').collect();
@@ -182,14 +182,14 @@ fn insert_content_control(service: &mut Service, args: &Value) -> Result<Value, 
                         return Err(bad());
                     }
                     // Midnight of that day: the seconds of the civil date (the calendar's own conversion).
-                    let mut t = ibis_doc_model::date_field::LocalTime::from_seconds(0);
+                    let mut t = xs_doc_model::date_field::LocalTime::from_seconds(0);
                     t.year = y;
                     t.month = m;
                     t.day = day;
-                    ibis_doc_model::date_field::LocalTime::from_seconds(t.to_seconds())
+                    xs_doc_model::date_field::LocalTime::from_seconds(t.to_seconds())
                 }
             };
-            let shown = ibis_doc_model::date_field::format_picture(&time, &format);
+            let shown = xs_doc_model::date_field::format_picture(&time, &format);
             FlowRunKind::DatePicker { full_date: time.to_iso_date(), date_format: format, text: shown }
         }
         "drop_down_list" | "combo_box" => FlowRunKind::DropDownList { items: items.iter().map(|i| (i.clone(), i.clone())).collect(), selected: 0, combo: kind == "combo_box" },

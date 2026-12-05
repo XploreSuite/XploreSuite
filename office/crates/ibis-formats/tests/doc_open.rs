@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) ibis inc.
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
-//! An old Word file (`.doc`, Word 97-2003) opens like an old workbook or presentation does (#71): `ibis_formats::open` and
-//! `ibis_formats::read` find it by its content (a compound file with a `WordDocument` stream), not by its name, and read its text
+//! An old Word file (`.doc`, Word 97-2003) opens like an old workbook or presentation does (#71): `xs_formats::open` and
+//! `xs_formats::read` find it by its content (a compound file with a `WordDocument` stream), not by its name, and read its text
 //! from the piece table.
 
-use ibis_doc_model::Block;
-use ibis_ooxml::cfb::{self, Item};
-use ibis_formats::Kind;
+use xs_doc_model::Block;
+use xs_ooxml::cfb::{self, Item};
+use xs_formats::Kind;
 
 /// A Word 97-2003 file as Word writes the text: the pieces of the piece table lie in the `WordDocument` stream in an order
 /// that is not the text's, one part 8-bit (compressed) and one UTF-16.
@@ -51,7 +51,7 @@ fn word_file(text_pieces: &[(&str, bool)], ccp_text: usize) -> Vec<u8> {
     cfb::write(&[Item::stream("WordDocument", wd), Item::stream("1Table", clx)])
 }
 
-fn paragraph_texts(presentation: &ibis_doc_model::Presentation) -> Vec<String> {
+fn paragraph_texts(presentation: &xs_doc_model::Presentation) -> Vec<String> {
     let flow = presentation.flow.as_ref().expect("a document");
     flow.body.iter().filter_map(|b| if let Block::Paragraph(p) = b { Some(p.text()) } else { None }).collect()
 }
@@ -71,7 +71,7 @@ fn dot_extension_is_a_document_and_opens_like_a_doc() {
     // A .dot has the same compound-file layout as a .doc; it is found by its content, not its name.
     let text = "Template text\r";
     let bytes = word_file(&[(text, true)], text.encode_utf16().count());
-    let opened = ibis_formats::open(bytes).expect("the .dot opens");
+    let opened = xs_formats::open(bytes).expect("the .dot opens");
     assert_eq!(paragraph_texts(&opened.presentation), vec!["Template text"]);
 }
 
@@ -82,11 +82,11 @@ fn old_word_file_opens_by_content_with_pieces_in_any_order() {
     let bytes = word_file(&pieces, total);
 
     // Not taken for an old workbook (a compound file too), and opened as a document.
-    let opened = ibis_formats::open(bytes.clone()).expect("the .doc opens");
+    let opened = xs_formats::open(bytes.clone()).expect("the .doc opens");
     assert_eq!(Kind::of(&opened.presentation), Kind::Document);
     assert_eq!(paragraph_texts(&opened.presentation), vec!["Hello old Word", "Second 日本語の段落"]);
 
-    let read = ibis_formats::read(&bytes).expect("the .doc is read");
+    let read = xs_formats::read(&bytes).expect("the .doc is read");
     assert_eq!(paragraph_texts(&read), vec!["Hello old Word", "Second 日本語の段落"]);
 }
 
@@ -98,7 +98,7 @@ fn old_word_file_drops_field_codes_and_text_after_the_main_story() {
     let pieces = [(main, true), (rest, true)];
     let ccp = main.encode_utf16().count();
     let bytes = word_file(&pieces, ccp);
-    let opened = ibis_formats::open(bytes).expect("the .doc opens");
+    let opened = xs_formats::open(bytes).expect("the .doc opens");
     assert_eq!(paragraph_texts(&opened.presentation), vec!["See the site now"]);
 }
 
@@ -108,7 +108,7 @@ fn old_word_file_table_rows_end_at_the_row_mark() {
     let main = "a\u{7}b\u{7}\u{7}c\u{7}d\u{7}\u{7}after\r";
     let total = main.encode_utf16().count();
     let bytes = word_file(&[(main, true)], total);
-    let opened = ibis_formats::open(bytes).expect("the .doc opens");
+    let opened = xs_formats::open(bytes).expect("the .doc opens");
     let flow = opened.presentation.flow.as_ref().unwrap();
     let Block::Table(table) = &flow.body[0] else { panic!("a table first") };
     assert_eq!(table.rows.len(), 2);

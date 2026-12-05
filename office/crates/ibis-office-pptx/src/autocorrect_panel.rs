@@ -12,7 +12,7 @@ use crate::shell::chrome::SidebarPanel;
 use crate::shell::editor::SlideEditor;
 use crate::ext::*;
 
-#[ibis_office_macros::editor_ext(AutocorrectPanel)]
+#[xs_office_macros::editor_ext(AutocorrectPanel)]
 impl SlideEditor {
     pub fn open_pptx_autocorrect_panel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.end_text_edit(window, cx);

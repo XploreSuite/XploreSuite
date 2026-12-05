@@ -3,7 +3,7 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! Time to open a CSV (the first chunk of 100,000 rows) without and with the chosen font (#243); the median of five runs each.
 //! `cargo run --release -p ibis-office-shell --example csv_open_bench -- target/csv100.csv`
-use ibis_formats::csv::CsvFont;
+use xs_formats::csv::CsvFont;
 
 fn median(mut v: Vec<f64>) -> f64 {
     v.sort_by(|a, b| a.partial_cmp(b).unwrap());
@@ -26,20 +26,20 @@ fn main() {
     let data: std::sync::Arc<[u8]> = std::fs::read(&path).unwrap().into();
     let font = CsvFont { name: "Arial".into(), size_pt: 14.0 };
     time("csv_font() (the settings read, none chosen)", || {
-        std::hint::black_box(ibis_office_shell::settings_dialog::csv_font());
+        std::hint::black_box(xs_office_shell::settings_dialog::csv_font());
     });
     // The first open warms the caches.
-    let _ = ibis_formats::open_progressive(data.clone(), 100_000).unwrap();
+    let _ = xs_formats::open_progressive(data.clone(), 100_000).unwrap();
     for _ in 0..2 {
         time("open_progressive (as before)", || {
-            let _ = ibis_formats::open_progressive(data.clone(), 100_000).unwrap();
+            let _ = xs_formats::open_progressive(data.clone(), 100_000).unwrap();
         });
         time("open_progressive_with(None) + settings read", || {
-            let f = ibis_office_shell::settings_dialog::csv_font();
-            let _ = ibis_formats::open_progressive_with(data.clone(), 100_000, f.as_ref()).unwrap();
+            let f = xs_office_shell::settings_dialog::csv_font();
+            let _ = xs_formats::open_progressive_with(data.clone(), 100_000, f.as_ref()).unwrap();
         });
         time("open_progressive_with(Arial 14)", || {
-            let _ = ibis_formats::open_progressive_with(data.clone(), 100_000, Some(&font)).unwrap();
+            let _ = xs_formats::open_progressive_with(data.clone(), 100_000, Some(&font)).unwrap();
         });
     }
 }

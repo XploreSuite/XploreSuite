@@ -20,10 +20,10 @@ fn docx_table_caret(s: &mut Scenario) {
     let pos = s.with(|e, _| {
         let doc = e.flow().unwrap();
         for b in &doc.body {
-            if let ibis_doc_model::Block::Table(t) = b {
+            if let xs_doc_model::Block::Table(t) = b {
                 for b2 in &t.rows[0].cells[0].blocks {
-                    if let ibis_doc_model::Block::Paragraph(p) = b2 {
-                        return ibis_doc_model::FlowPos::new(p.id, 0);
+                    if let xs_doc_model::Block::Paragraph(p) = b2 {
+                        return xs_doc_model::FlowPos::new(p.id, 0);
                     }
                 }
             }
@@ -37,11 +37,11 @@ fn docx_picture_caret(s: &mut Scenario) {
     let pos = s.with(|e, _| {
         let doc = e.flow().unwrap();
         for b in &doc.body {
-            if let ibis_doc_model::Block::Paragraph(p) = b {
+            if let xs_doc_model::Block::Paragraph(p) = b {
                 let mut off = 0;
                 for r in &p.runs {
-                    if matches!(r.kind, ibis_doc_model::FlowRunKind::Picture { .. }) {
-                        return ibis_doc_model::FlowPos::new(p.id, off);
+                    if matches!(r.kind, xs_doc_model::FlowRunKind::Picture { .. }) {
+                        return xs_doc_model::FlowPos::new(p.id, off);
                     }
                     off += r.len();
                 }
@@ -63,7 +63,7 @@ fn slide_table(s: &mut Scenario) {
 }
 
 /// Select the shape that was put in (a click on its middle, as a person selects it).
-fn select_new(s: &mut Scenario, id: Option<ibis_doc_model::ShapeId>) {
+fn select_new(s: &mut Scenario, id: Option<xs_doc_model::ShapeId>) {
     let id = id.expect("the object was put in");
     s.settle();
     let at = s.with(|e, _| e.slide().shapes.iter().position(|shape| shape.id == id)).expect("the new shape is on the slide");

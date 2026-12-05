@@ -18,10 +18,10 @@ fn laid_out_again() {
     let first = pages(&mut s);
     assert!(Arc::ptr_eq(&first, &pages(&mut s)), "laid out once: the same pages while nothing changed");
     // A font arrives (Carlito, as セットアップ's download does): the generation moves and the pages are made again.
-    let before = ibis_office_render::shape_view::fonts_generation();
+    let before = xs_office_render::shape_view::fonts_generation();
     let font = std::fs::read(crate::shell::scenario::repo_root().join("crates/ibis-office-render/fonts/carlito/Carlito-Bold.ttf")).expect("a font file");
-    assert!(s.update(move |_, _, cx| ibis_office_render::shape_view::add_fonts_now(cx, vec![font])));
-    assert!(ibis_office_render::shape_view::fonts_generation() > before);
+    assert!(s.update(move |_, _, cx| xs_office_render::shape_view::add_fonts_now(cx, vec![font])));
+    assert!(xs_office_render::shape_view::fonts_generation() > before);
     let second = pages(&mut s);
     assert!(!Arc::ptr_eq(&first, &second), "the pages were laid out again for the new fonts");
     assert!(Arc::ptr_eq(&second, &pages(&mut s)), "and once");

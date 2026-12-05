@@ -13,7 +13,7 @@
 use gpui_kit::component::input::InputState;
 use gpui_kit::component::{ActiveTheme as _, Sizable as _, h_flex, v_flex};
 use gpui_kit::*;
-use ibis_doc_model::{FlowCommand, FlowDocument};
+use xs_doc_model::{FlowCommand, FlowDocument};
 
 use crate::shell::chrome::SidebarPanel;
 use crate::shell::editor::SlideEditor;
@@ -339,7 +339,7 @@ pub(crate) struct SourceManagerState {
     pub(crate) message: Option<String>,
 }
 
-#[ibis_office_macros::editor_ext(SourceManager)]
+#[xs_office_macros::editor_ext(SourceManager)]
 impl SlideEditor {
     /// 資料文献の管理パネルを開く
     pub fn open_source_manager_panel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -1064,7 +1064,7 @@ mod tests {
         decode_sources, encode_sources, find_source_in_doc, load_document_sources,
         save_document_sources_command, SourceEntry, SourceType,
     };
-    use ibis_doc_model::{FlowDocument, FlowParagraph, FlowRun, FlowRunKind, FlowRunStyle};
+    use xs_doc_model::{FlowDocument, FlowParagraph, FlowRun, FlowRunKind, FlowRunStyle};
 
     #[test]
     fn test_source_entry_previews() {
@@ -1157,7 +1157,7 @@ mod tests {
             },
             FlowRunStyle::default(),
         ));
-        doc.body.push(ibis_doc_model::Block::Paragraph(p));
+        doc.body.push(xs_doc_model::Block::Paragraph(p));
 
         // 3. Now load_document_sources discovers Yamada2024
         let sources2 = load_document_sources(&doc);
@@ -1176,7 +1176,7 @@ mod tests {
             url: String::new(),
         };
         let cmd = save_document_sources_command(&doc, &[detailed_entry.clone()]).unwrap();
-        if let ibis_doc_model::FlowCommand::SetDocumentVariables(vars) = cmd {
+        if let xs_doc_model::FlowCommand::SetDocumentVariables(vars) = cmd {
             doc.doc_variables = vars;
         }
 

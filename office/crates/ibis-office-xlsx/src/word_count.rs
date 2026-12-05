@@ -31,7 +31,7 @@ pub(crate) struct WordCountPanel {
     pub(crate) ui: Rc<RefCell<BTreeMap<String, Bounds<Pixels>>>>,
 }
 
-#[ibis_office_macros::editor_ext(WordCount)]
+#[xs_office_macros::editor_ext(WordCount)]
 impl SlideEditor {
     /// The text of the selected range's cells, or of the sheet's when one cell is selected (what the cells show).
     pub(crate) fn sheet_statistics(&self) -> SheetStatistics {

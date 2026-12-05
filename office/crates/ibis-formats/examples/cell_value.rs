@@ -7,7 +7,7 @@
 //!
 //!   cargo run --release -p ibis-formats --example cell_value -- <file.xlsx>
 //!
-//! Every formula of the workbook is calculated again (ibis_calc's
+//! Every formula of the workbook is calculated again (xs_calc's
 //! recalculation, each after the cells it refers to), not taken from the
 //! values saved in the file. A dynamic array's result spills over the cells
 //! next to it. One line per cell:
@@ -17,9 +17,9 @@
 //! then only a stand-in). Backslash, tab, CR and LF in a value are written
 //! as \\, \t, \r, \n.
 
-use ibis_calc::eval::Book;
-use ibis_doc_model::sheet_calc::BookView;
-use ibis_doc_model::{CellValue, cell_name};
+use xs_calc::eval::Book;
+use xs_doc_model::sheet_calc::BookView;
+use xs_doc_model::{CellValue, cell_name};
 
 fn escape(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
@@ -52,17 +52,17 @@ fn typed(v: &CellValue) -> (&'static str, String) {
 
 fn main() {
     // Excel's random numbers cannot be compared: the stand-ins, marked as not calculated.
-    ibis_calc::random::use_stand_ins(true);
+    xs_calc::random::use_stand_ins(true);
     let path = std::env::args().nth(1).expect("usage: cell_value <file.xlsx> [file name the workbook is saved under]");
     // The name Excel saw the workbook under (the coverage tests' truth was made from a copy of another
     // name), else its own path: for CELL("filename") and the sheet names of CELL("address").
-    ibis_calc::eval::convert::set_workbook_file(Some(std::env::args().nth(2).unwrap_or_else(|| std::fs::canonicalize(&path).map(|p| p.to_string_lossy().into_owned()).unwrap_or_else(|_| path.clone()))));
+    xs_calc::eval::convert::set_workbook_file(Some(std::env::args().nth(2).unwrap_or_else(|| std::fs::canonicalize(&path).map(|p| p.to_string_lossy().into_owned()).unwrap_or_else(|_| path.clone()))));
     let data = std::fs::read(&path).expect("readable file");
-    let presentation = ibis_formats::read_xlsx(&data).expect("a workbook");
+    let presentation = xs_formats::read_xlsx(&data).expect("a workbook");
     let book = BookView::new(&presentation);
     let formulas = book.formula_cells();
     let mut out: std::collections::BTreeMap<(usize, u32, u32), (CellValue, bool)> = std::collections::BTreeMap::new();
-    for (sheet_idx, s) in presentation.slides.iter().filter_map(ibis_doc_model::sheet_calc::sheet_of_slide).enumerate() {
+    for (sheet_idx, s) in presentation.slides.iter().filter_map(xs_doc_model::sheet_calc::sheet_of_slide).enumerate() {
         for c in &s.cells {
             if !c.value.is_empty() {
                 out.insert((sheet_idx, c.row, c.column), (c.value.clone(), false));
@@ -91,7 +91,7 @@ fn main() {
                 }
             }
             if blocked {
-                out.insert(r.cell, (CellValue::Error(ibis_doc_model::CellError::Value), r.unsupported));
+                out.insert(r.cell, (CellValue::Error(xs_doc_model::CellError::Value), r.unsupported));
             } else {
                 for (i, v) in values.iter().enumerate() {
                     let (dr, dc) = ((i / columns) as u32, (i % columns) as u32);

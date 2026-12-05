@@ -4,9 +4,9 @@
 //! The `docx_*` setters of stage B step 2 (`tasks/doc/design/2026-11-24-159-mcp-stage-b.md` 4 and 8): paragraph format, page setup, links, tracked-change recording, the
 //! document's properties and the page color. Each is read back by a tool of step 1 (`tools_docx_read.rs`); what is not given is not changed; one call is one undo step.
 
-use ibis_doc_model::flow::{CellDirection, DocGridType, FlowAlign, LineHeight, Link, PageColumns};
-use ibis_doc_model::flow_command::{FlowCommand, ParaChange};
-use ibis_doc_model::{Command, Rgb};
+use xs_doc_model::flow::{CellDirection, DocGridType, FlowAlign, LineHeight, Link, PageColumns};
+use xs_doc_model::flow_command::{FlowCommand, ParaChange};
+use xs_doc_model::{Command, Rgb};
 use serde_json::{Value, json};
 
 use crate::catalog::{Access, Tool, boolean, document_id, integer, object};
@@ -217,7 +217,7 @@ fn set_page_setup(service: &mut Service, args: &Value) -> Result<Value, ToolErro
     let id = args.str_arg("document_id")?;
     let open = service.open_document(id)?;
     let flow = flow_of(open)?;
-    let sections = ibis_doc_model::flow_command::sections(flow).len();
+    let sections = xs_doc_model::flow_command::sections(flow).len();
     if let Some(section) = args.opt_usize("section")? {
         if section >= sections {
             return Err(ToolError::new("out_of_range", format!("section {section}: the document has {sections} sections")));
@@ -233,7 +233,7 @@ fn set_page_setup(service: &mut Service, args: &Value) -> Result<Value, ToolErro
             let (w, h) = paper_mm(name).ok_or_else(|| ToolError::invalid(format!("paper {name} is not a3, a4, a5, b4, b5, letter or legal")))?;
             // The orientation stays: a landscape page is the paper turned.
             let (w, h) = ((w * EMU_PER_MM).round() as i64, (h * EMU_PER_MM).round() as i64);
-            page.size = if page.size.width > page.size.height { ibis_doc_model::EmuSize { width: h, height: w } } else { ibis_doc_model::EmuSize { width: w, height: h } };
+            page.size = if page.size.width > page.size.height { xs_doc_model::EmuSize { width: h, height: w } } else { xs_doc_model::EmuSize { width: w, height: h } };
         }
         Some(spec) => {
             let (w, h) = (points(spec, "width")?, points(spec, "height")?);
@@ -241,7 +241,7 @@ fn set_page_setup(service: &mut Service, args: &Value) -> Result<Value, ToolErro
             if w <= 0 || h <= 0 {
                 return Err(ToolError::invalid("paper's width and height are positive"));
             }
-            page.size = ibis_doc_model::EmuSize { width: w, height: h };
+            page.size = xs_doc_model::EmuSize { width: w, height: h };
         }
     }
     match args.opt_str("orientation")? {
@@ -249,7 +249,7 @@ fn set_page_setup(service: &mut Service, args: &Value) -> Result<Value, ToolErro
         Some(o @ ("portrait" | "landscape")) => {
             let landscape = o == "landscape";
             if (page.size.width > page.size.height) != landscape {
-                page.size = ibis_doc_model::EmuSize { width: page.size.height, height: page.size.width };
+                page.size = xs_doc_model::EmuSize { width: page.size.height, height: page.size.width };
             }
         }
         Some(other) => return Err(ToolError::invalid(format!("orientation {other} is not portrait or landscape"))),

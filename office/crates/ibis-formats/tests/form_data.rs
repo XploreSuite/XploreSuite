@@ -2,7 +2,7 @@
 // Copyright (c) ibis inc.
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! #270: YAML and CSV input of the DOCX form (fictional data of test/fixtures/docx-form).
-use ibis_formats::{form_data, form_template, read_docx};
+use xs_formats::{form_data, form_template, read_docx};
 use serde_json::{Value, json};
 
 const TEMPLATE: &[u8] =
@@ -13,11 +13,11 @@ fn definition() -> Value {
 }
 
 fn text_of(bytes: &[u8]) -> String {
-    fn walk(blocks: &[ibis_doc_model::Block], out: &mut Vec<String>) {
+    fn walk(blocks: &[xs_doc_model::Block], out: &mut Vec<String>) {
         for b in blocks {
             match b {
-                ibis_doc_model::Block::Paragraph(p) => out.push(p.text()),
-                ibis_doc_model::Block::Table(t) => t
+                xs_doc_model::Block::Paragraph(p) => out.push(p.text()),
+                xs_doc_model::Block::Table(t) => t
                     .rows
                     .iter()
                     .flat_map(|r| &r.cells)

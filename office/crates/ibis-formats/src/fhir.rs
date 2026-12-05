@@ -581,9 +581,9 @@ fn render_cda_xml_to_markdown(text: &str) -> Result<String, Error> {
 /// medical form (or round-tripped from `input_to_markdown`) back into an HL7
 /// FHIR R4 `Bundle` JSON string (`resourceType: "Bundle"`, `type: "document"`).
 pub fn flow_to_fhir_bundle_json(
-    presentation: &ibis_doc_model::Presentation,
+    presentation: &xs_doc_model::Presentation,
 ) -> Result<String, Error> {
-    use ibis_doc_model::flow::Block;
+    use xs_doc_model::flow::Block;
 
     let flow = presentation
         .flow
@@ -967,10 +967,10 @@ mod tests {
 }
 
 /// The text runs of a paragraph, joined.
-fn flow_paragraph_plain_text(p: &ibis_doc_model::FlowParagraph) -> String {
+fn flow_paragraph_plain_text(p: &xs_doc_model::FlowParagraph) -> String {
     let mut out = String::new();
     for r in &p.runs {
-        if let ibis_doc_model::FlowRunKind::Text(t) = &r.kind {
+        if let xs_doc_model::FlowRunKind::Text(t) = &r.kind {
             out.push_str(t);
         }
     }

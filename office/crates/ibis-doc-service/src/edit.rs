@@ -3,7 +3,7 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! What the edit tools share: running commands as one undo step, the result of an edit, and the shapes of the format arguments (design 6.6).
 
-use ibis_doc_model::{Command, Rgb};
+use xs_doc_model::{Command, Rgb};
 use serde_json::{Value, json};
 
 use crate::error::ToolError;

@@ -13,7 +13,7 @@
 //! the page's foot, rounded down; the ascent and descent each with a third
 //! of the font's line gap, fitted to those PDFs).
 
-use ibis_doc_model::{CellStyle, Rgb, SheetPrint, TextStyle};
+use xs_doc_model::{CellStyle, Rgb, SheetPrint, TextStyle};
 
 use crate::render::shape_view::Resources;
 
@@ -287,7 +287,7 @@ pub fn page_marks(print: &SheetPrint, default_style: &CellStyle, scale: f32, pag
 /// (23 pt for 2 digits of 11 pt 游ゴシック in Excel for Mac's PDF of
 /// xlsx-XPAGE-27: the digits and 10.8 pt, rounded; one sample), the column letters'
 /// row as tall as the sheet's default row.
-pub fn heading_size(sheet: &ibis_doc_model::Sheet, default_style: &CellStyle, res: &Resources) -> (f64, f64) {
+pub fn heading_size(sheet: &xs_doc_model::Sheet, default_style: &CellStyle, res: &Resources) -> (f64, f64) {
     let size = if default_style.font_size > 0 { default_style.font_size as f32 / 100.0 } else { 11.0 };
     let font = res.font(&TextStyle { font: default_style.font.clone(), font_size: (size * 100.0) as u32, ..TextStyle::default() });
     // As many digits as the last row used has.
@@ -312,7 +312,7 @@ pub fn heading_marks(cols: &[(u32, i64, i64)], rows: &[(u32, i64, i64)], corner:
     let mut x = corner.0 + size.0;
     for &(k, a, b) in cols {
         let w = (b - a) as f32 * px_per_emu;
-        let label = ibis_doc_model::cell_name(k, 0).trim_end_matches('1').to_string();
+        let label = xs_doc_model::cell_name(k, 0).trim_end_matches('1').to_string();
         let tw = res.text_width(&label, &font, font_size);
         out.push(PageMark { x: (x + (w - tw) / 2.0 + 1e-3).floor(), baseline: (corner.1 + size.1 - 5.0 * scale).round(), run: run(label), font: font.clone() });
         x += w;
@@ -340,7 +340,7 @@ pub fn parse_titles(formula: &str) -> (Option<(u32, u32)>, Option<(u32, u32)>) {
                 rows = Some((a - 1, b - 1));
             }
         } else if a.chars().all(|c| c.is_ascii_alphabetic()) && b.chars().all(|c| c.is_ascii_alphabetic()) {
-            let col = |s: &str| ibis_calc::formula::parser::parse_cell(&format!("{}1", s.to_uppercase())).map(|c| c.column);
+            let col = |s: &str| xs_calc::formula::parser::parse_cell(&format!("{}1", s.to_uppercase())).map(|c| c.column);
             if let (Some(a), Some(b)) = (col(a), col(b)) {
                 columns = Some((a.min(b), a.max(b)));
             }
@@ -442,7 +442,7 @@ mod tests {
         assert_eq!(c.len(), 2);
         assert!(c[0].bold && c[0].text == "Page" && !c[1].bold && c[1].text == " 2 of 5");
         assert_eq!(r[0].text, "a.xlsx &");
-        assert_eq!((r[0].font.as_deref(), r[0].bold, r[0].italic, r[0].size, r[0].color), (Some("Arial"), true, true, 14.0, Some(ibis_doc_model::Rgb(0xFF0000))));
+        assert_eq!((r[0].font.as_deref(), r[0].bold, r[0].italic, r[0].size, r[0].color), (Some("Arial"), true, true, 14.0, Some(xs_doc_model::Rgb(0xFF0000))));
         let [_, c, _] = parse("x&X2&X y&Y2&Y &P+1", &f, None, 11.0);
         assert_eq!(c.iter().map(|x| (x.text.as_str(), x.shift)).collect::<Vec<_>>(), vec![("x", 0), ("2", 1), (" y", 0), ("2", -1), (" 3", 0)]);
     }

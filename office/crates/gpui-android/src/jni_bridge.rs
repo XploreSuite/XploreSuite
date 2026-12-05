@@ -394,7 +394,7 @@ extern "system" fn native_on_ime_finish_composing(_env: JNIEnv<'_>, _class: JCla
     }
 }
 
-/// The app's way to work out the safe area (`ibis_office_shell::safe_area::compute`): the raw insets (13 pixels) and the density in, the margins (left, top, right, bottom, pixels)
+/// The app's way to work out the safe area (`xs_office_shell::safe_area::compute`): the raw insets (13 pixels) and the density in, the margins (left, top, right, bottom, pixels)
 /// and the keyboard's height (dp) out. Set once at the start (`set_safe_area_fn`).
 pub type SafeAreaFn = fn(&[i32; 13], f32) -> [f32; 5];
 static SAFE_AREA: OnceLock<SafeAreaFn> = OnceLock::new();

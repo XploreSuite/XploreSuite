@@ -11,7 +11,7 @@ use gpui_kit::component::{Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::*;
 use crate::shell::palette::rgb;
-use ibis_doc_model::{Emu, FlowDocument, ParaChange, TabAlign, TabChange, TabLeader, TabStop};
+use xs_doc_model::{Emu, FlowDocument, ParaChange, TabAlign, TabChange, TabLeader, TabStop};
 
 use crate::shell::{chrome::SidebarPanel, editor::SlideEditor};
 use crate::ext::*;
@@ -64,7 +64,7 @@ fn align_name(align: TabAlign) -> gpui::SharedString {
     }
 }
 
-#[ibis_office_macros::editor_ext(TabPanel)]
+#[xs_office_macros::editor_ext(TabPanel)]
 impl SlideEditor {
     pub fn open_tab_edit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some(target) = self.selected_paragraphs() else { return };

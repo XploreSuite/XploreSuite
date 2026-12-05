@@ -14,7 +14,7 @@ use gpui_kit::component::input::InputState;
 use gpui_kit::component::{Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
-use ibis_doc_model::{Command, Rgb, SheetCommand, SparklineAxis, SparklineEmpty, SparklineGroup, SparklineKind, cell_name};
+use xs_doc_model::{Command, Rgb, SheetCommand, SparklineAxis, SparklineEmpty, SparklineGroup, SparklineKind, cell_name};
 
 use super::sheet_ui::{Reference, Target, parse_reference};
 use crate::shell::chrome::SidebarPanel;
@@ -201,7 +201,7 @@ pub struct SparklinePanel {
     pub(crate) ui: Rc<RefCell<BTreeMap<String, Bounds<Pixels>>>>,
 }
 
-#[ibis_office_macros::editor_ext(SparklineDialog)]
+#[xs_office_macros::editor_ext(SparklineDialog)]
 impl SlideEditor {
     pub fn open_sparkline_panel(&mut self, default_kind: Option<SparklineKind>, window: &mut Window, cx: &mut Context<Self>) {
         self.commit_cell_edit(cx);
@@ -793,7 +793,7 @@ impl SlideEditor {
         }
     }
 
-    pub(crate) fn resolve_sparkline_data_range(&self, raw: &str) -> Option<(Option<String>, ibis_doc_model::CellRange)> {
+    pub(crate) fn resolve_sparkline_data_range(&self, raw: &str) -> Option<(Option<String>, xs_doc_model::CellRange)> {
         let clean = raw.trim().trim_start_matches('=').trim();
         if clean.is_empty() {
             return None;
@@ -813,7 +813,7 @@ impl SlideEditor {
         }
     }
 
-    pub(crate) fn resolve_sparkline_location_range(&self, raw: &str) -> Option<ibis_doc_model::CellRange> {
+    pub(crate) fn resolve_sparkline_location_range(&self, raw: &str) -> Option<xs_doc_model::CellRange> {
         let clean = raw.trim().trim_start_matches('=').trim();
         if clean.is_empty() {
             return None;
@@ -869,7 +869,7 @@ impl SlideEditor {
             return self.sparkline_message(text("_xlsx.enter-a-valid-location-range"), cx);
         };
 
-        let sparklines = ibis_doc_model::sheet_command::make_sparklines(data_sheet, data_range, loc_range);
+        let sparklines = xs_doc_model::sheet_command::make_sparklines(data_sheet, data_range, loc_range);
         if sparklines.is_empty() {
             return self.sparkline_message(text("_xlsx.the-data-range-and-the-destination-range-don-t-h"), cx);
         }

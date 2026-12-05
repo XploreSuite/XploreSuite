@@ -2,8 +2,8 @@
 // Copyright (c) ibis inc. and masanork (contributed under the ibisOffice CLA, https://github.com/ibisjp/ibis-office/issues/249)
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
-use ibis_doc_model::{Block, Presentation};
-use ibis_ooxml::zip::{EntryMeta, STORED, Writer, crc32};
+use xs_doc_model::{Block, Presentation};
+use xs_ooxml::zip::{EntryMeta, STORED, Writer, crc32};
 
 const MIME: &[u8] = b"application/vnd.oasis.opendocument.text";
 
@@ -104,26 +104,26 @@ fn preserves_list_and_section_paragraphs_in_order() {
             </tbl:table-row></tbl:table>
             <t:p>後</t:p>
         </o:text>"#);
-    check_body(&ibis_odf::read(&data).unwrap());
-    let opened = ibis_odf::open(data).unwrap();
+    check_body(&xs_odf::read(&data).unwrap());
+    let opened = xs_odf::open(data).unwrap();
     check_body(&opened.presentation);
     let saved = opened
         .source
         .save(&opened.presentation, Default::default())
         .unwrap();
-    check_body(&ibis_odf::read(&saved).unwrap());
+    check_body(&xs_odf::read(&saved).unwrap());
 }
 
 #[test]
 fn rejects_non_text_body_and_accepts_empty_text_body() {
-    let error = ibis_odf::open(odt("<o:spreadsheet/>")).err().unwrap();
+    let error = xs_odf::open(odt("<o:spreadsheet/>")).err().unwrap();
     assert!(error.to_string().contains("office:body/office:text"));
-    assert!(ibis_odf::open(odt("<o:text/>")).is_ok());
+    assert!(xs_odf::open(odt("<o:text/>")).is_ok());
 }
 
 #[test]
 fn preserves_merged_and_repeated_table_cells_in_their_grid_positions() {
-    use ibis_doc_model::VerticalMerge;
+    use xs_doc_model::VerticalMerge;
 
     let data = odt(r#"<o:text><tbl:table tbl:name="Grid">
       <tbl:table-row>
@@ -163,14 +163,14 @@ fn preserves_merged_and_repeated_table_cells_in_their_grid_positions() {
             );
         }
     };
-    check(&ibis_odf::read(&data).unwrap());
-    let opened = ibis_odf::open(data).unwrap();
+    check(&xs_odf::read(&data).unwrap());
+    let opened = xs_odf::open(data).unwrap();
     check(&opened.presentation);
     let saved = opened
         .source
         .save(&opened.presentation, Default::default())
         .unwrap();
-    check(&ibis_odf::read(&saved).unwrap());
+    check(&xs_odf::read(&saved).unwrap());
 }
 
 #[test]
@@ -181,7 +181,7 @@ fn rejects_table_expansion_that_exceeds_the_import_limit() {
         r#"<tbl:table-row><tbl:table-cell><t:p><t:s t:c="999999999"/></t:p></tbl:table-cell></tbl:table-row>"#,
     ] {
         let data = odt(&format!("<o:text><tbl:table>{table}</tbl:table></o:text>"));
-        let error = ibis_odf::open(data).err().unwrap();
+        let error = xs_odf::open(data).err().unwrap();
         assert!(error.to_string().contains("表を展開すると大きすぎます"));
     }
 }

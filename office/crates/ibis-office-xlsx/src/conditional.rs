@@ -11,8 +11,8 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Condvar, Mutex};
 
-use ibis_calc::eval::Book;
-use ibis_doc_model::{CellKind, CellRange, CellValue, CfKind, CfStyle, CfValue, Rgb, Sheet, SheetCell};
+use xs_calc::eval::Book;
+use xs_doc_model::{CellKind, CellRange, CellValue, CfKind, CfStyle, CfValue, Rgb, Sheet, SheetCell};
 
 /// A drawn data bar segment and optional axis line.
 #[derive(Clone, Debug)]
@@ -116,7 +116,7 @@ impl Book for OneSheet<'_> {
         cells.iter().fold((0, 0), |(r, c), x| (r.max(x.row + 1), c.max(x.column + 1)))
     }
     fn defined_name(&self, name: &str, sheet: Option<usize>) -> Option<String> {
-        let matches = |d: &&ibis_doc_model::DefinedName| d.name.eq_ignore_ascii_case(name);
+        let matches = |d: &&xs_doc_model::DefinedName| d.name.eq_ignore_ascii_case(name);
         if let Some(s) = sheet
             && let Some(d) = self.0.book_context.defined_names.iter().filter(matches).find(|d| d.sheet == Some(s))
         {
@@ -201,7 +201,7 @@ fn point(book: &OneSheet, p: &CfValue, values: &[f64], anchor: (u32, u32)) -> Op
     let (min, max) = (*values.first()?, *values.last()?);
     let given = || -> Option<f64> {
         let v = p.value.as_deref()?;
-        v.parse::<f64>().ok().or_else(|| number(&ibis_calc::recalc::evaluate(book, (sheet_idx, anchor.0, anchor.1), v.trim_start_matches('=')).0))
+        v.parse::<f64>().ok().or_else(|| number(&xs_calc::recalc::evaluate(book, (sheet_idx, anchor.0, anchor.1), v.trim_start_matches('=')).0))
     };
     Some(match p.kind.as_str() {
         "min" | "autoMin" => min,
@@ -283,7 +283,7 @@ pub(crate) fn icons_of(set: &str) -> Vec<(Rgb, u8)> {
 }
 
 /// Resolve icon color and shape for a threshold slot, respecting custom individual icons and NoIcon.
-fn resolve_icon(set: &str, idx: usize, custom_icons: &[Option<ibis_doc_model::CfIcon>]) -> Option<(Rgb, u8)> {
+fn resolve_icon(set: &str, idx: usize, custom_icons: &[Option<xs_doc_model::CfIcon>]) -> Option<(Rgb, u8)> {
     if let Some(Some(ci)) = custom_icons.get(idx) {
         if ci.is_no_icon() {
             return None;
@@ -310,7 +310,7 @@ pub fn apply(sheet: &Sheet) -> Option<(Sheet, Overlay)> {
     let mut stopped: HashMap<(u32, u32), u32> = HashMap::new();
     let mut overlay = Overlay::default();
     let mut hide_value: std::collections::HashSet<(u32, u32)> = Default::default();
-    let mut rules: Vec<(&ibis_doc_model::ConditionalFormat, &ibis_doc_model::CfRule)> = sheet.conditional.iter().chain(&sheet.conditional_x14).flat_map(|cf| cf.rules.iter().map(move |r| (cf, r))).collect();
+    let mut rules: Vec<(&xs_doc_model::ConditionalFormat, &xs_doc_model::CfRule)> = sheet.conditional.iter().chain(&sheet.conditional_x14).flat_map(|cf| cf.rules.iter().map(move |r| (cf, r))).collect();
     rules.sort_by_key(|(_, r)| r.priority);
     for (cf, rule) in rules {
         let cells = cells_of(sheet, &cf.ranges);
@@ -329,7 +329,7 @@ pub fn apply(sheet: &Sheet) -> Option<(Sheet, Overlay)> {
         };
         let shifted = |f: &str, p: (u32, u32)| {
             let f = f.trim_start_matches('=');
-            ibis_calc::formula::shift(f, p.0 as i64 - anchor.0 as i64, p.1 as i64 - anchor.1 as i64)
+            xs_calc::formula::shift(f, p.0 as i64 - anchor.0 as i64, p.1 as i64 - anchor.1 as i64)
         };
         // A formula whose references do not move across the columns (all
         // `$D192`-like) gives the same value along a row: worked out once a
@@ -352,17 +352,17 @@ pub fn apply(sheet: &Sheet) -> Option<(Sheet, Overlay)> {
             let has_relative_name = sheet.book_context.defined_names.iter().any(|d| {
                 up.contains(&d.name.to_uppercase()) && {
                     let nf = d.formula.trim_start_matches('=');
-                    let nbase = ibis_calc::formula::shift(nf, 0, 0);
+                    let nbase = xs_calc::formula::shift(nf, 0, 0);
                     placed(nf)
-                        || nbase != ibis_calc::formula::shift(nf, 0, 1)
-                        || nbase != ibis_calc::formula::shift(nf, 1, 0)
+                        || nbase != xs_calc::formula::shift(nf, 0, 1)
+                        || nbase != xs_calc::formula::shift(nf, 1, 0)
                 }
             });
-            let base = ibis_calc::formula::shift(f, 0, 0);
+            let base = xs_calc::formula::shift(f, 0, 0);
             let m = if placed(f) || has_relative_name {
                 (false, false)
             } else {
-                (base == ibis_calc::formula::shift(f, 0, 1), base == ibis_calc::formula::shift(f, 1, 0))
+                (base == xs_calc::formula::shift(f, 0, 1), base == xs_calc::formula::shift(f, 1, 0))
             };
             moves.borrow_mut().insert(f.to_string(), m);
             m
@@ -373,13 +373,13 @@ pub fn apply(sheet: &Sheet) -> Option<(Sheet, Overlay)> {
                 (true, true) => (u32::MAX, u32::MAX),
                 (true, false) => (p.0, u32::MAX),
                 (false, true) => (u32::MAX, p.1),
-                (false, false) => return ibis_calc::recalc::evaluate(&book, (sheet_idx, p.0, p.1), &shifted(f, p)).0,
+                (false, false) => return xs_calc::recalc::evaluate(&book, (sheet_idx, p.0, p.1), &shifted(f, p)).0,
             };
             let key = (f.to_string(), row_key, col_key);
             if let Some(v) = memo.borrow().get(&key) {
                 return v.clone();
             }
-            let v = ibis_calc::recalc::evaluate(&book, (sheet_idx, p.0, p.1), &shifted(f, p)).0;
+            let v = xs_calc::recalc::evaluate(&book, (sheet_idx, p.0, p.1), &shifted(f, p)).0;
             memo.borrow_mut().insert(key, v.clone());
             v
         };
@@ -496,9 +496,9 @@ pub fn apply(sheet: &Sheet) -> Option<(Sheet, Overlay)> {
                     let max_l = max_length.map(|l| (l as f32 / 100.0).clamp(0.0, 1.0)).unwrap_or(0.9);
 
                     let (has_axis, axis_pos) = match axis_position.unwrap_or_default() {
-                        ibis_doc_model::DataBarAxisPosition::None => (false, 0.0f32),
-                        ibis_doc_model::DataBarAxisPosition::Midpoint => (true, 0.5f32),
-                        ibis_doc_model::DataBarAxisPosition::Automatic => {
+                        xs_doc_model::DataBarAxisPosition::None => (false, 0.0f32),
+                        xs_doc_model::DataBarAxisPosition::Midpoint => (true, 0.5f32),
+                        xs_doc_model::DataBarAxisPosition::Automatic => {
                             if lo < 0.0 && hi > 0.0 {
                                 let abs_lo = lo.abs();
                                 let pos = (abs_lo / (abs_lo + hi)).clamp(0.1, 0.9) as f32;
@@ -531,7 +531,7 @@ pub fn apply(sheet: &Sheet) -> Option<(Sheet, Overlay)> {
                                 axis_color: ax_color,
                             
                                 border: if false { negative_border_color.or(*border_color) } else { *border_color },
-                                mirrored: *direction == ibis_doc_model::DataBarDirection::RightToLeft,
+                                mirrored: *direction == xs_doc_model::DataBarDirection::RightToLeft,
                             });
                         } else if axis_pos >= 1.0 {
                             let abs_lo = lo.abs().max(1e-9);
@@ -548,7 +548,7 @@ pub fn apply(sheet: &Sheet) -> Option<(Sheet, Overlay)> {
                                 axis_color: ax_color,
                             
                                 border: if true { negative_border_color.or(*border_color) } else { *border_color },
-                                mirrored: *direction == ibis_doc_model::DataBarDirection::RightToLeft,
+                                mirrored: *direction == xs_doc_model::DataBarDirection::RightToLeft,
                             });
                         } else {
                             if v >= 0.0 {
@@ -566,7 +566,7 @@ pub fn apply(sheet: &Sheet) -> Option<(Sheet, Overlay)> {
                                     axis_color: ax_color,
                                 
                                 border: if false { negative_border_color.or(*border_color) } else { *border_color },
-                                mirrored: *direction == ibis_doc_model::DataBarDirection::RightToLeft,
+                                mirrored: *direction == xs_doc_model::DataBarDirection::RightToLeft,
                             });
                             } else {
                                 let neg_span = axis_pos;
@@ -584,7 +584,7 @@ pub fn apply(sheet: &Sheet) -> Option<(Sheet, Overlay)> {
                                     axis_color: ax_color,
                                 
                                 border: if true { negative_border_color.or(*border_color) } else { *border_color },
-                                mirrored: *direction == ibis_doc_model::DataBarDirection::RightToLeft,
+                                mirrored: *direction == xs_doc_model::DataBarDirection::RightToLeft,
                             });
                             }
                         }
@@ -659,7 +659,7 @@ pub fn apply(sheet: &Sheet) -> Option<(Sheet, Overlay)> {
         let key = (cell.style, format!("{list:?}"));
         if let Some(&index) = made.get(&key) {
             let style = &out.styles[index as usize];
-            let text = if hide_value.contains(&p) { String::new() } else { ibis_doc_model::sheet_command::display_text(&cell.value, style, sheet.book_context.date1904) };
+            let text = if hide_value.contains(&p) { String::new() } else { xs_doc_model::sheet_command::display_text(&cell.value, style, sheet.book_context.date1904) };
             changed.push(SheetCell { style: index, text, ..cell });
             continue;
         }
@@ -716,7 +716,7 @@ pub fn apply(sheet: &Sheet) -> Option<(Sheet, Overlay)> {
                 style.number_format = code.clone();
             }
         }
-        let text = if hide_value.contains(&p) { String::new() } else { ibis_doc_model::sheet_command::display_text(&cell.value, &style, sheet.book_context.date1904) };
+        let text = if hide_value.contains(&p) { String::new() } else { xs_doc_model::sheet_command::display_text(&cell.value, &style, sheet.book_context.date1904) };
         let index = out.style_index(style);
         made.insert(key, index);
         changed.push(SheetCell { style: index, text, ..cell });
@@ -736,7 +736,7 @@ pub fn apply(sheet: &Sheet) -> Option<(Sheet, Overlay)> {
 #[cfg(test)]
 mod tests {
     use super::{OneSheet, apply, point};
-    use ibis_doc_model::{CellRange, CellStyle, CellValue, CfKind, CfRule, CfStyle, ConditionalFormat, Rgb, Sheet};
+    use xs_doc_model::{CellRange, CellStyle, CellValue, CfKind, CfRule, CfStyle, ConditionalFormat, Rgb, Sheet};
 
     #[test]
     fn formula_is_relative_to_the_top_left_of_all_areas() {
@@ -744,7 +744,7 @@ mod tests {
         sheet.rows = vec![20]; sheet.columns = vec![80; 4];
         sheet.styles = vec![CellStyle::default()];
         for (c, v) in [1.0, 0.0, 0.0, 1.0].into_iter().enumerate() {
-            sheet.put_cell(0, c as u32, Some(ibis_doc_model::SheetCell { runs: None, phonetic: None, row: 0, column: c as u32, value: CellValue::Number(v), text: v.to_string(), kind: ibis_doc_model::CellKind::Number, formula: None, style: 0 }));
+            sheet.put_cell(0, c as u32, Some(xs_doc_model::SheetCell { runs: None, phonetic: None, row: 0, column: c as u32, value: CellValue::Number(v), text: v.to_string(), kind: xs_doc_model::CellKind::Number, formula: None, style: 0 }));
         }
         let area = |first_column, last_column| CellRange { first_row: 0, last_row: 0, first_column, last_column };
         sheet.conditional = vec![ConditionalFormat {
@@ -765,7 +765,7 @@ mod tests {
         sheet.rows = vec![20]; sheet.columns = vec![80; 2];
         sheet.styles = vec![CellStyle::default()];
         for c in 0..2u32 {
-            sheet.put_cell(0, c, Some(ibis_doc_model::SheetCell { runs: None, phonetic: None, row: 0, column: c, value: CellValue::Number(c as f64), text: c.to_string(), kind: ibis_doc_model::CellKind::Number, formula: None, style: 0 }));
+            sheet.put_cell(0, c, Some(xs_doc_model::SheetCell { runs: None, phonetic: None, row: 0, column: c, value: CellValue::Number(c as f64), text: c.to_string(), kind: xs_doc_model::CellKind::Number, formula: None, style: 0 }));
         }
         sheet.conditional = vec![ConditionalFormat {
             source_index: None,
@@ -782,7 +782,7 @@ mod tests {
         let mut sheet = Sheet::default();
         sheet.rows = vec![20]; sheet.columns = vec![80];
         sheet.styles = vec![CellStyle::default()];
-        sheet.put_cell(0, 0, Some(ibis_doc_model::SheetCell { runs: None, phonetic: None, row: 0, column: 0, value: CellValue::Number(15.0), text: "15".into(), kind: ibis_doc_model::CellKind::Number, formula: None, style: 0 }));
+        sheet.put_cell(0, 0, Some(xs_doc_model::SheetCell { runs: None, phonetic: None, row: 0, column: 0, value: CellValue::Number(15.0), text: "15".into(), kind: xs_doc_model::CellKind::Number, formula: None, style: 0 }));
         let rule = |priority, fill, bold, stop| ConditionalFormat {
             source_index: None,
             ranges: vec![CellRange { first_row: 0, last_row: 0, first_column: 0, last_column: 0 }],
@@ -805,11 +805,11 @@ mod tests {
 
     #[test]
     fn color_scale_respects_rule_priority_and_merges_with_font_properties() {
-        use ibis_doc_model::CfValue;
+        use xs_doc_model::CfValue;
         let mut sheet = Sheet::default();
         sheet.rows = vec![20]; sheet.columns = vec![80];
         sheet.styles = vec![CellStyle::default()];
-        sheet.put_cell(0, 0, Some(ibis_doc_model::SheetCell { runs: None, phonetic: None, row: 0, column: 0, value: CellValue::Number(10.0), text: "10".into(), kind: ibis_doc_model::CellKind::Number, formula: None, style: 0 }));
+        sheet.put_cell(0, 0, Some(xs_doc_model::SheetCell { runs: None, phonetic: None, row: 0, column: 0, value: CellValue::Number(10.0), text: "10".into(), kind: xs_doc_model::CellKind::Number, formula: None, style: 0 }));
         let cs_rule = |priority| ConditionalFormat {
             source_index: None,
             ranges: vec![CellRange { first_row: 0, last_row: 0, first_column: 0, last_column: 0 }],
@@ -853,12 +853,12 @@ mod tests {
     /// must tell them apart).
     #[test]
     fn color_scale_cells_each_get_their_own_colour() {
-        use ibis_doc_model::CfValue;
+        use xs_doc_model::CfValue;
         let mut sheet = Sheet::default();
         sheet.rows = vec![20]; sheet.columns = vec![80, 80, 80];
         sheet.styles = vec![CellStyle::default()];
         for (c, v) in [1.0, 2.0, 3.0].into_iter().enumerate() {
-            sheet.put_cell(0, c as u32, Some(ibis_doc_model::SheetCell { runs: None, phonetic: None, row: 0, column: c as u32, value: CellValue::Number(v), text: v.to_string(), kind: ibis_doc_model::CellKind::Number, formula: None, style: 0 }));
+            sheet.put_cell(0, c as u32, Some(xs_doc_model::SheetCell { runs: None, phonetic: None, row: 0, column: c as u32, value: CellValue::Number(v), text: v.to_string(), kind: xs_doc_model::CellKind::Number, formula: None, style: 0 }));
         }
         sheet.conditional = vec![ConditionalFormat {
             source_index: None,
@@ -885,7 +885,7 @@ mod tests {
         let mut sheet = Sheet::default();
         sheet.rows = vec![20]; sheet.columns = vec![80];
         sheet.styles = vec![CellStyle::default()];
-        sheet.put_cell(0, 0, Some(ibis_doc_model::SheetCell { runs: None, phonetic: None, row: 0, column: 0, value: CellValue::Number(10.0), text: "10".into(), kind: ibis_doc_model::CellKind::Number, formula: None, style: 0 }));
+        sheet.put_cell(0, 0, Some(xs_doc_model::SheetCell { runs: None, phonetic: None, row: 0, column: 0, value: CellValue::Number(10.0), text: "10".into(), kind: xs_doc_model::CellKind::Number, formula: None, style: 0 }));
         let pat_rule = ConditionalFormat {
             source_index: None,
             ranges: vec![CellRange { first_row: 0, last_row: 0, first_column: 0, last_column: 0 }],
@@ -915,7 +915,7 @@ mod tests {
 
     #[test]
     fn cfvo_threshold_types_evaluation() {
-        use ibis_doc_model::CfValue;
+        use xs_doc_model::CfValue;
         let mut sheet = Sheet::default();
         sheet.rows = vec![20; 5]; sheet.columns = vec![80; 3];
         sheet.styles = vec![CellStyle::default()];
@@ -923,18 +923,18 @@ mod tests {
         // Data in A1:A5 = [10.0, 20.0, 30.0, 40.0, 50.0]
         let values = [10.0, 20.0, 30.0, 40.0, 50.0];
         for (r, &v) in values.iter().enumerate() {
-            sheet.put_cell(r as u32, 0, Some(ibis_doc_model::SheetCell {
+            sheet.put_cell(r as u32, 0, Some(xs_doc_model::SheetCell {
                 runs: None, phonetic: None, row: r as u32, column: 0,
                 value: CellValue::Number(v), text: v.to_string(),
-                kind: ibis_doc_model::CellKind::Number, formula: None, style: 0,
+                kind: xs_doc_model::CellKind::Number, formula: None, style: 0,
             }));
         }
 
         // Ancillary cell B1 = 25.0 for formula threshold testing
-        sheet.put_cell(0, 1, Some(ibis_doc_model::SheetCell {
+        sheet.put_cell(0, 1, Some(xs_doc_model::SheetCell {
             runs: None, phonetic: None, row: 0, column: 1,
             value: CellValue::Number(25.0), text: "25".into(),
-            kind: ibis_doc_model::CellKind::Number, formula: None, style: 0,
+            kind: xs_doc_model::CellKind::Number, formula: None, style: 0,
         }));
 
         let book = OneSheet(&sheet);
@@ -1004,7 +1004,7 @@ mod tests {
     #[test]
     fn issue23_named_formula_in_conditional_formatting_and_recalc() {
         use std::sync::Arc;
-        use ibis_doc_model::{
+        use xs_doc_model::{
             CellEdit, CellInput, CellKind, Command, DefinedName, Document, EmuRect, EmuSize,
             Presentation, Shape, ShapeId, ShapeKind, SheetCell, SheetCommand, Slide, SlideId,
             Workbook, WorkbookSheet, calculate_missing_values,
@@ -1081,7 +1081,7 @@ mod tests {
 
             calculate_missing_values(&mut presentation).unwrap();
 
-            let s1 = ibis_doc_model::sheet_calc::sheet_of_slide(&presentation.slides[0]).unwrap();
+            let s1 = xs_doc_model::sheet_calc::sheet_of_slide(&presentation.slides[0]).unwrap();
             let (drawn1, _) = apply(s1).unwrap();
             let fill_at = |drawn: &Sheet, r: u32, c: u32| {
                 drawn.styles[drawn.cell(r, c).unwrap().style as usize].fill
@@ -1105,7 +1105,7 @@ mod tests {
                 }],
             })]).unwrap();
 
-            let s2 = ibis_doc_model::sheet_calc::sheet_of_slide(&doc.presentation().slides[0]).unwrap();
+            let s2 = xs_doc_model::sheet_calc::sheet_of_slide(&doc.presentation().slides[0]).unwrap();
             let (drawn2, _) = apply(s2).unwrap();
             // LEFT("Banana", 1) == "B": row 2 ("A") -> true, row 3 ("B") -> false, row 4 ("A") -> true
             assert_eq!(fill_at(&drawn2, 2, 0), Some(Rgb(0xFFC7CE)));
@@ -1120,7 +1120,7 @@ mod tests {
     #[test]
     fn cross_sheet_defined_name_in_conditional_formatting() {
         use std::sync::Arc;
-        use ibis_doc_model::{
+        use xs_doc_model::{
             CellKind, DefinedName, EmuRect, EmuSize, Presentation, Shape, ShapeId, ShapeKind,
             SheetCell, Slide, SlideId, Workbook, WorkbookSheet, calculate_missing_values,
         };
@@ -1188,7 +1188,7 @@ mod tests {
 
         calculate_missing_values(&mut presentation).unwrap();
 
-        let s1 = ibis_doc_model::sheet_calc::sheet_of_slide(&presentation.slides[0]).unwrap();
+        let s1 = xs_doc_model::sheet_calc::sheet_of_slide(&presentation.slides[0]).unwrap();
         let (drawn, _) = apply(s1).unwrap();
         assert_eq!(drawn.styles[drawn.cell(0, 0).unwrap().style as usize].fill, None);
         assert_eq!(drawn.styles[drawn.cell(1, 0).unwrap().style as usize].fill, Some(Rgb(0xC6EFCE)));

@@ -7,7 +7,7 @@
 
 use super::SheetSteps;
 use crate::shell::scenario::Scenario;
-use ibis_doc_model::{CellError, CellValue, sheet_calc::sheet_of_slide};
+use xs_doc_model::{CellError, CellValue, sheet_calc::sheet_of_slide};
 use crate::ext::*;
 
 fn num(n: f64) -> CellValue {

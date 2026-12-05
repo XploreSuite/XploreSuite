@@ -2,7 +2,7 @@
 // Copyright (c) ibis inc. and masanork (contributed under the ibisOffice CLA, https://github.com/ibisjp/ibis-office/issues/229)
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 // SPDX-License-Identifier: AGPL-3.0-only
-use ibis_formats::lawtext::{input_to_markdown, parse_law_xml, parse_lawtext, to_lawtext};
+use xs_formats::lawtext::{input_to_markdown, parse_law_xml, parse_lawtext, to_lawtext};
 
 #[test]
 fn egov_constitution_opens_as_markdown_and_lawtext() {

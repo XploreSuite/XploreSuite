@@ -1393,7 +1393,7 @@ impl Document {
     /// Apply in order; return inverses in the order that undoes them.
     fn apply_all(&mut self, commands: Vec<Command>) -> Result<Vec<Command>, EditError> {
         // (Calculated for this document: its file's name, not another open one's.)
-        ibis_calc::eval::convert::set_workbook_file(self.file.clone());
+        xs_calc::eval::convert::set_workbook_file(self.file.clone());
         let mut inverses = Vec::with_capacity(commands.len());
         for command in commands {
             match self.presentation.apply(command) {

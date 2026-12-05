@@ -18,8 +18,8 @@ use gpui_kit::component::{ActiveTheme as _, Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use crate::shell::palette::rgb;
-use ibis_doc_model::query::{self, BookResolver, Parameter, QTable, Query, Source, Step};
-use ibis_doc_model::{CellValue, Command, SheetCommand, SlideId};
+use xs_doc_model::query::{self, BookResolver, Parameter, QTable, Query, Source, Step};
+use xs_doc_model::{CellValue, Command, SheetCommand, SlideId};
 use crate::ext::*;
 
 /// The form of an operation being asked.
@@ -108,7 +108,7 @@ pub(crate) struct RecordSourceSelection {
     selected: usize,
 }
 
-#[ibis_office_macros::editor_ext(QueryEditorExt)]
+#[xs_office_macros::editor_ext(QueryEditorExt)]
 impl SlideEditor {
     /// The sheet's name a slide has.
     fn query_sheet_name(&self, slide: SlideId) -> String {
@@ -126,8 +126,8 @@ impl SlideEditor {
         };
         let sheet = self.query_sheet_name(self.current_slide);
         let table = self.current_sheet().and_then(|(_, s)| s.tables.iter().find(|t| t.range.first_row <= range.first_row && range.last_row <= t.range.last_row && t.range.first_column <= range.first_column && range.last_column <= t.range.last_column).map(|t| t.name.clone()));
-        let first = ibis_doc_model::cell_name(range.first_column, range.first_row);
-        let last = ibis_doc_model::cell_name(range.last_column, range.last_row);
+        let first = xs_doc_model::cell_name(range.first_column, range.first_row);
+        let last = xs_doc_model::cell_name(range.last_column, range.last_row);
         let taken: Vec<String> = self.presentation().workbook.as_ref().map(|w| w.queries.iter().map(|q| q.name.clone()).collect()).unwrap_or_default();
         let base = crate::shell::i18n::text("query.default-name").to_string();
         let name = (1..).map(|n| format!("{base}{n}")).find(|n| !taken.contains(n)).unwrap_or(base);

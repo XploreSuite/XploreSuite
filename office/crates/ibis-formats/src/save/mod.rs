@@ -11,14 +11,14 @@
 //!    whole original package (every part's bytes), the `Presentation` as it
 //!    was read (the *baseline*), and a *source map* telling where in the
 //!    package each thing of the model came from (a part and the path of an
-//!    element in it, see `ibis_ooxml::XmlDocument::element_path`).
-//! 2. Edits go through `ibis_doc_model::Command`s, with undo and redo, and
+//!    element in it, see `xs_ooxml::XmlDocument::element_path`).
+//! 2. Edits go through `xs_doc_model::Command`s, with undo and redo, and
 //!    change only the model.
 //! 3. [`Source::save`] compares the current `Presentation` with the
 //!    baseline. For each difference, the format's writer (`pptx.rs`,
 //!    `xlsx.rs`, `docx.rs`) finds the element the source map names in the
 //!    original part, parsed as a tree that keeps everything
-//!    (`ibis_ooxml::xml`), and changes that element only. Parts with no
+//!    (`xs_ooxml::xml`), and changes that element only. Parts with no
 //!    change are written back as their original compressed bytes.
 //!
 //! A save is a function of the original file, the baseline and the current
@@ -59,7 +59,7 @@ pub use pptx_new_chart::NewChartKind;
 #[derive(Clone)]
 pub(crate) struct NewChartEntry {
     pub(crate) kind: NewChartKind,
-    pub(crate) template: Option<ibis_doc_model::Chart>,
+    pub(crate) template: Option<xs_doc_model::Chart>,
     /// A chart of a sheet: where its series take their data from.
     pub(crate) refs: Vec<pptx_chart_data::SeriesRefs>,
 }
@@ -76,21 +76,21 @@ pub mod xlsx;
 
 use std::sync::Arc;
 
-use ibis_doc_model::Presentation;
-pub use ibis_ooxml::SaveOptions;
-use ibis_ooxml::Package;
-use ibis_ooxml::zip::{EntryMeta, Writer};
+use xs_doc_model::Presentation;
+pub use xs_ooxml::SaveOptions;
+use xs_ooxml::Package;
+use xs_ooxml::zip::{EntryMeta, Writer};
 
 use crate::{Error, Kind};
 
 /// Reject shapes unsupported by the new-shape writer before destructive edits.
 /// Successful serialization does not establish Office rendering fidelity.
-pub fn check_shape_insertion(shape: &ibis_doc_model::Shape) -> Result<(), Error> {
+pub fn check_shape_insertion(shape: &xs_doc_model::Shape) -> Result<(), Error> {
     pptx_new::check_shape_insertion(shape)
 }
 
-impl From<ibis_ooxml::Error> for Error {
-    fn from(err: ibis_ooxml::Error) -> Self {
+impl From<xs_ooxml::Error> for Error {
+    fn from(err: xs_ooxml::Error) -> Self {
         Error::new(err.message())
     }
 }
@@ -111,10 +111,10 @@ pub struct Source {
     baseline: Presentation,
     map: SourceMap,
     /// New slides made with their layout's placeholders ([`Source::new_slide`]).
-    new_slides: Arc<std::sync::Mutex<std::collections::HashMap<ibis_doc_model::SlideId, pptx::NewSlide>>>,
+    new_slides: Arc<std::sync::Mutex<std::collections::HashMap<xs_doc_model::SlideId, pptx::NewSlide>>>,
     /// New charts ([`Source::new_chart`]): the template as read (`None`
     /// while it is being made).
-    new_charts: Arc<std::sync::Mutex<std::collections::HashMap<ibis_doc_model::ShapeId, NewChartEntry>>>,
+    new_charts: Arc<std::sync::Mutex<std::collections::HashMap<xs_doc_model::ShapeId, NewChartEntry>>>,
     /// Charts' data edited in the workbook editor ([`Source::set_chart_data`]).
     chart_data: Arc<std::sync::Mutex<pptx_chart_data::ChartDataEdits>>,
 }
@@ -128,8 +128,8 @@ pub struct Opened {
 /// A chunk of streaming CSV cells and row heights sent to the UI during progressive loading.
 #[derive(Clone, Debug)]
 pub struct CsvProgressiveChunk {
-    pub cells: Vec<ibis_doc_model::SheetCell>,
-    pub heights: Vec<ibis_doc_model::Emu>,
+    pub cells: Vec<xs_doc_model::SheetCell>,
+    pub heights: Vec<xs_doc_model::Emu>,
     pub current_rows: usize,
     pub is_last: bool,
 }
@@ -252,14 +252,14 @@ pub fn open_progressive_with(
                     const BATCH_SIZE: usize = 100_000;
                     let mut batch = Vec::with_capacity(BATCH_SIZE);
                     let mut processed = first_chunk_rows;
-                    let mut base_style = ibis_doc_model::CellStyle { vertical: ibis_doc_model::CellVerticalAlign::Top, vertical_set: true, ..Default::default() };
+                    let mut base_style = xs_doc_model::CellStyle { vertical: xs_doc_model::CellVerticalAlign::Top, vertical_set: true, ..Default::default() };
                     // The rows after the first chunk are shown in the chosen font as the first ones are (#243).
                     if let Some(f) = &csv_font {
                         base_style.font = Some(f.name.clone());
                         base_style.font_size = (f.size_pt * 100.0).round() as _;
                     }
                     let mut sheet_styles = Vec::new();
-                    let mut all_cells: Vec<ibis_doc_model::SheetCell> = Vec::with_capacity(estimated_cells + first_cells_hint);
+                    let mut all_cells: Vec<xs_doc_model::SheetCell> = Vec::with_capacity(estimated_cells + first_cells_hint);
                     let mut all_heights = Vec::new();
 
                     while let Some(rec) = iter.next() {
@@ -356,13 +356,13 @@ impl Source {
 
     /// Whether the file as it was read has digital signatures (the OPC `digital-signature/origin` relationship, issue #232).
     pub fn has_signature(&self) -> bool {
-        ibis_ooxml::signature::has_signature(&self.package)
+        xs_ooxml::signature::has_signature(&self.package)
     }
 
-    /// What the digital signatures of the file as it was read are (`ibis_ooxml::signature::inspect`: the digests and the
+    /// What the digital signatures of the file as it was read are (`xs_ooxml::signature::inspect`: the digests and the
     /// signature value only; nothing about the certificate).
-    pub fn inspect_signatures(&self) -> ibis_ooxml::signature::Inspection {
-        ibis_ooxml::signature::inspect(&self.package)
+    pub fn inspect_signatures(&self) -> xs_ooxml::signature::Inspection {
+        xs_ooxml::signature::inspect(&self.package)
     }
 
     /// This source with `current` as the model it was read as: what the window
@@ -622,7 +622,7 @@ impl Source {
     }
 
     /// The file as read, with the theme `colors`, `fonts`, and optional `effects` written in.
-    fn themed_bytes(&self, colors: &[(String, ibis_doc_model::Rgb)], fonts: Option<&ibis_doc_model::ThemeFonts>, effects: Option<&str>) -> Result<Vec<u8>, Error> {
+    fn themed_bytes(&self, colors: &[(String, xs_doc_model::Rgb)], fonts: Option<&xs_doc_model::ThemeFonts>, effects: Option<&str>) -> Result<Vec<u8>, Error> {
         let SourceMap::Presentation(map) = &self.map else { return Err(unsupported("テーマ")) };
         let mut package = self.package.clone();
         pptx_theme::write(&mut package, &map.presentation, colors, fonts)?;
@@ -635,7 +635,7 @@ impl Source {
     /// The source for the file with the theme `colors` and `fonts`: the
     /// themes written, the baseline read back; the new slides and charts
     /// stay.
-    fn themed(&self, colors: &[(String, ibis_doc_model::Rgb)], fonts: Option<&ibis_doc_model::ThemeFonts>, effects: Option<&str>) -> Result<Source, Error> {
+    fn themed(&self, colors: &[(String, xs_doc_model::Rgb)], fonts: Option<&xs_doc_model::ThemeFonts>, effects: Option<&str>) -> Result<Source, Error> {
         let data = self.themed_bytes(colors, fonts, effects)?;
         let opened = open(data)?;
         let mut source = opened.source;
@@ -649,8 +649,8 @@ impl Source {
     /// `colors` and `fonts`, with the shapes, backgrounds, backdrops and
     /// layouts it draws in the new colours (shapes the model has changed
     /// since it was read keep what they have).
-    pub fn retheme(&self, current: &Presentation, colors: Vec<(String, ibis_doc_model::Rgb)>, fonts: Option<ibis_doc_model::ThemeFonts>) -> Result<Vec<ibis_doc_model::Command>, Error> {
-        use ibis_doc_model::Command;
+    pub fn retheme(&self, current: &Presentation, colors: Vec<(String, xs_doc_model::Rgb)>, fonts: Option<xs_doc_model::ThemeFonts>) -> Result<Vec<xs_doc_model::Command>, Error> {
+        use xs_doc_model::Command;
         let before = crate::read(&self.themed_bytes(&current.theme_colors, current.theme_fonts.as_ref(), current.theme_effects.as_deref())?)?;
         let after = crate::read(&self.themed_bytes(&colors, fonts.as_ref(), current.theme_effects.as_deref())?)?;
         // The shapes the model has changed since it was read (and so the file cannot redraw) follow the theme as the command gives it.
@@ -683,8 +683,8 @@ impl Source {
     /// The shapes, backgrounds and backdrops of the specified slides are updated to
     /// their appearance under the new theme colors, while leaving the rest of the
     /// presentation intact.
-    pub fn retheme_slides(&self, current: &Presentation, slide_ids: &[ibis_doc_model::SlideId], colors: Vec<(String, ibis_doc_model::Rgb)>, fonts: Option<ibis_doc_model::ThemeFonts>) -> Result<Vec<ibis_doc_model::Command>, Error> {
-        use ibis_doc_model::Command;
+    pub fn retheme_slides(&self, current: &Presentation, slide_ids: &[xs_doc_model::SlideId], colors: Vec<(String, xs_doc_model::Rgb)>, fonts: Option<xs_doc_model::ThemeFonts>) -> Result<Vec<xs_doc_model::Command>, Error> {
+        use xs_doc_model::Command;
         let before = crate::read(&self.themed_bytes(&current.theme_colors, current.theme_fonts.as_ref(), None)?)?;
         let after = crate::read(&self.themed_bytes(&colors, fonts.as_ref(), None)?)?;
         let mut commands = Vec::new();
@@ -711,8 +711,8 @@ impl Source {
 
     /// テーマ効果 (Theme Effects: `a:fmtScheme`): the commands that give `current` the new
     /// theme effect preset, re-evaluating shapes styled with theme effects.
-    pub fn retheme_effects(&self, current: &Presentation, effects: &str) -> Result<Vec<ibis_doc_model::Command>, Error> {
-        use ibis_doc_model::Command;
+    pub fn retheme_effects(&self, current: &Presentation, effects: &str) -> Result<Vec<xs_doc_model::Command>, Error> {
+        use xs_doc_model::Command;
         let before = crate::read(&self.themed_bytes(&current.theme_colors, current.theme_fonts.as_ref(), current.theme_effects.as_deref())?)?;
         let after = crate::read(&self.themed_bytes(&current.theme_colors, current.theme_fonts.as_ref(), Some(effects))?)?;
         let mut commands = vec![Command::SetThemeEffects { name: Some(effects.to_string()) }];
@@ -770,26 +770,26 @@ impl Source {
     /// `current`, as PowerPoint makes one (a clustered column chart of its
     /// sample data, in an embedded workbook): written and read back, as the
     /// model holds it. Saving writes its chart part and the changes to it.
-    pub fn new_chart(&self, current: &Presentation, slide: ibis_doc_model::SlideId, id: ibis_doc_model::ShapeId, frame: ibis_doc_model::EmuRect) -> Result<ibis_doc_model::Shape, Error> {
+    pub fn new_chart(&self, current: &Presentation, slide: xs_doc_model::SlideId, id: xs_doc_model::ShapeId, frame: xs_doc_model::EmuRect) -> Result<xs_doc_model::Shape, Error> {
         self.new_chart_kind(current, slide, id, frame, NewChartKind::ClusteredColumn)
     }
 
     /// 挿入 > グラフ: a new chart of `kind` (`ClusteredColumn`, `Pie`, etc.)
     /// with its sample data in an embedded workbook.
-    pub fn new_chart_kind(&self, current: &Presentation, slide: ibis_doc_model::SlideId, id: ibis_doc_model::ShapeId, frame: ibis_doc_model::EmuRect, kind: NewChartKind) -> Result<ibis_doc_model::Shape, Error> {
+    pub fn new_chart_kind(&self, current: &Presentation, slide: xs_doc_model::SlideId, id: xs_doc_model::ShapeId, frame: xs_doc_model::EmuRect, kind: NewChartKind) -> Result<xs_doc_model::Shape, Error> {
         if !matches!(self.map, SourceMap::Presentation(_)) {
             return Err(Error::new("プレゼンテーションではありません"));
         }
         let index = current.slide_index(slide).ok_or_else(|| Error::new("そのスライドがありません"))?;
-        let empty = ibis_doc_model::Chart {
+        let empty = xs_doc_model::Chart {
             groups: Vec::new(),
             axes: Vec::new(),
             legend: None,
             title: None,
             plot_area: None,
-            background: ibis_doc_model::Fill::None,
+            background: xs_doc_model::Fill::None,
             border: None,
-            plot_background: ibis_doc_model::Fill::None,
+            plot_background: xs_doc_model::Fill::None,
             plot_border: None,
             disp_blanks_as: None,
             plot_vis_only: true,
@@ -806,14 +806,14 @@ impl Source {
             ex_source: None,
         };
         let mut changed = current.clone();
-        changed.slides[index].shapes.push(ibis_doc_model::Shape { id, frame, rotation: 0, flip_h: false, flip_v: false, kind: ibis_doc_model::ShapeKind::Chart(Box::new(empty)), floating: None });
+        changed.slides[index].shapes.push(xs_doc_model::Shape { id, frame, rotation: 0, flip_h: false, flip_v: false, kind: xs_doc_model::ShapeKind::Chart(Box::new(empty)), floating: None });
         let lock = || self.new_charts.lock().unwrap_or_else(|e| e.into_inner());
         lock().insert(id, NewChartEntry { kind, template: None, refs: Vec::new() });
         let made = (|| {
             let again = crate::read(&self.save(&changed, SaveOptions::default())?)?;
             let read = again.slides.get(index).and_then(|s| s.shapes.last()).cloned().ok_or_else(|| Error::new("新しいグラフを読み直せません"))?;
             match &read.kind {
-                ibis_doc_model::ShapeKind::Chart(c) => Ok(((**c).clone(), ibis_doc_model::Shape { id, ..read })),
+                xs_doc_model::ShapeKind::Chart(c) => Ok(((**c).clone(), xs_doc_model::Shape { id, ..read })),
                 _ => Err(Error::new("新しいグラフを読み直せません")),
             }
         })();
@@ -830,37 +830,37 @@ impl Source {
     }
 
     /// Whether chart `id` was inserted (挿入 > グラフ) since the file was opened: only such a chart's changes can be saved.
-    pub fn has_new_chart(&self, id: ibis_doc_model::ShapeId) -> bool {
+    pub fn has_new_chart(&self, id: xs_doc_model::ShapeId) -> bool {
         self.new_charts.lock().unwrap_or_else(|e| e.into_inner()).contains_key(&id)
     }
 
     /// 挿入 > グラフ in a document: a new inline chart of `kind` with its sample data in an embedded workbook
     /// at `at` (in the body), `size` big, written and read back as the model holds it. The shape's id is `id`.
     /// Saving writes its chart part and the changes made to it since.
-    pub fn new_doc_chart(&self, current: &Presentation, at: ibis_doc_model::FlowPos, id: ibis_doc_model::ShapeId, size: ibis_doc_model::EmuSize, kind: NewChartKind) -> Result<ibis_doc_model::Shape, Error> {
-        use ibis_doc_model::{FlowCommand, FlowRunKind, ShapeKind};
+    pub fn new_doc_chart(&self, current: &Presentation, at: xs_doc_model::FlowPos, id: xs_doc_model::ShapeId, size: xs_doc_model::EmuSize, kind: NewChartKind) -> Result<xs_doc_model::Shape, Error> {
+        use xs_doc_model::{FlowCommand, FlowRunKind, ShapeKind};
         if !matches!(self.map, SourceMap::Document(_)) {
             return Err(Error::new("文書ではありません"));
         }
-        fn charts(blocks: &[ibis_doc_model::Block], out: &mut Vec<ibis_doc_model::Shape>) {
+        fn charts(blocks: &[xs_doc_model::Block], out: &mut Vec<xs_doc_model::Shape>) {
             for b in blocks {
                 match b {
-                    ibis_doc_model::Block::Paragraph(p) => {
+                    xs_doc_model::Block::Paragraph(p) => {
                         for r in &p.runs {
                             if let FlowRunKind::Shape(s) = &r.kind && matches!(s.kind, ShapeKind::Chart(_)) {
                                 out.push((**s).clone());
                             }
                         }
                     }
-                    ibis_doc_model::Block::Table(t) => t.rows.iter().flat_map(|r| &r.cells).for_each(|c| charts(&c.blocks, out)),
+                    xs_doc_model::Block::Table(t) => t.rows.iter().flat_map(|r| &r.cells).for_each(|c| charts(&c.blocks, out)),
                 }
             }
         }
         let flow = current.flow.as_ref().ok_or_else(|| Error::new("文書ではありません"))?;
-        let shape = ibis_doc_model::Shape { id, frame: ibis_doc_model::EmuRect::new(0, 0, size.width, size.height), rotation: 0, flip_h: false, flip_v: false, kind: ShapeKind::Chart(Box::new(ibis_doc_model::Chart::empty())), floating: None };
+        let shape = xs_doc_model::Shape { id, frame: xs_doc_model::EmuRect::new(0, 0, size.width, size.height), rotation: 0, flip_h: false, flip_v: false, kind: ShapeKind::Chart(Box::new(xs_doc_model::Chart::empty())), floating: None };
         let mut changed = current.clone();
         let mut doc = (**flow).clone();
-        ibis_doc_model::flow_command::apply_to(&mut doc, FlowCommand::InsertChart { at, shape: Box::new(shape) }).map_err(|_| Error::new("ここにはグラフを挿入できません"))?;
+        xs_doc_model::flow_command::apply_to(&mut doc, FlowCommand::InsertChart { at, shape: Box::new(shape) }).map_err(|_| Error::new("ここにはグラフを挿入できません"))?;
         let mut before = Vec::new();
         charts(&doc.body, &mut before);
         let ordinal = before.iter().position(|s| s.id == id).ok_or_else(|| Error::new("ここにはグラフを挿入できません"))?;
@@ -873,7 +873,7 @@ impl Source {
             charts(&again.flow.as_ref().ok_or_else(|| Error::new("新しいグラフを読み直せません"))?.body, &mut read);
             let read = read.get(ordinal).cloned().ok_or_else(|| Error::new("新しいグラフを読み直せません"))?;
             match &read.kind {
-                ShapeKind::Chart(c) => Ok(((**c).clone(), ibis_doc_model::Shape { id, frame: ibis_doc_model::EmuRect::new(0, 0, size.width, size.height), floating: None, ..read })),
+                ShapeKind::Chart(c) => Ok(((**c).clone(), xs_doc_model::Shape { id, frame: xs_doc_model::EmuRect::new(0, 0, size.width, size.height), floating: None, ..read })),
                 _ => Err(Error::new("新しいグラフを読み直せません")),
             }
         })();
@@ -894,31 +894,31 @@ impl Source {
     /// rows: see [`pptx_chart_data::refs_for_range`]), no workbook of its
     /// own. Written and read back for its look, then valued from the cells.
     /// Saving writes its chart part and the changes made to it since.
-    pub fn new_sheet_chart(&self, current: &Presentation, slide: ibis_doc_model::SlideId, id: ibis_doc_model::ShapeId, frame: ibis_doc_model::EmuRect, kind: NewChartKind, refs: Vec<pptx_chart_data::SeriesRefs>) -> Result<ibis_doc_model::Shape, Error> {
+    pub fn new_sheet_chart(&self, current: &Presentation, slide: xs_doc_model::SlideId, id: xs_doc_model::ShapeId, frame: xs_doc_model::EmuRect, kind: NewChartKind, refs: Vec<pptx_chart_data::SeriesRefs>) -> Result<xs_doc_model::Shape, Error> {
         self.new_sheet_chart_rows(current, slide, id, frame, kind, refs, None)
     }
 
     /// [`Source::new_sheet_chart`] for a picture of the chart (the 挿入 > グラフ menu's tiles): the workbook that is
     /// written and read back for the chart's look holds only the rows up to `last_row` of each sheet, so the cost
     /// follows the rows the picture shows and not the size of the sheets (#203). `refs` must lie within them.
-    pub fn new_sheet_chart_preview(&self, current: &Presentation, slide: ibis_doc_model::SlideId, id: ibis_doc_model::ShapeId, frame: ibis_doc_model::EmuRect, kind: NewChartKind, refs: Vec<pptx_chart_data::SeriesRefs>, last_row: u32) -> Result<ibis_doc_model::Shape, Error> {
+    pub fn new_sheet_chart_preview(&self, current: &Presentation, slide: xs_doc_model::SlideId, id: xs_doc_model::ShapeId, frame: xs_doc_model::EmuRect, kind: NewChartKind, refs: Vec<pptx_chart_data::SeriesRefs>, last_row: u32) -> Result<xs_doc_model::Shape, Error> {
         self.new_sheet_chart_rows(current, slide, id, frame, kind, refs, Some(last_row))
     }
 
-    fn new_sheet_chart_rows(&self, current: &Presentation, slide: ibis_doc_model::SlideId, id: ibis_doc_model::ShapeId, frame: ibis_doc_model::EmuRect, kind: NewChartKind, refs: Vec<pptx_chart_data::SeriesRefs>, last_row: Option<u32>) -> Result<ibis_doc_model::Shape, Error> {
+    fn new_sheet_chart_rows(&self, current: &Presentation, slide: xs_doc_model::SlideId, id: xs_doc_model::ShapeId, frame: xs_doc_model::EmuRect, kind: NewChartKind, refs: Vec<pptx_chart_data::SeriesRefs>, last_row: Option<u32>) -> Result<xs_doc_model::Shape, Error> {
         if !matches!(self.map, SourceMap::Workbook(_)) {
             return Err(Error::new("ブックではありません"));
         }
         let index = current.slide_index(slide).ok_or_else(|| Error::new("そのシートがありません"))?;
-        let empty = ibis_doc_model::Chart {
+        let empty = xs_doc_model::Chart {
             groups: Vec::new(),
             axes: Vec::new(),
             legend: None,
             title: None,
             plot_area: None,
-            background: ibis_doc_model::Fill::None,
+            background: xs_doc_model::Fill::None,
             border: None,
-            plot_background: ibis_doc_model::Fill::None,
+            plot_background: xs_doc_model::Fill::None,
             plot_border: None,
             disp_blanks_as: None,
             plot_vis_only: true,
@@ -937,7 +937,7 @@ impl Source {
         let mut changed = current.clone();
         if let Some(last_row) = last_row {
             for shape in changed.slides.iter_mut().flat_map(|s| s.shapes.iter_mut()) {
-                if let ibis_doc_model::ShapeKind::Sheet(sheet) = &mut shape.kind
+                if let xs_doc_model::ShapeKind::Sheet(sheet) = &mut shape.kind
                     && sheet.cells.last().is_some_and(|c| c.row > last_row)
                 {
                     let kept = sheet.cells_in_rows(0, last_row).to_vec();
@@ -945,14 +945,14 @@ impl Source {
                 }
             }
         }
-        changed.slides[index].shapes.push(ibis_doc_model::Shape { id, frame, rotation: 0, flip_h: false, flip_v: false, kind: ibis_doc_model::ShapeKind::Chart(Box::new(empty)), floating: None });
+        changed.slides[index].shapes.push(xs_doc_model::Shape { id, frame, rotation: 0, flip_h: false, flip_v: false, kind: xs_doc_model::ShapeKind::Chart(Box::new(empty)), floating: None });
         let lock = || self.new_charts.lock().unwrap_or_else(|e| e.into_inner());
         lock().insert(id, NewChartEntry { kind, template: None, refs: refs.clone() });
         let made = (|| {
             let again = crate::read(&self.save(&changed, SaveOptions::default())?)?;
             let read = again.slides.get(index).and_then(|s| s.shapes.last()).cloned().ok_or_else(|| Error::new("新しいグラフを読み直せません"))?;
             match &read.kind {
-                ibis_doc_model::ShapeKind::Chart(c) => Ok(((**c).clone(), read)),
+                xs_doc_model::ShapeKind::Chart(c) => Ok(((**c).clone(), read)),
                 _ => Err(Error::new("新しいグラフを読み直せません")),
             }
         })();
@@ -969,7 +969,7 @@ impl Source {
                     }
                 }
                 lock().insert(id, NewChartEntry { kind, template: Some(template), refs });
-                Ok(ibis_doc_model::Shape { id, kind: ibis_doc_model::ShapeKind::Chart(Box::new(chart)), ..read })
+                Ok(xs_doc_model::Shape { id, kind: xs_doc_model::ShapeKind::Chart(Box::new(chart)), ..read })
             }
             Err(e) => {
                 lock().remove(&id);
@@ -997,25 +997,25 @@ impl Source {
         &self,
         current: &Presentation,
         index: usize,
-        id: ibis_doc_model::SlideId,
-        layout: ibis_doc_model::LayoutId,
+        id: xs_doc_model::SlideId,
+        layout: xs_doc_model::LayoutId,
         foreign: ForeignSlide,
-        mut new_id: impl FnMut() -> ibis_doc_model::ShapeId,
-    ) -> Result<(ibis_doc_model::Slide, Vec<ibis_doc_model::Media>, Vec<ibis_doc_model::Layout>), Error> {
+        mut new_id: impl FnMut() -> xs_doc_model::ShapeId,
+    ) -> Result<(xs_doc_model::Slide, Vec<xs_doc_model::Media>, Vec<xs_doc_model::Layout>), Error> {
         if !matches!(self.map, SourceMap::Presentation(_)) {
             return Err(Error::new("プレゼンテーションではありません"));
         }
         let layout = current.layout(layout).ok_or_else(|| Error::new("そのレイアウトがありません"))?;
         let index = index.min(current.slides.len());
         let mut changed = current.clone();
-        changed.slides.insert(index, ibis_doc_model::Slide::from_layout(id, layout));
+        changed.slides.insert(index, xs_doc_model::Slide::from_layout(id, layout));
         let lock = || self.new_slides.lock().unwrap_or_else(|e| e.into_inner());
         lock().insert(id, pptx::NewSlide { shapes: Vec::new(), groups: Vec::new(), animations: Vec::new(), sources: Default::default(), foreign: Some(foreign.clone()) });
         let made = (|| {
             let opened = open(self.save(&changed, SaveOptions::default())?)?;
             let SourceMap::Presentation(map) = &opened.source.map else { return Err(Error::new("読み直せません")) };
             let again = opened.presentation.slides.get(index).ok_or_else(|| Error::new("貼り付けたスライドを読み直せません"))?;
-            let mut ids: std::collections::HashMap<ibis_doc_model::ShapeId, ibis_doc_model::ShapeId> = std::collections::HashMap::new();
+            let mut ids: std::collections::HashMap<xs_doc_model::ShapeId, xs_doc_model::ShapeId> = std::collections::HashMap::new();
             for shape in &again.shapes {
                 ids.insert(shape.id, new_id());
             }
@@ -1023,10 +1023,10 @@ impl Source {
             let mut slide = renumbered(again, id, &ids);
             // The layouts it brings: the read-back file's after this file's
             // (its master is added last), numbered here.
-            let mut layouts: Vec<ibis_doc_model::Layout> = opened.presentation.layouts.iter().skip(current.layouts.len()).cloned().collect();
+            let mut layouts: Vec<xs_doc_model::Layout> = opened.presentation.layouts.iter().skip(current.layouts.len()).cloned().collect();
             let mut layout_ids = std::collections::HashMap::new();
             for l in &mut layouts {
-                let fresh = ibis_doc_model::LayoutId(new_id().0);
+                let fresh = xs_doc_model::LayoutId(new_id().0);
                 layout_ids.insert(l.id, fresh);
                 l.id = fresh;
                 l.master = None;
@@ -1038,7 +1038,7 @@ impl Source {
             };
             // The pictures it and its layouts show (wherever a media id is named).
             let named = format!("{slide:?}{layouts:?}");
-            let media: Vec<ibis_doc_model::Media> = opened.presentation.media.iter().filter(|m| named.contains(&format!("{:?}", m.id))).cloned().collect();
+            let media: Vec<xs_doc_model::Media> = opened.presentation.media.iter().filter(|m| named.contains(&format!("{:?}", m.id))).cloned().collect();
             Ok((slide, sources, media, layouts))
         })();
         match made {
@@ -1062,24 +1062,24 @@ impl Source {
         &self,
         current: &Presentation,
         index: usize,
-        id: ibis_doc_model::SlideId,
-        layout: ibis_doc_model::LayoutId,
-        mut new_id: impl FnMut() -> ibis_doc_model::ShapeId,
-    ) -> Result<ibis_doc_model::Slide, Error> {
+        id: xs_doc_model::SlideId,
+        layout: xs_doc_model::LayoutId,
+        mut new_id: impl FnMut() -> xs_doc_model::ShapeId,
+    ) -> Result<xs_doc_model::Slide, Error> {
         if !matches!(self.map, SourceMap::Presentation(_)) {
             return Err(Error::new("プレゼンテーションではありません"));
         }
         let layout = current.layout(layout).ok_or_else(|| Error::new("そのレイアウトがありません"))?;
         let index = index.min(current.slides.len());
         let mut changed = current.clone();
-        changed.slides.insert(index, ibis_doc_model::Slide::from_layout(id, layout));
+        changed.slides.insert(index, xs_doc_model::Slide::from_layout(id, layout));
         let lock = || self.new_slides.lock().unwrap_or_else(|e| e.into_inner());
         lock().insert(id, pptx::NewSlide::default());
         let made = (|| {
             let opened = open(self.save(&changed, SaveOptions::default())?)?;
             let SourceMap::Presentation(map) = &opened.source.map else { return Err(Error::new("読み直せません")) };
             let again = opened.presentation.slides.get(index).ok_or_else(|| Error::new("新しいスライドを読み直せません"))?;
-            let mut slide = ibis_doc_model::Slide::from_layout(id, layout);
+            let mut slide = xs_doc_model::Slide::from_layout(id, layout);
             let mut sources = std::collections::HashMap::new();
             let mut ids = std::collections::HashMap::new();
             for shape in &again.shapes {
@@ -1088,7 +1088,7 @@ impl Source {
                 if let Some(source) = map.shapes.get(&shape.id) {
                     sources.insert(fresh, source.clone());
                 }
-                slide.shapes.push(ibis_doc_model::Shape { id: fresh, ..shape.clone() });
+                slide.shapes.push(xs_doc_model::Shape { id: fresh, ..shape.clone() });
             }
             slide.placeholders = again.placeholders.iter().filter_map(|(k, v)| Some((*ids.get(k)?, v.clone()))).collect();
             slide.shape_names = again.shape_names.iter().filter_map(|(k, v)| Some((*ids.get(k)?, v.clone()))).collect();
@@ -1100,7 +1100,7 @@ impl Source {
             slide.decorative_shapes = again.decorative_shapes.iter().filter_map(|k| ids.get(k).copied()).collect();
             slide.ibis_wrap = again.ibis_wrap.iter().filter_map(|(k, v)| Some((*ids.get(k)?, *v))).collect();
             slide.ibis_wrap_ignore = again.ibis_wrap_ignore.iter().filter_map(|k| ids.get(k).copied()).collect();
-            slide.text_chains = again.text_chains.iter().map(|c| ibis_doc_model::TextChain { boxes: c.boxes.iter().filter_map(|k| ids.get(k).copied()).collect(), joined: c.joined.clone(), padding: c.padding.clone() }).filter(|c| c.boxes.len() == c.joined.len()).collect();
+            slide.text_chains = again.text_chains.iter().map(|c| xs_doc_model::TextChain { boxes: c.boxes.iter().filter_map(|k| ids.get(k).copied()).collect(), joined: c.joined.clone(), padding: c.padding.clone() }).filter(|c| c.boxes.len() == c.joined.len()).collect();
             Ok((slide, sources))
         })();
         match made {
@@ -1119,17 +1119,17 @@ impl Source {
     /// 適用, see `Presentation::with_layout`), with what it inherits from
     /// the new layout and master (text formats, theme colours): the file is
     /// written with the change and the slide read back for that.
-    pub fn with_layout(&self, current: &Presentation, slide: ibis_doc_model::SlideId, layout: ibis_doc_model::LayoutId) -> Result<ibis_doc_model::Slide, Error> {
+    pub fn with_layout(&self, current: &Presentation, slide: xs_doc_model::SlideId, layout: xs_doc_model::LayoutId) -> Result<xs_doc_model::Slide, Error> {
         let mut last = current.slides.iter().flat_map(|s| s.shapes.iter()).map(|s| s.id.0).max().unwrap_or(0);
         self.with_layout_ids(current, slide, layout, &mut || {
             last += 1;
-            ibis_doc_model::ShapeId(last)
+            xs_doc_model::ShapeId(last)
         })
     }
 
     /// [`Source::with_layout`], numbering the empty placeholders the new
     /// layout adds by `new_id` (see `Presentation::with_layout_ids`).
-    pub fn with_layout_ids(&self, current: &Presentation, slide: ibis_doc_model::SlideId, layout: ibis_doc_model::LayoutId, new_id: &mut dyn FnMut() -> ibis_doc_model::ShapeId) -> Result<ibis_doc_model::Slide, Error> {
+    pub fn with_layout_ids(&self, current: &Presentation, slide: xs_doc_model::SlideId, layout: xs_doc_model::LayoutId, new_id: &mut dyn FnMut() -> xs_doc_model::ShapeId) -> Result<xs_doc_model::Slide, Error> {
         let mut new = current.with_layout_ids(slide, layout, new_id).ok_or_else(|| Error::new("そのスライドかレイアウトがありません"))?;
         let index = current.slide_index(slide).ok_or_else(|| Error::new("そのスライドがありません"))?;
         let mut changed = current.clone();
@@ -1157,10 +1157,10 @@ impl Source {
     /// workbook and the references its series take their data from (as
     /// saving `current` writes them); a workbook made from the chart's data
     /// for a chart with none.
-    pub fn chart_data(&self, current: &Presentation, slide: ibis_doc_model::SlideId, shape: ibis_doc_model::ShapeId) -> Result<pptx_chart_data::ChartData, Error> {
+    pub fn chart_data(&self, current: &Presentation, slide: xs_doc_model::SlideId, shape: xs_doc_model::ShapeId) -> Result<pptx_chart_data::ChartData, Error> {
         let index = current.slide_index(slide).ok_or_else(|| Error::new("そのスライドがありません"))?;
         let at = current.slides[index].shape_index(shape).ok_or_else(|| Error::new("その図形がありません"))?;
-        let ibis_doc_model::ShapeKind::Chart(chart) = &current.slides[index].shapes[at].kind else { return Err(Error::new("グラフではありません")) };
+        let xs_doc_model::ShapeKind::Chart(chart) = &current.slides[index].shapes[at].kind else { return Err(Error::new("グラフではありません")) };
         let again = open(self.save(current, SaveOptions::default())?)?;
         let SourceMap::Presentation(map) = &again.source.map else { return Err(Error::new("プレゼンテーションではありません")) };
         let read = again.presentation.slides.get(index).filter(|s| s.shapes.len() == current.slides[index].shapes.len()).ok_or_else(|| Error::new("読み直せません"))?;
@@ -1172,18 +1172,18 @@ impl Source {
     /// データの編集 of a chart in a document: chart `shape` of `current` as its workbook and the references its
     /// series take their data from (as saving `current` writes them); a workbook made from the chart's data for
     /// a chart with none.
-    pub fn doc_chart_data(&self, current: &Presentation, shape: ibis_doc_model::ShapeId) -> Result<pptx_chart_data::ChartData, Error> {
-        fn charts<'a>(blocks: &'a [ibis_doc_model::Block], out: &mut Vec<(ibis_doc_model::ShapeId, &'a ibis_doc_model::Chart)>) {
+    pub fn doc_chart_data(&self, current: &Presentation, shape: xs_doc_model::ShapeId) -> Result<pptx_chart_data::ChartData, Error> {
+        fn charts<'a>(blocks: &'a [xs_doc_model::Block], out: &mut Vec<(xs_doc_model::ShapeId, &'a xs_doc_model::Chart)>) {
             for b in blocks {
                 match b {
-                    ibis_doc_model::Block::Paragraph(p) => {
+                    xs_doc_model::Block::Paragraph(p) => {
                         for r in &p.runs {
-                            if let ibis_doc_model::FlowRunKind::Shape(s) = &r.kind && let ibis_doc_model::ShapeKind::Chart(c) = &s.kind {
+                            if let xs_doc_model::FlowRunKind::Shape(s) = &r.kind && let xs_doc_model::ShapeKind::Chart(c) = &s.kind {
                                 out.push((s.id, c));
                             }
                         }
                     }
-                    ibis_doc_model::Block::Table(t) => t.rows.iter().flat_map(|r| &r.cells).for_each(|c| charts(&c.blocks, out)),
+                    xs_doc_model::Block::Table(t) => t.rows.iter().flat_map(|r| &r.cells).for_each(|c| charts(&c.blocks, out)),
                 }
             }
         }
@@ -1200,7 +1200,7 @@ impl Source {
     }
 
     /// The references the series of sheet chart `shape` (as `chart`) take their data from: those of the latest data edit that gave it these series, else the file's.
-    pub fn sheet_chart_refs(&self, shape: ibis_doc_model::ShapeId, chart: &ibis_doc_model::Chart) -> Option<Vec<pptx_chart_data::SeriesRefs>> {
+    pub fn sheet_chart_refs(&self, shape: xs_doc_model::ShapeId, chart: &xs_doc_model::Chart) -> Option<Vec<pptx_chart_data::SeriesRefs>> {
         // The chart knows what it reads (and follows the cells as they change).
         if !chart.cell_refs.is_empty() {
             return Some(pptx_chart_data::refs_of(chart));
@@ -1216,17 +1216,17 @@ impl Source {
     /// Chart `shape` made (as `chart`) from `data` edited in the workbook
     /// editor: saving a model with that chart writes its series and caches
     /// from the data, and the workbook into the file.
-    pub fn set_chart_data(&self, shape: ibis_doc_model::ShapeId, chart: ibis_doc_model::Chart, data: pptx_chart_data::ChartData) {
+    pub fn set_chart_data(&self, shape: xs_doc_model::ShapeId, chart: xs_doc_model::Chart, data: pptx_chart_data::ChartData) {
         self.chart_data.lock().unwrap_or_else(|e| e.into_inner()).entry(shape).or_default().push((chart, data));
     }
 
     /// A chartEx chart `shape` with its data edited in the workbook editor (`data`): the chart as
     /// it reads back from the file written with that data, under the model's id. The data is
     /// kept for the chart read back, not for the one before (an undo gives the old data back).
-    pub fn chart_ex_with_data(&self, current: &Presentation, slide: ibis_doc_model::SlideId, shape: ibis_doc_model::ShapeId, data: pptx_chart_data::ChartData) -> Result<ibis_doc_model::Shape, Error> {
+    pub fn chart_ex_with_data(&self, current: &Presentation, slide: xs_doc_model::SlideId, shape: xs_doc_model::ShapeId, data: pptx_chart_data::ChartData) -> Result<xs_doc_model::Shape, Error> {
         let index = current.slide_index(slide).ok_or_else(|| Error::new("そのスライドがありません"))?;
         let at = current.slides[index].shape_index(shape).ok_or_else(|| Error::new("その図形がありません"))?;
-        let ibis_doc_model::ShapeKind::Chart(old) = &current.slides[index].shapes[at].kind else { return Err(Error::new("グラフではありません")) };
+        let xs_doc_model::ShapeKind::Chart(old) = &current.slides[index].shapes[at].kind else { return Err(Error::new("グラフではありません")) };
         let lock = || self.chart_data.lock().unwrap_or_else(|e| e.into_inner());
         // The data as written once, for reading the chart back.
         lock().entry(shape).or_default().push(((**old).clone(), data.clone()));
@@ -1235,7 +1235,7 @@ impl Source {
             edits.pop();
         }
         let read = read?;
-        if let ibis_doc_model::ShapeKind::Chart(c) = &read.kind {
+        if let xs_doc_model::ShapeKind::Chart(c) = &read.kind {
             self.set_chart_data(shape, (**c).clone(), data);
         }
         Ok(read)
@@ -1244,7 +1244,7 @@ impl Source {
     /// Shape `shape` of slide `slide` of `current` as it reads back once
     /// saved (what a table's style gives a new row's cells, and the like),
     /// under the model's id; the shape as it is when it cannot be.
-    pub fn as_read(&self, current: &Presentation, slide: ibis_doc_model::SlideId, shape: ibis_doc_model::ShapeId) -> Result<ibis_doc_model::Shape, Error> {
+    pub fn as_read(&self, current: &Presentation, slide: xs_doc_model::SlideId, shape: xs_doc_model::ShapeId) -> Result<xs_doc_model::Shape, Error> {
         let index = current.slide_index(slide).ok_or_else(|| Error::new("そのスライドがありません"))?;
         let at = current.slides[index].shape_index(shape).ok_or_else(|| Error::new("その図形がありません"))?;
         let data = self.save(current, SaveOptions::default())?;
@@ -1254,7 +1254,7 @@ impl Source {
         read.id = shape;
         // A table's rows and columns keep where they came from in the
         // original (the saved file numbers them anew).
-        if let (ibis_doc_model::ShapeKind::Table(r), ibis_doc_model::ShapeKind::Table(c)) = (&mut read.kind, &current.slides[index].shapes[at].kind)
+        if let (xs_doc_model::ShapeKind::Table(r), xs_doc_model::ShapeKind::Table(c)) = (&mut read.kind, &current.slides[index].shapes[at].kind)
             && r.rows.len() == c.rows.len()
         {
             r.column_sources = c.column_sources.clone();
@@ -1274,10 +1274,10 @@ pub(crate) fn unsupported(what: impl std::fmt::Display) -> Error {
 /// Slide `slide` as slide `id`, its shapes' ids changed by `ids` wherever
 /// they are named (placeholders, attached shapes, groups, animations,
 /// comments).
-fn renumbered(slide: &ibis_doc_model::Slide, id: ibis_doc_model::SlideId, ids: &std::collections::HashMap<ibis_doc_model::ShapeId, ibis_doc_model::ShapeId>) -> ibis_doc_model::Slide {
-    use ibis_doc_model::{GroupMember, ShapeGroup};
-    let map = |s: ibis_doc_model::ShapeId| ids.get(&s).copied().unwrap_or(s);
-    fn group(g: &ShapeGroup, map: &dyn Fn(ibis_doc_model::ShapeId) -> ibis_doc_model::ShapeId) -> ShapeGroup {
+fn renumbered(slide: &xs_doc_model::Slide, id: xs_doc_model::SlideId, ids: &std::collections::HashMap<xs_doc_model::ShapeId, xs_doc_model::ShapeId>) -> xs_doc_model::Slide {
+    use xs_doc_model::{GroupMember, ShapeGroup};
+    let map = |s: xs_doc_model::ShapeId| ids.get(&s).copied().unwrap_or(s);
+    fn group(g: &ShapeGroup, map: &dyn Fn(xs_doc_model::ShapeId) -> xs_doc_model::ShapeId) -> ShapeGroup {
         ShapeGroup {
             children: g
                 .children
@@ -1305,7 +1305,7 @@ fn renumbered(slide: &ibis_doc_model::Slide, id: ibis_doc_model::SlideId, ids: &
     out.decorative_shapes = slide.decorative_shapes.iter().map(|k| map(*k)).collect();
     out.ibis_wrap = slide.ibis_wrap.iter().map(|(k, v)| (map(*k), *v)).collect();
     out.ibis_wrap_ignore = slide.ibis_wrap_ignore.iter().map(|k| map(*k)).collect();
-    out.text_chains = slide.text_chains.iter().map(|c| ibis_doc_model::TextChain { boxes: c.boxes.iter().map(|k| map(*k)).collect(), joined: c.joined.clone(), padding: c.padding.clone() }).collect();
+    out.text_chains = slide.text_chains.iter().map(|c| xs_doc_model::TextChain { boxes: c.boxes.iter().map(|k| map(*k)).collect(), joined: c.joined.clone(), padding: c.padding.clone() }).collect();
     out.shape_placements = slide.shape_placements.iter().map(|(k, v)| (map(*k), *v)).collect();
     out.shape_prints = slide.shape_prints.iter().map(|(k, v)| (map(*k), *v)).collect();
     out.shape_two_cell = slide.shape_two_cell.iter().map(|k| map(*k)).collect();

@@ -2,7 +2,7 @@
 // Copyright (c) ibis inc.
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! データ > What-If 分析 > ゴールシーク…: the cell to change (a constant)
-//! that makes a formula's result a value (`ibis_doc_model::goal_seek`). The
+//! that makes a formula's result a value (`xs_doc_model::goal_seek`). The
 //! answer is shown first; 適用 puts it in the cell as one step to undo.
 use std::cell::RefCell;
 use std::collections::BTreeMap;
@@ -12,8 +12,8 @@ use gpui_kit::component::input::InputState;
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
-use ibis_doc_model::goal_seek::{GoalSeekError, goal_seek};
-use ibis_doc_model::{CellEdit, CellInput, CellValue, Command, SheetCommand};
+use xs_doc_model::goal_seek::{GoalSeekError, goal_seek};
+use xs_doc_model::{CellEdit, CellInput, CellValue, Command, SheetCommand};
 
 use super::sheet_ui::parse_reference;
 use crate::shell::chrome::SidebarPanel;
@@ -34,7 +34,7 @@ pub struct GoalSeekPanel {
     pub(crate) ui: Rc<RefCell<BTreeMap<String, Bounds<Pixels>>>>,
 }
 
-#[ibis_office_macros::editor_ext(GoalSeek)]
+#[xs_office_macros::editor_ext(GoalSeek)]
 impl SlideEditor {
     pub fn open_goal_seek(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.commit_cell_edit(cx);
@@ -43,7 +43,7 @@ impl SlideEditor {
             state.update(cx, |i, cx| i.set_value(t, window, cx));
             state
         };
-        let here = self.current_cell().map(|(c, r)| ibis_doc_model::cell_name(c, r)).unwrap_or_default();
+        let here = self.current_cell().map(|(c, r)| xs_doc_model::cell_name(c, r)).unwrap_or_default();
         let panel = GoalSeekPanel {
             formula: input(here, window, cx),
             target: input(String::new(), window, cx),
@@ -69,7 +69,7 @@ impl SlideEditor {
 
     pub(crate) fn set_goal_seek_cell_from_selection(&mut self, for_changing: bool, window: &mut Window, cx: &mut Context<Self>) {
         let Some((col, row)) = self.current_cell() else { return };
-        let cell_ref = ibis_doc_model::cell_name(col, row);
+        let cell_ref = xs_doc_model::cell_name(col, row);
         let Some(p) = self.sheet_state().and_then(|s| s.panels.goal_seek.as_ref()) else { return };
         let target_input = if for_changing { p.changing.clone() } else { p.formula.clone() };
         target_input.update(cx, |i, cx| i.set_value(cell_ref, window, cx));
@@ -115,19 +115,19 @@ impl SlideEditor {
             return self.goal_message(text("_xlsx.by-changing-cell-must-be-a-single-cell-on-this-s"), cx);
         };
         let date1904 = self.presentation().workbook.as_ref().is_some_and(|w| w.date1904);
-        let target = match ibis_calc::input::parse_input(target_text.trim(), date1904) {
-            ibis_calc::input::Typed::Value(CellValue::Number(n), _) => n,
+        let target = match xs_calc::input::parse_input(target_text.trim(), date1904) {
+            xs_calc::input::Typed::Value(CellValue::Number(n), _) => n,
             _ => return self.goal_message(text("_xlsx.enter-a-number-for-to-value"), cx),
         };
         match goal_seek(self.presentation(), self.current_slide, formula, target, changing) {
             Ok(x) => {
-                let shown = ibis_calc::eval::number_to_text(x);
+                let shown = xs_calc::eval::number_to_text(x);
                 let message = crate::shell::i18n::format(
                     "goalseek.found",
                     &[
-                        ("formula", &ibis_doc_model::cell_name(formula.1, formula.0)),
-                        ("target", &ibis_calc::eval::number_to_text(target)),
-                        ("cell", &ibis_doc_model::cell_name(changing.1, changing.0)),
+                        ("formula", &xs_doc_model::cell_name(formula.1, formula.0)),
+                        ("target", &xs_calc::eval::number_to_text(target)),
+                        ("cell", &xs_doc_model::cell_name(changing.1, changing.0)),
                         ("value", &shown),
                     ],
                 );

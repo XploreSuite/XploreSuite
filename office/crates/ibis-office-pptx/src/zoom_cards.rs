@@ -16,7 +16,7 @@
 //!   card for each section chosen, in a grid. A section added, removed or moved changes the cards (`refresh_summary_zooms`).
 
 use gpui_kit::*;
-use ibis_doc_model::{Color, Command, EmuRect, Picture, Rgb, Section, Shape, ShapeId, ShapeKind, SlideId, SlideLink, Stroke, ZoomObject, ZoomTarget};
+use xs_doc_model::{Color, Command, EmuRect, Picture, Rgb, Section, Shape, ShapeId, ShapeKind, SlideId, SlideLink, Stroke, ZoomObject, ZoomTarget};
 
 use crate::shell::editor::SlideEditor;
 
@@ -24,7 +24,7 @@ use crate::shell::editor::SlideEditor;
 fn card_stroke() -> Stroke {
     let mut stroke = Stroke::solid(Color::opaque(Rgb(0xD3_D3_D3)), 3175);
     // PowerPoint writes no join for it, which is round.
-    stroke.join = ibis_doc_model::LineJoin::Round;
+    stroke.join = xs_doc_model::LineJoin::Round;
     stroke
 }
 
@@ -78,7 +78,7 @@ fn summary_grid(count: usize, frame: EmuRect, slide_aspect: f64) -> Vec<EmuRect>
     (0..count).map(|i| EmuRect::new(x0 + (i % cols) as i64 * (card_w + gap), y0 + (i / cols) as i64 * (card_h + gap), card_w, card_h)).collect()
 }
 
-#[ibis_office_macros::editor_ext(ZoomCards)]
+#[xs_office_macros::editor_ext(ZoomCards)]
 impl SlideEditor {
     /// The slide `slide` drawn as a picture `width` pixels wide (`aspect` is its height over its width), as PNG.
     fn slide_thumbnail_png(&self, slide: SlideId, width: u32, aspect: f64) -> Vec<u8> {
@@ -135,8 +135,8 @@ impl SlideEditor {
         let size = self.presentation().size_of(self.presentation().slide(shows).unwrap_or_else(|| self.slide()));
         let aspect = size.height as f64 / size.width.max(1) as f64;
         let png = self.slide_thumbnail_png(shows, thumbnail_width(frame), aspect);
-        let media = self.document.ids().add_media(ibis_doc_model::MediaFormat::Png, png.clone());
-        self.resources.add_picture(media, ibis_doc_model::MediaFormat::Png, &png);
+        let media = self.document.ids().add_media(xs_doc_model::MediaFormat::Png, png.clone());
+        self.resources.add_picture(media, xs_doc_model::MediaFormat::Png, &png);
         let id = self.document.ids().new_shape_id();
         let mut picture = Picture::new(media);
         picture.stroke = Some(card_stroke());
@@ -157,12 +157,12 @@ impl SlideEditor {
     }
 
     /// The picture of slide `shows` for the card `shape` of the current slide, as new media.
-    pub(crate) fn zoom_preview_media(&mut self, shows: SlideId, shape: ShapeId) -> ibis_doc_model::MediaId {
+    pub(crate) fn zoom_preview_media(&mut self, shows: SlideId, shape: ShapeId) -> xs_doc_model::MediaId {
         let frame = self.slide().shape(shape).map_or(EmuRect::new(0, 0, 3_048_000, 1_714_500), |s| s.frame);
         let size = self.presentation().size_of(self.presentation().slide(shows).unwrap_or_else(|| self.slide()));
         let png = self.slide_thumbnail_png(shows, thumbnail_width(frame), size.height as f64 / size.width.max(1) as f64);
-        let media = self.document.ids().add_media(ibis_doc_model::MediaFormat::Png, png.clone());
-        self.resources.add_picture(media, ibis_doc_model::MediaFormat::Png, &png);
+        let media = self.document.ids().add_media(xs_doc_model::MediaFormat::Png, png.clone());
+        self.resources.add_picture(media, xs_doc_model::MediaFormat::Png, &png);
         media
     }
 
@@ -281,8 +281,8 @@ impl SlideEditor {
             let Some(frame) = self.presentation().slide(on).and_then(|s| s.shape(shape)).map(|s| s.frame) else { continue };
             let size = self.presentation().size_of(self.presentation().slide(first).unwrap_or_else(|| self.slide()));
             let png = self.slide_thumbnail_png(first, thumbnail_width(frame), size.height as f64 / size.width.max(1) as f64);
-            let media = self.document.ids().add_media(ibis_doc_model::MediaFormat::Png, png.clone());
-            self.resources.add_picture(media, ibis_doc_model::MediaFormat::Png, &png);
+            let media = self.document.ids().add_media(xs_doc_model::MediaFormat::Png, png.clone());
+            self.resources.add_picture(media, xs_doc_model::MediaFormat::Png, &png);
             let Some(ShapeKind::Picture(old)) = self.presentation().slide(on).and_then(|s| s.shape(shape)).map(|s| s.kind.clone()) else { continue };
             let mut picture = old;
             picture.media = media;

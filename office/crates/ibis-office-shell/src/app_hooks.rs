@@ -2,19 +2,19 @@
 // Copyright (c) ibis inc.
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! What only the app (`ibis-office-app`) knows and the shell calls: the formats' drivers (by kind) and the app's setup. The app
-//! hands them over once, when it starts (`register`, from `ibis_office_app::register_hooks`, which every entry point calls: the
+//! hands them over once, when it starts (`register`, from `xs_office_app::register_hooks`, which every entry point calls: the
 //! window, the export, the browser, the scenarios). Asking before that panics and says so.
 
 use std::sync::OnceLock;
 
 use gpui_kit::App;
-use ibis_formats::Kind;
+use xs_formats::Kind;
 
 use crate::format::FormatDriver;
 
 /// What the app hands over.
 pub struct AppHooks {
-    /// The app's setup (`ibis_office_app::init`: components, theme, every key binding, the formats' among them), for the apps the
+    /// The app's setup (`xs_office_app::init`: components, theme, every key binding, the formats' among them), for the apps the
     /// shell makes without a window (a scenario's, the picture of a copy).
     pub app_init: fn(&mut App),
     /// The drivers of every format, by kind (a new format adds one line, in the app's `format_drivers.rs`).
@@ -39,7 +39,7 @@ fn hooks() -> &'static AppHooks {
 }
 #[cfg(not(test))]
 fn hooks() -> &'static AppHooks {
-    HOOKS.get().expect("ibis-office-shell: the app's hooks are not registered (call ibis_office_app::register_hooks() first)")
+    HOOKS.get().expect("ibis-office-shell: the app's hooks are not registered (call xs_office_app::register_hooks() first)")
 }
 
 pub(crate) fn app_init(cx: &mut App) {

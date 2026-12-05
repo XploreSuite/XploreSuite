@@ -19,7 +19,7 @@ use crate::{Error, cfb};
 /// Whether `data` is a compound file (an old Office file).
 pub fn is_xls(data: &[u8]) -> bool {
     // (A password-protected package is a compound file too: not an old workbook.)
-    cfb::is_cfb(data) && !ibis_ooxml::encryption::is_encrypted(data) && !crate::ppt::is_ppt(data) && !crate::docx_convert::is_doc(data)
+    cfb::is_cfb(data) && !xs_ooxml::encryption::is_encrypted(data) && !crate::ppt::is_ppt(data) && !crate::docx_convert::is_doc(data)
 }
 
 fn bad(what: &str) -> Error {
@@ -339,7 +339,7 @@ impl Book {
 fn theme_of(parts: &[&[u8]]) -> Option<Vec<u8>> {
     let blob: Vec<u8> = parts.iter().enumerate().flat_map(|(n, p)| if n == 0 { p.get(16..).unwrap_or(&[]).to_vec() } else { p.to_vec() }).collect();
     if blob.starts_with(b"PK")
-        && let Ok(archive) = ibis_ooxml::zip::Archive::new(std::sync::Arc::<[u8]>::from(blob))
+        && let Ok(archive) = xs_ooxml::zip::Archive::new(std::sync::Arc::<[u8]>::from(blob))
         && let Some(entry) = archive.entries().iter().find(|e| e.name.ends_with("theme1.xml"))
     {
         return archive.read(entry).ok();
@@ -385,7 +385,7 @@ fn plain_record(id: u16) -> bool {
 }
 
 /// The workbook stream with the records after `FilePass` decrypted (the same layout: nothing moves).
-fn decrypt_stream(stream: &[u8], keys: &ibis_ooxml::legacy_crypt::Rc4Keys, from: usize) -> Vec<u8> {
+fn decrypt_stream(stream: &[u8], keys: &xs_ooxml::legacy_crypt::Rc4Keys, from: usize) -> Vec<u8> {
     let mut out = stream.to_vec();
     // The key stream runs over the whole stream (record headers too); a block is 1024 bytes.
     let mut cipher = keys.block_cipher(0);
@@ -416,9 +416,9 @@ fn decrypt_stream(stream: &[u8], keys: &ibis_ooxml::legacy_crypt::Rc4Keys, from:
 }
 
 /// An old workbook with a password opened: the `.xlsx` bytes of it.
-pub fn decrypt(data: &[u8], password: &str) -> Result<Vec<u8>, ibis_ooxml::encryption::DecryptError> {
-    use ibis_ooxml::encryption::DecryptError;
-    use ibis_ooxml::legacy_crypt::{Rc4Keys, parse_rc4};
+pub fn decrypt(data: &[u8], password: &str) -> Result<Vec<u8>, xs_ooxml::encryption::DecryptError> {
+    use xs_ooxml::encryption::DecryptError;
+    use xs_ooxml::legacy_crypt::{Rc4Keys, parse_rc4};
     let stream = workbook_stream(data).map_err(|_| DecryptError::Damaged("Workbook".into()))?;
     let (pass, end) = file_pass(&stream).ok_or_else(|| DecryptError::Damaged("FilePass".into()))?;
     match u16_at(pass, 0) {
@@ -540,7 +540,7 @@ fn to_xlsx_stream(stream: &[u8]) -> Result<Vec<u8>, Error> {
                         if size >= 12
                             && let (Some(color_kind), Some(tint), Some(value)) = (u16_at(d, p + 4), u16_at(d, p + 6), u32_at(d, p + 8))
                         {
-                            let tint_attr = if tint != 0 { format!(" tint=\"{}\"", ibis_calc::number_to_xml(((tint as i16) as f64 / 32767.0 * 1e6).round() / 1e6)) } else { String::new() };
+                            let tint_attr = if tint != 0 { format!(" tint=\"{}\"", xs_calc::number_to_xml(((tint as i16) as f64 / 32767.0 * 1e6).round() / 1e6)) } else { String::new() };
                             let attr = match color_kind {
                                 0 => Some("auto=\"1\"".to_string()),
                                 1 => Some(format!("indexed=\"{value}\"{tint_attr}")),
@@ -1044,7 +1044,7 @@ fn rich_runs_xml(book: &Book, text: &str, runs: &[(u16, u16)]) -> String {
             if let Some(c) = book.color(f.color) {
                 x.push_str(&format!("<color rgb=\"{c}\"/>"));
             }
-            x.push_str(&format!("<sz val=\"{}\"/>", ibis_calc::number_to_xml(f.height as f64 / 20.0)));
+            x.push_str(&format!("<sz val=\"{}\"/>", xs_calc::number_to_xml(f.height as f64 / 20.0)));
             match f.underline {
                 1 => x.push_str("<u/>"),
                 2 => x.push_str("<u val=\"double\"/>"),
@@ -1195,7 +1195,7 @@ fn emit(book: &Book) -> Result<Vec<u8>, Error> {
             2 => x.push_str("<vertAlign val=\"subscript\"/>"),
             _ => {}
         }
-        x.push_str(&format!("<sz val=\"{}\"/>", ibis_calc::number_to_xml(f.height as f64 / 20.0)));
+        x.push_str(&format!("<sz val=\"{}\"/>", xs_calc::number_to_xml(f.height as f64 / 20.0)));
         if let Some(c) = color {
             x.push_str(&format!("<color {c}/>"));
         }
@@ -1363,7 +1363,7 @@ fn emit(book: &Book) -> Result<Vec<u8>, Error> {
             });
             let formula = cell.formula.as_deref().and_then(|f| formula_text(sheet, row, col, f, &book.cx));
             let (t, v) = match &value {
-                Some(Value::Number(n)) => (String::new(), format!("<v>{}</v>", ibis_calc::number_to_xml(*n))),
+                Some(Value::Number(n)) => (String::new(), format!("<v>{}</v>", xs_calc::number_to_xml(*n))),
                 Some(Value::Text(s)) if formula.is_some() => (" t=\"str\"".into(), format!("<v>{}</v>", esc(s))),
                 Some(Value::Text(s)) => match sst_index.and_then(|i| book.string_runs.get(i)).filter(|r| !r.is_empty()) {
                     Some(runs) => (" t=\"inlineStr\"".into(), format!("<is>{}</is>", rich_runs_xml(&book, s, runs))),
@@ -1374,8 +1374,8 @@ fn emit(book: &Book) -> Result<Vec<u8>, Error> {
                 None => (String::new(), String::new()),
             };
             let f = match &formula {
-                Some((text, Some(area))) => format!("<f t=\"array\" ref=\"{area}\">{}</f>", esc(&ibis_calc::formula::to_file(text))),
-                Some((text, None)) => format!("<f>{}</f>", esc(&ibis_calc::formula::to_file(text))),
+                Some((text, Some(area))) => format!("<f t=\"array\" ref=\"{area}\">{}</f>", esc(&xs_calc::formula::to_file(text))),
+                Some((text, None)) => format!("<f>{}</f>", esc(&xs_calc::formula::to_file(text))),
                 None => String::new(),
             };
             // A formula with no readable text keeps its value as a constant.
@@ -1395,7 +1395,7 @@ fn emit(book: &Book) -> Result<Vec<u8>, Error> {
             // rows stored 12 and 15 pt print taller.
             if sheet.rows.contains_key(&row) && height & 0x8000 == 0 && height & 0x7FFF != 0 {
                 let custom = if flags & 0x40 != 0 { " customHeight=\"1\"" } else { "" };
-                attrs.push_str(&format!(" ht=\"{}\"{custom}", ibis_calc::number_to_xml((height & 0x7FFF) as f64 / 20.0)));
+                attrs.push_str(&format!(" ht=\"{}\"{custom}", xs_calc::number_to_xml((height & 0x7FFF) as f64 / 20.0)));
             }
             if flags & 0x20 != 0 {
                 attrs.push_str(" hidden=\"1\"");
@@ -1407,7 +1407,7 @@ fn emit(book: &Book) -> Result<Vec<u8>, Error> {
             .iter()
             .map(|&(first, last, width, xf, flags)| {
                 let w = width as f64 / 256.0;
-                format!("<col min=\"{}\" max=\"{}\" width=\"{}\" customWidth=\"1\"{}{}/>", first as u32 + 1, (last.min(255)) as u32 + 1, ibis_calc::number_to_xml(w), if flags & 1 != 0 { " hidden=\"1\"" } else { "" }, if xf != 0 && xf < 0xF000 { format!(" style=\"{xf}\"") } else { String::new() })
+                format!("<col min=\"{}\" max=\"{}\" width=\"{}\" customWidth=\"1\"{}{}/>", first as u32 + 1, (last.min(255)) as u32 + 1, xs_calc::number_to_xml(w), if flags & 1 != 0 { " hidden=\"1\"" } else { "" }, if xf != 0 && xf < 0xF000 { format!(" style=\"{xf}\"") } else { String::new() })
             })
             .collect();
         let merges_xml = if sheet.merges.is_empty() { String::new() } else { format!("<mergeCells count=\"{}\">{}</mergeCells>", sheet.merges.len(), sheet.merges.iter().map(|m| format!("<mergeCell ref=\"{}{}:{}{}\"/>", column_letters(m[2] as u32), m[0] as u32 + 1, column_letters(m[3] as u32), m[1] as u32 + 1)).collect::<String>()) };
@@ -1420,7 +1420,7 @@ fn emit(book: &Book) -> Result<Vec<u8>, Error> {
             format!("<pane{}{} topLeftCell=\"{}{}\" activePane=\"{state}\" state=\"frozen\"/>", if x > 0 { format!(" xSplit=\"{x}\"") } else { String::new() }, if y > 0 { format!(" ySplit=\"{y}\"") } else { String::new() }, column_letters(x as u32), y as u32 + 1)
         });
         let zoom = sheet.zoom.filter(|&(n, m)| m != 0 && n != m).map(|(n, m)| format!(" zoomScale=\"{}\"", (n as u32 * 100 / m as u32))).unwrap_or_default();
-        let m = |i: usize, d: f64| ibis_calc::number_to_xml(sheet.margins[i].unwrap_or(d));
+        let m = |i: usize, d: f64| xs_calc::number_to_xml(sheet.margins[i].unwrap_or(d));
         let setup = sheet.page.map(|[paper, scale, w, h, g, start]| {
             // fNoPls (4): the paper, the scale and the orientation are the printer's defaults.
             let printer = g & 4 == 0;
@@ -1478,7 +1478,7 @@ fn emit(book: &Book) -> Result<Vec<u8>, Error> {
         // where they have no ROW: Excel measured no font for them (Microsoft Excel for Windows' PDFs of the corpus: 018's second sheet rows 1
         // and 2 are 13.5 and 14.25 pt, 108's empty rows under its chart 14.25 pt). The app measures only the rows with cells
         // (`ibisEmptyRowsAsSaved`, read as `DefaultRowRule::AsSaved`).
-        let default_row = sheet.default_row_twips.map(|t| format!(" defaultRowHeight=\"{}\" ibisEmptyRowsAsSaved=\"1\" ibisRowsAsSaved=\"1\"", ibis_calc::number_to_xml((t & 0x7FFF) as f64 / 20.0))).unwrap_or_else(|| " defaultRowHeight=\"15\" ibisEmptyRowsAsSaved=\"1\" ibisRowsAsSaved=\"1\"".into());
+        let default_row = sheet.default_row_twips.map(|t| format!(" defaultRowHeight=\"{}\" ibisEmptyRowsAsSaved=\"1\" ibisRowsAsSaved=\"1\"", xs_calc::number_to_xml((t & 0x7FFF) as f64 / 20.0))).unwrap_or_else(|| " defaultRowHeight=\"15\" ibisEmptyRowsAsSaved=\"1\" ibisRowsAsSaved=\"1\"".into());
         // Conditional formats, data validations and hyperlinks (their addresses as the sheet's relationships).
         let formula_of = |tokens: &[u8], base: (u32, u32)| decompile(tokens, base, &book.cx);
         let mut has_notes = false;
@@ -1539,7 +1539,7 @@ fn emit(book: &Book) -> Result<Vec<u8>, Error> {
                 let icv = |i: u16| book.color(i).and_then(|c| u32::from_str_radix(&c[2..], 16).ok());
                 let run_props = |ifnt: u16| run_props_xml(&book, ifnt);
                 let mut writer = crate::xls_drawing::ShapeWriter { defaults: &book.shape_defaults, icv: &icv, run_props: &run_props, kinds: &chart_drawing.objects.kinds, texts: &chart_drawing.objects.texts, blips: &book.blips, media: Vec::new(), media_base: media.len(), pictures: HashMap::new() };
-                let fraction = |v: i32| ibis_calc::number_to_xml(f64::from(v) / 4000.0);
+                let fraction = |v: i32| xs_calc::number_to_xml(f64::from(v) / 4000.0);
                 let mut anchors = String::new();
                 for (shape, [x1, y1, x2, y2]) in &chart_drawing.shapes {
                     // The shape's own space is the file's units (times 1000, to keep whole numbers in EMU fields); the anchor places it.
@@ -1701,15 +1701,15 @@ fn emit(book: &Book) -> Result<Vec<u8>, Error> {
             if k == 0 { " tabSelected=\"1\"" } else { "" },
             pane.unwrap_or_default(),
             default_row,
-            sheet.standard_width.map(|w| format!(" defaultColWidth=\"{}\"", ibis_calc::number_to_xml(w as f64 / 256.0))).unwrap_or_default(),
+            sheet.standard_width.map(|w| format!(" defaultColWidth=\"{}\"", xs_calc::number_to_xml(w as f64 / 256.0))).unwrap_or_default(),
             sheet.default_col_chars.unwrap_or(8),
             if cols_xml.is_empty() { String::new() } else { format!("<cols>{cols_xml}</cols>") },
             m(0, 0.7),
             m(1, 0.7),
             m(2, 0.75),
             m(3, 0.75),
-            ibis_calc::number_to_xml(header_margin),
-            ibis_calc::number_to_xml(footer_margin),
+            xs_calc::number_to_xml(header_margin),
+            xs_calc::number_to_xml(footer_margin),
             setup.unwrap_or_default(),
         )
 ;
@@ -1763,15 +1763,15 @@ fn emit(book: &Book) -> Result<Vec<u8>, Error> {
         ("xl/styles.xml".into(), styles),
     ];
     parts.extend(sheet_files);
-    let mut writer = ibis_ooxml::zip::Writer::new();
+    let mut writer = xs_ooxml::zip::Writer::new();
     for (name, xml) in parts {
-        writer.add(&name, ibis_ooxml::zip::EntryMeta::default(), xml.as_bytes()).map_err(|e| Error::new(format!("{e}")))?;
+        writer.add(&name, xs_ooxml::zip::EntryMeta::default(), xml.as_bytes()).map_err(|e| Error::new(format!("{e}")))?;
     }
     for (name, data) in &media {
-        writer.add(name, ibis_ooxml::zip::EntryMeta::default(), data).map_err(|e| Error::new(format!("{e}")))?;
+        writer.add(name, xs_ooxml::zip::EntryMeta::default(), data).map_err(|e| Error::new(format!("{e}")))?;
     }
     if let Some(theme) = &book.theme {
-        writer.add("xl/theme/theme1.xml", ibis_ooxml::zip::EntryMeta::default(), theme).map_err(|e| Error::new(format!("{e}")))?;
+        writer.add("xl/theme/theme1.xml", xs_ooxml::zip::EntryMeta::default(), theme).map_err(|e| Error::new(format!("{e}")))?;
     }
     writer.finish().map_err(|e| Error::new(format!("{e}")))
 }
@@ -1825,9 +1825,9 @@ impl crate::xls_chart::Cells for SheetCells<'_> {
 #[cfg(test)]
 mod encrypted_tests {
     use super::*;
-    use ibis_ooxml::cfb::Item;
-    use ibis_ooxml::encryption::DecryptError;
-    use ibis_ooxml::legacy_crypt::{Rc4Keys, make_cryptoapi_info, make_standard_info, parse_rc4};
+    use xs_ooxml::cfb::Item;
+    use xs_ooxml::encryption::DecryptError;
+    use xs_ooxml::legacy_crypt::{Rc4Keys, make_cryptoapi_info, make_standard_info, parse_rc4};
 
     /// The plain workbook (made by LibreOffice) protected here with `info` (the other direction of what is read).
     fn protect(plain: &[u8], info: &[u8], password: &str) -> Vec<u8> {
@@ -1855,7 +1855,7 @@ mod encrypted_tests {
         }
         let keys = Rc4Keys::new(&parse_rc4(info).unwrap(), password).unwrap();
         let out = decrypt_stream(&out, &keys, split + added);
-        ibis_ooxml::cfb::write(&[Item::stream("Workbook", out)])
+        xs_ooxml::cfb::write(&[Item::stream("Workbook", out)])
     }
 
     fn plain() -> Vec<u8> {

@@ -5,7 +5,7 @@
 //! (an IVS, U+E0100..E01EF, or a standardized one, U+FE00..FE0F) are one character for ← →, Shift+← →, Backspace, Delete, an input
 //! method's range and a double click's word. The caret counts characters (the selector is one).
 use crate::shell::scenario::Scenario;
-use ibis_doc_model::{EmuRect, Shape, ShapeId};
+use xs_doc_model::{EmuRect, Shape, ShapeId};
 
 pub(crate) fn all() -> Vec<(&'static str, fn())> {
     vec![

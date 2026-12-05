@@ -6,7 +6,7 @@
 use super::Scenario;
 use crate::docx::scenarios::DocSteps;
 use crate::xlsx::scenarios::SheetSteps;
-use ibis_formats::Kind;
+use xs_formats::Kind;
 
 pub(crate) fn all() -> Vec<(&'static str, fn())> {
     vec![

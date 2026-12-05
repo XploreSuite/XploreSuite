@@ -6,7 +6,7 @@
 //! * **The list** is `docs/font-list.txt` of the public repository (JSON Lines, one font a line; see [`FontEntry`]), read over
 //!   the network. The font files themselves are on the repository's GitHub Pages (`fonts/<id>/`, each font in a folder of its
 //!   own with its licence file), and the list gives their addresses.
-//! * **Where they go**: the app's own data folder (`ibis_office_base::app_data::fonts_dir`, beside the settings), not the
+//! * **Where they go**: the app's own data folder (`xs_office_base::app_data::fonts_dir`, beside the settings), not the
 //!   operating system's font folder: no administrator, nothing left behind when the app's data is removed, and the font is not
 //!   offered to other apps (a licence may allow use with ibisOffice only). The render crate gives the files in that folder to
 //!   the text system at start (`shape_view::downloaded_fonts`), so a document that names the font draws with it. In the
@@ -55,7 +55,7 @@ pub struct FontEntry {
 impl FontEntry {
     /// The name in the language of the UI.
     pub fn display_name(&self) -> &str {
-        if crate::i18n::language() == ibis_office_base::i18n::Language::Japanese { &self.name_ja } else { &self.name_en }
+        if crate::i18n::language() == xs_office_base::i18n::Language::Japanese { &self.name_ja } else { &self.name_en }
     }
 
     /// The licence file's name beside the font (the last part of its address).
@@ -263,7 +263,7 @@ pub fn set_skipped(file: &str, skipped: bool) {
 /// The folder of a font: `fonts/<id>` in the app's data.
 #[cfg(not(target_family = "wasm"))]
 pub fn font_folder(entry: &FontEntry) -> Option<std::path::PathBuf> {
-    Some(ibis_office_base::app_data::fonts_dir()?.join(&entry.id))
+    Some(xs_office_base::app_data::fonts_dir()?.join(&entry.id))
 }
 
 /// Whether the font's file is installed (here, with the size the list gives).
@@ -906,7 +906,7 @@ mod tests {
             assert_eq!(std::fs::read(font_folder(&e).unwrap().join("a.ttf")).unwrap(), body);
             assert_eq!(std::fs::read(font_folder(&e).unwrap().join("OFL.txt")).unwrap(), b"licence");
             assert_eq!(progress.load(Ordering::SeqCst), body.len() as u64);
-            assert!(ibis_office_base::app_data::downloaded_font_files().iter().any(|p| p.ends_with("t-ok/a.ttf")), "the render crate finds the file");
+            assert!(xs_office_base::app_data::downloaded_font_files().iter().any(|p| p.ends_with("t-ok/a.ttf")), "the render crate finds the file");
             clean(&e);
         }
 

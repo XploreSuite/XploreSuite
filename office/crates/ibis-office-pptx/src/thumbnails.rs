@@ -18,7 +18,7 @@ use crate::ext::*;
 /// A slide being dragged in the list, to be dropped at another place.
 #[derive(Clone)]
 pub(crate) struct DraggedSlide {
-    pub(crate) slide: ibis_doc_model::SlideId,
+    pub(crate) slide: xs_doc_model::SlideId,
     pub(crate) number: usize,
 }
 
@@ -44,7 +44,7 @@ const SECTION_HEADER_HEIGHT: f32 = 24.0;
 
 /// Extract title and body bullet paragraphs from a slide for Outline View.
 #[allow(dead_code)]
-fn slide_outline_text(slide: &ibis_doc_model::Slide) -> (Option<String>, Vec<(usize, String)>) {
+fn slide_outline_text(slide: &xs_doc_model::Slide) -> (Option<String>, Vec<(usize, String)>) {
     let mut texts_with_y: Vec<(i64, Vec<(usize, String)>)> = Vec::new();
 
     for shape in &slide.shapes {
@@ -82,11 +82,11 @@ fn slide_outline_text(slide: &ibis_doc_model::Slide) -> (Option<String>, Vec<(us
     (title, body_paragraphs)
 }
 
-#[ibis_office_macros::editor_ext(Thumbnails)]
+#[xs_office_macros::editor_ext(Thumbnails)]
 impl SlideEditor {
     fn render_thumbnail_card(
         &self,
-        slide: &ibis_doc_model::Slide,
+        slide: &xs_doc_model::Slide,
         index: usize,
         curr_y: &mut f32,
         visible_top: f32,
@@ -160,7 +160,7 @@ impl SlideEditor {
                     }
                     if dragged.slide != id {
                         this.run(
-                            vec![ibis_doc_model::Command::MoveSlide { slide: dragged.slide, index }],
+                            vec![xs_doc_model::Command::MoveSlide { slide: dragged.slide, index }],
                             cx,
                         );
                         this.select_slide(dragged.slide, window, cx);
@@ -370,7 +370,7 @@ impl SlideEditor {
                     };
                     let sel_bytes = (!r.is_empty() && marked.is_empty()).then(|| prefix.len()..(prefix.len() + sel_str.len()));
                     // Each clause of the composing text underlined as the input method does (`render::ime_text`), as (style, bytes of the line).
-                    let marked_underlines: Vec<(ibis_doc_model::UnderlineStyle, std::ops::Range<usize>)> = {
+                    let marked_underlines: Vec<(xs_doc_model::UnderlineStyle, std::ops::Range<usize>)> = {
                         let at: Vec<usize> = marked.char_indices().map(|(i, _)| i).chain(std::iter::once(marked.len())).collect();
                         let clauses = editing.map(|e| e.marked_clauses.clone()).unwrap_or_default();
                         crate::render::ime_text::spans(&marked, &clauses).into_iter().map(|s| (s.style(), prefix.len() + at[s.range.start]..prefix.len() + at[s.range.end])).collect()
@@ -686,7 +686,7 @@ impl SlideEditor {
     }
 
     /// Open context menu for the given slide at pointer `position`.
-    pub(crate) fn open_slide_context_menu(&mut self, slide_id: ibis_doc_model::SlideId, position: Point<Pixels>, window: &mut Window, cx: &mut Context<Self>) {
+    pub(crate) fn open_slide_context_menu(&mut self, slide_id: xs_doc_model::SlideId, position: Point<Pixels>, window: &mut Window, cx: &mut Context<Self>) {
         if !self.selected_slide_ids().contains(&slide_id) {
             self.select_slide(slide_id, window, cx);
         }
@@ -735,7 +735,7 @@ impl SlideEditor {
     }
 
     /// Open context menu for an outline line at pointer `position`.
-    pub(crate) fn open_outline_context_menu(&mut self, line_index: usize, slide_id: ibis_doc_model::SlideId, position: Point<Pixels>, window: &mut Window, cx: &mut Context<Self>) {
+    pub(crate) fn open_outline_context_menu(&mut self, line_index: usize, slide_id: xs_doc_model::SlideId, position: Point<Pixels>, window: &mut Window, cx: &mut Context<Self>) {
         let already_on_line = self.outline_edit().is_some_and(|e| {
             let (l1, l2) = (e.anchor_line.min(e.line), e.anchor_line.max(e.line));
             (l1..=l2).contains(&line_index)
@@ -752,15 +752,15 @@ impl SlideEditor {
 }
 
 
-#[ibis_office_macros::editor_ext(Thumbnails2)]
+#[xs_office_macros::editor_ext(Thumbnails2)]
 impl SlideEditor {
     /// A click on slide `id` of the list: Shift takes the slides from the one shown to it, ⌘ adds or
     /// takes it away; alone, it is the one shown.
-    pub fn click_slide(&mut self, id: ibis_doc_model::SlideId, modifiers: &Modifiers, window: &mut Window, cx: &mut Context<Self>) {
+    pub fn click_slide(&mut self, id: xs_doc_model::SlideId, modifiers: &Modifiers, window: &mut Window, cx: &mut Context<Self>) {
         if !self.pages_are_slides() || !(modifiers.shift || modifiers.secondary()) {
             return self.select_slide(id, window, cx);
         }
-        let slides: Vec<ibis_doc_model::SlideId> = self.presentation().slides.iter().map(|s| s.id).collect();
+        let slides: Vec<xs_doc_model::SlideId> = self.presentation().slides.iter().map(|s| s.id).collect();
         let (Some(from), Some(to)) = (slides.iter().position(|s| *s == self.current_slide), slides.iter().position(|s| *s == id)) else { return };
         let mut chosen = self.selected_slide_ids();
         if modifiers.shift {
@@ -783,26 +783,26 @@ impl SlideEditor {
     }
 }
 
-#[ibis_office_macros::editor_ext(Thumbnails3)]
+#[xs_office_macros::editor_ext(Thumbnails3)]
 impl SlideEditor {
     /// The slides selected in the list moved together to where slide `target` is (above it when they come
     /// from below, below it when from above), in their order.
-    pub(crate) fn move_selected_slides_to(&mut self, target: ibis_doc_model::SlideId, window: &mut Window, cx: &mut Context<Self>) {
+    pub(crate) fn move_selected_slides_to(&mut self, target: xs_doc_model::SlideId, window: &mut Window, cx: &mut Context<Self>) {
         let chosen = self.selected_slide_ids();
         if chosen.contains(&target) {
             return;
         }
-        let all: Vec<ibis_doc_model::SlideId> = self.presentation().slides.iter().map(|s| s.id).collect();
+        let all: Vec<xs_doc_model::SlideId> = self.presentation().slides.iter().map(|s| s.id).collect();
         let (Some(t), Some(first)) = (all.iter().position(|s| *s == target), all.iter().position(|s| chosen.contains(s))) else { return };
-        let rest: Vec<ibis_doc_model::SlideId> = all.iter().copied().filter(|s| !chosen.contains(s)).collect();
+        let rest: Vec<xs_doc_model::SlideId> = all.iter().copied().filter(|s| !chosen.contains(s)).collect();
         let k = rest.iter().position(|s| *s == target).map_or(rest.len(), |p| p + usize::from(first < t));
-        let desired: Vec<ibis_doc_model::SlideId> = rest[..k].iter().chain(chosen.iter()).chain(rest[k..].iter()).copied().collect();
+        let desired: Vec<xs_doc_model::SlideId> = rest[..k].iter().chain(chosen.iter()).chain(rest[k..].iter()).copied().collect();
         // Each place from the first, the slide that belongs there moved to it.
         let mut now = all.clone();
         let mut commands = Vec::new();
         for (j, id) in desired.iter().enumerate() {
             if now[j] != *id {
-                commands.push(ibis_doc_model::Command::MoveSlide { slide: *id, index: j });
+                commands.push(xs_doc_model::Command::MoveSlide { slide: *id, index: j });
                 let at = now.iter().position(|s| s == id).unwrap_or(j);
                 now.remove(at);
                 now.insert(j, *id);
@@ -811,7 +811,7 @@ impl SlideEditor {
         if commands.is_empty() {
             return;
         }
-        self.run(vec![ibis_doc_model::Command::Batch(commands)], cx);
+        self.run(vec![xs_doc_model::Command::Batch(commands)], cx);
         self.select_slide(chosen[0], window, cx);
         if let Some(s) = self.pptx_mut() {
             s.slide_selection = chosen;

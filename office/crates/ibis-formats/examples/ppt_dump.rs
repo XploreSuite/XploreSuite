@@ -6,7 +6,7 @@
 fn main() {
     let path = std::env::args().nth(1).expect("usage: ppt_dump <file.ppt>");
     let data = std::fs::read(&path).expect("readable file");
-    match ibis_formats::ppt_dump(&data) {
+    match xs_formats::ppt_dump(&data) {
         Ok(text) => print!("{text}"),
         Err(e) => eprintln!("{e}"),
     }

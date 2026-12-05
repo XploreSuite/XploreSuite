@@ -12,7 +12,7 @@ use gpui_kit::component::{ActiveTheme as _, Icon, Sizable as _, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
-use ibis_doc_model::flow_command::FlowCommand;
+use xs_doc_model::flow_command::FlowCommand;
 
 use crate::shell::chrome::SidebarPanel;
 use crate::shell::editor::SlideEditor;
@@ -43,7 +43,7 @@ impl TemplateAttachPanel {
     }
 }
 
-#[ibis_office_macros::editor_ext(Template)]
+#[xs_office_macros::editor_ext(Template)]
 impl SlideEditor {
     /// ツール/開発 > テンプレートとアドイン…: open the template attachment panel.
     pub fn open_docx_template_panel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -127,7 +127,7 @@ impl SlideEditor {
     /// Update document styles from an external template file (.dotx, .dotm, .docx).
     pub(crate) fn update_docx_styles_from_template_file(&mut self, path: &Path, cx: &mut Context<Self>) -> Result<usize, String> {
         let bytes = std::fs::read(path).map_err(|e| format!("{}: {}", path.display(), e))?;
-        let presentation = ibis_odf::read(&bytes).map_err(|e| crate::shell::i18n::format("docx.template.parse-error", &[("error", &e)]))?;
+        let presentation = xs_odf::read(&bytes).map_err(|e| crate::shell::i18n::format("docx.template.parse-error", &[("error", &e)]))?;
         let foreign_flow = presentation.flow.ok_or_else(|| crate::shell::i18n::text("docx.template.no-word-data").to_string())?;
 
         let current_flow = self.flow().ok_or_else(|| crate::shell::i18n::text("docx.template.no-document").to_string())?;

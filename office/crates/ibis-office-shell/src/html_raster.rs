@@ -8,7 +8,7 @@
 
 use futures::channel::oneshot;
 use gpui_kit::*;
-use ibis_doc_model::{EmuRect, Shape};
+use xs_doc_model::{EmuRect, Shape};
 
 use crate::editor::SlideEditor;
 

@@ -3,7 +3,7 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! Office Math markup (`m:oMath`) read into a [`Math`] tree.
 
-use ibis_doc_model::math::{FracKind, Math, stacked_by_default};
+use xs_doc_model::math::{FracKind, Math, stacked_by_default};
 use roxmltree::Node;
 
 pub(crate) const M: &str = "http://schemas.openxmlformats.org/officeDocument/2006/math";
@@ -122,19 +122,19 @@ const W: &str = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
 
 /// The colour a run (`m:r`) is given (`w:rPr/w:color/@w:val`): Word writes the colour of a formula's text on its runs, each its own (#171).
 /// `None`: none (or `auto`).
-fn run_color(r: Node) -> Option<ibis_doc_model::drawing::Rgb> {
+fn run_color(r: Node) -> Option<xs_doc_model::drawing::Rgb> {
     parse_color(run_color_value(r)?)
 }
 
 /// The colour in the control properties of a structure `n` (`m:<x>Pr/m:ctrlPr/w:rPr/w:color/@w:val`); `None`: none (or `auto`).
-fn ctrl_color(n: Node) -> Option<ibis_doc_model::drawing::Rgb> {
+fn ctrl_color(n: Node) -> Option<xs_doc_model::drawing::Rgb> {
     let pr = n.children().find(|c| c.is_element() && c.tag_name().namespace() == Some(M) && c.tag_name().name().ends_with("Pr") && c.tag_name().name() != "rPr")?;
     let ctrl = m_child(pr, "ctrlPr")?;
     parse_color(run_color_value(ctrl)?)
 }
 
-fn parse_color(value: &str) -> Option<ibis_doc_model::drawing::Rgb> {
-    (value.len() == 6).then(|| u32::from_str_radix(value, 16).ok()).flatten().map(ibis_doc_model::drawing::Rgb)
+fn parse_color(value: &str) -> Option<xs_doc_model::drawing::Rgb> {
+    (value.len() == 6).then(|| u32::from_str_radix(value, 16).ok()).flatten().map(xs_doc_model::drawing::Rgb)
 }
 
 /// The colour among the children of `n`: Word's `w:rPr/w:color/@w:val`, or PowerPoint's `a:rPr/a:solidFill/a:srgbClr/@val` (a formula's runs and control properties
@@ -155,7 +155,7 @@ fn run_color_value<'a>(n: Node<'a, '_>) -> Option<&'a str> {
 }
 
 /// `xml`, the markup of the structure `<m:x>...`, with the colour `color` in its control properties.
-fn with_ctrl_color(xml: String, color: ibis_doc_model::drawing::Rgb) -> String {
+fn with_ctrl_color(xml: String, color: xs_doc_model::drawing::Rgb) -> String {
     let ctrl = format!("<m:ctrlPr><w:rPr><w:color w:val=\"{:06X}\"/></w:rPr></m:ctrlPr>", color.0);
     let Some(tag) = xml.strip_prefix("<m:").and_then(|r| r.split('>').next()) else { return xml };
     let tag = tag.to_string();
@@ -179,7 +179,7 @@ fn esc(s: &str) -> String {
     s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
 }
 
-fn run(text: &str, upright: bool, color: Option<ibis_doc_model::drawing::Rgb>) -> String {
+fn run(text: &str, upright: bool, color: Option<xs_doc_model::drawing::Rgb>) -> String {
     if text.is_empty() {
         return String::new();
     }
@@ -272,7 +272,7 @@ pub fn write_math_inline(math: &Math) -> String {
 
 /// The paragraph content that holds a formula the way PowerPoint writes it: `a14:m` in the `Choice` of a
 /// markup-compatibility wrapper, the formula's line of text as its fallback.
-pub fn write_math_content(math: &Math, a: &str, inline: bool, color: Option<ibis_doc_model::drawing::Rgb>) -> String {
+pub fn write_math_content(math: &Math, a: &str, inline: bool, color: Option<xs_doc_model::drawing::Rgb>) -> String {
     // A formula in a line of text is an `m:oMath`; one of its own, an `m:oMathPara` holding it.
     // The colour of the text run (the whole formula's) replaces those of its runs; none: they keep their own (GitHub issue #198). PowerPoint writes a colour in the
     // run's properties of its own (`a:rPr/a:solidFill`), on each `m:r` and in each `m:ctrlPr`.
@@ -305,7 +305,7 @@ mod tests {
     #[test]
     fn what_is_written_reads_back_the_same() {
         for text in ["a/(b+c)", "x²", "x^a", "√(x+1)", "∛x", "∑_(i=1)^n x", "a=b+c", "■(1&2@3&4)", "█(x&=1@yy&=2)", "sin x", "(a+b)/2", "x_i^2", "[a,b]"] {
-            let math = ibis_doc_model::math::parse_linear(text);
+            let math = xs_doc_model::math::parse_linear(text);
             let xml = write_math(&math);
             let doc = roxmltree::Document::parse(&xml).unwrap_or_else(|e| panic!("{text}: {e}\n{xml}"));
             assert_eq!(read_math(doc.root_element()).linear(), math.linear(), "{text}\n{xml}");

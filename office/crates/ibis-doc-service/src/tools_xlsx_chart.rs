@@ -2,13 +2,13 @@
 // Copyright (c) ibis inc.
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! The `xlsx_*` chart tools of stage B step 4 (design `2026-11-24-159-mcp-stage-b.md` 5 and 8): a chart of a range of cells is made the way 挿入 > グラフ makes it
-//! (`ibis_formats::Source::new_sheet_chart`, the series taken from the cells as the window takes them), then its title, legend and frame are set. The chart
+//! (`xs_formats::Source::new_sheet_chart`, the series taken from the cells as the window takes them), then its title, legend and frame are set. The chart
 //! follows its cells (`xlsx_list_charts` tells which). Chart kinds Excel's new chart types (waterfall, treemap, ...), stock, surface, bubble and combo charts, and
 //! the editing of a chart's series and axes are the window's: they are refused with `unsupported_operation`.
 
-use ibis_doc_model::chart::{ChartText, ChartTitle, Legend, LegendPosition, Side};
-use ibis_doc_model::{Command, EMU_PER_POINT, EmuRect, ShapeId, ShapeKind};
-use ibis_formats::NewChartKind;
+use xs_doc_model::chart::{ChartText, ChartTitle, Legend, LegendPosition, Side};
+use xs_doc_model::{Command, EMU_PER_POINT, EmuRect, ShapeId, ShapeKind};
+use xs_formats::NewChartKind;
 use serde_json::{Value, json};
 
 use crate::a1::parse_range;
@@ -125,7 +125,7 @@ fn frame_over(base: EmuRect, frame: &Value) -> Result<EmuRect, ToolError> {
     Ok(out)
 }
 
-pub(crate) fn legend_of(chart: &mut ibis_doc_model::Chart, value: &Value) -> Result<(), ToolError> {
+pub(crate) fn legend_of(chart: &mut xs_doc_model::Chart, value: &Value) -> Result<(), ToolError> {
     let (position, side) = match value.as_str() {
         Some("none") => {
             chart.legend = None;
@@ -148,7 +148,7 @@ pub(crate) fn legend_of(chart: &mut ibis_doc_model::Chart, value: &Value) -> Res
     Ok(())
 }
 
-pub(crate) fn title_of(chart: &mut ibis_doc_model::Chart, value: &Value) -> Result<(), ToolError> {
+pub(crate) fn title_of(chart: &mut xs_doc_model::Chart, value: &Value) -> Result<(), ToolError> {
     match value {
         Value::Null => chart.title = None,
         Value::String(text) if !text.is_empty() => {
@@ -183,13 +183,13 @@ fn insert_chart(service: &mut Service, args: &Value) -> Result<Value, ToolError>
     let open = service.open_document(id)?;
     let (slide, name) = sheet_id(open, args.str_arg("sheet")?)?;
     let current = open.document.presentation().clone();
-    let quoted = ibis_formats::quote_sheet(&name);
+    let quoted = xs_formats::quote_sheet(&name);
     let scatter = matches!(kind, NewChartKind::Scatter | NewChartKind::ScatterSmooth | NewChartKind::ScatterLines);
     // X-Y charts read the X column first: in columns unless the range is wider than tall.
-    let by_columns = by_columns.unwrap_or(if scatter { range.last_row - range.first_row >= range.last_column - range.first_column } else { ibis_formats::preferred_series_columns(&current, &quoted, range) });
-    let refs = if scatter { ibis_formats::scatter_refs_for_range(&current, &quoted, range, by_columns).or_else(|| ibis_formats::scatter_refs_for_range(&current, &quoted, range, !by_columns)) } else { None }
-        .or_else(|| ibis_formats::refs_for_range(&current, &quoted, range, by_columns))
-        .or_else(|| ibis_formats::refs_for_range(&current, &quoted, range, !by_columns))
+    let by_columns = by_columns.unwrap_or(if scatter { range.last_row - range.first_row >= range.last_column - range.first_column } else { xs_formats::preferred_series_columns(&current, &quoted, range) });
+    let refs = if scatter { xs_formats::scatter_refs_for_range(&current, &quoted, range, by_columns).or_else(|| xs_formats::scatter_refs_for_range(&current, &quoted, range, !by_columns)) } else { None }
+        .or_else(|| xs_formats::refs_for_range(&current, &quoted, range, by_columns))
+        .or_else(|| xs_formats::refs_for_range(&current, &quoted, range, !by_columns))
         .filter(|r| !r.is_empty())
         .ok_or_else(|| ToolError::invalid("the range has no numbers to chart"))?;
     // Where it goes: under the data, or where `frame` says.
@@ -223,18 +223,18 @@ fn insert_chart(service: &mut Service, args: &Value) -> Result<Value, ToolError>
             legend_of(chart, l)?;
         }
         // The theme's accent colours, one for each series, as the window colours a new chart.
-        let accents: Vec<ibis_doc_model::Rgb> = (1..=6).filter_map(|n| current.theme_colors.iter().find(|(key, _)| *key == format!("accent{n}")).map(|(_, c)| *c)).collect();
+        let accents: Vec<xs_doc_model::Rgb> = (1..=6).filter_map(|n| current.theme_colors.iter().find(|(key, _)| *key == format!("accent{n}")).map(|(_, c)| *c)).collect();
         if accents.len() == 6 {
             for (i, series) in chart.groups.iter_mut().flat_map(|g| &mut g.series).enumerate() {
-                let color = ibis_doc_model::Color::opaque(accents[i % accents.len()]);
-                if !matches!(series.fill, ibis_doc_model::Fill::None) {
-                    series.fill = ibis_doc_model::Fill::Solid(color);
+                let color = xs_doc_model::Color::opaque(accents[i % accents.len()]);
+                if !matches!(series.fill, xs_doc_model::Fill::None) {
+                    series.fill = xs_doc_model::Fill::Solid(color);
                 }
                 if let Some(stroke) = series.stroke.as_mut() {
                     stroke.color = color;
                 }
                 if let Some(marker) = series.marker.as_mut() {
-                    marker.fill = ibis_doc_model::Fill::Solid(color);
+                    marker.fill = xs_doc_model::Fill::Solid(color);
                 }
             }
         }
@@ -245,7 +245,7 @@ fn insert_chart(service: &mut Service, args: &Value) -> Result<Value, ToolError>
 }
 
 /// The chart `shape` of the sheet `name`, and the slide it is on.
-fn chart_of<'a>(open: &'a Open, args: &Value) -> Result<(ibis_doc_model::SlideId, ShapeId, &'a ibis_doc_model::Shape), ToolError> {
+fn chart_of<'a>(open: &'a Open, args: &Value) -> Result<(xs_doc_model::SlideId, ShapeId, &'a xs_doc_model::Shape), ToolError> {
     let (slide, _) = sheet_id(open, args.str_arg("sheet")?)?;
     let shape_id = ShapeId(args.usize_arg("chart")? as u64);
     let found = open.document.presentation().slide(slide).and_then(|s| s.shapes.iter().find(|s| s.id == shape_id && matches!(s.kind, ShapeKind::Chart(_))));

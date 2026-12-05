@@ -10,7 +10,7 @@ use crate::docx::scenarios::DocSteps;
 #[cfg(target_os = "macos")]
 use crate::pptx::ext::*;
 use crate::xlsx::scenarios::SheetSteps;
-use ibis_doc_model::FlowPos;
+use xs_doc_model::FlowPos;
 use crate::docx::ext::*;
 use crate::xlsx::ext::*;
 
@@ -40,14 +40,14 @@ fn docx_keys() {
     // The character the report uses most: it has many matches.
     let doc = s.document();
     let mut counts = std::collections::BTreeMap::<char, usize>::new();
-    for p in doc.body.iter().filter_map(|b| if let ibis_doc_model::Block::Paragraph(p) = b { Some(p) } else { None }) {
+    for p in doc.body.iter().filter_map(|b| if let xs_doc_model::Block::Paragraph(p) = b { Some(p) } else { None }) {
         for c in p.text().chars().filter(|c| c.is_alphanumeric()) {
             *counts.entry(c).or_default() += 1;
         }
     }
     let common = counts.iter().max_by_key(|(_, n)| **n).map(|(c, _)| *c).unwrap();
     // A selection goes into the field.
-    let (id, text) = doc.body.iter().find_map(|b| if let ibis_doc_model::Block::Paragraph(p) = b { Some((p.id, p.text())).filter(|(_, t)| t.chars().count() >= 10 && !t.contains('\u{fffc}')) } else { None }).unwrap();
+    let (id, text) = doc.body.iter().find_map(|b| if let xs_doc_model::Block::Paragraph(p) = b { Some((p.id, p.text())).filter(|(_, t)| t.chars().count() >= 10 && !t.contains('\u{fffc}')) } else { None }).unwrap();
     s.click_text(FlowPos::new(id, 0));
     s.key("shift-right");
     s.key("shift-right");

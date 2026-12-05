@@ -9,7 +9,7 @@
 //! had none), and the frames of its slide image and body, and its other
 //! shapes (pictures, boxes, lines). What else the notes page holds is left as it was.
 
-use ibis_ooxml::{NodeId, Package, SaveOptions, XmlDocument};
+use xs_ooxml::{NodeId, Package, SaveOptions, XmlDocument};
 
 use crate::Error;
 use crate::save::pptx::{next_part_name, relative};

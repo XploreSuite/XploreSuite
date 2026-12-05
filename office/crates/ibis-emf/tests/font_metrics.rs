@@ -70,12 +70,12 @@ fn baseline(svg: &str) -> f64 {
 #[test]
 fn the_baseline_follows_the_metrics_of_the_font() {
     // Before the hook: the proportions of a common sans-serif (the em is 10 px, the text starts at y = 20).
-    let before = ibis_emf::emf_to_svg(&string_emf("Tall Face")).expect("drawn");
+    let before = xs_emf::emf_to_svg(&string_emf("Tall Face")).expect("drawn");
     assert!((baseline(&before) - 29.05).abs() < 0.01, "{before}");
-    ibis_emf::set_font_metrics(|face, _, _| (face == "Tall Face").then_some((1.5, 0.5)));
-    let tall = ibis_emf::emf_to_svg(&string_emf("Tall Face")).expect("drawn");
+    xs_emf::set_font_metrics(|face, _, _| (face == "Tall Face").then_some((1.5, 0.5)));
+    let tall = xs_emf::emf_to_svg(&string_emf("Tall Face")).expect("drawn");
     assert!((baseline(&tall) - 35.0).abs() < 0.01, "{tall}");
     // A font the hook does not know keeps the default.
-    let other = ibis_emf::emf_to_svg(&string_emf("Other")).expect("drawn");
+    let other = xs_emf::emf_to_svg(&string_emf("Other")).expect("drawn");
     assert!((baseline(&other) - 29.05).abs() < 0.01, "{other}");
 }

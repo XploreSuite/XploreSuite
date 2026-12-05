@@ -7,7 +7,7 @@ use crate::shell::chrome::Checkbox;
 use gpui_kit::component::input::InputState;
 use gpui_kit::component::v_flex;
 use gpui_kit::*;
-use ibis_doc_model::{Command, NotesDate, NotesMarks};
+use xs_doc_model::{Command, NotesDate, NotesMarks};
 
 use crate::shell::chrome::SidebarPanel;
 use crate::shell::editor::SlideEditor;
@@ -25,7 +25,7 @@ pub struct NotesMarksPanel {
     pub(crate) number: bool,
 }
 
-#[ibis_office_macros::editor_ext(NotesMarksPanelExt)]
+#[xs_office_macros::editor_ext(NotesMarksPanelExt)]
 impl SlideEditor {
     pub fn open_notes_marks(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.end_text_edit(window, cx);

@@ -8,7 +8,7 @@ use gpui_kit::component::input::InputState;
 use gpui_kit::component::{Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
-use ibis_doc_model::{CellValue, SlideId};
+use xs_doc_model::{CellValue, SlideId};
 
 use crate::shell::chrome::SidebarPanel;
 use crate::shell::editor::SlideEditor;
@@ -27,7 +27,7 @@ pub(crate) struct PivotCalcItemPanel {
     pub(crate) message: String,
 }
 
-#[ibis_office_macros::editor_ext(PivotCalcItem)]
+#[xs_office_macros::editor_ext(PivotCalcItem)]
 impl SlideEditor {
     /// データ > 集計アイテム…: open the calculated item panel.
     pub fn open_pivot_calc_item(&mut self, window: &mut Window, cx: &mut Context<Self>) {

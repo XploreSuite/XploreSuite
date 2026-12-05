@@ -33,9 +33,9 @@
 
 use std::collections::{HashMap, HashSet};
 
-use ibis_doc_model::{LayoutId, Presentation, Shape, ShapeId, ShapeKind, Slide, SlideId};
-use ibis_ooxml::package::{relationships_part, resolve};
-use ibis_ooxml::{NodeId, Package, XmlDocument};
+use xs_doc_model::{LayoutId, Presentation, Shape, ShapeId, ShapeKind, Slide, SlideId};
+use xs_ooxml::package::{relationships_part, resolve};
+use xs_ooxml::{NodeId, Package, XmlDocument};
 
 use super::pptx_new::{self as new, NS_R, Prefixes};
 use super::pptx_shapes::{MediaParts, write_slide};
@@ -119,7 +119,7 @@ pub struct SourceMap {
     /// Layout parts.
     pub layouts: HashMap<LayoutId, String>,
     /// Master parts.
-    pub masters: HashMap<ibis_doc_model::MasterId, String>,
+    pub masters: HashMap<xs_doc_model::MasterId, String>,
     /// The shapes drawn over a chart (its `c:userShapes`), read as shapes
     /// of the slide after it, by the chart's shape id. They are part of the
     /// chart's file and follow its frame.
@@ -132,7 +132,7 @@ pub(crate) fn same_content(a: &Presentation, b: &Presentation) -> bool {
 }
 
 /// Change only p:sldSz; slide parts, masters and p:notesSz stay intact.
-fn write_slide_size(package: &mut Package, map: &SourceMap, size: ibis_doc_model::EmuSize) -> Result<(), Error> {
+fn write_slide_size(package: &mut Package, map: &SourceMap, size: xs_doc_model::EmuSize) -> Result<(), Error> {
     if !(914_400..=51_206_400).contains(&size.width) || !(914_400..=51_206_400).contains(&size.height) {
         return Err(Error::new("スライドの幅と高さは1〜56インチにしてください"));
     }
@@ -151,14 +151,14 @@ fn write_slide_size(package: &mut Package, map: &SourceMap, size: ibis_doc_model
     };
     doc.set_attr(node, "cx", &size.width.to_string());
     doc.set_attr(node, "cy", &size.height.to_string());
-    let kind = if size == ibis_doc_model::EmuSize::WIDESCREEN { "screen16x9" } else if size == ibis_doc_model::EmuSize::new(9_144_000, 6_858_000) { "screen4x3" } else { "custom" };
+    let kind = if size == xs_doc_model::EmuSize::WIDESCREEN { "screen16x9" } else if size == xs_doc_model::EmuSize::new(9_144_000, 6_858_000) { "screen4x3" } else { "custom" };
     doc.set_attr(node, "type", kind);
     Ok(())
 }
 
 /// スライドのサイズの拡大縮小: the layout and master parts' shapes (`a:off`,
 /// `a:ext`; not a group's child space) scaled as the model's layouts are.
-fn scale_layout_parts(package: &mut Package, map: &SourceMap, scale: ibis_doc_model::LayoutScale) -> Result<(), Error> {
+fn scale_layout_parts(package: &mut Package, map: &SourceMap, scale: xs_doc_model::LayoutScale) -> Result<(), Error> {
     let mut parts: Vec<String> = Vec::new();
     for layout in map.layouts.values() {
         if !parts.contains(layout) { parts.push(layout.clone()); }
@@ -197,8 +197,8 @@ fn scale_layout_parts(package: &mut Package, map: &SourceMap, scale: ibis_doc_mo
 #[derive(Clone, Debug, Default)]
 pub(crate) struct NewSlide {
     pub shapes: Vec<Shape>,
-    pub groups: Vec<ibis_doc_model::ShapeGroup>,
-    pub animations: Vec<ibis_doc_model::Animation>,
+    pub groups: Vec<xs_doc_model::ShapeGroup>,
+    pub animations: Vec<xs_doc_model::Animation>,
     pub sources: HashMap<ShapeId, ShapeSource>,
     /// Pasted from another file: its slide part copied, not made blank.
     pub foreign: Option<super::pptx_foreign::ForeignSlide>,
@@ -211,7 +211,7 @@ pub(crate) struct Target<'a> {
     /// a copy), and the shapes as they are in it.
     pub lookup: Option<String>,
     pub old: &'a [Shape],
-    pub old_groups: &'a [ibis_doc_model::ShapeGroup],
+    pub old_groups: &'a [xs_doc_model::ShapeGroup],
     /// The slide's layout before (a read slide).
     pub old_layout: Option<LayoutId>,
 }
@@ -277,7 +277,7 @@ pub(crate) fn write_changes<'a>(package: &mut Package, map: &SourceMap, baseline
     }
     let show_props_need_update = baseline.show_properties != current.show_properties
         || (baseline.custom_shows != current.custom_shows
-            && matches!(current.show_properties.slide_range, ibis_doc_model::ShowSlideRange::Custom(_)));
+            && matches!(current.show_properties.slide_range, xs_doc_model::ShowSlideRange::Custom(_)));
     if show_props_need_update {
         super::pptx_show::write(package, &map.presentation, &current.show_properties, &current.custom_shows)?;
     }
@@ -293,9 +293,9 @@ pub(crate) fn write_changes<'a>(package: &mut Package, map: &SourceMap, baseline
         let mut custom_props = current.properties.custom.clone();
         custom_props.retain(|p| !p.name.starts_with("_FontSub_"));
         for (target, sub) in &current.font_substitutions {
-            custom_props.push(ibis_doc_model::CustomProperty {
+            custom_props.push(xs_doc_model::CustomProperty {
                 name: format!("_FontSub_{target}"),
-                value: ibis_doc_model::CustomPropertyValue::Text(sub.clone()),
+                value: xs_doc_model::CustomPropertyValue::Text(sub.clone()),
             });
         }
         super::docx::write_custom_properties(package, &custom_props, current.mark_as_final)?;
@@ -817,11 +817,11 @@ struct ShapeLabelChange {
     shape: ShapeId,
     name: Option<String>,
     hidden: Option<bool>,
-    link: Option<Option<ibis_doc_model::SlideLink>>,
+    link: Option<Option<xs_doc_model::SlideLink>>,
     lock: Option<bool>,
-    alt: Option<Option<ibis_doc_model::AltText>>,
+    alt: Option<Option<xs_doc_model::AltText>>,
     dec: Option<bool>,
-    ibis: Option<Option<ibis_doc_model::IbisShapeExt>>,
+    ibis: Option<Option<xs_doc_model::IbisShapeExt>>,
     tooltip: Option<Option<String>>,
     return_to_zoom: Option<bool>,
     zoom_show_bg: Option<bool>,
@@ -903,7 +903,7 @@ fn shape_labels(old_slides: &HashMap<SlideId, &Slide>, current: &Presentation) -
 /// them, against the file's (a copied slide's original's, a new slide's
 /// template's).
 fn changed_animations(map: &SourceMap, baseline: &Presentation, current: &Presentation, new_slides: &HashMap<SlideId, NewSlide>) -> HashSet<SlideId> {
-    let old_of = |slide: &Slide| -> Option<&Vec<ibis_doc_model::Animation>> {
+    let old_of = |slide: &Slide| -> Option<&Vec<xs_doc_model::Animation>> {
         if let Some(old) = baseline.slides.iter().find(|b| b.id == slide.id) {
             return Some(&old.animations);
         }
@@ -918,7 +918,7 @@ fn changed_animations(map: &SourceMap, baseline: &Presentation, current: &Presen
         .slides
         .iter()
         .filter(|slide| {
-            let here = |a: &&ibis_doc_model::Animation| slide.shape(a.shape).is_some();
+            let here = |a: &&xs_doc_model::Animation| slide.shape(a.shape).is_some();
             let old: Vec<_> = old_of(slide).map(|o| o.iter().filter(here).cloned().collect()).unwrap_or_default();
             let new: Vec<_> = slide.animations.iter().filter(here).cloned().collect();
             old != new
@@ -1012,8 +1012,8 @@ fn write_background(
     current: &Presentation,
     media_parts: &mut super::pptx_shapes::MediaParts,
     part: &str,
-    old: &ibis_doc_model::Fill,
-    fill: &ibis_doc_model::Fill,
+    old: &xs_doc_model::Fill,
+    fill: &xs_doc_model::Fill,
 ) -> Result<(), Error> {
     if let Some(m) = fill.media().as_ref() {
         let media_p = super::pptx_shapes::media_part(package, current, *m, media_parts)?;
@@ -1021,7 +1021,7 @@ fn write_background(
         let mut rels = HashMap::new();
         rels.insert(*m, rel);
         super::pptx_new::set_media_rels(rels);
-        if current.media(*m).is_some_and(|media| media.format == ibis_doc_model::MediaFormat::Svg) {
+        if current.media(*m).is_some_and(|media| media.format == xs_doc_model::MediaFormat::Svg) {
             let mut svg_set = std::collections::HashSet::new();
             svg_set.insert(*m);
             super::pptx_new::set_svg_media(svg_set);
@@ -1470,7 +1470,7 @@ pub(crate) fn rel_attr<'a>(doc: &'a XmlDocument, node: NodeId) -> Option<&'a str
 }
 
 /// Write or update the list of custom shows (`p:custShowLst`).
-fn write_custom_shows(package: &mut Package, presentation_part: &str, custom_shows: &[ibis_doc_model::CustomShow], map: &SourceMap) -> Result<(), Error> {
+fn write_custom_shows(package: &mut Package, presentation_part: &str, custom_shows: &[xs_doc_model::CustomShow], map: &SourceMap) -> Result<(), Error> {
     let doc = package.xml_mut(presentation_part)?;
     let root = doc.root_element().ok_or_else(|| Error::new("プレゼンテーションが空です"))?;
     let x = Prefixes::at(doc, root);
@@ -1508,7 +1508,7 @@ fn write_custom_shows(package: &mut Package, presentation_part: &str, custom_sho
 }
 
 /// Write or update `<p:photoAlbum>` of the presentation.
-fn write_photo_album(package: &mut Package, presentation_part: &str, album: Option<&ibis_doc_model::PhotoAlbum>) -> Result<(), Error> {
+fn write_photo_album(package: &mut Package, presentation_part: &str, album: Option<&xs_doc_model::PhotoAlbum>) -> Result<(), Error> {
     let doc = package.xml_mut(presentation_part)?;
     let root = doc.root_element().ok_or_else(|| Error::new("プレゼンテーションが空です"))?;
     for old in doc.children(root).to_vec() {
@@ -1538,7 +1538,7 @@ fn write_photo_album(package: &mut Package, presentation_part: &str, album: Opti
 
 /// `p:modifyVerifier` of the presentation as `verifier` says (none takes it away): after the
 /// default text style, before the extension list.
-fn write_modify_verifier(package: &mut Package, map: &SourceMap, verifier: Option<&ibis_doc_model::ModifyVerifier>) -> Result<(), Error> {
+fn write_modify_verifier(package: &mut Package, map: &SourceMap, verifier: Option<&xs_doc_model::ModifyVerifier>) -> Result<(), Error> {
     let doc = package.xml_mut(&map.presentation)?;
     let root = doc.root_element().ok_or_else(|| Error::new("プレゼンテーションが空です"))?;
     for old in doc.children(root).to_vec() {
@@ -1611,7 +1611,7 @@ fn write_read_only_recommended(package: &mut Package, map: &SourceMap, recommend
     Ok(())
 }
 
-fn write_embedded_fonts(package: &mut Package, presentation_part: &str, fonts: &[ibis_doc_model::EmbeddedFont]) -> Result<(), Error> {
+fn write_embedded_fonts(package: &mut Package, presentation_part: &str, fonts: &[xs_doc_model::EmbeddedFont]) -> Result<(), Error> {
     // 1. Collect all relationship IDs from any existing embeddedFontLst in doc, and detach it.
     let (old_rids, x) = {
         let doc = package.xml_mut(presentation_part)?;
@@ -1655,7 +1655,7 @@ fn write_embedded_fonts(package: &mut Package, presentation_part: &str, fonts: &
     }
 
     // 3. Group fonts by typeface.
-    let mut grouped: std::collections::BTreeMap<&str, Vec<&ibis_doc_model::EmbeddedFont>> = std::collections::BTreeMap::new();
+    let mut grouped: std::collections::BTreeMap<&str, Vec<&xs_doc_model::EmbeddedFont>> = std::collections::BTreeMap::new();
     for f in fonts {
         grouped.entry(&f.typeface).or_default().push(f);
     }
@@ -1724,7 +1724,7 @@ mod tests {
         let node = doc.child(root, "sldSz").unwrap();
         doc.detach(node);
         let notes = doc.child(root, "notesSz").map(|n| doc.attr(n, "cx").unwrap().to_owned());
-        write_slide_size(&mut package, &map, ibis_doc_model::EmuSize::WIDESCREEN).unwrap();
+        write_slide_size(&mut package, &map, xs_doc_model::EmuSize::WIDESCREEN).unwrap();
         let doc = package.xml_mut(&map.presentation).unwrap();
         let node = doc.child(root, "sldSz").unwrap();
         assert_eq!(doc.attr(node, "type"), Some("screen16x9"));

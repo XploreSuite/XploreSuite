@@ -11,8 +11,8 @@
 
 use std::collections::HashMap;
 
-use ibis_calc::CellError;
-use ibis_calc::formula::parser::{AreaRef, BinaryOp, Corner, Expr, SheetRef, parse};
+use xs_calc::CellError;
+use xs_calc::formula::parser::{AreaRef, BinaryOp, Corner, Expr, SheetRef, parse};
 
 /// What the tokens of formulas point at by number.
 pub(super) struct Refs {

@@ -11,11 +11,11 @@
 //! format.
 
 // The crates below, under the names this crate's code uses (as the shell's lib.rs does).
-pub(crate) use ibis_office_base::clock;
-pub(crate) use ibis_office_render as render;
-pub(crate) use ibis_office_render::media_player;
+pub(crate) use xs_office_base::clock;
+pub(crate) use xs_office_render as render;
+pub(crate) use xs_office_render::media_player;
 // The shell is its own crate; the code names it `crate::shell`.
-pub(crate) use ibis_office_shell as shell;
+pub(crate) use xs_office_shell as shell;
 
 pub(crate) mod sidebar_settings;
 pub mod chrome;
@@ -97,7 +97,7 @@ pub(crate) use media_compress::MediaQuality;
 pub(crate) mod threed_and_nav;
 
 use gpui_kit::*;
-use ibis_doc_model::Presentation as Model;
+use xs_doc_model::Presentation as Model;
 
 use crate::shell::editor::{SlideEditor, WorkspaceContent};
 use crate::shell::chrome::{Menus, SidebarPanel, ToolItem};
@@ -127,7 +127,7 @@ pub struct State {
     pub notes_marks_panel: Option<notes_marks_panel::NotesMarksPanel>,
     pub(crate) print_settings: print_panel::PrintSettings,
     pub(crate) folded_sections: std::collections::HashSet<String>,
-    pub(crate) section_selection: Option<(String,ibis_doc_model::SlideId)>,
+    pub(crate) section_selection: Option<(String,xs_doc_model::SlideId)>,
     pub(crate) timing_panel: Option<timing_panel::TimingPanel>,
     pub(crate) show_panel: Option<show_panel::ShowPanel>,
     pub(crate) cell_size_panel: Option<cell_size_panel::CellSizePanel>,
@@ -159,13 +159,13 @@ pub struct State {
     /// The sound of a slide's transition playing in the slide show (#224).
     pub(crate) transition_sound: Option<clips::TransitionPlaying>,
     /// The clip the pointer is over (or whose control bar it is over): its control bar shows (clip_bar.rs).
-    pub(crate) clip_hover: Option<ibis_doc_model::ShapeId>,
+    pub(crate) clip_hover: Option<xs_doc_model::ShapeId>,
     /// The clip whose seek bar is being dragged.
-    pub(crate) clip_seek: Option<(ibis_doc_model::ShapeId, bool)>,
+    pub(crate) clip_seek: Option<(xs_doc_model::ShapeId, bool)>,
     /// The bar's volume of each clip (a playback aid of the editor, not the document).
-    pub(crate) clip_volume: std::collections::HashMap<ibis_doc_model::ShapeId, clip_bar::BarVolume>,
+    pub(crate) clip_volume: std::collections::HashMap<xs_doc_model::ShapeId, clip_bar::BarVolume>,
     /// アニメーションの書式設定（Animation Painter）でコピーされたアニメーション群.
-    pub(crate) animation_copy: Option<Vec<ibis_doc_model::Animation>>,
+    pub(crate) animation_copy: Option<Vec<xs_doc_model::Animation>>,
     /// フォントの置換, while open.
     /// フォトアルバムの設定・作成, while open.
     pub(crate) photo_album: Option<photo_album::PhotoAlbumState>,
@@ -194,7 +194,7 @@ pub struct State {
     /// ノート表示 (Notes Page View).
     pub(crate) notes_page_view: bool,
     /// The slides selected in the list when there are several (Shift or ⌘ and a click); empty for the one shown.
-    pub(crate) slide_selection: Vec<ibis_doc_model::SlideId>,
+    pub(crate) slide_selection: Vec<xs_doc_model::SlideId>,
     /// ドキュメント プロパティ パネル (Document Properties Panel), while open.
     pub(crate) properties_panel: Option<properties_panel::PresentationDocPropertiesPanel>,
     /// ドキュメント検査パネル (Document Inspector Panel), while open.
@@ -245,8 +245,8 @@ mod infobar_hooks;
 /// below) or not (`field: _`). A drag or edit that cannot be copied is kept as "there was none" (`*_was_none`): a cancelled touch
 /// ends it.
 pub struct GestureSnapshot {
-    slide_selection: Vec<ibis_doc_model::SlideId>,
-    section_selection: Option<(String,ibis_doc_model::SlideId)>,
+    slide_selection: Vec<xs_doc_model::SlideId>,
+    section_selection: Option<(String,xs_doc_model::SlideId)>,
     pane_drag: Option<notes::PaneDrag>,
     edit_points_was_none: bool,
     path_draw_was_none: bool,
@@ -343,7 +343,7 @@ impl crate::shell::format::GestureView for State {
     }
 }
 
-impl_format_state!(State, ibis_formats::Kind::Presentation);
+impl_format_state!(State, xs_formats::Kind::Presentation);
 
 impl State {
     /// The presentation's state out of `format`, the editor's `format` field. `SlideEditor::pptx` borrows the whole editor; this
@@ -434,7 +434,7 @@ impl FormatEditor for Presentation {
 
     /// A presentation as .odp (OpenDocument), as a template, as a slide show (.ppsx) and as .pptx (whatever it was opened as).
     #[cfg(not(target_family = "wasm"))]
-    fn bytes_for_path(editor: &SlideEditor, path: &std::path::Path, source: &ibis_formats::Source, copy: bool) -> Option<Result<crate::shell::format::FileBytes, String>> {
+    fn bytes_for_path(editor: &SlideEditor, path: &std::path::Path, source: &xs_formats::Source, copy: bool) -> Option<Result<crate::shell::format::FileBytes, String>> {
         use crate::shell::format::FileBytes;
         // Every kind of file made here (.odp, templates, slide shows, packages) is refused while the master view or the notes formatting is open.
         if let Some(why) = Self::save_refused(editor) {
@@ -443,19 +443,19 @@ impl FormatEditor for Presentation {
         let extension = path.extension()?;
         if extension.eq_ignore_ascii_case("odp") {
             // Saved, the file's password encrypts it; a copy is left as it is (as the shell did before the formats were cut apart).
-            return Some(ibis_odf::write_odp(editor.presentation()).map(|bytes| FileBytes { bytes, protect: !copy, note: None }).map_err(|e| e.to_string()));
+            return Some(xs_odf::write_odp(editor.presentation()).map(|bytes| FileBytes { bytes, protect: !copy, note: None }).map_err(|e| e.to_string()));
         }
         fn package<E: ToString>(bytes: Result<Vec<u8>, E>) -> Option<Result<FileBytes, String>> {
             Some(bytes.map(|bytes| FileBytes { bytes, protect: true, note: None }).map_err(|e| e.to_string()))
         }
-        if extension.to_str().is_some_and(ibis_formats::is_template) {
-            return package(source.save_template(&Self::model_for_save(editor), ibis_formats::SaveOptions::default()));
+        if extension.to_str().is_some_and(xs_formats::is_template) {
+            return package(source.save_template(&Self::model_for_save(editor), xs_formats::SaveOptions::default()));
         }
-        if extension.to_str().is_some_and(ibis_formats::is_slideshow) {
-            return package(source.save_slideshow(&Self::model_for_save(editor), ibis_formats::SaveOptions::default()));
+        if extension.to_str().is_some_and(xs_formats::is_slideshow) {
+            return package(source.save_slideshow(&Self::model_for_save(editor), xs_formats::SaveOptions::default()));
         }
         if extension.eq_ignore_ascii_case("pptx") || extension.eq_ignore_ascii_case("pptm") {
-            return package(source.save_presentation(&Self::model_for_save(editor), ibis_formats::SaveOptions::default()));
+            return package(source.save_presentation(&Self::model_for_save(editor), xs_formats::SaveOptions::default()));
         }
         None
     }
@@ -588,7 +588,7 @@ impl FormatEditor for Presentation {
 
     // The notes pane as the user left it is put in the copy the file is written from (the border moved, hidden or shown): the file keeps its own
     // `normalViewPr` when the pane was not touched.
-    fn model_for_save(editor: &SlideEditor) -> std::borrow::Cow<'_, ibis_doc_model::Presentation> {
+    fn model_for_save(editor: &SlideEditor) -> std::borrow::Cow<'_, xs_doc_model::Presentation> {
         let Some(state) = editor.pptx() else { return std::borrow::Cow::Borrowed(editor.presentation()) };
         let share = state.notes_slide_share_thousandths(editor.workspace_bounds.map(|b| f32::from(b.size.height)));
         // グリッドとガイド: what is on in the window (snap, guides) and the spacing are the file's view settings.
@@ -613,11 +613,11 @@ impl FormatEditor for Presentation {
         let opening = editor.presentation().notes_pane;
         if let Some(state) = editor.pptx_mut() {
             match opening {
-                ibis_doc_model::NotesPaneOpening::Open(percent) => {
+                xs_doc_model::NotesPaneOpening::Open(percent) => {
                     state.notes_hidden = false;
                     state.notes_open_percent = Some(f32::from(percent));
                 }
-                ibis_doc_model::NotesPaneOpening::Folded | ibis_doc_model::NotesPaneOpening::Hidden => {
+                xs_doc_model::NotesPaneOpening::Folded | xs_doc_model::NotesPaneOpening::Hidden => {
                     state.notes_hidden = true;
                     state.notes_open_percent = None;
                 }
@@ -637,7 +637,7 @@ impl FormatEditor for Presentation {
     }
 
     // Those chosen with Shift or ⌘ in the list, else the one shown.
-    fn selected_pages(editor: &SlideEditor) -> Vec<ibis_doc_model::SlideId> {
+    fn selected_pages(editor: &SlideEditor) -> Vec<xs_doc_model::SlideId> {
         let chosen = editor.pptx().map(|s| s.slide_selection.clone()).unwrap_or_default();
         if chosen.len() > 1 && chosen.contains(&editor.current_slide) {
             editor.presentation().slides.iter().map(|s| s.id).filter(|id| chosen.contains(id)).collect()
@@ -740,7 +740,7 @@ impl FormatEditor for Presentation {
 
     fn register_actions(root: Stateful<Div>, cx: &mut Context<SlideEditor>) -> Stateful<Div> {
         root
-            .on_action(cx.listener(|e,_:&crate::shell::actions::DuplicatePresentationSelection,w,cx|{if e.kind()==ibis_formats::Kind::Presentation{if e.selected_shapes().is_empty(){e.duplicate_current_slide(w,cx);}else{e.duplicate_selected(cx);}}}))
+            .on_action(cx.listener(|e,_:&crate::shell::actions::DuplicatePresentationSelection,w,cx|{if e.kind()==xs_formats::Kind::Presentation{if e.selected_shapes().is_empty(){e.duplicate_current_slide(w,cx);}else{e.duplicate_selected(cx);}}}))
             .on_action(cx.listener(|this, _: &crate::shell::actions::StartSlideshow, window, cx| this.start_slideshow(window, cx)))
             .on_action(cx.listener(|this, _: &crate::shell::actions::StartPresenterView, window, cx| this.start_presenter_view(window, cx)))
             .on_action(cx.listener(|this, _: &crate::shell::actions::BlackScreen, _, cx| this.blank_slideshow(0x000000, cx)))

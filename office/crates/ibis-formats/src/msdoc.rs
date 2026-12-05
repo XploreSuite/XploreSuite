@@ -9,8 +9,8 @@
 //!
 //! Lists, headers and footers, notes and pictures are not read yet.
 
-use ibis_ooxml::cfb;
-use ibis_ooxml::zip::{EntryMeta, Writer};
+use xs_ooxml::cfb;
+use xs_ooxml::zip::{EntryMeta, Writer};
 
 use crate::Error;
 
@@ -2780,12 +2780,12 @@ mod tests {
             .body
             .iter()
             .filter_map(|b| match b {
-                ibis_doc_model::Block::Paragraph(p) => Some(p),
+                xs_doc_model::Block::Paragraph(p) => Some(p),
                 _ => None,
             })
             .flat_map(|p| &p.runs)
             .filter_map(|r| match &r.kind {
-                ibis_doc_model::FlowRunKind::Shape(s) => Some((s.id.0, s.frame)),
+                xs_doc_model::FlowRunKind::Shape(s) => Some((s.id.0, s.frame)),
                 _ => None,
             })
             .collect();
@@ -2804,7 +2804,7 @@ mod tests {
             ]
         );
         let [group] = flow.shape_groups.as_slice() else { panic!("one group: {:?}", flow.shape_groups) };
-        use ibis_doc_model::{GroupMember, ShapeId};
+        use xs_doc_model::{GroupMember, ShapeId};
         assert_eq!(group.children.len(), 2);
         assert_eq!(group.children[0], GroupMember::Shape(ShapeId(4)));
         let GroupMember::Group(inner) = &group.children[1] else { panic!("the inner group: {:?}", group.children[1]) };
@@ -2814,16 +2814,16 @@ mod tests {
             .body
             .iter()
             .filter_map(|b| match b {
-                ibis_doc_model::Block::Paragraph(p) => Some(p),
+                xs_doc_model::Block::Paragraph(p) => Some(p),
                 _ => None,
             })
             .flat_map(|p| &p.runs)
             .find_map(|r| match &r.kind {
-                ibis_doc_model::FlowRunKind::Shape(s) if s.id.0 == 8 => Some(s),
+                xs_doc_model::FlowRunKind::Shape(s) if s.id.0 == 8 => Some(s),
                 _ => None,
             })
             .unwrap();
-        let ibis_doc_model::ShapeKind::Picture(picture) = &picture.kind else { panic!("p8 is a picture: {:?}", picture.kind) };
+        let xs_doc_model::ShapeKind::Picture(picture) = &picture.kind else { panic!("p8 is a picture: {:?}", picture.kind) };
         assert_eq!(picture.alt_text.description, "a dot");
     }
 
@@ -2848,9 +2848,9 @@ mod tests {
         names.sort();
         for path in names {
             let data = std::fs::read(&path).unwrap();
-            let Ok(wd) = ibis_ooxml::cfb::stream(&data, "WordDocument") else { continue };
+            let Ok(wd) = xs_ooxml::cfb::stream(&data, "WordDocument") else { continue };
             let flags = super::u16_at(&wd, 10).unwrap();
-            let Ok(table) = ibis_ooxml::cfb::stream(&data, if flags & 0x0200 != 0 { "1Table" } else { "0Table" }) else { continue };
+            let Ok(table) = xs_ooxml::cfb::stream(&data, if flags & 0x0200 != 0 { "1Table" } else { "0Table" }) else { continue };
             let (fc, lcb) = (super::u32_at(&wd, 154 + 31 * 8).unwrap() as usize, super::u32_at(&wd, 158 + 31 * 8).unwrap() as usize);
             let dop = table.get(fc..fc + lcb).unwrap_or(&[]);
             let hex: String = dop.iter().map(|b| format!("{b:02x}")).collect();
@@ -2865,9 +2865,9 @@ mod tests {
     fn census() {
         let Ok(input) = std::env::var("IBIS_DOC_IN") else { return };
         let data = std::fs::read(input).expect("the .doc");
-        let wd = ibis_ooxml::cfb::stream(&data, "WordDocument").expect("WordDocument");
+        let wd = xs_ooxml::cfb::stream(&data, "WordDocument").expect("WordDocument");
         let flags = super::u16_at(&wd, 10).unwrap();
-        let table = ibis_ooxml::cfb::stream(&data, if flags & 0x0200 != 0 { "1Table" } else { "0Table" }).unwrap();
+        let table = xs_ooxml::cfb::stream(&data, if flags & 0x0200 != 0 { "1Table" } else { "0Table" }).unwrap();
         let pair = |i: usize| (super::u32_at(&wd, 154 + i * 8).unwrap() as usize, super::u32_at(&wd, 158 + i * 8).unwrap() as usize);
         // The sections' properties.
         let (fc, lcb) = pair(6);

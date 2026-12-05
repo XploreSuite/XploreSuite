@@ -14,9 +14,9 @@ use gpui_kit::component::input::{InputState,InputEvent};
 use gpui_kit::component::{Sizable as _, h_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
-use ibis_calc::input::{DateOrder, Typed, parse_date_in_order, parse_imported};
-use ibis_doc_model::{CellEdit, CellInput, CellRange, CellValue, Command, SheetCommand, SlideId, StyleChange};
-use ibis_formats::csv::{ImportOptions, TextEncoding};
+use xs_calc::input::{DateOrder, Typed, parse_date_in_order, parse_imported};
+use xs_doc_model::{CellEdit, CellInput, CellRange, CellValue, Command, SheetCommand, SlideId, StyleChange};
+use xs_formats::csv::{ImportOptions, TextEncoding};
 use crate::import_delimited::{delimited_records, read_delimited_bytes};
 #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
 use crate::import_delimited::delimited_table;
@@ -138,7 +138,7 @@ pub(crate) fn cells_of(rows: &[Vec<String>], columns: &[ColumnType], origin: (u3
                     CellInput::Value(CellValue::Text(field.clone()))
                 }
                 ColumnType::Date(order) if parse_date_in_order(field, order, date1904).is_some() => {
-                    formats.push((one, ibis_calc::regional::current().short_date.to_string()));
+                    formats.push((one, xs_calc::regional::current().short_date.to_string()));
                     CellInput::Value(CellValue::Number(parse_date_in_order(field, order, date1904).unwrap_or_default()))
                 }
                 ColumnType::Date(_) => {
@@ -162,7 +162,7 @@ pub(crate) fn cells_of(rows: &[Vec<String>], columns: &[ColumnType], origin: (u3
     (edits, formats)
 }
 
-#[ibis_office_macros::editor_ext(ImportText)]
+#[xs_office_macros::editor_ext(ImportText)]
 impl SlideEditor {
     pub(crate) fn open_import_text_panel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.show_import_text_panel(window, cx);
@@ -202,7 +202,7 @@ impl SlideEditor {
             headers: true,
             start_row: input("1".into(), "1", window, cx),
             columns: Vec::new(),
-            destination: input(ibis_doc_model::cell_name(column, row), "A1", window, cx),
+            destination: input(xs_doc_model::cell_name(column, row), "A1", window, cx),
             fixed: false,
             breaks: input(String::new(), "3, 8", window, cx),
             new_sheet: false,
@@ -300,7 +300,7 @@ impl SlideEditor {
         };
         #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
         if p.query {
-            use ibis_doc_model::query::Source;
+            use xs_doc_model::query::Source;
             let options = p.options(cx);
             let encoding = ENCODINGS.iter().find(|(encoding, _)| *encoding == options.encoding)
                 .map(|(_, id)| *id).unwrap_or("_shell.auto");
@@ -312,7 +312,7 @@ impl SlideEditor {
             self.finish_external_query(definition, source, None, false, window, cx);
             return;
         }
-        let imported = match ibis_formats::csv::import(data, &p.options(cx)) {
+        let imported = match xs_formats::csv::import(data, &p.options(cx)) {
             Ok(i) => i,
             Err(e) => return self.import_text_message(e.to_string(), cx),
         };
@@ -350,7 +350,7 @@ impl SlideEditor {
             let mut n = 1;
             let name = loop {
                 let name = if n == 1 { stem.clone() } else { format!("{stem} {n}") };
-                if ibis_doc_model::sheet_ops::valid_sheet_name(self.presentation(), &name, None) {
+                if xs_doc_model::sheet_ops::valid_sheet_name(self.presentation(), &name, None) {
                     break name;
                 }
                 n += 1;
@@ -384,10 +384,10 @@ impl SlideEditor {
             let p = self.sheet_state()?.panels.import_text.as_ref()?;
             let options = p.options(cx);
             if p.query {
-                p.data.as_ref().and_then(|data| ibis_formats::csv::decode_as(data, options.encoding).ok())
+                p.data.as_ref().and_then(|data| xs_formats::csv::decode_as(data, options.encoding).ok())
                     .map_or_else(Vec::new, |text| delimited_records(&text, &options).take(6).collect())
             } else {
-            match p.data.as_ref().map(|d| ibis_formats::csv::import(d, &options)) {
+            match p.data.as_ref().map(|d| xs_formats::csv::import(d, &options)) {
                 Some(Ok(i)) => i.rows.into_iter().take(6).collect(),
                 _ => Vec::new(),
             }
@@ -473,7 +473,7 @@ impl SlideEditor {
                 "import-text-all-text".into(),
                 crate::shell::i18n::text("_xlsx.make-all-columns-text").to_string(),
                 Box::new(move |p| {
-                    let n = p.data.as_ref().and_then(|d| ibis_formats::csv::import(d, &ImportOptions { encoding: p.encoding, delimiter: p.delimiter, start_row: 1, fixed: p.fixed.then(Vec::new) }).ok()).map_or(0, |i| i.rows.iter().map(Vec::len).max().unwrap_or(0));
+                    let n = p.data.as_ref().and_then(|d| xs_formats::csv::import(d, &ImportOptions { encoding: p.encoding, delimiter: p.delimiter, start_row: 1, fixed: p.fixed.then(Vec::new) }).ok()).map_or(0, |i| i.rows.iter().map(Vec::len).max().unwrap_or(0));
                     p.columns = vec![ColumnType::Text; n];
                 }),
             ));

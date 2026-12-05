@@ -10,8 +10,8 @@
 use std::collections::HashMap;
 use std::fmt::Write as _;
 
-use ibis_doc_model::{EmuRect, Presentation, ShapeId, Slide, SlideId, ZoomObject, ZoomTarget};
-use ibis_ooxml::{NodeId, Package, XmlDocument};
+use xs_doc_model::{EmuRect, Presentation, ShapeId, Slide, SlideId, ZoomObject, ZoomTarget};
+use xs_ooxml::{NodeId, Package, XmlDocument};
 
 use super::pptx_new::Prefixes;
 use crate::Error;

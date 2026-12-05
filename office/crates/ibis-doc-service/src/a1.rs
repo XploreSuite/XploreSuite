@@ -3,7 +3,7 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! A1 references (`B2`, `B2:D10`, `A:A`): 0-based rows and columns.
 
-use ibis_doc_model::sheet::CellRange;
+use xs_doc_model::sheet::CellRange;
 
 use crate::error::ToolError;
 

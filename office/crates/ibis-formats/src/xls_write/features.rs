@@ -6,7 +6,7 @@
 //! border and pattern it gives: the other rules (colour scales, data bars, icon sets) are counted as left out; the
 //! top and bottom, average and duplicate rules are made formulas.
 
-use ibis_doc_model::{CellRange, CellUnderline, CfKind, CfRule, CfStyle, ConditionalFormat, Sheet, Validation};
+use xs_doc_model::{CellRange, CellUnderline, CfKind, CfRule, CfStyle, ConditionalFormat, Sheet, Validation};
 
 use super::formula::{self, Refs};
 use super::{Out, Palette, Report, border_style, pattern_number};
@@ -197,7 +197,7 @@ fn dxfn(s: &CfStyle, palette: &mut Palette) -> Vec<u8> {
         d.extend(f);
     }
     if has_border {
-        let side = |b: &Option<ibis_doc_model::Border>, pal: &mut Palette| b.as_ref().map(|b| (border_style(b.line) as u32, pal.index(b.color.0) as u32)).unwrap_or((0, 0));
+        let side = |b: &Option<xs_doc_model::Border>, pal: &mut Palette| b.as_ref().map(|b| (border_style(b.line) as u32, pal.index(b.color.0) as u32)).unwrap_or((0, 0));
         let ((sl, cl), (sr, cr), (st, ct), (sb, cb)) = (side(&s.borders[0], palette), side(&s.borders[1], palette), side(&s.borders[2], palette), side(&s.borders[3], palette));
         let w0 = sl | sr << 4 | st << 8 | sb << 12 | cl << 16 | cr << 23;
         let w1 = ct | cb << 7;

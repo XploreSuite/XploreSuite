@@ -6,12 +6,12 @@
 //! undo step of its own); Insert > Check Box gives the selected cells the format and FALSE where they are empty.
 
 use gpui_kit::*;
-use ibis_doc_model::{CellEdit, CellInput, CellRange, CellValue, Command, SheetCommand, StyleChange};
+use xs_doc_model::{CellEdit, CellInput, CellRange, CellValue, Command, SheetCommand, StyleChange};
 
 use crate::shell::editor::SlideEditor;
 use crate::ext::*;
 
-#[ibis_office_macros::editor_ext(CheckboxExt)]
+#[xs_office_macros::editor_ext(CheckboxExt)]
 impl SlideEditor {
     /// The check box cells (row, column, ticked) among the selected cells that a press of the space bar turns: those with a check
     /// box format and a logical value that no formula gives.

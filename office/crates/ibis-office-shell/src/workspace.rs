@@ -10,7 +10,7 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use crate::format::with_format;
 use crate::palette::rgb;
-use ibis_doc_model::{EmuRect, ResizeHandle, Shape, ShapeKind, TextBody};
+use xs_doc_model::{EmuRect, ResizeHandle, Shape, ShapeKind, TextBody};
 
 use crate::editor::{SlideEditor, SlideLayout, Tool, WorkspaceContent};
 use crate::render::shape_view::{place, polygon, shape_element, shape_element_with_positions, slide_backdrop};
@@ -238,7 +238,7 @@ impl SlideEditor {
             *b = composing;
         }
         let body = drawn.text_body();
-        let empty_text_box = matches!(shape.kind, ibis_doc_model::ShapeKind::TextBox(_))
+        let empty_text_box = matches!(shape.kind, xs_doc_model::ShapeKind::TextBox(_))
             && body.is_some_and(TextBody::is_empty)
             && editing.is_none();
         let field = editing
@@ -318,7 +318,7 @@ impl SlideEditor {
 
         // A group box only draws a frame round the controls in it: a press goes through it to what is under it
         // (the option buttons above it have their own, a cell below gets the rest), unless the controls are being designed.
-        let click_through = matches!(&shape.kind, ShapeKind::Control(c) if c.kind == ibis_doc_model::ControlKind::GroupBox) && !with_format!(self, workspace_shape_design_mode(self));
+        let click_through = matches!(&shape.kind, ShapeKind::Control(c) if c.kind == xs_doc_model::ControlKind::GroupBox) && !with_format!(self, workspace_shape_design_mode(self));
         place(div().id(("shape", id.0)), frame, scale)
             .when(self.tool == Tool::Select && editing.is_none() && !click_through, |d| d.cursor_move())
             .when(empty_text_box, |d| d.border_1().border_dashed().border_color(cx.theme().border))

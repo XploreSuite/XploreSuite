@@ -8,7 +8,7 @@
 //! `CustomLayout = <layout>`: per layout, the name, the shapes after Blank, the shapes after the layout, and each shape as
 //! `type,left,top,width,height` (EMU). The files are not in the repository (`test/github-issue/` is not committed); the test
 //! is skipped without them.
-use ibis_doc_model::{Layout, LayoutId};
+use xs_doc_model::{Layout, LayoutId};
 
 fn kind_number(kind: Option<&str>) -> i32 {
     // PowerPoint's PpPlaceholderType.
@@ -40,7 +40,7 @@ fn layouts_applied_after_blank_give_the_shapes_powerpoint_gives() {
         eprintln!("skipped: test/github-issue/85 has no deck");
         return;
     };
-    let opened = ibis_formats::open(bytes).unwrap();
+    let opened = xs_formats::open(bytes).unwrap();
     let model = opened.presentation.clone();
     let slide = model.slides[0].id;
     let blank = model.layouts.iter().find(|l| defined(l) == 0).expect("blank").id;
@@ -56,7 +56,7 @@ fn layouts_applied_after_blank_give_the_shapes_powerpoint_gives() {
         m.slides[0] = emptied;
         let mut new_id = || {
             next += 1;
-            ibis_doc_model::ShapeId(next)
+            xs_doc_model::ShapeId(next)
         };
         let applied = opened.source.with_layout_ids(&m, slide, LayoutId(layout.id.0), &mut new_id).unwrap();
         assert_eq!(applied.shapes.len(), after, "{name}: shapes after the layout");

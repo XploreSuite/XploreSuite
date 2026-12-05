@@ -15,8 +15,8 @@ use crate::xlsx::ext::*;
 use crate::xlsx::scenarios::SheetSteps;
 use crate::shell::keyboard_toolbar::{KeyboardKind, SoftKeyboard, Target};
 use crate::shell::scenario::{Scenario, button_probe as buttons};
-use ibis_doc_model::{Block, FlowPos};
-use ibis_formats::Kind;
+use xs_doc_model::{Block, FlowPos};
+use xs_formats::Kind;
 
 pub(crate) fn all() -> Vec<(&'static str, fn())> {
     vec![
@@ -136,8 +136,8 @@ fn h5_text_box() {
     screen(&mut s);
     s.update(|e, window, cx| {
         let id = e.document.ids().new_shape_id();
-        let frame = ibis_doc_model::EmuRect::new(914_400, 914_400, 3_657_600, 914_400);
-        e.execute(vec![ibis_doc_model::Command::InsertShape { slide: e.current_slide, shapes: vec![(0, ibis_doc_model::Shape::text_box(id, frame, "box"))] }], cx);
+        let frame = xs_doc_model::EmuRect::new(914_400, 914_400, 3_657_600, 914_400);
+        e.execute(vec![xs_doc_model::Command::InsertShape { slide: e.current_slide, shapes: vec![(0, xs_doc_model::Shape::text_box(id, frame, "box"))] }], cx);
         e.begin_text_edit(id, false, false, window, cx);
     });
     s.settle();

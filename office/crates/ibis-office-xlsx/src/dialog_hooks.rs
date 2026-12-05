@@ -10,7 +10,7 @@ use crate::shell::editor::SlideEditor;
 use crate::ext::*;
 
 /// The dialogs' parts that are the workbook's (`FormatEditor`'s dialog hooks; the code came from `shell/dialog.rs`).
-#[ibis_office_macros::editor_ext(DialogHooks)]
+#[xs_office_macros::editor_ext(DialogHooks)]
 impl SlideEditor {
     /// Closing a dialog the workbook closes in its own way: true if it did.
     pub(crate) fn xlsx_close_dialog(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {

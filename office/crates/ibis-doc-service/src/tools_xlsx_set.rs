@@ -4,9 +4,9 @@
 //! The `xlsx_*` setters of stage B step 2 (design `2026-11-24-159-mcp-stage-b.md` 5 and 8): borders, hidden sheets rows and columns, the sheet's
 //! view, page setup, protection, calculation and the document's properties. Each call is one undo step; each has a read in `tools_xlsx_read`.
 
-use ibis_doc_model::sheet::{Border, CellRange, SheetPrint, SheetProtection, WorkbookProtection};
-use ibis_doc_model::sheet_command::{Axis, Edge, SheetCommand, StyleChange};
-use ibis_doc_model::{EMU_PER_POINT, Rgb};
+use xs_doc_model::sheet::{Border, CellRange, SheetPrint, SheetProtection, WorkbookProtection};
+use xs_doc_model::sheet_command::{Axis, Edge, SheetCommand, StyleChange};
+use xs_doc_model::{EMU_PER_POINT, Rgb};
 use serde_json::{Value, json};
 
 use crate::a1::parse_range;
@@ -240,7 +240,7 @@ fn set_borders(service: &mut Service, args: &Value) -> Result<Value, ToolError> 
             parts.push((range, Edge::DiagonalDown));
         }
     }
-    let commands: Vec<ibis_doc_model::Command> = parts.into_iter().map(|(r, e)| ibis_doc_model::Command::Sheet(SheetCommand::SetFormat { sheet, ranges: vec![r], change: StyleChange::Border(e, border) })).collect();
+    let commands: Vec<xs_doc_model::Command> = parts.into_iter().map(|(r, e)| xs_doc_model::Command::Sheet(SheetCommand::SetFormat { sheet, ranges: vec![r], change: StyleChange::Border(e, border) })).collect();
     execute(open, commands)?;
     Ok(edited(id, open, json!({}), warnings))
 }
@@ -262,7 +262,7 @@ fn hide_sheet(service: &mut Service, args: &Value) -> Result<Value, ToolError> {
 }
 
 fn show_sheet(service: &mut Service, args: &Value) -> Result<Value, ToolError> {
-    use ibis_doc_model::sheet::SheetState;
+    use xs_doc_model::sheet::SheetState;
     let id = args.str_arg("document_id")?;
     let name = args.str_arg("sheet")?;
     let open = service.open_document(id)?;
@@ -377,7 +377,7 @@ fn set_sheet_view(service: &mut Service, args: &Value) -> Result<Value, ToolErro
     if commands.is_empty() {
         return Err(ToolError::invalid("no setting is given"));
     }
-    execute(open, commands.into_iter().map(ibis_doc_model::Command::Sheet).collect())?;
+    execute(open, commands.into_iter().map(xs_doc_model::Command::Sheet).collect())?;
     Ok(edited(id, open, json!({}), warnings))
 }
 
@@ -395,7 +395,7 @@ fn paper_size(value: &Value) -> Result<(i64, i64), ToolError> {
             "a5" => mm(148, 210),
             "b4" => mm(257, 364),
             "b5" => mm(182, 257),
-            "letter" => (ibis_doc_model::EMU_PER_INCH * 17 / 2, ibis_doc_model::EMU_PER_INCH * 11),
+            "letter" => (xs_doc_model::EMU_PER_INCH * 17 / 2, xs_doc_model::EMU_PER_INCH * 11),
             "legal" => (216 * 36_000, 356 * 36_000),
             "hagaki" => SheetPrint::HAGAKI,
             other => return Err(ToolError::invalid(format!("paper {other} is not a4, a3, a5, b4, b5, letter, legal or hagaki"))),
@@ -415,7 +415,7 @@ fn paper_size(value: &Value) -> Result<(i64, i64), ToolError> {
 /// The reference `Print_Titles` holds: `$1:$2`, `$A:$B` or both, written with the sheet's name.
 fn print_titles_formula(sheet_name: &str, text: &str) -> Result<String, ToolError> {
     let bad = || ToolError::invalid("print_titles is rows and/or columns such as \"$1:$2\", \"$A:$B\" or \"$A:$B,$1:$2\"");
-    let quoted = ibis_calc::formula::quote_sheet(sheet_name);
+    let quoted = xs_calc::formula::quote_sheet(sheet_name);
     let mut parts = Vec::new();
     for part in text.split(',') {
         let part = part.trim().replace('$', "");
@@ -563,7 +563,7 @@ fn set_page_setup(service: &mut Service, args: &Value) -> Result<Value, ToolErro
 
 const ALLOWED: [&str; 15] = ["select_locked", "select_unlocked", "format_cells", "format_columns", "format_rows", "insert_columns", "insert_rows", "insert_hyperlinks", "delete_columns", "delete_rows", "sort", "auto_filter", "pivot_tables", "objects", "scenarios"];
 
-pub(crate) fn allowed_json(a: &ibis_doc_model::sheet::ProtectionAllowed) -> Value {
+pub(crate) fn allowed_json(a: &xs_doc_model::sheet::ProtectionAllowed) -> Value {
     json!({
         "select_locked": a.select_locked, "select_unlocked": a.select_unlocked, "format_cells": a.format_cells, "format_columns": a.format_columns, "format_rows": a.format_rows,
         "insert_columns": a.insert_columns, "insert_rows": a.insert_rows, "insert_hyperlinks": a.insert_hyperlinks, "delete_columns": a.delete_columns, "delete_rows": a.delete_rows,
@@ -634,7 +634,7 @@ fn set_protection(service: &mut Service, args: &Value) -> Result<Value, ToolErro
 }
 
 fn set_calculation(service: &mut Service, args: &Value) -> Result<Value, ToolError> {
-    use ibis_doc_model::sheet::{CalcMode, SheetFloat};
+    use xs_doc_model::sheet::{CalcMode, SheetFloat};
     only_known(args, &["document_id", "mode", "iterative", "max_iterations", "max_change"])?;
     let id = args.str_arg("document_id")?;
     let open = service.open_document(id)?;

@@ -12,8 +12,8 @@
 //! elements (`pptx_chart::GROUP_ELEMENTS`) and their `c:ser`, as the model's
 //! groups and series are.
 
-use ibis_doc_model::{CellRange, Chart, Number, Presentation, ShapeKind, Sheet, SheetCell};
-use ibis_ooxml::{NodeId, Package, XmlDocument};
+use xs_doc_model::{CellRange, Chart, Number, Presentation, ShapeKind, Sheet, SheetCell};
+use xs_ooxml::{NodeId, Package, XmlDocument};
 
 use super::pptx::{next_part_name, relative};
 use super::pptx_chart::{GROUP_ELEMENTS, REL_PACKAGE, cell_address, number_text};
@@ -92,7 +92,7 @@ pub(super) fn shown(cell: Option<&SheetCell>) -> String {
 /// A cell's number, if it holds one.
 pub(super) fn number(cell: Option<&SheetCell>) -> Option<f64> {
     match cell.map(|c| &c.value) {
-        Some(ibis_doc_model::CellValue::Number(v)) => Some(*v),
+        Some(xs_doc_model::CellValue::Number(v)) => Some(*v),
         _ => None,
     }
 }
@@ -118,7 +118,7 @@ pub(crate) fn chart_refs(doc: &XmlDocument) -> Vec<SeriesRefs> {
 /// names in row 1 from B, categories in column A from row 2, each series'
 /// values in its column, all a table), and the references to it.
 pub(crate) fn workbook_from_chart(chart: &Chart) -> Result<ChartData, Error> {
-    let series: Vec<&ibis_doc_model::Series> = chart.groups.iter().flat_map(|g| g.series.iter()).collect();
+    let series: Vec<&xs_doc_model::Series> = chart.groups.iter().flat_map(|g| g.series.iter()).collect();
     let quote = |t: &str| format!("\"{}\"", t.replace('"', "\"\""));
     let categories: Vec<String> = series.iter().find(|s| !s.categories.is_empty()).map(|s| s.categories.clone()).unwrap_or_default();
     let rows = series.iter().map(|s| s.values.len()).max().unwrap_or(0).max(categories.len());
@@ -157,9 +157,9 @@ pub(crate) fn workbook_from_chart(chart: &Chart) -> Result<ChartData, Error> {
         csv.replace_range(..end, &first.join(","));
     }
     let workbook = {
-        use ibis_doc_model::{Command, SheetCommand, SheetTable};
+        use xs_doc_model::{Command, SheetCommand, SheetTable};
         let opened = crate::open(crate::csv::workbook_from(&csv, "Sheet1")?)?;
-        let mut doc = ibis_doc_model::Document::new(opened.presentation.clone());
+        let mut doc = xs_doc_model::Document::new(opened.presentation.clone());
         let slide = doc.presentation().slides.first().map(|s| s.id).ok_or_else(|| Error::new("ブックを作れません"))?;
         let range = CellRange { first_row: 0, first_column: 0, last_row: last, last_column: series.len() as u32 };
         let table = SheetTable {
@@ -169,7 +169,7 @@ pub(crate) fn workbook_from_chart(chart: &Chart) -> Result<ChartData, Error> {
             totals_rows: 0,
             columns: headings,
             style: None,
-            filter: Some(ibis_doc_model::AutoFilter { range, columns: Vec::new() }),
+            filter: Some(xs_doc_model::AutoFilter { range, columns: Vec::new() }),
             totals: Vec::new(),
         };
         doc.execute(vec![Command::Sheet(SheetCommand::SetTable { sheet: slide, index: 0, table: Some(table), cells: Vec::new() })]).map_err(|e| Error::new(format!("ブックに表を作れません: {e:?}")))?;
@@ -203,7 +203,7 @@ pub(crate) fn read_chart_data(package: &Package, chart_part: &str, chart: &Chart
 /// Excel's current region: the range around `cell` bounded by empty rows
 /// and columns.
 fn current_region(sheet: &Sheet, cell: (u32, u32)) -> CellRange {
-    let filled = |r: u32, c: u32| sheet.cell(r, c).is_some_and(|x| !matches!(x.value, ibis_doc_model::CellValue::Empty) || !x.text.is_empty());
+    let filled = |r: u32, c: u32| sheet.cell(r, c).is_some_and(|x| !matches!(x.value, xs_doc_model::CellValue::Empty) || !x.text.is_empty());
     let mut range = CellRange { first_row: cell.0, first_column: cell.1, last_row: cell.0, last_column: cell.1 };
     loop {
         let (r0, c0) = (range.first_row.saturating_sub(1), range.first_column.saturating_sub(1));
@@ -337,7 +337,7 @@ fn chart_from_cells(chart: &Chart, workbook: &Presentation, refs: &[SeriesRefs],
         }
         group.series.truncate(want);
     }
-    let scatter: Vec<bool> = out.groups.iter().flat_map(|g| g.series.iter().map(|_| matches!(g.kind, ibis_doc_model::ChartType::Scatter { .. } | ibis_doc_model::ChartType::Bubble { .. }))).collect();
+    let scatter: Vec<bool> = out.groups.iter().flat_map(|g| g.series.iter().map(|_| matches!(g.kind, xs_doc_model::ChartType::Scatter { .. } | xs_doc_model::ChartType::Bubble { .. }))).collect();
     for (i, ((series, r), is_scatter)) in out.groups.iter_mut().flat_map(|g| g.series.iter_mut()).zip(refs).zip(scatter).enumerate() {
         if let Some(cells) = r.name.as_deref().and_then(|f| cells(workbook, f)) {
             let n = cells.into_iter().map(shown).filter(|t| !t.is_empty()).collect::<Vec<_>>().join(" ");
@@ -367,7 +367,7 @@ fn chart_from_cells(chart: &Chart, workbook: &Presentation, refs: &[SeriesRefs],
     }
     // The chart goes on reading these cells: it follows them as they change.
     if follow {
-        out.cell_refs = refs.iter().map(|r| ibis_doc_model::SeriesCells { name: r.name.clone(), categories: r.categories.clone(), values: r.values.clone(), sizes: r.sizes.clone() }).collect();
+        out.cell_refs = refs.iter().map(|r| xs_doc_model::SeriesCells { name: r.name.clone(), categories: r.categories.clone(), values: r.values.clone(), sizes: r.sizes.clone() }).collect();
     }
     out
 }
@@ -651,7 +651,7 @@ pub fn refs_range(refs: &[SeriesRefs]) -> Option<(String, CellRange, bool)> {
 /// naming them and the first column the categories: in columns, or in rows.
 /// `None` when the range has no such heading row and column of text.
 pub fn refs_for_range(workbook: &Presentation, sheet: &str, range: CellRange, by_columns: bool) -> Option<Vec<SeriesRefs>> {
-    use ibis_doc_model::CellValue;
+    use xs_doc_model::CellValue;
     let model=sheet_of(workbook,sheet)?;
     let (first,last,count,series_first,series_last)=if by_columns{(range.first_row,range.last_row,range.last_row-range.first_row+1,range.first_column,range.last_column)}else{(range.first_column,range.last_column,range.last_column-range.first_column+1,range.first_row,range.last_row)};
     let cell=|point:u32,series:u32|{let(r,c)=if by_columns{(point,series)}else{(series,point)};model.cell(r,c).map(|c|&c.value)};
@@ -671,7 +671,7 @@ pub fn refs_for_range(workbook: &Presentation, sheet: &str, range: CellRange, by
 
 /// Whether the cell is a number shown as a date or a time (its number format has date or time parts).
 fn is_date_cell(model:&Sheet,row:u32,column:u32)->bool{
-    model.cell(row,column).is_some_and(|c|matches!(c.value,ibis_doc_model::CellValue::Number(_)) && model.styles.get(c.style as usize).is_some_and(|s|ibis_calc::numfmt::is_date_format(&s.number_format)))
+    model.cell(row,column).is_some_and(|c|matches!(c.value,xs_doc_model::CellValue::Number(_)) && model.styles.get(c.style as usize).is_some_and(|s|xs_calc::numfmt::is_date_format(&s.number_format)))
 }
 
 /// Whether the first column of `range` (the first row when `by_columns` is false) is a time axis: its cells below
@@ -692,7 +692,7 @@ pub fn leading_line_is_time_axis(model:&Sheet,range:CellRange,by_columns:bool)->
 /// of its own: Excel then takes the numbers as the X values, not as a series (checked on Excel 16.0.20527: with
 /// a text heading over them, the same numbers are a series).
 fn leading_line_is_numeric_labels(model:&Sheet,range:CellRange,by_columns:bool)->bool{
-    use ibis_doc_model::CellValue;
+    use xs_doc_model::CellValue;
     let (first,last,lead,next)=if by_columns{(range.first_row,range.last_row,range.first_column,range.first_column+1)}else{(range.first_column,range.last_column,range.first_row,range.first_row+1)};
     let at=|point:u32,line:u32|{let(r,c)=if by_columns{(point,line)}else{(line,point)};model.cell(r,c).map(|c|&c.value)};
     let blank=|v:Option<&CellValue>|matches!(v,None|Some(CellValue::Empty))||matches!(v,Some(CellValue::Text(t))if t.is_empty());
@@ -712,7 +712,7 @@ pub fn preferred_series_columns(workbook:&Presentation,sheet:&str,range:CellRang
         if refs.len() as u32+u32::from(category)<lines{return None;}
         for series in refs{
             let (_,r)=parse_ref(series.values.as_deref()?)?;
-            if !(r.first_row..=r.last_row).all(|row|(r.first_column..=r.last_column).all(|col|matches!(model.cell(row,col).map(|c|&c.value),Some(ibis_doc_model::CellValue::Number(_))))){return None;}
+            if !(r.first_row..=r.last_row).all(|row|(r.first_column..=r.last_column).all(|col|matches!(model.cell(row,col).map(|c|&c.value),Some(xs_doc_model::CellValue::Number(_))))){return None;}
             points=points.max((r.last_row-r.first_row+1)*(r.last_column-r.first_column+1));
         }Some(points)
     };
@@ -731,14 +731,14 @@ pub fn preferred_series_columns(workbook:&Presentation,sheet:&str,range:CellRang
 /// `None` when the range has no numbers.
 pub fn scatter_refs_for_range(workbook: &Presentation, sheet: &str, range: CellRange, by_columns: bool) -> Option<Vec<SeriesRefs>> {
     let model = sheet_of(workbook, sheet)?;
-    let is_number = |r: u32, c: u32| matches!(model.cell(r, c).map(|x| &x.value), Some(ibis_doc_model::CellValue::Number(_)));
+    let is_number = |r: u32, c: u32| matches!(model.cell(r, c).map(|x| &x.value), Some(xs_doc_model::CellValue::Number(_)));
     let (r0, c0, r1, c1) = (range.first_row, range.first_column, range.last_row, range.last_column);
     let one = |r0: u32, c0: u32, r1: u32, c1: u32| format_ref(sheet, CellRange { first_row: r0, first_column: c0, last_row: r1, last_column: c1 });
     if by_columns {
         if c1 <= c0 {
             return None;
         }
-        let has_header = r1>r0 && (c0..=c1).all(|c| matches!(model.cell(r0,c).map(|x|&x.value),Some(ibis_doc_model::CellValue::Text(t)) if !t.is_empty())) && (r0+1..=r1).all(|r|(c0..=c1).all(|c|is_number(r,c)));
+        let has_header = r1>r0 && (c0..=c1).all(|c| matches!(model.cell(r0,c).map(|x|&x.value),Some(xs_doc_model::CellValue::Text(t)) if !t.is_empty())) && (r0+1..=r1).all(|r|(c0..=c1).all(|c|is_number(r,c)));
         let data_r0 = if has_header { r0 + 1 } else { r0 };
         if r1 < data_r0 {
             return None;
@@ -756,7 +756,7 @@ pub fn scatter_refs_for_range(workbook: &Presentation, sheet: &str, range: CellR
         if r1 <= r0 {
             return None;
         }
-        let has_header = c1>c0 && (r0..=r1).all(|r| matches!(model.cell(r,c0).map(|x|&x.value),Some(ibis_doc_model::CellValue::Text(t)) if !t.is_empty())) && (c0+1..=c1).all(|c|(r0..=r1).all(|r|is_number(r,c)));
+        let has_header = c1>c0 && (r0..=r1).all(|r| matches!(model.cell(r,c0).map(|x|&x.value),Some(xs_doc_model::CellValue::Text(t)) if !t.is_empty())) && (c0+1..=c1).all(|c|(r0..=r1).all(|r|is_number(r,c)));
         let data_c0 = if has_header { c0 + 1 } else { c0 };
         if c1 < data_c0 {
             return None;
@@ -783,7 +783,7 @@ pub fn scatter_refs_for_range(workbook: &Presentation, sheet: &str, range: CellR
 /// `None` when the range does not have pairs of number columns/rows.
 pub fn bubble_refs_for_range(workbook: &Presentation, sheet: &str, range: CellRange, by_columns: bool) -> Option<Vec<SeriesRefs>> {
     let model = sheet_of(workbook, sheet)?;
-    let is_number = |r: u32, c: u32| matches!(model.cell(r, c).map(|x| &x.value), Some(ibis_doc_model::CellValue::Number(_)));
+    let is_number = |r: u32, c: u32| matches!(model.cell(r, c).map(|x| &x.value), Some(xs_doc_model::CellValue::Number(_)));
     let (r0, c0, r1, c1) = (range.first_row, range.first_column, range.last_row, range.last_column);
     let one = |r0: u32, c0: u32, r1: u32, c1: u32| format_ref(sheet, CellRange { first_row: r0, first_column: c0, last_row: r1, last_column: c1 });
     if by_columns {
@@ -860,7 +860,7 @@ pub fn stock_refs_for_range(
         _ => return None,
     };
     let model = sheet_of(workbook, sheet)?;
-    let is_number = |r: u32, c: u32| matches!(model.cell(r, c).map(|x| &x.value), Some(ibis_doc_model::CellValue::Number(_)));
+    let is_number = |r: u32, c: u32| matches!(model.cell(r, c).map(|x| &x.value), Some(xs_doc_model::CellValue::Number(_)));
     let (r0, c0, r1, c1) = (range.first_row, range.first_column, range.last_row, range.last_column);
     let one = |r0: u32, c0: u32, r1: u32, c1: u32| format_ref(sheet, CellRange { first_row: r0, first_column: c0, last_row: r1, last_column: c1 });
 
@@ -941,12 +941,12 @@ pub(crate) fn write_sheet_chart_series(package: &mut Package, chart_part: &str, 
     const AFTER_TX: &[&str] = &["spPr", "invertIfNegative", "pictureOptions", "marker", "dPt", "dLbls", "trendline", "errBars", "explosion", "cat", "val", "smooth", "shape", "extLst"];
     const AFTER_CAT: &[&str] = &["val", "smooth", "shape", "bubble3D", "extLst"];
     const AFTER_VAL: &[&str] = &["smooth", "shape", "bubble3D", "extLst"];
-    let series: Vec<&ibis_doc_model::Series> = after.groups.iter().flat_map(|g| g.series.iter()).collect();
+    let series: Vec<&xs_doc_model::Series> = after.groups.iter().flat_map(|g| g.series.iter()).collect();
     let root=doc.root_element().ok_or_else(||unsupported("グラフのルート要素"))?;
     let drawing_prefix=doc.lookup_prefix(root,"http://schemas.openxmlformats.org/drawingml/2006/main").filter(|p|!p.is_empty()).unwrap_or_else(||{doc.set_attr(root,"xmlns:a","http://schemas.openxmlformats.org/drawingml/2006/main");"a".into()});
     // The series of `before`, one for one with the XML's, when the groups are the same
     // (same kinds, same number of series in each): only then is a series' old appearance known.
-    let old_series: Vec<&ibis_doc_model::Series> = match before {
+    let old_series: Vec<&xs_doc_model::Series> = match before {
         Some(b) if b.groups.len() == after.groups.len() && b.groups.iter().zip(&after.groups).all(|(x, y)| x.kind == y.kind && x.series.len() == y.series.len()) => b.groups.iter().flat_map(|g| g.series.iter()).collect(),
         _ => Vec::new(),
     };
@@ -1042,7 +1042,7 @@ pub(crate) fn write_pivot_chart_series(package: &mut Package, chart_part: &str, 
     const AFTER_TX: &[&str] = &["spPr", "invertIfNegative", "pictureOptions", "marker", "dPt", "dLbls", "trendline", "errBars", "explosion", "cat", "val", "smooth", "shape", "extLst"];
     const AFTER_CAT: &[&str] = &["val", "smooth", "shape", "bubble3D", "extLst"];
     const AFTER_VAL: &[&str] = &["smooth", "shape", "bubble3D", "extLst"];
-    let series: Vec<&ibis_doc_model::Series> = after.groups.iter().flat_map(|g| g.series.iter()).collect();
+    let series: Vec<&xs_doc_model::Series> = after.groups.iter().flat_map(|g| g.series.iter()).collect();
     for (ser, model) in all.into_iter().zip(series) {
         let p = prefix_of(doc, ser);
         if !model.name.is_empty() {
@@ -1106,11 +1106,11 @@ pub(crate) fn write_pivot_chart_series(package: &mut Package, chart_part: &str, 
 
 /// The chart data edits by chart: each model of the chart and the data it
 /// was made from ([`crate::Source::set_chart_data`]).
-pub(crate) type ChartDataEdits = std::collections::HashMap<ibis_doc_model::ShapeId, Vec<(Chart, ChartData)>>;
+pub(crate) type ChartDataEdits = std::collections::HashMap<xs_doc_model::ShapeId, Vec<(Chart, ChartData)>>;
 
 /// The data `chart` (of shape `shape`) was made from, if it was made from
 /// one (the latest such).
-pub(crate) fn matching<'a>(edits: &'a ChartDataEdits, shape: ibis_doc_model::ShapeId, chart: &Chart) -> Option<&'a ChartData> {
+pub(crate) fn matching<'a>(edits: &'a ChartDataEdits, shape: xs_doc_model::ShapeId, chart: &Chart) -> Option<&'a ChartData> {
     edits.get(&shape)?.iter().rev().find(|(c, _)| c == chart).map(|(_, d)| d)
 }
 
@@ -1122,12 +1122,12 @@ pub(crate) fn as_before(before: &Chart, after: &Chart) -> Chart {
         .groups
         .iter()
         .enumerate()
-        .map(|(gi, g)| ibis_doc_model::ChartGroup {
+        .map(|(gi, g)| xs_doc_model::ChartGroup {
             series: g
                 .series
                 .iter()
                 .enumerate()
-                .map(|(si, s)| ibis_doc_model::Series {
+                .map(|(si, s)| xs_doc_model::Series {
                     labels: before.groups.get(gi).and_then(|b| b.series.get(si)).map_or_else(|| s.labels.clone(), |b| b.labels.clone()),
                     ..s.clone()
                 })

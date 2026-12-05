@@ -128,7 +128,7 @@ pub(crate) fn format_file_size(bytes: u64) -> String {
 
 /// Format timestamp from seconds.
 pub(crate) fn format_timestamp_secs(secs: u64) -> String {
-    let lt = ibis_doc_model::date_field::LocalTime::from_seconds(secs as i64);
+    let lt = xs_doc_model::date_field::LocalTime::from_seconds(secs as i64);
     format!("{:04}-{:02}-{:02} {:02}:{:02}", lt.year, lt.month, lt.day, lt.hour, lt.minute)
 }
 

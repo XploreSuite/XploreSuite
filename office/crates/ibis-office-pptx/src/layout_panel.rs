@@ -7,7 +7,7 @@ use gpui_kit::component::input::InputState;
 use gpui_kit::component::v_flex;
 use gpui_kit::*;
 use crate::shell::palette::rgb;
-use ibis_doc_model::{Command, Layout, LayoutId, Master, MasterId};
+use xs_doc_model::{Command, Layout, LayoutId, Master, MasterId};
 
 use crate::shell::{chrome::SidebarPanel, editor::SlideEditor};
 use crate::ext::*;
@@ -25,7 +25,7 @@ pub(crate) struct LayoutNamePanel {
     error: Option<SharedString>,
 }
 
-#[ibis_office_macros::editor_ext(LayoutPanel)]
+#[xs_office_macros::editor_ext(LayoutPanel)]
 impl SlideEditor {
     /// The layout of the current slide.
     fn current_layout(&self) -> Option<&Layout> {

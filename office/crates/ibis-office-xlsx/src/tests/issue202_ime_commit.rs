@@ -6,7 +6,7 @@
 use super::SheetSteps;
 use crate::shell::scenario::Scenario;
 use crate::ext::*;
-use ibis_doc_model::sheet::CellValue;
+use xs_doc_model::sheet::CellValue;
 
 pub(crate) fn all() -> Vec<(&'static str, fn())> {
     vec![

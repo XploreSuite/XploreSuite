@@ -15,7 +15,7 @@ fn the_foot_box_of_a_vertical_section_swaps_its_margins_on_even_pages_with_mirro
         let (odd, even) = ((72.0f32, 595.32 - 108.0 - g), (108.0 + g, 595.32 - 72.0));
         for (jc, at) in [("left", (odd.0, even.0)), ("center", ((odd.0 + odd.1 - 15.78) / 2.0, (even.0 + even.1 - 15.78) / 2.0)), ("right", (odd.1 - 15.78, even.1 - 15.78))] {
             let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("../../test/editing/mirror-vertical-foot-{gutter}-{jc}.docx"));
-            let mut presentation = ibis_formats::read(&std::fs::read(path).expect("the file")).expect("a document");
+            let mut presentation = xs_formats::read(&std::fs::read(path).expect("the file")).expect("a document");
             let (_platform, mut cx) = crate::export::headless_app();
             cx.allow_parking();
             let resources = cx.update(|app| {

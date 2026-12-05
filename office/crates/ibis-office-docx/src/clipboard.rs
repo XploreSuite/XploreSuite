@@ -6,8 +6,8 @@
 //! use the text clipboard. The OS payload carries only a token, not source IDs.
 use std::{cell::RefCell, collections::BTreeMap, sync::Arc};
 use gpui_kit::*;
-use ibis_doc_model::{Block, FlowCommand, FlowParagraph, FlowPos, FlowRunKind, FlowRun, Link, RunFormat, InsertFormat};
-use ibis_doc_model::flow_command::{self, Container};
+use xs_doc_model::{Block, FlowCommand, FlowParagraph, FlowPos, FlowRunKind, FlowRun, Link, RunFormat, InsertFormat};
+use xs_doc_model::flow_command::{self, Container};
 use crate::shell::editor::SlideEditor;
 use crate::ext::*;
 
@@ -16,7 +16,7 @@ struct Fragment {
     token: String,
     text: String,
     paragraphs: Vec<FlowParagraph>,
-    source: ibis_doc_model::Presentation,
+    source: xs_doc_model::Presentation,
 }
 thread_local! {
     static TEXT_CLIPBOARD: RefCell<Option<(String, String, Vec<FlowRun>)>> = const { RefCell::new(None) };
@@ -24,7 +24,7 @@ thread_local! {
 }
 static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
 
-#[ibis_office_macros::editor_ext(Clipboard)]
+#[xs_office_macros::editor_ext(Clipboard)]
 impl SlideEditor {
     /// Resolve text properties before crossing a document boundary, including
     /// colour, highlight and URL links. Never import character-style IDs.
@@ -87,7 +87,7 @@ impl SlideEditor {
             let to = FlowPos::new(at.para, at.offset + len);
             commands.push(FlowCommand::SetLink { from: at, to, link: r.link });
             if track {
-                let revision = ibis_doc_model::Revision { kind:ibis_doc_model::RevisionKind::Insert, author:who.author.clone(), date:who.date.clone() };
+                let revision = xs_doc_model::Revision { kind:xs_doc_model::RevisionKind::Insert, author:who.author.clone(), date:who.date.clone() };
                 commands.push(FlowCommand::MarkRevision { from:at,to,revision:Some(revision) });
             }
             at = to;
@@ -149,7 +149,7 @@ impl SlideEditor {
             let to = FlowPos::new(at.para, at.offset + len);
             commands.push(FlowCommand::SetLink { from: at, to, link: r.link });
             if track {
-                let revision = ibis_doc_model::Revision { kind: ibis_doc_model::RevisionKind::Insert, author: who.author.clone(), date: who.date.clone() };
+                let revision = xs_doc_model::Revision { kind: xs_doc_model::RevisionKind::Insert, author: who.author.clone(), date: who.date.clone() };
                 commands.push(FlowCommand::MarkRevision { from: at, to, revision: Some(revision) });
             }
             at = to;
@@ -249,12 +249,12 @@ impl SlideEditor {
                     let Some(m) = f.source.media.iter().find(|m| m.id == *media) else { return false };
                     let id = self.document.ids().add_media(m.format, m.data.clone());
                     let format = match m.format {
-                        ibis_doc_model::MediaFormat::Png => Some(ImageFormat::Png),
-                        ibis_doc_model::MediaFormat::Jpeg => Some(ImageFormat::Jpeg),
-                        ibis_doc_model::MediaFormat::Gif => Some(ImageFormat::Gif),
-                        ibis_doc_model::MediaFormat::Bmp => Some(ImageFormat::Bmp),
-                        ibis_doc_model::MediaFormat::Tiff => Some(ImageFormat::Tiff),
-                        ibis_doc_model::MediaFormat::Svg => Some(ImageFormat::Svg),
+                        xs_doc_model::MediaFormat::Png => Some(ImageFormat::Png),
+                        xs_doc_model::MediaFormat::Jpeg => Some(ImageFormat::Jpeg),
+                        xs_doc_model::MediaFormat::Gif => Some(ImageFormat::Gif),
+                        xs_doc_model::MediaFormat::Bmp => Some(ImageFormat::Bmp),
+                        xs_doc_model::MediaFormat::Tiff => Some(ImageFormat::Tiff),
+                        xs_doc_model::MediaFormat::Svg => Some(ImageFormat::Svg),
                         _ => None,
                     };
                     if let Some(format) = format { self.resources.images.insert(id, Arc::new(Image::from_bytes(format, m.data.to_vec()))); }
@@ -330,7 +330,7 @@ impl SlideEditor {
         if blocks.is_empty() {
             return false;
         }
-        let md = ibis_formats::markdown::export_blocks_to_markdown(&blocks, doc, &self.presentation().media);
+        let md = xs_formats::markdown::export_blocks_to_markdown(&blocks, doc, &self.presentation().media);
         if md.is_empty() {
             return false;
         }
@@ -362,7 +362,7 @@ impl SlideEditor {
         let mut temp_doc = (**doc).clone();
         let mut media = self.presentation().media.clone();
         let prev_media_len = media.len();
-        let Ok(mut blocks) = ibis_formats::markdown::parse_markdown_fragment_blocks(&text, &mut temp_doc, &mut media) else {
+        let Ok(mut blocks) = xs_formats::markdown::parse_markdown_fragment_blocks(&text, &mut temp_doc, &mut media) else {
             return false;
         };
         if blocks.is_empty() {
@@ -389,12 +389,12 @@ impl SlideEditor {
         for new_m in media.iter().skip(prev_media_len) {
             let new_id = self.document.ids().add_media(new_m.format, new_m.data.clone());
             let format = match new_m.format {
-                ibis_doc_model::MediaFormat::Png => Some(ImageFormat::Png),
-                ibis_doc_model::MediaFormat::Jpeg => Some(ImageFormat::Jpeg),
-                ibis_doc_model::MediaFormat::Gif => Some(ImageFormat::Gif),
-                ibis_doc_model::MediaFormat::Bmp => Some(ImageFormat::Bmp),
-                ibis_doc_model::MediaFormat::Tiff => Some(ImageFormat::Tiff),
-                ibis_doc_model::MediaFormat::Svg => Some(ImageFormat::Svg),
+                xs_doc_model::MediaFormat::Png => Some(ImageFormat::Png),
+                xs_doc_model::MediaFormat::Jpeg => Some(ImageFormat::Jpeg),
+                xs_doc_model::MediaFormat::Gif => Some(ImageFormat::Gif),
+                xs_doc_model::MediaFormat::Bmp => Some(ImageFormat::Bmp),
+                xs_doc_model::MediaFormat::Tiff => Some(ImageFormat::Tiff),
+                xs_doc_model::MediaFormat::Svg => Some(ImageFormat::Svg),
                 _ => None,
             };
             if let Some(format) = format {
@@ -442,7 +442,7 @@ fn block_contains_para(block: &Block, target: u32) -> bool {
     }
 }
 
-fn remap_block_media(block: &mut Block, remap: &BTreeMap<ibis_doc_model::MediaId, ibis_doc_model::MediaId>) {
+fn remap_block_media(block: &mut Block, remap: &BTreeMap<xs_doc_model::MediaId, xs_doc_model::MediaId>) {
     match block {
         Block::Paragraph(p) => {
             for r in &mut p.runs {

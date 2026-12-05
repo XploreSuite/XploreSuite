@@ -11,7 +11,7 @@ use std::collections::HashMap;
 use roxmltree::{Document, Node};
 
 use super::{TABLE, TEXT, attr, children, split_reference};
-use ibis_formats::xls_chart::{Axis, Cell, Cells, Chart, Group, Kind, Ref, Series, Source};
+use xs_formats::xls_chart::{Axis, Cell, Cells, Chart, Group, Kind, Ref, Series, Source};
 
 const CHART: &str = "urn:oasis:names:tc:opendocument:xmlns:chart:1.0";
 const STYLE: &str = super::STYLE;

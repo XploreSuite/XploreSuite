@@ -24,23 +24,23 @@ pub fn is_mac() -> bool {
 extern "C" {
     /// Defined by `www/main.ts`: shows the browser's file picker and
     /// resolves to `{ name, bytes }`, or to `null` when cancelled.
-    #[wasm_bindgen(catch, js_name = ibisOfficePickFile)]
+    #[wasm_bindgen(catch, js_name = xsOfficePickFile)]
     fn pick_file_js() -> Result<js_sys::Promise, JsValue>;
 }
 
 #[wasm_bindgen]
 extern "C" {
     /// Defined by `www/main.ts`: the file picker for an ICC profile (`.icc`, `.icm`); `{ name, bytes }` or `null`.
-    #[wasm_bindgen(catch, js_name = ibisOfficePickIcc)]
+    #[wasm_bindgen(catch, js_name = xsOfficePickIcc)]
     fn pick_icc_js() -> Result<js_sys::Promise, JsValue>;
     /// Defined by `www/main.ts`: keeps the CMYK profile the user chose in the browser's IndexedDB (a setting).
-    #[wasm_bindgen(js_name = ibisOfficeIccSave)]
+    #[wasm_bindgen(js_name = xsOfficeIccSave)]
     fn icc_save_js(name: &str, bytes: &[u8]);
     /// Defined by `www/main.ts`: forgets the kept profile.
-    #[wasm_bindgen(js_name = ibisOfficeIccForget)]
+    #[wasm_bindgen(js_name = xsOfficeIccForget)]
     fn icc_forget_js();
     /// Defined by `www/main.ts`: resolves to the kept profile `{ name, bytes }`, or `null`.
-    #[wasm_bindgen(catch, js_name = ibisOfficeIccLoad)]
+    #[wasm_bindgen(catch, js_name = xsOfficeIccLoad)]
     fn icc_load_js() -> Result<js_sys::Promise, JsValue>;
 }
 
@@ -95,32 +95,32 @@ pub async fn pick_file() -> Result<Option<(String, Vec<u8>)>, String> {
 #[wasm_bindgen]
 extern "C" {
     /// Defined by `www/main.ts`: the text at `url` (`fetch`), or a rejection with the reason.
-    #[wasm_bindgen(catch, js_name = ibisOfficeFontFetchText)]
+    #[wasm_bindgen(catch, js_name = xsOfficeFontFetchText)]
     fn font_fetch_text_js(url: &str) -> Result<js_sys::Promise, JsValue>;
     /// Defined by `www/main.ts`: the fonts kept in IndexedDB, as an array of `{ file, size }`.
-    #[wasm_bindgen(catch, js_name = ibisOfficeFontsInstalled)]
+    #[wasm_bindgen(catch, js_name = xsOfficeFontsInstalled)]
     fn fonts_installed_js() -> Result<js_sys::Promise, JsValue>;
     /// Defined by `www/main.ts`: downloads `url` and keeps it in IndexedDB in 1 MiB chunks under the font file's name; resolves to the size.
-    #[wasm_bindgen(catch, js_name = ibisOfficeFontDownload)]
+    #[wasm_bindgen(catch, js_name = xsOfficeFontDownload)]
     fn font_download_js(file: &str, url: &str, size: f64) -> Result<js_sys::Promise, JsValue>;
     /// Defined by `www/main.ts`: every font kept, put back together; an array of `Uint8Array`.
-    #[wasm_bindgen(catch, js_name = ibisOfficeFontsLoad)]
+    #[wasm_bindgen(catch, js_name = xsOfficeFontsLoad)]
     fn fonts_load_js() -> Result<js_sys::Promise, JsValue>;
     /// Defined by `www/main.ts`: the fonts the page's manifest has blocks of (a JSON text; empty when there are none or the host turned font downloads off).
-    #[wasm_bindgen(js_name = ibisOfficeSubsetsInfo)]
+    #[wasm_bindgen(js_name = xsOfficeSubsetsInfo)]
     fn subsets_info_js() -> String;
     /// Defined by `www/main.ts`: the bytes of one block of a font (`Uint8Array`), checked and kept in IndexedDB by the page.
-    #[wasm_bindgen(catch, js_name = ibisOfficeSubsetFetch)]
+    #[wasm_bindgen(catch, js_name = xsOfficeSubsetFetch)]
     fn subset_fetch_js(font_id: &str, key: &str) -> Result<js_sys::Promise, JsValue>;
     /// Defined by `www/main.ts`: the one font kept in IndexedDB under `file` (`Uint8Array`), or `null`.
-    #[wasm_bindgen(catch, js_name = ibisOfficeFontLoadOne)]
+    #[wasm_bindgen(catch, js_name = xsOfficeFontLoadOne)]
     fn font_load_one_js(file: &str) -> Result<js_sys::Promise, JsValue>;
 }
 
 #[wasm_bindgen]
 extern "C" {
     /// Defined by `www/main.ts`: the browser saves the bytes as a file (a Blob behind a temporary link).
-    #[wasm_bindgen(js_name = ibisOfficeSaveFile)]
+    #[wasm_bindgen(js_name = xsOfficeSaveFile)]
     fn save_file_js(name: &str, mime: &str, bytes: &[u8]);
 }
 
@@ -327,9 +327,9 @@ pub fn open_in_new_tab(query: &str) {
 }
 
 /// The kind `?new=<ext>` of this page's address names (`docx`, `xlsx`, `pptx`), if it has one.
-pub fn new_kind_of_address() -> Option<ibis_formats::Kind> {
+pub fn new_kind_of_address() -> Option<xs_formats::Kind> {
     let ext = new_kind_of_address_js()?;
-    ibis_formats::Kind::from_extension(&ext)
+    xs_formats::Kind::from_extension(&ext)
 }
 
 #[wasm_bindgen(module = "/js/web_scripts.js")]
@@ -348,22 +348,22 @@ pub(crate) async fn copy_text(text: &str) -> bool {
 }
 
 /// The `?new=` query of a new tab for `kind`.
-pub fn new_query(kind: ibis_formats::Kind) -> &'static str {
+pub fn new_query(kind: xs_formats::Kind) -> &'static str {
     match kind {
-        ibis_formats::Kind::Presentation => "?new=pptx",
-        ibis_formats::Kind::Workbook => "?new=xlsx",
-        ibis_formats::Kind::Document => "?new=docx",
-        ibis_formats::Kind::Pdf => "?new=pdf",
+        xs_formats::Kind::Presentation => "?new=pptx",
+        xs_formats::Kind::Workbook => "?new=xlsx",
+        xs_formats::Kind::Document => "?new=docx",
+        xs_formats::Kind::Pdf => "?new=pdf",
     }
 }
 
 #[wasm_bindgen]
 extern "C" {
     /// Defined by `www/main.ts`: a blank tab opened at a print click (`null` when the browser refused).
-    #[wasm_bindgen(js_name = ibisOfficeBlankTab)]
+    #[wasm_bindgen(js_name = xsOfficeBlankTab)]
     fn blank_tab_js() -> JsValue;
     /// Defined by `www/main.ts`: the print's PDF in the tab (or a new one when it is `null`); no bytes closes the tab.
-    #[wasm_bindgen(js_name = ibisOfficeShowPdf)]
+    #[wasm_bindgen(js_name = xsOfficeShowPdf)]
     fn show_pdf_js(tab: &JsValue, bytes: &[u8]);
 }
 
@@ -388,10 +388,10 @@ pub fn close_print_tab(tab: PrintTab) {
 #[wasm_bindgen]
 extern "C" {
     /// Defined by `www/main.ts`: asks the browser for the fonts of the viewer's PC (Chrome's `queryLocalFonts`), at a click.
-    #[wasm_bindgen(js_name = ibisOfficeLocalFontsStart)]
+    #[wasm_bindgen(js_name = xsOfficeLocalFontsStart)]
     fn local_fonts_start_js();
     /// Defined by `www/main.ts`: `{ bytes, postscriptName }` of the PC's face of the family nearest the weight and style, or `null`.
-    #[wasm_bindgen(catch, js_name = ibisOfficeLocalFontFace)]
+    #[wasm_bindgen(catch, js_name = xsOfficeLocalFontFace)]
     fn local_font_face_js(family: &str, weight: f64, italic: bool) -> Result<js_sys::Promise, JsValue>;
 }
 
@@ -414,9 +414,9 @@ pub async fn local_font_face(family: &str, weight: f32, italic: bool) -> Option<
 }
 
 /// The transition sound `id` (`resource-list.txt`, kind `transition-sound`) for the browser, which carries none: the copy kept in IndexedDB (under `resource/transition-sound/<file>`
-/// beside the fonts, the same chunks), else downloaded now from the list and kept; handed to `ibis_formats::transition_sounds::provide`. `true` when it is there.
+/// beside the fonts, the same chunks), else downloaded now from the list and kept; handed to `xs_formats::transition_sounds::provide`. `true` when it is there.
 pub async fn fetch_transition_sound(id: &str) -> bool {
-    if ibis_formats::transition_sounds::ogg(id).is_some() {
+    if xs_formats::transition_sounds::ogg(id).is_some() {
         return true;
     }
     let list_url = crate::resource_list::list_url();
@@ -433,6 +433,6 @@ pub async fn fetch_transition_sound(id: &str) -> bool {
             bytes
         }
     };
-    ibis_formats::transition_sounds::provide(id, bytes);
+    xs_formats::transition_sounds::provide(id, bytes);
     true
 }

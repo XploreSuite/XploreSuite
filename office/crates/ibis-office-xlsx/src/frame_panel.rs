@@ -7,7 +7,7 @@
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::*;
 use crate::shell::palette::rgb;
-use ibis_doc_model::{Command, EmuRect, ShapeId};
+use xs_doc_model::{Command, EmuRect, ShapeId};
 
 use crate::shell::chrome::{ShownNumber, SidebarPanel, SpinnerSpec, Typed};
 use crate::shell::effect_editor::{self, EffectEditor, EffectHooks, EffectModel, SECTIONS};
@@ -22,7 +22,7 @@ pub struct SheetFramePanel {
     pub fields: Vec<Entity<InputState>>,
     pub(crate) error: Option<SharedString>,
     pub locked: bool,
-    pub placement: ibis_doc_model::ObjectPlacement,
+    pub placement: xs_doc_model::ObjectPlacement,
     pub print: bool,
     pub(crate) initial: Vec<String>,
     /// The height, width, rotation and place as the shape has them (EMU, 60 000ths of a degree): an Apply without an edit (a field
@@ -61,20 +61,20 @@ fn effect_hooks() -> EffectHooks {
 }
 
 /// The dash pattern the shape's outline has.
-fn dash_of(shape: &ibis_doc_model::Shape) -> ibis_doc_model::LineDash {
-    use ibis_doc_model::ShapeKind;
+fn dash_of(shape: &xs_doc_model::Shape) -> xs_doc_model::LineDash {
+    use xs_doc_model::ShapeKind;
     match &shape.kind {
         ShapeKind::Auto(a) => a.stroke.as_ref().map(|s| s.dash),
         ShapeKind::Line(s) => Some(s.dash),
         _ => None,
     }
-    .unwrap_or(ibis_doc_model::LineDash::Solid)
+    .unwrap_or(xs_doc_model::LineDash::Solid)
 }
 
 /// The shape's attributes as the panel's fields show them: fill, outline colour, outline width, text size.
-fn shape_attrs(shape: &ibis_doc_model::Shape) -> (Vec<String>, bool, bool) {
-    use ibis_doc_model::{Fill, ShapeKind};
-    let hex = |c: &ibis_doc_model::Color| format!("{:06X}", c.rgb.0 & 0xffffff);
+fn shape_attrs(shape: &xs_doc_model::Shape) -> (Vec<String>, bool, bool) {
+    use xs_doc_model::{Fill, ShapeKind};
+    let hex = |c: &xs_doc_model::Color| format!("{:06X}", c.rgb.0 & 0xffffff);
     let points = |emu: i64| {
         let v = emu as f64 / 12_700.;
         if (v - v.round()).abs() < 0.005 { format!("{}", v.round() as i64) } else { format!("{v:.2}").trim_end_matches('0').to_string() }
@@ -113,7 +113,7 @@ fn cm_spec() -> SpinnerSpec { SpinnerSpec::new(0.1).decimals(2) }
 fn degrees_spec() -> SpinnerSpec { SpinnerSpec::new(1.0).decimals(1) }
 
 /// The fields of the panel as the shape has them now: height, width, rotation, horizontal and vertical place.
-fn frame_numbers(shape: &ibis_doc_model::Shape) -> [ShownNumber; 5] {
+fn frame_numbers(shape: &xs_doc_model::Shape) -> [ShownNumber; 5] {
     [
         ShownNumber::one(shape.frame.height, 360_000., cm_spec()),
         ShownNumber::one(shape.frame.width, 360_000., cm_spec()),
@@ -137,7 +137,7 @@ fn angle(number: &ShownNumber, value: &str) -> Option<i32> {
     }
 }
 
-#[ibis_office_macros::editor_ext(FramePanel)]
+#[xs_office_macros::editor_ext(FramePanel)]
 impl SlideEditor {
     /// 選択中の図形のサイズと位置パネルを開く.
     pub fn open_sheet_frame_panel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -343,12 +343,12 @@ impl SlideEditor {
         {
             return;
         }
-        let colour = |t: &str| (t.len() == 6).then(|| u32::from_str_radix(t, 16).ok()).flatten().map(|v| ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(v)));
+        let colour = |t: &str| (t.len() == 6).then(|| u32::from_str_radix(t, 16).ok()).flatten().map(|v| xs_doc_model::Color::opaque(xs_doc_model::Rgb(v)));
         if values[0] != before[0] {
             if values[0].is_empty() {
-                self.fill_sheet_shape(ibis_doc_model::Fill::None, cx);
+                self.fill_sheet_shape(xs_doc_model::Fill::None, cx);
             } else if let Some(c) = colour(&values[0]) {
-                self.fill_sheet_shape(ibis_doc_model::Fill::Solid(c), cx);
+                self.fill_sheet_shape(xs_doc_model::Fill::Solid(c), cx);
             }
         }
         if values[1] != before[1] {
@@ -370,13 +370,13 @@ impl SlideEditor {
             && (1.0..=409.0).contains(&pt)
         {
             let _ = window;
-            self.format_sheet_shape_text(&ibis_doc_model::StyleChange::FontSize((pt * 100.0).round() as u32), cx);
+            self.format_sheet_shape_text(&xs_doc_model::StyleChange::FontSize((pt * 100.0).round() as u32), cx);
         }
         if values[4] != before[4]
             && values[4].len() == 6
             && let Ok(v) = u32::from_str_radix(&values[4], 16)
         {
-            self.format_sheet_shape_text(&ibis_doc_model::StyleChange::Color(ibis_doc_model::Rgb(v)), cx);
+            self.format_sheet_shape_text(&xs_doc_model::StyleChange::Color(xs_doc_model::Rgb(v)), cx);
         }
     }
 
@@ -385,7 +385,7 @@ impl SlideEditor {
         self.sheet_state()?.panels.frame.as_ref()?.attrs.get(index).cloned()
     }
     /// Choose `dash` in the shape pane's line-style dropdown and apply it.
-    pub fn choose_frame_panel_dash(&mut self, dash: ibis_doc_model::LineDash, window: &mut Window, cx: &mut Context<Self>) {
+    pub fn choose_frame_panel_dash(&mut self, dash: xs_doc_model::LineDash, window: &mut Window, cx: &mut Context<Self>) {
         if let Some(p) = self.wb_mut().panels.frame.as_mut() {
             p.dash.dash = dash;
         }
@@ -419,14 +419,14 @@ impl SlideEditor {
         let slide = self.current_slide;
         let mut commands = Vec::new();
         if let Some(shape) = self.slide().shape(id) {
-            if let ibis_doc_model::ShapeKind::Auto(auto) = &shape.kind {
+            if let xs_doc_model::ShapeKind::Auto(auto) = &shape.kind {
                 let next = model.written_to(&initial, auto);
                 if next != *auto {
-                    commands.push(Command::SetShapeKind { slide, shape: id, kind: Box::new(ibis_doc_model::ShapeKind::Auto(next)) });
+                    commands.push(Command::SetShapeKind { slide, shape: id, kind: Box::new(xs_doc_model::ShapeKind::Auto(next)) });
                 }
             }
             let text = model.text_change(&initial);
-            if text != ibis_doc_model::CharacterFormat::default()
+            if text != xs_doc_model::CharacterFormat::default()
                 && let Some(body) = shape.text_body()
             {
                 commands.push(Command::SetCharacterFormat { slide, shape: id, start: 0, end: body.text().chars().count(), format: text });
@@ -463,9 +463,9 @@ impl SlideEditor {
         tail.push(div().pt(px(8.)).text_sm().font_weight(gpui::FontWeight::SEMIBOLD).child(crate::shell::i18n::text("_xlsx.properties")).into_any_element());
         tail.push(div().text_sm().text_color(rgb(0x666666)).child(crate::shell::i18n::text("_xlsx.object-positioning")).into_any_element());
         for (p, label, btn_id) in [
-            (ibis_doc_model::ObjectPlacement::MoveAndSize, "xlsx.placement.move-and-size", "xlsx-placement-move-and-size"),
-            (ibis_doc_model::ObjectPlacement::MoveOnly, "xlsx.placement.move-only", "xlsx-placement-move-only"),
-            (ibis_doc_model::ObjectPlacement::Free, "xlsx.placement.free", "xlsx-placement-free"),
+            (xs_doc_model::ObjectPlacement::MoveAndSize, "xlsx.placement.move-and-size", "xlsx-placement-move-and-size"),
+            (xs_doc_model::ObjectPlacement::MoveOnly, "xlsx.placement.move-only", "xlsx-placement-move-only"),
+            (xs_doc_model::ObjectPlacement::Free, "xlsx.placement.free", "xlsx-placement-free"),
         ] {
             let is_selected = placement == p;
             tail.push(

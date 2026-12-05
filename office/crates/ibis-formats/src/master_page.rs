@@ -9,7 +9,7 @@
 //! and links they use. What else the part holds (the background, the
 //! text styles, the transition, the other layouts, the theme) is left as it was.
 
-use ibis_ooxml::{NodeId, Package, SaveOptions, XmlDocument};
+use xs_ooxml::{NodeId, Package, SaveOptions, XmlDocument};
 
 use crate::Error;
 use crate::save::pptx::{next_part_name, relative};

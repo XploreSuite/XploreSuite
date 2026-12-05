@@ -3,8 +3,8 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! Direct borders of the caret's table cell, in one undoable table replacement.
 use gpui_kit::*;
-use ibis_doc_model::{Block,FlowCell,FlowBorder,BorderStyle,FlowCommand,Rgb};
-use ibis_doc_model::flow_command;
+use xs_doc_model::{Block,FlowCell,FlowBorder,BorderStyle,FlowCommand,Rgb};
+use xs_doc_model::flow_command;
 use crate::shell::{chrome::{MenuEntry,MenuItem,Submenu},editor::SlideEditor};
 use crate::ext::*;
 const STYLE_IDS:&[&str]=&[
@@ -34,7 +34,7 @@ const STYLE_IDS:&[&str]=&[
     "docx.cell.border.outset",
     "docx.cell.border.inset",
 ];
-#[ibis_office_macros::editor_ext(CellBorders)]
+#[xs_office_macros::editor_ext(CellBorders)]
 impl SlideEditor {
     fn border_cell(&self)->Option<&FlowCell> {
         let (table,row,cell)=self.table_at_caret()?;

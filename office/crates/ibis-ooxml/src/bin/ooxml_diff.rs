@@ -2,7 +2,7 @@
 // Copyright (c) ibis inc.
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! ibis-ooxml-diff: compare two Office files part by part, the XML parts by
-//! meaning (see `ibis_ooxml::canon`).
+//! meaning (see `xs_ooxml::canon`).
 //!
 //!   ibis-ooxml-diff <a.pptx|xlsx|docx> <b> [--json] [--ignore <part>]...
 //!
@@ -11,7 +11,7 @@
 
 use std::process::ExitCode;
 
-use ibis_ooxml::canon::{PartDiff, diff_packages};
+use xs_ooxml::canon::{PartDiff, diff_packages};
 
 fn main() -> ExitCode {
     match run() {

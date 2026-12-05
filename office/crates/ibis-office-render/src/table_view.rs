@@ -4,7 +4,7 @@
 //! Drawing tables: cell fills and text, then the borders on top.
 
 use gpui_kit::*;
-use ibis_doc_model::{EmuRect, Fill, Stroke, Table};
+use xs_doc_model::{EmuRect, Fill, Stroke, Table};
 
 use crate::rich_text::TextPositions;
 use crate::shape_view::{Resources, exact_origin, hsla, text_body_element, turned_cell_text, with_fill};
@@ -46,7 +46,7 @@ pub fn table_element_recording(
 
 /// Whether any row's explicit `height` (> 0) is shorter than the wrapped height of one of its cells' text.
 fn row_text_overflows(table: &Table) -> bool {
-    table.rows.iter().any(|row| row.height > 0 && table.row_text_height(row) > row.height + ibis_doc_model::EMU_PER_POINT)
+    table.rows.iter().any(|row| row.height > 0 && table.row_text_height(row) > row.height + xs_doc_model::EMU_PER_POINT)
 }
 
 /// Paint cell fill: supports solid, linear, path (e.g. tileRect rect gradient), and pattern fills.
@@ -113,7 +113,7 @@ fn growing_table(table: &Table, frame: EmuRect, scale: f32, res: &Resources, edi
             let line = |stroke: &Option<Stroke>, edge: u8| {
                 let stroke = stroke.as_ref()?;
                 let t = (stroke.drawn_width() as f32 * scale).max(1.0);
-                if stroke.dashed || stroke.compound != ibis_doc_model::LineCompound::Single {
+                if stroke.dashed || stroke.compound != xs_doc_model::LineCompound::Single {
                     let stroke = stroke.clone();
                     let c = canvas(
                         |_, _, _| {},
@@ -465,7 +465,7 @@ fn render_h_line(
         let mut b_to_x = to_x;
         if is_outer_left {
             let is_outer_band = if is_bottom { offset > 0.0 } else { offset < 0.0 };
-            b_from_x = if stroke.compound == ibis_doc_model::LineCompound::Single || is_outer_band {
+            b_from_x = if stroke.compound == xs_doc_model::LineCompound::Single || is_outer_band {
                 from_x - t / 2.0
             } else {
                 from_x + (t / 2.0 - band_t)
@@ -473,7 +473,7 @@ fn render_h_line(
         }
         if is_outer_right {
             let is_outer_band = if is_bottom { offset > 0.0 } else { offset < 0.0 };
-            b_to_x = if stroke.compound == ibis_doc_model::LineCompound::Single || is_outer_band {
+            b_to_x = if stroke.compound == xs_doc_model::LineCompound::Single || is_outer_band {
                 to_x + t / 2.0
             } else {
                 to_x - (t / 2.0 - band_t)
@@ -490,7 +490,7 @@ fn render_h_line(
             let mut is_dash = true;
             let len = b_to_x - b_from_x;
             let unit = t;
-            let cap_extra = if stroke.cap == ibis_doc_model::LineCap::Square { band_t / 2.0 } else { 0.0 };
+            let cap_extra = if stroke.cap == xs_doc_model::LineCap::Square { band_t / 2.0 } else { 0.0 };
             while pos < len {
                 let dash_len = pattern[pat_idx] * unit;
                 let next_pos = (pos + dash_len).min(len);
@@ -542,7 +542,7 @@ fn render_v_line(
         let mut b_to_y = to_y;
         if is_outer_top {
             let is_outer_band = if is_right { offset > 0.0 } else { offset < 0.0 };
-            b_from_y = if stroke.compound == ibis_doc_model::LineCompound::Single || is_outer_band {
+            b_from_y = if stroke.compound == xs_doc_model::LineCompound::Single || is_outer_band {
                 from_y - t / 2.0
             } else {
                 from_y + (t / 2.0 - band_t)
@@ -550,7 +550,7 @@ fn render_v_line(
         }
         if is_outer_bottom {
             let is_outer_band = if is_right { offset > 0.0 } else { offset < 0.0 };
-            b_to_y = if stroke.compound == ibis_doc_model::LineCompound::Single || is_outer_band {
+            b_to_y = if stroke.compound == xs_doc_model::LineCompound::Single || is_outer_band {
                 to_y + t / 2.0
             } else {
                 to_y - (t / 2.0 - band_t)
@@ -567,7 +567,7 @@ fn render_v_line(
             let mut is_dash = true;
             let len = b_to_y - b_from_y;
             let unit = t;
-            let cap_extra = if stroke.cap == ibis_doc_model::LineCap::Square { band_t / 2.0 } else { 0.0 };
+            let cap_extra = if stroke.cap == xs_doc_model::LineCap::Square { band_t / 2.0 } else { 0.0 };
             while pos < len {
                 let dash_len = pattern[pat_idx] * unit;
                 let next_pos = (pos + dash_len).min(len);

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) ibis inc.
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
-//! ファイル > 書き出し > Web ページ（.html）: the shown slides as one HTML page (`ibis_formats::slides_html`, GitHub issue #208): a save
+//! ファイル > 書き出し > Web ページ（.html）: the shown slides as one HTML page (`xs_formats::slides_html`, GitHub issue #208): a save
 //! dialog on the desktop, a download of the browser in the Web version.
 
 use gpui_kit::*;
@@ -9,9 +9,9 @@ use gpui_kit::*;
 use crate::shell::editor::SlideEditor;
 
 /// The words the page writes itself, in the UI's language.
-fn labels() -> ibis_formats::slides_html::Labels {
+fn labels() -> xs_formats::slides_html::Labels {
     use crate::shell::i18n::text;
-    ibis_formats::slides_html::Labels {
+    xs_formats::slides_html::Labels {
         chart: text("pptx.html-label-chart").to_string(),
         diagram: text("pptx.html-label-diagram").to_string(),
         picture: text("pptx.html-label-picture").to_string(),
@@ -21,15 +21,15 @@ fn labels() -> ibis_formats::slides_html::Labels {
 }
 
 /// The page for a presentation (the title is the file's name), or what to tell the user.
-pub(crate) fn page_for(presentation: &ibis_doc_model::Presentation, title: &str, english: bool) -> Result<String, String> {
-    use ibis_formats::slides_html::{SlidesHtmlError, slides_to_html};
+pub(crate) fn page_for(presentation: &xs_doc_model::Presentation, title: &str, english: bool) -> Result<String, String> {
+    use xs_formats::slides_html::{SlidesHtmlError, slides_to_html};
     slides_to_html(presentation, title, if english { "en" } else { "ja" }, &labels()).map_err(|e| match e {
         SlidesHtmlError::NoSlides => crate::shell::i18n::text("pptx.html-no-slides").to_string(),
         SlidesHtmlError::TooLarge { .. } => crate::shell::i18n::text("pptx.html-too-large").to_string(),
     })
 }
 
-#[ibis_office_macros::editor_ext(ExportHtml)]
+#[xs_office_macros::editor_ext(ExportHtml)]
 impl SlideEditor {
     /// ファイル > 書き出し > Web ページ（.html）.
     pub(crate) fn export_html(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -72,7 +72,7 @@ impl SlideEditor {
             let presentation = self.presentation().clone();
             let (title, lang) = (title.clone(), if english { "en" } else { "ja" });
             self.html_with_pictures(
-                move |raster| ibis_formats::slides_html::slides_to_html_with(&presentation, &title, lang, &labels(), raster).unwrap_or_default(),
+                move |raster| xs_formats::slides_html::slides_to_html_with(&presentation, &title, lang, &labels(), raster).unwrap_or_default(),
                 move |this, html, window, cx| {
                     // A host that keeps the files takes the export in its file window; else it is downloaded.
                     if !this.browser_export(name.clone(), "text/html;charset=utf-8", html.into_bytes(), window, cx) {

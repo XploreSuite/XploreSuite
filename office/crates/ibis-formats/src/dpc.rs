@@ -7,7 +7,7 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use ibis_doc_model::{
+use xs_doc_model::{
     CellKind, CellStyle, CellValue, EmuRect, Presentation, Shape, ShapeKind, Sheet, SheetCell,
     SheetState, Slide, WorkbookSheet,
 };

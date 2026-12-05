@@ -38,7 +38,7 @@ pub(crate) fn run(){
 pub(crate) fn toolbar_style(){
     use crate::docx::scenarios::DocSteps;
     let _probe=buttons::Probe::new();let mut s=Scenario::open("test/editing/docx-report.docx");s.size(1200.,800.);
-    let (paragraph,_)=s.paragraph(0);s.click_text(ibis_doc_model::FlowPos::new(paragraph,0));
+    let (paragraph,_)=s.paragraph(0);s.click_text(xs_doc_model::FlowPos::new(paragraph,0));
     let id=buttons::all().into_iter().find(|id|id.starts_with("style-")&&id[6..].parse::<usize>().is_ok()).unwrap();
     let button=buttons::bounds(&id).unwrap();let path=s.screenshot("toolbar-style-common-button");
     let image=image::open(path).unwrap().to_rgba8();let scale=image.width() as f32/1200.;

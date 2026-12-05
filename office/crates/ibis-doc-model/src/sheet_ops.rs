@@ -16,7 +16,7 @@
 
 use std::sync::Arc;
 
-use ibis_calc::formula::{Axis, adjust_references};
+use xs_calc::formula::{Axis, adjust_references};
 
 use crate::geometry::{Emu, EmuRect};
 use crate::model::{Presentation, Shape, ShapeId, ShapeKind, Slide, SlideId};
@@ -614,7 +614,7 @@ fn apply_sheet_edit(presentation: &mut Presentation, edit: &StructureEdit) -> Ve
                     }
                 }
             }
-            rewrite_formulas(presentation, &|_, f| ibis_calc::formula::remove_sheet(f, &name))
+            rewrite_formulas(presentation, &|_, f| xs_calc::formula::remove_sheet(f, &name))
         }
         StructureEdit::MoveSheet { sheet, to } => {
             let (from, to) = (*sheet, *to);
@@ -688,7 +688,7 @@ fn apply_sheet_edit(presentation: &mut Presentation, edit: &StructureEdit) -> Ve
                 s.name = Some(name.clone());
             }
             Arc::make_mut(presentation.workbook.as_mut().unwrap()).sheets[*sheet].name = name.clone();
-            rewrite_formulas(presentation, &|_, f| ibis_calc::formula::rename_sheet(f, &old, name))
+            rewrite_formulas(presentation, &|_, f| xs_calc::formula::rename_sheet(f, &old, name))
         }
         _ => Vec::new(),
     }

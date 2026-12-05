@@ -8,7 +8,7 @@
 use std::collections::HashMap;
 
 use gpui_kit::*;
-use ibis_doc_model::{Command, MediaFormat, MediaId, ShapeId, ShapeKind};
+use xs_doc_model::{Command, MediaFormat, MediaId, ShapeId, ShapeKind};
 
 use crate::shell::editor::SlideEditor;
 use crate::shell::i18n::{format, text};
@@ -84,7 +84,7 @@ pub(crate) fn compress_media_bytes(data: &[u8], format: MediaFormat, quality: Me
     data[0..target_len].to_vec()
 }
 
-#[ibis_office_macros::editor_ext(MediaCompress)]
+#[xs_office_macros::editor_ext(MediaCompress)]
 impl SlideEditor {
     /// Returns total count and total bytes of all embedded media clips in the presentation.
     pub(crate) fn presentation_media_summary(&self) -> (usize, usize) {
@@ -109,7 +109,7 @@ impl SlideEditor {
     /// Compresses all embedded audio/video media clips in the presentation (PPTX-VIDEO-017).
     /// Returns (compressed_count, bytes_before, bytes_after).
     pub(crate) fn compress_presentation_media(&mut self, quality: MediaQuality, cx: &mut Context<Self>) -> (usize, usize, usize) {
-        let mut uses: Vec<(MediaId, ibis_doc_model::SlideId, ShapeId)> = Vec::new();
+        let mut uses: Vec<(MediaId, xs_doc_model::SlideId, ShapeId)> = Vec::new();
         for slide in &self.presentation().slides {
             for shape in &slide.shapes {
                 if let ShapeKind::Picture(p) = &shape.kind {

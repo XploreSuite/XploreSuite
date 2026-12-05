@@ -3,7 +3,7 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! Word's carrying over of a fallback typeface from the character before (#M98, tasks/doc/m98-word-fallback-carry.md): the cases of the Windows measurement.
 
-use ibis_doc_model::flow::{CarryInput, FallbackCarry, FontSlot};
+use xs_doc_model::flow::{CarryInput, FallbackCarry, FontSlot};
 
 /// The glyphs the typefaces have, as far as the cases need (the cmaps of the font files: tasks/doc/m85-font-coverage.tsv, m98).
 fn has(typeface: &str, c: char) -> Option<bool> {

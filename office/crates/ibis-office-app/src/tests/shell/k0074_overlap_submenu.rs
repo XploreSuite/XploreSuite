@@ -16,8 +16,8 @@ use crate::xlsx::scenarios::SheetSteps;
 use gpui_kit::component::menu::{PopupMenu, PopupMenuItem};
 use gpui_kit::*;
 use crate::docx::scenarios::DocSteps;
-use ibis_office_docx::ext::*;
-use ibis_office_xlsx::ext::*;
+use xs_office_docx::ext::*;
+use xs_office_xlsx::ext::*;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
@@ -168,7 +168,7 @@ trait Pipe: Sized {
 }
 impl<T> Pipe for T {}
 
-fn text_screen_pos(s: &mut Scenario, pos: ibis_doc_model::FlowPos) -> (f32, f32) {
+fn text_screen_pos(s: &mut Scenario, pos: xs_doc_model::FlowPos) -> (f32, f32) {
     let (page, x, y, h) = s.update(|e, _, cx| {
         let lines = e.flow_lines();
         let (page, x, y, h) = e.caret_box(&lines, pos).expect("the position is laid out");
@@ -323,8 +323,8 @@ fn l1_right_click_menu() {
         let mut s = Scenario::open("test/editing/docx-report.docx");
         s.size(w, 700.);
         let (para, _) = s.paragraph(2);
-        s.click_text(ibis_doc_model::FlowPos::new(para, 0));
-        let at = text_screen_pos(&mut s, ibis_doc_model::FlowPos::new(para, 1));
+        s.click_text(xs_doc_model::FlowPos::new(para, 0));
+        let at = text_screen_pos(&mut s, xs_doc_model::FlowPos::new(para, 1));
         s.right_click(at);
         let Some(menu) = s.with(|e, _| e.link_popup.as_ref().map(|p| p.menu.clone())) else { panic!("setup: the right click opens the menu") };
         let rows = s.with_app(|cx| menu.read(cx).painted_rows());

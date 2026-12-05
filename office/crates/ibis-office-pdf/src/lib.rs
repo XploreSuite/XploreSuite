@@ -1,18 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) ibis inc. and masanork (contributed under the ibisOffice CLA, https://github.com/ibisjp/ibis-office/issues/235)
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
-//! GPUI PDF viewer state and rendering bridge over [`ibis_pdf`].
+//! GPUI PDF viewer state and rendering bridge over [`xs_pdf`].
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
 use gpui_kit::{App, Bounds, Pixels, Point, RenderImage, Window, px, size};
-use ibis_ofd::OfdContainer;
-use ibis_xps::XpsContainer;
-use ibis_pdf::interpret::interpret_page_scene;
-use ibis_pdf::scene::{PageInfo, PageScene, collect_pages};
-use ibis_pdf::signature::{SignatureRecord, inspect_signatures};
-use ibis_pdf::{PdfContainer, Result};
+use xs_ofd::OfdContainer;
+use xs_xps::XpsContainer;
+use xs_pdf::interpret::interpret_page_scene;
+use xs_pdf::scene::{PageInfo, PageScene, collect_pages};
+use xs_pdf::signature::{SignatureRecord, inspect_signatures};
+use xs_pdf::{PdfContainer, Result};
 
 pub mod editor;
 pub mod render;
@@ -20,14 +20,14 @@ pub mod markdown;
 pub mod text;
 pub use editor::PdfDocument;
 /// How a page's text is laid out by the Markdown and text exports (`--text-layout`).
-pub use ibis_pdf::text_layout::TextLayout;
+pub use xs_pdf::text_layout::TextLayout;
 
 enum ViewerSource {
     Empty,
     Pdf(Arc<Mutex<PdfContainer>>),
     Ofd(Arc<OfdContainer>),
     Xps(Arc<XpsContainer>),
-    Xdw(Arc<ibis_xdw::XdwContainer>),
+    Xdw(Arc<xs_xdw::XdwContainer>),
 }
 
 /// A character of the document: the page and its place in the page's text (the order the text is in the file).
@@ -103,16 +103,16 @@ impl PdfViewerState {
     /// without eagerly interpreting page content streams.
     pub fn open(bytes: impl Into<Arc<[u8]>>) -> Result<Self> {
         let raw: Arc<[u8]> = bytes.into();
-        if ibis_xdw::is_xdw(&raw) {
-            let xdw = ibis_xdw::XdwContainer::from_bytes(raw.clone())?;
+        if xs_xdw::is_xdw(&raw) {
+            let xdw = xs_xdw::XdwContainer::from_bytes(raw.clone())?;
             return Ok(Self {
                 pages: xdw.page_infos(),
                 source: ViewerSource::Xdw(Arc::new(xdw)),
                 ..Self::empty()
             });
         }
-        if ibis_ofd::is_ofd(&raw) {
-            let ofd = OfdContainer::from_bytes(raw).map_err(|e| ibis_pdf::Error::new(e.to_string()))?;
+        if xs_ofd::is_ofd(&raw) {
+            let ofd = OfdContainer::from_bytes(raw).map_err(|e| xs_pdf::Error::new(e.to_string()))?;
             let pages = ofd.page_infos();
             let ofd_signature_status = ofd.signature_summary().map(|(n, outcome)| signature_text(n, Some(outcome)));
             return Ok(Self {
@@ -131,8 +131,8 @@ impl PdfViewerState {
             text_found: None,
             });
         }
-        if ibis_xps::is_xps(&raw) {
-            let xps = XpsContainer::from_bytes(raw).map_err(|e| ibis_pdf::Error::new(e.to_string()))?;
+        if xs_xps::is_xps(&raw) {
+            let xps = XpsContainer::from_bytes(raw).map_err(|e| xs_pdf::Error::new(e.to_string()))?;
             let pages = xps.page_infos();
             let sigs = xps.signature_count();
             let ofd_signature_status = (sigs > 0).then(|| signature_text(sigs, None));
@@ -194,17 +194,17 @@ impl PdfViewerState {
     /// The report of the signatures, in the words and the shape of the document screens' (`shell/signature.rs`): one block to a signature, then what was and was not looked at.
     /// A PDF's are compared by structure (the byte range against the revisions), an OFD's by SM3 digests and the SM2 value, an XPS's only counted.
     pub fn signature_report_text(&self) -> Option<String> {
-        use ibis_office_shell::i18n::{format, text};
+        use xs_office_shell::i18n::{format, text};
         let mut lines: Vec<String> = Vec::new();
         match &self.source {
             ViewerSource::Pdf(_) if !self.signatures.is_empty() => {
                 for (i, record) in self.signatures.iter().enumerate() {
                     let result = match &record.status {
-                        ibis_pdf::signature::ByteRangeStatus::CoversWholeFile => text("shell.signature.result.pdf-whole").to_string(),
-                        ibis_pdf::signature::ByteRangeStatus::CoversRevisionWithSubsequentUpdates { revision, changed_objects } => {
+                        xs_pdf::signature::ByteRangeStatus::CoversWholeFile => text("shell.signature.result.pdf-whole").to_string(),
+                        xs_pdf::signature::ByteRangeStatus::CoversRevisionWithSubsequentUpdates { revision, changed_objects } => {
                             format("shell.signature.result.pdf-later", &[("revision", revision), ("count", &changed_objects.len())])
                         }
-                        ibis_pdf::signature::ByteRangeStatus::InvalidOrUnaligned => text("shell.signature.result.pdf-invalid").to_string(),
+                        xs_pdf::signature::ByteRangeStatus::InvalidOrUnaligned => text("shell.signature.result.pdf-invalid").to_string(),
                     };
                     lines.push(format("shell.signature.report.head", &[("n", &(i + 1)), ("part", &record.field_name), ("result", &result)]));
                     if let Some(name) = &record.signer_name {
@@ -215,11 +215,11 @@ impl PdfViewerState {
                     }
                     if let Some(filter) = &record.sub_filter {
                         let name = match filter {
-                            ibis_pdf::signature::SubFilter::AdbePkcs7Detached => "adbe.pkcs7.detached".to_string(),
-                            ibis_pdf::signature::SubFilter::AdbePkcs7Sha1 => "adbe.pkcs7.sha1".to_string(),
-                            ibis_pdf::signature::SubFilter::EtsiCadesDetached => "ETSI.CAdES.detached".to_string(),
-                            ibis_pdf::signature::SubFilter::EtsiRfc3161 => "ETSI.RFC3161".to_string(),
-                            ibis_pdf::signature::SubFilter::Other(other) => other.clone(),
+                            xs_pdf::signature::SubFilter::AdbePkcs7Detached => "adbe.pkcs7.detached".to_string(),
+                            xs_pdf::signature::SubFilter::AdbePkcs7Sha1 => "adbe.pkcs7.sha1".to_string(),
+                            xs_pdf::signature::SubFilter::EtsiCadesDetached => "ETSI.CAdES.detached".to_string(),
+                            xs_pdf::signature::SubFilter::EtsiRfc3161 => "ETSI.RFC3161".to_string(),
+                            xs_pdf::signature::SubFilter::Other(other) => other.clone(),
                         };
                         lines.push(format("shell.signature.report.pdf-format", &[("name", &name)]));
                     }
@@ -228,7 +228,7 @@ impl PdfViewerState {
                 lines.push(text("shell.signature.report.pdf-notice").to_string());
             }
             ViewerSource::Ofd(ofd) if !ofd.signature_verifications().is_empty() => {
-                use ibis_ofd::OfdSignatureCryptoResult as Crypto;
+                use xs_ofd::OfdSignatureCryptoResult as Crypto;
                 for (i, v) in ofd.signature_verifications().iter().enumerate() {
                     let result = if !v.all_references_ok() || v.crypto == Crypto::Invalid {
                         text("shell.signature.result.mismatch")
@@ -282,23 +282,23 @@ impl PdfViewerState {
             return Ok(scene.clone());
         }
         let scene = match &self.source {
-            ViewerSource::Empty => return Err(ibis_pdf::Error::new("empty pdf viewer")),
+            ViewerSource::Empty => return Err(xs_pdf::Error::new("empty pdf viewer")),
             ViewerSource::Pdf(container) => {
                 let mut guard = container.lock().expect("pdf container lock poisoned");
                 Arc::new(interpret_page_scene(&mut guard, page_index)?)
             }
             ViewerSource::Ofd(ofd) => Arc::new(
                 ofd.interpret_page_scene(page_index)
-                    .map_err(|e| ibis_pdf::Error::new(e.to_string()))?,
+                    .map_err(|e| xs_pdf::Error::new(e.to_string()))?,
             ),
             ViewerSource::Xdw(xdw) => match xdw.interpret_page_scene(page_index) {
                 Ok(scene) => Arc::new(scene),
                 Err(error) => {
                     let info = self.pages.get(page_index).cloned().ok_or_else(|| error.clone())?;
-                    let title = ibis_office_shell::i18n::text("xdw.page-error").to_string();
+                    let title = xs_office_shell::i18n::text("xdw.page-error").to_string();
                     let display_list = [(title, 40.0), (error.to_string(), 60.0)]
                         .into_iter()
-                        .map(|(text, y)| ibis_pdf::DisplayCmd::DrawGlyphRun {
+                        .map(|(text, y)| xs_pdf::DisplayCmd::DrawGlyphRun {
                             text, origin: (24.0, y), font_size: 12.0, rgba: [80, 80, 80, 255],
                         }).collect();
                     Arc::new(PageScene { info, display_list, text_index: Default::default() })
@@ -306,7 +306,7 @@ impl PdfViewerState {
             },
             ViewerSource::Xps(xps) => Arc::new(
                 xps.interpret_page_scene(page_index)
-                    .map_err(|e| ibis_pdf::Error::new(e.to_string()))?,
+                    .map_err(|e| xs_pdf::Error::new(e.to_string()))?,
             ),
         };
         if self.is_xdw() && self.scene_cache.len() >= 4 {
@@ -406,7 +406,7 @@ impl PdfViewerState {
     }
 
     /// The box of a character of a page, in page points.
-    pub fn char_rect(&mut self, page: usize, index: usize) -> Option<ibis_pdf::PdfRect> {
+    pub fn char_rect(&mut self, page: usize, index: usize) -> Option<xs_pdf::PdfRect> {
         self.text_index(page).text_index.chars.get(index).map(|c| c.rect_pt)
     }
 
@@ -441,9 +441,9 @@ impl PdfViewerState {
 }
 
 /// The status bar's words for `n` signatures (and for an OFD's, what they were found to be).
-fn signature_text(n: usize, outcome: Option<ibis_ofd::SignatureOutcome>) -> String {
-    use ibis_ofd::SignatureOutcome;
-    use ibis_office_shell::i18n::format;
+fn signature_text(n: usize, outcome: Option<xs_ofd::SignatureOutcome>) -> String {
+    use xs_ofd::SignatureOutcome;
+    use xs_office_shell::i18n::format;
     let id = match outcome {
         None => "shell.pdf.signatures",
         Some(SignatureOutcome::Mismatch) => "shell.pdf.signatures-mismatch",
@@ -456,7 +456,7 @@ fn signature_text(n: usize, outcome: Option<ibis_ofd::SignatureOutcome>) -> Stri
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ibis_formats::ibis_ooxml::zip::{EntryMeta, Writer};
+    use xs_formats::xs_ooxml::zip::{EntryMeta, Writer};
 
     /// The characters of a run of an XPS each have a box of their own along it (a drag picks the ones it passes).
     #[test]

@@ -6,7 +6,7 @@
 //! where it was. The judgement is K0061's/K0077's `narrow_layout::bars_at_bottom`: under 720 px **and** on a touch device. A wide window, and a
 //! narrow one with a mouse only, are as they were (design: `tasks/doc/test-design/K0080.md`; the numbers NS1... are that document's).
 use crate::shell::scenario::{Scenario, button_probe as buttons};
-use ibis_formats::Kind;
+use xs_formats::Kind;
 
 pub(crate) fn all() -> Vec<(&'static str, fn())> {
     vec![

@@ -18,8 +18,8 @@
 //! attributes of `p14:media` (it has `r:embed` and `r:link` and the trim,
 //! fade and bookmarks only).
 
-use ibis_doc_model::{ClipOptions, MediaCommand, MediaStart, MediaVolume};
-use ibis_ooxml::{NodeId, XmlDocument};
+use xs_doc_model::{ClipOptions, MediaCommand, MediaStart, MediaVolume};
+use xs_ooxml::{NodeId, XmlDocument};
 
 use super::pptx_new::Prefixes;
 use crate::Error;

@@ -56,7 +56,7 @@ impl PasteNamesPanel {
     }
 }
 
-#[ibis_office_macros::editor_ext(PasteNamesDialog)]
+#[xs_office_macros::editor_ext(PasteNamesDialog)]
 impl SlideEditor {
     /// Type `name` in the field for another name (tests).
     #[cfg(any(test, feature = "scenarios"))]

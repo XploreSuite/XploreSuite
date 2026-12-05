@@ -9,13 +9,13 @@ use crate::native_shape_clipboard::image_fallback;
 use crate::native_shape_clipboard::{read, write};
 use crate::editor::SlideEditor;
 use gpui_kit::*;
-use ibis_doc_model::{Command, Fill, MediaId, ShapeKind, TextBody};
+use xs_doc_model::{Command, Fill, MediaId, ShapeKind, TextBody};
 
 thread_local! {
     /// The shapes of the last copy in a document, with the native bytes that went to the clipboard: 縦中横 (Word's, `w:eastAsianLayout`)
     /// is not in those bytes, so a paste into a document that finds the same bytes takes it back from here. Pasted anywhere else
     /// (a presentation, a workbook, another program) the text has none.
-    static TATE_SIDE: std::cell::RefCell<Option<(Vec<u8>, Vec<ibis_doc_model::Shape>)>> = const { std::cell::RefCell::new(None) };
+    static TATE_SIDE: std::cell::RefCell<Option<(Vec<u8>, Vec<xs_doc_model::Shape>)>> = const { std::cell::RefCell::new(None) };
 }
 
 /// Gives the runs of `body` the 縦中横 the runs of `from` have (same paragraphs, same texts), or takes it away (`None`).
@@ -34,7 +34,7 @@ impl SlideEditor {
             return false;
         };
         let paste_stamp=crate::paste_placement::stamp(&bytes);
-        let Ok(opened) = ibis_formats::shape_clipboard::read_gvml(bytes.clone()) else {
+        let Ok(opened) = xs_formats::shape_clipboard::read_gvml(bytes.clone()) else {
             return false;
         };
         let foreign = opened.presentation;
@@ -90,7 +90,7 @@ impl SlideEditor {
             shape.id = if let Some(id) = flow_shape_id.as_mut() {
                 let value = *id;
                 *id += 1;
-                ibis_doc_model::ShapeId(value)
+                xs_doc_model::ShapeId(value)
             } else {
                 self.document.ids().new_shape_id()
             };
@@ -134,13 +134,13 @@ impl SlideEditor {
 impl SlideEditor {
     pub fn copy_office_shapes(
         &mut self,
-        shapes: &[ibis_doc_model::Shape],
+        shapes: &[xs_doc_model::Shape],
         cx: &mut Context<Self>,
     ) -> bool {
         if shapes.is_empty() {
             return false;
         }
-        let Ok(native) = ibis_formats::shape_clipboard::write_gvml(self.presentation(), shapes) else {
+        let Ok(native) = xs_formats::shape_clipboard::write_gvml(self.presentation(), shapes) else {
             return false;
         };
         if self.presentation().flow.is_some() {

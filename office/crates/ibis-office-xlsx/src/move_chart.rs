@@ -13,7 +13,7 @@ use std::rc::Rc;
 use gpui_kit::component::input::InputState;
 use gpui_kit::component::{ActiveTheme as _, Disableable as _, v_flex};
 use gpui_kit::*;
-use ibis_doc_model::{ChartMoveTarget, Command, ShapeId, ShapeKind, SheetCommand, SlideId};
+use xs_doc_model::{ChartMoveTarget, Command, ShapeId, ShapeKind, SheetCommand, SlideId};
 
 use crate::shell::chrome::SidebarPanel;
 use crate::shell::editor::SlideEditor;
@@ -35,7 +35,7 @@ pub(crate) struct MoveChartPanel {
     pub(crate) ui: Rc<RefCell<BTreeMap<String, Bounds<Pixels>>>>,
 }
 
-#[ibis_office_macros::editor_ext(MoveChartExt)]
+#[xs_office_macros::editor_ext(MoveChartExt)]
 impl SlideEditor {
     /// Opens the "Move Chart" (グラフの移動) sidebar panel for the selected chart.
     pub fn open_move_chart_panel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -60,7 +60,7 @@ impl SlideEditor {
         let mut n = 1;
         let default_name = loop {
             let candidate = format!("Chart{n}");
-            if ibis_doc_model::sheet_ops::valid_sheet_name(self.presentation(), &candidate, None) {
+            if xs_doc_model::sheet_ops::valid_sheet_name(self.presentation(), &candidate, None) {
                 break candidate;
             }
             n += 1;
@@ -126,7 +126,7 @@ impl SlideEditor {
                     cx.notify();
                     return;
                 }
-                if !ibis_doc_model::sheet_ops::valid_sheet_name(self.presentation(), &name, None) {
+                if !xs_doc_model::sheet_ops::valid_sheet_name(self.presentation(), &name, None) {
                     if let Some(p) = self.wb_mut().panels.move_chart.as_mut() {
                         p.error = Some(text("_xlsx.invalid-sheet-name").into());
                     }

@@ -3,7 +3,7 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! データ > データ分析… (the Analysis ToolPak): the tool, its input
 //! ranges and options, and the output cell; the tables are made by
-//! `ibis_doc_model::analysis` and written in one step (one undo).
+//! `xs_doc_model::analysis` and written in one step (one undo).
 
 use std::cell::RefCell;
 use std::collections::BTreeMap;
@@ -12,8 +12,8 @@ use std::rc::Rc;
 use gpui_kit::component::input::InputState;
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::*;
-use ibis_doc_model::analysis::{self, Block, Eval, Series};
-use ibis_doc_model::{CellEdit, CellRange, CellValue, Command, SheetCommand, SlideId, StyleChange};
+use xs_doc_model::analysis::{self, Block, Eval, Series};
+use xs_doc_model::{CellEdit, CellRange, CellValue, Command, SheetCommand, SlideId, StyleChange};
 
 use super::sheet_ui::parse_reference;
 use crate::shell::chrome::SidebarPanel;
@@ -232,7 +232,7 @@ pub(crate) struct AnalysisPanel {
 pub(super) struct Resolved {
     pub(super) slide: SlideId,
     pub(super) name: String,
-    pub(super) sheet: std::sync::Arc<ibis_doc_model::Sheet>,
+    pub(super) sheet: std::sync::Arc<xs_doc_model::Sheet>,
     pub(super) range: CellRange,
 }
 
@@ -242,11 +242,11 @@ fn number_of(text: &str) -> Option<f64> {
 }
 
 pub(super) fn range_text(r: CellRange) -> String {
-    format!("{}:{}", ibis_doc_model::cell_name(r.first_column, r.first_row), ibis_doc_model::cell_name(r.last_column, r.last_row))
+    format!("{}:{}", xs_doc_model::cell_name(r.first_column, r.first_row), xs_doc_model::cell_name(r.last_column, r.last_row))
 }
 
 /// One row or column of the range: (cells in order, values).
-fn vector(sheet: &ibis_doc_model::Sheet, r: CellRange, labels: bool) -> (Vec<(u32, u32)>, Option<String>) {
+fn vector(sheet: &xs_doc_model::Sheet, r: CellRange, labels: bool) -> (Vec<(u32, u32)>, Option<String>) {
     let rowwise = r.first_row == r.last_row && r.last_column > r.first_column;
     let skip = u32::from(labels);
     let cells: Vec<(u32, u32)> = if rowwise { (r.first_column + skip..=r.last_column).map(|c| (r.first_row, c)).collect() } else { (r.first_row + skip..=r.last_row).map(|row| (row, r.first_column)).collect() };
@@ -257,7 +257,7 @@ fn vector(sheet: &ibis_doc_model::Sheet, r: CellRange, labels: bool) -> (Vec<(u3
     (cells, name.flatten())
 }
 
-fn numbers_at(sheet: &ibis_doc_model::Sheet, cells: &[(u32, u32)]) -> Vec<Option<f64>> {
+fn numbers_at(sheet: &xs_doc_model::Sheet, cells: &[(u32, u32)]) -> Vec<Option<f64>> {
     cells
         .iter()
         .map(|(r, c)| match sheet.cell(*r, *c).map(|x| &x.value) {
@@ -267,7 +267,7 @@ fn numbers_at(sheet: &ibis_doc_model::Sheet, cells: &[(u32, u32)]) -> Vec<Option
         .collect()
 }
 
-#[ibis_office_macros::editor_ext(AnalysisPanelExt)]
+#[xs_office_macros::editor_ext(AnalysisPanelExt)]
 impl SlideEditor {
     /// The sheet a reference names (the current one if none is named), or a Defined Name's target range.
     pub(super) fn resolve_range(&self, text: &str) -> Result<Resolved, String> {
@@ -282,7 +282,7 @@ impl SlideEditor {
         let name = workbook
             .and_then(|w| w.sheets.iter().find(|s| s.slide == Some(slide)).map(|s| s.name.clone()))
             .unwrap_or_default();
-        let sheet = self.presentation().slide(slide).and_then(ibis_doc_model::sheet_calc::sheet_of_slide).ok_or_else(|| text_of("xlsx.analysis.message.no-data"))?;
+        let sheet = self.presentation().slide(slide).and_then(xs_doc_model::sheet_calc::sheet_of_slide).ok_or_else(|| text_of("xlsx.analysis.message.no-data"))?;
         // Whole columns or rows reach the data's end.
         let (rows, columns) = sheet.cells.iter().fold((0, 0), |(r, c), x| (r.max(x.row + 1), c.max(x.column + 1)));
         let range = CellRange { last_row: range.last_row.min(rows.saturating_sub(1).max(range.first_row)), last_column: range.last_column.min(columns.saturating_sub(1).max(range.first_column)), ..range };
@@ -292,7 +292,7 @@ impl SlideEditor {
     pub(crate) fn set_analysis_range_from_selection(&mut self, field: &str, window: &mut Window, cx: &mut Context<Self>) {
         let Some(r) = self.selected_range() else { return };
         let val = if field == "output" {
-            ibis_doc_model::cell_name(r.first_column, r.first_row)
+            xs_doc_model::cell_name(r.first_column, r.first_row)
         } else {
             range_text(r)
         };
@@ -313,7 +313,7 @@ impl SlideEditor {
         let range = self.selected_range();
         let multi = range.is_some_and(|r| r.first_row != r.last_row || r.first_column != r.last_column);
         let input_text = range.filter(|_| multi).map(range_text).unwrap_or_default();
-        let output_text = range.filter(|_| multi).map(|r| ibis_doc_model::cell_name(r.last_column + 2, r.first_row)).unwrap_or_else(|| ibis_doc_model::cell_name(4, 0));
+        let output_text = range.filter(|_| multi).map(|r| xs_doc_model::cell_name(r.last_column + 2, r.first_row)).unwrap_or_else(|| xs_doc_model::cell_name(4, 0));
         let make = |value: &str, window: &mut Window, cx: &mut Context<Self>| {
             let state = cx.new(|cx| InputState::new(window, cx));
             let v = value.to_string();
@@ -424,13 +424,13 @@ impl SlideEditor {
                 let mut n = wb.sheets.len() + 1;
                 loop {
                     let candidate = format!("Sheet{n}");
-                    if ibis_doc_model::sheet_ops::valid_sheet_name(self.presentation(), &candidate, None) {
+                    if xs_doc_model::sheet_ops::valid_sheet_name(self.presentation(), &candidate, None) {
                         break candidate;
                     }
                     n += 1;
                 }
             } else {
-                if !ibis_doc_model::sheet_ops::valid_sheet_name(self.presentation(), &output_text, None) {
+                if !xs_doc_model::sheet_ops::valid_sheet_name(self.presentation(), &output_text, None) {
                     return Err(format("xlsx.analysis.message.bad-range", &[("text", &output_text)]));
                 }
                 output_text.clone()
@@ -560,7 +560,7 @@ impl SlideEditor {
                     let top = r.range.first_row + 1 + (g * m) as u32;
                     names.push(match r.sheet.cell(top, r.range.first_column).map(|c| &c.value) {
                         Some(CellValue::Text(t)) => t.clone(),
-                        Some(CellValue::Number(n)) => ibis_calc::number_to_xml(*n),
+                        Some(CellValue::Number(n)) => xs_calc::number_to_xml(*n),
                         _ => format!("{} {}", text("xlsx.analysis.out.sample"), g + 1),
                     });
                     let mut cols = Vec::new();
@@ -594,7 +594,7 @@ impl SlideEditor {
                 if cells.is_empty() {
                     return Err(text_of("xlsx.analysis.message.no-data"));
                 }
-                let prefix = if r.slide == out_slide { String::new() } else { format!("{}!", ibis_calc::formula::quote_sheet(&r.name)) };
+                let prefix = if r.slide == out_slide { String::new() } else { format!("{}!", xs_calc::formula::quote_sheet(&r.name)) };
                 let series = Series { cells, prefix };
                 if tool == Tool::MovingAverage {
                     let interval = need(0)?;
@@ -695,51 +695,51 @@ impl SlideEditor {
         let chart_spec = match tool {
             Tool::Histogram if flags[2] && rows > 1 => {
                 let out_name = self.presentation().slide(slide).and_then(|s| s.name.clone()).unwrap_or_default();
-                let quoted = ibis_formats::quote_sheet(&out_name);
+                let quoted = xs_formats::quote_sheet(&out_name);
                 let table_col = if flags[0] { origin.1 + if flags[1] { 4 } else { 3 } } else { origin.1 };
                 let (h_row, r0, r1) = (origin.0, origin.0 + 1, origin.0 + rows - 1);
-                let cats = ibis_formats::format_ref(&quoted, CellRange { first_row: r0, first_column: table_col, last_row: r1, last_column: table_col });
-                let mut refs = vec![ibis_formats::SeriesRefs {
-                    name: Some(ibis_formats::format_ref(&quoted, CellRange { first_row: h_row, first_column: table_col + 1, last_row: h_row, last_column: table_col + 1 })),
+                let cats = xs_formats::format_ref(&quoted, CellRange { first_row: r0, first_column: table_col, last_row: r1, last_column: table_col });
+                let mut refs = vec![xs_formats::SeriesRefs {
+                    name: Some(xs_formats::format_ref(&quoted, CellRange { first_row: h_row, first_column: table_col + 1, last_row: h_row, last_column: table_col + 1 })),
                     categories: Some(cats.clone()),
-                    values: Some(ibis_formats::format_ref(&quoted, CellRange { first_row: r0, first_column: table_col + 1, last_row: r1, last_column: table_col + 1 })),
+                    values: Some(xs_formats::format_ref(&quoted, CellRange { first_row: r0, first_column: table_col + 1, last_row: r1, last_column: table_col + 1 })),
                     ..Default::default()
                 }];
                 let kind = if flags[0] || flags[1] {
-                    refs.push(ibis_formats::SeriesRefs {
-                        name: Some(ibis_formats::format_ref(&quoted, CellRange { first_row: h_row, first_column: table_col + 2, last_row: h_row, last_column: table_col + 2 })),
+                    refs.push(xs_formats::SeriesRefs {
+                        name: Some(xs_formats::format_ref(&quoted, CellRange { first_row: h_row, first_column: table_col + 2, last_row: h_row, last_column: table_col + 2 })),
                         categories: Some(cats),
-                        values: Some(ibis_formats::format_ref(&quoted, CellRange { first_row: r0, first_column: table_col + 2, last_row: r1, last_column: table_col + 2 })),
+                        values: Some(xs_formats::format_ref(&quoted, CellRange { first_row: r0, first_column: table_col + 2, last_row: r1, last_column: table_col + 2 })),
                         ..Default::default()
                     });
-                    ibis_formats::NewChartKind::ComboColumnLineSecondaryAxis
+                    xs_formats::NewChartKind::ComboColumnLineSecondaryAxis
                 } else {
-                    ibis_formats::NewChartKind::ClusteredColumn
+                    xs_formats::NewChartKind::ClusteredColumn
                 };
                 Some((kind, refs))
             }
             Tool::Regression if flags[3] => {
                 let out_name = self.presentation().slide(slide).and_then(|s| s.name.clone()).unwrap_or_default();
-                let quoted = ibis_formats::quote_sheet(&out_name);
+                let quoted = xs_formats::quote_sheet(&out_name);
                 let obs_label = text("xlsx.analysis.out.observation");
                 let obs_row = output.cells.iter().find_map(|(r, c, inp)| {
-                    (*c == 0 && matches!(inp, ibis_doc_model::CellInput::Value(CellValue::Text(t)) if *t == obs_label)).then_some(*r)
+                    (*c == 0 && matches!(inp, xs_doc_model::CellInput::Value(CellValue::Text(t)) if *t == obs_label)).then_some(*r)
                 });
                 obs_row.and_then(|obs_r| {
                     let h_row = origin.0 + obs_r;
                     let r0 = h_row + 1;
                     let r1 = origin.0 + rows.saturating_sub(1);
                     (r1 >= r0).then(|| {
-                        let cats = ibis_formats::format_ref(&quoted, CellRange { first_row: r0, first_column: origin.1, last_row: r1, last_column: origin.1 });
+                        let cats = xs_formats::format_ref(&quoted, CellRange { first_row: r0, first_column: origin.1, last_row: r1, last_column: origin.1 });
                         let refs = (1..=2)
-                            .map(|dc| ibis_formats::SeriesRefs {
-                                name: Some(ibis_formats::format_ref(&quoted, CellRange { first_row: h_row, first_column: origin.1 + dc, last_row: h_row, last_column: origin.1 + dc })),
+                            .map(|dc| xs_formats::SeriesRefs {
+                                name: Some(xs_formats::format_ref(&quoted, CellRange { first_row: h_row, first_column: origin.1 + dc, last_row: h_row, last_column: origin.1 + dc })),
                                 categories: Some(cats.clone()),
-                                values: Some(ibis_formats::format_ref(&quoted, CellRange { first_row: r0, first_column: origin.1 + dc, last_row: r1, last_column: origin.1 + dc })),
+                                values: Some(xs_formats::format_ref(&quoted, CellRange { first_row: r0, first_column: origin.1 + dc, last_row: r1, last_column: origin.1 + dc })),
                                 ..Default::default()
                             })
                             .collect();
-                        (ibis_formats::NewChartKind::Line, refs)
+                        (xs_formats::NewChartKind::Line, refs)
                     })
                 })
             }
@@ -747,9 +747,9 @@ impl SlideEditor {
                 first.as_ref().and_then(|r| {
                     let (cells, _) = vector(&r.sheet, r.range, labels);
                     let (&first_cell, &last_cell) = (cells.first()?, cells.last()?);
-                    let in_quoted = ibis_formats::quote_sheet(&r.name);
+                    let in_quoted = xs_formats::quote_sheet(&r.name);
                     let out_name = self.presentation().slide(slide).and_then(|s| s.name.clone()).unwrap_or_default();
-                    let out_quoted = ibis_formats::quote_sheet(&out_name);
+                    let out_quoted = xs_formats::quote_sheet(&out_name);
                     let vertical = cells.len() < 2 || cells[0].1 == cells[1].1;
                     let out_range = if vertical {
                         CellRange { first_row: origin.0, first_column: origin.1, last_row: origin.0 + rows.saturating_sub(1), last_column: origin.1 }
@@ -757,20 +757,20 @@ impl SlideEditor {
                         CellRange { first_row: origin.0, first_column: origin.1, last_row: origin.0, last_column: origin.1 + columns.saturating_sub(1) }
                     };
                     let refs = vec![
-                        ibis_formats::SeriesRefs {
-                            name: labels.then(|| ibis_formats::format_ref(&in_quoted, CellRange { first_row: r.range.first_row, first_column: r.range.first_column, last_row: r.range.first_row, last_column: r.range.first_column })),
+                        xs_formats::SeriesRefs {
+                            name: labels.then(|| xs_formats::format_ref(&in_quoted, CellRange { first_row: r.range.first_row, first_column: r.range.first_column, last_row: r.range.first_row, last_column: r.range.first_column })),
                             categories: None,
-                            values: Some(ibis_formats::format_ref(&in_quoted, CellRange { first_row: first_cell.0, first_column: first_cell.1, last_row: last_cell.0, last_column: last_cell.1 })),
+                            values: Some(xs_formats::format_ref(&in_quoted, CellRange { first_row: first_cell.0, first_column: first_cell.1, last_row: last_cell.0, last_column: last_cell.1 })),
                             ..Default::default()
                         },
-                        ibis_formats::SeriesRefs {
+                        xs_formats::SeriesRefs {
                             name: None,
                             categories: None,
-                            values: Some(ibis_formats::format_ref(&out_quoted, out_range)),
+                            values: Some(xs_formats::format_ref(&out_quoted, out_range)),
                             ..Default::default()
                         },
                     ];
-                    Some((ibis_formats::NewChartKind::Line, refs))
+                    Some((xs_formats::NewChartKind::Line, refs))
                 })
             }
             _ => None,
@@ -781,8 +781,8 @@ impl SlideEditor {
                 .presentation()
                 .slide(slide)
                 .and_then(|s| {
-                    let sh = s.shapes.iter().find(|sh| matches!(sh.kind, ibis_doc_model::ShapeKind::Sheet(_)))?;
-                    let sheet = ibis_doc_model::sheet_calc::sheet_of_slide(s)?;
+                    let sh = s.shapes.iter().find(|sh| matches!(sh.kind, xs_doc_model::ShapeKind::Sheet(_)))?;
+                    let sheet = xs_doc_model::sheet_calc::sheet_of_slide(s)?;
                     let left = (origin.1 + columns + 1) as usize;
                     let top = origin.0 as usize;
                     Some((
@@ -792,7 +792,7 @@ impl SlideEditor {
                 })
                 .unwrap_or((952_500, 952_500));
             let id = self.document.ids().new_shape_id();
-            if let Ok(chart) = source.new_sheet_chart(&current, slide, id, ibis_doc_model::EmuRect::new(x, y, 4_572_000, 2_743_200), kind, refs) {
+            if let Ok(chart) = source.new_sheet_chart(&current, slide, id, xs_doc_model::EmuRect::new(x, y, 4_572_000, 2_743_200), kind, refs) {
                 let index = self.presentation().slide(slide).map_or(0, |s| s.shapes.len());
                 let _ = self.document.amend_last(vec![Command::InsertShape { slide, shapes: vec![(index, chart)] }]);
             }

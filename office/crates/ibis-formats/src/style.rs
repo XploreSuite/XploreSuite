@@ -9,7 +9,7 @@
 //! style, the paragraph's `a:pPr` and finally the run's `a:rPr`. Each layer
 //! only overrides what it states, so every field here is optional.
 
-use ibis_doc_model::{Color, Emu, FontAlign, LineSpacing, TextAlign};
+use xs_doc_model::{Color, Emu, FontAlign, LineSpacing, TextAlign};
 use roxmltree::Node;
 
 use crate::theme::Colors;
@@ -21,7 +21,7 @@ pub(crate) struct RunProps {
     pub(crate) bold: Option<bool>,
     pub(crate) italic: Option<bool>,
     pub(crate) underline: Option<bool>,
-    pub(crate) underline_kind: Option<ibis_doc_model::Underline>,
+    pub(crate) underline_kind: Option<xs_doc_model::Underline>,
     pub(crate) baseline: Option<i32>,
     /// `spc`, in hundredths of a point.
     pub(crate) spacing: Option<i32>,
@@ -30,12 +30,12 @@ pub(crate) struct RunProps {
     pub(crate) outline: Option<Option<(Color, i64)>>,
     /// A gradient or pattern fill (`Some(None)`: a solid fill stated over an
     /// inherited one).
-    pub(crate) fill: Option<Option<ibis_doc_model::Fill>>,
+    pub(crate) fill: Option<Option<xs_doc_model::Fill>>,
     pub(crate) color: Option<Color>,
     pub(crate) latin: Option<String>,
     pub(crate) east_asian: Option<String>,
-    pub(crate) strike: Option<ibis_doc_model::Strike>,
-    pub(crate) caps: Option<ibis_doc_model::Caps>,
+    pub(crate) strike: Option<xs_doc_model::Strike>,
+    pub(crate) caps: Option<xs_doc_model::Caps>,
     /// The theme's Japanese font (`<a:font script="Jpan">`) when the East
     /// Asian font is the theme's and the theme leaves it empty: PowerPoint
     /// draws Japanese in it when the run's language is Japanese (`lang`),
@@ -48,9 +48,9 @@ pub(crate) struct RunProps {
     pub(crate) alt_lang: Option<String>,
     /// `kern`, in hundredths of a point.
     pub(crate) kern: Option<u32>,
-    pub(crate) shadow: Option<Option<ibis_doc_model::Shadow>>,
+    pub(crate) shadow: Option<Option<xs_doc_model::Shadow>>,
     /// `a:effectLst/a:glow` (`Some(None)`: an effect list without one).
-    pub(crate) glow: Option<Option<(ibis_doc_model::Color, i64)>>,
+    pub(crate) glow: Option<Option<(xs_doc_model::Color, i64)>>,
 }
 
 /// Added to a bullet size given in points (see `buSzPts`), to tell it from a percentage.
@@ -70,7 +70,7 @@ impl RunProps {
         }
         if let Some(u) = attr(node, "u") {
             self.underline = Some(u != "none");
-            if let Some(kind) = ibis_doc_model::Underline::parse(u) {
+            if let Some(kind) = xs_doc_model::Underline::parse(u) {
                 self.underline_kind = Some(kind);
             }
         }
@@ -91,16 +91,16 @@ impl RunProps {
         }
         if let Some(v) = attr(node, "strike") {
             self.strike = Some(match v {
-                "sngStrike" => ibis_doc_model::Strike::Single,
-                "dblStrike" => ibis_doc_model::Strike::Double,
-                _ => ibis_doc_model::Strike::None,
+                "sngStrike" => xs_doc_model::Strike::Single,
+                "dblStrike" => xs_doc_model::Strike::Double,
+                _ => xs_doc_model::Strike::None,
             });
         }
         if let Some(v) = attr(node, "cap") {
             self.caps = Some(match v {
-                "small" => ibis_doc_model::Caps::Small,
-                "all" => ibis_doc_model::Caps::All,
-                _ => ibis_doc_model::Caps::None,
+                "small" => xs_doc_model::Caps::Small,
+                "all" => xs_doc_model::Caps::All,
+                _ => xs_doc_model::Caps::None,
             });
         }
         for n in elements(node) {
@@ -126,8 +126,8 @@ impl RunProps {
                     let bg = child(n, "bgClr").and_then(|c| colors.in_parent(c, None)).unwrap_or(Color::WHITE);
                     let preset = attr(n, "prst").unwrap_or("pct5");
                     self.color = Some(fg);
-                    if ibis_doc_model::pattern_tile(preset).is_some() {
-                        self.fill = Some(Some(ibis_doc_model::Fill::Pattern { preset: preset.to_string(), foreground: fg, background: bg }));
+                    if xs_doc_model::pattern_tile(preset).is_some() {
+                        self.fill = Some(Some(xs_doc_model::Fill::Pattern { preset: preset.to_string(), foreground: fg, background: bg }));
                     }
                 }
                 "ln" => {
@@ -166,10 +166,10 @@ impl RunProps {
                     let sy = attr_i64(n, "sy").map(|v| v as i32).unwrap_or(100_000);
                     let kx = attr_i64(n, "kx").map(|v| v as i32).unwrap_or(0);
                     let ky = attr_i64(n, "ky").map(|v| v as i32).unwrap_or(0);
-                    let align = attr(n, "algn").map(ibis_doc_model::TileAlign::parse).unwrap_or(ibis_doc_model::TileAlign::Bottom);
+                    let align = attr(n, "algn").map(xs_doc_model::TileAlign::parse).unwrap_or(xs_doc_model::TileAlign::Bottom);
                     let rot_with_shape = attr(n, "rotWithShape").map(|v| v != "0").unwrap_or(true);
                     if let Some(color) = colors.in_parent(n, None) {
-                        self.shadow = Some(Some(ibis_doc_model::Shadow {
+                        self.shadow = Some(Some(xs_doc_model::Shadow {
                             color,
                             blur,
                             distance,
@@ -194,10 +194,10 @@ impl RunProps {
                         let sy = attr_i64(s, "sy").map(|v| v as i32).unwrap_or(100_000);
                         let kx = attr_i64(s, "kx").map(|v| v as i32).unwrap_or(0);
                         let ky = attr_i64(s, "ky").map(|v| v as i32).unwrap_or(0);
-                        let align = attr(s, "algn").map(ibis_doc_model::TileAlign::parse).unwrap_or(ibis_doc_model::TileAlign::Bottom);
+                        let align = attr(s, "algn").map(xs_doc_model::TileAlign::parse).unwrap_or(xs_doc_model::TileAlign::Bottom);
                         let rot_with_shape = attr(s, "rotWithShape").map(|v| v != "0").unwrap_or(true);
                         if let Some(color) = colors.in_parent(s, None) {
-                            self.shadow = Some(Some(ibis_doc_model::Shadow {
+                            self.shadow = Some(Some(xs_doc_model::Shadow {
                                 color,
                                 blur,
                                 distance,
@@ -216,7 +216,7 @@ impl RunProps {
                         let direction = attr_i64(s, "dir").unwrap_or(0) as i32;
                         if let Some(color) = colors.in_parent(s, None) {
                             // `sx = 0` marks an inner shadow (`a:innerShdw`, which has no `sx` attribute in OOXML).
-                            self.shadow = Some(Some(ibis_doc_model::Shadow {
+                            self.shadow = Some(Some(xs_doc_model::Shadow {
                                 color,
                                 blur,
                                 distance,
@@ -225,7 +225,7 @@ impl RunProps {
                                 sy: 100_000,
                                 kx: 0,
                                 ky: 0,
-                                align: ibis_doc_model::TileAlign::Bottom,
+                                align: xs_doc_model::TileAlign::Bottom,
                                 rot_with_shape: true,
                             }));
                         }
@@ -247,7 +247,7 @@ impl RunProps {
     /// characters, otherwise the Latin one.
     pub(crate) fn font_for(&self, text: &str) -> Option<String> {
         let east_asian = text.chars().any(is_east_asian);
-        let japanese = ibis_doc_model::east_asian_language(self.lang.as_deref(), self.alt_lang.as_deref()) == ibis_doc_model::EastAsianLang::Japanese;
+        let japanese = xs_doc_model::east_asian_language(self.lang.as_deref(), self.alt_lang.as_deref()) == xs_doc_model::EastAsianLang::Japanese;
         if east_asian && japanese && self.japanese.is_some() {
             self.japanese.clone()
         } else if east_asian {
@@ -259,8 +259,8 @@ impl RunProps {
 }
 
 /// A text's `a:gradFill`, as a shape's (`Fill::Linear` or `Fill::Path`).
-fn text_gradient(node: Node, colors: &Colors) -> Option<ibis_doc_model::Fill> {
-    use ibis_doc_model::{GradientPath, GradientStop};
+fn text_gradient(node: Node, colors: &Colors) -> Option<xs_doc_model::Fill> {
+    use xs_doc_model::{GradientPath, GradientStop};
     let mut stops: Vec<GradientStop> = child(node, "gsLst")
         .into_iter()
         .flat_map(|l| crate::xml::children(l, "gs"))
@@ -274,12 +274,12 @@ fn text_gradient(node: Node, colors: &Colors) -> Option<ibis_doc_model::Fill> {
         let kind = attr(path, "path").and_then(GradientPath::parse).unwrap_or(GradientPath::Circle);
         let rect = child(path, "fillToRect");
         let focus = ["l", "t", "r", "b"].map(|k| rect.and_then(|r| attr_i64(r, k)).unwrap_or(0) as i32);
-        return Some(ibis_doc_model::Fill::Path { path: kind, focus, stops });
+        return Some(xs_doc_model::Fill::Path { path: kind, focus, stops });
     }
     let lin = child(node, "lin");
     let angle = lin.and_then(|l| attr_i64(l, "ang")).unwrap_or(5_400_000) as i32;
     let scaled = lin.and_then(|l| attr_bool(l, "scaled")).unwrap_or(false);
-    Some(ibis_doc_model::Fill::Linear { angle, scaled, stops })
+    Some(xs_doc_model::Fill::Linear { angle, scaled, stops })
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -301,7 +301,7 @@ pub(crate) enum Spacing {
 
 /// Whether PowerPoint draws `c` with the East Asian font.
 pub(crate) fn is_east_asian(c: char) -> bool {
-    ibis_doc_model::is_east_asian(c)
+    xs_doc_model::is_east_asian(c)
 }
 
 #[derive(Clone, Debug, Default)]
@@ -321,7 +321,7 @@ pub(crate) struct ParaProps {
     pub(crate) bullet_font: Option<String>,
     /// `a:buSzPct`, in 100 000ths; `None` follows the text (`a:buSzTx`).
     pub(crate) bullet_size: Option<Option<u32>>,
-    pub(crate) tabs: Option<Vec<ibis_doc_model::TextTabStop>>,
+    pub(crate) tabs: Option<Vec<xs_doc_model::TextTabStop>>,
     pub(crate) default_tab: Option<Emu>,
     /// `hangingPunct` and `latinLnBrk`.
     pub(crate) hanging_punct: Option<bool>,
@@ -406,12 +406,12 @@ impl ParaProps {
                         if tab.tag_name().name() == "tab" {
                             if let Some(pos) = attr_i64(tab, "pos") {
                                 let align = match attr(tab, "algn") {
-                                    Some("c") => ibis_doc_model::TextTabAlign::Center,
-                                    Some("r") => ibis_doc_model::TextTabAlign::Right,
-                                    Some("dec") => ibis_doc_model::TextTabAlign::Decimal,
-                                    _ => ibis_doc_model::TextTabAlign::Left,
+                                    Some("c") => xs_doc_model::TextTabAlign::Center,
+                                    Some("r") => xs_doc_model::TextTabAlign::Right,
+                                    Some("dec") => xs_doc_model::TextTabAlign::Decimal,
+                                    _ => xs_doc_model::TextTabAlign::Left,
                                 };
-                                tabs.push(ibis_doc_model::TextTabStop { position: pos, align });
+                                tabs.push(xs_doc_model::TextTabStop { position: pos, align });
                             }
                         }
                     }
@@ -721,7 +721,7 @@ mod tests {
 /// The `charset` of each East Asian typeface (`<a:ea typeface=".." charset="-128"/>`) the XML text `xml` of a slide, layout or master names, into
 /// `traits`: PowerPoint draws a typeface the PC lacks in Yu Gothic when its `a:ea` says Shift-JIS and in MS Gothic when it says none
 /// (`tasks/doc/m56-missing-font-standins.md`). A plain scan of the text: the parts are not parsed again.
-pub(crate) fn read_east_asian_charsets(xml: &str, traits: &mut std::collections::BTreeMap<String, ibis_doc_model::TypefaceTraits>) {
+pub(crate) fn read_east_asian_charsets(xml: &str, traits: &mut std::collections::BTreeMap<String, xs_doc_model::TypefaceTraits>) {
     let mut rest = xml;
     while let Some(at) = rest.find("<a:ea ") {
         rest = &rest[at + "<a:ea ".len()..];

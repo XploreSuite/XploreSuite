@@ -13,8 +13,8 @@
 
 use std::collections::HashMap;
 
-use ibis_doc_model::{Animation, AnimationAfterEffect, AnimationClass, AnimationLook, AnimationRepeat, AnimationSide, AnimationStart, AnimationTrigger, ShapeId};
-use ibis_ooxml::{NodeId, XmlDocument};
+use xs_doc_model::{Animation, AnimationAfterEffect, AnimationClass, AnimationLook, AnimationRepeat, AnimationSide, AnimationStart, AnimationTrigger, ShapeId};
+use xs_ooxml::{NodeId, XmlDocument};
 
 use super::pptx_new::Prefixes;
 use crate::Error;
@@ -62,8 +62,8 @@ fn rewritable(doc: &XmlDocument, timing: NodeId) -> bool {
 }
 
 /// One behaviour of an effect (`p:set`, `p:anim`, `p:animEffect`, `p:animScale`, `p:animRot`), time node id `n`, on `target`.
-fn behavior_xml(p: &str, b: &ibis_doc_model::AnimBehavior, target: &str, n: u32) -> String {
-    use ibis_doc_model::BehaviorKind;
+fn behavior_xml(p: &str, b: &xs_doc_model::AnimBehavior, target: &str, n: u32) -> String {
+    use xs_doc_model::BehaviorKind;
     let esc = |v: &str| v.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;");
     let value = |v: &str| {
         if v.parse::<f64>().is_ok() { format!("<{p}fltVal val=\"{}\"/>", esc(v)) } else { format!("<{p}strVal val=\"{}\"/>", esc(v)) }
@@ -384,10 +384,10 @@ fn effect_xml(p: &str, a: &Animation, spid: &str, delay: u32, id: &mut u32) -> R
     let auto_rev_attr = if a.auto_reverse { " autoRev=\"1\"" } else { "" };
     let iterate = match a.text_unit {
         Some((unit, gap)) => {
-            let kind = if unit == ibis_doc_model::TextUnit::Word { "wd" } else { "lt" };
+            let kind = if unit == xs_doc_model::TextUnit::Word { "wd" } else { "lt" };
             let gap = match gap {
-                ibis_doc_model::UnitGap::Percent(v) => format!("<{p}tmPct val=\"{v}\"/>"),
-                ibis_doc_model::UnitGap::Millis(v) => format!("<{p}tmAbs val=\"{v}\"/>"),
+                xs_doc_model::UnitGap::Percent(v) => format!("<{p}tmPct val=\"{v}\"/>"),
+                xs_doc_model::UnitGap::Millis(v) => format!("<{p}tmAbs val=\"{v}\"/>"),
             };
             format!("<{p}iterate type=\"{kind}\">{gap}</{p}iterate>")
         }
@@ -486,8 +486,8 @@ fn timing_xml(p: &str, animations: &[Animation], spid: &dyn Fn(ShapeId) -> Optio
 
     // The shapes built paragraph by paragraph, chart element, or diagram (`p:bldLst`).
     let mut built_p: Vec<String> = Vec::new();
-    let mut built_chart: Vec<(String, ibis_doc_model::ChartBuildStep, bool)> = Vec::new();
-    let mut built_dgm: Vec<(String, ibis_doc_model::DiagramBuildStep)> = Vec::new();
+    let mut built_chart: Vec<(String, xs_doc_model::ChartBuildStep, bool)> = Vec::new();
+    let mut built_dgm: Vec<(String, xs_doc_model::DiagramBuildStep)> = Vec::new();
     for a in animations {
         if a.paragraph.is_some() {
             if let Some(shape) = spid(a.shape)
@@ -575,7 +575,7 @@ pub(crate) fn write_timing(doc: &mut XmlDocument, animations: &[Animation], nati
     // One whose row was deleted (the call is one the model reads and no row of the shape and the command remains) goes with it;
     // a row with no call yet (one added in the pane) gets a new one.
     let x = Prefixes::at(doc, root);
-    let mut rows: Vec<(String, bool, ibis_doc_model::MediaCommand, u32, bool)> = animations
+    let mut rows: Vec<(String, bool, xs_doc_model::MediaCommand, u32, bool)> = animations
         .iter()
         .filter(|a| a.is_media() && (a.trigger.is_none() || matches!(a.trigger, AnimationTrigger::OnShapeClick(_))))
         .filter_map(|a| Some((native.get(&a.shape)?.clone(), !a.trigger.is_none(), a.media_command()?, a.duration, false)))
@@ -651,7 +651,7 @@ mod tests {
             rewind: false,
             accel: 0,
             decel: 0,
-            after_effect: ibis_doc_model::AnimationAfterEffect::Hold,
+            after_effect: xs_doc_model::AnimationAfterEffect::Hold,
             trigger: AnimationTrigger::None,
             paragraph: None, chars: None, text_unit: None, path: Vec::new(),
             chart_element: None, chart_build: None,
@@ -662,8 +662,8 @@ mod tests {
     #[test]
     fn diagram_animation_timing() {
         let mut a = effect(1, AnimationClass::Entrance, AnimationStart::OnClick, AnimationLook::Appear, 1);
-        a.dgm_element = Some(ibis_doc_model::DiagramAnimationElement { id: "2".to_string(), bld_step: "sp".to_string() });
-        a.dgm_build = Some(ibis_doc_model::DiagramBuildStep::DepthByNode);
+        a.dgm_element = Some(xs_doc_model::DiagramAnimationElement { id: "2".to_string(), bld_step: "sp".to_string() });
+        a.dgm_build = Some(xs_doc_model::DiagramBuildStep::DepthByNode);
         let xml = timing_xml("p:", &[a], &|s| Some(format!("{}", s.0 + 3))).unwrap();
         assert!(xml.contains("<p:graphicEl><a:dgm id=\"{00000002-0000-0000-0000-000000000000}\" bldStep=\"sp\"/></p:graphicEl>"));
         assert!(xml.contains("<p:bldDgm spid=\"4\" grpId=\"0\" bld=\"depthByNode\"/>"));
@@ -682,8 +682,8 @@ mod tests {
     #[test]
     fn chart_animation_timing() {
         let mut a = effect(1, AnimationClass::Entrance, AnimationStart::OnClick, AnimationLook::Appear, 1);
-        a.chart_element = Some(ibis_doc_model::ChartAnimationElement { series_idx: 0, category_idx: -1 });
-        a.chart_build = Some((ibis_doc_model::ChartBuildStep::Series, true));
+        a.chart_element = Some(xs_doc_model::ChartAnimationElement { series_idx: 0, category_idx: -1 });
+        a.chart_build = Some((xs_doc_model::ChartBuildStep::Series, true));
         let xml = timing_xml("p:", &[a], &|s| Some(format!("{}", s.0 + 5))).unwrap();
         assert!(xml.contains("<p:cEl><p:cChartEl seriesIdx=\"0\" categoryIdx=\"-1\"/></p:cEl>"));
         assert!(xml.contains("<p:bldGraphic spid=\"6\" grpId=\"0\"><p:bldSub><a:bldChart bld=\"series\" animBg=\"1\"/></p:bldSub></p:bldGraphic>"));

@@ -5,9 +5,9 @@
 //
 // The editor (office/, embedded by components/xploresuite/office) keeps its settings in memory
 // while a host embeds it (office/crates/ibis-office-base/src/settings.rs `use_memory_only`) and
-// its host options (office/www/office-host.ts IbisOfficeOptions) have no default font or unit yet.
+// its host options (office/www/office-host.ts XsOfficeOptions) have no default font or unit yet.
 // So the defaults are shown here, disabled, with one line saying why, instead of controls that
-// would store something no editor reads. Follow-up: an `IbisOfficeOptions.defaults` { font, units }
+// would store something no editor reads. Follow-up: an `XsOfficeOptions.defaults` { font, units }
 // the host passes from these settings, read by the editor for new documents.
 import { useTranslations } from "next-intl";
 import { Info } from "@/components/icons";

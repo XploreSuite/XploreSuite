@@ -12,7 +12,7 @@ use gpui_kit::component::{Icon, Sizable as _, h_flex, v_flex};
 use gpui_kit::*;
 use crate::palette::rgb;
 use gpui_kit::prelude::FluentBuilder as _;
-use ibis_doc_model::{Command, ShapeId};
+use xs_doc_model::{Command, ShapeId};
 
 use crate::chrome::SidebarPanel;
 use crate::editor::SlideEditor;

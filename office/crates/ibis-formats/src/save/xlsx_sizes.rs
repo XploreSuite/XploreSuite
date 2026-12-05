@@ -3,8 +3,8 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! Column widths, row heights and merged ranges written into a sheet's XML.
 
-use ibis_doc_model::{CellRange, EMU_PER_POINT, Emu, Sheet, cell_name};
-use ibis_ooxml::{NodeId, XmlDocument};
+use xs_doc_model::{CellRange, EMU_PER_POINT, Emu, Sheet, cell_name};
+use xs_ooxml::{NodeId, XmlDocument};
 
 use crate::Error;
 
@@ -297,7 +297,7 @@ pub(crate) fn write_panes(doc: &mut XmlDocument, frozen: Option<(u32, u32)>, spl
 
 /// Where the sheet was left, in the first `sheetView`: `topLeftCell` (left out for A1, as Excel does), the pane's `topLeftCell`
 /// when it has panes, and the `selection` of the pane that has the focus (`activeCell` and `sqref`).
-pub(crate) fn write_view_position(doc: &mut XmlDocument, pos: &ibis_doc_model::SheetViewPosition) -> Result<(), Error> {
+pub(crate) fn write_view_position(doc: &mut XmlDocument, pos: &xs_doc_model::SheetViewPosition) -> Result<(), Error> {
     let root = doc.root_element().ok_or_else(|| Error::new("シートの XML が空です"))?;
     let prefix = prefix_of(doc, root);
     let views = match doc.child(root, "sheetViews") {
@@ -381,7 +381,7 @@ pub(crate) fn write_frozen(doc: &mut XmlDocument, frozen: Option<(u32, u32)>) ->
 
 /// The sheet's data validation as the model has it: `dataValidations`
 /// written again (after `conditionalFormatting`), or taken out if none.
-pub(crate) fn write_validations(doc: &mut XmlDocument, rules: &[ibis_doc_model::Validation]) -> Result<(), Error> {
+pub(crate) fn write_validations(doc: &mut XmlDocument, rules: &[xs_doc_model::Validation]) -> Result<(), Error> {
     let root = doc.root_element().ok_or_else(|| Error::new("シートの XML が空です"))?;
     let prefix = prefix_of(doc, root);
     if let Some(old) = doc.child(root, "dataValidations") {
@@ -451,7 +451,7 @@ pub(crate) fn write_validations(doc: &mut XmlDocument, rules: &[ibis_doc_model::
         for (name, f) in [("formula1", &r.formula1), ("formula2", &r.formula2)] {
             if let Some(f) = f {
                 let e = detached(doc, &format!("{prefix}{name}"));
-                doc.set_text(e, &ibis_calc::formula::to_file(f));
+                doc.set_text(e, &xs_calc::formula::to_file(f));
                 let n = doc.children(v).len();
                 doc.insert(v, n, e);
             }
@@ -594,10 +594,10 @@ pub(crate) fn write_outline(doc: &mut XmlDocument, old: &Sheet, new: &Sheet, dig
 /// Print settings: `pageMargins`, `pageSetup` (paper, orientation, scale
 /// or fit to pages), `sheetPr/pageSetUpPr/@fitToPage`, `printOptions`
 /// (centred) and `rowBreaks`/`colBreaks`, as the model has them.
-pub(crate) fn write_print(doc: &mut XmlDocument, print: &ibis_doc_model::SheetPrint) -> Result<(), Error> {
+pub(crate) fn write_print(doc: &mut XmlDocument, print: &xs_doc_model::SheetPrint) -> Result<(), Error> {
     let root = doc.root_element().ok_or_else(|| Error::new("シートの XML が空です"))?;
     let prefix = prefix_of(doc, root);
-    let inches = |e: Emu| number(e as f64 / ibis_doc_model::EMU_PER_INCH as f64);
+    let inches = |e: Emu| number(e as f64 / xs_doc_model::EMU_PER_INCH as f64);
     // The order of a worksheet's elements after sheetData.
     let order = ["sheetCalcPr", "sheetProtection", "protectedRanges", "scenarios", "autoFilter", "sortState", "dataConsolidate", "customSheetViews", "mergeCells", "phoneticPr", "conditionalFormatting", "dataValidations", "hyperlinks", "printOptions", "pageMargins", "pageSetup", "headerFooter", "rowBreaks", "colBreaks", "customProperties", "cellWatches", "ignoredErrors", "smartTags", "drawing", "legacyDrawing", "legacyDrawingHF", "picture", "oleObjects", "controls", "webPublishItems", "tableParts", "extLst"];
     let element = |doc: &mut XmlDocument, name: &str| -> NodeId {
@@ -937,7 +937,7 @@ pub(crate) fn write_show_zeros(doc: &mut XmlDocument, shown: bool) -> Result<(),
 
 /// `sheetView/@zoomScale` (absent: 100%).
 /// エラー チェックで無視するエラー: `ignoredErrors` written from the model.
-pub(crate) fn write_ignored_errors(doc: &mut XmlDocument, errors: &[ibis_doc_model::error_check::IgnoredError]) -> Result<(), Error> {
+pub(crate) fn write_ignored_errors(doc: &mut XmlDocument, errors: &[xs_doc_model::error_check::IgnoredError]) -> Result<(), Error> {
     let root = doc.root_element().ok_or_else(|| Error::new("シートの XML が空です"))?;
     let prefix = prefix_of(doc, root);
     if let Some(old) = doc.child(root, "ignoredErrors") {
@@ -1027,7 +1027,7 @@ pub(crate) fn write_page_break_preview(doc: &mut XmlDocument, mode: Option<&str>
 }
 
 /// `sheetPr/tabColor` (first in sheetPr), or none.
-pub(crate) fn write_tab_color(doc: &mut XmlDocument, color: Option<ibis_doc_model::Rgb>) -> Result<(), Error> {
+pub(crate) fn write_tab_color(doc: &mut XmlDocument, color: Option<xs_doc_model::Rgb>) -> Result<(), Error> {
     let root = doc.root_element().ok_or_else(|| Error::new("シートの XML が空です"))?;
     let prefix = prefix_of(doc, root);
     let sheet_pr = match doc.child(root, "sheetPr") {
@@ -1091,7 +1091,7 @@ pub(crate) fn write_outline_summary(doc: &mut XmlDocument, above: bool, left: bo
 }
 
 /// The sheet's `dataConsolidate`, or none.
-pub(crate) fn write_data_consolidate(doc: &mut XmlDocument, consolidate: Option<&ibis_doc_model::DataConsolidate>) -> Result<(), Error> {
+pub(crate) fn write_data_consolidate(doc: &mut XmlDocument, consolidate: Option<&xs_doc_model::DataConsolidate>) -> Result<(), Error> {
     let root = doc.root_element().ok_or_else(|| Error::new("シートの XML が空です"))?;
     let prefix = prefix_of(doc, root);
     if let Some(old) = doc.child(root, "dataConsolidate") {
@@ -1127,7 +1127,7 @@ pub(crate) fn write_data_consolidate(doc: &mut XmlDocument, consolidate: Option<
 
 /// The sheet's `autoFilter` as the model has it (after sheetData's
 /// neighbours, before mergeCells), or none.
-pub(crate) fn write_auto_filter(doc: &mut XmlDocument, filter: Option<&ibis_doc_model::AutoFilter>, colors: &std::collections::HashMap<u32, u32>) -> Result<(), Error> {
+pub(crate) fn write_auto_filter(doc: &mut XmlDocument, filter: Option<&xs_doc_model::AutoFilter>, colors: &std::collections::HashMap<u32, u32>) -> Result<(), Error> {
     let root = doc.root_element().ok_or_else(|| Error::new("シートの XML が空です"))?;
     let prefix = prefix_of(doc, root);
     if let Some(old) = doc.child(root, "autoFilter") {
@@ -1142,8 +1142,8 @@ pub(crate) fn write_auto_filter(doc: &mut XmlDocument, filter: Option<&ibis_doc_
 
 /// An `autoFilter` element `e` (its children replaced) as `f` has it: its
 /// `ref` and a `filterColumn` for each column filtered (a table's too).
-pub(crate) fn fill_auto_filter(doc: &mut XmlDocument, e: NodeId, f: &ibis_doc_model::AutoFilter, colors: &std::collections::HashMap<u32, u32>, prefix: &str) {
-    use ibis_doc_model::ColumnFilter;
+pub(crate) fn fill_auto_filter(doc: &mut XmlDocument, e: NodeId, f: &xs_doc_model::AutoFilter, colors: &std::collections::HashMap<u32, u32>, prefix: &str) {
+    use xs_doc_model::ColumnFilter;
     for c in doc.children(e).to_vec() {
         doc.detach(c);
     }
@@ -1246,19 +1246,19 @@ pub(crate) fn fill_auto_filter(doc: &mut XmlDocument, e: NodeId, f: &ibis_doc_mo
 
 /// The sheet's conditional formats as the model has them: the
 /// Whether a rule tree can be reused while only management flags change.
-pub(crate) fn conditional_content_eq(a: &ibis_doc_model::ConditionalFormat, b: &ibis_doc_model::ConditionalFormat) -> bool {
+pub(crate) fn conditional_content_eq(a: &xs_doc_model::ConditionalFormat, b: &xs_doc_model::ConditionalFormat) -> bool {
     a.ranges == b.ranges && a.rules.len() == b.rules.len()
         && a.rules.iter().zip(&b.rules).all(|(a, b)| a.kind == b.kind && a.style == b.style)
 }
 
-pub(crate) fn conditional_sources_eq(a: &[ibis_doc_model::ConditionalFormat], b: &[ibis_doc_model::ConditionalFormat]) -> bool {
+pub(crate) fn conditional_sources_eq(a: &[xs_doc_model::ConditionalFormat], b: &[xs_doc_model::ConditionalFormat]) -> bool {
     a.len()==b.len() && a.iter().zip(b).all(|(a,b)|a.source_index==b.source_index)
 }
 
 /// Match each reusable subtree once; adding an identical rule still needs
 /// a new subtree and dxf after the original has been consumed.
-pub(crate) fn conditional_matches(old: &[ibis_doc_model::ConditionalFormat], new: &[ibis_doc_model::ConditionalFormat]) -> Vec<Option<usize>> {
-    let same_source = |a: &ibis_doc_model::ConditionalFormat, b: &ibis_doc_model::ConditionalFormat| a.source_index == b.source_index;
+pub(crate) fn conditional_matches(old: &[xs_doc_model::ConditionalFormat], new: &[xs_doc_model::ConditionalFormat]) -> Vec<Option<usize>> {
+    let same_source = |a: &xs_doc_model::ConditionalFormat, b: &xs_doc_model::ConditionalFormat| a.source_index == b.source_index;
     // Management keeps model storage order. Prefer that identity even if
     // two unmodelled rules have identical model content and swapped flags.
     if old.len() == new.len() && old.iter().zip(new).all(|(a, b)| same_source(a,b) && conditional_content_eq(a, b)) {
@@ -1274,7 +1274,7 @@ pub(crate) fn conditional_matches(old: &[ibis_doc_model::ConditionalFormat], new
 }
 
 /// Locate edited imports by explicit provenance, never by similar content.
-pub(crate) fn conditional_origins(old: &[ibis_doc_model::ConditionalFormat], new: &[ibis_doc_model::ConditionalFormat]) -> Result<Vec<Option<usize>>, Error> {
+pub(crate) fn conditional_origins(old: &[xs_doc_model::ConditionalFormat], new: &[xs_doc_model::ConditionalFormat]) -> Result<Vec<Option<usize>>, Error> {
     let mut used = std::collections::HashSet::new();
     new.iter().map(|f| {
         let Some(source) = f.source_index else { return Ok(None); };
@@ -1287,8 +1287,8 @@ pub(crate) fn conditional_origins(old: &[ibis_doc_model::ConditionalFormat], new
 
 /// `conditionalFormatting` elements written again (after `mergeCells`),
 /// each rule with its `dxfId` from `ids`.
-pub(crate) fn write_conditional(doc: &mut XmlDocument, old_formats: &[ibis_doc_model::ConditionalFormat], formats: &[ibis_doc_model::ConditionalFormat], ids: &[Vec<Option<u32>>]) -> Result<(), Error> {
-    use ibis_doc_model::{CfKind, CfValue};
+pub(crate) fn write_conditional(doc: &mut XmlDocument, old_formats: &[xs_doc_model::ConditionalFormat], formats: &[xs_doc_model::ConditionalFormat], ids: &[Vec<Option<u32>>]) -> Result<(), Error> {
+    use xs_doc_model::{CfKind, CfValue};
     let root = doc.root_element().ok_or_else(|| Error::new("シートの XML が空です"))?;
     let prefix = prefix_of(doc, root);
     let originals: Vec<_> = doc.children_named(root, "conditionalFormatting").collect();
@@ -1300,7 +1300,7 @@ pub(crate) fn write_conditional(doc: &mut XmlDocument, old_formats: &[ibis_doc_m
     }
     let matches = conditional_matches(old_formats, formats);
     let origins = conditional_origins(old_formats, formats)?;
-    let rgb = |c: ibis_doc_model::Rgb| format!("FF{:06X}", c.0 & 0xFFFFFF);
+    let rgb = |c: xs_doc_model::Rgb| format!("FF{:06X}", c.0 & 0xFFFFFF);
     let text = |m: &CellRange| if m.first_row == m.last_row && m.first_column == m.last_column { cell_name(m.first_column, m.first_row) } else { format!("{}:{}", cell_name(m.first_column, m.first_row), cell_name(m.last_column, m.last_row)) };
     let after = ["dataValidations", "hyperlinks", "printOptions", "pageMargins", "pageSetup", "headerFooter", "rowBreaks", "colBreaks", "customProperties", "cellWatches", "ignoredErrors", "smartTags", "drawing", "legacyDrawing", "legacyDrawingHF", "picture", "oleObjects", "controls", "webPublishItems", "tableParts", "extLst"];
     for (((f, rule_ids), matched), origin) in formats.iter().zip(ids).zip(matches).zip(origins) {
@@ -1341,7 +1341,7 @@ pub(crate) fn write_conditional(doc: &mut XmlDocument, old_formats: &[ibis_doc_m
                 let original:Vec<_>=doc.children_named(node,"formula").filter(|&n|doc.namespace(n)==Some("http://schemas.openxmlformats.org/spreadsheetml/2006/main")).collect();
                 for (at,formula) in formulas.iter().enumerate() {
                     let n=if let Some(&n)=original.get(at) {n}else {let n=detached(doc,&format!("{prefix}formula"));if let Some(&last)=original.last(){doc.insert_after(last,n);}else{doc.insert(node,0,n);}n};
-                    doc.set_text(n,&ibis_calc::formula::to_file(formula));
+                    doc.set_text(n,&xs_calc::formula::to_file(formula));
                 }
                 for &n in original.iter().skip(formulas.len()) {doc.detach(n);}
             }
@@ -1359,7 +1359,7 @@ pub(crate) fn write_conditional(doc: &mut XmlDocument, old_formats: &[ibis_doc_m
             };
             let formula = |doc: &mut XmlDocument, f: &str| {
                 let x = add(doc, e, "formula");
-                doc.set_text(x, &ibis_calc::formula::to_file(f));
+                doc.set_text(x, &xs_calc::formula::to_file(f));
             };
             let cfvo = |doc: &mut XmlDocument, parent: NodeId, v: &CfValue| {
                 let x = add(doc, parent, "cfvo");
@@ -1447,7 +1447,7 @@ pub(crate) fn write_conditional(doc: &mut XmlDocument, old_formats: &[ibis_doc_m
                     let x = add(doc, db, "color");
                     doc.set_attr(x, "rgb", &rgb(*color));
 
-                    if !gradient || negative_color.is_some() || axis_color.is_some() || axis_position.is_some() || border_color.is_some() || *direction != ibis_doc_model::DataBarDirection::Context {
+                    if !gradient || negative_color.is_some() || axis_color.is_some() || axis_position.is_some() || border_color.is_some() || *direction != xs_doc_model::DataBarDirection::Context {
                         let mut x14_attrs = String::new();
                         if !gradient {
                             x14_attrs.push_str(r#" gradient="0""#);
@@ -1462,15 +1462,15 @@ pub(crate) fn write_conditional(doc: &mut XmlDocument, old_formats: &[ibis_doc_m
                             x14_attrs.push_str(r#" border="1""#);
                         }
                         match direction {
-                            ibis_doc_model::DataBarDirection::LeftToRight => x14_attrs.push_str(r#" direction="leftToRight""#),
-                            ibis_doc_model::DataBarDirection::RightToLeft => x14_attrs.push_str(r#" direction="rightToLeft""#),
-                            ibis_doc_model::DataBarDirection::Context => {}
+                            xs_doc_model::DataBarDirection::LeftToRight => x14_attrs.push_str(r#" direction="leftToRight""#),
+                            xs_doc_model::DataBarDirection::RightToLeft => x14_attrs.push_str(r#" direction="rightToLeft""#),
+                            xs_doc_model::DataBarDirection::Context => {}
                         }
                         if let Some(pos) = axis_position {
                             let pos_str = match pos {
-                                ibis_doc_model::DataBarAxisPosition::Automatic => "automatic",
-                                ibis_doc_model::DataBarAxisPosition::Midpoint => "midpoint",
-                                ibis_doc_model::DataBarAxisPosition::None => "none",
+                                xs_doc_model::DataBarAxisPosition::Automatic => "automatic",
+                                xs_doc_model::DataBarAxisPosition::Midpoint => "midpoint",
+                                xs_doc_model::DataBarAxisPosition::None => "none",
                             };
                             x14_attrs.push_str(&format!(r#" axisPosition="{pos_str}""#));
                         }
@@ -1572,7 +1572,7 @@ pub(crate) fn write_conditional(doc: &mut XmlDocument, old_formats: &[ibis_doc_m
 /// シートの保護: `sheetProtection` as the model has it (the password's
 /// hash, never the password; each operation not allowed as Excel's
 /// attribute), or none.
-pub(crate) fn write_protection(doc: &mut XmlDocument, protection: Option<&ibis_doc_model::SheetProtection>) -> Result<(), Error> {
+pub(crate) fn write_protection(doc: &mut XmlDocument, protection: Option<&xs_doc_model::SheetProtection>) -> Result<(), Error> {
     let root = doc.root_element().ok_or_else(|| Error::new("シートの XML が空です"))?;
     if let Some(old) = doc.child(root, "sheetProtection") {
         doc.detach(old);
@@ -1620,7 +1620,7 @@ pub(crate) fn write_protection(doc: &mut XmlDocument, protection: Option<&ibis_d
 }
 
 /// 範囲の編集の許可: `protectedRanges` as the model has it, or none.
-pub(crate) fn write_protected_ranges(doc: &mut XmlDocument, protected_ranges: &[ibis_doc_model::ProtectedRange]) -> Result<(), Error> {
+pub(crate) fn write_protected_ranges(doc: &mut XmlDocument, protected_ranges: &[xs_doc_model::ProtectedRange]) -> Result<(), Error> {
     let root = doc.root_element().ok_or_else(|| Error::new("シートの XML が空です"))?;
     if let Some(old) = doc.child(root, "protectedRanges") {
         doc.detach(old);
@@ -1633,9 +1633,9 @@ pub(crate) fn write_protected_ranges(doc: &mut XmlDocument, protected_ranges: &[
         doc.set_attr(node, "name", &pr.name);
         let sqref: Vec<String> = pr.ranges.iter().map(|r| {
             if r.first_row == r.last_row && r.first_column == r.last_column {
-                ibis_doc_model::cell_name(r.first_column, r.first_row)
+                xs_doc_model::cell_name(r.first_column, r.first_row)
             } else {
-                format!("{}:{}", ibis_doc_model::cell_name(r.first_column, r.first_row), ibis_doc_model::cell_name(r.last_column, r.last_row))
+                format!("{}:{}", xs_doc_model::cell_name(r.first_column, r.first_row), xs_doc_model::cell_name(r.last_column, r.last_row))
             }
         }).collect();
         doc.set_attr(node, "sqref", &sqref.join(" "));
@@ -1656,7 +1656,7 @@ pub(crate) fn write_protected_ranges(doc: &mut XmlDocument, protected_ranges: &[
 }
 
 /// シナリオの登録と管理: `scenarios` as the model has it, or none.
-pub(crate) fn write_scenarios(doc: &mut XmlDocument, scenarios: Option<&ibis_doc_model::SheetScenarios>) -> Result<(), Error> {
+pub(crate) fn write_scenarios(doc: &mut XmlDocument, scenarios: Option<&xs_doc_model::SheetScenarios>) -> Result<(), Error> {
     let root = doc.root_element().ok_or_else(|| Error::new("シートの XML が空です"))?;
     if let Some(old) = doc.child(root, "scenarios") {
         doc.detach(old);
@@ -1735,7 +1735,7 @@ fn esc(s: &str) -> String {
 }
 
 /// スパークライン（`extLst/ext/x14:sparklineGroups`）の書き込み。
-pub(crate) fn write_sparklines(doc: &mut XmlDocument, sheet_name: &str, sparklines: &[ibis_doc_model::SparklineGroup]) -> Result<(), Error> {
+pub(crate) fn write_sparklines(doc: &mut XmlDocument, sheet_name: &str, sparklines: &[xs_doc_model::SparklineGroup]) -> Result<(), Error> {
     const SPARKLINE_URI: &str = "{05C60535-1F16-4fd2-B633-F4F36F0B64E0}";
     let root = doc.root_element().ok_or_else(|| Error::new("シートの XML が空です"))?;
     let prefix = prefix_of(doc, root);
@@ -1770,9 +1770,9 @@ pub(crate) fn write_sparklines(doc: &mut XmlDocument, sheet_name: &str, sparklin
     let mut groups_xml = String::new();
     for g in sparklines {
         let type_attr = match g.kind {
-            ibis_doc_model::SparklineKind::Line => r#"type="line""#,
-            ibis_doc_model::SparklineKind::Column => r#"type="column""#,
-            ibis_doc_model::SparklineKind::WinLoss => r#"type="stacked""#,
+            xs_doc_model::SparklineKind::Line => r#"type="line""#,
+            xs_doc_model::SparklineKind::Column => r#"type="column""#,
+            xs_doc_model::SparklineKind::WinLoss => r#"type="stacked""#,
         };
         let mut attrs = format!(" {type_attr}");
         if g.line_weight != 75 {
@@ -1790,29 +1790,29 @@ pub(crate) fn write_sparklines(doc: &mut XmlDocument, sheet_name: &str, sparklin
         if g.date_axis { attrs.push_str(r#" dateAxis="1""#); }
 
         match g.empty {
-            ibis_doc_model::SparklineEmpty::Gap => attrs.push_str(r#" displayEmptyCellsAs="gap""#),
-            ibis_doc_model::SparklineEmpty::Zero => attrs.push_str(r#" displayEmptyCellsAs="zero""#),
-            ibis_doc_model::SparklineEmpty::Span => attrs.push_str(r#" displayEmptyCellsAs="span""#),
+            xs_doc_model::SparklineEmpty::Gap => attrs.push_str(r#" displayEmptyCellsAs="gap""#),
+            xs_doc_model::SparklineEmpty::Zero => attrs.push_str(r#" displayEmptyCellsAs="zero""#),
+            xs_doc_model::SparklineEmpty::Span => attrs.push_str(r#" displayEmptyCellsAs="span""#),
         }
         match &g.min_axis {
-            ibis_doc_model::SparklineAxis::Individual => {},
-            ibis_doc_model::SparklineAxis::Group => attrs.push_str(r#" minAxisType="group""#),
-            ibis_doc_model::SparklineAxis::Custom(v) => {
+            xs_doc_model::SparklineAxis::Individual => {},
+            xs_doc_model::SparklineAxis::Group => attrs.push_str(r#" minAxisType="group""#),
+            xs_doc_model::SparklineAxis::Custom(v) => {
                 attrs.push_str(r#" minAxisType="custom""#);
                 attrs.push_str(&format!(r#" manualMin="{}""#, esc(v)));
             }
         }
         match &g.max_axis {
-            ibis_doc_model::SparklineAxis::Individual => {},
-            ibis_doc_model::SparklineAxis::Group => attrs.push_str(r#" maxAxisType="group""#),
-            ibis_doc_model::SparklineAxis::Custom(v) => {
+            xs_doc_model::SparklineAxis::Individual => {},
+            xs_doc_model::SparklineAxis::Group => attrs.push_str(r#" maxAxisType="group""#),
+            xs_doc_model::SparklineAxis::Custom(v) => {
                 attrs.push_str(r#" maxAxisType="custom""#);
                 attrs.push_str(&format!(r#" manualMax="{}""#, esc(v)));
             }
         }
 
         let mut children_xml = String::new();
-        let color_tag = |tag: &str, c: Option<ibis_doc_model::Rgb>| -> String {
+        let color_tag = |tag: &str, c: Option<xs_doc_model::Rgb>| -> String {
             match c {
                 Some(rgb) => format!(r#"<x14:{} rgb="FF{:06X}"/>"#, tag, rgb.0 & 0xFFFFFF),
                 None => String::new(),
@@ -1871,7 +1871,7 @@ pub(crate) fn write_sparklines(doc: &mut XmlDocument, sheet_name: &str, sparklin
     Ok(())
 }
 
-pub(crate) fn write_custom_sheet_views(doc: &mut XmlDocument, views: &[ibis_doc_model::CustomSheetView]) -> Result<(), Error> {
+pub(crate) fn write_custom_sheet_views(doc: &mut XmlDocument, views: &[xs_doc_model::CustomSheetView]) -> Result<(), Error> {
     let root = doc.root_element().ok_or_else(|| Error::new("シートの XML が空です"))?;
     let prefix = prefix_of(doc, root);
     if let Some(csv) = doc.child(root, "customSheetViews") {
@@ -1943,12 +1943,12 @@ pub(crate) fn write_custom_sheet_views(doc: &mut XmlDocument, views: &[ibis_doc_
         }
         if let Some(print) = &v.print {
             let margins = doc.append_element(node, &format!("{prefix}pageMargins"));
-            doc.set_attr(margins, "left", &number(print.margins[0] as f64 / ibis_doc_model::EMU_PER_INCH as f64));
-            doc.set_attr(margins, "right", &number(print.margins[1] as f64 / ibis_doc_model::EMU_PER_INCH as f64));
-            doc.set_attr(margins, "top", &number(print.margins[2] as f64 / ibis_doc_model::EMU_PER_INCH as f64));
-            doc.set_attr(margins, "bottom", &number(print.margins[3] as f64 / ibis_doc_model::EMU_PER_INCH as f64));
-            doc.set_attr(margins, "header", &number(print.header_margin as f64 / ibis_doc_model::EMU_PER_INCH as f64));
-            doc.set_attr(margins, "footer", &number(print.footer_margin as f64 / ibis_doc_model::EMU_PER_INCH as f64));
+            doc.set_attr(margins, "left", &number(print.margins[0] as f64 / xs_doc_model::EMU_PER_INCH as f64));
+            doc.set_attr(margins, "right", &number(print.margins[1] as f64 / xs_doc_model::EMU_PER_INCH as f64));
+            doc.set_attr(margins, "top", &number(print.margins[2] as f64 / xs_doc_model::EMU_PER_INCH as f64));
+            doc.set_attr(margins, "bottom", &number(print.margins[3] as f64 / xs_doc_model::EMU_PER_INCH as f64));
+            doc.set_attr(margins, "header", &number(print.header_margin as f64 / xs_doc_model::EMU_PER_INCH as f64));
+            doc.set_attr(margins, "footer", &number(print.footer_margin as f64 / xs_doc_model::EMU_PER_INCH as f64));
             let opts = doc.append_element(node, &format!("{prefix}printOptions"));
             if print.grid_lines { doc.set_attr(opts, "gridLines", "1"); }
             if print.headings { doc.set_attr(opts, "headings", "1"); }
@@ -1968,7 +1968,7 @@ pub(crate) fn write_custom_sheet_views(doc: &mut XmlDocument, views: &[ibis_doc_
 pub(crate) fn write_phonetic(
     doc: &mut XmlDocument,
     shown: &std::collections::HashSet<(u32, u32)>,
-    pr: Option<&ibis_doc_model::PhoneticProperties>,
+    pr: Option<&xs_doc_model::PhoneticProperties>,
 ) -> Result<(), Error> {
     let root = doc.root_element().ok_or_else(|| Error::new("シートの XML が空です"))?;
     let prefix = prefix_of(doc, root);

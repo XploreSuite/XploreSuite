@@ -74,7 +74,7 @@ impl Default for Margins {
 pub(super) fn make_general(name: &str, body: &str, vertical: bool, face: &str, m: Margins, head: Option<&str>, foot: Option<&str>) -> String {
     let direction = if vertical { r#"<w:textDirection w:val="tbRl"/>"# } else { "" };
     let Margins { top, right, bottom, left, header: hd, footer: ft, gutter, grid, default_table_style } = m;
-    use ibis_formats::ibis_ooxml::zip::{EntryMeta, Writer};
+    use xs_formats::xs_ooxml::zip::{EntryMeta, Writer};
     let ct = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/settings.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/><Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/></Types>"#;
     let rels = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -266,7 +266,7 @@ fn script_runs_take_their_full_size() {
 
 /// Item 7 (D7b-D7d): `rlV`, `lrV` and `tbV` read as Word reads them.
 fn cell_direction_names() {
-    use ibis_doc_model::CellDirection as D;
+    use xs_doc_model::CellDirection as D;
     assert_eq!(D::from_name("tbRlV"), D::TbRlV);
     assert_eq!(D::from_name("tbRl"), D::TbRl);
     assert_eq!(D::from_name("rlV"), D::TbRlV, "rlV is as tbRlV");

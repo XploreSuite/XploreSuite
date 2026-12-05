@@ -10,10 +10,10 @@ fn main() {
         std::process::exit(2);
     };
     let data = std::fs::read(input).expect("read");
-    if let Some(ibis_emf::Picture::Image(format, bytes)) = ibis_emf::emf_picture(&data) {
+    if let Some(xs_emf::Picture::Image(format, bytes)) = xs_emf::emf_picture(&data) {
         eprintln!("only a bitmap: {format:?}, {} bytes", bytes.len());
     }
-    let svg = ibis_emf::emf_to_svg(&data).or_else(|| ibis_emf::wmf_to_svg(&data));
+    let svg = xs_emf::emf_to_svg(&data).or_else(|| xs_emf::wmf_to_svg(&data));
     match svg {
         Some(svg) => std::fs::write(output, svg).expect("write"),
         None => {

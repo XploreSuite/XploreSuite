@@ -9,7 +9,7 @@
 use gpui_kit::component::input::InputState;
 use gpui_kit::component::v_flex;
 use gpui_kit::*;
-use ibis_doc_model::{Command, SheetCommand};
+use xs_doc_model::{Command, SheetCommand};
 
 use crate::shell::chrome::SidebarPanel;
 use crate::shell::editor::SlideEditor;
@@ -22,7 +22,7 @@ pub struct PhoneticPanel {
     pub(crate) cell_name: String,
 }
 
-#[ibis_office_macros::editor_ext(Phonetic)]
+#[xs_office_macros::editor_ext(Phonetic)]
 impl SlideEditor {
     /// ふりがな編集パネルを開く.
     pub fn open_phonetic_panel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -30,7 +30,7 @@ impl SlideEditor {
         let Some((col, row)) = self.current_cell() else { return };
         let slide_id = self.current_slide;
         let s = self.presentation().slide(slide_id);
-        let sheet = s.and_then(ibis_doc_model::sheet_calc::sheet_of_slide);
+        let sheet = s.and_then(xs_doc_model::sheet_calc::sheet_of_slide);
         let existing = sheet
             .and_then(|sh| sh.cell(row, col))
             .and_then(|c| c.phonetic.as_deref())
@@ -40,7 +40,7 @@ impl SlideEditor {
         let state = cx.new(|cx| InputState::new(window, cx));
         state.update(cx, |i, cx| i.set_value(existing, window, cx));
 
-        let cell_name = ibis_doc_model::cell_name(col, row);
+        let cell_name = xs_doc_model::cell_name(col, row);
         let panel = PhoneticPanel {
             input: state,
             target_cell: (row, col),
@@ -98,7 +98,7 @@ impl SlideEditor {
         let current_show = self
             .presentation()
             .slide(slide_id)
-            .and_then(ibis_doc_model::sheet_calc::sheet_of_slide)
+            .and_then(xs_doc_model::sheet_calc::sheet_of_slide)
             .map(|s| s.show_phonetic)
             .unwrap_or(false);
 

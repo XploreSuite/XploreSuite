@@ -37,7 +37,7 @@ export interface ChromeState {
 }
 
 export interface HostFailure { ok: false; reason: OfficeFailureReason | "locked"; message?: string; offerSaveAs?: boolean; silent?: boolean }
-export type IbisEvent =
+export type XsOfficeEvent =
   | { type: "ready" }
   | { type: "loaded"; name: string; kind: "docx" | "xlsx" | "pptx" }
   | { type: "dirty"; dirty: boolean }
@@ -48,7 +48,7 @@ export type IbisEvent =
   | { type: "chrome"; state: ChromeState }
   | { type: "error"; message: string };
 export interface HostDoc { name: string; bytes: ArrayBuffer; version: string; readOnly?: boolean; readOnlyMessage?: string; bound?: boolean; folderId?: string }
-export interface IbisHandle {
+export interface XsOfficeHandle {
   load(doc: HostDoc): Promise<void>;
   setReadOnly(readOnly: boolean, message?: string): void;
   notify(notice: { level: "info" | "warn" | "error"; message: string; id?: string } | null): void;
@@ -66,7 +66,7 @@ export interface SessionHost {
   openUrl(req: { url: string }): Promise<{ ok: true } | HostFailure>;
 }
 interface HostModule {
-  attachIframe(iframe: HTMLIFrameElement, init: Record<string, unknown>): Promise<IbisHandle>;
+  attachIframe(iframe: HTMLIFrameElement, init: Record<string, unknown>): Promise<XsOfficeHandle>;
 }
 
 export interface EditorOptionsInput {
@@ -129,13 +129,13 @@ export type FrameState = "booting" | "ready" | "broken";
 
 export interface EditorCallbacks {
   host: SessionHost;
-  onEvent(event: IbisEvent): void;
+  onEvent(event: XsOfficeEvent): void;
 }
 
 export interface Lease {
   readonly iframe: HTMLIFrameElement;
   /** The handle for this lease only: after release it refuses (load) or does nothing. */
-  readonly handle: IbisHandle;
+  readonly handle: XsOfficeHandle;
   readonly capabilities: { command: boolean; setName: boolean };
   readonly active: boolean;
   /** Lay the editor over `slot` (it follows the slot's size) and make it usable. */
@@ -151,8 +151,8 @@ interface Entry {
   iframe: HTMLIFrameElement;
   optionsKey: string;
   state: FrameState;
-  ready: Promise<IbisHandle>;
-  handle: IbisHandle | null;
+  ready: Promise<XsOfficeHandle>;
+  handle: XsOfficeHandle | null;
   lease: LeaseImpl | null;
   dispose(): void;
 }
@@ -216,9 +216,9 @@ function startFrame(options: Record<string, unknown>, optionsKey: string, extraQ
   setHidden(iframe);
 
   let loads = 0;
-  let resolveReady!: (h: IbisHandle) => void;
+  let resolveReady!: (h: XsOfficeHandle) => void;
   let rejectReady!: (e: Error) => void;
-  const ready = new Promise<IbisHandle>((resolve, reject) => {
+  const ready = new Promise<XsOfficeHandle>((resolve, reject) => {
     resolveReady = resolve;
     rejectReady = reject;
   });
@@ -257,7 +257,7 @@ function startFrame(options: Record<string, unknown>, optionsKey: string, extraQ
     renameFile: (req: Parameters<SessionHost["renameFile"]>[0]) => (entry.lease?.active ? entry.lease.callbacks.host.renameFile(req) : Promise.resolve(noDocument())),
     openUrl: (req: { url: string }) => (entry.lease?.active ? entry.lease.callbacks.host.openUrl(req) : defaultOpenUrl(req)),
   };
-  const onEvent = (event: IbisEvent) => {
+  const onEvent = (event: XsOfficeEvent) => {
     if (event.type === "ready") {
       readyEvent = true;
       maybeReady();
@@ -317,10 +317,10 @@ class LeaseImpl implements Lease {
   private slot: HTMLElement | null = null;
   private observer: ResizeObserver | null = null;
   private readonly onWindowResize = () => this.place();
-  readonly handle: IbisHandle;
+  readonly handle: XsOfficeHandle;
   readonly capabilities: { command: boolean; setName: boolean };
 
-  constructor(private readonly entry: Entry, readonly callbacks: EditorCallbacks, handle: IbisHandle) {
+  constructor(private readonly entry: Entry, readonly callbacks: EditorCallbacks, handle: XsOfficeHandle) {
     this.capabilities = { command: typeof handle.command === "function", setName: typeof handle.setName === "function" };
     const ended = () => new Error("office: this document's editor session has ended");
     this.handle = {
@@ -338,7 +338,7 @@ class LeaseImpl implements Lease {
     return this.entry.iframe;
   }
 
-  deliver(event: IbisEvent): void {
+  deliver(event: XsOfficeEvent): void {
     if (!this.active) return;
     try {
       this.callbacks.onEvent(event);
@@ -430,7 +430,7 @@ function ensure(options: Record<string, unknown>): Entry {
 export async function acquireEditor(options: Record<string, unknown>, callbacks: EditorCallbacks, signal?: AbortSignal): Promise<Lease> {
   const entry = ensure(options);
   entry.lease?.release();
-  const handle = await new Promise<IbisHandle>((resolve, reject) => {
+  const handle = await new Promise<XsOfficeHandle>((resolve, reject) => {
     const onAbort = () => reject(new DOMException("aborted", "AbortError"));
     if (signal?.aborted) return onAbort();
     signal?.addEventListener("abort", onAbort, { once: true });

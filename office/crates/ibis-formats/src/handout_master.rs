@@ -11,7 +11,7 @@
 //! of the file, made if there was none. [`layout`] reads the places for
 //! printing.
 
-use ibis_ooxml::{NodeId, Package, SaveOptions, XmlDocument};
+use xs_ooxml::{NodeId, Package, SaveOptions, XmlDocument};
 
 use crate::Error;
 use crate::notes_page::{main_part, xml_of};
@@ -489,8 +489,8 @@ pub fn apply(data: &[u8], edited: &[u8]) -> Result<Vec<u8>, Error> {
 /// The header, date, footer and page number the notes carry (挿入 > ヘッダーとフッター > ノートと配布資料) put as the text of
 /// the places of the handout master (made if the file has none and `marks` has something): the header, date and footer
 /// places hold what `marks` say (empty where it has none), the number place its field. A place taken away stays away.
-pub(crate) fn write_marks(package: &mut Package, main: &str, marks: &ibis_doc_model::NotesMarks) -> Result<(), Error> {
-    use ibis_doc_model::NotesDate;
+pub(crate) fn write_marks(package: &mut Package, main: &str, marks: &xs_doc_model::NotesMarks) -> Result<(), Error> {
+    use xs_doc_model::NotesDate;
     if marks.is_empty() && handout_part(package, main)?.is_none() {
         return Ok(());
     }

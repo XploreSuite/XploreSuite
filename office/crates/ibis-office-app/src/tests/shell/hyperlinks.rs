@@ -5,7 +5,7 @@ use super::{Scenario, button_probe as buttons};
 use crate::docx::scenarios::DocSteps;
 use crate::shell::{chrome::MenuEntry, links::CAPTURE_URLS};
 use gpui_kit::*;
-use ibis_doc_model::{Block, FlowPos, Link};
+use xs_doc_model::{Block, FlowPos, Link};
 use crate::pptx::ext::*;
 use crate::docx::ext::*;
 use crate::xlsx::ext::*;
@@ -208,7 +208,7 @@ fn xlsx_text_area() {
     use crate::xlsx::scenarios::SheetSteps;
     let _probe = buttons::Probe::new();
     let _urls = UrlCapture::new();
-    use ibis_doc_model::{CellAlign as A, CellVerticalAlign as V, StyleChange as C};
+    use xs_doc_model::{CellAlign as A, CellVerticalAlign as V, StyleChange as C};
     // (formats, text, merged over B..D and two rows)
     let cases: Vec<(Vec<C>, &str, bool)> = vec![
         (vec![C::HorizontalAlignment(A::Left)], "Go", false),
@@ -231,10 +231,10 @@ fn xlsx_text_area() {
         s.enter(text, "enter");
         s.click_cell(&reference);
         if merged {
-            let range = ibis_doc_model::CellRange { first_row: row, last_row: row + 1, first_column: 1, last_column: 3 };
+            let range = xs_doc_model::CellRange { first_row: row, last_row: row + 1, first_column: 1, last_column: 3 };
             s.update(|e, _, cx| {
                 let slide = e.current_slide;
-                e.document.execute(vec![ibis_doc_model::Command::Sheet(ibis_doc_model::SheetCommand::Merge { sheet: slide, range, center: false })]).unwrap();
+                e.document.execute(vec![xs_doc_model::Command::Sheet(xs_doc_model::SheetCommand::Merge { sheet: slide, range, center: false })]).unwrap();
                 cx.notify();
             });
             s.click_cell(&reference);
@@ -292,7 +292,7 @@ fn xlsx_click_matrix() {
     use crate::xlsx::scenarios::SheetSteps;
     let _probe = buttons::Probe::new();
     let _urls = UrlCapture::new();
-    use ibis_doc_model::{CellAlign as A, StyleChange as C};
+    use xs_doc_model::{CellAlign as A, StyleChange as C};
     let aligns = [A::General, A::Left, A::Center, A::Right];
     for zoom in [1.0f32, 1.5] {
         for scrolled in [false, true] {
@@ -469,7 +469,7 @@ fn pptx_cell() {
     pptx_distinct(true)
 }
 fn pptx_distinct(cell_mode: bool) {
-    use ibis_doc_model::{Command, SlideLink, TextBody, TextStyle};
+    use xs_doc_model::{Command, SlideLink, TextBody, TextStyle};
     let _probe = buttons::Probe::new();
     let _urls = UrlCapture::new();
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
@@ -481,7 +481,7 @@ fn pptx_distinct(cell_mode: bool) {
             e.slide()
                 .shapes
                 .iter()
-                .find(|s| matches!(s.kind, ibis_doc_model::ShapeKind::Table(_)))
+                .find(|s| matches!(s.kind, xs_doc_model::ShapeKind::Table(_)))
                 .unwrap()
                 .id
         } else {
@@ -573,7 +573,7 @@ fn pptx_distinct(cell_mode: bool) {
     buttons::click(&mut s, "link-remove");
     assert!(s.with(|e, _| {
         let sh = e.slide().shape(shape).unwrap();
-        let body = if let ibis_doc_model::ShapeKind::Table(t) = &sh.kind {
+        let body = if let xs_doc_model::ShapeKind::Table(t) = &sh.kind {
             &t.rows[0].cells[0].text
         } else {
             sh.text_body().unwrap()
@@ -678,7 +678,7 @@ fn pptx_auto() {
             .any(|r| {
                 r.style.link.is_some()
                     && r.style.underline
-                    && r.style.color == Some(ibis_doc_model::Rgb(0x0563c1))
+                    && r.style.color == Some(xs_doc_model::Rgb(0x0563c1))
             })
     }));
     s.screenshot("autolink-blue-underline");

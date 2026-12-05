@@ -718,7 +718,7 @@ impl PivotField {
             PivotFieldGrouping::Date { by, start, end, .. } => {
                 let serial = match val {
                     CellValue::Number(n) => Some(*n),
-                    CellValue::Text(t) => ibis_calc::eval::convert::parse_date_time(t, false),
+                    CellValue::Text(t) => xs_calc::eval::convert::parse_date_time(t, false),
                     _ => None,
                 };
                 let Some(serial) = serial else {
@@ -862,7 +862,7 @@ fn compare_values(a: &CellValue, b: &CellValue) -> std::cmp::Ordering {
     };
     match (a, b) {
         (CellValue::Number(x), CellValue::Number(y)) => x.partial_cmp(y).unwrap_or(Ordering::Equal),
-        (CellValue::Text(x), CellValue::Text(y)) => ibis_calc::text_order::compare_for_sort(x, y),
+        (CellValue::Text(x), CellValue::Text(y)) => xs_calc::text_order::compare_for_sort(x, y),
         (CellValue::Bool(x), CellValue::Bool(y)) => x.cmp(y),
         _ => rank(a).cmp(&rank(b)),
     }
@@ -1207,7 +1207,7 @@ impl PivotTable {
         }
 
         let clean = ci.formula.trim().trim_start_matches('=');
-        let Ok(expr) = ibis_calc::formula::parse(clean) else {
+        let Ok(expr) = xs_calc::formula::parse(clean) else {
             return CellValue::Error(crate::sheet::CellError::Value);
         };
         match eval_calc_expr(&expr, &item_values) {
@@ -1231,7 +1231,7 @@ impl PivotTable {
             }
         }
         let clean = formula.trim().trim_start_matches('=');
-        let Ok(expr) = ibis_calc::formula::parse(clean) else {
+        let Ok(expr) = xs_calc::formula::parse(clean) else {
             return CellValue::Error(crate::sheet::CellError::Value);
         };
         match eval_calc_expr(&expr, &field_values) {
@@ -2082,7 +2082,7 @@ fn cell_value_matches(val: &CellValue, query: &str) -> bool {
                 true
             } else if let Ok(q_num) = query.parse::<f64>() {
                 (*n - q_num).abs() < 1e-9
-            } else if let Some(q_date) = ibis_calc::eval::convert::parse_date_time(query, false) {
+            } else if let Some(q_date) = xs_calc::eval::convert::parse_date_time(query, false) {
                 (*n - q_date).abs() < 1e-5
             } else {
                 false
@@ -2735,7 +2735,7 @@ impl PivotTable {
             return Err(format!("Field '{trimmed_name}' already exists"));
         }
         // Verify formula syntax
-        if ibis_calc::formula::parse(clean_formula).is_err() {
+        if xs_calc::formula::parse(clean_formula).is_err() {
             return Err("Formula syntax error".to_string());
         }
 
@@ -2775,7 +2775,7 @@ impl PivotTable {
         if clean_formula.is_empty() {
             return Err("Formula cannot be empty".to_string());
         }
-        if ibis_calc::formula::parse(clean_formula).is_err() {
+        if xs_calc::formula::parse(clean_formula).is_err() {
             return Err("Formula syntax error".to_string());
         }
         let Some((idx, field)) = self.fields.iter_mut().enumerate().find(|(_, f)| f.name.eq_ignore_ascii_case(name) && f.formula.is_some()) else {
@@ -2865,7 +2865,7 @@ impl PivotTable {
             return Err(format!("Calculated item '{trimmed_name}' already exists"));
         }
         // Verify formula syntax
-        if ibis_calc::formula::parse(clean_formula).is_err() {
+        if xs_calc::formula::parse(clean_formula).is_err() {
             return Err("Formula syntax error".to_string());
         }
 
@@ -2884,7 +2884,7 @@ impl PivotTable {
         if clean_formula.is_empty() {
             return Err("Formula cannot be empty".to_string());
         }
-        if ibis_calc::formula::parse(clean_formula).is_err() {
+        if xs_calc::formula::parse(clean_formula).is_err() {
             return Err("Formula syntax error".to_string());
         }
         let Some(ci) = self.calculated_items.iter_mut().find(|ci| ci.field as usize == field_idx && ci.name.eq_ignore_ascii_case(name.trim())) else {
@@ -2922,8 +2922,8 @@ impl PivotTable {
     }
 }
 
-fn eval_calc_expr(expr: &ibis_calc::formula::Expr, fields: &std::collections::HashMap<String, f64>) -> Result<f64, CellError> {
-    use ibis_calc::formula::{BinaryOp, Expr};
+fn eval_calc_expr(expr: &xs_calc::formula::Expr, fields: &std::collections::HashMap<String, f64>) -> Result<f64, CellError> {
+    use xs_calc::formula::{BinaryOp, Expr};
     match expr {
         Expr::Number(n) => Ok(*n),
         Expr::Text(s) => s.trim().parse::<f64>().map_err(|_| CellError::Value),

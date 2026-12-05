@@ -68,7 +68,7 @@ fn rehearsal_question() {
         s.update(|e, window, cx| {
             let mut props = e.presentation().show_properties.clone();
             props.use_timings = false;
-            e.execute(vec![ibis_doc_model::Command::SetShowProperties { properties: props }], cx);
+            e.execute(vec![xs_doc_model::Command::SetShowProperties { properties: props }], cx);
             e.start_rehearsal(window, cx);
         });
         let slide_count = s.with(|e, _| e.presentation().slides.len());
@@ -103,7 +103,7 @@ fn primary_click() {
     s.update(|e, window, cx| {
         let mut props = e.presentation().show_properties.clone();
         props.use_timings = false;
-        e.execute(vec![ibis_doc_model::Command::SetShowProperties { properties: props }], cx);
+        e.execute(vec![xs_doc_model::Command::SetShowProperties { properties: props }], cx);
         e.start_rehearsal(window, cx);
     });
     let slide_count = s.with(|e, _| e.presentation().slides.len());

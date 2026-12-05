@@ -6,8 +6,8 @@
 //! is the item's own (`sd`), kept by its name when the table is built again, one step to undo.
 
 use gpui_kit::{Context, IntoElement as _, ParentElement as _, SharedString, Styled as _, div, px};
-use ibis_doc_model::pivot::PivotLabel;
-use ibis_doc_model::{EMU_PER_POINT, PivotTable, SlideId};
+use xs_doc_model::pivot::PivotLabel;
+use xs_doc_model::{EMU_PER_POINT, PivotTable, SlideId};
 
 use crate::shell::chrome::{MenuEntry, MenuItem, Submenu};
 use crate::shell::editor::SlideEditor;
@@ -30,7 +30,7 @@ pub(crate) fn drill_button_rect(g: &super::headers::HeaderGeometry, l: &PivotLab
     Some((x, y, side))
 }
 
-#[ibis_office_macros::editor_ext(PivotDrill)]
+#[xs_office_macros::editor_ext(PivotDrill)]
 impl SlideEditor {
     /// The +/− buttons of the current sheet's pivot tables, over the cells of their labels.
     pub(crate) fn pivot_drill_buttons(&self, cx: &mut Context<Self>) -> Vec<gpui_kit::AnyElement> {

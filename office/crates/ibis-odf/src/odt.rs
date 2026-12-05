@@ -3,11 +3,11 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! OpenDocument Text (`.odt`, ODF 1.2/1.3) import and export (moved from ibis-formats' `docx_convert`).
 
-use ibis_doc_model::{FlowAlign, FlowDocument, Presentation};
-use ibis_formats::docx_convert::{doc_flow_to_conv_blocks, xml_escape, ConvBlock, ConvPara};
-use ibis_formats::{Error, Opened};
-use ibis_ooxml::zip::{EntryMeta, Writer};
-use ibis_formats::zip::Archive;
+use xs_doc_model::{FlowAlign, FlowDocument, Presentation};
+use xs_formats::docx_convert::{doc_flow_to_conv_blocks, xml_escape, ConvBlock, ConvPara};
+use xs_formats::{Error, Opened};
+use xs_ooxml::zip::{EntryMeta, Writer};
+use xs_formats::zip::Archive;
 
 // =========================================================================
 // 5. OpenDocument Text (.odt) — DOCX-FILE-012
@@ -201,6 +201,6 @@ pub fn is_odt(data: &[u8]) -> bool {
 /// Open OpenDocument Text (`.odt`) bytes as an editable Word document (`Opened`).
 pub fn import_odt(data: &[u8]) -> Result<Opened, Error> {
     let docx_bytes = import_odt_to_docx_bytes(data)?;
-    ibis_formats::open(docx_bytes)
+    xs_formats::open(docx_bytes)
 }
 

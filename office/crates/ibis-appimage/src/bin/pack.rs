@@ -14,7 +14,7 @@ use std::process::ExitCode;
 
 use backhand::compression::Compressor;
 use backhand::{FilesystemCompressor, FilesystemWriter, NodeHeader};
-use ibis_appimage::{MAGIC, MAGIC_OFFSET, elf_end};
+use xs_appimage::{MAGIC, MAGIC_OFFSET, elf_end};
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();

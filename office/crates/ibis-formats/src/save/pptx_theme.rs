@@ -7,8 +7,8 @@
 
 use std::fmt::Write as _;
 
-use ibis_doc_model::{ObjectDefaults, Rgb, ShapeDefault, ThemeFonts};
-use ibis_ooxml::{NodeId, Package};
+use xs_doc_model::{ObjectDefaults, Rgb, ShapeDefault, ThemeFonts};
+use xs_ooxml::{NodeId, Package};
 
 use super::pptx_new::{color_xml, fill_xml, line_xml, Prefixes};
 use crate::Error;
@@ -33,7 +33,7 @@ pub(crate) fn theme_parts(package: &Package, presentation: &str) -> Result<Vec<S
 }
 
 /// Write `colors` (by scheme name) and `fonts` into a theme XML document.
-pub(crate) fn write_theme_elements(doc: &mut ibis_ooxml::XmlDocument, colors: &[(String, Rgb)], fonts: Option<&ThemeFonts>) {
+pub(crate) fn write_theme_elements(doc: &mut xs_ooxml::XmlDocument, colors: &[(String, Rgb)], fonts: Option<&ThemeFonts>) {
     let Some(root) = doc.root_element() else { return };
     let Some(elements) = doc.child(root, "themeElements") else { return };
     if let Some(scheme) = doc.child(elements, "clrScheme") {
@@ -84,17 +84,17 @@ fn effect_list_xml(x: &Prefixes, shape: &ShapeDefault) -> Result<String, Error> 
         if shadow.sy != 100_000 { write!(attrs, " sy=\"{}\"", shadow.sy).unwrap(); }
         if shadow.kx != 0 { write!(attrs, " kx=\"{}\"", shadow.kx).unwrap(); }
         if shadow.ky != 0 { write!(attrs, " ky=\"{}\"", shadow.ky).unwrap(); }
-        if shadow.align != ibis_doc_model::TileAlign::Bottom {
+        if shadow.align != xs_doc_model::TileAlign::Bottom {
             let algn = match shadow.align {
-                ibis_doc_model::TileAlign::TopLeft => "tl",
-                ibis_doc_model::TileAlign::Top => "t",
-                ibis_doc_model::TileAlign::TopRight => "tr",
-                ibis_doc_model::TileAlign::Left => "l",
-                ibis_doc_model::TileAlign::Center => "ctr",
-                ibis_doc_model::TileAlign::Right => "r",
-                ibis_doc_model::TileAlign::BottomLeft => "bl",
-                ibis_doc_model::TileAlign::Bottom => "b",
-                ibis_doc_model::TileAlign::BottomRight => "br",
+                xs_doc_model::TileAlign::TopLeft => "tl",
+                xs_doc_model::TileAlign::Top => "t",
+                xs_doc_model::TileAlign::TopRight => "tr",
+                xs_doc_model::TileAlign::Left => "l",
+                xs_doc_model::TileAlign::Center => "ctr",
+                xs_doc_model::TileAlign::Right => "r",
+                xs_doc_model::TileAlign::BottomLeft => "bl",
+                xs_doc_model::TileAlign::Bottom => "b",
+                xs_doc_model::TileAlign::BottomRight => "br",
             };
             write!(attrs, " algn=\"{algn}\"").unwrap();
         }
@@ -103,15 +103,15 @@ fn effect_list_xml(x: &Prefixes, shape: &ShapeDefault) -> Result<String, Error> 
     }
     if let Some(r) = &shape.reflection {
         let algn = match r.align {
-            ibis_doc_model::TileAlign::TopLeft => "tl",
-            ibis_doc_model::TileAlign::Top => "t",
-            ibis_doc_model::TileAlign::TopRight => "tr",
-            ibis_doc_model::TileAlign::Left => "l",
-            ibis_doc_model::TileAlign::Center => "ctr",
-            ibis_doc_model::TileAlign::Right => "r",
-            ibis_doc_model::TileAlign::BottomLeft => "bl",
-            ibis_doc_model::TileAlign::Bottom => "b",
-            ibis_doc_model::TileAlign::BottomRight => "br",
+            xs_doc_model::TileAlign::TopLeft => "tl",
+            xs_doc_model::TileAlign::Top => "t",
+            xs_doc_model::TileAlign::TopRight => "tr",
+            xs_doc_model::TileAlign::Left => "l",
+            xs_doc_model::TileAlign::Center => "ctr",
+            xs_doc_model::TileAlign::Right => "r",
+            xs_doc_model::TileAlign::BottomLeft => "bl",
+            xs_doc_model::TileAlign::Bottom => "b",
+            xs_doc_model::TileAlign::BottomRight => "br",
         };
         write!(
             effects,
@@ -128,7 +128,7 @@ fn effect_list_xml(x: &Prefixes, shape: &ShapeDefault) -> Result<String, Error> 
 /// `a:spDef` (the shape) or `a:txDef` (the text box) of `a:objectDefaults`: the fill, line and effects in `a:spPr`, the anchor, margins and wrapping
 /// in `a:bodyPr`, the text in `a:lstStyle`. A shape's definition gets the `a:style` PowerPoint's own has (the theme's references for the line, fill,
 /// effects and font; the values above are explicit, so the references only stand behind them); a text box's has none.
-fn write_shape_default(doc: &mut ibis_ooxml::XmlDocument, x: &Prefixes, obj_def_node: NodeId, name: &str, shape_def: &ShapeDefault, text_box: bool) -> Result<(), Error> {
+fn write_shape_default(doc: &mut xs_ooxml::XmlDocument, x: &Prefixes, obj_def_node: NodeId, name: &str, shape_def: &ShapeDefault, text_box: bool) -> Result<(), Error> {
     let a = &x.a;
     let def_node = if let Some(n) = doc.child(obj_def_node, name) {
         n
@@ -179,9 +179,9 @@ fn write_shape_default(doc: &mut ibis_ooxml::XmlDocument, x: &Prefixes, obj_def_
     doc.set_attr(body_pr, "bIns", &i.bottom.to_string());
     doc.set_attr(body_pr, "rtlCol", "0");
     doc.set_attr(body_pr, "anchor", match shape_def.anchor {
-        ibis_doc_model::VerticalAnchor::Top => "t",
-        ibis_doc_model::VerticalAnchor::Middle => "ctr",
-        ibis_doc_model::VerticalAnchor::Bottom => "b",
+        xs_doc_model::VerticalAnchor::Top => "t",
+        xs_doc_model::VerticalAnchor::Middle => "ctr",
+        xs_doc_model::VerticalAnchor::Bottom => "b",
     });
 
     let lst_style_node = match doc.child(def_node, "lstStyle") {
@@ -195,15 +195,15 @@ fn write_shape_default(doc: &mut ibis_ooxml::XmlDocument, x: &Prefixes, obj_def_
         None => doc.append_element(def_node, &format!("{a}lstStyle")),
     };
     let algn_attr = match shape_def.text.align {
-        ibis_doc_model::TextAlign::Left => " algn=\"l\"",
-        ibis_doc_model::TextAlign::Right => " algn=\"r\"",
-        ibis_doc_model::TextAlign::Justify => " algn=\"just\"",
+        xs_doc_model::TextAlign::Left => " algn=\"l\"",
+        xs_doc_model::TextAlign::Right => " algn=\"r\"",
+        xs_doc_model::TextAlign::Justify => " algn=\"just\"",
         _ => " algn=\"ctr\"",
     };
     let bold_attr = if shape_def.text.bold { " b=\"1\"" } else { " b=\"0\"" };
     let italic_attr = if shape_def.text.italic { " i=\"1\"" } else { " i=\"0\"" };
     let size_attr = format!(" sz=\"{}\"", shape_def.text.font_size);
-    let mut text_colour = ibis_doc_model::Color::opaque(shape_def.text.color);
+    let mut text_colour = xs_doc_model::Color::opaque(shape_def.text.color);
     text_colour.theme = shape_def.text.color_theme;
     let color_xml = format!("<{a}solidFill>{}</{a}solidFill>", color_xml(x, text_colour));
     let font_xml = shape_def.text.font.as_deref().map(|f| format!("<{a}latin typeface=\"{}\"/>", xml_escape_attr(f))).unwrap_or_default();
@@ -228,7 +228,7 @@ fn xml_escape_attr(s: &str) -> String {
     s.replace('&', "&amp;").replace('<', "&lt;").replace('"', "&quot;")
 }
 
-pub(crate) fn write_object_defaults(doc: &mut ibis_ooxml::XmlDocument, defaults: &ObjectDefaults) -> Result<(), Error> {
+pub(crate) fn write_object_defaults(doc: &mut xs_ooxml::XmlDocument, defaults: &ObjectDefaults) -> Result<(), Error> {
     if defaults.shape.is_none() && defaults.line.is_none() && defaults.text_box.is_none() {
         return Ok(());
     }
@@ -328,7 +328,7 @@ pub(crate) fn write(package: &mut Package, presentation: &str, colors: &[(String
 }
 
 /// Write theme format/effects scheme (`a:fmtScheme`) into a theme document.
-pub(crate) fn write_theme_effects(doc: &mut ibis_ooxml::XmlDocument, preset_id_or_name: &str) -> Result<(), Error> {
+pub(crate) fn write_theme_effects(doc: &mut xs_ooxml::XmlDocument, preset_id_or_name: &str) -> Result<(), Error> {
     use crate::theme_effects::{find_effect_preset, generate_fmt_scheme_xml};
     let Some(preset) = find_effect_preset(preset_id_or_name) else { return Ok(()) };
     let Some(root) = doc.root_element() else { return Ok(()) };

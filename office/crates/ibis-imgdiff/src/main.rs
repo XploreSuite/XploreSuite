@@ -13,7 +13,7 @@
 
 use std::process::ExitCode;
 
-use ibis_imgdiff::{Options, compare, outline, resize_to};
+use xs_imgdiff::{Options, compare, outline, resize_to};
 
 fn main() -> ExitCode {
     match run() {

@@ -8,7 +8,7 @@
 
 use std::sync::Arc;
 
-pub use ibis_calc::{CellError, CellValue};
+pub use xs_calc::{CellError, CellValue};
 
 use crate::drawing::{Color, Fill, GradientPath, GradientStop, Rgb};
 use crate::flow::VerticalPosition;
@@ -397,7 +397,7 @@ impl From<SheetFloat> for f64 {
 
 /// Precomputed formula dependency index for recalculation, shared across snapshots.
 #[derive(Clone, Debug, Default)]
-pub struct CalcIndex(pub std::sync::Arc<std::sync::Mutex<Option<ibis_calc::recalc::DependencyIndex>>>, pub std::sync::Arc<std::sync::Mutex<std::collections::HashMap<String, Option<std::sync::Arc<ibis_calc::formula::Expr>>>>>);
+pub struct CalcIndex(pub std::sync::Arc<std::sync::Mutex<Option<xs_calc::recalc::DependencyIndex>>>, pub std::sync::Arc<std::sync::Mutex<std::collections::HashMap<String, Option<std::sync::Arc<xs_calc::formula::Expr>>>>>);
 
 impl CalcIndex {
     /// Invalidate the cached dependency index. The formulas it had parsed
@@ -414,9 +414,9 @@ impl CalcIndex {
     }
 
     /// Build the index for `book` from its formula cells, with the formulas parsed before.
-    pub fn build(&self, book: &dyn ibis_calc::eval::Book, formulas: &[(usize, u32, u32)]) -> ibis_calc::recalc::DependencyIndex {
+    pub fn build(&self, book: &dyn xs_calc::eval::Book, formulas: &[(usize, u32, u32)]) -> xs_calc::recalc::DependencyIndex {
         let previous = self.1.lock().map(|mut k| std::mem::take(&mut *k)).unwrap_or_default();
-        ibis_calc::recalc::DependencyIndex::build_with_cache(book, formulas, previous)
+        xs_calc::recalc::DependencyIndex::build_with_cache(book, formulas, previous)
     }
 }
 
@@ -865,7 +865,7 @@ pub struct PhoneticInfo {
 
 /// Where a worksheet was left, as the file keeps it in its `sheetView` (Excel writes it at each save): the cell at the top left of
 /// what scrolls, and the selected cell and range. Cells are `(column, row)`, 0-based. The editor reads it when the file is opened
-/// and hands the present positions back when it saves (`ibis_formats::SaveOptions` gets the sheet as it is, with these set).
+/// and hands the present positions back when it saves (`xs_formats::SaveOptions` gets the sheet as it is, with these set).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct SheetViewPosition {
     /// `sheetView/@topLeftCell`: the first cell of the (top-left) pane's view.
@@ -1046,7 +1046,7 @@ pub struct Sheet {
     pub cell_images: Vec<CellImage>,
     /// The pictures IMAGE shows from an address, by cell (row, column): what the calculation of the formula asked for
     /// (the address read as any reference is, other sheets, names and other workbooks too). Not in the file.
-    pub web_images: std::collections::BTreeMap<(u32, u32), ibis_calc::eval::ImageSpec>,
+    pub web_images: std::collections::BTreeMap<(u32, u32), xs_calc::eval::ImageSpec>,
     /// 数式の表示 (`sheetView/@showFormulas`).
     pub show_formulas: bool,
     /// ゼロ値の表示 (`sheetView/@showZeros`, 既定 true).
@@ -2099,20 +2099,20 @@ impl Sheet {
     /// The ids made when rows or columns are inserted begin here (the ids of the rows the sheet had are `position + 1`, below it).
     pub const FRESH_LINE_ID: u32 = 1 << 31;
 
-    fn line_ids(&self, axis: ibis_calc::formula::Axis) -> &Vec<u32> {
+    fn line_ids(&self, axis: xs_calc::formula::Axis) -> &Vec<u32> {
         match axis {
-            ibis_calc::formula::Axis::Rows => &self.row_ids.0,
-            ibis_calc::formula::Axis::Columns => &self.column_ids.0,
+            xs_calc::formula::Axis::Rows => &self.row_ids.0,
+            xs_calc::formula::Axis::Columns => &self.column_ids.0,
         }
     }
 
     /// The inner id of the row (or column) at `index`: it stays with the row when rows are inserted or deleted before it.
-    pub fn line_id(&self, axis: ibis_calc::formula::Axis, index: u32) -> u32 {
+    pub fn line_id(&self, axis: xs_calc::formula::Axis, index: u32) -> u32 {
         self.line_ids(axis).get(index as usize).copied().unwrap_or(index + 1)
     }
 
     /// Where the row (or column) with the inner id `id` is now; `None` when it was deleted.
-    pub fn line_index(&self, axis: ibis_calc::formula::Axis, id: u32) -> Option<u32> {
+    pub fn line_index(&self, axis: xs_calc::formula::Axis, id: u32) -> Option<u32> {
         let ids = self.line_ids(axis);
         if let Some(at) = ids.iter().position(|&x| x == id) {
             return Some(at as u32);
@@ -2145,7 +2145,7 @@ impl Sheet {
     /// show it: a this-row reference of the table the cell is in is `[@Qty]`.
     fn formula_shown(&self, row: u32, column: u32, formula: &str) -> String {
         let table = self.tables.iter().find(|t| t.range.first_row <= row && row <= t.range.last_row && t.range.first_column <= column && column <= t.range.last_column).map(|t| t.name.as_str());
-        ibis_calc::formula::this_row_to_display(formula, table)
+        xs_calc::formula::this_row_to_display(formula, table)
     }
 
     /// The cell's formula as the formula bar, an edit and the "show formulas" view show it, with its `=`; `None` when the cell has

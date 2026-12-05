@@ -8,7 +8,7 @@ use crate::shell::{
 };
 use gpui_kit::component::input::{InputState,InputEvent};
 use gpui_kit::*;
-use ibis_doc_model::{CellRange, ShapeId, SlideId};
+use xs_doc_model::{CellRange, ShapeId, SlideId};
 use std::{
     cell::{Cell, RefCell},
     collections::BTreeMap,
@@ -74,7 +74,7 @@ pub(crate) fn local_range_field(input:&Entity<InputState>,id:&'static str,single
  chrome::text_field(input).full_width().trailing_icon(id,"table_chart",crate::shell::i18n::text("xlsx.range-field.pick"),cx,move |e,w,cx|e.start_sheet_range_pick_with_options(target.clone(),single_cell,false,false,w,cx))
 }
 
-#[ibis_office_macros::editor_ext(RangeField)]
+#[xs_office_macros::editor_ext(RangeField)]
 impl SlideEditor {
     pub(crate) fn generic_range_pick_panel(&self,cx:&Context<Self>)->Option<chrome::SidebarPanel> {
         let pick=self.sheet_state()?.range_pick.as_ref()?;
@@ -179,7 +179,7 @@ impl SlideEditor {
                 if s.id != shape {
                     return None;
                 }
-                if let ibis_doc_model::ShapeKind::Chart(chart) = &s.kind {
+                if let xs_doc_model::ShapeKind::Chart(chart) = &s.kind {
                     Some(chart.as_ref())
                 } else {
                     None
@@ -192,8 +192,8 @@ impl SlideEditor {
             .source
             .as_ref()
             .and_then(|source| source.sheet_chart_refs(shape, chart))
-            .and_then(|refs| ibis_formats::refs_range(&refs))
-            .map(|(sheet, range, _)| ibis_formats::format_ref(&sheet, range))
+            .and_then(|refs| xs_formats::refs_range(&refs))
+            .map(|(sheet, range, _)| xs_formats::format_ref(&sheet, range))
             .unwrap_or_default();
         if input.read(cx).value().as_ref() != text {
             input.update(cx, |state, cx| state.set_value(text, window, cx));
@@ -285,9 +285,9 @@ impl SlideEditor {
                 .unwrap_or(0);
             format!("Sheet{}", index + 1)
         });
-        let text = if qualified {ibis_formats::format_ref(&name,range)} else {
-            let first=ibis_doc_model::cell_name(range.first_column,range.first_row);
-            if range.first_column==range.last_column&&range.first_row==range.last_row {first} else {format!("{}:{}",first,ibis_doc_model::cell_name(range.last_column,range.last_row))}
+        let text = if qualified {xs_formats::format_ref(&name,range)} else {
+            let first=xs_doc_model::cell_name(range.first_column,range.first_row);
+            if range.first_column==range.last_column&&range.first_row==range.last_row {first} else {format!("{}:{}",first,xs_doc_model::cell_name(range.last_column,range.last_row))}
         };
         let text=if formula {format!("={text}")} else {text};
         if input.read(cx).value().as_ref() != text {

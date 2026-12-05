@@ -43,7 +43,7 @@ fn rpr(cx: &mut Cx, chain: &Chain, tag: &str, link: Option<&str>, text: &str) ->
     // it: it does not split a run by script; `abc日本語def`, `123日本語`, `ab 日本`, `※注意：日本語` (※ is not East Asian) are en-US,
     // `日本語、ABC（かな）１２`, `日本 語 x y`, `　日本語` ja-JP; in 110 85 runs are ja-JP, 4 zh-TW, 14 en-US). The language decides how PowerPoint
     // breaks the lines of the text, kinsoku included: 110 0.751 -> 0.927.
-    let asian = text.chars().next().is_some_and(ibis_doc_model::is_east_asian);
+    let asian = text.chars().next().is_some_and(xs_doc_model::is_east_asian);
     let (lang_ns, country_ns) = if asian { (STYLE, STYLE) } else { (FO, FO) };
     let (lang_key, country_key) = if asian { ("language-asian", "country-asian") } else { ("language", "country") };
     let lang = get(lang_ns, lang_key);

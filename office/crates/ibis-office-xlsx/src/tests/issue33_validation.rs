@@ -4,7 +4,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) ibis inc.
 use super::SheetSteps;
-use ibis_doc_model::{CellValue,CellRange,Validation,Command,SheetCommand};
+use xs_doc_model::{CellValue,CellRange,Validation,Command,SheetCommand};
 use crate::ext::*;
 
 pub(super) fn run() {

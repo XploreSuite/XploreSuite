@@ -24,7 +24,7 @@ pub(crate) fn all() -> Vec<(&'static str, fn())> {
 
 /// A one-paragraph document of the runs `runs`.
 fn make(name: &str, runs: &str) -> String {
-    use ibis_formats::ibis_ooxml::zip::{EntryMeta, Writer};
+    use xs_formats::xs_ooxml::zip::{EntryMeta, Writer};
     let ct = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/settings.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"/></Types>"#;
     let rels = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -159,7 +159,7 @@ fn is_cut_at_the_start_of_a_wrapped_line() {
 /// Segoe UI Emoji has all the arrows (2190 - 21FF) and shapes (25A0 - 25FF): after an emoji (set apart: Segoe UI Emoji) an arrow Century lacks and a shape Century lacks
 /// (set apart: Cambria Math) are carried in it (#M102), from the cmaps of the Windows fonts.
 fn passes_from_emoji_to_arrows_and_shapes() {
-    use ibis_doc_model::flow::{CarryInput, FallbackCarry, FontSlot};
+    use xs_doc_model::flow::{CarryInput, FallbackCarry, FontSlot};
     use crate::render::font_metrics::office_has_glyph;
     let draw = |carry: &mut FallbackCarry, c: char| {
         let has_glyph = office_has_glyph("Century", c).unwrap_or(true);

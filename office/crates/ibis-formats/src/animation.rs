@@ -10,7 +10,7 @@
 
 use std::collections::HashMap;
 
-use ibis_doc_model::{Animation, AnimationAfterEffect, AnimationClass, AnimationLook, AnimationRepeat, AnimationSide, AnimationStart, AnimationTrigger, ShapeId};
+use xs_doc_model::{Animation, AnimationAfterEffect, AnimationClass, AnimationLook, AnimationRepeat, AnimationSide, AnimationStart, AnimationTrigger, ShapeId};
 use roxmltree::Node;
 
 use crate::xml::{child, elements};
@@ -67,15 +67,15 @@ fn parse_interactive_trigger(interactive_ctn: Node, shapes: &HashMap<String, Sha
 /// `shapes` names by drawing id.
 pub(crate) fn read(slide: Node, shapes: &HashMap<String, ShapeId>, groups: &HashMap<String, Vec<ShapeId>>) -> Vec<Animation> {
     let Some(timing) = child(slide, "timing") else { return Vec::new() };
-    let mut chart_builds: HashMap<String, (ibis_doc_model::ChartBuildStep, bool)> = HashMap::new();
-    let mut diagram_builds: HashMap<String, ibis_doc_model::DiagramBuildStep> = HashMap::new();
+    let mut chart_builds: HashMap<String, (xs_doc_model::ChartBuildStep, bool)> = HashMap::new();
+    let mut diagram_builds: HashMap<String, xs_doc_model::DiagramBuildStep> = HashMap::new();
     if let Some(bld_lst) = child(timing, "bldLst") {
         for bld_chart in elements(bld_lst).filter(|n| n.tag_name().name() == "bldChart") {
             if let Some(spid) = bld_chart.attribute("spid") {
                 let step = bld_chart
                     .attribute("build")
                     .or_else(|| bld_chart.attribute("bld"))
-                    .and_then(ibis_doc_model::ChartBuildStep::parse)
+                    .and_then(xs_doc_model::ChartBuildStep::parse)
                     .unwrap_or_default();
                 let anim_bg = bld_chart.attribute("animBg").map(|v| v == "1" || v == "true").unwrap_or(true);
                 chart_builds.insert(spid.to_string(), (step, anim_bg));
@@ -87,7 +87,7 @@ pub(crate) fn read(slide: Node, shapes: &HashMap<String, ShapeId>, groups: &Hash
                     let step = bld_chart
                         .attribute("bld")
                         .or_else(|| bld_chart.attribute("build"))
-                        .and_then(ibis_doc_model::ChartBuildStep::parse)
+                        .and_then(xs_doc_model::ChartBuildStep::parse)
                         .unwrap_or_default();
                     let anim_bg = bld_chart.attribute("animBg").map(|v| v == "1" || v == "true").unwrap_or(true);
                     chart_builds.insert(spid.to_string(), (step, anim_bg));
@@ -96,7 +96,7 @@ pub(crate) fn read(slide: Node, shapes: &HashMap<String, ShapeId>, groups: &Hash
         }
         for bld_dgm in elements(bld_lst).filter(|n| n.tag_name().name() == "bldDgm") {
             if let Some(spid) = bld_dgm.attribute("spid") {
-                let step = bld_dgm.attribute("bld").and_then(ibis_doc_model::DiagramBuildStep::parse).unwrap_or_default();
+                let step = bld_dgm.attribute("bld").and_then(xs_doc_model::DiagramBuildStep::parse).unwrap_or_default();
                 diagram_builds.insert(spid.to_string(), step);
             }
         }
@@ -153,7 +153,7 @@ fn read_effects(e: Node, group_delay: u32, targets: &Targets, trigger: &Animatio
         .and_then(|el| {
             let s = el.attribute("seriesIdx")?.parse::<i32>().ok()?;
             let c = el.attribute("categoryIdx")?.parse::<i32>().ok()?;
-            Some(ibis_doc_model::ChartAnimationElement { series_idx: s, category_idx: c })
+            Some(xs_doc_model::ChartAnimationElement { series_idx: s, category_idx: c })
         });
     let chart_build = targets.chart_builds.get(target).copied();
     // A diagram element (`graphicEl/dgm` or `subSp`).
@@ -168,12 +168,12 @@ fn read_effects(e: Node, group_delay: u32, targets: &Targets, trigger: &Animatio
                 .map(|n| n.to_string())
                 .unwrap_or_else(|| raw_id.to_string());
             let bld_step = d.attribute("bldStep").unwrap_or("sp").to_string();
-            Some(ibis_doc_model::DiagramAnimationElement { id, bld_step })
+            Some(xs_doc_model::DiagramAnimationElement { id, bld_step })
         })
         .or_else(|| {
             child(target_node, "subSp").and_then(|s| {
                 let id = s.attribute("spid")?.to_string();
-                Some(ibis_doc_model::DiagramAnimationElement { id, bld_step: "sp".to_string() })
+                Some(xs_doc_model::DiagramAnimationElement { id, bld_step: "sp".to_string() })
             })
         });
     let dgm_build = targets.diagram_builds.get(target).copied();
@@ -207,8 +207,8 @@ fn read_effects(e: Node, group_delay: u32, targets: &Targets, trigger: &Animatio
 pub(crate) struct Targets<'a> {
     pub(crate) shapes: &'a HashMap<String, ShapeId>,
     pub(crate) groups: &'a HashMap<String, Vec<ShapeId>>,
-    pub(crate) chart_builds: &'a HashMap<String, (ibis_doc_model::ChartBuildStep, bool)>,
-    pub(crate) diagram_builds: &'a HashMap<String, ibis_doc_model::DiagramBuildStep>,
+    pub(crate) chart_builds: &'a HashMap<String, (xs_doc_model::ChartBuildStep, bool)>,
+    pub(crate) diagram_builds: &'a HashMap<String, xs_doc_model::DiagramBuildStep>,
 }
 
 pub(crate) fn read_effect(e: Node, group_delay: u32, shape: ShapeId, trigger: AnimationTrigger) -> Option<Animation> {
@@ -254,20 +254,20 @@ pub(crate) fn read_effect(e: Node, group_delay: u32, shape: ShapeId, trigger: An
     // 再生・一時停止・停止: the call (`p:cmd`) says which; the preset (1, 2, 3) when it names none we know.
     let media_command = behaviours.iter().find(|b| b.tag_name().name() == "cmd").and_then(|b| b.attribute("cmd")).and_then(|c| {
         if c.starts_with("play") || c == "resume" {
-            Some(ibis_doc_model::MediaCommand::Play)
+            Some(xs_doc_model::MediaCommand::Play)
         } else if c == "togglePause" || c == "pause" {
-            Some(ibis_doc_model::MediaCommand::Pause)
+            Some(xs_doc_model::MediaCommand::Pause)
         } else if c == "stop" {
-            Some(ibis_doc_model::MediaCommand::Stop)
+            Some(xs_doc_model::MediaCommand::Stop)
         } else {
             None
         }
     });
     let look = match class {
         AnimationClass::Media => AnimationLook::Media(media_command.or(match preset.0 {
-            1 => Some(ibis_doc_model::MediaCommand::Play),
-            2 => Some(ibis_doc_model::MediaCommand::Pause),
-            3 => Some(ibis_doc_model::MediaCommand::Stop),
+            1 => Some(xs_doc_model::MediaCommand::Play),
+            2 => Some(xs_doc_model::MediaCommand::Pause),
+            3 => Some(xs_doc_model::MediaCommand::Stop),
             _ => None,
         })?),
         AnimationClass::Entrance | AnimationClass::Exit => match preset.0 {
@@ -381,7 +381,7 @@ pub(crate) fn read_effect(e: Node, group_delay: u32, shape: ShapeId, trigger: An
                     "set" if child(to, "strVal").and_then(|v| v.attribute("val")) == Some("hidden") => Some(if master == "sameClick" { AnimationAfterEffect::Hide } else { AnimationAfterEffect::HideOnNextClick }),
                     "animClr" if master == "nextClick" => {
                         let rgb = child(to, "srgbClr").and_then(|c| c.attribute("val")).and_then(|v| u32::from_str_radix(v, 16).ok())?;
-                        Some(AnimationAfterEffect::Dim(ibis_doc_model::Rgb(rgb)))
+                        Some(AnimationAfterEffect::Dim(xs_doc_model::Rgb(rgb)))
                     }
                     _ => None,
                 }
@@ -391,14 +391,14 @@ pub(crate) fn read_effect(e: Node, group_delay: u32, shape: ShapeId, trigger: An
     // The text a word or a letter at a time (`p:iterate`).
     let text_unit = child(e, "iterate").and_then(|it| {
         let unit = match it.attribute("type") {
-            Some("wd") => ibis_doc_model::TextUnit::Word,
-            Some("lt") => ibis_doc_model::TextUnit::Letter,
+            Some("wd") => xs_doc_model::TextUnit::Word,
+            Some("lt") => xs_doc_model::TextUnit::Letter,
             _ => return None,
         };
         let gap = if let Some(v) = child(it, "tmPct").and_then(|t| t.attribute("val")).and_then(|v| v.parse().ok()) {
-            ibis_doc_model::UnitGap::Percent(v)
+            xs_doc_model::UnitGap::Percent(v)
         } else {
-            ibis_doc_model::UnitGap::Millis(child(it, "tmAbs").and_then(|t| t.attribute("val")).and_then(|v| v.parse().ok())?)
+            xs_doc_model::UnitGap::Millis(child(it, "tmAbs").and_then(|t| t.attribute("val")).and_then(|v| v.parse().ok())?)
         };
         Some((unit, gap))
     });
@@ -407,8 +407,8 @@ pub(crate) fn read_effect(e: Node, group_delay: u32, shape: ShapeId, trigger: An
 
 /// An effect's behaviours as the model keeps them (`p:set`, `p:anim`, `p:animEffect`, `p:animScale`, `p:animRot`);
 /// others (motion paths, colours) are left out.
-fn parse_behaviors(nodes: &[Node], inherit_hold: bool) -> Vec<ibis_doc_model::AnimBehavior> {
-    use ibis_doc_model::{AnimBehavior, BehaviorKind};
+fn parse_behaviors(nodes: &[Node], inherit_hold: bool) -> Vec<xs_doc_model::AnimBehavior> {
+    use xs_doc_model::{AnimBehavior, BehaviorKind};
     let value = |v: Node| -> Option<String> {
         let inner = elements(v).next()?;
         inner.attribute("val").map(str::to_string)
@@ -453,7 +453,7 @@ fn parse_behaviors(nodes: &[Node], inherit_hold: bool) -> Vec<ibis_doc_model::An
         let dur = time.and_then(|c| c.attribute("dur")).and_then(|d| d.parse::<u32>().ok()).unwrap_or(0);
         let time_node = time;
         let flag = |a: &str| time_node.is_some_and(|c| is_true(c.attribute(a)));
-        let behavior_time = ibis_doc_model::animation_preset::BehaviorTime {
+        let behavior_time = xs_doc_model::animation_preset::BehaviorTime {
             accel: time_node.and_then(|c| c.attribute("accel")).and_then(|v| v.parse().ok()).unwrap_or(0),
             decel: time_node.and_then(|c| c.attribute("decel")).and_then(|v| v.parse().ok()).unwrap_or(0),
             auto_rev: flag("autoRev"),
@@ -462,7 +462,7 @@ fn parse_behaviors(nodes: &[Node], inherit_hold: bool) -> Vec<ibis_doc_model::An
             // Held to the end of the effect by `fill="hold"` (or by running as long as the effect does, `dur="indefinite"`); a behaviour
             // that says nothing of it takes its effect's (PowerPoint's exit 43 writes `fill="hold"` on the effect only).
             remove: !(time_node.is_some_and(|c| c.attribute("fill") == Some("hold") || c.attribute("dur") == Some("indefinite") || (c.attribute("fill").is_none() && inherit_hold && lasts))),
-            filter: time_node.and_then(|c| c.attribute("tmFilter")).map(ibis_doc_model::animation_preset::BehaviorTime::parse_filter).unwrap_or_default(),
+            filter: time_node.and_then(|c| c.attribute("tmFilter")).map(xs_doc_model::animation_preset::BehaviorTime::parse_filter).unwrap_or_default(),
         };
         let attr = child(bhvr, "attrNameLst").and_then(|l| child(l, "attrName")).and_then(|n| n.text()).map(|t| t.trim().to_string());
         let kind = match b.tag_name().name() {
@@ -655,7 +655,7 @@ mod tests {
         let by_word = by_paragraph.replace(r#"</p:stCondLst><p:childTnLst><p:set>"#, r#"</p:stCondLst><p:iterate type="wd"><p:tmPct val="10000"/></p:iterate><p:childTnLst><p:set>"#).replace(r#"<p:pRg st="2" end="3"/>"#, "");
         let doc = roxmltree::Document::parse(&by_word).unwrap();
         let unit = read(doc.root_element(), &shapes, &groups)[0].text_unit;
-        assert_eq!(unit, Some((ibis_doc_model::TextUnit::Word, ibis_doc_model::UnitGap::Percent(10_000))));
+        assert_eq!(unit, Some((xs_doc_model::TextUnit::Word, xs_doc_model::UnitGap::Percent(10_000))));
         // Diagram element ST_Guid (`{00000007-0000-0000-0000-000000000000}`) decodes back to `"7"`.
         let by_dgm = xml.replace(
             r#"<p:spTgt spid="9"/>"#,
@@ -663,7 +663,7 @@ mod tests {
         );
         let doc = roxmltree::Document::parse(&by_dgm).unwrap();
         let dgm_el = read(doc.root_element(), &shapes, &groups)[0].dgm_element.clone();
-        assert_eq!(dgm_el, Some(ibis_doc_model::DiagramAnimationElement { id: "7".to_string(), bld_step: "sp".to_string() }));
+        assert_eq!(dgm_el, Some(xs_doc_model::DiagramAnimationElement { id: "7".to_string(), bld_step: "sp".to_string() }));
         // A shape that is neither is no effect.
         let doc = roxmltree::Document::parse(xml).unwrap();
         assert!(read(doc.root_element(), &shapes, &HashMap::new()).is_empty());

@@ -7,7 +7,7 @@
 
 use gpui_kit::component::ActiveTheme as _;
 use gpui_kit::*;
-use ibis_doc_model::{Block, FlowCommand, FlowDocument, FlowPos, ParaChange, flow_command};
+use xs_doc_model::{Block, FlowCommand, FlowDocument, FlowPos, ParaChange, flow_command};
 
 use crate::shell::editor::SlideEditor;
 use crate::ext::*;
@@ -59,7 +59,7 @@ pub(crate) fn collapsed_view(doc: &FlowDocument, collapsed: &std::collections::B
     })
 }
 
-#[ibis_office_macros::editor_ext(OutlineOps)]
+#[xs_office_macros::editor_ext(OutlineOps)]
 impl SlideEditor {
     /// The body index of the heading the caret is under.
     fn heading_index_at_caret(&self) -> Option<usize> {
@@ -163,7 +163,7 @@ impl Render for DraggedHeadingView {
     }
 }
 
-#[ibis_office_macros::editor_ext(OutlineOps2)]
+#[xs_office_macros::editor_ext(OutlineOps2)]
 impl SlideEditor {
     /// ナビゲーション ペインでの章移動 (the drag): heading `id` with what is under it goes before the heading `before`. Whether it was done.
     pub(crate) fn move_heading_to(&mut self, id: u32, before: u32, cx: &mut Context<Self>) -> bool {

@@ -11,7 +11,7 @@ use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::slider::{SliderEvent, SliderState};
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::*;
-use ibis_doc_model::Rgb;
+use xs_doc_model::Rgb;
 use std::{cell::Cell, rc::Rc};
 
 #[derive(Clone, Copy)]
@@ -356,7 +356,7 @@ fn gamut_square(hue: f32, diamond: f32, scale: f32) -> Option<std::sync::Arc<Ren
             bytes.extend_from_slice(&[printed.b(), printed.g(), printed.r(), (coverage * 255.).round() as u8]);
         }
     }
-    let picture = ibis_office_render::bgra_picture(n, n, bytes)?;
+    let picture = xs_office_render::bgra_picture(n, n, bytes)?;
     SQUARES.with(|c| {
         let mut c = c.borrow_mut();
         if c.len() >= 24 {

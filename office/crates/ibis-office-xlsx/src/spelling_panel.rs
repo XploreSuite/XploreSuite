@@ -9,7 +9,7 @@
 use std::collections::HashSet;
 
 use gpui_kit::*;
-use ibis_doc_model::{CellEdit, CellInput, CellRange, CellValue, Command, Sheet, SheetCommand, ShapeId, Slide};
+use xs_doc_model::{CellEdit, CellInput, CellRange, CellValue, Command, Sheet, SheetCommand, ShapeId, Slide};
 
 use crate::shell::chrome::SidebarPanel;
 use crate::shell::editor::SlideEditor;
@@ -39,7 +39,7 @@ pub(crate) struct Issue {
 }
 
 /// The text a cell is checked in: a text value that is not a formula's result.
-fn checked_text(cell: &ibis_doc_model::SheetCell) -> Option<&str> {
+fn checked_text(cell: &xs_doc_model::SheetCell) -> Option<&str> {
     match (&cell.value, &cell.formula) {
         (CellValue::Text(t), None) if !t.is_empty() => Some(t.as_str()),
         _ => None,
@@ -49,7 +49,7 @@ fn checked_text(cell: &ibis_doc_model::SheetCell) -> Option<&str> {
 /// Every word not known in the cells, in reading order (row by row); a check of
 /// the whole sheet (`range` is `None`) starts at the cell `from`.
 pub(crate) fn scan(sheet: &Sheet, range: Option<CellRange>, from: (u32, u32), ignored: &HashSet<String>) -> Vec<Issue> {
-    let mut cells: Vec<&ibis_doc_model::SheetCell> = sheet
+    let mut cells: Vec<&xs_doc_model::SheetCell> = sheet
         .cells
         .iter()
         .filter(|c| range.is_none_or(|r| c.row >= r.first_row && c.row <= r.last_row && c.column >= r.first_column && c.column <= r.last_column))
@@ -88,7 +88,7 @@ pub(crate) fn scan_all(slide: &Slide, sheet: &Sheet, range: Option<CellRange>, f
     found
 }
 
-#[ibis_office_macros::editor_ext(SpellingPanel)]
+#[xs_office_macros::editor_ext(SpellingPanel)]
 impl SlideEditor {
     fn spelling_scan(&self, range: Option<CellRange>, from: (u32, u32), ignored: &HashSet<String>) -> Vec<Issue> {
         self.current_sheet().map(|(_, sheet)| scan_all(self.slide(), sheet, range, from, ignored)).unwrap_or_default()

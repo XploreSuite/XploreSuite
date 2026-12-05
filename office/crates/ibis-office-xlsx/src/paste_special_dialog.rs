@@ -53,11 +53,11 @@ const PASTE_OP_OPTIONS: &[(PasteOp, &str)] = &[
     (PasteOp::Divide, "_xlsx.divide"),
 ];
 
-#[ibis_office_macros::editor_ext(PasteSpecialDialogExt)]
+#[xs_office_macros::editor_ext(PasteSpecialDialogExt)]
 impl SlideEditor {
     /// Open the 形式を選択して貼り付け… dialog panel (keyboard shortcut ⌘⌥V).
     pub(crate) fn open_paste_special_dialog(&mut self, cx: &mut Context<Self>) {
-        let dest = self.selected_ranges().first().copied().unwrap_or(ibis_doc_model::CellRange { first_row: 0, last_row: 0, first_column: 0, last_column: 0 });
+        let dest = self.selected_ranges().first().copied().unwrap_or(xs_doc_model::CellRange { first_row: 0, last_row: 0, first_column: 0, last_column: 0 });
         if self.paste_special_clip(dest, cx).is_none() {
             self.status = Some(crate::shell::i18n::text("_xlsx.to-use-paste-special-copy-cells-first").into());
             return cx.notify();

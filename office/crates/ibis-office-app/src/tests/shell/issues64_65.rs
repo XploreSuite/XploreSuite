@@ -17,7 +17,7 @@ pub(crate) fn all() -> Vec<(&'static str, fn())> {
 fn workbook() -> Scenario {
     let mut s = Scenario::start_view();
     s.size(1000., 700.);
-    s.update(|e, w, cx| e.new_file(ibis_formats::Kind::Workbook, w, cx));
+    s.update(|e, w, cx| e.new_file(xs_formats::Kind::Workbook, w, cx));
     s
 }
 fn editor() {
@@ -99,7 +99,7 @@ fn editor() {
     assert!(s.with(|e, _| e.cell_edit().is_none()));
     s.screenshot("expanded-readonly-wrapped");
     s.update(|e, w, cx| {
-        e.new_file(ibis_formats::Kind::Workbook, w, cx);
+        e.new_file(xs_formats::Kind::Workbook, w, cx);
         e.toggle_formula_bar_expanded(cx);
     });
     assert!(
@@ -135,10 +135,10 @@ fn numbers() {
     s.update(|e, _, cx| {
         let slide = e.current_slide;
         e.run_sheet(
-            vec![ibis_doc_model::Command::Sheet(
-                ibis_doc_model::SheetCommand::SetSize {
+            vec![xs_doc_model::Command::Sheet(
+                xs_doc_model::SheetCommand::SetSize {
                     sheet: slide,
-                    axis: ibis_doc_model::sheet_command::Axis::Columns,
+                    axis: xs_doc_model::sheet_command::Axis::Columns,
                     first: 0,
                     last: 0,
                     size: 160 * 12700,
@@ -164,7 +164,7 @@ fn numbers() {
     );
     assert_eq!(
         s.value("A2"),
-        ibis_doc_model::CellValue::Number(12345678901.)
+        xs_doc_model::CellValue::Number(12345678901.)
     );
     assert_eq!(
         texts.iter().find(|(r, _, _)| *r == 3).unwrap().2,

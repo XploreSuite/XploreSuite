@@ -671,7 +671,7 @@ pub fn sniff_picture(bytes: &[u8], hint: &'static str) -> Option<(&'static str, 
         #[cfg(headless_export)]
         "pdf" => crate::pdf_picture::pdf_to_svg(bytes).map(|svg| ("svg", svg.into_bytes())),
         "emf" | "wmf" => {
-            let format = if ext == "emf" { ibis_doc_model::MediaFormat::Emf } else { ibis_doc_model::MediaFormat::Wmf };
+            let format = if ext == "emf" { xs_doc_model::MediaFormat::Emf } else { xs_doc_model::MediaFormat::Wmf };
             crate::shape_items::validated_picture_size(format, bytes).map(|_| (ext, bytes.to_vec()))
         }
         _ => Some((ext, bytes.to_vec())),
@@ -740,21 +740,21 @@ pub fn svg_as_png(svg: &str, width: f32, height: f32, scale: f32) -> Option<Imag
 /// dark (#200): the appearance is kept as it was.
 #[cfg(headless_export)]
 pub fn image_fallback(
-    presentation: &ibis_doc_model::Presentation,
-    shapes: &[ibis_doc_model::Shape],
+    presentation: &xs_doc_model::Presentation,
+    shapes: &[xs_doc_model::Shape],
 ) -> Option<Image> {
     crate::palette::keep_appearance(|| draw_image_fallback(presentation, shapes))
 }
 
 #[cfg(headless_export)]
 fn draw_image_fallback(
-    presentation: &ibis_doc_model::Presentation,
-    shapes: &[ibis_doc_model::Shape],
+    presentation: &xs_doc_model::Presentation,
+    shapes: &[xs_doc_model::Shape],
 ) -> Option<Image> {
     use crate::render::shape_view::{Resources, shape_element};
     use std::{rc::Rc, sync::Arc};
     struct Drawing {
-        shapes: Vec<ibis_doc_model::Shape>,
+        shapes: Vec<xs_doc_model::Shape>,
         resources: Rc<Resources>,
         scale: f32,
     }
@@ -768,7 +768,7 @@ fn draw_image_fallback(
         }
     }
     let mut shapes = shapes.to_vec();
-    let bounds = ibis_formats::shape_clipboard::drawing_bounds(&shapes)?;
+    let bounds = xs_formats::shape_clipboard::drawing_bounds(&shapes)?;
     let (x, y, w, h) = (bounds.x, bounds.y, bounds.width, bounds.height);
     for shape in &mut shapes {
         shape.frame.x -= x;

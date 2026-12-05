@@ -870,7 +870,7 @@ fn cfvo_xml(rec: &[u8], cx: &Context) -> Option<String> {
     } else {
         None
     };
-    let val = formula.unwrap_or_else(|| ibis_calc::number_to_xml(num));
+    let val = formula.unwrap_or_else(|| xs_calc::number_to_xml(num));
     Some(match ty {
         1 => format!("<cfvo type=\"num\" val=\"{}\"/>", esc(&val)),
         2 => "<cfvo type=\"min\"/>".to_string(),
@@ -979,7 +979,7 @@ fn sheet_xml(data: &[u8], strings: &[String], cx: &Context) -> SheetXml {
                     let mut formula: Option<(&[u8], &[u8])> = None;
                     match id {
                         1 => {}
-                        2 => cell.value = ibis_calc::number_to_xml(rk_number(c.u32()?)),
+                        2 => cell.value = xs_calc::number_to_xml(rk_number(c.u32()?)),
                         3 => {
                             cell.kind = "e";
                             cell.value = error_text(c.u8()?).to_string();
@@ -988,7 +988,7 @@ fn sheet_xml(data: &[u8], strings: &[String], cx: &Context) -> SheetXml {
                             cell.kind = "b";
                             cell.value = (c.u8()? & 1).to_string();
                         }
-                        5 => cell.value = ibis_calc::number_to_xml(c.f64()?),
+                        5 => cell.value = xs_calc::number_to_xml(c.f64()?),
                         6 => cell.inline = Some(c.wstr()?),
                         7 => {
                             let s = strings.get(c.u32()? as usize)?;
@@ -1001,7 +1001,7 @@ fn sheet_xml(data: &[u8], strings: &[String], cx: &Context) -> SheetXml {
                             formula = parsed_formula(&mut c);
                         }
                         9 => {
-                            cell.value = ibis_calc::number_to_xml(c.f64()?);
+                            cell.value = xs_calc::number_to_xml(c.f64()?);
                             c.u16()?;
                             formula = parsed_formula(&mut c);
                         }
@@ -1738,9 +1738,9 @@ pub fn to_xlsx(data: &[u8]) -> Result<Vec<u8>, Error> {
         converted_bins.push(path);
     }
 
-    let mut zip = ibis_ooxml::zip::Writer::new();
-    let meta = ibis_ooxml::zip::EntryMeta::default();
-    let put = |zip: &mut ibis_ooxml::zip::Writer, name: &str, bytes: &[u8]| zip.add(name, meta.clone(), bytes).map_err(|e| bad(&format!("{e}")));
+    let mut zip = xs_ooxml::zip::Writer::new();
+    let meta = xs_ooxml::zip::EntryMeta::default();
+    let put = |zip: &mut xs_ooxml::zip::Writer, name: &str, bytes: &[u8]| zip.add(name, meta.clone(), bytes).map_err(|e| bad(&format!("{e}")));
 
     // [Content_Types].xml
     let ct_text = archive.read("[Content_Types].xml")?.map(|b| String::from_utf8_lossy(&b).into_owned()).unwrap_or_default();

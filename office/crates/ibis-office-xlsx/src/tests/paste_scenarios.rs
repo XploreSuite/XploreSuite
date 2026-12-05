@@ -10,7 +10,7 @@
 use super::SheetSteps;
 use super::paste_special_matrix::{differences, range, setup_with, snapshot, truth_of};
 use crate::clipboard::{PasteOp, PasteSpecialOptions, PasteType};
-use ibis_doc_model::CellRange;
+use xs_doc_model::CellRange;
 use crate::ext::*;
 
 /// key, copied cells (`full` A1:C2, `cell` A1, `col` A1:A2), destination (areas), merged range of the destination.

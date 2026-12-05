@@ -9,7 +9,7 @@ use gpui_kit::component::input::InputState;
 use gpui_kit::component::menu::PopupMenu;
 use gpui_kit::component::{Sizable as _, h_flex, v_flex};
 use gpui_kit::*;
-use ibis_doc_model::{Presentation, TextBody, Command, ShapeKind};
+use xs_doc_model::{Presentation, TextBody, Command, ShapeKind};
 
 use crate::chrome::{MenuEntry, MenuItem};
 use crate::editor::SlideEditor;
@@ -464,7 +464,7 @@ impl SlideEditor {
         self.run(vec![Command::SetFontSubstitutions { substitutions: subs }], cx);
     }
 
-    pub fn embedded_fonts(&self) -> &[ibis_doc_model::EmbeddedFont] {
+    pub fn embedded_fonts(&self) -> &[xs_doc_model::EmbeddedFont] {
         &self.presentation().fonts
     }
 
@@ -479,7 +479,7 @@ impl SlideEditor {
         let bytes = create_embedded_font_data(typeface);
 
         let mut fonts = self.presentation().fonts.clone();
-        fonts.push(ibis_doc_model::EmbeddedFont {
+        fonts.push(xs_doc_model::EmbeddedFont {
             typeface: typeface.to_string(),
             bold: false,
             italic: false,

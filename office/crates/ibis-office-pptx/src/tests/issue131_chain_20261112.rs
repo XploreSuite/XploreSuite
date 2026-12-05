@@ -6,7 +6,7 @@
 //! the text of the whole chain.
 use crate::shell::dialog::InteractionLayer;
 use crate::shell::scenario::Scenario;
-use ibis_doc_model::{EmuRect, Shape, ShapeId};
+use xs_doc_model::{EmuRect, Shape, ShapeId};
 use crate::ext::*;
 
 pub(crate) fn all() -> Vec<(&'static str, fn())> {

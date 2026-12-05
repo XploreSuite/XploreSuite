@@ -23,9 +23,9 @@ pub fn unix_millis() -> u64 {
 
 /// The local calendar now (the computer's time zone): what `DATE` and
 /// `TIME` fields show.
-pub fn local_now() -> ibis_doc_model::date_field::LocalTime {
+pub fn local_now() -> xs_doc_model::date_field::LocalTime {
     let seconds = (unix_millis() / 1000) as i64;
-    ibis_doc_model::date_field::LocalTime::from_seconds(seconds + local_offset(seconds))
+    xs_doc_model::date_field::LocalTime::from_seconds(seconds + local_offset(seconds))
 }
 
 /// The clock for the calculator (`NOW`, `TODAY` and the year of `9/30` are

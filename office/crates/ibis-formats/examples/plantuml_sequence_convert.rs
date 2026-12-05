@@ -10,7 +10,7 @@
 
 use std::{env, fs, process};
 
-use ibis_formats::mermaid::{MermaidOutput, render_plantuml, render_plantuml_sequence};
+use xs_formats::mermaid::{MermaidOutput, render_plantuml, render_plantuml_sequence};
 
 fn main() {
     let mut args = env::args().skip(1);

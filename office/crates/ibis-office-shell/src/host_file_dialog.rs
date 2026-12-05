@@ -353,12 +353,12 @@ enum TreeKind {
     Error(String),
 }
 
-fn own_extension(kind: ibis_formats::Kind) -> &'static str {
+fn own_extension(kind: xs_formats::Kind) -> &'static str {
     match kind {
-        ibis_formats::Kind::Document => "docx",
-        ibis_formats::Kind::Workbook => "xlsx",
-        ibis_formats::Kind::Presentation => "pptx",
-        ibis_formats::Kind::Pdf => "pdf",
+        xs_formats::Kind::Document => "docx",
+        xs_formats::Kind::Workbook => "xlsx",
+        xs_formats::Kind::Presentation => "pptx",
+        xs_formats::Kind::Pdf => "pdf",
     }
 }
 
@@ -533,7 +533,7 @@ impl SlideEditor {
             // A workbook read from a text file is saved as text again (.csv, .tsv); the others in their own format.
             (None, _) => match self.host_text_format(self.file_name.as_ref().map(|n| n.to_string()).as_deref()) {
                 Some(format) => self.file_name.as_ref().and_then(|n| n.rsplit_once('.')).map(|(_, e)| e.to_ascii_lowercase()).filter(|e| e == "tab").unwrap_or_else(|| format.to_string()),
-                None => own_extension(ibis_formats::Kind::of(self.presentation())).to_string(),
+                None => own_extension(xs_formats::Kind::of(self.presentation())).to_string(),
             },
         };
         let default_name = match (&export, mode) {

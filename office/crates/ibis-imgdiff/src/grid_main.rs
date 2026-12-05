@@ -3,7 +3,7 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! ibis-grid-diff: compare the tests of a coverage file one by one — each
 //! test's rectangle cut out of the real app's page pictures and out of
-//! ibisOffice's, then compared (see `ibis_imgdiff::grid` for the manifest
+//! ibisOffice's, then compared (see `xs_imgdiff::grid` for the manifest
 //! and the coordinates).
 //!
 //!   ibis-grid-diff --manifest <m.json> --ref <dir> --app <dir>
@@ -17,8 +17,8 @@
 
 use std::process::ExitCode;
 
-use ibis_imgdiff::Options;
-use ibis_imgdiff::grid::{Manifest, page_files, run};
+use xs_imgdiff::Options;
+use xs_imgdiff::grid::{Manifest, page_files, run};
 
 fn main() -> ExitCode {
     match main_inner() {
@@ -73,7 +73,7 @@ fn main_inner() -> Result<bool, String> {
         }
     }
     let passed = outcomes.iter().filter(|o| o.pass).count();
-    let failed: Vec<String> = outcomes.iter().filter(|o| !o.pass).map(|o| ibis_imgdiff::json::quote(&o.id)).collect();
+    let failed: Vec<String> = outcomes.iter().filter(|o| !o.pass).map(|o| xs_imgdiff::json::quote(&o.id)).collect();
     let results: Vec<String> = outcomes.iter().map(|o| o.to_json()).collect();
     println!("{{\"tests\":{},\"passed\":{},\"failed\":[{}],\"results\":[{}]}}", outcomes.len(), passed, failed.join(","), results.join(","));
     Ok(passed == outcomes.len())

@@ -7,7 +7,7 @@ use crate::shell::editor::SlideEditor;
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::{Sizable as _, h_flex, v_flex};
 use gpui_kit::*;
-use ibis_doc_model::{CellRange, Command, SheetCommand, SlideId};
+use xs_doc_model::{CellRange, Command, SheetCommand, SlideId};
 use crate::ext::*;
 
 /// What a level sorts by (Excel's 並べ替えのキー): the cells' values, or
@@ -15,8 +15,8 @@ use crate::ext::*;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum LevelKey {
     Value,
-    CellColor(Option<ibis_doc_model::Rgb>),
-    FontColor(Option<ibis_doc_model::Rgb>),
+    CellColor(Option<xs_doc_model::Rgb>),
+    FontColor(Option<xs_doc_model::Rgb>),
     Icon(String, u32),
 }
 
@@ -61,9 +61,9 @@ pub struct SortPanel {
 }
 fn range(text: &str) -> Option<CellRange> {
     let mut ends = text.trim().split(':');
-    let a = ibis_calc::formula::parser::parse_cell(ends.next()?)?;
+    let a = xs_calc::formula::parser::parse_cell(ends.next()?)?;
     let b = match ends.next() {
-        Some(s) => ibis_calc::formula::parser::parse_cell(s)?,
+        Some(s) => xs_calc::formula::parser::parse_cell(s)?,
         None => a.clone(),
     };
     if ends.next().is_some() || a.row > b.row || a.column > b.column {
@@ -82,7 +82,7 @@ fn column_input(
     cx: &mut Context<SlideEditor>,
 ) -> Entity<InputState> {
     let input = cx.new(|cx| InputState::new(window, cx).placeholder(crate::shell::i18n::text("_xlsx.column-a-b")));
-    let name = ibis_doc_model::cell_name(column, 0);
+    let name = xs_doc_model::cell_name(column, 0);
     input.update(cx, |i, cx| {
         i.set_value(name.strip_suffix('1').unwrap(), window, cx)
     });
@@ -97,7 +97,7 @@ fn custom_list_input(
     watch_input(&input, window, cx);
     input
 }
-#[ibis_office_macros::editor_ext(SortEdit)]
+#[xs_office_macros::editor_ext(SortEdit)]
 impl SlideEditor {
  /// Excel's "Copy Level": the level is duplicated right below itself.
  pub(crate) fn copy_sort_level(&mut self,i:usize,w:&mut Window,cx:&mut Context<Self>){
@@ -125,7 +125,7 @@ impl SlideEditor {
   let r=self.resolve_sort_range(range)?;
   let raw=level.trim();let up=raw.to_uppercase();
   let by_letter=if !up.is_empty()&&up.bytes().all(|b|b.is_ascii_alphabetic()){
-   ibis_calc::formula::parser::parse_cell(&format!("{up}1")).map(|a|a.column).filter(|c|(r.first_column..=r.last_column).contains(c))
+   xs_calc::formula::parser::parse_cell(&format!("{up}1")).map(|a|a.column).filter(|c|(r.first_column..=r.last_column).contains(c))
   }else{None};
   let (_,sheet)=self.current_sheet()?;
   let (current,named)=match by_letter{
@@ -158,7 +158,7 @@ impl SlideEditor {
   if cancel{self.sort_changed(cx);}else{cx.notify();}
  }
 }
-#[ibis_office_macros::editor_ext(SortEdit2)]
+#[xs_office_macros::editor_ext(SortEdit2)]
 impl SlideEditor {
     pub(crate) fn sort_by_selected_cell_color(&mut self, cx: &mut Context<Self>) {
         if self.protection_refuses(super::protection::Guarded::Sort, cx) {
@@ -173,7 +173,7 @@ impl SlideEditor {
                 range,
                 keys: vec![(
                     column,
-                    ibis_doc_model::sheet_command::SortBy::CellColor { color, top: true },
+                    xs_doc_model::sheet_command::SortBy::CellColor { color, top: true },
                 )],
                 header,
                 match_case: false,
@@ -196,7 +196,7 @@ impl SlideEditor {
                 range,
                 keys: vec![(
                     column,
-                    ibis_doc_model::sheet_command::SortBy::FontColor { color, top: true },
+                    xs_doc_model::sheet_command::SortBy::FontColor { color, top: true },
                 )],
                 header,
                 match_case: false,
@@ -213,7 +213,7 @@ impl SlideEditor {
         let Some((column, row)) = self.current_cell() else { return };
         let Some((range, _, header)) = self.sort_selection() else { return };
         let Some((_, sheet)) = self.current_sheet() else { return };
-        let Some((icon_set, icon_id)) = ibis_doc_model::sheet_command::cell_icon(sheet, row, column) else {
+        let Some((icon_set, icon_id)) = xs_doc_model::sheet_command::cell_icon(sheet, row, column) else {
             return;
         };
         self.run_sheet(
@@ -222,7 +222,7 @@ impl SlideEditor {
                 range,
                 keys: vec![(
                     column,
-                    ibis_doc_model::sheet_command::SortBy::Icon {
+                    xs_doc_model::sheet_command::SortBy::Icon {
                         icon_set,
                         icon_id,
                         top: true,
@@ -245,8 +245,8 @@ impl SlideEditor {
             i.set_value(
                 format!(
                     "{}:{}",
-                    ibis_doc_model::cell_name(r.first_column, r.first_row),
-                    ibis_doc_model::cell_name(r.last_column, r.last_row)
+                    xs_doc_model::cell_name(r.first_column, r.first_row),
+                    xs_doc_model::cell_name(r.last_column, r.last_row)
                 ),
                 window,
                 cx,
@@ -359,7 +359,7 @@ impl SlideEditor {
             let raw_text = input.read(cx).value().trim().to_string();
             let text = raw_text.to_uppercase();
             let by_letter = if !text.is_empty() && text.bytes().all(|b| b.is_ascii_alphabetic()) {
-                ibis_calc::formula::parser::parse_cell(&format!("{text}1"))
+                xs_calc::formula::parser::parse_cell(&format!("{text}1"))
                     .map(|a| a.column)
                     .filter(|c| (r.first_column..=r.last_column).contains(c))
             } else {
@@ -388,11 +388,11 @@ impl SlideEditor {
             };
             keys.push((column, *ascending));
         }
-        let by: Vec<(u32, ibis_doc_model::sheet_command::SortBy)> = keys
+        let by: Vec<(u32, xs_doc_model::sheet_command::SortBy)> = keys
             .iter()
             .enumerate()
             .map(|(level, &(column, ascending))| {
-                use ibis_doc_model::sheet_command::SortBy;
+                use xs_doc_model::sheet_command::SortBy;
                 let key = p.keys.get(level).cloned().unwrap_or(LevelKey::Value);
                 let custom_text = p.custom_lists.get(level).map(|c| c.read(cx).value().trim().to_string()).unwrap_or_default();
                 (column, match key {
@@ -442,9 +442,9 @@ impl SlideEditor {
     /// The range's columns (letter, heading or 列 X), the fills and text
     /// colours in its rows (when more than one), and the conditional
     /// formatting icons, for the level lists.
-    fn sort_choices(&self, p: &SortPanel, cx: &App) -> (Vec<(String, String)>, Vec<Option<ibis_doc_model::Rgb>>, Vec<Option<ibis_doc_model::Rgb>>, Vec<(String, u32)>) {
+    fn sort_choices(&self, p: &SortPanel, cx: &App) -> (Vec<(String, String)>, Vec<Option<xs_doc_model::Rgb>>, Vec<Option<xs_doc_model::Rgb>>, Vec<(String, u32)>) {
         let (Some(r), Some((_, sheet))) = (self.resolve_sort_range(&p.range.read(cx).value()), self.current_sheet()) else { return Default::default() };
-        let letter = |c: u32| ibis_doc_model::cell_name(c, 0).trim_end_matches('1').to_string();
+        let letter = |c: u32| xs_doc_model::cell_name(c, 0).trim_end_matches('1').to_string();
         let columns = (r.first_column..=r.last_column.min(r.first_column + 200))
             .map(|c| {
                 let heading = sheet.cell(r.first_row, c).map(|x| x.text.clone()).filter(|t| p.header && !t.is_empty());
@@ -463,7 +463,7 @@ impl SlideEditor {
             if !fonts.contains(&font) {
                 fonts.push(font);
             }
-            if let Some(ic) = ibis_doc_model::sheet_command::cell_icon(sheet, c.row, c.column)
+            if let Some(ic) = xs_doc_model::sheet_command::cell_icon(sheet, c.row, c.column)
                 && !icons.contains(&ic)
             {
                 icons.push(ic);
@@ -836,7 +836,7 @@ impl SlideEditor {
 }
 
 /// A colour in the lists: its code, or none / automatic.
-fn colour_name(c: Option<ibis_doc_model::Rgb>, cell: bool) -> String {
+fn colour_name(c: Option<xs_doc_model::Rgb>, cell: bool) -> String {
     match c {
         Some(c) => format!("#{:06X}", c.0 & 0xFF_FFFF),
         None if cell => crate::shell::i18n::text("_xlsx.no-fill").into(),

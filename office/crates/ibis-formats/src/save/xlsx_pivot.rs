@@ -7,8 +7,8 @@
 //! model (ECMA-376 Part 1 §18.10), with no records and `refreshOnLoad`, so
 //! Excel builds them from the source when it opens the file.
 
-use ibis_doc_model::{CellValue, PivotAxis, PivotTable, PivotSort};
-use ibis_ooxml::Package;
+use xs_doc_model::{CellValue, PivotAxis, PivotTable, PivotSort};
+use xs_ooxml::Package;
 
 use super::super::unsupported;
 use crate::Error;
@@ -26,14 +26,14 @@ fn esc(s: &str) -> String {
     s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
 }
 
-fn range(r: ibis_doc_model::CellRange) -> String {
-    format!("{}:{}", ibis_doc_model::cell_name(r.first_column, r.first_row), ibis_doc_model::cell_name(r.last_column, r.last_row))
+fn range(r: xs_doc_model::CellRange) -> String {
+    format!("{}:{}", xs_doc_model::cell_name(r.first_column, r.first_row), xs_doc_model::cell_name(r.last_column, r.last_row))
 }
 
 /// The same table but for what building it again changes.
 fn layout(p: &PivotTable) -> PivotTable {
     PivotTable {
-        location: ibis_doc_model::CellRange { last_row: p.location.first_row, last_column: p.location.first_column, ..p.location },
+        location: xs_doc_model::CellRange { last_row: p.location.first_row, last_column: p.location.first_column, ..p.location },
         first_header_row: 0,
         first_data_row: 0,
         first_data_col: 0,
@@ -49,12 +49,12 @@ fn layout(p: &PivotTable) -> PivotTable {
 
 /// A number as the file writes it.
 fn number(n: f64) -> String {
-    ibis_calc::number_to_xml(n)
+    xs_calc::number_to_xml(n)
 }
 
 fn serial_to_iso_date(serial: f64) -> String {
     let day = serial.trunc() as i64;
-    let (y, m, d) = ibis_calc::eval::convert::date_from_serial(day, false);
+    let (y, m, d) = xs_calc::eval::convert::date_from_serial(day, false);
     let frac = (serial.fract().abs() * 86400.0).round() as u32;
     let sec = frac % 60;
     let min = (frac / 60) % 60;
@@ -62,7 +62,7 @@ fn serial_to_iso_date(serial: f64) -> String {
     format!("{y:04}-{m:02}-{d:02}T{hour:02}:{min:02}:{sec:02}")
 }
 
-fn manual_group_items(f: &ibis_doc_model::PivotField, groups: &std::collections::HashMap<String, String>) -> (Vec<String>, Vec<usize>) {
+fn manual_group_items(f: &xs_doc_model::PivotField, groups: &std::collections::HashMap<String, String>) -> (Vec<String>, Vec<usize>) {
     let mut group_items: Vec<String> = Vec::new();
     let mut item_to_group_idx: Vec<usize> = Vec::new();
 
@@ -86,10 +86,10 @@ fn manual_group_items(f: &ibis_doc_model::PivotField, groups: &std::collections:
     (group_items, item_to_group_idx)
 }
 
-fn range_group_items(f: &ibis_doc_model::PivotField, g: &ibis_doc_model::PivotFieldGrouping) -> Vec<String> {
+fn range_group_items(f: &xs_doc_model::PivotField, g: &xs_doc_model::PivotFieldGrouping) -> Vec<String> {
     match g {
-        ibis_doc_model::PivotFieldGrouping::Manual { groups } => manual_group_items(f, groups).0,
-        ibis_doc_model::PivotFieldGrouping::Number { start, end, interval, .. } => {
+        xs_doc_model::PivotFieldGrouping::Manual { groups } => manual_group_items(f, groups).0,
+        xs_doc_model::PivotFieldGrouping::Number { start, end, interval, .. } => {
             let mut items = Vec::new();
             items.push(format!("<{}", number(*start)));
             let step = if *interval > 0.0 { *interval } else { 1.0 };
@@ -115,7 +115,7 @@ fn range_group_items(f: &ibis_doc_model::PivotField, g: &ibis_doc_model::PivotFi
             items.push(format!(">{}", number(*end)));
             items
         }
-        ibis_doc_model::PivotFieldGrouping::Date { by, start, end, .. } => {
+        xs_doc_model::PivotFieldGrouping::Date { by, start, end, .. } => {
             let numbers: Vec<f64> = f.shared.iter().filter_map(|v| if let CellValue::Number(n) = v { Some(*n) } else { None }).collect();
             let (min_s, max_s) = if numbers.is_empty() {
                 (46023.0, 46387.0)
@@ -124,29 +124,29 @@ fn range_group_items(f: &ibis_doc_model::PivotField, g: &ibis_doc_model::PivotFi
             };
             let s_val = start.unwrap_or(min_s);
             let e_val = end.unwrap_or(max_s);
-            let (sy, sm, sd) = ibis_calc::eval::convert::date_from_serial(s_val.trunc() as i64, false);
-            let (ey, em, ed) = ibis_calc::eval::convert::date_from_serial(e_val.trunc() as i64, false);
+            let (sy, sm, sd) = xs_calc::eval::convert::date_from_serial(s_val.trunc() as i64, false);
+            let (ey, em, ed) = xs_calc::eval::convert::date_from_serial(e_val.trunc() as i64, false);
             let mut items = Vec::new();
             items.push(format!("<{sy:04}/{sm:02}/{sd:02}"));
             match by {
-                ibis_doc_model::DateGroupBy::Months => {
+                xs_doc_model::DateGroupBy::Months => {
                     for m in 1..=12 {
                         items.push(format!("{m}月"));
                     }
                 }
-                ibis_doc_model::DateGroupBy::Quarters => {
+                xs_doc_model::DateGroupBy::Quarters => {
                     for q in 1..=4 {
                         items.push(format!("第{q}四半期"));
                     }
                 }
-                ibis_doc_model::DateGroupBy::Years => {
+                xs_doc_model::DateGroupBy::Years => {
                     let y0 = sy.min(ey);
                     let y1 = sy.max(ey).min(y0 + 100);
                     for y in y0..=y1 {
                         items.push(format!("{y}年"));
                     }
                 }
-                ibis_doc_model::DateGroupBy::Days => {
+                xs_doc_model::DateGroupBy::Days => {
                     let month_days = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
                     for (m_idx, &days) in month_days.iter().enumerate() {
                         for d in 1..=days {
@@ -178,10 +178,10 @@ fn cache_xml(p: &PivotTable, records_rid: &str) -> String {
     }
     out += &format!(r#"/></cacheSource><cacheFields count="{}">"#, p.fields.len());
     for (i, f) in p.fields.iter().enumerate() {
-        let calc_items: Vec<&ibis_doc_model::pivot::PivotCalculatedItem> = p.calculated_items.iter().filter(|ci| ci.field as usize == i).collect();
+        let calc_items: Vec<&xs_doc_model::pivot::PivotCalculatedItem> = p.calculated_items.iter().filter(|ci| ci.field as usize == i).collect();
         let formula_attr = f.formula.as_ref().map(|fml| format!(r#" formula="{}""#, esc(fml.trim_start_matches('=').trim()))).unwrap_or_default();
         out += &format!(r#"<cacheField name="{}"{formula_attr} numFmtId="0">"#, esc(&f.name));
-        let is_date = matches!(f.grouping, Some(ibis_doc_model::PivotFieldGrouping::Date { .. }));
+        let is_date = matches!(f.grouping, Some(xs_doc_model::PivotFieldGrouping::Date { .. }));
         let numbers: Vec<f64> = f.shared.iter().filter_map(|v| if let CellValue::Number(n) = v { Some(*n) } else { None }).collect();
         let texts = !calc_items.is_empty() || f.shared.iter().any(|v| matches!(v, CellValue::Text(_) | CellValue::Bool(_) | CellValue::Error(_)));
         let blank = f.shared.iter().any(|v| matches!(v, CellValue::Empty));
@@ -225,7 +225,7 @@ fn cache_xml(p: &PivotTable, records_rid: &str) -> String {
         if let Some(g) = &f.grouping {
             out += &format!(r#"<fieldGroup base="{i}">"#);
             match g {
-                ibis_doc_model::PivotFieldGrouping::Number { start, end, interval, auto_start, auto_end } => {
+                xs_doc_model::PivotFieldGrouping::Number { start, end, interval, auto_start, auto_end } => {
                     let mut rp = format!(r#"<rangePr groupBy="range" startNum="{}" endNum="{}" groupInterval="{}""#, number(*start), number(*end), number(*interval));
                     if !auto_start {
                         rp += r#" autoStart="0""#;
@@ -242,7 +242,7 @@ fn cache_xml(p: &PivotTable, records_rid: &str) -> String {
                     }
                     out += "</groupItems>";
                 }
-                ibis_doc_model::PivotFieldGrouping::Date { by, start, end, auto_start, auto_end } => {
+                xs_doc_model::PivotFieldGrouping::Date { by, start, end, auto_start, auto_end } => {
                     let (min_s, max_s) = if numbers.is_empty() {
                         (46023.0, 46387.0)
                     } else {
@@ -266,7 +266,7 @@ fn cache_xml(p: &PivotTable, records_rid: &str) -> String {
                     }
                     out += "</groupItems>";
                 }
-                ibis_doc_model::PivotFieldGrouping::Manual { groups } => {
+                xs_doc_model::PivotFieldGrouping::Manual { groups } => {
                     let (group_items, item_to_group_idx) = manual_group_items(f, groups);
                     out += &format!(r#"<discretePr count="{}">"#, item_to_group_idx.len());
                     for idx in item_to_group_idx {
@@ -436,7 +436,7 @@ fn table_xml(p: &PivotTable, cache_id: u32) -> String {
                 out += &format!(r#"><items count="{count}">"#);
                 for it in data_items {
                     if let Some(x) = it.x {
-                        let alias = f.shared.get(x as usize).and_then(|v| p.aliases.item(i, &ibis_doc_model::pivot_item_key(v)));
+                        let alias = f.shared.get(x as usize).and_then(|v| p.aliases.item(i, &xs_doc_model::pivot_item_key(v)));
                         let n_attr = alias.map(|n| format!(r#" n="{}""#, esc(n))).unwrap_or_default();
                         out += &format!(r#"<item{n_attr}{} x="{x}"{}/>"#, if it.collapsed { r#" sd="0""# } else { "" }, if it.hidden { r#" h="1""# } else { "" });
                     }
@@ -583,7 +583,7 @@ fn add_workbook_cache(package: &mut Package, workbook: &str, cache_id: u32, rid:
     let list = match doc.child(root, "pivotCaches") {
         Some(l) => l,
         None => {
-            let l = doc.insert_element(ibis_ooxml::XmlDocument::ROOT, 0, &format!("{prefix}pivotCaches"));
+            let l = doc.insert_element(xs_ooxml::XmlDocument::ROOT, 0, &format!("{prefix}pivotCaches"));
             doc.detach(l);
             let after = ["smartTagPr", "smartTagTypes", "webPublishing", "fileRecoveryPr", "webPublishObjects", "extLst"];
             let anchor = doc.elements(root).find(|&c| after.contains(&doc.local_name(c)));
@@ -675,7 +675,7 @@ pub(crate) fn write_pivots(package: &mut Package, sheet_part: &str, workbook: &s
                                 if doc_count == 0 {
                                     emptied_records = true;
                                 }
-                                let is_date = doc.attr(shared, "containsDate") == Some("1") || doc.attr(shared, "minDate").is_some() || matches!(f.grouping, Some(ibis_doc_model::PivotFieldGrouping::Date { .. }));
+                                let is_date = doc.attr(shared, "containsDate") == Some("1") || doc.attr(shared, "minDate").is_some() || matches!(f.grouping, Some(xs_doc_model::PivotFieldGrouping::Date { .. }));
                                 let prefix = doc.prefix(shared).map(|p| format!("{p}:")).unwrap_or_default();
                                 if is_date {
                                     for name in doc.attributes(shared).iter().map(|a| a.name.clone()).filter(|a| a == "minValue" || a == "maxValue" || a.starts_with("containsNumber") || a.starts_with("containsInteger")).collect::<Vec<_>>() {
@@ -738,7 +738,7 @@ pub(crate) fn write_pivots(package: &mut Package, sheet_part: &str, workbook: &s
                     }
                 };
                 let old = package.xml(cache)?;
-                let mut fresh = ibis_ooxml::XmlDocument::parse(cache_xml(n, &rid).as_bytes()).map_err(|e| Error::new(format!("ピボットのキャッシュを作れません: {e}")))?;
+                let mut fresh = xs_ooxml::XmlDocument::parse(cache_xml(n, &rid).as_bytes()).map_err(|e| Error::new(format!("ピボットのキャッシュを作れません: {e}")))?;
                 if let (Some(old_root), Some(root)) = (old.root_element(), fresh.root_element()) {
                     for a in old.attributes(old_root).iter().filter(|a| a.name.starts_with("xmlns:")) {
                         if fresh.attr(root, &a.name).is_none() {

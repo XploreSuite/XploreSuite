@@ -7,7 +7,7 @@
 
 use super::SheetSteps;
 use crate::shell::scenario::{Scenario, button_probe as buttons};
-use ibis_doc_model::{CellValue, SheetCommand};
+use xs_doc_model::{CellValue, SheetCommand};
 use crate::ext::*;
 
 const BOOK: &str = "test/editing/xlsx-sales.xlsx";
@@ -72,7 +72,7 @@ pub(crate) fn forecast_segments() {
 pub(crate) fn move_chart_top_segment_switches_controls() {
     let mut s = Scenario::open(BOOK);
     s.size(1400., 1000.);
-    let idx = s.with(|e, _| e.slide().shapes.iter().position(|sh| matches!(sh.kind, ibis_doc_model::ShapeKind::Chart(_))).expect("chart"));
+    let idx = s.with(|e, _| e.slide().shapes.iter().position(|sh| matches!(sh.kind, xs_doc_model::ShapeKind::Chart(_))).expect("chart"));
     let pos = s.shape_position(idx);
     s.click(pos);
     s.settle();
@@ -119,7 +119,7 @@ fn table_book() -> Scenario {
     s.menu("xlsx.insert-sheet");
     for (row, values) in [["item", "qty", "amount"], ["a", "1", "100"], ["b", "5", "250"], ["c", "3", "60"]].into_iter().enumerate() {
         for (col, value) in values.into_iter().enumerate() {
-            s.click_cell(&ibis_doc_model::cell_name(col as u32, row as u32));
+            s.click_cell(&xs_doc_model::cell_name(col as u32, row as u32));
             s.enter(value, "enter");
         }
     }

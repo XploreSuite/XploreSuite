@@ -5,7 +5,7 @@
 //! The effect dropdown of the dialog, the sidebar button showing the animation pane, the dragged row of the pane carried in
 //! front with the series list's shadow, the paragraphs' rows under their text box's row, and a new clip's rows at once.
 use crate::shell::scenario::Scenario;
-use ibis_doc_model::{AnimationClass as C, AnimationLook as L, MediaCommand};
+use xs_doc_model::{AnimationClass as C, AnimationLook as L, MediaCommand};
 use crate::ext::*;
 
 pub(crate) fn all() -> Vec<(&'static str, fn())> {
@@ -49,7 +49,7 @@ fn effect_dropdown() {
     assert_eq!((class, look), (C::Entrance, L::Zoom), "the effect was changed in the dialog");
     // A catalogue effect: its preset and behaviours go with it.
     s.update(|e, _, cx| e.open_animation_options_panel(0, cx));
-    let id = ibis_doc_model::animation_preset::FILTER_PRESETS[0].id;
+    let id = xs_doc_model::animation_preset::FILTER_PRESETS[0].id;
     s.update(|e, _, cx| e.set_panel_effect(L::Preset, Some(id), cx));
     s.update(|e, _, cx| e.apply_animation_options_panel(cx));
     let a = s.with(|e, _| e.slide().animations[0].clone());
@@ -140,7 +140,7 @@ fn dragged_row() {
 
 /// The rows of a text box's paragraphs are dragged among themselves; another row passes all of them, never between them.
 fn paragraph_rows_drag() {
-    use ibis_doc_model::{Animation, AnimationAfterEffect, AnimationClass, AnimationLook, AnimationRepeat, AnimationStart, AnimationTrigger, Command};
+    use xs_doc_model::{Animation, AnimationAfterEffect, AnimationClass, AnimationLook, AnimationRepeat, AnimationStart, AnimationTrigger, Command};
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
     s.size(1280., 720.);
     s.page(2);
@@ -223,7 +223,7 @@ fn clip_rows() {
     assert_eq!(rows(&mut s), vec![(C::Media, L::Media(MediaCommand::Pause))], "a video (PowerPoint 16): only 一時停止, by a click on the video"); // i18n-ok（試験・ファイルの中の日本語のデータ）
     s.update(|e, _, cx| e.insert_clip(&audio, adata.clone(), true, cx)).unwrap();
     assert_eq!(rows(&mut s).len(), 2, "an audio: 再生 by a click on it"); // i18n-ok（試験・ファイルの中の日本語のデータ）
-    assert!(s.with(|e, _| e.slide().animations.iter().skip(before).all(|a| a.trigger == ibis_doc_model::AnimationTrigger::OnShapeClick(a.shape))), "no row of the main sequence");
+    assert!(s.with(|e, _| e.slide().animations.iter().skip(before).all(|a| a.trigger == xs_doc_model::AnimationTrigger::OnShapeClick(a.shape))), "no row of the main sequence");
     s.update(|e, _, cx| e.toggle_animation_pane(cx));
     s.settle();
     s.screenshot("inserted-clip-rows");
@@ -358,8 +358,8 @@ fn passes_once() {
 }
 
 /// The pane with five effects: another shape's, the three paragraphs of a text box (its row open), another shape's.
-fn text_box_rows(open: bool) -> (Scenario, ibis_doc_model::ShapeId) {
-    use ibis_doc_model::{Animation, AnimationAfterEffect, AnimationClass, AnimationLook, AnimationRepeat, AnimationStart, AnimationTrigger, Command};
+fn text_box_rows(open: bool) -> (Scenario, xs_doc_model::ShapeId) {
+    use xs_doc_model::{Animation, AnimationAfterEffect, AnimationClass, AnimationLook, AnimationRepeat, AnimationStart, AnimationTrigger, Command};
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
     s.size(1280., 720.);
     s.page(2);
@@ -489,9 +489,9 @@ fn child_stays_in_range() {
 
 /// What every drop the pane can make must keep: the same effects in another order, and the effects of one text box's paragraphs in
 /// one block. Every row the pane lets be dragged (a plain row, a paragraph's row, a text box's row) on every row, before and after.
-fn check_every_drop(animations: &[ibis_doc_model::Animation], what: &str) -> usize {
+fn check_every_drop(animations: &[xs_doc_model::Animation], what: &str) -> usize {
     use crate::shell::chrome::row_dnd::DropPlace;
-    let key = |a: &ibis_doc_model::Animation| format!("{a:?}");
+    let key = |a: &xs_doc_model::Animation| format!("{a:?}");
     let mut sorted: Vec<String> = animations.iter().map(key).collect();
     sorted.sort();
     let n = animations.len();
@@ -542,8 +542,8 @@ fn check_every_drop(animations: &[ibis_doc_model::Animation], what: &str) -> usi
     drops
 }
 
-pub(crate) fn effect_of(shape: ibis_doc_model::ShapeId, paragraph: Option<u32>, delay: u32) -> ibis_doc_model::Animation {
-    use ibis_doc_model::{Animation, AnimationAfterEffect, AnimationClass, AnimationLook, AnimationRepeat, AnimationStart, AnimationTrigger};
+pub(crate) fn effect_of(shape: xs_doc_model::ShapeId, paragraph: Option<u32>, delay: u32) -> xs_doc_model::Animation {
+    use xs_doc_model::{Animation, AnimationAfterEffect, AnimationClass, AnimationLook, AnimationRepeat, AnimationStart, AnimationTrigger};
     Animation {
         shape, class: AnimationClass::Entrance, start: AnimationStart::OnClick, look: AnimationLook::Appear, delay, duration: 1, preset: (1, 0),
         repeat_count: AnimationRepeat::None, auto_reverse: false, rewind: false, accel: 0, decel: 0, after_effect: AnimationAfterEffect::Hold,
@@ -555,8 +555,8 @@ pub(crate) fn effect_of(shape: ibis_doc_model::ShapeId, paragraph: Option<u32>, 
 /// Synthetic lists mixing plain rows, text boxes' rows and their paragraphs' rows: no drop loses or makes an effect.
 fn every_drop_synthetic() {
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
-    let ids: Vec<ibis_doc_model::ShapeId> = s.with(|e, _| e.presentation().slides.iter().flat_map(|sl| sl.shapes.iter().map(|sh| sh.id)).collect());
-    let mut distinct: Vec<ibis_doc_model::ShapeId> = Vec::new();
+    let ids: Vec<xs_doc_model::ShapeId> = s.with(|e, _| e.presentation().slides.iter().flat_map(|sl| sl.shapes.iter().map(|sh| sh.id)).collect());
+    let mut distinct: Vec<xs_doc_model::ShapeId> = Vec::new();
     for id in ids {
         if !distinct.contains(&id) {
             distinct.push(id);
@@ -578,7 +578,7 @@ fn every_drop_synthetic() {
     // (the paragraphs 0, 1 again after the paragraphs 1 do not join them into one row of four).
     let twice = vec![n(a, Some(0)), n(a, Some(1)), n(c, None), n(a, Some(0)), n(a, Some(1))];
     let moved = crate::animation_ui::reordered_effects(&twice, 0 | crate::animation_ui::GROUP_DRAG, 3, crate::shell::chrome::row_dnd::DropPlace::After).expect("a move");
-    let rows_of = |v: &[ibis_doc_model::Animation]| { let (mut i, mut r) = (0, 0); while i < v.len() { i = crate::animation_ui::paragraph_run(v, i).1 + 1; r += 1; } r };
+    let rows_of = |v: &[xs_doc_model::Animation]| { let (mut i, mut r) = (0, 0); while i < v.len() { i = crate::animation_ui::paragraph_run(v, i).1 + 1; r += 1; } r };
     assert_eq!((rows_of(&twice), rows_of(&moved)), (3, 3), "the text boxes' rows after the move");
     let keys = crate::animation_ui::box_keys(&twice);
     assert_ne!(keys[0], keys[3], "the two rows have their own keys");
@@ -603,7 +603,7 @@ fn first_row_on_third_real_file() {
     s.page(3);
     s.update(|e, _, cx| e.toggle_animation_pane(cx));
     s.settle();
-    let before: Vec<ibis_doc_model::Animation> = s.with(|e, _| e.slide().animations.clone());
+    let before: Vec<xs_doc_model::Animation> = s.with(|e, _| e.slide().animations.clone());
     check_every_drop(&before, "layout_test2 page 3");
     let dnd = s.with(|e, _| e.pptx().unwrap().animation_dnd.clone());
     let rows = (0..8).take_while(|i| dnd.row_bounds("anim-table", *i).is_some()).count();
@@ -618,12 +618,12 @@ fn first_row_on_third_real_file() {
         step(&mut s, mouse_move(x, y, true));
     }
     step(&mut s, mouse_up(x, y1));
-    let after: Vec<ibis_doc_model::Animation> = s.with(|e, _| e.slide().animations.clone());
-    let key = |a: &ibis_doc_model::Animation| format!("{a:?}");
+    let after: Vec<xs_doc_model::Animation> = s.with(|e, _| e.slide().animations.clone());
+    let key = |a: &xs_doc_model::Animation| format!("{a:?}");
     let (mut kb, mut ka): (Vec<String>, Vec<String>) = (before.iter().map(key).collect(), after.iter().map(key).collect());
     kb.sort();
     ka.sort();
-    let summary = |v: &[ibis_doc_model::Animation]| v.iter().map(|a| format!("{}:{:?}:{:?}:{:?}", a.shape.0, a.paragraph.map(|p| p.0), a.class, a.start)).collect::<Vec<_>>().join(" | ");
+    let summary = |v: &[xs_doc_model::Animation]| v.iter().map(|a| format!("{}:{:?}:{:?}:{:?}", a.shape.0, a.paragraph.map(|p| p.0), a.class, a.start)).collect::<Vec<_>>().join(" | ");
     assert_eq!(ka, kb, "{} effects before, {} after the drop", before.len(), after.len());
     let _ = summary(&after);
     let shown = (0..8).take_while(|i| dnd.row_bounds("anim-table", *i).is_some()).count();
@@ -733,7 +733,7 @@ fn two_text_boxes_on_their_own() {
         (sl.id, sh.id, sl.shapes.iter().find(|o| o.id != sh.id).expect("another shape").id)
     });
     let animations = vec![effect_of(shape, Some(0), 1), effect_of(shape, Some(1), 2), effect_of(other, None, 3), effect_of(shape, Some(2), 4), effect_of(shape, Some(3), 5)];
-    s.update(|e, _, cx| e.run(vec![ibis_doc_model::Command::SetAnimations { slide, animations: animations.clone() }], cx));
+    s.update(|e, _, cx| e.run(vec![xs_doc_model::Command::SetAnimations { slide, animations: animations.clone() }], cx));
     s.update(|e, _, cx| e.toggle_animation_pane(cx));
     s.settle();
     let (one, two) = ((shape, 0u32, 0u32), (shape, 2u32, 0u32));
@@ -763,7 +763,7 @@ fn two_text_boxes_on_their_own() {
     s.update(|e, _, cx| e.toggle_animation_expanded(one, cx));
     s.update(|e, _, cx| e.toggle_animation_expanded(two, cx));
     s.update(|e, _, cx| e.toggle_animation_expanded(two, cx));
-    s.update(|e, _, cx| e.run(vec![ibis_doc_model::Command::SetAnimations { slide, animations: twice.clone() }], cx));
+    s.update(|e, _, cx| e.run(vec![xs_doc_model::Command::SetAnimations { slide, animations: twice.clone() }], cx));
     s.settle();
     let (first, second) = ((shape, 0u32, 0u32), (shape, 0u32, 1u32));
     let open_of = |s: &mut Scenario| -> (bool, bool) { s.with(|e, _| { let x = &e.pptx().unwrap().animation_expanded; (x.contains(&first), x.contains(&second)) }) };

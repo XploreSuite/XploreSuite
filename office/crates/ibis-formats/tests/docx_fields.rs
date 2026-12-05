@@ -6,7 +6,7 @@
 //! result of a simple field in the paragraph's formatting (Word writes it
 //! again so) unless `\* MERGEFORMAT`.
 
-use ibis_doc_model::{Block, FlowParagraph, FlowRunKind};
+use xs_doc_model::{Block, FlowParagraph, FlowRunKind};
 
 fn path(name: &str) -> std::path::PathBuf {
     std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test").join(name)
@@ -15,12 +15,12 @@ fn path(name: &str) -> std::path::PathBuf {
 /// The last paragraph of the report with `runs` (the XML of a `w:p`'s
 /// content) added at the end of its body.
 fn read_paragraph(runs: &str) -> FlowParagraph {
-    let mut package = ibis_ooxml::Package::open(std::fs::read(path("editing/docx-report.docx")).unwrap()).unwrap();
+    let mut package = xs_ooxml::Package::open(std::fs::read(path("editing/docx-report.docx")).unwrap()).unwrap();
     let xml = String::from_utf8(package.read("word/document.xml").unwrap()).unwrap();
     let at = xml.rfind("<w:sectPr").unwrap();
     package.set_bytes("word/document.xml", format!("{}<w:p>{runs}</w:p>{}", &xml[..at], &xml[at..]).into_bytes());
-    let data = package.save(ibis_ooxml::SaveOptions::default()).unwrap();
-    let p = ibis_formats::read(&data).unwrap();
+    let data = package.save(xs_ooxml::SaveOptions::default()).unwrap();
+    let p = xs_formats::read(&data).unwrap();
     p.flow.as_deref().unwrap().body.iter().rev().find_map(|b| if let Block::Paragraph(p) = b { Some(p.clone()) } else { None }).unwrap()
 }
 

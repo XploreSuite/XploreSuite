@@ -5,10 +5,10 @@
 
 use gpui_kit::component::{Sizable as _, h_flex};
 use gpui_kit::*;
-use ibis_doc_model::flow::{Block, FlowRun};
-use ibis_doc_model::flow_command::{self, FlowCommand};
-use ibis_doc_model::math::{Math, parse_latex, parse_linear};
-use ibis_doc_model::{Container, FlowPos, FlowRunKind};
+use xs_doc_model::flow::{Block, FlowRun};
+use xs_doc_model::flow_command::{self, FlowCommand};
+use xs_doc_model::math::{Math, parse_latex, parse_linear};
+use xs_doc_model::{Container, FlowPos, FlowRunKind};
 
 use crate::shell::chrome::{SidebarPanel, text_secondary};
 use crate::shell::editor::SlideEditor;
@@ -78,7 +78,7 @@ pub(crate) const BUILTIN_EQUATIONS: &[BuiltinEquation] = &[
     },
 ];
 
-#[ibis_office_macros::editor_ext(DocxMathPanel)]
+#[xs_office_macros::editor_ext(DocxMathPanel)]
 impl SlideEditor {
     /// 組込数式（二次方程式、二項定理、円の面積、ピタゴラスの定理、フーリエ級数、テイラー展開）を挿入する。
     pub(crate) fn insert_docx_math_builtin(&mut self, id: &str, cx: &mut Context<Self>) -> bool {

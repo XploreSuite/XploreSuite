@@ -736,7 +736,7 @@ fn selection_entries() {
     // #43
     let mut s = Scenario::open("test/editing/xlsx-sales.xlsx");
     s.size(1200., 800.);
-    let index = s.with(|e, _| e.slide().shapes.iter().position(|shape| matches!(shape.kind, ibis_doc_model::ShapeKind::Chart(_)))).expect("a chart");
+    let index = s.with(|e, _| e.slide().shapes.iter().position(|shape| matches!(shape.kind, xs_doc_model::ShapeKind::Chart(_)))).expect("a chart");
     let at = s.shape_position(index);
     s.click(at);
     let chart = context(&mut s, ContextMenu::ChartFormat);

@@ -7,16 +7,16 @@
 //!
 //! The file is `xlsx-sales.xlsx` with a hand-written SmartArt (the parts are
 //! written the way Excel names them; not a file Excel saved).
-use ibis_doc_model::sheet_calc::sheet_of_slide;
-use ibis_doc_model::{CellEdit, CellInput, CellValue, Command, Document, Placeholder, SheetCommand, ShapeKind};
-use ibis_formats::SaveOptions;
+use xs_doc_model::sheet_calc::sheet_of_slide;
+use xs_doc_model::{CellEdit, CellInput, CellValue, Command, Document, Placeholder, SheetCommand, ShapeKind};
+use xs_formats::SaveOptions;
 
 const DGM: &str = "http://schemas.openxmlformats.org/drawingml/2006/diagram";
 const REL: &str = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
 
 fn with_smartart() -> Vec<u8> {
     let stock = std::fs::read(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test/editing/xlsx-sales.xlsx")).unwrap();
-    let mut package = ibis_ooxml::Package::open(stock).unwrap();
+    let mut package = xs_ooxml::Package::open(stock).unwrap();
     let drawing = "xl/drawings/drawing1.xml";
     // The drawing the graphic is made of.
     let shapes: String = ["計画", "設計", "実装"]
@@ -75,7 +75,7 @@ fn with_smartart() -> Vec<u8> {
     let png_id = package.add_relationship(drawing, &format!("{REL}/image"), "../media/image1.png", false).unwrap();
     // Ensure svg content type is registered in [Content_Types].xml.
     {
-        let doc = package.xml_mut(ibis_ooxml::package::CONTENT_TYPES).unwrap();
+        let doc = package.xml_mut(xs_ooxml::package::CONTENT_TYPES).unwrap();
         let root = doc.root_element().unwrap();
         let first_override = doc.children_named(root, "Override").next();
         let index = first_override.and_then(|o| doc.children(root).iter().position(|&c| c == o)).unwrap_or(doc.children(root).len());
@@ -98,7 +98,7 @@ fn a_smartart_graphic_on_a_sheet_shows_its_shapes_and_is_kept() {
     let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/xlsx-edit");
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("xlsx-smartart.xlsx"), &data).unwrap();
-    let opened = ibis_formats::open(data.clone()).unwrap();
+    let opened = xs_formats::open(data.clone()).unwrap();
     let slide = &opened.presentation.slides[0];
     let graphic = slide.shapes.iter().find(|s| matches!(s.kind, ShapeKind::Placeholder(Placeholder::Diagram))).expect("the graphic");
     let parts = slide.attached.get(&graphic.id).cloned().unwrap_or_default();
@@ -110,17 +110,17 @@ fn a_smartart_graphic_on_a_sheet_shows_its_shapes_and_is_kept() {
         assert!(g.x >= f.x && g.y >= f.y && g.right() <= f.right() + 1 && g.bottom() <= f.bottom() + 1, "{g:?} in {f:?}");
     }
     // The SVG picture is shown from its SVG.
-    let svgs = slide.shapes.iter().filter(|s| matches!(&s.kind, ShapeKind::Picture(p) if opened.presentation.media.iter().any(|m| m.id == p.media && m.format == ibis_doc_model::MediaFormat::Svg))).count();
+    let svgs = slide.shapes.iter().filter(|s| matches!(&s.kind, ShapeKind::Picture(p) if opened.presentation.media.iter().any(|m| m.id == p.media && m.format == xs_doc_model::MediaFormat::Svg))).count();
     assert_eq!(svgs, 1, "one picture is an SVG");
     // An edit and a save keep the graphic's parts.
     let mut d = Document::new(opened.presentation.clone());
     let id = d.presentation().slides[0].id;
     d.execute(vec![Command::Sheet(SheetCommand::SetCells { sheet: id, edits: vec![CellEdit { row: 40, column: 0, input: CellInput::Value(CellValue::Number(1.0)) }] })]).unwrap();
     let saved = opened.source.save(d.presentation(), SaveOptions::default()).unwrap();
-    let after = ibis_ooxml::Package::open(saved.clone()).unwrap();
+    let after = xs_ooxml::Package::open(saved.clone()).unwrap();
     assert!(after.contains("xl/diagrams/data1.xml") && after.contains("xl/diagrams/drawing1.xml") && after.contains("xl/media/vector1.svg"));
     assert!(String::from_utf8(after.read("xl/drawings/drawing1.xml").unwrap()).unwrap().contains(DGM));
-    let again = ibis_formats::read(&saved).unwrap();
+    let again = xs_formats::read(&saved).unwrap();
     assert!(again.slides[0].shapes.iter().any(|s| matches!(s.kind, ShapeKind::Placeholder(Placeholder::Diagram))));
     assert!(sheet_of_slide(&again.slides[0]).is_some());
 }

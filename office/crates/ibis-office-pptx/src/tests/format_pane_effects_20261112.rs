@@ -6,7 +6,7 @@
 use crate::shell::scenario::Scenario;
 use gpui_kit::component::input::InputEvent;
 use crate::ext::*;
-use ibis_doc_model::{AutoShape, Color, EmuRect, Fill, Geometry, Rgb, Shape, ShapeId, ShapeKind, TextBody};
+use xs_doc_model::{AutoShape, Color, EmuRect, Fill, Geometry, Rgb, Shape, ShapeId, ShapeKind, TextBody};
 
 pub(crate) fn all() -> Vec<(&'static str, fn())> {
     vec![("pptx::format_pane_effects_20261112_shape_and_text_effects_persist", effects_persist)]
@@ -44,7 +44,7 @@ fn effects_persist() {
     let (mut s, id) = fixture();
     s.update(|e, _, cx| {
         let slide = e.current_slide;
-        e.run(vec![ibis_doc_model::Command::SetShapeName { slide, shape: id, name: "Format pane sample".into() }], cx);
+        e.run(vec![xs_doc_model::Command::SetShapeName { slide, shape: id, name: "Format pane sample".into() }], cx);
     });
     type_in(&mut s, 1, "shadow-blur", "6");
     type_in(&mut s, 2, "glow-size", "9");
@@ -58,7 +58,7 @@ fn effects_persist() {
         f.set_value("336699", w, cx);
         cx.emit(InputEvent::Change);
     }));
-    let check = |p: &ibis_doc_model::Presentation, what: &str| {
+    let check = |p: &xs_doc_model::Presentation, what: &str| {
         let shape = p.slides.iter().find_map(|sl| sl.shape_names.iter().find(|(_, n)| n.as_str() == "Format pane sample").and_then(|(i, _)| sl.shape(*i))).expect("the shape");
         let ShapeKind::Auto(a) = &shape.kind else { panic!("auto") };
         assert_eq!(a.shadow.expect("shadow").blur, 6 * 12_700, "{what}");

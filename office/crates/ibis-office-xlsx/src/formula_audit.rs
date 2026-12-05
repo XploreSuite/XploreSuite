@@ -13,9 +13,9 @@ use gpui_kit::component::input::InputState;
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::*;
 use crate::shell::palette::rgb;
-use ibis_calc::eval::Book;
-use ibis_calc::eval::step::{EvaluateSession, StepInfo};
-use ibis_doc_model::{BookView, SlideId};
+use xs_calc::eval::Book;
+use xs_calc::eval::step::{EvaluateSession, StepInfo};
+use xs_doc_model::{BookView, SlideId};
 
 use crate::shell::chrome::SidebarPanel;
 use crate::shell::editor::SlideEditor;
@@ -65,7 +65,7 @@ impl Default for WatchWindowPanel {
     }
 }
 
-#[ibis_office_macros::editor_ext(FormulaAudit)]
+#[xs_office_macros::editor_ext(FormulaAudit)]
 impl SlideEditor {
     // =========================================================================
     // 数式の検証（Evaluate Formula）
@@ -80,7 +80,7 @@ impl SlideEditor {
         let book_view = BookView::new(self.presentation());
         let sheet_idx = book_view.index_of_slide(current_slide).unwrap_or(0);
         let sheet_name = book_view.sheet_name(sheet_idx).to_string();
-        let cell_name_str = ibis_doc_model::cell_name(col, row);
+        let cell_name_str = xs_doc_model::cell_name(col, row);
         let cell_label = format!("{}!${}${}", sheet_name, cell_name_str.trim_end_matches(|c: char| c.is_ascii_digit()), row + 1);
 
         let formula_opt = book_view.visible_formula(sheet_idx, row, col).map(|s| s.to_string());
@@ -118,11 +118,11 @@ impl SlideEditor {
             None => {
                 let cell_val = book_view.value(sheet_idx, row, col);
                 let val_str = match &cell_val {
-                    ibis_doc_model::CellValue::Empty => text("_xlsx.blank").to_string(),
-                    ibis_doc_model::CellValue::Number(n) => ibis_calc::eval::number_to_text(*n),
-                    ibis_doc_model::CellValue::Text(t) => t.clone(),
-                    ibis_doc_model::CellValue::Bool(b) => if *b { "TRUE".into() } else { "FALSE".into() },
-                    ibis_doc_model::CellValue::Error(e) => e.to_string(),
+                    xs_doc_model::CellValue::Empty => text("_xlsx.blank").to_string(),
+                    xs_doc_model::CellValue::Number(n) => xs_calc::eval::number_to_text(*n),
+                    xs_doc_model::CellValue::Text(t) => t.clone(),
+                    xs_doc_model::CellValue::Bool(b) => if *b { "TRUE".into() } else { "FALSE".into() },
+                    xs_doc_model::CellValue::Error(e) => e.to_string(),
                 };
                 EvaluateFormulaPanel {
                     session: None,
@@ -414,7 +414,7 @@ impl SlideEditor {
             target_cells
                 .into_iter()
                 .map(|(col, row)| {
-                    let cell_name_str = ibis_doc_model::cell_name(col, row);
+                    let cell_name_str = xs_doc_model::cell_name(col, row);
                     let col_letters = cell_name_str.trim_end_matches(|c: char| c.is_ascii_digit());
                     let cell_ref = format!("${}${}", col_letters, row + 1);
 
@@ -436,17 +436,17 @@ impl SlideEditor {
 
                     let cell_val = book_view.value(sheet_idx, row, col);
                     let value_text = match cell_val {
-                        ibis_doc_model::CellValue::Empty => String::new(),
-                        ibis_doc_model::CellValue::Number(n) => ibis_calc::eval::number_to_text(n),
-                        ibis_doc_model::CellValue::Text(t) => t,
-                        ibis_doc_model::CellValue::Bool(b) => {
+                        xs_doc_model::CellValue::Empty => String::new(),
+                        xs_doc_model::CellValue::Number(n) => xs_calc::eval::number_to_text(n),
+                        xs_doc_model::CellValue::Text(t) => t,
+                        xs_doc_model::CellValue::Bool(b) => {
                             if b {
                                 "TRUE".into()
                             } else {
                                 "FALSE".into()
                             }
                         }
-                        ibis_doc_model::CellValue::Error(e) => e.to_string(),
+                        xs_doc_model::CellValue::Error(e) => e.to_string(),
                     };
                     let formula_text = book_view.visible_formula(sheet_idx, row, col).map(|f| format!("={f}"));
                     (col, row, sheet_name.clone(), cell_ref, name, value_text, formula_text)
@@ -520,11 +520,11 @@ impl SlideEditor {
                     let name = book_view.sheet_name(sheet_idx).to_string();
                     let cell_val = book_view.value(sheet_idx, entry.row, entry.col);
                     let val_str = match cell_val {
-                        ibis_doc_model::CellValue::Empty => String::new(),
-                        ibis_doc_model::CellValue::Number(n) => ibis_calc::eval::number_to_text(n),
-                        ibis_doc_model::CellValue::Text(t) => t,
-                        ibis_doc_model::CellValue::Bool(b) => if b { "TRUE".into() } else { "FALSE".into() },
-                        ibis_doc_model::CellValue::Error(e) => e.to_string(),
+                        xs_doc_model::CellValue::Empty => String::new(),
+                        xs_doc_model::CellValue::Number(n) => xs_calc::eval::number_to_text(n),
+                        xs_doc_model::CellValue::Text(t) => t,
+                        xs_doc_model::CellValue::Bool(b) => if b { "TRUE".into() } else { "FALSE".into() },
+                        xs_doc_model::CellValue::Error(e) => e.to_string(),
                     };
                     let formula_str = book_view.visible_formula(sheet_idx, entry.row, entry.col).map(|f| format!("={f}"));
                     (name, val_str, formula_str)
@@ -548,7 +548,7 @@ impl SlideEditor {
     pub fn edit_watch(&mut self,id:u64,w:&mut Window,cx:&mut Context<Self>){
         let Some(entry)=self.sheet_state().and_then(|s|s.panels.watches.iter().find(|e|e.id==id)).cloned()else{return;};
         let field=cx.new(|cx|InputState::new(w,cx));
-        let reference=format!("{}!{}",ibis_calc::formula::quote_sheet(&entry.sheet_name),entry.cell_ref);
+        let reference=format!("{}!{}",xs_calc::formula::quote_sheet(&entry.sheet_name),entry.cell_ref);
         field.update(cx,|i,cx|i.set_value(reference,w,cx));
         if let Some(p)=self.wb_mut().panels.watch_window.as_mut(){p.selected_id=Some(id);p.editor=Some(field);p.message.clear();}
         self.dialog.bounds=None;cx.notify();
@@ -557,7 +557,7 @@ impl SlideEditor {
         let Some((id,value))=self.sheet_state().and_then(|s|s.panels.watch_window.as_ref()).and_then(|p|Some((p.selected_id?,p.editor.as_ref()?.read(cx).value().to_string())))else{return;};
         let target=super::sheet_ui::parse_reference(&value).and_then(|r|self.resolve_reference(&r));
         let Some((slide,r))=target else{if let Some(p)=self.wb_mut().panels.watch_window.as_mut(){p.message=text("xlsx.watch.invalid-cell").to_string();}return cx.notify();};
-        if let Some(entry)=self.wb_mut().panels.watches.iter_mut().find(|e|e.id==id){entry.slide_id=slide;entry.col=r.first_column;entry.row=r.first_row;entry.cell_ref=ibis_doc_model::cell_name(entry.col,entry.row);}
+        if let Some(entry)=self.wb_mut().panels.watches.iter_mut().find(|e|e.id==id){entry.slide_id=slide;entry.col=r.first_column;entry.row=r.first_row;entry.cell_ref=xs_doc_model::cell_name(entry.col,entry.row);}
         if let Some(p)=self.wb_mut().panels.watch_window.as_mut(){p.editor=None;p.message.clear();}
         self.refresh_watches();self.dialog.bounds=None;cx.notify();
     }

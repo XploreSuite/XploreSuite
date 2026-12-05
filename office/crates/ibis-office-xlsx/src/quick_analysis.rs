@@ -6,13 +6,13 @@
 //! for them, applied to the selected range.
 
 use gpui_kit::*;
-use ibis_doc_model::{CellRange, SparklineKind};
+use xs_doc_model::{CellRange, SparklineKind};
 
 use crate::shell::chrome::{MenuEntry, MenuItem, Submenu, fill_menu};
 use crate::shell::editor::SlideEditor;
 use crate::ext::*;
 
-#[ibis_office_macros::editor_ext(QuickAnalysis)]
+#[xs_office_macros::editor_ext(QuickAnalysis)]
 impl SlideEditor {
     /// The selected range, when クイック分析 is offered for it: more than one cell, one range, some of it with data,
     /// and no cell being typed in.

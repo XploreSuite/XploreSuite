@@ -147,8 +147,8 @@ fn a_csv_source_is_read_from_its_file() {
     let table = super::book::read_source(&Presentation::default(), &source).unwrap();
     assert_eq!(table.columns.iter().map(|c| c.name.as_str()).collect::<Vec<_>>(), ["Column1", "Column2"]);
     assert_eq!(table.rows.len(), 3);
-    assert_eq!(table.rows[1][1], ibis_calc::CellValue::Text("x,\"y\"".to_string()));
-    assert_eq!(table.rows[2][1], ibis_calc::CellValue::Empty);
+    assert_eq!(table.rows[1][1], xs_calc::CellValue::Text("x,\"y\"".to_string()));
+    assert_eq!(table.rows[2][1], xs_calc::CellValue::Empty);
     // Another character code is named, not guessed.
     let other = Source::Csv { path: file.to_string_lossy().into_owned(), delimiter: ",".to_string(), columns: 2, encoding: 932, quote: "Csv".to_string() };
     assert!(super::book::read_source(&Presentation::default(), &other).unwrap_err().contains("932"));

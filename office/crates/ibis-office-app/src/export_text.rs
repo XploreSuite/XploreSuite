@@ -6,7 +6,7 @@
 //! It is laid out and drawn by the text layout the slides' own text is (`TextLayer`, made over the headless window the export
 //! draws in), so it is the same on every platform and in the same fonts, and not by a platform's own text API.
 
-use ibis_doc_model::{Bullet, Paragraph, Rgb, Run, RunStyle, TextAlign, TextBody, TextStyle};
+use xs_doc_model::{Bullet, Paragraph, Rgb, Run, RunStyle, TextAlign, TextBody, TextStyle};
 use image::{Rgba, RgbaImage};
 
 use crate::export_print::NoteText;
@@ -97,7 +97,7 @@ pub(crate) fn note_paragraphs(text: &NoteText) -> Vec<Paragraph> {
             let level = p.level as i64 * hang;
             let bullet = p.bullet.as_ref().map(|b| Bullet { text: b.clone(), picture: None, size: 100_000, color: None, color_theme: None, auto: None, symbol: None, font: p.bullet_font.clone() });
             let pt = |v: f32| (v * 12_700.0).round() as i64;
-            let own = p.layout.map(|l| (pt(l.left_pt), -pt(l.hang_pt), (l.before_pt * 100.0).round() as u32, ibis_doc_model::LineSpacing::Points((l.pitch_pt * 100.0).round() as u32)));
+            let own = p.layout.map(|l| (pt(l.left_pt), -pt(l.hang_pt), (l.before_pt * 100.0).round() as u32, xs_doc_model::LineSpacing::Points((l.pitch_pt * 100.0).round() as u32)));
             Paragraph {
                 runs,
                 margin_left: own.map_or(if bullet.is_some() { level + hang } else { level }, |o| o.0),
@@ -116,7 +116,7 @@ pub(crate) fn note_paragraphs(text: &NoteText) -> Vec<Paragraph> {
 /// `paragraphs` as a text in a box (no insets, wrapped, from the top).
 fn body_of(paragraphs: Vec<Paragraph>, align: TextAlign) -> TextBody {
     let style = TextStyle { font_size: 1200, align, ..TextStyle::default() };
-    TextBody { paragraphs, style, insets: ibis_doc_model::Insets { left: 0, top: 0, right: 0, bottom: 0 }, ..TextBody::default() }
+    TextBody { paragraphs, style, insets: xs_doc_model::Insets { left: 0, top: 0, right: 0, bottom: 0 }, ..TextBody::default() }
 }
 
 /// `layer`'s picture put on `page` with its rows `from..to` at (`x`, `y`): the text is black or coloured on white, so each pixel

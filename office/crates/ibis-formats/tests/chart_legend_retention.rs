@@ -3,8 +3,8 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! Finite source retention tests; no native Office or renderer equivalence claim.
 //! Overlay edits are still rejected by the existing format writers.
-use ibis_doc_model::{CellEdit, CellInput, CellValue, Command, Document, Presentation, ShapeKind, SheetCommand};
-use ibis_ooxml::{Package, SaveOptions};
+use xs_doc_model::{CellEdit, CellInput, CellValue, Command, Document, Presentation, ShapeKind, SheetCommand};
+use xs_ooxml::{Package, SaveOptions};
 
 fn chart_xml(overlay: &str) -> String {
     format!(r#"<c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><c:chart><c:plotArea><c:barChart><c:barDir val="col"/><c:grouping val="clustered"/><c:ser><c:idx val="0"/><c:order val="0"/><c:tx><c:v>S1</c:v></c:tx><c:cat><c:strLit><c:ptCount val="1"/><c:pt idx="0"><c:v>A</c:v></c:pt></c:strLit></c:cat><c:val><c:numLit><c:formatCode>General</c:formatCode><c:ptCount val="1"/><c:pt idx="0"><c:v>10</c:v></c:pt></c:numLit></c:val></c:ser></c:barChart></c:plotArea><c:legend><c:legendPos val="b"/>{overlay}</c:legend></c:chart><c:extLst><c:ext uri="urn:ibisOffice:retention-test"><keep:opaque xmlns:keep="urn:ibisOffice:test" keep:attribute="unchanged">unknown payload</keep:opaque></c:ext></c:extLst></c:chartSpace>"#)
@@ -38,12 +38,12 @@ fn check_retention(xlsx: bool) {
     for (xml, expected) in [("", None), ("<c:overlay val=\"0\"/>", Some(false)), ("<c:overlay val=\"1\"/>", Some(true)), ("<c:overlay val=\"false\"/>", Some(false)), ("<c:overlay val=\"true\"/>", Some(true)), ("<c:overlay/>", Some(true)), ("<c:overlay val=\"invalid\"/>", None)] {
         let (data, part) = fixture(xlsx, xml);
         let original_part = Package::open(data.clone()).unwrap().read(part).unwrap();
-        let opened = ibis_formats::open(data.clone()).unwrap();
+        let opened = xs_formats::open(data.clone()).unwrap();
         assert_eq!(overlay(&opened.presentation), expected, "{xml}");
         assert_eq!(opened.source.save(&opened.presentation, SaveOptions::default()).unwrap(), data);
         let regenerated = opened.source.save(&opened.presentation, SaveOptions { regenerate_xml: true }).unwrap();
-        assert!(ibis_ooxml::canon::diff_packages(&data, &regenerated, &[]).unwrap().is_same());
-        assert_eq!(overlay(&ibis_formats::read(&regenerated).unwrap()), expected);
+        assert!(xs_ooxml::canon::diff_packages(&data, &regenerated, &[]).unwrap().is_same());
+        assert_eq!(overlay(&xs_formats::read(&regenerated).unwrap()), expected);
 
         let mut doc = Document::new(opened.presentation.clone());
         let command = if xlsx {
@@ -58,14 +58,14 @@ fn check_retention(xlsx: bool) {
         let saved = opened.source.save(doc.presentation(), SaveOptions::default()).unwrap();
         assert_ne!(saved, data, "unrelated edit must be saved");
         assert_eq!(Package::open(saved.clone()).unwrap().read(part).unwrap(), original_part, "including unknown XML and original overlay lexical form");
-        assert_eq!(overlay(&ibis_formats::read(&saved).unwrap()), expected);
+        assert_eq!(overlay(&xs_formats::read(&saved).unwrap()), expected);
         assert!(doc.undo());
         assert_eq!(overlay(doc.presentation()), expected);
         assert_eq!(opened.source.save(doc.presentation(), SaveOptions::default()).unwrap(), data);
         assert!(doc.redo());
         assert_eq!(overlay(doc.presentation()), expected);
         let redone = opened.source.save(doc.presentation(), SaveOptions::default()).unwrap();
-        assert_eq!(overlay(&ibis_formats::read(&redone).unwrap()), expected);
+        assert_eq!(overlay(&xs_formats::read(&redone).unwrap()), expected);
         assert_eq!(Package::open(redone).unwrap().read(part).unwrap(), original_part);
     }
 }
@@ -80,7 +80,7 @@ fn xlsx_overlay_presence_and_lexical_forms_survive_unrelated_edits() { check_ret
 fn changed_overlay_is_rejected_not_silently_dropped() {
     for xlsx in [false, true] {
         let (data, _) = fixture(xlsx, "<c:overlay val=\"1\"/>");
-        let opened = ibis_formats::open(data.clone()).unwrap();
+        let opened = xs_formats::open(data.clone()).unwrap();
         let mut current = opened.presentation.clone();
         let chart = current.slides.iter_mut().flat_map(|s| &mut s.shapes).find_map(|s| match &mut s.kind { ShapeKind::Chart(c) => Some(c), _ => None }).unwrap();
         chart.legend.as_mut().unwrap().overlay = Some(false);

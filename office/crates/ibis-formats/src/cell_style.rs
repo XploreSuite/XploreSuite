@@ -13,8 +13,8 @@
 //! is parsed when the styles are asked for. Each style there is a small
 //! style sheet; its second `cellStyleXfs/xf` is the style.
 
-use ibis_doc_model::sheet_command::{Edge, StyleChange};
-use ibis_doc_model::{Border, BorderLine, CellUnderline};
+use xs_doc_model::sheet_command::{Edge, StyleChange};
+use xs_doc_model::{Border, BorderLine, CellUnderline};
 use roxmltree::Node;
 
 use crate::theme::Theme;
@@ -113,7 +113,7 @@ pub fn preset_cell_styles(theme_xml: Option<&str>) -> Vec<PresetCellStyle> {
 }
 
 /// The built-in cell styles with the given theme colours and fonts.
-pub fn preset_cell_styles_with_theme(colors: &[(String, ibis_doc_model::Rgb)], fonts: Option<&ibis_doc_model::ThemeFonts>) -> Vec<PresetCellStyle> {
+pub fn preset_cell_styles_with_theme(colors: &[(String, xs_doc_model::Rgb)], fonts: Option<&xs_doc_model::ThemeFonts>) -> Vec<PresetCellStyle> {
     let theme = Theme::from_colors_and_fonts(colors, fonts);
     let sheet_colors = SheetColors::new(&theme, None);
     let Ok(doc) = roxmltree::Document::parse(PRESET_XML.trim_start_matches('\u{feff}')) else { return Vec::new() };
@@ -142,8 +142,8 @@ pub fn preset_cell_styles_of(source: Option<&crate::Source>) -> Vec<PresetCellSt
 }
 
 /// The colours of the theme in SpreadsheetML's order (lt1, dk1, lt2, dk2, accent1–6).
-pub fn workbook_theme_colors_from_slice(colors: &[(String, ibis_doc_model::Rgb)]) -> [ibis_doc_model::Rgb; 10] {
-    use ibis_doc_model::Rgb;
+pub fn workbook_theme_colors_from_slice(colors: &[(String, xs_doc_model::Rgb)]) -> [xs_doc_model::Rgb; 10] {
+    use xs_doc_model::Rgb;
     let office = [0xFFFFFF, 0x000000, 0xE7E6E6, 0x44546A, 0x4472C4, 0xED7D31, 0xA5A5A5, 0xFFC000, 0x5B9BD5, 0x70AD47];
     let names = ["lt1", "dk1", "lt2", "dk2", "accent1", "accent2", "accent3", "accent4", "accent5", "accent6"];
     std::array::from_fn(|i| colors.iter().find(|(n, _)| n == names[i]).map(|(_, c)| *c).unwrap_or(Rgb(office[i])))
@@ -152,8 +152,8 @@ pub fn workbook_theme_colors_from_slice(colors: &[(String, ibis_doc_model::Rgb)]
 /// The colours of the workbook's theme in SpreadsheetML's order (lt1, dk1,
 /// lt2, dk2, accent1–6): the colour palette's ten columns. Office's own
 /// where the workbook has no theme.
-pub fn workbook_theme_colors(source: Option<&crate::Source>) -> [ibis_doc_model::Rgb; 10] {
-    use ibis_doc_model::Rgb;
+pub fn workbook_theme_colors(source: Option<&crate::Source>) -> [xs_doc_model::Rgb; 10] {
+    use xs_doc_model::Rgb;
     let text = source.and_then(|s| s.package().read("xl/theme/theme1.xml").ok()).and_then(|b| String::from_utf8(b).ok());
     let doc = text.as_ref().and_then(|t| roxmltree::Document::parse(t).ok());
     let theme = doc.as_ref().map(|d| Theme::read(d.root_element())).unwrap_or_default();
@@ -164,7 +164,7 @@ pub fn workbook_theme_colors(source: Option<&crate::Source>) -> [ibis_doc_model:
 
 /// A colour lighter (tint > 0) or darker (< 0), as Excel's tint does; the
 /// tint in millionths.
-pub fn tinted(rgb: ibis_doc_model::Rgb, tint: i32) -> ibis_doc_model::Rgb {
+pub fn tinted(rgb: xs_doc_model::Rgb, tint: i32) -> xs_doc_model::Rgb {
     if tint == 0 { rgb } else { crate::xlsx::apply_tint(rgb, tint as f64 / 1_000_000.0) }
 }
 
@@ -192,7 +192,7 @@ fn style_changes(sheet: Node, colors: &SheetColors, normal: bool) -> Vec<StyleCh
             .and_then(|n| children(n, "numFmt").find(|f| attr_i64(*f, "numFmtId") == Some(id)))
             .and_then(|f| attr(f, "formatCode"))
             .map(str::to_string)
-            .or_else(|| u32::try_from(id).ok().and_then(ibis_calc::numfmt::builtin).map(str::to_string))
+            .or_else(|| u32::try_from(id).ok().and_then(xs_calc::numfmt::builtin).map(str::to_string))
             .unwrap_or_else(|| "General".into());
         out.push(StyleChange::NumberFormat(code));
     }
@@ -209,7 +209,7 @@ fn style_changes(sheet: Node, colors: &SheetColors, normal: bool) -> Vec<StyleCh
             Some(_) => CellUnderline::Single,
         };
         out.push(StyleChange::UnderlineKind(underline));
-        out.push(StyleChange::Color(child(font, "color").and_then(|c| colors.color(c)).unwrap_or(ibis_doc_model::Rgb::BLACK)));
+        out.push(StyleChange::Color(child(font, "color").and_then(|c| colors.color(c)).unwrap_or(xs_doc_model::Rgb::BLACK)));
         // The headings' typeface (the theme's major font); the body font
         // is the workbook's own.
         let scheme = child(font, "scheme").and_then(|s| attr(s, "val"));
@@ -228,7 +228,7 @@ fn style_changes(sheet: Node, colors: &SheetColors, normal: bool) -> Vec<StyleCh
         for (name, edge) in [("left", Edge::Left), ("right", Edge::Right), ("top", Edge::Top), ("bottom", Edge::Bottom)] {
             let side = border.and_then(|b| child(b, name)).and_then(|e| {
                 let line = BorderLine::from_ooxml(attr(e, "style")?)?;
-                Some(Border { line, color: child(e, "color").and_then(|c| colors.color(c)).unwrap_or(ibis_doc_model::Rgb::BLACK) })
+                Some(Border { line, color: child(e, "color").and_then(|c| colors.color(c)).unwrap_or(xs_doc_model::Rgb::BLACK) })
             });
             out.push(StyleChange::Border(edge, side));
         }
@@ -239,8 +239,8 @@ fn style_changes(sheet: Node, colors: &SheetColors, normal: bool) -> Vec<StyleCh
 #[cfg(test)]
 mod tests {
     use super::preset_cell_styles;
-    use ibis_doc_model::Rgb;
-    use ibis_doc_model::sheet_command::{Edge, StyleChange};
+    use xs_doc_model::Rgb;
+    use xs_doc_model::sheet_command::{Edge, StyleChange};
 
     #[test]
     fn presets_from_the_ecma_file_with_the_office_theme() {
@@ -255,7 +255,7 @@ mod tests {
         // 見出し 1: bold, 15 pt, a thick accent 1 line under it, no fill change.
         let heading = get("heading1");
         assert!(heading.contains(&StyleChange::Bold(true)) && heading.contains(&StyleChange::FontSize(1500)), "{heading:?}");
-        assert!(heading.iter().any(|c| matches!(c, StyleChange::Border(Edge::Bottom, Some(b)) if b.line == ibis_doc_model::BorderLine::Thick)), "{heading:?}");
+        assert!(heading.iter().any(|c| matches!(c, StyleChange::Border(Edge::Bottom, Some(b)) if b.line == xs_doc_model::BorderLine::Thick)), "{heading:?}");
         // 20% - アクセント 1: accent 1 (4472C4) tinted 80% towards white.
         assert!(get("accent1pct20").iter().any(|c| matches!(c, StyleChange::Fill(Some(_)))));
         // 桁区切り: a number format only.

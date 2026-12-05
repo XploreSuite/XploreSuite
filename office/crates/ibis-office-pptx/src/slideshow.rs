@@ -43,7 +43,7 @@ use gpui_kit::component::Icon;
 use gpui_kit::*;
 use gpui_kit::prelude::FluentBuilder as _;
 
-use ibis_doc_model::{LineCap, LineJoin, ShapeKind};
+use xs_doc_model::{LineCap, LineJoin, ShapeKind};
 use crate::shell::editor::SlideEditor;
 use crate::shell::icons::Material;
 use crate::render::shape_view::{polygon, polygon_styled, shape_element, slide_backdrop};
@@ -79,11 +79,11 @@ pub(crate) struct InkStroke {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct ZoomReturnState {
     /// The slide containing the zoom object, to which we return.
-    pub(crate) return_slide_id: ibis_doc_model::SlideId,
+    pub(crate) return_slide_id: xs_doc_model::SlideId,
     /// The slide whose completion triggers the return.
-    pub(crate) trigger_slide_id: ibis_doc_model::SlideId,
+    pub(crate) trigger_slide_id: xs_doc_model::SlideId,
     /// The card on the slide that holds it, and the duration its zoom plays over (to shrink back into it).
-    pub(crate) card: Option<(ibis_doc_model::EmuRect, u32)>,
+    pub(crate) card: Option<(xs_doc_model::EmuRect, u32)>,
 }
 
 /// A ズーム in progress (スライド/セクション/サマリー ズーム): the card grows into the slide it goes to, or the slide it went to
@@ -93,9 +93,9 @@ pub(crate) struct ZoomAnim {
     /// Growing (into the slide being shown, over `other`) or shrinking (the slide `other`, back into the card over the slide being shown).
     pub(crate) grows: bool,
     /// The slide behind a growing card, or the one shrinking.
-    pub(crate) other: ibis_doc_model::SlideId,
+    pub(crate) other: xs_doc_model::SlideId,
     /// The card, in the coordinates of the slide that holds it.
-    pub(crate) frame: ibis_doc_model::EmuRect,
+    pub(crate) frame: xs_doc_model::EmuRect,
     pub(crate) duration_ms: u32,
     /// The `changes` count of the show when it began (a new move on starts another).
     pub(crate) changes: usize,
@@ -103,7 +103,7 @@ pub(crate) struct ZoomAnim {
 
 /// The duration a ズーム card plays over, in milliseconds: its `transitionDur` (PowerPoint writes 1000 unless it was changed),
 /// else the duration set on the shape; a card with neither takes PowerPoint's default of a second.
-fn zoom_duration(slide: &ibis_doc_model::Slide, shape: ibis_doc_model::ShapeId) -> u32 {
+fn zoom_duration(slide: &xs_doc_model::Slide, shape: xs_doc_model::ShapeId) -> u32 {
     slide.zoom_objects.get(&shape).and_then(|z| z.transition_dur).or_else(|| slide.shape_zoom_durations.get(&shape).copied()).unwrap_or(1000)
 }
 
@@ -117,9 +117,9 @@ pub struct Slideshow {
     blank: Option<u32>,
     /// The slide the shown one is coming in over, and a number for each
     /// change (each runs its own animation).
-    came_from: Option<ibis_doc_model::SlideId>,
+    came_from: Option<xs_doc_model::SlideId>,
     /// The slides left by going on or jumping, last first out: a way back goes through them (PowerPoint: slides seen, hidden ones too, can be gone back through), and before any, to the shown slide before.
-    history: Vec<ibis_doc_model::SlideId>,
+    history: Vec<xs_doc_model::SlideId>,
     /// 変形: when the slide that came in began to (by `changes`), for its progress.
     morph_clock: std::cell::RefCell<Option<(usize, crate::clock::Instant)>>,
     /// ランダム: the draw that picked the effect of the slide that came in (by `changes`), so that the frames of one transition are one effect.
@@ -127,7 +127,7 @@ pub struct Slideshow {
     /// When the animations last played (by `played`) began, for their progress: they are drawn for the time since, each frame.
     anim_clock: std::cell::RefCell<Option<(usize, crate::clock::Instant)>>,
     /// The slides whose text has been rasterized ahead (`glyph_prewarm`), so that a moving text finds its glyphs ready.
-    prewarmed: std::cell::RefCell<std::collections::HashSet<ibis_doc_model::SlideId>>,
+    prewarmed: std::cell::RefCell<std::collections::HashSet<xs_doc_model::SlideId>>,
     /// The time (ms since the animations began) the show draws, as the scenarios set it to compare a frame with PowerPoint's;
     /// `None` runs on the clock.
     pub anim_at: Option<f32>,
@@ -145,7 +145,7 @@ pub struct Slideshow {
     pub(crate) notes_size: f32,
     pub(crate) teleprompter: Option<f32>,
     notes_scroll: ScrollHandle,
-    notes_slide: std::cell::Cell<Option<ibis_doc_model::SlideId>>,
+    notes_slide: std::cell::Cell<Option<xs_doc_model::SlideId>>,
     started: crate::clock::Instant,
     paused_elapsed: Option<std::time::Duration>,
     accumulated: std::time::Duration,
@@ -164,7 +164,7 @@ pub struct Slideshow {
     /// Current laser pointer position in slide normalized coordinates.
     pub(crate) laser_pos: Option<NormalizedPoint>,
     /// Ink strokes drawn on each slide (kept during the show).
-    pub(crate) slide_inks: HashMap<ibis_doc_model::SlideId, Vec<InkStroke>>,
+    pub(crate) slide_inks: HashMap<xs_doc_model::SlideId, Vec<InkStroke>>,
     /// Active stroke currently being drawn with pen or highlighter.
     pub(crate) active_stroke: Option<InkStroke>,
     /// Whether the "See All Slides" grid overview is open.
@@ -224,7 +224,7 @@ pub(crate) struct Rehearsal {
     /// If total is paused.
     pub(crate) total_paused: Option<std::time::Duration>,
     /// Recorded duration for each slide in milliseconds.
-    pub(crate) recorded_timings: HashMap<ibis_doc_model::SlideId, u32>,
+    pub(crate) recorded_timings: HashMap<xs_doc_model::SlideId, u32>,
     /// Whether the completion confirmation dialog is open.
     pub(crate) dialog_open: bool,
     /// The final total rehearsal duration when completed.
@@ -261,14 +261,14 @@ struct ShowWindows {
 }
 
 /// The 0-based slide index range permitted by the presentation's show properties.
-pub(crate) fn presentation_slide_bounds(pres: &ibis_doc_model::Presentation) -> (usize, usize) {
+pub(crate) fn presentation_slide_bounds(pres: &xs_doc_model::Presentation) -> (usize, usize) {
     let total = pres.slides.len();
     if total == 0 {
         return (0, 0);
     }
     match pres.show_properties.slide_range {
-        ibis_doc_model::ShowSlideRange::All | ibis_doc_model::ShowSlideRange::Custom(_) => (0, total - 1),
-        ibis_doc_model::ShowSlideRange::Range { start, end } => {
+        xs_doc_model::ShowSlideRange::All | xs_doc_model::ShowSlideRange::Custom(_) => (0, total - 1),
+        xs_doc_model::ShowSlideRange::Range { start, end } => {
             let s_idx = start.saturating_sub(1).min(total - 1);
             let e_idx = end.saturating_sub(1).min(total - 1);
             (s_idx.min(e_idx), s_idx.max(e_idx))
@@ -277,9 +277,9 @@ pub(crate) fn presentation_slide_bounds(pres: &ibis_doc_model::Presentation) -> 
 }
 
 /// The ordered list of slide IDs to be presented, based on show properties and active custom show.
-pub(crate) fn presentation_show_slides(pres: &ibis_doc_model::Presentation, custom_show: Option<u32>) -> Vec<ibis_doc_model::SlideId> {
+pub(crate) fn presentation_show_slides(pres: &xs_doc_model::Presentation, custom_show: Option<u32>) -> Vec<xs_doc_model::SlideId> {
     let custom_id = custom_show.or_else(|| match pres.show_properties.slide_range {
-        ibis_doc_model::ShowSlideRange::Custom(id) => Some(id),
+        xs_doc_model::ShowSlideRange::Custom(id) => Some(id),
         _ => None,
     });
     if let Some(id) = custom_id
@@ -305,7 +305,7 @@ pub(crate) enum ShowKind {
     Audience,
 }
 
-#[ibis_office_macros::editor_ext(SlideshowExt)]
+#[xs_office_macros::editor_ext(SlideshowExt)]
 impl SlideEditor {
     /// The slide show going on, if one is (the presentation's state has it).
     pub(crate) fn slideshow(&self) -> Option<&Slideshow> {
@@ -472,7 +472,7 @@ impl SlideEditor {
         self.selection = None;
         self.tool = crate::shell::editor::Tool::Select;
         let show_props = &self.presentation().show_properties;
-        let fullscreen_main = !reading_view && fullscreen_main && !matches!(show_props.show_type, ibis_doc_model::ShowType::Browse);
+        let fullscreen_main = !reading_view && fullscreen_main && !matches!(show_props.show_type, xs_doc_model::ShowType::Browse);
         let made_fullscreen = fullscreen_main && !window.is_fullscreen();
         if made_fullscreen {
             window.toggle_fullscreen();
@@ -481,7 +481,7 @@ impl SlideEditor {
         let show_slides = presentation_show_slides(self.presentation(), custom_show);
         // A hidden slide chosen to start from plays (PowerPoint's 現在のスライドから開始 does), as long as no custom show decides
         // the slides; the way on from it goes to the visible slides around it. 最初から goes through `select_first_show_slide`.
-        let keeps_hidden = self.presentation().slide(self.current_slide).is_some_and(|s| s.hidden) && custom_show.is_none() && !matches!(self.presentation().show_properties.slide_range, ibis_doc_model::ShowSlideRange::Custom(_)) && {
+        let keeps_hidden = self.presentation().slide(self.current_slide).is_some_and(|s| s.hidden) && custom_show.is_none() && !matches!(self.presentation().show_properties.slide_range, xs_doc_model::ShowSlideRange::Custom(_)) && {
             let (min_idx, max_idx) = presentation_slide_bounds(self.presentation());
             self.presentation().slide_index(self.current_slide).is_some_and(|i| (min_idx..=max_idx).contains(&i))
         };
@@ -618,13 +618,13 @@ impl SlideEditor {
         for (slide_id, ms) in timings {
             let mut trans = self.document.presentation().slide(slide_id)
                 .and_then(|s| s.transition.clone())
-                .unwrap_or_else(|| ibis_doc_model::Transition::new(""));
+                .unwrap_or_else(|| xs_doc_model::Transition::new(""));
             trans.after = Some(ms);
-            commands.push(ibis_doc_model::Command::SetTransition { slide: slide_id, transition: Some(trans) });
+            commands.push(xs_doc_model::Command::SetTransition { slide: slide_id, transition: Some(trans) });
         }
         let mut props = self.document.presentation().show_properties.clone();
         props.use_timings = true;
-        commands.push(ibis_doc_model::Command::SetShowProperties { properties: props });
+        commands.push(xs_doc_model::Command::SetShowProperties { properties: props });
         self.execute(commands, cx);
         self.end_slideshow(window, cx);
     }
@@ -893,7 +893,7 @@ impl SlideEditor {
         let mut entries: Vec<MenuEntry> = vec![
             MenuItem::tr("pptx.links.next-slide").icon("arrow_forward").shortcut("→").on(|e, w, cx| e.step_slideshow(true, w, cx)).into(),
             MenuItem::tr("pptx.links.previous-slide").icon("arrow_back").shortcut("←").on(|e, w, cx| e.step_slideshow(false, w, cx)).into(),
-            MenuItem::tr("pptx.links.last-slide-viewed").icon("history").disabled(!has_prev_viewed).on(|e, w, cx| e.follow_link_in_show(&ibis_doc_model::SlideLink::LastSlideViewed, w, cx)).into(),
+            MenuItem::tr("pptx.links.last-slide-viewed").icon("history").disabled(!has_prev_viewed).on(|e, w, cx| e.follow_link_in_show(&xs_doc_model::SlideLink::LastSlideViewed, w, cx)).into(),
             MenuItem::tr("pptx.misc.see-all-slides").icon("grid_view").checked(grid_open).on(|e, _, cx| e.toggle_slideshow_grid(cx)).into(),
             MenuEntry::Separator,
             MenuItem::tr("_shell.zoom-in").icon("zoom_in").on(|e, _, cx| e.zoom_slideshow(1.25, cx)).into(),
@@ -1005,10 +1005,10 @@ impl SlideEditor {
     /// Convert slideshow ink strokes into slide shapes and insert them via undoable commands.
     pub(crate) fn keep_slideshow_inks(
         &mut self,
-        inks: HashMap<ibis_doc_model::SlideId, Vec<InkStroke>>,
+        inks: HashMap<xs_doc_model::SlideId, Vec<InkStroke>>,
         cx: &mut Context<Self>,
     ) {
-        use ibis_doc_model::Command;
+        use xs_doc_model::Command;
         let slide_size = self.presentation().slide_size;
         let mut commands = Vec::new();
         for (slide_id, strokes) in inks {
@@ -1034,7 +1034,7 @@ impl SlideEditor {
     pub(crate) fn step_slideshow(&mut self, forward: bool, window: &mut Window, cx: &mut Context<Self>) {
         let groups = animation_groups(&self.document.presentation().slide(self.current_slide).map(|s| s.animations.clone()).unwrap_or_default());
         let show_props = &self.document.presentation().show_properties;
-        let is_loop = show_props.loop_continuously || matches!(show_props.show_type, ibis_doc_model::ShowType::Kiosk { .. });
+        let is_loop = show_props.loop_continuously || matches!(show_props.show_type, xs_doc_model::ShowType::Kiosk { .. });
         let show_anim = show_props.show_animation;
         let Some(show) = Slideshow::of_mut(&mut *self.format) else { return };
         if show.rehearsal.as_ref().is_some_and(|r| r.dialog_open) {
@@ -1054,7 +1054,7 @@ impl SlideEditor {
         // then 8); the way back is the shown slide before it. Past a custom show's list a slide is out of the show: next/previous are by position.
         if cur_pos.is_none() && let Some(at) = self.document.presentation().slide_index(self.current_slide) {
             let pres = self.document.presentation();
-            let index_of = |id: &ibis_doc_model::SlideId| pres.slide_index(*id).unwrap_or(usize::MAX);
+            let index_of = |id: &xs_doc_model::SlideId| pres.slide_index(*id).unwrap_or(usize::MAX);
             let (_, max_idx) = presentation_slide_bounds(pres);
             next = if show.custom_show.is_none() && at < max_idx { pres.slides.get(at + 1).map(|s| s.id) } else { show_slides.iter().copied().find(|id| index_of(id) > at) };
             previous = show_slides.iter().rev().copied().find(|id| index_of(id) < at);
@@ -1189,11 +1189,11 @@ impl SlideEditor {
     /// and one already playing is left to play).
     pub(crate) fn play_automatic_clips(&mut self, cx: &mut Context<Self>) {
         let slide = self.current_slide;
-        let auto_clips: Vec<ibis_doc_model::ShapeId> = self
+        let auto_clips: Vec<xs_doc_model::ShapeId> = self
             .slide()
             .shapes
             .iter()
-            .filter(|sh| matches!(&sh.kind, ibis_doc_model::ShapeKind::Picture(p) if p.clip.as_ref().is_some_and(|c| c.options.start == ibis_doc_model::MediaStart::Automatically)))
+            .filter(|sh| matches!(&sh.kind, xs_doc_model::ShapeKind::Picture(p) if p.clip.as_ref().is_some_and(|c| c.options.start == xs_doc_model::MediaStart::Automatically)))
             .map(|sh| sh.id)
             .collect();
         for id in auto_clips {
@@ -1212,7 +1212,7 @@ impl SlideEditor {
     /// The 再生・一時停止・停止 effects of the animation group `group` (the click that reached it): each plays, pauses or stops
     /// the video or the audio of its shape, with the slide show's own players.
     pub(crate) fn run_media_effects(&mut self, group: usize, cx: &mut Context<Self>) {
-        use ibis_doc_model::MediaCommand;
+        use xs_doc_model::MediaCommand;
         let animations = self.slide().animations.clone();
         let Some(reached) = animation_groups(&animations).into_iter().nth(group) else { return };
         let slide = self.current_slide;
@@ -1266,9 +1266,9 @@ impl SlideEditor {
     }
 
     /// Trigger animations tied to clicking a specific shape (OnShapeClick, PPTX-ANIM-015).
-    pub(crate) fn trigger_animations_for_shape_click(&mut self, clicked_shape: ibis_doc_model::ShapeId, cx: &mut Context<Self>) -> bool {
+    pub(crate) fn trigger_animations_for_shape_click(&mut self, clicked_shape: xs_doc_model::ShapeId, cx: &mut Context<Self>) -> bool {
         let indices: Vec<usize> = self.slide().animations.iter().enumerate()
-            .filter(|(_, a)| matches!(a.trigger, ibis_doc_model::AnimationTrigger::OnShapeClick(s) if s == clicked_shape))
+            .filter(|(_, a)| matches!(a.trigger, xs_doc_model::AnimationTrigger::OnShapeClick(s) if s == clicked_shape))
             .map(|(i, _)| i)
             .collect();
         if indices.is_empty() {
@@ -1287,9 +1287,9 @@ impl SlideEditor {
     }
 
     /// Trigger animations tied to reaching a media bookmark (OnMediaBookmark, PPTX-ANIM-016 / PPTX-VIDEO-015).
-    pub(crate) fn trigger_animations_for_media_bookmark(&mut self, shape: ibis_doc_model::ShapeId, bookmark: &str, cx: &mut Context<Self>) -> bool {
+    pub(crate) fn trigger_animations_for_media_bookmark(&mut self, shape: xs_doc_model::ShapeId, bookmark: &str, cx: &mut Context<Self>) -> bool {
         let indices: Vec<usize> = self.slide().animations.iter().enumerate()
-            .filter(|(_, a)| matches!(&a.trigger, ibis_doc_model::AnimationTrigger::OnMediaBookmark { shape: s, bookmark: b } if *s == shape && b == bookmark))
+            .filter(|(_, a)| matches!(&a.trigger, xs_doc_model::AnimationTrigger::OnMediaBookmark { shape: s, bookmark: b } if *s == shape && b == bookmark))
             .map(|(i, _)| i)
             .collect();
         if indices.is_empty() {
@@ -1320,7 +1320,7 @@ impl SlideEditor {
             let (x0, y0) = ((f32::from(view.width) - w) / 2.0, (f32::from(view.height) - h) / 2.0);
             let content_x0 = x0 + (w - w * zoom) / 2.0 + pan.0;
             let content_y0 = y0 + (h - h * zoom) / 2.0 + pan.1;
-            let at = ibis_doc_model::EmuPoint::new(
+            let at = xs_doc_model::EmuPoint::new(
                 ((f32::from(position.x) - content_x0) / (scale * zoom)) as i64,
                 ((f32::from(position.y) - content_y0) / (scale * zoom)) as i64,
             );
@@ -1501,7 +1501,7 @@ impl SlideEditor {
     }
 
     /// Jump to a chosen slide from the grid overview and close the grid.
-    pub(crate) fn select_slide_in_grid(&mut self, id: ibis_doc_model::SlideId, window: &mut Window, cx: &mut Context<Self>) {
+    pub(crate) fn select_slide_in_grid(&mut self, id: xs_doc_model::SlideId, window: &mut Window, cx: &mut Context<Self>) {
         let Some(show) = Slideshow::of_mut(&mut *self.format) else { return };
         show.grid_open = false;
         show.at_end = false;
@@ -1568,13 +1568,13 @@ impl SlideEditor {
 
     /// A link followed in the show: a page in the browser, or the slide
     /// gone to (its animations from the start).
-    pub(crate) fn follow_link_in_show(&mut self, link: &ibis_doc_model::SlideLink, window: &mut Window, cx: &mut Context<Self>) {
+    pub(crate) fn follow_link_in_show(&mut self, link: &xs_doc_model::SlideLink, window: &mut Window, cx: &mut Context<Self>) {
         self.follow_link_from_shape_in_show(None, link, window, cx);
     }
 
     /// A link followed from a specific shape in the show (enables Return to Zoom if configured).
-    pub(crate) fn follow_link_from_shape_in_show(&mut self, from_shape: Option<ibis_doc_model::ShapeId>, link: &ibis_doc_model::SlideLink, window: &mut Window, cx: &mut Context<Self>) {
-        use ibis_doc_model::SlideLink as L;
+    pub(crate) fn follow_link_from_shape_in_show(&mut self, from_shape: Option<xs_doc_model::ShapeId>, link: &xs_doc_model::SlideLink, window: &mut Window, cx: &mut Context<Self>) {
+        use xs_doc_model::SlideLink as L;
         let slides = &self.document.presentation().slides;
         let index = self.document.presentation().slide_index(self.current_slide).unwrap_or(0);
         let to = match link {
@@ -1642,7 +1642,7 @@ impl SlideEditor {
         // (A timer set for the slide shown before does nothing now.)
         show.shown += 1;
         let slides = &self.document.presentation().slides;
-        let shown = |s: &&ibis_doc_model::Slide| !s.hidden;
+        let shown = |s: &&xs_doc_model::Slide| !s.hidden;
         let (min_idx, max_idx) = presentation_slide_bounds(self.presentation());
         let in_range = &slides[min_idx..=max_idx];
         let pick = if last { in_range.iter().rev().find(shown) } else { in_range.iter().find(shown) };
@@ -1766,10 +1766,10 @@ impl SlideEditor {
                 *clock = Some((show.played, crate::clock::Instant::now()));
             }
             // A slide that comes in by a transition plays its animations after it (PowerPoint, K0071): the time counts from its end.
-            let transition_ms = show.came_from.and_then(|id| self.presentation().slide(id)).and_then(|_| slide.transition.as_ref()).map_or(0, ibis_doc_model::Transition::played_ms) as f32;
+            let transition_ms = show.came_from.and_then(|id| self.presentation().slide(id)).and_then(|_| slide.transition.as_ref()).map_or(0, xs_doc_model::Transition::played_ms) as f32;
             show.anim_at.unwrap_or_else(|| clock.as_ref().map_or(0.0, |(_, at)| (at.elapsed().as_secs_f32() * 1000.0 - transition_ms).max(0.0)))
         };
-        let page_layers = |slide: &ibis_doc_model::Slide, zoomed_scale: f32, backdrop: bool, all_shapes: bool| {
+        let page_layers = |slide: &xs_doc_model::Slide, zoomed_scale: f32, backdrop: bool, all_shapes: bool| {
             set_theme_colors(&self.presentation().theme_colors);
             // The slide coming in plays its animations; the one before is
             // shown as it was left (all played).
@@ -1793,7 +1793,7 @@ impl SlideEditor {
                                 return div().into_any_element();
                             }
                             if !clip.audio && clip.options.full_screen && playing {
-                                let full_frame = ibis_doc_model::EmuRect::new(0, 0, size.width, size.height);
+                                let full_frame = xs_doc_model::EmuRect::new(0, 0, size.width, size.height);
                                 return shape_element(shape, full_frame, zoomed_scale, &self.resources, None);
                             }
                         }
@@ -1801,8 +1801,8 @@ impl SlideEditor {
                     shape_element(shape, shape.frame, zoomed_scale, &self.resources, None)
                 }))
         };
-        let page_at = |slide: &ibis_doc_model::Slide, zoomed_scale: f32| page_layers(slide, zoomed_scale, true, false);
-        let page = |slide: &ibis_doc_model::Slide| page_at(slide, zoomed_scale);
+        let page_at = |slide: &xs_doc_model::Slide, zoomed_scale: f32| page_layers(slide, zoomed_scale, true, false);
+        let page = |slide: &xs_doc_model::Slide| page_at(slide, zoomed_scale);
         let before = show.came_from.and_then(|id| self.presentation().slide(id));
         let transition = slide.transition.as_ref().filter(|t| t.played_ms() > 0);
         // A ズーム being played: the card's rectangle grows into the slide (or the slide shrinks into it), the slide that is
@@ -1858,7 +1858,7 @@ impl SlideEditor {
                 }
             }
             (Some(old), Some(t)) => {
-                use ibis_doc_model::transition_plan::{TransitionPlan, plan};
+                use xs_doc_model::transition_plan::{TransitionPlan, plan};
                 // ランダム: each time the slide comes in, one effect of the gallery is drawn (the draw is kept for the whole transition; a
                 // transition set to a time, as the scenarios do, is drawn from the change's number).
                 let picked;
@@ -1871,8 +1871,8 @@ impl SlideEditor {
                             seed
                         }
                     };
-                    let (effect, direction) = ibis_doc_model::transition_plan::random_effect(seed);
-                    picked = ibis_doc_model::Transition { effect: effect.to_string(), direction: direction.map(str::to_string), ..t.clone() };
+                    let (effect, direction) = xs_doc_model::transition_plan::random_effect(seed);
+                    picked = xs_doc_model::Transition { effect: effect.to_string(), direction: direction.map(str::to_string), ..t.clone() };
                     &picked
                 } else {
                     t
@@ -1890,12 +1890,12 @@ impl SlideEditor {
                     page(slide).into_any_element()
                 } else {
                     window.request_animation_frame();
-                    let q = ibis_doc_model::transition_plan::progress_with(&t.effect, t.direction.as_deref(), f64::from(progress)).map_or_else(|| ease_in_out(progress), |p| p as f32);
+                    let q = xs_doc_model::transition_plan::progress_with(&t.effect, t.direction.as_deref(), f64::from(progress)).map_or_else(|| ease_in_out(progress), |p| p as f32);
                     match plan(&t.effect, t.direction.as_deref(), f64::from(q), f64::from(zw / zh.max(1.0))) {
                         TransitionPlan::Fade { through_black } => {
                             // A plain fade brings the new slide in over the old; through black, the old goes out to black and the new
                             // comes out of it, each half on its own curve (`fade_look`, measured on PowerPoint).
-                            let (new_shown, opacity) = ibis_doc_model::transition_plan::fade_look(through_black, f64::from(q));
+                            let (new_shown, opacity) = xs_doc_model::transition_plan::fade_look(through_black, f64::from(q));
                             // The faded slide is painted once to a texture and drawn at the opacity as a whole: `.opacity()` on the page
                             // would apply to each of its elements (the paper and each fill over it), which lets the slide below
                             // through the fills in turn (a plain fade measured 0.035 of the squared error at half time against PowerPoint's
@@ -1923,7 +1923,7 @@ impl SlideEditor {
                         TransitionPlan::BlackScreen => div().absolute().top_0().left_0().size_full().bg(black()).into_any_element(),
                         TransitionPlan::Scaled { old: old_look, new: new_look, new_on_top } => {
                             // Each slide at its size about the middle, clipped to the show's frame.
-                            let sized = |s: &ibis_doc_model::Slide, (k, alpha): (f64, f64)| {
+                            let sized = |s: &xs_doc_model::Slide, (k, alpha): (f64, f64)| {
                                 let k = k.max(0.001) as f32;
                                 let (w, h) = (zw * k, zh * k);
                                 div()
@@ -1980,7 +1980,7 @@ impl SlideEditor {
                         // first shows the old slide whole again, so that the new slide laid over it at `k` adds to the dimmed old one.
                         TransitionPlan::Dolly { old: old_look, new: new_look, new_on_top, additive, backdrop } => {
                             let (old_id, new_id) = (OffscreenId(0x5324), OffscreenId(0x5325));
-                            let texture = |id: OffscreenId, s: &ibis_doc_model::Slide| div().absolute().top_0().left_0().w(px(zw)).h(px(zh)).child(offscreen(id, div().relative().w(px(zw)).h(px(zh)).child(page_layers(s, zoomed_scale, true, false))));
+                            let texture = |id: OffscreenId, s: &xs_doc_model::Slide| div().absolute().top_0().left_0().w(px(zw)).h(px(zh)).child(offscreen(id, div().relative().w(px(zw)).h(px(zh)).child(page_layers(s, zoomed_scale, true, false))));
                             div()
                                 .absolute()
                                 .top_0()
@@ -2034,7 +2034,7 @@ impl SlideEditor {
                                 (None, None) => (0.0, slide, old, OffscreenId(0x5322)),
                             };
                             // The slide keeps its size; it is seen through a hole that shrinks (old) or grows (new), measured on PowerPoint's frames.
-                            let pieces = ibis_doc_model::transition_plan::soft_masked_pieces(k);
+                            let pieces = xs_doc_model::transition_plan::soft_masked_pieces(k);
                             let texture = div().absolute().top_0().left_0().w(px(zw)).h(px(zh)).child(offscreen(id, div().relative().w(px(zw)).h(px(zh)).child(page_layers(scaling, zoomed_scale, true, false))));
                             div()
                                 .absolute()
@@ -2064,7 +2064,7 @@ impl SlideEditor {
                         // offscreen passes; see `turn3d.rs`).
                         TransitionPlan::Turn3d { kind, motion } => {
                             use crate::turn3d::{self, Face, Prism};
-                            use ibis_doc_model::transition_plan::Turn3dKind;
+                            use xs_doc_model::transition_plan::Turn3dKind;
                             let prism = match kind {
                                 Turn3dKind::Cube => Some(Prism::Cube),
                                 Turn3dKind::Box => Some(Prism::Box),
@@ -2101,7 +2101,7 @@ impl SlideEditor {
                                 (None, Turn3dKind::Vortex) => crate::turn3d_tiles::vortex(motion, q, zw, zh),
                                 (None, Turn3dKind::Shred { particle }) => crate::turn3d_tiles::shred(particle, q, zw, zh),
                                 (None, Turn3dKind::Checker) => crate::turn3d_tiles::checker(motion.0 != 0.0, q, zw, zh),
-                                (None, Turn3dKind::Blinds) => crate::turn3d_tiles::blinds(motion.0 != 0.0, if motion.0 != 0.0 { ibis_doc_model::transition_plan::BLINDS_HORIZONTAL } else { ibis_doc_model::transition_plan::BLINDS_VERTICAL }, q, zw, zh),
+                                (None, Turn3dKind::Blinds) => crate::turn3d_tiles::blinds(motion.0 != 0.0, if motion.0 != 0.0 { xs_doc_model::transition_plan::BLINDS_HORIZONTAL } else { xs_doc_model::transition_plan::BLINDS_VERTICAL }, q, zw, zh),
                                 (None, _) if rigid.is_some() => turn3d::rigid(rigid.unwrap_or(turn3d::Rigid::Switch), motion, q, zw, zh),
                                 _ => turn3d::flip(motion, q, zw, zh).to_vec(),
                             };
@@ -2110,17 +2110,17 @@ impl SlideEditor {
                             // Black behind the cube, the box, the flip, the gallery and the switch (as in PowerPoint's video), white behind the others.
                             let dark_background = !content_only && rigid.map_or(matches!(kind, Turn3dKind::Cube | Turn3dKind::Box | Turn3dKind::Flip | Turn3dKind::Gallery | Turn3dKind::Ripple | Turn3dKind::Crush | Turn3dKind::Fracture | Turn3dKind::Checker | Turn3dKind::Honeycomb | Turn3dKind::Glitter { .. } | Turn3dKind::Shred { .. } | Turn3dKind::Vortex | Turn3dKind::Doors { .. }), turn3d::Rigid::dark_background);
                             let (old_id, new_id, white_id) = (OffscreenId(0x5301), OffscreenId(0x5302), OffscreenId(0x5303));
-                            let texture = |id: OffscreenId, s: &ibis_doc_model::Slide| {
+                            let texture = |id: OffscreenId, s: &xs_doc_model::Slide| {
                                 div().absolute().top_0().left_0().w(px(zw)).h(px(zh)).child(offscreen(id, div().relative().w(px(zw)).h(px(zh)).child(page_layers(s, zoomed_scale, !content_only, false))))
                             };
                             // Behind the cards of rotate and orbit: the slide's own background (the new one's from the middle of the turn).
                             let behind = if content_only && q < 0.5 { old } else { slide };
                             // 回転 and 軌道's backdrop goes from the old slide's background to the new one's on a half cosine of the time (`Prism::background_mix`).
                             let backdrop_mix = prism.and_then(|p| p.background_mix(progress)).and_then(|mix| {
-                                let own = |s: &ibis_doc_model::Slide| SlideEditor::slide_backdrop_rgb(s, &self.resources);
+                                let own = |s: &xs_doc_model::Slide| SlideEditor::slide_backdrop_rgb(s, &self.resources);
                                 let (a, b) = (own(old)?, own(slide)?);
                                 let channel = |x: u8, y: u8| (x as f32 + (y as f32 - x as f32) * mix).round().clamp(0.0, 255.0) as u8;
-                                Some(ibis_doc_model::Rgb::from_rgb(channel(a.r(), b.r()), channel(a.g(), b.g()), channel(a.b(), b.b())))
+                                Some(xs_doc_model::Rgb::from_rgb(channel(a.r(), b.r()), channel(a.g(), b.g()), channel(a.b(), b.b())))
                             });
                             div()
                                 .absolute()
@@ -2132,14 +2132,14 @@ impl SlideEditor {
                                 // the slide's own background.
                                 .bg(match rigid.and_then(|r| r.background_mix(q)) {
                                     Some(mix) => {
-                                        let own = |s: &ibis_doc_model::Slide| SlideEditor::slide_backdrop_rgb(s, &self.resources).unwrap_or(ibis_doc_model::Rgb::WHITE);
+                                        let own = |s: &xs_doc_model::Slide| SlideEditor::slide_backdrop_rgb(s, &self.resources).unwrap_or(xs_doc_model::Rgb::WHITE);
                                         let (a, b) = (own(old), own(slide));
                                         let channel = |x: u8, y: u8| (x as f32 + (y as f32 - x as f32) * mix).round().clamp(0.0, 255.0) as u8;
-                                        let c = ibis_doc_model::Rgb::from_rgb(channel(a.r(), b.r()), channel(a.g(), b.g()), channel(a.b(), b.b()));
+                                        let c = xs_doc_model::Rgb::from_rgb(channel(a.r(), b.r()), channel(a.g(), b.g()), channel(a.b(), b.b()));
                                         rgb(((c.r() as u32) << 16) | ((c.g() as u32) << 8) | c.b() as u32).into()
                                     }
                                     None if backdrop_mix.is_some() => {
-                                        let c = backdrop_mix.unwrap_or(ibis_doc_model::Rgb::WHITE);
+                                        let c = backdrop_mix.unwrap_or(xs_doc_model::Rgb::WHITE);
                                         rgb(((c.r() as u32) << 16) | ((c.g() as u32) << 8) | c.b() as u32).into()
                                     }
                                     None if dark_background => black(),
@@ -2193,7 +2193,7 @@ impl SlideEditor {
                                 .into_any_element()
                         }
                         TransitionPlan::Slide { from, old_to, new_on_top } => {
-                            let moved = |s: &ibis_doc_model::Slide, (fx, fy): (f64, f64), k: f32| page(s).left(px(fx as f32 * zw * k)).top(px(fy as f32 * zh * k));
+                            let moved = |s: &xs_doc_model::Slide, (fx, fy): (f64, f64), k: f32| page(s).left(px(fx as f32 * zw * k)).top(px(fy as f32 * zh * k));
                             let (new_page, old_page) = (moved(slide, from, 1.0 - q), moved(old, old_to, q));
                             let mut stack = div().absolute().top_0().left_0().size_full();
                             stack = if new_on_top { stack.child(old_page).child(new_page) } else { stack.child(new_page).child(old_page) };
@@ -2203,7 +2203,7 @@ impl SlideEditor {
                             // Both slides are painted once to a texture; each vertical strip of them is drawn over a flat backdrop at its own
                             // weights (as a texture's opacity is the slide's as a whole, not each of its elements').
                             let (old_id, new_id) = (OffscreenId(0x5313), OffscreenId(0x5314));
-                            let texture = |id: OffscreenId, s: &ibis_doc_model::Slide| div().absolute().top_0().left_0().w(px(zw)).h(px(zh)).child(offscreen(id, div().relative().w(px(zw)).h(px(zh)).child(page_layers(s, zoomed_scale, true, false))));
+                            let texture = |id: OffscreenId, s: &xs_doc_model::Slide| div().absolute().top_0().left_0().w(px(zw)).h(px(zh)).child(offscreen(id, div().relative().w(px(zw)).h(px(zh)).child(page_layers(s, zoomed_scale, true, false))));
                             let grey = backdrop as f32;
                             div()
                                 .absolute()
@@ -2377,7 +2377,7 @@ impl SlideEditor {
         let shown_count = slides.iter().filter(|s| !s.hidden).count();
         let number = slides[..=index.min(slides.len().saturating_sub(1))].iter().filter(|s| !s.hidden).count();
         // A slide's picture `width` pixels wide.
-        let picture = |slide: &ibis_doc_model::Slide, width: f32| {
+        let picture = |slide: &xs_doc_model::Slide, width: f32| {
             let size = presentation.size_of(slide);
             let scale = width / size.width.max(1) as f32;
             div()
@@ -2997,8 +2997,8 @@ pub(crate) struct AnimationGroup {
 /// A slide's effects in groups, timed as PowerPoint times them: 直前の動作と
 /// 同時 starts with the effect before, 直前の動作の後 after everything before
 /// it in the group has ended.
-pub(crate) fn animation_groups(animations: &[ibis_doc_model::Animation]) -> Vec<AnimationGroup> {
-    use ibis_doc_model::AnimationStart;
+pub(crate) fn animation_groups(animations: &[xs_doc_model::Animation]) -> Vec<AnimationGroup> {
+    use xs_doc_model::AnimationStart;
     let mut groups: Vec<AnimationGroup> = Vec::new();
     let (mut previous_begin, mut ended) = (0u32, 0u32);
     for (index, a) in animations.iter().enumerate() {
@@ -3051,7 +3051,7 @@ impl ShapeMotion {
 }
 
 /// `shape` turned and resized (about its centre) as `motion` says.
-pub(crate) fn transformed(shape: &ibis_doc_model::Shape, motion: ShapeMotion) -> ibis_doc_model::Shape {
+pub(crate) fn transformed(shape: &xs_doc_model::Shape, motion: ShapeMotion) -> xs_doc_model::Shape {
     let mut s = shape.clone();
     if motion.turn != 0.0 {
         s.rotation = (f64::from(s.rotation) + f64::from(motion.turn) * 60_000.0).round().rem_euclid(21_600_000.0) as i32;
@@ -3059,11 +3059,11 @@ pub(crate) fn transformed(shape: &ibis_doc_model::Shape, motion: ShapeMotion) ->
     if motion.grow != (1.0, 1.0) {
         let f = shape.frame;
         let (w, h) = ((f.width as f64 * f64::from(motion.grow.0)).round() as i64, (f.height as f64 * f64::from(motion.grow.1)).round() as i64);
-        s.frame = ibis_doc_model::EmuRect::new(f.x + (f.width - w) / 2, f.y + (f.height - h) / 2, w, h);
+        s.frame = xs_doc_model::EmuRect::new(f.x + (f.width - w) / 2, f.y + (f.height - h) / 2, w, h);
         // The text grows with the shape (by the mean of the two factors).
         let text = match &mut s.kind {
-            ibis_doc_model::ShapeKind::Auto(auto) => auto.text.as_mut(),
-            ibis_doc_model::ShapeKind::TextBox(body) => Some(body),
+            xs_doc_model::ShapeKind::Auto(auto) => auto.text.as_mut(),
+            xs_doc_model::ShapeKind::TextBox(body) => Some(body),
             _ => None,
         };
         if let Some(body) = text {
@@ -3077,13 +3077,13 @@ pub(crate) fn transformed(shape: &ibis_doc_model::Shape, motion: ShapeMotion) ->
 /// animations: the groups before `step` played, the last of them playing
 /// (`played` keys its animation).
 pub(crate) fn animated_shapes<'a>(
-    slide: &'a ibis_doc_model::Slide,
-    size: ibis_doc_model::EmuSize,
+    slide: &'a xs_doc_model::Slide,
+    size: xs_doc_model::EmuSize,
     scale: f32,
     step: usize,
     played: usize,
     triggered_played: &'a [usize],
-    element: impl Fn(&ibis_doc_model::Shape) -> AnyElement + 'a,
+    element: impl Fn(&xs_doc_model::Shape) -> AnyElement + 'a,
 ) -> impl Iterator<Item = AnyElement> + 'a {
     animated_shapes_timed(slide, size, scale, step, played, triggered_played, None, element)
 }
@@ -3095,25 +3095,25 @@ pub(crate) type PlayClock<'a> = Option<(f32, &'a std::cell::Cell<bool>)>;
 /// [`animated_shapes`] drawn `clock` milliseconds into the playing group (`None`: at its start).
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn animated_shapes_timed<'a>(
-    slide: &'a ibis_doc_model::Slide,
-    size: ibis_doc_model::EmuSize,
+    slide: &'a xs_doc_model::Slide,
+    size: xs_doc_model::EmuSize,
     scale: f32,
     step: usize,
     played: usize,
     triggered_played: &'a [usize],
     clock: PlayClock<'a>,
-    element: impl Fn(&ibis_doc_model::Shape) -> AnyElement + 'a,
+    element: impl Fn(&xs_doc_model::Shape) -> AnyElement + 'a,
 ) -> impl Iterator<Item = AnyElement> + 'a {
     let groups = animation_groups(&slide.animations);
     let step = step.min(groups.len());
     slide.shown_shapes().flat_map(move |shape| {
         // SmartArt diagram frame itself draws nothing
-        if matches!(shape.kind, ibis_doc_model::ShapeKind::Placeholder(ibis_doc_model::Placeholder::Diagram)) {
+        if matches!(shape.kind, xs_doc_model::ShapeKind::Placeholder(xs_doc_model::Placeholder::Diagram)) {
             return vec![];
         }
         // Attached shapes of a SmartArt diagram
         if let Some((&parent_id, children)) = slide.attached.iter().find(|(_, children)| children.contains(&shape.id)) {
-            let dgm_anims: Vec<&ibis_doc_model::Animation> = slide.animations.iter().filter(|a| a.shape == parent_id).collect();
+            let dgm_anims: Vec<&xs_doc_model::Animation> = slide.animations.iter().filter(|a| a.shape == parent_id).collect();
             if !dgm_anims.is_empty() {
                 let id_str = shape.id.0.to_string();
                 let idx_str = children.iter().position(|&sid| sid == shape.id).map(|idx| idx.to_string());
@@ -3189,8 +3189,8 @@ pub(crate) fn animated_shapes_timed<'a>(
 }
 
 /// The chart element targets (`seriesIdx`, `categoryIdx`) of shape `shape` that effects move, in order.
-fn animated_chart_elements(slide: &ibis_doc_model::Slide, shape: &ibis_doc_model::Shape) -> Vec<(i32, i32)> {
-    if !matches!(shape.kind, ibis_doc_model::ShapeKind::Chart(_)) {
+fn animated_chart_elements(slide: &xs_doc_model::Slide, shape: &xs_doc_model::Shape) -> Vec<(i32, i32)> {
+    if !matches!(shape.kind, xs_doc_model::ShapeKind::Chart(_)) {
         return Vec::new();
     }
     let mut found = Vec::new();
@@ -3209,8 +3209,8 @@ fn animated_chart_elements(slide: &ibis_doc_model::Slide, shape: &ibis_doc_model
 
 /// A view of `shape` (a chart) showing either only the background (axes, title, legend, plot area without series)
 /// or only the specified series/category elements.
-pub(crate) fn chart_element_view(shape: &ibis_doc_model::Shape, series_idx: i32, category_idx: i32) -> ibis_doc_model::Shape {
-    use ibis_doc_model::{Fill, ShapeKind};
+pub(crate) fn chart_element_view(shape: &xs_doc_model::Shape, series_idx: i32, category_idx: i32) -> xs_doc_model::Shape {
+    use xs_doc_model::{Fill, ShapeKind};
     let mut shape = shape.clone();
     if let ShapeKind::Chart(chart) = &mut shape.kind {
         if series_idx == -1 && category_idx == -1 {
@@ -3281,13 +3281,13 @@ enum Target {
     Chars(u32, u32),
     Unit { effect: usize, first: u32, offset: u32 },
     ChartElement { series_idx: i32, category_idx: i32 },
-    DiagramElement { parent_id: ibis_doc_model::ShapeId, element_id: String },
-    DiagramWhole { parent_id: ibis_doc_model::ShapeId },
+    DiagramElement { parent_id: xs_doc_model::ShapeId, element_id: String },
+    DiagramWhole { parent_id: xs_doc_model::ShapeId },
 }
 
 impl Target {
     /// Whether animation `index` (`a`) moves this of shape `shape`.
-    fn moves(&self, index: usize, a: &ibis_doc_model::Animation, shape: ibis_doc_model::ShapeId) -> bool {
+    fn moves(&self, index: usize, a: &xs_doc_model::Animation, shape: xs_doc_model::ShapeId) -> bool {
         // 再生・一時停止・停止 act on the clip, they do not move the shape.
         if a.is_media() {
             return false;
@@ -3299,7 +3299,7 @@ impl Target {
                     && a.chars.is_none()
                     // An effect by words or letters moves the words or letters (`Unit`); the shape itself only takes the looks of its
                     // behaviours that are the shape's (its fill and outline: see `StyleScope`).
-                    && (a.text_unit.is_none() || a.look == ibis_doc_model::AnimationLook::Preset)
+                    && (a.text_unit.is_none() || a.look == xs_doc_model::AnimationLook::Preset)
                     && a.chart_element.is_none()
                     && a.dgm_element.is_none()
             }
@@ -3307,7 +3307,7 @@ impl Target {
             Target::Chars(first, last) => a.shape == shape && a.chars == Some((*first, *last)),
             Target::Unit { effect, .. } => a.shape == shape && index == *effect,
             Target::ChartElement { series_idx, category_idx } => {
-                a.shape == shape && a.chart_element == Some(ibis_doc_model::ChartAnimationElement { series_idx: *series_idx, category_idx: *category_idx })
+                a.shape == shape && a.chart_element == Some(xs_doc_model::ChartAnimationElement { series_idx: *series_idx, category_idx: *category_idx })
             }
             Target::DiagramElement { parent_id, element_id } => {
                 a.shape == *parent_id && a.dgm_element.as_ref().is_some_and(|d| &d.id == element_id)
@@ -3348,7 +3348,7 @@ impl Target {
 
 /// The words or letters of `body`'s text, as (first, last) character indices (the text's paragraphs joined by one character each):
 /// a word with the spaces after it, a letter alone; Japanese text goes a character at a time even by words.
-pub(crate) fn text_units(body: &ibis_doc_model::TextBody, unit: ibis_doc_model::TextUnit) -> Vec<(u32, u32)> {
+pub(crate) fn text_units(body: &xs_doc_model::TextBody, unit: xs_doc_model::TextUnit) -> Vec<(u32, u32)> {
     let text: Vec<char> = body.paragraphs.iter().map(|p| p.text()).collect::<Vec<_>>().join("\n").chars().collect();
     let cjk = |c: char| c as u32 >= 0x2E80;
     let mut out = Vec::new();
@@ -3359,7 +3359,7 @@ pub(crate) fn text_units(body: &ibis_doc_model::TextBody, unit: ibis_doc_model::
             continue;
         }
         let first = i;
-        if unit == ibis_doc_model::TextUnit::Word && !cjk(text[i]) {
+        if unit == xs_doc_model::TextUnit::Word && !cjk(text[i]) {
             while i < text.len() && !text[i].is_whitespace() && !cjk(text[i]) {
                 i += 1;
             }
@@ -3376,7 +3376,7 @@ pub(crate) fn text_units(body: &ibis_doc_model::TextBody, unit: ibis_doc_model::
 
 /// The parts of shape `shape`'s text that effects play on their own: each character range, and each word or letter of the effects
 /// that go by words or letters (with its delay from the first), as targets with the characters they hold.
-fn animated_parts(slide: &ibis_doc_model::Slide, shape: &ibis_doc_model::Shape) -> Vec<(Target, (u32, u32))> {
+fn animated_parts(slide: &xs_doc_model::Slide, shape: &xs_doc_model::Shape) -> Vec<(Target, (u32, u32))> {
     let mut parts: Vec<(Target, (u32, u32))> = Vec::new();
     for (index, a) in slide.animations.iter().enumerate().filter(|(_, a)| a.shape == shape.id && a.paragraph.is_none()) {
         if let Some((first, last)) = a.chars {
@@ -3385,11 +3385,11 @@ fn animated_parts(slide: &ibis_doc_model::Slide, shape: &ibis_doc_model::Shape) 
             }
         } else if let (Some((unit, gap)), Some(body)) = (a.text_unit, shape.text_body()) {
             let gap_ms = match gap {
-                ibis_doc_model::UnitGap::Percent(v) => (a.duration.max(1) as f32 * v as f32 / 100_000.0).round() as u32,
-                ibis_doc_model::UnitGap::Millis(v) => v,
+                xs_doc_model::UnitGap::Percent(v) => (a.duration.max(1) as f32 * v as f32 / 100_000.0).round() as u32,
+                xs_doc_model::UnitGap::Millis(v) => v,
             };
             // The shape's own box (its fill and outline) is the first of the parts: the letters follow one gap later.
-            let boxed = iterate_variant() >= 2 && matches!(&shape.kind, ibis_doc_model::ShapeKind::Auto(auto) if auto.fill != ibis_doc_model::Fill::None || auto.stroke.is_some());
+            let boxed = iterate_variant() >= 2 && matches!(&shape.kind, xs_doc_model::ShapeKind::Auto(auto) if auto.fill != xs_doc_model::Fill::None || auto.stroke.is_some());
             for (k, (first, last)) in text_units(body, unit).into_iter().enumerate() {
                 parts.push((Target::Unit { effect: index, first, offset: gap_ms * (k as u32 + u32::from(boxed)) }, (first, last)));
             }
@@ -3401,10 +3401,10 @@ fn animated_parts(slide: &ibis_doc_model::Slide, shape: &ibis_doc_model::Shape) 
 /// `shape` with the characters `hidden` says transparent; with `text_only`, nothing else of the shape drawn (the bullets only of the
 /// paragraphs with characters shown).
 /// The characters are counted over the text, its paragraphs one character apart.
-pub(crate) fn chars_view(shape: &ibis_doc_model::Shape, hidden: &dyn Fn(u32) -> bool, text_only: bool) -> ibis_doc_model::Shape {
-    use ibis_doc_model::{Fill, Run, ShapeKind};
+pub(crate) fn chars_view(shape: &xs_doc_model::Shape, hidden: &dyn Fn(u32) -> bool, text_only: bool) -> xs_doc_model::Shape {
+    use xs_doc_model::{Fill, Run, ShapeKind};
     let mut shape = shape.clone();
-    let hide = |text: &mut ibis_doc_model::TextBody| {
+    let hide = |text: &mut xs_doc_model::TextBody| {
         let mut at = 0u32;
         for paragraph in &mut text.paragraphs {
             let mut runs: Vec<Run> = Vec::new();
@@ -3458,7 +3458,7 @@ pub(crate) fn chars_view(shape: &ibis_doc_model::Shape, hidden: &dyn Fn(u32) -> 
 }
 
 /// The paragraphs of shape `shape` that effects move, in order.
-fn animated_paragraphs(slide: &ibis_doc_model::Slide, shape: ibis_doc_model::ShapeId) -> Vec<usize> {
+fn animated_paragraphs(slide: &xs_doc_model::Slide, shape: xs_doc_model::ShapeId) -> Vec<usize> {
     let mut found: Vec<usize> = slide.animations.iter().filter(|a| a.shape == shape).filter_map(|a| a.paragraph).flat_map(|(first, last)| first as usize..=last as usize).collect();
     found.sort_unstable();
     found.dedup();
@@ -3467,10 +3467,10 @@ fn animated_paragraphs(slide: &ibis_doc_model::Slide, shape: ibis_doc_model::Sha
 
 /// `shape` with the paragraphs `hidden` says transparent (their text and
 /// bullets); with `text_only`, nothing else of the shape drawn.
-pub(crate) fn paragraph_view(shape: &ibis_doc_model::Shape, hidden: &dyn Fn(usize) -> bool, text_only: bool) -> ibis_doc_model::Shape {
-    use ibis_doc_model::{Fill, ShapeKind};
+pub(crate) fn paragraph_view(shape: &xs_doc_model::Shape, hidden: &dyn Fn(usize) -> bool, text_only: bool) -> xs_doc_model::Shape {
+    use xs_doc_model::{Fill, ShapeKind};
     let mut shape = shape.clone();
-    let hide = |text: &mut ibis_doc_model::TextBody| {
+    let hide = |text: &mut xs_doc_model::TextBody| {
         for (i, paragraph) in text.paragraphs.iter_mut().enumerate() {
             if hidden(i) {
                 for run in &mut paragraph.runs {
@@ -3502,13 +3502,13 @@ pub(crate) fn paragraph_view(shape: &ibis_doc_model::Shape, hidden: &dyn Fn(usiz
 #[allow(clippy::too_many_arguments)]
 /// The shapes of `slide` that are not there before their first effect brings them in (an entrance effect on the shape as a whole):
 /// what `animated_view` draws at the start of the slide's animations, and what a 変形 into the slide must not show while it plays.
-pub(crate) fn hidden_before_animation(slide: &ibis_doc_model::Slide) -> std::collections::HashSet<ibis_doc_model::ShapeId> {
+pub(crate) fn hidden_before_animation(slide: &xs_doc_model::Slide) -> std::collections::HashSet<xs_doc_model::ShapeId> {
     let variant = iterate_variant();
     let mut hidden = std::collections::HashSet::new();
     for shape in slide.shown_shapes() {
-        let mine: Vec<&ibis_doc_model::Animation> = slide.animations.iter().enumerate().filter(|(i, a)| Target::Whole.moves(*i, a, shape.id)).map(|(_, a)| a).collect();
+        let mine: Vec<&xs_doc_model::Animation> = slide.animations.iter().enumerate().filter(|(i, a)| Target::Whole.moves(*i, a, shape.id)).map(|(_, a)| a).collect();
         let first_moving = mine.iter().copied().find(|a| !(a.text_unit.is_some() && variant == 0));
-        if first_moving.is_some_and(|a| a.class == ibis_doc_model::AnimationClass::Entrance) {
+        if first_moving.is_some_and(|a| a.class == xs_doc_model::AnimationClass::Entrance) {
             hidden.insert(shape.id);
         }
     }
@@ -3516,12 +3516,12 @@ pub(crate) fn hidden_before_animation(slide: &ibis_doc_model::Slide) -> std::col
 }
 
 fn animated_view(
-    slide: &ibis_doc_model::Slide,
-    shape: &ibis_doc_model::Shape,
+    slide: &xs_doc_model::Slide,
+    shape: &xs_doc_model::Shape,
     target: Target,
-    (size, scale, step, played, triggered_played, clock): (ibis_doc_model::EmuSize, f32, usize, usize, &[usize], PlayClock<'_>),
+    (size, scale, step, played, triggered_played, clock): (xs_doc_model::EmuSize, f32, usize, usize, &[usize], PlayClock<'_>),
     groups: &[AnimationGroup],
-    element: &dyn Fn(&ibis_doc_model::Shape) -> AnyElement,
+    element: &dyn Fn(&xs_doc_model::Shape) -> AnyElement,
 ) -> AnyElement {
     {
         let mine: Vec<usize> = slide.animations.iter().enumerate().filter(|(i, a)| target.moves(*i, a, shape.id)).map(|(i, _)| i).collect();
@@ -3535,11 +3535,11 @@ fn animated_view(
         // (An effect by words or letters leaves the shape itself shown and where it is: `shape_looks_only`.)
         let whole = matches!(target, Target::Whole);
         let variant = iterate_variant();
-        let shape_looks_only = move |a: &ibis_doc_model::Animation| whole && a.text_unit.is_some() && variant == 0;
+        let shape_looks_only = move |a: &xs_doc_model::Animation| whole && a.text_unit.is_some() && variant == 0;
         let first_moving = mine.iter().copied().find(|&i| !shape_looks_only(&slide.animations[i]));
         let first = &slide.animations[first_moving.unwrap_or(mine[0])];
         let mut base = ShapeMotion {
-            opacity: if first.class == ibis_doc_model::AnimationClass::Entrance && first_moving.is_some() {
+            opacity: if first.class == xs_doc_model::AnimationClass::Entrance && first_moving.is_some() {
                 if first.is_triggered() && triggered_played.contains(&first_moving.unwrap_or(mine[0])) {
                     1.0
                 } else {
@@ -3554,7 +3554,7 @@ fn animated_view(
             grow: (1.0, 1.0),
         };
         // What the effects played before leave in the shape's look (colours, fonts, shear), by their behaviours.
-        let mut done: Vec<ibis_doc_model::animation_preset::PresetState> = Vec::new();
+        let mut done: Vec<xs_doc_model::animation_preset::PresetState> = Vec::new();
         for group in groups.iter().take(step.saturating_sub(1)) {
             for &(i, _, _) in &group.effects {
                 if target.moves(i, &slide.animations[i], shape.id) {
@@ -3563,10 +3563,10 @@ fn animated_view(
                             base = settled_motion(&slide.animations[i], base, frame, (w, h));
                         }
                         done.extend(preset_state(&slide.animations[i], slide.animations[i].settled_progress(), frame, (w, h)).map(|st| scoped(st, StyleScope::of(&slide.animations[i], &target))));
-                        if slide.animations[i].after_effect == ibis_doc_model::AnimationAfterEffect::HideOnNextClick {
+                        if slide.animations[i].after_effect == xs_doc_model::AnimationAfterEffect::HideOnNextClick {
                             base.opacity = 0.0;
                         }
-                        if let ibis_doc_model::AnimationAfterEffect::Dim(c) = slide.animations[i].after_effect {
+                        if let xs_doc_model::AnimationAfterEffect::Dim(c) = slide.animations[i].after_effect {
                             done.push(scoped(dim_state(c), StyleScope::of(&slide.animations[i], &target)));
                         }
                     }
@@ -3585,16 +3585,16 @@ fn animated_view(
                         base = settled_motion(a, base, frame, (w, h));
                     }
                     done.extend(preset_state(a, a.settled_progress(), frame, (w, h)).map(|st| scoped(st, StyleScope::of(a, &target))));
-                    if a.after_effect == ibis_doc_model::AnimationAfterEffect::HideOnNextClick {
+                    if a.after_effect == xs_doc_model::AnimationAfterEffect::HideOnNextClick {
                         base.opacity = 0.0;
                     }
-                    if let ibis_doc_model::AnimationAfterEffect::Dim(c) = a.after_effect {
+                    if let xs_doc_model::AnimationAfterEffect::Dim(c) = a.after_effect {
                         done.push(scoped(dim_state(c), StyleScope::of(a, &target)));
                     }
                 }
             }
         }
-        let mut playing: Vec<(ibis_doc_model::Animation, u32, u32)> = step
+        let mut playing: Vec<(xs_doc_model::Animation, u32, u32)> = step
             .checked_sub(1)
             .and_then(|g| groups.get(g))
             .map(|g| g.effects.iter().filter(|(i, _, _)| target.moves(*i, &slide.animations[*i], shape.id)).map(|&(i, b, e)| (slide.animations[i].clone(), b + target.offset(), e + target.offset())).collect())
@@ -3609,8 +3609,8 @@ fn animated_view(
         // Turned or resized by an emphasis effect (スピン・拡大／収縮): the shape is drawn again, turned or resized, for each
         // moment instead of moved as it is drawn.
         // (Drawn for each moment of the show's clock when it has one, so the frame at a set time is the effect's at that time.)
-        let transforms = clock.is_some() || base.transforms() || mine.iter().any(|&i| matches!(slide.animations[i].look, ibis_doc_model::AnimationLook::Spin(_) | ibis_doc_model::AnimationLook::Scale(..) | ibis_doc_model::AnimationLook::Zoom | ibis_doc_model::AnimationLook::Preset | ibis_doc_model::AnimationLook::Wipe(_)));
-        let drawn = |m: ShapeMotion, states: &[ibis_doc_model::animation_preset::PresetState]| -> AnyElement {
+        let transforms = clock.is_some() || base.transforms() || mine.iter().any(|&i| matches!(slide.animations[i].look, xs_doc_model::AnimationLook::Spin(_) | xs_doc_model::AnimationLook::Scale(..) | xs_doc_model::AnimationLook::Zoom | xs_doc_model::AnimationLook::Preset | xs_doc_model::AnimationLook::Wipe(_)));
+        let drawn = |m: ShapeMotion, states: &[xs_doc_model::animation_preset::PresetState]| -> AnyElement {
             let (shown, shear) = styled_shape(shape, m, states);
             crate::render::shape_view::with_shear(shear, || element(&shown))
         };
@@ -3631,7 +3631,7 @@ fn animated_view(
                 // The same motion again for each repetition, and back when the effect runs back.
                 let (p, ended) = a.clock(ms - *begin as f32);
                 // A preset's smooth start and end go to each of its behaviours (`sample_eased`), not to the effect as a whole.
-                let eased_p = if a.look == ibis_doc_model::AnimationLook::Preset { p } else if a.class == ibis_doc_model::AnimationClass::Path { path_progress(p, a.accel, a.decel) } else { apply_timing_easing(p, a.accel, a.decel) };
+                let eased_p = if a.look == xs_doc_model::AnimationLook::Preset { p } else if a.class == xs_doc_model::AnimationClass::Path { path_progress(p, a.accel, a.decel) } else { apply_timing_easing(p, a.accel, a.decel) };
                 // An effect not begun yet leaves an entering shape hidden.
                 if ms >= *begin as f32 {
                     if !shape_looks_only(a) {
@@ -3648,7 +3648,7 @@ fn animated_view(
                             let off = scope_target.offset() as f32;
                             let bb = *begin as f32 - off;
                             let pb = a.clock(ms - bb).0;
-                            let from = ShapeMotion::at_rest(if a.class == ibis_doc_model::AnimationClass::Entrance { 0.0 } else { 1.0 });
+                            let from = ShapeMotion::at_rest(if a.class == xs_doc_model::AnimationClass::Entrance { 0.0 } else { 1.0 });
                             let mb = if ms >= bb { motion_at(a, from, apply_timing_easing(pb, a.accel, a.decel), frame, (w, h)) } else { from };
                             m.dx += mb.dx;
                             m.dy += mb.dy;
@@ -3698,7 +3698,7 @@ fn animated_view(
                 // shape's whole look is what a filter uncovers (PowerPoint's first frame of a blinds exit has the line whole; clipped to the frame it
                 // lost its outer half the moment the effect began, a jump of 2.4 % of the change in one frame).
                 let ink = match &shape.kind {
-                    ibis_doc_model::ShapeKind::Auto(auto) => auto.stroke.as_ref().map_or(0.0, |st| st.width as f32 * scale / 2.0),
+                    xs_doc_model::ShapeKind::Auto(auto) => auto.stroke.as_ref().map_or(0.0, |st| st.width as f32 * scale / 2.0),
                     _ => 0.0,
                 };
                 let windows: Vec<([f32; 4], f32)> = match &reveal {
@@ -3740,7 +3740,7 @@ fn animated_view(
                 return place(holder, ShapeMotion { opacity: 1.0, ..m }).into_any_element();
             }
             let (shown, shear) = styled_shape(shape, m, &styles);
-            let element = |s: &ibis_doc_model::Shape| crate::render::shape_view::with_shear(shear, || element(s));
+            let element = |s: &xs_doc_model::Shape| crate::render::shape_view::with_shear(shear, || element(s));
             let holder = div().absolute().top_0().left_0().size_full().child(element(&shown));
             return place(holder, ShapeMotion { opacity: m.opacity, ..m }).into_any_element();
         }
@@ -3753,11 +3753,11 @@ fn animated_view(
 
 thread_local! {
     /// The presentation's theme colours (`lt1`, `dk1`, `accent1`…) the effects that name a theme colour (`bg1`, `accent2`) resolve with.
-    static THEME_COLORS: std::cell::RefCell<Vec<(String, ibis_doc_model::Rgb)>> = const { std::cell::RefCell::new(Vec::new()) };
+    static THEME_COLORS: std::cell::RefCell<Vec<(String, xs_doc_model::Rgb)>> = const { std::cell::RefCell::new(Vec::new()) };
 }
 
 /// Sets the theme colours the animations drawn next resolve their colours with.
-pub(crate) fn set_theme_colors(colors: &[(String, ibis_doc_model::Rgb)]) {
+pub(crate) fn set_theme_colors(colors: &[(String, xs_doc_model::Rgb)]) {
     THEME_COLORS.with(|c| {
         let mut c = c.borrow_mut();
         if *c != colors {
@@ -3787,7 +3787,7 @@ enum StyleScope {
 }
 
 impl StyleScope {
-    fn of(a: &ibis_doc_model::Animation, target: &Target) -> Self {
+    fn of(a: &xs_doc_model::Animation, target: &Target) -> Self {
         match target {
             Target::Unit { .. } => Self::Text,
             Target::Whole if a.text_unit.is_some() => Self::Shape,
@@ -3797,8 +3797,8 @@ impl StyleScope {
 }
 
 /// `state` with the looks `scope` leaves out cleared.
-fn scoped(mut state: ibis_doc_model::animation_preset::PresetState, scope: StyleScope) -> ibis_doc_model::animation_preset::PresetState {
-    use ibis_doc_model::animation_color::ColorSlot;
+fn scoped(mut state: xs_doc_model::animation_preset::PresetState, scope: StyleScope) -> xs_doc_model::animation_preset::PresetState {
+    use xs_doc_model::animation_color::ColorSlot;
     match scope {
         StyleScope::All => {}
         StyleScope::Shape => {
@@ -3814,9 +3814,9 @@ fn scoped(mut state: ibis_doc_model::animation_preset::PresetState, scope: Style
 }
 
 /// What the behaviours of preset effect `a` say of the shape's look (colours, fonts, shear) `p` (0 to 1) of the way, if they say any.
-fn preset_state(a: &ibis_doc_model::Animation, p: f32, frame: (f32, f32, f32, f32), slide: (f32, f32)) -> Option<ibis_doc_model::animation_preset::PresetState> {
-    use ibis_doc_model::animation_preset::{PptBox, sample};
-    if a.look != ibis_doc_model::AnimationLook::Preset {
+fn preset_state(a: &xs_doc_model::Animation, p: f32, frame: (f32, f32, f32, f32), slide: (f32, f32)) -> Option<xs_doc_model::animation_preset::PresetState> {
+    use xs_doc_model::animation_preset::{PptBox, sample};
+    if a.look != xs_doc_model::AnimationLook::Preset {
         return None;
     }
     let b = PptBox {
@@ -3825,15 +3825,15 @@ fn preset_state(a: &ibis_doc_model::Animation, p: f32, frame: (f32, f32, f32, f3
         w: f64::from(frame.2) / f64::from(slide.0.max(1.0)),
         h: f64::from(frame.3) / f64::from(slide.1.max(1.0)),
     };
-    let s = ibis_doc_model::animation_preset::sample_eased(&a.behaviors, f64::from(p) * f64::from(a.duration), b, (a.accel, a.decel));
+    let s = xs_doc_model::animation_preset::sample_eased(&a.behaviors, f64::from(p) * f64::from(a.duration), b, (a.accel, a.decel));
     let styled = !s.colors.is_empty() || s.shear.is_some() || s.fill_on.is_some() || s.line_on.is_some() || s.font_scale.is_some() || s.bold.is_some() || s.italic.is_some() || s.underline.is_some() || s.font.is_some();
     styled.then_some(s)
 }
 
 /// `shape` as `motion` and the looks the `states` say show it (turned, resized, in its colours, fonts), and the shear it is drawn with.
-pub(crate) fn styled_shape(shape: &ibis_doc_model::Shape, motion: ShapeMotion, states: &[ibis_doc_model::animation_preset::PresetState]) -> (ibis_doc_model::Shape, f32) {
-    use ibis_doc_model::animation_color::ColorSlot;
-    use ibis_doc_model::{Color, Fill, Rgb, ShapeKind, Stroke};
+pub(crate) fn styled_shape(shape: &xs_doc_model::Shape, motion: ShapeMotion, states: &[xs_doc_model::animation_preset::PresetState]) -> (xs_doc_model::Shape, f32) {
+    use xs_doc_model::animation_color::ColorSlot;
+    use xs_doc_model::{Color, Fill, Rgb, ShapeKind, Stroke};
     let mut s = transformed(shape, motion);
     let mut shear = 0.0f32;
     let theme = |name: &str| THEME_COLORS.with(|c| c.borrow().iter().find(|(n, _)| n == name).map(|(_, v)| *v));
@@ -3924,8 +3924,8 @@ pub(crate) fn styled_shape(shape: &ibis_doc_model::Shape, motion: ShapeMotion, s
 
 /// The rectangles (fractions of the frame) a filter effect `a` shows at `p` of its time; `None` when the shape is drawn whole
 /// (no filter, or one without rectangles, which fades).
-pub(crate) fn preset_reveal(a: &ibis_doc_model::Animation, p: f32, frame: (f32, f32, f32, f32), size_pt: (f64, f64)) -> Option<Vec<([f64; 4], f64)>> {
-    use ibis_doc_model::{AnimationClass, AnimationLook, AnimationSide};
+pub(crate) fn preset_reveal(a: &xs_doc_model::Animation, p: f32, frame: (f32, f32, f32, f32), size_pt: (f64, f64)) -> Option<Vec<([f64; 4], f64)>> {
+    use xs_doc_model::{AnimationClass, AnimationLook, AnimationSide};
     if p >= 1.0 {
         return None;
     }
@@ -3937,15 +3937,15 @@ pub(crate) fn preset_reveal(a: &ibis_doc_model::Animation, p: f32, frame: (f32, 
             AnimationSide::Bottom => "down",
             AnimationSide::Left => "left",
         };
-        return ibis_doc_model::animation_preset::reveal_windows(&format!("wipe({dir})"), a.class == AnimationClass::Entrance, f64::from(p), f64::from(frame.2 / frame.3.max(f32::MIN_POSITIVE)));
+        return xs_doc_model::animation_preset::reveal_windows(&format!("wipe({dir})"), a.class == AnimationClass::Entrance, f64::from(p), f64::from(frame.2 / frame.3.max(f32::MIN_POSITIVE)));
     }
     if a.look != AnimationLook::Preset {
         return None;
     }
-    let b = ibis_doc_model::animation_preset::PptBox { x: 0.0, y: 0.0, w: 1.0, h: 1.0 };
-    let state = ibis_doc_model::animation_preset::sample_eased(&a.behaviors, f64::from(p) * f64::from(a.duration), b, (a.accel, a.decel));
+    let b = xs_doc_model::animation_preset::PptBox { x: 0.0, y: 0.0, w: 1.0, h: 1.0 };
+    let state = xs_doc_model::animation_preset::sample_eased(&a.behaviors, f64::from(p) * f64::from(a.duration), b, (a.accel, a.decel));
     let r = state.reveal?;
-    ibis_doc_model::animation_preset::reveal_windows_sized(&r.filter, r.enter, r.progress, f64::from(frame.2 / frame.3.max(f32::MIN_POSITIVE)), Some(size_pt))
+    xs_doc_model::animation_preset::reveal_windows_sized(&r.filter, r.enter, r.progress, f64::from(frame.2 / frame.3.max(f32::MIN_POSITIVE)), Some(size_pt))
 }
 
 /// Where `p` (0 to 1) of the way along a path from (0, 0) through `points`
@@ -3973,8 +3973,8 @@ pub(crate) fn point_on_path(points: &[(i32, i32)], p: f32, slide: (f32, f32)) ->
 
 /// Shape `frame` (x, y, width, height, pixels) on a slide `slide` (width,
 /// height) after effect `a` has run `p` (0 to 1) of its time, from `from`.
-pub(crate) fn motion_at(a: &ibis_doc_model::Animation, from: ShapeMotion, p: f32, frame: (f32, f32, f32, f32), slide: (f32, f32)) -> ShapeMotion {
-    use ibis_doc_model::{AnimationClass, AnimationLook, AnimationSide as Side};
+pub(crate) fn motion_at(a: &xs_doc_model::Animation, from: ShapeMotion, p: f32, frame: (f32, f32, f32, f32), slide: (f32, f32)) -> ShapeMotion {
+    use xs_doc_model::{AnimationClass, AnimationLook, AnimationSide as Side};
     let off = |side: Side| match side {
         Side::Left => (-(frame.0 + frame.2), 0.0),
         Side::Right => (slide.0 - frame.0, 0.0),
@@ -4038,32 +4038,32 @@ pub(crate) fn motion_at(a: &ibis_doc_model::Animation, from: ShapeMotion, p: f32
 }
 
 /// 淡色表示: from the next click on, the shape's fill and its text are in the colour `c` (`p:animClr` `ppt_c`, `masterRel="nextClick"`).
-fn dim_state(c: ibis_doc_model::Rgb) -> ibis_doc_model::animation_preset::PresetState {
-    use ibis_doc_model::animation_color::{AnimColor, ColorChange, ColorSlot};
+fn dim_state(c: xs_doc_model::Rgb) -> xs_doc_model::animation_preset::PresetState {
+    use xs_doc_model::animation_color::{AnimColor, ColorChange, ColorSlot};
     let change = |slot| ColorChange { slot, from: None, to: Some(AnimColor::Rgb(c)), by_hsl: None, by_rgb: None, hsl: false, ccw: false, steps: Vec::new(), discrete: false, q: 1.0 };
-    ibis_doc_model::animation_preset::PresetState { colors: vec![change(ColorSlot::Fill), change(ColorSlot::Text)], ..Default::default() }
+    xs_doc_model::animation_preset::PresetState { colors: vec![change(ColorSlot::Fill), change(ColorSlot::Text)], ..Default::default() }
 }
 
 /// What the shape looks like once effect `a` has ended, in `res`: hidden (アニメーションの後で非表示) or dimmed.
-fn after_effect_look(a: &ibis_doc_model::Animation, mut res: ShapeMotion) -> ShapeMotion {
+fn after_effect_look(a: &xs_doc_model::Animation, mut res: ShapeMotion) -> ShapeMotion {
     match a.after_effect {
-        ibis_doc_model::AnimationAfterEffect::Hide => res.opacity = 0.0,
+        xs_doc_model::AnimationAfterEffect::Hide => res.opacity = 0.0,
         _ => {}
     }
     res
 }
 
 /// Where effect `a` leaves the shape when it has ended (`from` before it): at its end, or, if it ran back, as it began.
-pub(crate) fn settled_motion(a: &ibis_doc_model::Animation, from: ShapeMotion, frame: (f32, f32, f32, f32), slide: (f32, f32)) -> ShapeMotion {
+pub(crate) fn settled_motion(a: &xs_doc_model::Animation, from: ShapeMotion, frame: (f32, f32, f32, f32), slide: (f32, f32)) -> ShapeMotion {
     let m = motion_at(a, from, a.settled_progress(), frame, slide);
     if a.settled_progress() < 1.0 { after_effect_look(a, m) } else { m }
 }
 
 /// An entrance or exit effect played as the behaviours of the file say (`AnimationLook::Preset`): where the shape is, how
 /// large, turned and opaque, `p` (0 to 1) of the way, from `from`.
-fn preset_motion(a: &ibis_doc_model::Animation, from: ShapeMotion, p: f32, frame: (f32, f32, f32, f32), slide: (f32, f32)) -> ShapeMotion {
-    use ibis_doc_model::animation_preset::{PptBox, filter_opacity, reveal_rects, sample};
-    let entering = a.class == ibis_doc_model::AnimationClass::Entrance;
+fn preset_motion(a: &xs_doc_model::Animation, from: ShapeMotion, p: f32, frame: (f32, f32, f32, f32), slide: (f32, f32)) -> ShapeMotion {
+    use xs_doc_model::animation_preset::{PptBox, filter_opacity, reveal_rects, sample};
+    let entering = a.class == xs_doc_model::AnimationClass::Entrance;
     // The shape's own box, as fractions of the slide (what `#ppt_x`… are).
     let b = PptBox {
         x: f64::from(frame.0 + frame.2 / 2.0) / f64::from(slide.0.max(1.0)),
@@ -4071,14 +4071,14 @@ fn preset_motion(a: &ibis_doc_model::Animation, from: ShapeMotion, p: f32, frame
         w: f64::from(frame.2) / f64::from(slide.0.max(1.0)),
         h: f64::from(frame.3) / f64::from(slide.1.max(1.0)),
     };
-    let s = ibis_doc_model::animation_preset::sample_eased(&a.behaviors, f64::from(p) * f64::from(a.duration), b, (a.accel, a.decel));
+    let s = xs_doc_model::animation_preset::sample_eased(&a.behaviors, f64::from(p) * f64::from(a.duration), b, (a.accel, a.decel));
     let mut m = from;
-    let emphasis = a.class == ibis_doc_model::AnimationClass::Emphasis;
+    let emphasis = a.class == xs_doc_model::AnimationClass::Emphasis;
     m.opacity = match (entering, s.visible) {
         _ if emphasis => from.opacity,
         (true, Some(false)) => 0.0,
         // An entrance whose `set visible` has gone (フラッシュ (1 回) shows the shape for a second only) leaves it hidden.
-        (true, None) if a.behaviors.iter().any(|b| matches!(&b.kind, ibis_doc_model::BehaviorKind::Set { attr, value } if attr == "style.visibility" && value == "visible")) => 0.0,
+        (true, None) if a.behaviors.iter().any(|b| matches!(&b.kind, xs_doc_model::BehaviorKind::Set { attr, value } if attr == "style.visibility" && value == "visible")) => 0.0,
         (true, _) => 1.0,
         (false, Some(false)) => 0.0,
         (false, _) => from.opacity,
@@ -4131,14 +4131,14 @@ pub(crate) fn path_progress(p: f32, accel: u32, decel: u32) -> f32 {
 
 /// Apply SMIL/PowerPoint animation acceleration and deceleration easing to progress `p` (0.0 to 1.0).
 pub(crate) fn apply_timing_easing(p: f32, accel: u32, decel: u32) -> f32 {
-    ibis_doc_model::animation_preset::ease(f64::from(p), accel, decel) as f32
+    xs_doc_model::animation_preset::ease(f64::from(p), accel, decel) as f32
 }
 
 /// Normalized coordinates of `pos` on the slide, if inside the slide bounds.
 fn slide_normalized_point(
     pos: Point<Pixels>,
     window_size: Size<Pixels>,
-    slide_size: ibis_doc_model::EmuSize,
+    slide_size: xs_doc_model::EmuSize,
     zoom: f32,
     pan: (f32, f32),
 ) -> Option<NormalizedPoint> {
@@ -4256,9 +4256,9 @@ fn hsla_from_u32(rgb: u32, opacity: f32) -> Hsla {
 /// Convert an InkStroke drawn during a slideshow to a Shape (AutoShape with FormulaGeometry).
 pub(crate) fn ink_stroke_to_shape(
     stroke: &InkStroke,
-    slide_size: ibis_doc_model::EmuSize,
-    id: ibis_doc_model::ShapeId,
-) -> Option<ibis_doc_model::Shape> {
+    slide_size: xs_doc_model::EmuSize,
+    id: xs_doc_model::ShapeId,
+) -> Option<xs_doc_model::Shape> {
     if stroke.points.is_empty() {
         return None;
     }
@@ -4280,20 +4280,20 @@ pub(crate) fn ink_stroke_to_shape(
 
     let width = (max_x - min_x).max(12_700);
     let height = (max_y - min_y).max(12_700);
-    let frame = ibis_doc_model::EmuRect::new(min_x, min_y, width, height);
+    let frame = xs_doc_model::EmuRect::new(min_x, min_y, width, height);
 
     let local_points: Vec<(i64, i64)> = emu_points
         .iter()
         .map(|(x, y)| (x - min_x, y - min_y))
         .collect();
 
-    let color = ibis_doc_model::Color {
-        rgb: ibis_doc_model::Rgb(stroke.color & 0x00ffffff),
+    let color = xs_doc_model::Color {
+        rgb: xs_doc_model::Rgb(stroke.color & 0x00ffffff),
         alpha: (stroke.opacity * 255.0).round().clamp(0.0, 255.0) as u8, theme: None };
     let emu_width = (stroke.width * 9_525.0).round() as i64;
-    let mut stroke_style = ibis_doc_model::Stroke::solid(color, emu_width.max(12_700));
-    stroke_style.cap = ibis_doc_model::LineCap::Round;
-    stroke_style.join = ibis_doc_model::LineJoin::Round;
+    let mut stroke_style = xs_doc_model::Stroke::solid(color, emu_width.max(12_700));
+    stroke_style.cap = xs_doc_model::LineCap::Round;
+    stroke_style.join = xs_doc_model::LineJoin::Round;
 
     Some(crate::editing::new_freehand_shape(
         id,

@@ -5,7 +5,7 @@
 //! case, as Excel does when the entry is committed. Text in quotes and defined names keep what was typed.
 use super::SheetSteps;
 use crate::shell::scenario::Scenario;
-use ibis_doc_model::{Command, SheetCommand};
+use xs_doc_model::{Command, SheetCommand};
 
 fn entered(s: &mut Scenario, cell: &str, text: &str) -> String {
     s.click_cell(cell);
@@ -22,7 +22,7 @@ pub(crate) fn typed_formulas_are_stored_in_upper_case() {
     // A sheet written in another case takes the sheet's own name.
     let name = s.with(|e, _| e.slide().name.clone().unwrap());
     let typed = format!("={}!c3", name.to_lowercase());
-    assert_eq!(entered(&mut s, "D5", &typed), format!("{}!C3", ibis_calc::formula::quote_sheet(&name)));
+    assert_eq!(entered(&mut s, "D5", &typed), format!("{}!C3", xs_calc::formula::quote_sheet(&name)));
 }
 
 pub(crate) fn defined_names_keep_their_case() {

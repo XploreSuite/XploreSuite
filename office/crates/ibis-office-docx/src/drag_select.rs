@@ -10,7 +10,7 @@
 //! 編集メニュー「編集 > 選択とドラッグ編集」（`docx.edit.drag-select`）での動的切り替えに対応。
 
 use gpui_kit::*;
-use ibis_doc_model::FlowPos;
+use xs_doc_model::FlowPos;
 
 use crate::shell::editor::SlideEditor;
 use crate::ext::*;
@@ -33,7 +33,7 @@ impl Default for DragSelectOptionsState {
     }
 }
 
-#[ibis_office_macros::editor_ext(DragSelect)]
+#[xs_office_macros::editor_ext(DragSelect)]
 impl SlideEditor {
     /// ドラッグ アンド ドロップ編集が有効かどうか
     pub(crate) fn is_drag_drop_text_editing_enabled(&self) -> bool {

@@ -12,7 +12,7 @@ use crate::shell::chrome::Checkbox;
 use gpui_kit::component::input::InputState;
 use gpui_kit::component::{ActiveTheme as _, h_flex, v_flex};
 use gpui_kit::*;
-use ibis_doc_model::{CellRange, Command, SheetCommand, SlideId, SubtotalParams};
+use xs_doc_model::{CellRange, Command, SheetCommand, SlideId, SubtotalParams};
 
 use super::dedupe_edit::{column_name, parse_range};
 use crate::shell::chrome::SidebarPanel;
@@ -51,7 +51,7 @@ pub struct SubtotalPanel {
     column_table: crate::shell::chrome::virtual_table::TableState,
 }
 
-#[ibis_office_macros::editor_ext(SubtotalDialog)]
+#[xs_office_macros::editor_ext(SubtotalDialog)]
 impl SlideEditor {
     pub fn open_subtotal_panel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.commit_cell_edit(cx);
@@ -86,7 +86,7 @@ impl SlideEditor {
 
             // Default: check columns that hold numeric data in data row
             if let Some(below) = sheet.cell(r.first_row + 1, col) {
-                if matches!(below.value, ibis_doc_model::CellValue::Number(_)) {
+                if matches!(below.value, xs_doc_model::CellValue::Number(_)) {
                     default_subtotals.push(col);
                 }
             }
@@ -95,7 +95,7 @@ impl SlideEditor {
             default_subtotals.push(r.last_column);
         }
 
-        let range_text = format!("{}:{}", ibis_doc_model::cell_name(r.first_column, r.first_row), ibis_doc_model::cell_name(r.last_column, r.last_row));
+        let range_text = format!("{}:{}", xs_doc_model::cell_name(r.first_column, r.first_row), xs_doc_model::cell_name(r.last_column, r.last_row));
         let input = cx.new(|cx| {
             let mut s = InputState::new(window, cx).placeholder("A1:C10");
             s.set_value(range_text, window, cx);
@@ -174,7 +174,7 @@ impl SlideEditor {
             if let Some((_, sheet)) = self.current_sheet() {
                 for col in range.first_column..=range.last_column {
                     if let Some(below) = sheet.cell(range.first_row + 1, col)
-                        && matches!(below.value, ibis_doc_model::CellValue::Number(_))
+                        && matches!(below.value, xs_doc_model::CellValue::Number(_))
                     {
                         subtotal_columns.push(col);
                     }
@@ -261,7 +261,7 @@ impl SlideEditor {
             };
             cols.push((col, label));
             if let Some(below) = sheet.cell(r.first_row + 1, col) {
-                if matches!(below.value, ibis_doc_model::CellValue::Number(_)) {
+                if matches!(below.value, xs_doc_model::CellValue::Number(_)) {
                     default_subtotals.push(col);
                 }
             }
@@ -271,8 +271,8 @@ impl SlideEditor {
         }
         let range_text = format!(
             "{}:{}",
-            ibis_doc_model::cell_name(r.first_column, r.first_row),
-            ibis_doc_model::cell_name(r.last_column, r.last_row)
+            xs_doc_model::cell_name(r.first_column, r.first_row),
+            xs_doc_model::cell_name(r.last_column, r.last_row)
         );
         let group_col = if def_col >= r.first_column && def_col <= r.last_column {
             def_col

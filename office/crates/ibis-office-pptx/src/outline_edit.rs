@@ -10,7 +10,7 @@
 use std::ops::Range;
 
 use gpui_kit::*;
-use ibis_doc_model::{Command, ParagraphFormat, Shape, ShapeId, Slide, SlideId, TextBody};
+use xs_doc_model::{Command, ParagraphFormat, Shape, ShapeId, Slide, SlideId, TextBody};
 
 use crate::shell::editor::SlideEditor;
 use crate::ext::*;
@@ -122,7 +122,7 @@ fn paragraph_start(body: &TextBody, n: usize) -> usize {
 /// that level, else its own scaled as PowerPoint's default levels are (28, 24, 20, 18 pt).
 fn level_size(body: &TextBody, n: usize, level: u8) -> Option<u32> {
     const DEFAULT: [u32; 9] = [28, 24, 20, 18, 18, 18, 18, 18, 18];
-    let first_size = |p: &ibis_doc_model::Paragraph| p.runs.iter().find(|r| !r.text.is_empty()).and_then(|r| r.style.font_size);
+    let first_size = |p: &xs_doc_model::Paragraph| p.runs.iter().find(|r| !r.text.is_empty()).and_then(|r| r.style.font_size);
     if let Some(size) = body.paragraphs.iter().enumerate().filter(|(i, p)| *i != n && p.level == level).find_map(|(_, p)| first_size(p)) {
         return Some(size);
     }
@@ -139,7 +139,7 @@ fn level_commands(slide: SlideId, shape: ShapeId, body: &TextBody, n: usize, lev
     let indent = LEVEL_INDENT * (i64::from(level) - i64::from(old));
     let mut commands = vec![Command::SetParagraphFormat { slide, shape, start: at, end: at, format: ParagraphFormat { level: Some(level), indent_by: Some(indent), ..Default::default() } }];
     if let (Some(size), true) = (level_size(body, n, level), len > 0) {
-        commands.push(Command::SetCharacterFormat { slide, shape, start: at, end: at + len, format: ibis_doc_model::CharacterFormat { font_size: Some(size), ..Default::default() } });
+        commands.push(Command::SetCharacterFormat { slide, shape, start: at, end: at + len, format: xs_doc_model::CharacterFormat { font_size: Some(size), ..Default::default() } });
     }
     commands
 }
@@ -149,7 +149,7 @@ fn is_blank(body: &TextBody) -> bool {
     body.paragraphs.len() <= 1 && body.paragraphs.iter().all(|p| p.text().is_empty())
 }
 
-#[ibis_office_macros::editor_ext(OutlineEditExt)]
+#[xs_office_macros::editor_ext(OutlineEditExt)]
 impl SlideEditor {
     /// The lines of the outline: for each slide its title, then its body's paragraphs.
     pub(crate) fn outline_lines(&self) -> Vec<OutlineLine> {
@@ -513,16 +513,16 @@ impl SlideEditor {
         let Some(index) = self.presentation().slide_index(line.slide) else { return };
         let Some(shape) = line.shape else { return };
         let Some(old) = self.presentation().slide(line.slide).and_then(|s| text_body_of(s, shape)).cloned() else { return };
-        let moved: Vec<ibis_doc_model::Paragraph> = old.paragraphs[n + 1..].to_vec();
+        let moved: Vec<xs_doc_model::Paragraph> = old.paragraphs[n + 1..].to_vec();
         let layout = self.layout_for_slide_after(line.slide);
         let id = self.document.ids().new_slide_id();
         let mut slide = self.new_slide(index + 1, id, layout);
         let (title, body) = slide_parts(&slide);
         if let Some(title) = title {
             slide.shapes.iter_mut().filter(|s| s.id == title).for_each(|s| {
-                if let ibis_doc_model::ShapeKind::TextBox(b) = &mut s.kind {
+                if let xs_doc_model::ShapeKind::TextBox(b) = &mut s.kind {
                     b.splice(0, b.text().chars().count(), &line.text);
-                } else if let ibis_doc_model::ShapeKind::Auto(a) = &mut s.kind
+                } else if let xs_doc_model::ShapeKind::Auto(a) = &mut s.kind
                     && let Some(b) = a.text.as_mut()
                 {
                     b.splice(0, b.text().chars().count(), &line.text);
@@ -534,8 +534,8 @@ impl SlideEditor {
         {
             for s in slide.shapes.iter_mut().filter(|s| s.id == body_id) {
                 let target = match &mut s.kind {
-                    ibis_doc_model::ShapeKind::TextBox(b) => Some(b),
-                    ibis_doc_model::ShapeKind::Auto(a) => a.text.as_mut(),
+                    xs_doc_model::ShapeKind::TextBox(b) => Some(b),
+                    xs_doc_model::ShapeKind::Auto(a) => a.text.as_mut(),
                     _ => None,
                 };
                 if let Some(b) = target {

@@ -4,13 +4,13 @@
 //! A binary workbook (`.xlsb`) is read as the workbook made from it. The
 //! sample is written by `scripts/gen-xlsb-fixture.py` from MS-XLSB (LibreOffice
 //! reads it with the same values).
-use ibis_doc_model::{CellValue, Rgb, sheet_calc::sheet_of_slide};
+use xs_doc_model::{CellValue, Rgb, sheet_calc::sheet_of_slide};
 
 #[test]
 fn a_binary_workbook_is_read() {
     let data = std::fs::read(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/generated.xlsb")).unwrap();
-    assert!(ibis_formats::xlsb_to_xlsx(&data).is_ok());
-    let p = ibis_formats::read(&data).unwrap();
+    assert!(xs_formats::xlsb_to_xlsx(&data).is_ok());
+    let p = xs_formats::read(&data).unwrap();
     assert_eq!(p.slides.len(), 2);
     assert_eq!(p.slides[0].name.as_deref(), Some("売上"));
     let sheet = sheet_of_slide(&p.slides[0]).unwrap();
@@ -60,7 +60,7 @@ fn a_binary_workbook_is_read() {
 #[test]
 fn an_excel_binary_workbook_keeps_its_features() {
     let data = std::fs::read(concat!(env!("CARGO_MANIFEST_DIR"), "/../../test/editing/xlsb-features.xlsb")).unwrap();
-    let p = ibis_formats::read(&data).unwrap();
+    let p = xs_formats::read(&data).unwrap();
     let sheet = sheet_of_slide(&p.slides[0]).unwrap();
     assert_eq!(sheet.validations.len(), 1);
     assert_eq!(sheet.conditional.len(), 1);
@@ -72,7 +72,7 @@ fn an_excel_binary_workbook_keeps_its_features() {
     assert_eq!(other.cell(2, 0).unwrap().formula.as_deref(), Some("IF(Data!C3=0,\"なし\",\"あり\")"));
     // The sales book: four sheets, a chart and the formulas across sheets.
     let data = std::fs::read(concat!(env!("CARGO_MANIFEST_DIR"), "/../../test/editing/xlsb-sales.xlsb")).unwrap();
-    let p = ibis_formats::read(&data).unwrap();
+    let p = xs_formats::read(&data).unwrap();
     assert_eq!(p.slides.len(), 4);
     let refs = sheet_of_slide(&p.slides[3]).unwrap();
     assert_eq!(refs.cell(1, 0).unwrap().formula.as_deref(), Some("月次売上!E9*2"));

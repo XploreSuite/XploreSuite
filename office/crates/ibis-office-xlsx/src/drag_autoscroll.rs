@@ -10,7 +10,7 @@
 use std::time::Duration;
 
 use gpui_kit::*;
-use ibis_doc_model::{CellRange, sheet_command::Axis};
+use xs_doc_model::{CellRange, sheet_command::Axis};
 
 use crate::shell::editor::SlideEditor;
 use crate::ext::*;
@@ -50,7 +50,7 @@ fn axis_step(at: f32, low: f32, high: f32, low_scrolls: bool) -> i32 {
     }
 }
 
-#[ibis_office_macros::editor_ext(DragAutoscroll)]
+#[xs_office_macros::editor_ext(DragAutoscroll)]
 impl SlideEditor {
     /// The part of the window the cells are shown in (left, top, right, bottom), past the headers, and the left and top
     /// edges' ends of the frozen panes; `None` away from a sheet in the normal view.

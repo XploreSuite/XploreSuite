@@ -3,7 +3,7 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! EMF+ records ([MS-EMFPLUS]) played into SVG. The metafiles are built here from fictitious shapes.
 
-use ibis_emf::{ImageFormat, Picture, emf_picture, emf_to_svg};
+use xs_emf::{ImageFormat, Picture, emf_picture, emf_to_svg};
 
 fn f(v: f32) -> Vec<u8> {
     v.to_le_bytes().to_vec()

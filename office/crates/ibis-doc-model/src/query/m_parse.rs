@@ -1119,7 +1119,7 @@ pub fn m_to_query(code: &str, base: &Query) -> Result<Query, CodeError> {
             // interpreter (K0039), if it can at least be read as M.
             Err(_) => {
                 let tail = bound[at..].iter().map(|b| b.3.as_str()).collect::<Vec<_>>().join(",\n    ");
-                if let Err(err) = ibis_m_lang::check_syntax(&format!("let\n{tail}\nin\n    {result}")) {
+                if let Err(err) = xs_m_lang::check_syntax(&format!("let\n{tail}\nin\n    {result}")) {
                     let mut e = with_line(CodeError { key: "syntax", detail: format!("{name}: {}", err.message), line: 0 });
                     e.line = line + (err.line as usize).saturating_sub(2);
                     return Err(e);

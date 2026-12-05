@@ -337,7 +337,7 @@ struct PageOpts {
 /// A document of `pages` pages (a paragraph 漢字 each, a page break between) of a vertical `tbRl` section (ＭＳ 明朝 10.5 pt, A4, the left margin 72 pt) whose feet are
 /// `feet` = (`w:type` of the reference: default, even or first, the XML of the paragraphs). The path of the file.
 fn make_pages(name: &str, pages: usize, feet: &[(&str, &str)], o: PageOpts, vertical: bool) -> String {
-    use ibis_formats::ibis_ooxml::zip::{EntryMeta, Writer};
+    use xs_formats::xs_ooxml::zip::{EntryMeta, Writer};
     let w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
     let r = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
     let right = if o.right == 0 { 1440 } else { o.right };

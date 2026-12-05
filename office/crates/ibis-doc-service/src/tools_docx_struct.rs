@@ -4,9 +4,9 @@
 //! The `docx_*` structure editing of stage B step 3 (`tasks/doc/design/2026-11-24-159-mcp-stage-b.md` 4 and 8): lists, and the rows, columns and format of a table.
 //! Each is read back by `docx_get_paragraph` (`list`) and `docx_get_table`; what is not given is not changed; one call is one undo step.
 
-use ibis_doc_model::flow::{FlowAlign, FlowTable, TableLook};
-use ibis_doc_model::flow_command::{FlowCommand, ParaChange, TableEdit};
-use ibis_doc_model::{Command, Rgb};
+use xs_doc_model::flow::{FlowAlign, FlowTable, TableLook};
+use xs_doc_model::flow_command::{FlowCommand, ParaChange, TableEdit};
+use xs_doc_model::{Command, Rgb};
 use serde_json::{Value, json};
 
 use crate::catalog::{Access, Tool, document_id, integer, object};
@@ -373,7 +373,7 @@ fn set_table_format(service: &mut Service, args: &Value) -> Result<Value, ToolEr
 }
 
 /// The table `table` of the body as the model's copy and where it is: the id's place, for replacing the table with an edited one.
-fn replace_table(service: &mut Service, args: &Value, edit: impl FnOnce(&ibis_doc_model::flow::FlowDocument, &FlowTable) -> Result<FlowTable, ToolError>) -> Result<Value, ToolError> {
+fn replace_table(service: &mut Service, args: &Value, edit: impl FnOnce(&xs_doc_model::flow::FlowDocument, &FlowTable) -> Result<FlowTable, ToolError>) -> Result<Value, ToolError> {
     let n = args.usize_arg("table")?;
     let id = args.str_arg("document_id")?;
     let open = service.open_document(id)?;
@@ -381,8 +381,8 @@ fn replace_table(service: &mut Service, args: &Value, edit: impl FnOnce(&ibis_do
     let tables = body_tables(flow);
     let t = tables.get(n).ok_or_else(|| ToolError::new("out_of_range", format!("table {n}: the body has {} tables", tables.len())))?;
     let edited_table = edit(flow, t)?;
-    let (container, index) = ibis_doc_model::flow_command::locate(flow, t.id).ok_or_else(|| ToolError::new("edit_rejected", "the table is not in the document"))?;
-    let command = FlowCommand::ReplaceBlockRange { container, index, remove: 1, blocks: vec![ibis_doc_model::flow::Block::Table(edited_table)] };
+    let (container, index) = xs_doc_model::flow_command::locate(flow, t.id).ok_or_else(|| ToolError::new("edit_rejected", "the table is not in the document"))?;
+    let command = FlowCommand::ReplaceBlockRange { container, index, remove: 1, blocks: vec![xs_doc_model::flow::Block::Table(edited_table)] };
     execute(open, vec![Command::Flow(command)])?;
     Ok(edited(id, open, json!({}), Vec::new()))
 }
@@ -405,7 +405,7 @@ fn merge_table_cells(service: &mut Service, args: &Value) -> Result<Value, ToolE
         }
         let mut table = t.clone();
         for _ in 0..count {
-            table = ibis_doc_model::flow_command::merge_cells_right(&table, row, cell).map_err(|why| ToolError::new("unsupported_operation", why))?;
+            table = xs_doc_model::flow_command::merge_cells_right(&table, row, cell).map_err(|why| ToolError::new("unsupported_operation", why))?;
         }
         Ok(table)
     })
@@ -419,6 +419,6 @@ fn split_table_cell(service: &mut Service, args: &Value) -> Result<Value, ToolEr
         if cell >= r.cells.len() {
             return Err(ToolError::new("out_of_range", format!("cell {cell}: row {row} has {} cells", r.cells.len())));
         }
-        ibis_doc_model::flow_command::split_cell(flow, t, row, cell).map_err(|why| ToolError::new("unsupported_operation", why))
+        xs_doc_model::flow_command::split_cell(flow, t, row, cell).map_err(|why| ToolError::new("unsupported_operation", why))
     })
 }

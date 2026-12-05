@@ -21,7 +21,7 @@ fn drawn(s: &mut Scenario) -> Vec<usize> {
 }
 
 fn deck(slides: usize, width: f32, height: f32) -> Scenario {
-    let mut s = Scenario::new_document(ibis_formats::Kind::Presentation);
+    let mut s = Scenario::new_document(xs_formats::Kind::Presentation);
     s.size(width, height);
     for _ in 1..slides {
         s.update(|e, window, cx| e.duplicate_current_slide(window, cx));

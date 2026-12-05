@@ -5,7 +5,7 @@
 //! (the values across its top and down its left included), the cells that
 //! take those values: 行の入力セル (for the values across), 列の入力セル (for
 //! the values down), one or both. The results fill the rest of the
-//! selection (`ibis_doc_model::data_table`).
+//! selection (`xs_doc_model::data_table`).
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::rc::Rc;
@@ -13,7 +13,7 @@ use std::rc::Rc;
 use gpui_kit::component::input::InputState;
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::*;
-use ibis_doc_model::{CellRange, Command, DataTable, SheetCommand};
+use xs_doc_model::{CellRange, Command, DataTable, SheetCommand};
 
 use crate::shell::chrome::SidebarPanel;
 use crate::shell::editor::SlideEditor;
@@ -29,7 +29,7 @@ pub(crate) struct DataTablePanel {
     pub(crate) ui: Rc<RefCell<BTreeMap<String, Bounds<Pixels>>>>,
 }
 
-#[ibis_office_macros::editor_ext(DataTableExt)]
+#[xs_office_macros::editor_ext(DataTableExt)]
 impl SlideEditor {
     pub fn open_data_table(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.commit_cell_edit(cx);

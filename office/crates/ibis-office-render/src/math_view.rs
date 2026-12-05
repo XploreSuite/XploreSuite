@@ -12,18 +12,18 @@
 //! size (the markup, ECMA-376 22.1, names the parts but gives no numbers).
 
 use gpui_kit::*;
-use ibis_doc_model::math::{FracKind, Math};
+use xs_doc_model::math::{FracKind, Math};
 
 /// One thing to draw. `x` is from the box's left, `y` from its baseline
 /// (down is positive).
 #[derive(Clone, Debug, PartialEq)]
 pub enum Piece {
     /// `color`: the colour of its run (`Math::Colored`); none: the formula's.
-    Text { x: f32, y: f32, text: String, size: f32, italic: bool, color: Option<ibis_doc_model::drawing::Rgb> },
+    Text { x: f32, y: f32, text: String, size: f32, italic: bool, color: Option<xs_doc_model::drawing::Rgb> },
     /// A filled rectangle.
-    Rule { x: f32, y: f32, w: f32, h: f32, color: Option<ibis_doc_model::drawing::Rgb> },
+    Rule { x: f32, y: f32, w: f32, h: f32, color: Option<xs_doc_model::drawing::Rgb> },
     /// A straight line of a thickness.
-    Line { x0: f32, y0: f32, x1: f32, y1: f32, t: f32, color: Option<ibis_doc_model::drawing::Rgb> },
+    Line { x0: f32, y0: f32, x1: f32, y1: f32, t: f32, color: Option<xs_doc_model::drawing::Rgb> },
 }
 
 /// A typeset formula.
@@ -170,7 +170,7 @@ fn math_italic(c: char) -> char {
 }
 
 /// `boxed` with the text in the colour `color` (a run's own colour).
-fn colored(mut boxed: MathBox, color: ibis_doc_model::drawing::Rgb) -> MathBox {
+fn colored(mut boxed: MathBox, color: xs_doc_model::drawing::Rgb) -> MathBox {
     for piece in &mut boxed.pieces {
         // Only what has no colour of its own (a run inside keeps its own).
         match piece {
@@ -323,7 +323,7 @@ fn lay(math: &Math, size: f32, upright: bool, m: Measure) -> MathBox {
             out
         }
         Math::Nary { op, sub, sup, body, stacked } => {
-            let integral = !ibis_doc_model::math::stacked_by_default(op);
+            let integral = !xs_doc_model::math::stacked_by_default(op);
             // The operator drawn large (the sizes of Cambria Math's display variants, as PowerPoint draws them), its ink
             // (taken from the glyph's) centred at a height above the baseline: a sum on the axis, an integral a little lower.
             // The sign drawn large, as the font grows it in display style (its glyph scaled to the variant); `centre` is where
@@ -688,7 +688,7 @@ pub fn paint(boxed: &MathBox, origin: Point<Pixels>, color: Hsla, font: &Font, w
     for piece in &boxed.pieces {
         match piece {
             Piece::Text { x, y, text, size, italic, color: own } => {
-                let color = own.map_or(color, |c| crate::shape_view::hsla(ibis_doc_model::Color::opaque(c)));
+                let color = own.map_or(color, |c| crate::shape_view::hsla(xs_doc_model::Color::opaque(c)));
                 let mut f = font.clone();
                 if *italic {
                     f.style = FontStyle::Italic;
@@ -699,11 +699,11 @@ pub fn paint(boxed: &MathBox, origin: Point<Pixels>, color: Hsla, font: &Font, w
                 let _ = shaped.paint(at, px(*size * 1.2), gpui_kit::TextAlign::Left, None, window, cx);
             }
             Piece::Rule { x, y, w, h, color: own } => {
-                let color = own.map_or(color, |c| crate::shape_view::hsla(ibis_doc_model::Color::opaque(c)));
+                let color = own.map_or(color, |c| crate::shape_view::hsla(xs_doc_model::Color::opaque(c)));
                 window.paint_quad(fill(Bounds::new(point(origin.x + px(*x), origin.y + px(*y)), size(px(*w), px(*h))), color));
             }
             Piece::Line { x0, y0, x1, y1, t, color: own } => {
-                let color = own.map_or(color, |c| crate::shape_view::hsla(ibis_doc_model::Color::opaque(c)));
+                let color = own.map_or(color, |c| crate::shape_view::hsla(xs_doc_model::Color::opaque(c)));
                 let mut path = Path::new(point(origin.x + px(*x0), origin.y + px(*y0)));
                 // A thin parallelogram along the line.
                 let (dx, dy) = (x1 - x0, y1 - y0);

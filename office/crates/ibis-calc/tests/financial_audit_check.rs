@@ -2,8 +2,8 @@
 // Copyright (c) ibis inc.
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 use std::collections::HashMap;
-use ibis_calc::eval::Book;
-use ibis_calc::CellValue;
+use xs_calc::eval::Book;
+use xs_calc::CellValue;
 
 struct DummyBook {
     cells: HashMap<(usize, u32, u32), CellValue>,
@@ -44,9 +44,9 @@ impl DummyBook {
             cells.insert((sheet_d, i as u32, 4), v);
         }
         // F1: #N/A, F2: #DIV/0!, F3: #VALUE!
-        cells.insert((sheet_d, 0, 5), CellValue::Error(ibis_calc::value::CellError::NA));
-        cells.insert((sheet_d, 1, 5), CellValue::Error(ibis_calc::value::CellError::Div0));
-        cells.insert((sheet_d, 2, 5), CellValue::Error(ibis_calc::value::CellError::Value));
+        cells.insert((sheet_d, 0, 5), CellValue::Error(xs_calc::value::CellError::NA));
+        cells.insert((sheet_d, 1, 5), CellValue::Error(xs_calc::value::CellError::Div0));
+        cells.insert((sheet_d, 2, 5), CellValue::Error(xs_calc::value::CellError::Value));
 
         Self { cells }
     }
@@ -6149,7 +6149,7 @@ fn run_all_recorded_diffs() {
 
     for &(tid, formula, exp_type, exp_val, r, c) in cases {
         let cell = (0, r, c);
-        let res = ibis_calc::recalc::evaluate(&book, cell, formula).0;
+        let res = xs_calc::recalc::evaluate(&book, cell, formula).0;
         let mut matches = false;
         match (&res, exp_type) {
             (CellValue::Number(n), "n") => {

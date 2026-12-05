@@ -405,11 +405,11 @@ impl Scenario {
         // not used here, so that the scenarios do not depend on how the test files were last zoomed; it has a scenario of its own.
         loaded.presentation.view_zoom = None;
         let name: SharedString = full.file_name().unwrap().to_string_lossy().into_owned().into();
-        let is_tmpl = full.extension().and_then(|e| e.to_str()).is_some_and(ibis_formats::is_template);
+        let is_tmpl = full.extension().and_then(|e| e.to_str()).is_some_and(xs_formats::is_template);
         let is_old_presentation = full.extension().and_then(|e| e.to_str()).is_some_and(|x| ["ppt", "pps", "pot", "odp", "otp"].iter().any(|o| x.eq_ignore_ascii_case(o)));
         s.update(|e, window, cx| {
             if is_tmpl {
-                let tmpl_name = crate::file_actions::new_file_name(ibis_formats::Kind::of(&loaded.presentation));
+                let tmpl_name = crate::file_actions::new_file_name(xs_formats::Kind::of(&loaded.presentation));
                 e.load(loaded.presentation, tmpl_name, window, cx);
                 e.set_loaded_source(loaded.source);
                 e.path = None;
@@ -424,7 +424,7 @@ impl Scenario {
                 e.set_loaded_source(loaded.source);
                 e.set_file_path(Some(full.clone()));
             }
-            if full.extension().and_then(|e| e.to_str()).is_some_and(ibis_formats::is_slideshow) {
+            if full.extension().and_then(|e| e.to_str()).is_some_and(xs_formats::is_slideshow) {
                 with_format!(e, show_start(e, window, cx));
             }
         });
@@ -434,9 +434,9 @@ impl Scenario {
 
     /// A window with a new, empty document of `kind` (not saveable yet).
     #[allow(dead_code)] // For the formats' scenarios.
-    pub fn new_document(kind: ibis_formats::Kind) -> Self {
+    pub fn new_document(kind: xs_formats::Kind) -> Self {
         let mut s = Self::start();
-        s.update(|e, window, cx| e.load(ibis_formats::blank(kind), "新規".into(), window, cx));
+        s.update(|e, window, cx| e.load(xs_formats::blank(kind), "新規".into(), window, cx));
         s.settle();
         s
     }
@@ -502,7 +502,7 @@ impl Scenario {
         let set = slot.clone();
         let window = cx
             .open_window(size(px(width), px(720.)), move |window, app| {
-                let view = app.new(|cx| SlideEditor::new(ibis_doc_model::Presentation::new(), window, cx));
+                let view = app.new(|cx| SlideEditor::new(xs_doc_model::Presentation::new(), window, cx));
                 let focus = view.read(app).focus_handle.clone();
                 focus.focus(window, app);
                 *set.borrow_mut() = Some(view.clone());
@@ -607,7 +607,7 @@ impl Scenario {
     /// series `series` (`index` None) or its `index`th value, as a number when `text` is one, else as text.
     /// The grid's cell is found from the ranges the series take their data from.
     pub fn chart_grid_set(&mut self, series: usize, index: Option<usize>, text: &str) {
-        use ibis_doc_model::{CellEdit, CellInput, CellValue, Command, SheetCommand};
+        use xs_doc_model::{CellEdit, CellInput, CellValue, Command, SheetCommand};
         let (view, refs) = self.with(|e, _| {
             let open = e.chart_data_window().expect("the chart's data grid");
             (open.view.clone(), open.refs.clone())
@@ -616,7 +616,7 @@ impl Scenario {
             None => refs[series].name.clone(),
             Some(_) => refs[series].values.clone(),
         };
-        let (_, range) = ibis_formats::parse_ref(formula.as_deref().expect("a range")).expect("a reference");
+        let (_, range) = xs_formats::parse_ref(formula.as_deref().expect("a range")).expect("a reference");
         let (row, column) = match index {
             None => (range.first_row, range.first_column),
             Some(i) if range.first_column == range.last_column => (range.first_row + i as u32, range.first_column),
@@ -994,10 +994,10 @@ impl Scenario {
     }
 
     /// The saved file (the file's path now) read again, as a new window would.
-    pub fn reopen(&mut self) -> ibis_doc_model::Presentation {
+    pub fn reopen(&mut self) -> xs_doc_model::Presentation {
         let path = self.with(|e, _| e.path.clone()).expect("the file has a path");
         let data = std::fs::read(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
-        ibis_odf::read(&data).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
+        xs_odf::read(&data).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
     }
 
     fn dir(&self) -> PathBuf {

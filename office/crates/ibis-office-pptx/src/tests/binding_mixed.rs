@@ -10,7 +10,7 @@
 //! alone is written to both shapes, and every other attribute of each shape keeps its own value.
 use gpui_kit::component::input::InputState;
 use gpui_kit::*;
-use ibis_doc_model::{AutoShape, Color, EmuRect, Fill, Geometry, Insets, Rgb, Shadow, Shape, ShapeId, ShapeKind, TextBody, TextStyle};
+use xs_doc_model::{AutoShape, Color, EmuRect, Fill, Geometry, Insets, Rgb, Shadow, Shape, ShapeId, ShapeKind, TextBody, TextStyle};
 use crate::shell::editor::SlideEditor;
 use crate::shell::scenario::Scenario;
 
@@ -113,7 +113,7 @@ fn shape(id: ShapeId, k: i64) -> Shape {
 }
 
 fn start(count: i64) -> (Scenario, Vec<ShapeId>) {
-    let mut s = Scenario::new_document(ibis_formats::Kind::Presentation);
+    let mut s = Scenario::new_document(xs_formats::Kind::Presentation);
     s.size(1200., 900.);
     let ids = s.update(|e, _, cx| {
         let ids: Vec<ShapeId> = (0..count).map(|k| {

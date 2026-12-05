@@ -4,7 +4,7 @@
 //! K0052 and K0047: the start window's menus. The scenarios press every line where it is drawn (the menu bar the start window has on
 //! Windows and Linux, asked for on this system too), the keys ⌘D, ⌘E and ⌘P make the three kinds of new file in the start window only,
 //! and ⌘P is still the print key of a document window.
-use ibis_formats::Kind;
+use xs_formats::Kind;
 
 use super::{button_probe as probe, Scenario};
 use crate::chrome::{MenuEntry, MenuId};

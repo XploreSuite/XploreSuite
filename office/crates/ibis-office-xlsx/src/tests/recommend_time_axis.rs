@@ -6,8 +6,8 @@
 //! cells. The synthetic workbook is `test/editing/xlsx-recommend-time-axis.xlsx` (`scripts/gen-recommend-time-axis-xlsx.py`);
 //! the private workbook `test/private/graph/graph.xlsx` is checked only where it exists.
 use crate::shell::scenario::Scenario;
-use ibis_formats::NewChartKind;
-use ibis_doc_model::{CellRange, ShapeKind};
+use xs_formats::NewChartKind;
+use xs_doc_model::{CellRange, ShapeKind};
 use crate::ext::*;
 
 /// What the recommended-charts panel offers first and the chart it inserts, over `range` of the sheet at `index`.
@@ -100,8 +100,8 @@ pub(crate) fn private_graph() {
     let sheets = s.with(|e, _| e.presentation().slides.len());
     for index in 0..sheets {
         let used = s.with(move |e, _| {
-            let sheet = ibis_formats::sheet_of(e.presentation(), &ibis_formats::quote_sheet(e.presentation().slides[index].name.as_deref().unwrap_or_default()))?;
-            let cells = sheet.cells.iter().filter(|c| !matches!(c.value, ibis_doc_model::CellValue::Empty));
+            let sheet = xs_formats::sheet_of(e.presentation(), &xs_formats::quote_sheet(e.presentation().slides[index].name.as_deref().unwrap_or_default()))?;
+            let cells = sheet.cells.iter().filter(|c| !matches!(c.value, xs_doc_model::CellValue::Empty));
             let (mut r0, mut c0, mut r1, mut c1) = (u32::MAX, u32::MAX, 0, 0);
             for c in cells {
                 r0 = r0.min(c.row);

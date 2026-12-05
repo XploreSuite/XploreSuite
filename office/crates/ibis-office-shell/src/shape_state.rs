@@ -6,7 +6,7 @@
 //! and writes it as the other formats' do when they put shapes on their pages. It was in `pptx::State`.
 
 use gpui_kit::*;
-use ibis_doc_model::{EmuRect, ResizeHandle, ShapeId};
+use xs_doc_model::{EmuRect, ResizeHandle, ShapeId};
 
 use crate::chrome::MenuEntry;
 use crate::editor::SlideEditor;
@@ -114,8 +114,8 @@ pub struct ShapeEditState {
     pub drag: Option<Drag>,
     /// Shift is held (during a drag).
     pub shift: bool,
-    pub clipboard: Vec<ibis_doc_model::Shape>,
-    pub clipboard_groups: Vec<ibis_doc_model::ShapeGroup>,
+    pub clipboard: Vec<xs_doc_model::Shape>,
+    pub clipboard_groups: Vec<xs_doc_model::ShapeGroup>,
     /// The text being edited in place, where its characters are, the x the caret keeps moving up or down, and the click that
     /// started the edit.
     pub edit: Option<TextEditing>,
@@ -137,20 +137,20 @@ pub struct ShapeEditState {
     pub theme_panel: Option<crate::theme_panel::ThemePanel>,
     pub autocorrect: Option<crate::autocorrect::AutoCorrectPanel>,
     pub symbols: Option<usize>,
-    pub character_format_copy: Option<ibis_doc_model::CharacterFormat>,
-    pub paragraph_format_copy: Option<ibis_doc_model::Paragraph>,
+    pub character_format_copy: Option<xs_doc_model::CharacterFormat>,
+    pub paragraph_format_copy: Option<xs_doc_model::Paragraph>,
     pub(crate) clipboard_stamp: Option<u64>,
     pub read_only_dismissed: bool,
-    pub defaults: ibis_doc_model::ObjectDefaults,
-    pub link_mode: Option<ibis_doc_model::ShapeId>,
-    pub(crate) pending_chain_copies: Vec<ibis_doc_model::TextChain>,
+    pub defaults: xs_doc_model::ObjectDefaults,
+    pub link_mode: Option<xs_doc_model::ShapeId>,
+    pub(crate) pending_chain_copies: Vec<xs_doc_model::TextChain>,
     /// The text being composed in a chain laid out (`SlideEditor::chain_display`), for the editing state it was made for.
-    pub(crate) chain_display_cache: std::cell::RefCell<Option<((crate::text_edit::TextEditing, usize, ibis_doc_model::SlideId, bool), Option<std::rc::Rc<crate::text_chains::ChainDisplay>>)>>,
+    pub(crate) chain_display_cache: std::cell::RefCell<Option<((crate::text_edit::TextEditing, usize, xs_doc_model::SlideId, bool), Option<std::rc::Rc<crate::text_chains::ChainDisplay>>)>>,
     /// Select All took the text of the whole chain, not only of the box being edited: the box and the selection it had then, which the
     /// selection must still be for it to count (`SlideEditor::chain_select_all_active`).
-    pub(crate) chain_select_all: Option<(ibis_doc_model::ShapeId, std::ops::Range<usize>)>,
+    pub(crate) chain_select_all: Option<(xs_doc_model::ShapeId, std::ops::Range<usize>)>,
     pub pastes: u32,
-    pub clipboard_slide: Option<ibis_doc_model::SlideId>,
+    pub clipboard_slide: Option<xs_doc_model::SlideId>,
     pub crop_panel: Option<crate::crop_panel::CropPanel>,
     pub frame_panel: Option<crate::frame_panel::FramePanel>,
     pub find: Option<crate::find::FindState>,

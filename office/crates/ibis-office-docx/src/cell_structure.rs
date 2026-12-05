@@ -3,11 +3,11 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! Bounded horizontal cell merge and split, preserving paragraph identities.
 use gpui_kit::*;
-use ibis_doc_model::{Block,FlowTable,FlowCommand,VerticalMerge};
-use ibis_doc_model::flow_command;
+use xs_doc_model::{Block,FlowTable,FlowCommand,VerticalMerge};
+use xs_doc_model::flow_command;
 use crate::shell::editor::SlideEditor;
 use crate::ext::*;
-#[ibis_office_macros::editor_ext(CellStructure)]
+#[xs_office_macros::editor_ext(CellStructure)]
 impl SlideEditor {
     fn structure_table(&self)->Option<(&FlowTable,usize,usize)> {
         let (id,row,cell)=self.table_at_caret()?;
@@ -28,7 +28,7 @@ impl SlideEditor {
             && !c.blocks.is_empty() && c.blocks.iter().all(|b|matches!(b,Block::Paragraph(_))))
     }
     /// Grid column where each cell of a row starts.
-    fn grid_starts(row:&ibis_doc_model::FlowRow)->Vec<usize> {
+    fn grid_starts(row:&xs_doc_model::FlowRow)->Vec<usize> {
         let mut at=0;row.cells.iter().map(|c|{let s=at;at+=c.span.max(1) as usize;s}).collect()
     }
     /// The cell below the caret's cell (its row, index) with the last row
@@ -117,9 +117,9 @@ impl SlideEditor {
         // Validate the bounded save path before changing the live document.
         // Wrapped/complex source cells can be rejected without losing work.
         if let Some(source)=self.source.as_ref() {
-            let mut candidate=ibis_doc_model::Document::new(self.presentation().clone());
-            if candidate.execute(vec![ibis_doc_model::Command::Flow(command.clone())]).is_err() {return;}
-            if let Err(error)=source.save(candidate.presentation(),ibis_formats::SaveOptions::default()) {
+            let mut candidate=xs_doc_model::Document::new(self.presentation().clone());
+            if candidate.execute(vec![xs_doc_model::Command::Flow(command.clone())]).is_err() {return;}
+            if let Err(error)=source.save(candidate.presentation(),xs_formats::SaveOptions::default()) {
                 self.status=Some(crate::shell::i18n::format("docx.cell-structure.merging-splitting-cells-can-t", &[("error", &error)]).into());cx.notify();return;
             }
         }

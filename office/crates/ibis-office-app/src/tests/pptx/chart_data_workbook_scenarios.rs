@@ -5,7 +5,7 @@
 //! under the table is the XLSX screen's `after_table_entry`). It names two formats, so it is the app's, not the presentation
 //! crate's (tasks/doc/crate-split-plan.md, 14.2).
 
-use ibis_doc_model::ShapeKind;
+use xs_doc_model::ShapeKind;
 
 use crate::shell::scenario::Scenario;
 use crate::xlsx::ext::*;
@@ -19,7 +19,7 @@ pub(crate) fn all() -> Vec<(&'static str, fn())> {
 /// typed under the table (which grows, and the chart with it), the window
 /// closed; saved, the chart and its workbook read back so.
 fn chart_data_in_the_workbook() {
-    use ibis_doc_model::{CellEdit, CellInput, CellValue, Command, SheetCommand};
+    use xs_doc_model::{CellEdit, CellInput, CellValue, Command, SheetCommand};
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
     s.page(2);
     s.update(|e, w, cx| e.insert_slide_chart(w, cx));
@@ -43,7 +43,7 @@ fn chart_data_in_the_workbook() {
             _ => panic!("a chart"),
         })
     };
-    assert_eq!(chart(&mut s).groups[0].series[1].values[2], Some(ibis_doc_model::Number(9.5)));
+    assert_eq!(chart(&mut s).groups[0].series[1].values[2], Some(xs_doc_model::Number(9.5)));
     // A category more, typed under the table.
     s.update(|_, _, cx| view.update(cx, |d, cx| {
         let slide = d.current_slide;
@@ -57,7 +57,7 @@ fn chart_data_in_the_workbook() {
     s.screenshot("grown");
     let c = chart(&mut s);
     assert_eq!(c.groups[0].series[0].categories.last().map(String::as_str), Some("分類 5"));
-    assert_eq!(c.groups[0].series[2].values.last(), Some(&Some(ibis_doc_model::Number(3.0))));
+    assert_eq!(c.groups[0].series[2].values.last(), Some(&Some(xs_doc_model::Number(3.0))));
     drop(view);
     s.update(|e, w, cx| e.close_chart_panel(w, cx));
     assert!(s.with(|e, _| e.shape_edit.chart_data.is_none()));

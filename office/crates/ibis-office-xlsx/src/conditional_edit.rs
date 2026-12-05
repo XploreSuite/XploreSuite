@@ -7,7 +7,7 @@ use gpui_kit::component::input::InputState;
 use gpui_kit::component::{Sizable as _, h_flex, v_flex};
 use gpui_kit::*;
 use gpui_kit::prelude::FluentBuilder as _;
-use ibis_doc_model::{CellRange, CfKind, CfRule, CfStyle, Command, ConditionalFormat, Rgb, SheetCommand, SlideId};
+use xs_doc_model::{CellRange, CfKind, CfRule, CfStyle, Command, ConditionalFormat, Rgb, SheetCommand, SlideId};
 use crate::shell::chrome::{SidebarPanel, MenuEntry, MenuItem};
 use crate::shell::editor::SlideEditor;
 use crate::ext::*;
@@ -47,7 +47,7 @@ pub(crate) struct ConditionalPanel {
     error: String,
 }
 
-#[ibis_office_macros::editor_ext(ConditionalEdit)]
+#[xs_office_macros::editor_ext(ConditionalEdit)]
 impl SlideEditor {
     pub fn open_conditional(&mut self, index: Option<usize>, window: &mut Window, cx: &mut Context<Self>) {
         self.commit_cell_edit(cx);
@@ -71,7 +71,7 @@ impl SlideEditor {
                 _ => return,
             },
             Some(_) => return,
-            None => (format!("{}>0", ibis_doc_model::cell_name(range.first_column, range.first_row)), String::new(), None, Rgb(0xFFC7CE), vec![range]),
+            None => (format!("{}>0", xs_doc_model::cell_name(range.first_column, range.first_row)), String::new(), None, Rgb(0xFFC7CE), vec![range]),
         };
         let existing_style = old.as_ref().and_then(|(_, f)| f.rules.first()).and_then(|r| r.style.as_ref());
         let text_hex = existing_style
@@ -81,7 +81,7 @@ impl SlideEditor {
         let bold = existing_style.and_then(|s| s.bold).unwrap_or(false);
         let italic = existing_style.and_then(|s| s.italic).unwrap_or(false);
         let range_input = cx.new(|cx| InputState::new(window, cx).placeholder("A1:B10"));
-        range_input.update(cx, |i, cx| i.set_value(ranges.iter().map(|r| format!("{}:{}", ibis_doc_model::cell_name(r.first_column, r.first_row), ibis_doc_model::cell_name(r.last_column, r.last_row))).collect::<Vec<_>>().join(" "), window, cx));
+        range_input.update(cx, |i, cx| i.set_value(ranges.iter().map(|r| format!("{}:{}", xs_doc_model::cell_name(r.first_column, r.first_row), xs_doc_model::cell_name(r.last_column, r.last_row))).collect::<Vec<_>>().join(" "), window, cx));
         let formula = cx.new(|cx| InputState::new(window, cx).placeholder(crate::shell::i18n::text("_xlsx.comparison-value-or-formula-e-g-10-a1-0")));
         let formula2 = cx.new(|cx| InputState::new(window, cx).placeholder(crate::shell::i18n::text("_xlsx.second-comparison-value-or-formula")));
         formula2.update(cx, |i,cx| i.set_value(second,window,cx));
@@ -193,7 +193,7 @@ impl SlideEditor {
         let valid = ranges.is_some() && color.is_some() && text_rgb.is_some() && has_any_format && if top10.is_some() {
             top10_rank.is_some()
         } else {
-            !formula.is_empty() && ibis_calc::formula::parser::parse(&formula).is_ok() && (!pair || !second.is_empty() && ibis_calc::formula::parser::parse(&second).is_ok())
+            !formula.is_empty() && xs_calc::formula::parser::parse(&formula).is_ok() && (!pair || !second.is_empty() && xs_calc::formula::parser::parse(&second).is_ok())
         };
         let unchanged = as_copy || (p.slide == self.current_slide && p.editing.as_ref().is_none_or(|(i, old)| self.current_sheet().is_some_and(|(_, s)| s.conditional.get(*i).is_some_and(|f|f==old && f.source_index==old.source_index))));
         if !valid || !unchanged {
@@ -269,7 +269,7 @@ impl SlideEditor {
     pub fn conditional_panel(&mut self, cx: &mut Context<Self>) -> Option<SidebarPanel> {
         if self.wb().conditional_edit.as_ref().is_some_and(|p|p.manager){return self.conditional_manager_panel(cx);}
         let p = self.sheet_state()?.conditional_edit.as_ref()?;
-        let range = p.ranges.iter().map(|r| format!("{}:{}", ibis_doc_model::cell_name(r.first_column, r.first_row), ibis_doc_model::cell_name(r.last_column, r.last_row))).collect::<Vec<_>>().join(" ");
+        let range = p.ranges.iter().map(|r| format!("{}:{}", xs_doc_model::cell_name(r.first_column, r.first_row), xs_doc_model::cell_name(r.last_column, r.last_row))).collect::<Vec<_>>().join(" ");
         let mark = |id: &str, child: AnyElement| {
             let ui = p.ui.clone();
             let id = id.to_string();
@@ -386,8 +386,8 @@ impl SlideEditor {
 fn parse_ranges(text: &str) -> Option<Vec<CellRange>> {
     let ranges: Option<Vec<_>> = text.split_whitespace().map(|word| {
         let mut ends = word.split(':');
-        let a = ibis_calc::formula::parser::parse_cell(ends.next()?)?;
-        let b = match ends.next() { Some(s) => ibis_calc::formula::parser::parse_cell(s)?, None => a.clone() };
+        let a = xs_calc::formula::parser::parse_cell(ends.next()?)?;
+        let b = match ends.next() { Some(s) => xs_calc::formula::parser::parse_cell(s)?, None => a.clone() };
         if ends.next().is_some() || a.row > b.row || a.column > b.column || b.row >= 1_048_576 || b.column >= 16_384 { return None; }
         Some(CellRange { first_row: a.row, first_column: a.column, last_row: b.row, last_column: b.column })
     }).collect();

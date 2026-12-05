@@ -4,7 +4,7 @@
 //! The protocol's versions (design 2): 2026-07-28 (no session, no handshake: the version is in each request's `_meta`, and `server/discover` says what
 //! the server is) is the main one; 2025-11-25 (the `initialize` handshake) is answered too. The tools are the same in both.
 
-use ibis_doc_service::{Access, Service};
+use xs_doc_service::{Access, Service};
 use serde_json::{Value, json};
 
 const LATEST: &str = "2026-07-28";

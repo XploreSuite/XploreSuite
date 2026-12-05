@@ -6,7 +6,7 @@
 use super::{png, press_panel_button};
 use crate::shell::scenario::Scenario;
 use gpui_kit::{MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, PlatformInput, point, px};
-use ibis_doc_model::{Crop, ShapeKind};
+use xs_doc_model::{Crop, ShapeKind};
 use crate::pptx::ext::*;
 use crate::xlsx::ext::*;
 
@@ -73,7 +73,7 @@ fn crop_panel_unit() {
     let o = original.frame;
     assert_eq!(
         changed.frame,
-        ibis_doc_model::EmuRect { x: o.x + o.width / 5, y: o.y, width: o.width * 4 / 5, height: o.height * 4 / 5 },
+        xs_doc_model::EmuRect { x: o.x + o.width / 5, y: o.y, width: o.width * 4 / 5, height: o.height * 4 / 5 },
         "the numeric crop keeps the part that stays where it was"
     );
     // Reopened, the fields show the crop in percent again (the default unit): 20, 0, 0, 20.
@@ -105,7 +105,7 @@ fn crop_on_the_slide() {
         PlatformInput::MouseMove(MouseMoveEvent { position: point(px(from.0), px(from.1)), ..Default::default() }),
         PlatformInput::MouseDown(MouseDownEvent { button: MouseButton::Left, position: point(px(from.0), px(from.1)), click_count: 1, ..Default::default() }),
     ]);
-    assert_eq!(s.with(|e, _| e.crop_mode_drag_handle()), Some(Some(ibis_doc_model::ResizeHandle::Left)));
+    assert_eq!(s.with(|e, _| e.crop_mode_drag_handle()), Some(Some(xs_doc_model::ResizeHandle::Left)));
     s.dispatch(vec![
         PlatformInput::MouseMove(MouseMoveEvent { position: point(px(to.0), px(to.1)), pressed_button: Some(MouseButton::Left), ..Default::default() }),
         PlatformInput::MouseUp(MouseUpEvent { button: MouseButton::Left, position: point(px(to.0), px(to.1)), click_count: 1, ..Default::default() }),
@@ -150,10 +150,10 @@ fn chart_data_panel() {
     // Typing in the grid: the cell's text is put in the chart, and the chart's pane keeps the grid.
     s.update(|_, _, cx| workbook.update(cx, |d, cx| {
         let slide = d.current_slide;
-        d.run(vec![ibis_doc_model::Command::Sheet(ibis_doc_model::SheetCommand::SetCells { sheet: slide, edits: vec![ibis_doc_model::CellEdit { row: 1, column: 1, input: ibis_doc_model::CellInput::Value(ibis_doc_model::CellValue::Number(12.5)) }] })], cx);
+        d.run(vec![xs_doc_model::Command::Sheet(xs_doc_model::SheetCommand::SetCells { sheet: slide, edits: vec![xs_doc_model::CellEdit { row: 1, column: 1, input: xs_doc_model::CellInput::Value(xs_doc_model::CellValue::Number(12.5)) }] })], cx);
     }));
     let first = s.with(|e, _| e.selected_chart().and_then(|(_, _, c)| c.groups[0].series[0].values[0]));
-    assert_eq!(first, Some(ibis_doc_model::Number(12.5)));
+    assert_eq!(first, Some(xs_doc_model::Number(12.5)));
     s.screenshot("chart-data-panel-edited");
     s.update(|_, w, cx| workbook.update(cx, |d, cx| d.insert_sheet(w, cx)));
     assert!(s.with(|_, cx| workbook.read(cx).shows_sheet_tabs()));
@@ -172,7 +172,7 @@ fn chart_without_workbook() {
     s.screenshot("chart-no-workbook-grid");
     s.chart_grid_set(0, Some(0), "77");
     s.chart_grid_set(0, None, "Edited");
-    let read = |p: &ibis_doc_model::Presentation| -> (Option<f64>, String) {
+    let read = |p: &xs_doc_model::Presentation| -> (Option<f64>, String) {
         let ShapeKind::Chart(c) = &p.slides[0].shapes[shape].kind else { panic!("a chart") };
         let x = &c.groups[0].series[0];
         (x.values[0].map(|n| n.0), x.name.clone())
@@ -180,7 +180,7 @@ fn chart_without_workbook() {
     assert_eq!(s.with(|e, _| read(e.presentation())), (Some(77.0), "Edited".to_string()));
     s.screenshot("chart-no-workbook-edited");
     let path = s.save_as("chart-no-workbook.pptx");
-    let package = ibis_formats::ibis_ooxml::Package::open(std::fs::read(&path).unwrap()).unwrap();
+    let package = xs_formats::xs_ooxml::Package::open(std::fs::read(&path).unwrap()).unwrap();
     assert!(package.names().any(|n| n.starts_with("ppt/embeddings/")), "the workbook is in the file");
     assert_eq!(read(&s.reopen()), (Some(77.0), "Edited".to_string()));
 }

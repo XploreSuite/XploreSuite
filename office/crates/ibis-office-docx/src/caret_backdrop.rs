@@ -5,7 +5,7 @@
 //! From the top: the highlight of the text the caret is in (the run before it, or the first run at the start of the paragraph), the paragraph's shading, the shading of the table cell (the inner one first) the paragraph is in, then the paper: the dark paper
 //! of 表示 > ダークモード（ページ） when it is on, else the page's colour, else white (the same choice `page_view` paints with); a fill is the colour
 //! `page_view` draws it in (on the dark page a very dark fill is drawn light).
-use ibis_doc_model::{Block, FlowCell, FlowDocument, FlowParagraph, Rgb};
+use xs_doc_model::{Block, FlowCell, FlowDocument, FlowParagraph, Rgb};
 
 /// The paper 表示 > ダークモード（ページ） draws (`page_view`).
 pub(crate) const DARK_PAPER: Rgb = Rgb(0x262626);
@@ -80,7 +80,7 @@ pub(crate) fn under_caret(doc: &FlowDocument, para: u32, offset: usize, dark_pag
         find(blocks, para, &mut fills)
     }) {
         // The highlight is drawn over the paragraph's and the cell's shading.
-        let highlight = ibis_doc_model::flow_command::paragraph(doc, para).and_then(|p| highlight_at(p, offset));
+        let highlight = xs_doc_model::flow_command::paragraph(doc, para).and_then(|p| highlight_at(p, offset));
         if let Some(fill) = highlight.into_iter().chain(fills.into_iter().flatten()).next() {
             return crate::page_view::fill_as_drawn(fill, dark_page);
         }
@@ -103,9 +103,9 @@ mod tests {
     fn paragraph(id: u32, runs: &[(&str, Option<Rgb>)], shading: Option<Rgb>) -> FlowParagraph {
         let mut p = FlowParagraph { id, shading, ..Default::default() };
         for (text, highlight) in runs {
-            let mut style = ibis_doc_model::FlowRunStyle::default();
+            let mut style = xs_doc_model::FlowRunStyle::default();
             style.highlight = *highlight;
-            p.runs.push(ibis_doc_model::FlowRun::new(ibis_doc_model::FlowRunKind::Text(text.to_string()), style));
+            p.runs.push(xs_doc_model::FlowRun::new(xs_doc_model::FlowRunKind::Text(text.to_string()), style));
         }
         p
     }
@@ -116,7 +116,7 @@ mod tests {
         let mut doc = FlowDocument::default();
         doc.body.push(Block::Paragraph(paragraph(1, &[("ab", None), ("cd", Some(dark))], None)));
         doc.header.push(Block::Paragraph(paragraph(2, &[("h", None)], Some(dark))));
-        doc.footnotes.push(ibis_doc_model::Note { id: 1, blocks: vec![Block::Paragraph(paragraph(3, &[("n", None)], Some(dark)))], custom_mark: false });
+        doc.footnotes.push(xs_doc_model::Note { id: 1, blocks: vec![Block::Paragraph(paragraph(3, &[("n", None)], Some(dark)))], custom_mark: false });
         // After "abc" the caret is in the highlighted run; before "c" (after "ab") it is in the plain one.
         assert_eq!(under_caret(&doc, 1, 3, false), dark);
         assert_eq!(under_caret(&doc, 1, 2, false), Rgb::WHITE);

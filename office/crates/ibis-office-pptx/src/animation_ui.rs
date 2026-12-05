@@ -7,7 +7,7 @@
 //! taking them away. They play in the slide show and are saved as the
 //! slide's timing (`save/pptx_timing.rs`).
 
-use ibis_doc_model::{Animation, AnimationAfterEffect, AnimationClass as C, AnimationLook as L, AnimationRepeat, AnimationSide, AnimationStart, AnimationTrigger, Command, ShapeId};
+use xs_doc_model::{Animation, AnimationAfterEffect, AnimationClass as C, AnimationLook as L, AnimationRepeat, AnimationSide, AnimationStart, AnimationTrigger, Command, ShapeId};
 
 use crate::shell::chrome::{MenuEntry, MenuItem, Submenu};
 use crate::shell::editor::SlideEditor;
@@ -25,13 +25,13 @@ const CHILD_INDENT: f32 = 14.;
 pub(crate) fn preset_effect(shape: ShapeId, class: C, id: u32, subtype: u32) -> Animation {
     if !is_filter_preset(class, id) {
         // The rest of PowerPoint's gallery: the effect as PowerPoint wrote it.
-        if let Some(made) = ibis_formats::animation_catalog::make(shape, class, id, subtype) {
+        if let Some(made) = xs_formats::animation_catalog::make(shape, class, id, subtype) {
             return made;
         }
     }
     let mut a = effect(shape, class, L::Preset);
     a.preset = (id, subtype);
-    a.behaviors = ibis_doc_model::animation_preset::build_filter_preset(class, id, subtype, a.duration).unwrap_or_default();
+    a.behaviors = xs_doc_model::animation_preset::build_filter_preset(class, id, subtype, a.duration).unwrap_or_default();
     a
 }
 
@@ -47,23 +47,23 @@ fn more_effects(class: C, mine: &[&Animation], selected: usize) -> Option<MenuEn
 /// Whether effect `id` of `class` is one of the basic filter effects (ブラインド, ボックス…, 開始 and 終了 only: an 強調 effect's
 /// number means another effect).
 fn is_filter_preset(class: C, id: u32) -> bool {
-    matches!(class, C::Entrance | C::Exit) && ibis_doc_model::animation_preset::preset_def(id).is_some()
+    matches!(class, C::Entrance | C::Exit) && xs_doc_model::animation_preset::preset_def(id).is_some()
 }
 
 /// The first option (`presetSubtype`) of effect `id` of `class`.
 fn first_option(class: C, id: u32) -> u32 {
     if is_filter_preset(class, id) {
-        return ibis_doc_model::animation_preset::preset_def(id).map_or(0, |d| d.options[0].0);
+        return xs_doc_model::animation_preset::preset_def(id).map_or(0, |d| d.options[0].0);
     }
-    ibis_formats::animation_catalog::effect(class, id).and_then(|e| e.options.first()).map_or(0, |o| o.0)
+    xs_formats::animation_catalog::effect(class, id).and_then(|e| e.options.first()).map_or(0, |o| o.0)
 }
 
 /// The effects of PowerPoint's gallery that the menu has no item of its own for (the effects drawn by a look of their own, and the
 /// basic filter effects, are the menu's), as a menu: 開始・終了・強調・軌跡 → その他の効果.
 fn catalog_items(class: C, mine: &[&Animation], selected: usize) -> Vec<MenuEntry> {
-    let items: Vec<MenuEntry> = ibis_formats::animation_catalog::effects_of(class)
+    let items: Vec<MenuEntry> = xs_formats::animation_catalog::effects_of(class)
         .filter(|e| !is_filter_preset(class, e.id) && !(class == C::Path && STRAIGHT_PATHS.contains(&e.id)))
-        .filter(|e| ibis_formats::animation_catalog::make(ShapeId(0), class, e.id, e.options[0].0).is_some_and(|a| matches!(a.look, L::Preset | L::Motion(..) | L::Other)))
+        .filter(|e| xs_formats::animation_catalog::make(ShapeId(0), class, e.id, e.options[0].0).is_some_and(|a| matches!(a.look, L::Preset | L::Motion(..) | L::Other)))
         .map(|e| {
             let id = e.id;
             let on = mine.len() == selected && mine.iter().all(|a| a.class == class && a.preset.0 == id && matches!(a.look, L::Preset | L::Motion(..) | L::Other));
@@ -76,7 +76,7 @@ fn catalog_items(class: C, mine: &[&Animation], selected: usize) -> Vec<MenuEntr
 
 /// The menu items of the catalogue effects for `class`: each effect's first option; its others are the 効果のオプション.
 fn preset_items(class: C, mine: &[&Animation], selected: usize) -> Vec<MenuEntry> {
-    ibis_doc_model::animation_preset::FILTER_PRESETS
+    xs_doc_model::animation_preset::FILTER_PRESETS
         .iter()
         .map(|def| {
             let on = mine.len() == selected && mine.iter().all(|a| a.class == class && a.look == L::Preset && a.preset.0 == def.id);
@@ -115,7 +115,7 @@ pub struct AnimationOptionsPanel {
     pub(crate) trigger: AnimationTrigger,
     /// The effect's preset and behaviours (changed with the effect by the dialog's effect dropdown).
     pub(crate) preset: (u32, u32),
-    pub(crate) behaviors: Vec<ibis_doc_model::AnimBehavior>,
+    pub(crate) behaviors: Vec<xs_doc_model::AnimBehavior>,
 }
 
 /// Detailed timeline information for an animation on the slide.
@@ -187,7 +187,7 @@ pub(crate) enum TextBuild {
     Letter,
 }
 
-#[ibis_office_macros::editor_ext(AnimationUi)]
+#[xs_office_macros::editor_ext(AnimationUi)]
 impl SlideEditor {
     /// The selected shapes' effects changed by `change` (all of the
     /// slide's effects, and the selected shapes), as one step to undo.
@@ -223,7 +223,7 @@ impl SlideEditor {
         });
     }
 
-    /// An effect of PowerPoint's catalogue (`ibis_doc_model::animation_preset`), with its option, for each selected shape, in the
+    /// An effect of PowerPoint's catalogue (`xs_doc_model::animation_preset`), with its option, for each selected shape, in the
     /// place of theirs.
     pub(crate) fn set_shape_preset(&mut self, class: C, id: u32, subtype: u32, cx: &mut Context<Self>) {
         self.change_animations(cx, |all, selected| {
@@ -247,13 +247,13 @@ impl SlideEditor {
             for a in all.iter_mut().filter(|a| !a.is_media() && selected.contains(&a.shape) && a.look == L::Preset) {
                 if !is_filter_preset(a.class, a.preset.0) {
                     // PowerPoint's own effect with this option: its behaviours and time, the effect's start and delay kept.
-                    if let Some(made) = ibis_formats::animation_catalog::make(a.shape, a.class, a.preset.0, subtype) {
+                    if let Some(made) = xs_formats::animation_catalog::make(a.shape, a.class, a.preset.0, subtype) {
                         a.preset = made.preset;
                         a.behaviors = made.behaviors;
                         a.duration = made.duration;
                         a.look = made.look;
                     }
-                } else if let Some(behaviors) = ibis_doc_model::animation_preset::build_filter_preset(a.class, a.preset.0, subtype, a.duration) {
+                } else if let Some(behaviors) = xs_doc_model::animation_preset::build_filter_preset(a.class, a.preset.0, subtype, a.duration) {
                     a.preset.1 = subtype;
                     a.behaviors = behaviors;
                 }
@@ -277,7 +277,7 @@ impl SlideEditor {
 
     /// メディア > 再生・一時停止・停止 (PowerPoint's アニメーションの追加 for a video or an audio): the command added to the main sequence, on a
     /// click, for each selected clip. The save writes the call (`pptx_media_timing::call_piece`).
-    pub(crate) fn add_media_effect(&mut self, command: ibis_doc_model::MediaCommand, cx: &mut Context<Self>) {
+    pub(crate) fn add_media_effect(&mut self, command: xs_doc_model::MediaCommand, cx: &mut Context<Self>) {
         let clips: Vec<ShapeId> = self.selected_ids().into_iter().filter(|id| self.slide().shape(*id).is_some_and(|s| Self::clip_of(s).is_some())).collect();
         if clips.is_empty() {
             return;
@@ -640,13 +640,13 @@ impl SlideEditor {
             C::Media => Vec::new(),
         };
         v.extend(
-            ibis_formats::animation_catalog::effects_of(class)
+            xs_formats::animation_catalog::effects_of(class)
                 .filter(|e| !is_filter_preset(class, e.id) && !(class == C::Path && STRAIGHT_PATHS.contains(&e.id)))
-                .filter(|e| ibis_formats::animation_catalog::make(ShapeId(0), class, e.id, e.options[0].0).is_some_and(|a| matches!(a.look, L::Preset | L::Motion(..) | L::Other)))
+                .filter(|e| xs_formats::animation_catalog::make(ShapeId(0), class, e.id, e.options[0].0).is_some_and(|a| matches!(a.look, L::Preset | L::Motion(..) | L::Other)))
                 .map(|e| (e.key, L::Preset, Some(e.id))),
         );
         if matches!(class, C::Entrance | C::Exit) {
-            v.extend(ibis_doc_model::animation_preset::FILTER_PRESETS.iter().map(|def| (def.key, L::Preset, Some(def.id))));
+            v.extend(xs_doc_model::animation_preset::FILTER_PRESETS.iter().map(|def| (def.key, L::Preset, Some(def.id))));
             if current == L::Replay {
                 v.push((if class == C::Entrance { "pptx.animation.in.replay" } else { "pptx.animation.out.rewind" }, L::Replay, None));
             }
@@ -974,7 +974,7 @@ impl SlideEditor {
             name: String,
             look: String,
             class: C,
-            media: Option<ibis_doc_model::MediaCommand>,
+            media: Option<xs_doc_model::MediaCommand>,
             start: AnimationStart,
             triggered: bool,
             click_no: usize,
@@ -990,7 +990,7 @@ impl SlideEditor {
             let item = timeline_items.get(i).copied().unwrap_or(TimelineItem { click_group: 1, start_time_ms: 0, end_time_ms: a.duration, delay_ms: a.delay, duration_ms: a.duration });
             // A clip's rows carry the clip's name (PowerPoint lists 再生 / 一時停止 under the video's or audio's name).
             let clip_name = slide.shape(a.shape).filter(|_| a.is_media()).and_then(|s| match &s.kind {
-                ibis_doc_model::ShapeKind::Picture(p) if !p.name.trim().is_empty() => Some(p.name.clone()),
+                xs_doc_model::ShapeKind::Picture(p) if !p.name.trim().is_empty() => Some(p.name.clone()),
                 _ => None,
             });
             let name = clip_name.or_else(|| slide.shape(a.shape)
@@ -1066,8 +1066,8 @@ impl SlideEditor {
                         C::Path => (0x1976d2, 0xe3f2fd, "conversion_path"),
                         // PowerPoint's 再生 / 一時停止 / 停止 rows: the command's own glyph in blue.
                         C::Media => (0x1976d2, 0xe3f2fd, match r.media {
-                            Some(ibis_doc_model::MediaCommand::Pause) => "pause",
-                            Some(ibis_doc_model::MediaCommand::Stop) => "stop",
+                            Some(xs_doc_model::MediaCommand::Pause) => "pause",
+                            Some(xs_doc_model::MediaCommand::Stop) => "stop",
                             _ => "play_arrow",
                         }),
                     };
@@ -1664,8 +1664,8 @@ impl SlideEditor {
                         keep
                     });
                     let unit = match build {
-                        TextBuild::Word => Some((ibis_doc_model::TextUnit::Word, ibis_doc_model::UnitGap::Percent(10_000))),
-                        TextBuild::Letter => Some((ibis_doc_model::TextUnit::Letter, ibis_doc_model::UnitGap::Percent(10_000))),
+                        TextBuild::Word => Some((xs_doc_model::TextUnit::Word, xs_doc_model::UnitGap::Percent(10_000))),
+                        TextBuild::Letter => Some((xs_doc_model::TextUnit::Letter, xs_doc_model::UnitGap::Percent(10_000))),
                         _ => None,
                     };
                     for a in all.iter_mut().filter(|a| a.shape == shape && a.paragraph.is_none() && a.chars.is_none()) {
@@ -1677,9 +1677,9 @@ impl SlideEditor {
     }
 
     /// グラフの系列・カテゴリ別アニメーション: build the selected chart shapes' effects by series, category, or element.
-    pub(crate) fn set_effect_chart_build(&mut self, build: ibis_doc_model::ChartBuildStep, anim_bg: bool, cx: &mut Context<Self>) {
+    pub(crate) fn set_effect_chart_build(&mut self, build: xs_doc_model::ChartBuildStep, anim_bg: bool, cx: &mut Context<Self>) {
         let chart_info: std::collections::HashMap<ShapeId, (usize, usize)> = self.selected_shapes().into_iter().filter_map(|s| {
-            if let ibis_doc_model::ShapeKind::Chart(c) = &s.kind {
+            if let xs_doc_model::ShapeKind::Chart(c) = &s.kind {
                 let series_count = c.groups.iter().map(|g| g.series.len()).sum::<usize>().max(1);
                 let category_count = c.groups.iter().flat_map(|g| g.series.iter().map(|s| s.values.len())).max().unwrap_or(1);
                 Some((s.id, (series_count, category_count)))
@@ -1701,17 +1701,17 @@ impl SlideEditor {
                 let build_step_anims = {
                     let mut anims = Vec::new();
                     match build {
-                        ibis_doc_model::ChartBuildStep::AllAtOnce => {
+                        xs_doc_model::ChartBuildStep::AllAtOnce => {
                             let mut a = base.clone();
                             a.chart_element = None;
-                            a.chart_build = Some((ibis_doc_model::ChartBuildStep::AllAtOnce, anim_bg));
+                            a.chart_build = Some((xs_doc_model::ChartBuildStep::AllAtOnce, anim_bg));
                             anims.push(a);
                         }
-                        ibis_doc_model::ChartBuildStep::Series => {
+                        xs_doc_model::ChartBuildStep::Series => {
                             if anim_bg {
                                 let mut bg = base.clone();
-                                bg.chart_element = Some(ibis_doc_model::ChartAnimationElement { series_idx: -1, category_idx: -1 });
-                                bg.chart_build = Some((ibis_doc_model::ChartBuildStep::Series, anim_bg));
+                                bg.chart_element = Some(xs_doc_model::ChartAnimationElement { series_idx: -1, category_idx: -1 });
+                                bg.chart_build = Some((xs_doc_model::ChartBuildStep::Series, anim_bg));
                                 anims.push(bg);
                             }
                             for s in 0..series_count {
@@ -1722,16 +1722,16 @@ impl SlideEditor {
                                     a.start = AnimationStart::OnClick;
                                     a.delay = 0;
                                 }
-                                a.chart_element = Some(ibis_doc_model::ChartAnimationElement { series_idx: s as i32, category_idx: -1 });
-                                a.chart_build = Some((ibis_doc_model::ChartBuildStep::Series, anim_bg));
+                                a.chart_element = Some(xs_doc_model::ChartAnimationElement { series_idx: s as i32, category_idx: -1 });
+                                a.chart_build = Some((xs_doc_model::ChartBuildStep::Series, anim_bg));
                                 anims.push(a);
                             }
                         }
-                        ibis_doc_model::ChartBuildStep::Category => {
+                        xs_doc_model::ChartBuildStep::Category => {
                             if anim_bg {
                                 let mut bg = base.clone();
-                                bg.chart_element = Some(ibis_doc_model::ChartAnimationElement { series_idx: -1, category_idx: -1 });
-                                bg.chart_build = Some((ibis_doc_model::ChartBuildStep::Category, anim_bg));
+                                bg.chart_element = Some(xs_doc_model::ChartAnimationElement { series_idx: -1, category_idx: -1 });
+                                bg.chart_build = Some((xs_doc_model::ChartBuildStep::Category, anim_bg));
                                 anims.push(bg);
                             }
                             for c in 0..category_count {
@@ -1742,16 +1742,16 @@ impl SlideEditor {
                                     a.start = AnimationStart::OnClick;
                                     a.delay = 0;
                                 }
-                                a.chart_element = Some(ibis_doc_model::ChartAnimationElement { series_idx: -1, category_idx: c as i32 });
-                                a.chart_build = Some((ibis_doc_model::ChartBuildStep::Category, anim_bg));
+                                a.chart_element = Some(xs_doc_model::ChartAnimationElement { series_idx: -1, category_idx: c as i32 });
+                                a.chart_build = Some((xs_doc_model::ChartBuildStep::Category, anim_bg));
                                 anims.push(a);
                             }
                         }
-                        ibis_doc_model::ChartBuildStep::SeriesEl => {
+                        xs_doc_model::ChartBuildStep::SeriesEl => {
                             if anim_bg {
                                 let mut bg = base.clone();
-                                bg.chart_element = Some(ibis_doc_model::ChartAnimationElement { series_idx: -1, category_idx: -1 });
-                                bg.chart_build = Some((ibis_doc_model::ChartBuildStep::SeriesEl, anim_bg));
+                                bg.chart_element = Some(xs_doc_model::ChartAnimationElement { series_idx: -1, category_idx: -1 });
+                                bg.chart_build = Some((xs_doc_model::ChartBuildStep::SeriesEl, anim_bg));
                                 anims.push(bg);
                             }
                             let mut first = true;
@@ -1765,17 +1765,17 @@ impl SlideEditor {
                                         a.delay = 0;
                                     }
                                     first = false;
-                                    a.chart_element = Some(ibis_doc_model::ChartAnimationElement { series_idx: s as i32, category_idx: c as i32 });
-                                    a.chart_build = Some((ibis_doc_model::ChartBuildStep::SeriesEl, anim_bg));
+                                    a.chart_element = Some(xs_doc_model::ChartAnimationElement { series_idx: s as i32, category_idx: c as i32 });
+                                    a.chart_build = Some((xs_doc_model::ChartBuildStep::SeriesEl, anim_bg));
                                     anims.push(a);
                                 }
                             }
                         }
-                        ibis_doc_model::ChartBuildStep::CategoryEl => {
+                        xs_doc_model::ChartBuildStep::CategoryEl => {
                             if anim_bg {
                                 let mut bg = base.clone();
-                                bg.chart_element = Some(ibis_doc_model::ChartAnimationElement { series_idx: -1, category_idx: -1 });
-                                bg.chart_build = Some((ibis_doc_model::ChartBuildStep::CategoryEl, anim_bg));
+                                bg.chart_element = Some(xs_doc_model::ChartAnimationElement { series_idx: -1, category_idx: -1 });
+                                bg.chart_build = Some((xs_doc_model::ChartBuildStep::CategoryEl, anim_bg));
                                 anims.push(bg);
                             }
                             let mut first = true;
@@ -1789,8 +1789,8 @@ impl SlideEditor {
                                         a.delay = 0;
                                     }
                                     first = false;
-                                    a.chart_element = Some(ibis_doc_model::ChartAnimationElement { series_idx: s as i32, category_idx: c as i32 });
-                                    a.chart_build = Some((ibis_doc_model::ChartBuildStep::CategoryEl, anim_bg));
+                                    a.chart_element = Some(xs_doc_model::ChartAnimationElement { series_idx: s as i32, category_idx: c as i32 });
+                                    a.chart_build = Some((xs_doc_model::ChartBuildStep::CategoryEl, anim_bg));
                                     anims.push(a);
                                 }
                             }
@@ -1818,10 +1818,10 @@ impl SlideEditor {
     }
 
     /// スマートアートの要素別アニメーション: build the selected SmartArt diagram shapes' effects by element.
-    pub(crate) fn set_effect_diagram_build(&mut self, build: ibis_doc_model::DiagramBuildStep, cx: &mut Context<Self>) {
+    pub(crate) fn set_effect_diagram_build(&mut self, build: xs_doc_model::DiagramBuildStep, cx: &mut Context<Self>) {
         let slide = self.slide();
         let dgm_info: std::collections::HashMap<ShapeId, Vec<ShapeId>> = self.selected_shapes().into_iter().filter_map(|s| {
-            if matches!(s.kind, ibis_doc_model::ShapeKind::Placeholder(ibis_doc_model::Placeholder::Diagram)) {
+            if matches!(s.kind, xs_doc_model::ShapeKind::Placeholder(xs_doc_model::Placeholder::Diagram)) {
                 let attached = slide.attached_to(s.id);
                 Some((s.id, attached))
             } else {
@@ -1842,17 +1842,17 @@ impl SlideEditor {
                 let build_step_anims = {
                     let mut anims = Vec::new();
                     match build {
-                        ibis_doc_model::DiagramBuildStep::Whole => {
+                        xs_doc_model::DiagramBuildStep::Whole => {
                             let mut a = base.clone();
                             a.dgm_element = None;
-                            a.dgm_build = Some(ibis_doc_model::DiagramBuildStep::Whole);
+                            a.dgm_build = Some(xs_doc_model::DiagramBuildStep::Whole);
                             anims.push(a);
                         }
-                        ibis_doc_model::DiagramBuildStep::AllAtOnce => {
+                        xs_doc_model::DiagramBuildStep::AllAtOnce => {
                             if attached.is_empty() {
                                 let mut a = base.clone();
                                 a.dgm_element = None;
-                                a.dgm_build = Some(ibis_doc_model::DiagramBuildStep::AllAtOnce);
+                                a.dgm_build = Some(xs_doc_model::DiagramBuildStep::AllAtOnce);
                                 anims.push(a);
                             } else {
                                 for (i, &child_id) in attached.iter().enumerate() {
@@ -1861,16 +1861,16 @@ impl SlideEditor {
                                         a.start = AnimationStart::WithPrevious;
                                         a.delay = 0;
                                     }
-                                    a.dgm_element = Some(ibis_doc_model::DiagramAnimationElement {
+                                    a.dgm_element = Some(xs_doc_model::DiagramAnimationElement {
                                         id: child_id.0.to_string(),
                                         bld_step: "sp".to_string(),
                                     });
-                                    a.dgm_build = Some(ibis_doc_model::DiagramBuildStep::AllAtOnce);
+                                    a.dgm_build = Some(xs_doc_model::DiagramBuildStep::AllAtOnce);
                                     anims.push(a);
                                 }
                             }
                         }
-                        ibis_doc_model::DiagramBuildStep::DepthByNode | ibis_doc_model::DiagramBuildStep::BreadthByNode => {
+                        xs_doc_model::DiagramBuildStep::DepthByNode | xs_doc_model::DiagramBuildStep::BreadthByNode => {
                             // 1つずつ (One by One)
                             if attached.is_empty() {
                                 let mut a = base.clone();
@@ -1884,7 +1884,7 @@ impl SlideEditor {
                                         a.start = AnimationStart::OnClick;
                                         a.delay = 0;
                                     }
-                                    a.dgm_element = Some(ibis_doc_model::DiagramAnimationElement {
+                                    a.dgm_element = Some(xs_doc_model::DiagramAnimationElement {
                                         id: child_id.0.to_string(),
                                         bld_step: "sp".to_string(),
                                     });
@@ -1893,7 +1893,7 @@ impl SlideEditor {
                                 }
                             }
                         }
-                        ibis_doc_model::DiagramBuildStep::BreadthByLvl => {
+                        xs_doc_model::DiagramBuildStep::BreadthByLvl => {
                             // レベルごと (Level at once)
                             if attached.is_empty() {
                                 let mut a = base.clone();
@@ -1907,7 +1907,7 @@ impl SlideEditor {
                                         a.start = AnimationStart::OnClick;
                                         a.delay = 0;
                                     }
-                                    a.dgm_element = Some(ibis_doc_model::DiagramAnimationElement {
+                                    a.dgm_element = Some(xs_doc_model::DiagramAnimationElement {
                                         id: child_id.0.to_string(),
                                         bld_step: "sp".to_string(),
                                     });
@@ -1916,7 +1916,7 @@ impl SlideEditor {
                                 }
                             }
                         }
-                        ibis_doc_model::DiagramBuildStep::DepthByBranch | ibis_doc_model::DiagramBuildStep::Cust => {
+                        xs_doc_model::DiagramBuildStep::DepthByBranch | xs_doc_model::DiagramBuildStep::Cust => {
                             // レベルで1つずつ (Level one by one / By branch)
                             if attached.is_empty() {
                                 let mut a = base.clone();
@@ -1930,7 +1930,7 @@ impl SlideEditor {
                                         a.start = AnimationStart::OnClick;
                                         a.delay = 0;
                                     }
-                                    a.dgm_element = Some(ibis_doc_model::DiagramAnimationElement {
+                                    a.dgm_element = Some(xs_doc_model::DiagramAnimationElement {
                                         id: child_id.0.to_string(),
                                         bld_step: "sp".to_string(),
                                     });
@@ -1965,7 +1965,7 @@ impl SlideEditor {
     pub(crate) fn copy_shape_animations(&mut self, cx: &mut Context<Self>) {
         let selected = self.selected_ids();
         let Some(&shape_id) = selected.first() else { return };
-        let animations: Vec<ibis_doc_model::Animation> = self.slide().animations.iter().filter(|a| a.shape == shape_id && !a.is_media()).cloned().collect();
+        let animations: Vec<xs_doc_model::Animation> = self.slide().animations.iter().filter(|a| a.shape == shape_id && !a.is_media()).cloned().collect();
         if animations.is_empty() {
             return;
         }
@@ -2021,16 +2021,16 @@ impl SlideEditor {
 
 /// The name shown for an effect: its look's, or, for the effects of PowerPoint's presets, the preset's (with its option).
 fn look_label(class: C, look: L, preset: (u32, u32)) -> String {
-    if look == L::Preset || (class == C::Path && !STRAIGHT_PATHS.contains(&preset.0) && ibis_formats::animation_catalog::effect(class, preset.0).is_some()) {
+    if look == L::Preset || (class == C::Path && !STRAIGHT_PATHS.contains(&preset.0) && xs_formats::animation_catalog::effect(class, preset.0).is_some()) {
         if is_filter_preset(class, preset.0) {
-            let def = ibis_doc_model::animation_preset::preset_def(preset.0).expect("a filter preset");
+            let def = xs_doc_model::animation_preset::preset_def(preset.0).expect("a filter preset");
             let name = crate::shell::i18n::text(def.key);
             return match def.options.iter().find(|(s, _, _)| *s == preset.1) {
                 Some((_, option, _)) => format!("{name}（{}）", crate::shell::i18n::text(option)), // i18n-ok（括弧だけ）
                 None => name.to_string(),
             };
         }
-        if let Some(def) = ibis_formats::animation_catalog::effect(class, preset.0) {
+        if let Some(def) = xs_formats::animation_catalog::effect(class, preset.0) {
             let name = crate::shell::i18n::text(def.key);
             return match def.options.iter().find(|(s, _)| *s == preset.1).filter(|_| def.options.len() > 1) {
                 Some((_, option)) => format!("{name}（{}）", crate::shell::i18n::text(option)), // i18n-ok（括弧だけ）
@@ -2082,9 +2082,9 @@ fn look_id(class: C, look: L) -> &'static str {
         (C::Path, L::Motion(x, y)) if x > 0 && y == 0 => "pptx.animation.path.right",
         (C::Path, L::Motion(x, y)) if x == 0 && y < 0 => "pptx.animation.path.up",
         (C::Path, _) => "pptx.animation.path",
-        (C::Media, L::Media(ibis_doc_model::MediaCommand::Play)) => "pptx.animation.media.play",
-        (C::Media, L::Media(ibis_doc_model::MediaCommand::Pause)) => "pptx.animation.media.pause",
-        (C::Media, L::Media(ibis_doc_model::MediaCommand::Stop)) => "pptx.animation.media.stop",
+        (C::Media, L::Media(xs_doc_model::MediaCommand::Play)) => "pptx.animation.media.play",
+        (C::Media, L::Media(xs_doc_model::MediaCommand::Pause)) => "pptx.animation.media.pause",
+        (C::Media, L::Media(xs_doc_model::MediaCommand::Stop)) => "pptx.animation.media.stop",
         _ => "pptx.animation.other",
     }
 }
@@ -2150,7 +2150,7 @@ pub(crate) fn animation_option_items(editor: &SlideEditor) -> Vec<MenuEntry> {
         Some(L::Preset) => {
             let a = first.expect("an effect");
             if is_filter_preset(a.class, a.preset.0) {
-                ibis_doc_model::animation_preset::preset_def(a.preset.0)
+                xs_doc_model::animation_preset::preset_def(a.preset.0)
                     .map(|def| {
                         def.options
                             .iter()
@@ -2162,7 +2162,7 @@ pub(crate) fn animation_option_items(editor: &SlideEditor) -> Vec<MenuEntry> {
                     .unwrap_or_default()
             } else {
                 // The options PowerPoint's own effect has (directions, colours, amounts), when it has more than one.
-                ibis_formats::animation_catalog::effect(a.class, a.preset.0)
+                xs_formats::animation_catalog::effect(a.class, a.preset.0)
                     .filter(|def| def.options.len() > 1)
                     .map(|def| {
                         def.options
@@ -2175,34 +2175,34 @@ pub(crate) fn animation_option_items(editor: &SlideEditor) -> Vec<MenuEntry> {
         }
         _ => Vec::new(),
     };
-    let is_chart = editor.selected_shapes().iter().any(|s| matches!(s.kind, ibis_doc_model::ShapeKind::Chart(_)));
+    let is_chart = editor.selected_shapes().iter().any(|s| matches!(s.kind, xs_doc_model::ShapeKind::Chart(_)));
     if is_chart && !mine.is_empty() {
         if !items.is_empty() {
             items.push(MenuEntry::Separator);
         }
-        let current_chart_build = mine.iter().find_map(|a| a.chart_build).unwrap_or((ibis_doc_model::ChartBuildStep::AllAtOnce, true));
+        let current_chart_build = mine.iter().find_map(|a| a.chart_build).unwrap_or((xs_doc_model::ChartBuildStep::AllAtOnce, true));
         let (chart_step, chart_anim_bg) = current_chart_build;
-        items.push(MenuItem::tr("pptx.animation.chart.whole").checked(chart_step == ibis_doc_model::ChartBuildStep::AllAtOnce).on(move |e, _, cx| e.set_effect_chart_build(ibis_doc_model::ChartBuildStep::AllAtOnce, chart_anim_bg, cx)).into());
-        items.push(MenuItem::tr("pptx.animation.chart.series").checked(chart_step == ibis_doc_model::ChartBuildStep::Series).on(move |e, _, cx| e.set_effect_chart_build(ibis_doc_model::ChartBuildStep::Series, chart_anim_bg, cx)).into());
-        items.push(MenuItem::tr("pptx.animation.chart.category").checked(chart_step == ibis_doc_model::ChartBuildStep::Category).on(move |e, _, cx| e.set_effect_chart_build(ibis_doc_model::ChartBuildStep::Category, chart_anim_bg, cx)).into());
-        items.push(MenuItem::tr("pptx.animation.chart.series-el").checked(chart_step == ibis_doc_model::ChartBuildStep::SeriesEl).on(move |e, _, cx| e.set_effect_chart_build(ibis_doc_model::ChartBuildStep::SeriesEl, chart_anim_bg, cx)).into());
-        items.push(MenuItem::tr("pptx.animation.chart.category-el").checked(chart_step == ibis_doc_model::ChartBuildStep::CategoryEl).on(move |e, _, cx| e.set_effect_chart_build(ibis_doc_model::ChartBuildStep::CategoryEl, chart_anim_bg, cx)).into());
-        if chart_step != ibis_doc_model::ChartBuildStep::AllAtOnce {
+        items.push(MenuItem::tr("pptx.animation.chart.whole").checked(chart_step == xs_doc_model::ChartBuildStep::AllAtOnce).on(move |e, _, cx| e.set_effect_chart_build(xs_doc_model::ChartBuildStep::AllAtOnce, chart_anim_bg, cx)).into());
+        items.push(MenuItem::tr("pptx.animation.chart.series").checked(chart_step == xs_doc_model::ChartBuildStep::Series).on(move |e, _, cx| e.set_effect_chart_build(xs_doc_model::ChartBuildStep::Series, chart_anim_bg, cx)).into());
+        items.push(MenuItem::tr("pptx.animation.chart.category").checked(chart_step == xs_doc_model::ChartBuildStep::Category).on(move |e, _, cx| e.set_effect_chart_build(xs_doc_model::ChartBuildStep::Category, chart_anim_bg, cx)).into());
+        items.push(MenuItem::tr("pptx.animation.chart.series-el").checked(chart_step == xs_doc_model::ChartBuildStep::SeriesEl).on(move |e, _, cx| e.set_effect_chart_build(xs_doc_model::ChartBuildStep::SeriesEl, chart_anim_bg, cx)).into());
+        items.push(MenuItem::tr("pptx.animation.chart.category-el").checked(chart_step == xs_doc_model::ChartBuildStep::CategoryEl).on(move |e, _, cx| e.set_effect_chart_build(xs_doc_model::ChartBuildStep::CategoryEl, chart_anim_bg, cx)).into());
+        if chart_step != xs_doc_model::ChartBuildStep::AllAtOnce {
             items.push(MenuEntry::Separator);
             items.push(MenuItem::tr("pptx.animation.chart.anim-bg").checked(chart_anim_bg).on(move |e, _, cx| e.set_effect_chart_build(chart_step, !chart_anim_bg, cx)).into());
         }
     }
-    let is_diagram = editor.selected_shapes().iter().any(|s| matches!(s.kind, ibis_doc_model::ShapeKind::Placeholder(ibis_doc_model::Placeholder::Diagram)));
+    let is_diagram = editor.selected_shapes().iter().any(|s| matches!(s.kind, xs_doc_model::ShapeKind::Placeholder(xs_doc_model::Placeholder::Diagram)));
     if is_diagram && !mine.is_empty() {
         if !items.is_empty() {
             items.push(MenuEntry::Separator);
         }
-        let current_dgm_build = mine.iter().find_map(|a| a.dgm_build).unwrap_or(ibis_doc_model::DiagramBuildStep::Whole);
-        items.push(MenuItem::tr("pptx.animation.dgm.whole").checked(current_dgm_build == ibis_doc_model::DiagramBuildStep::Whole).on(move |e, _, cx| e.set_effect_diagram_build(ibis_doc_model::DiagramBuildStep::Whole, cx)).into());
-        items.push(MenuItem::tr("pptx.animation.dgm.all").checked(current_dgm_build == ibis_doc_model::DiagramBuildStep::AllAtOnce).on(move |e, _, cx| e.set_effect_diagram_build(ibis_doc_model::DiagramBuildStep::AllAtOnce, cx)).into());
-        items.push(MenuItem::tr("pptx.animation.dgm.one-by-one").checked(current_dgm_build == ibis_doc_model::DiagramBuildStep::DepthByNode).on(move |e, _, cx| e.set_effect_diagram_build(ibis_doc_model::DiagramBuildStep::DepthByNode, cx)).into());
-        items.push(MenuItem::tr("pptx.animation.dgm.level-at-once").checked(current_dgm_build == ibis_doc_model::DiagramBuildStep::BreadthByLvl).on(move |e, _, cx| e.set_effect_diagram_build(ibis_doc_model::DiagramBuildStep::BreadthByLvl, cx)).into());
-        items.push(MenuItem::tr("pptx.animation.dgm.level-one-by-one").checked(current_dgm_build == ibis_doc_model::DiagramBuildStep::DepthByBranch).on(move |e, _, cx| e.set_effect_diagram_build(ibis_doc_model::DiagramBuildStep::DepthByBranch, cx)).into());
+        let current_dgm_build = mine.iter().find_map(|a| a.dgm_build).unwrap_or(xs_doc_model::DiagramBuildStep::Whole);
+        items.push(MenuItem::tr("pptx.animation.dgm.whole").checked(current_dgm_build == xs_doc_model::DiagramBuildStep::Whole).on(move |e, _, cx| e.set_effect_diagram_build(xs_doc_model::DiagramBuildStep::Whole, cx)).into());
+        items.push(MenuItem::tr("pptx.animation.dgm.all").checked(current_dgm_build == xs_doc_model::DiagramBuildStep::AllAtOnce).on(move |e, _, cx| e.set_effect_diagram_build(xs_doc_model::DiagramBuildStep::AllAtOnce, cx)).into());
+        items.push(MenuItem::tr("pptx.animation.dgm.one-by-one").checked(current_dgm_build == xs_doc_model::DiagramBuildStep::DepthByNode).on(move |e, _, cx| e.set_effect_diagram_build(xs_doc_model::DiagramBuildStep::DepthByNode, cx)).into());
+        items.push(MenuItem::tr("pptx.animation.dgm.level-at-once").checked(current_dgm_build == xs_doc_model::DiagramBuildStep::BreadthByLvl).on(move |e, _, cx| e.set_effect_diagram_build(xs_doc_model::DiagramBuildStep::BreadthByLvl, cx)).into());
+        items.push(MenuItem::tr("pptx.animation.dgm.level-one-by-one").checked(current_dgm_build == xs_doc_model::DiagramBuildStep::DepthByBranch).on(move |e, _, cx| e.set_effect_diagram_build(xs_doc_model::DiagramBuildStep::DepthByBranch, cx)).into());
     }
     if !mine.is_empty() {
         if !items.is_empty() {
@@ -2325,78 +2325,78 @@ pub(crate) fn animation_items(editor: &SlideEditor) -> Vec<MenuEntry> {
             .into(),
         MenuItem::tr("pptx.animation.build.word")
             .disabled(!has || !editor.selected_shapes().iter().any(|s| s.text_body().is_some()))
-            .checked(has && mine.iter().all(|a| a.text_unit.is_some_and(|(u, _)| u == ibis_doc_model::TextUnit::Word)))
+            .checked(has && mine.iter().all(|a| a.text_unit.is_some_and(|(u, _)| u == xs_doc_model::TextUnit::Word)))
             .on(|e, _, cx| e.set_effect_text_build(TextBuild::Word, cx))
             .into(),
         MenuItem::tr("pptx.animation.build.letter")
             .disabled(!has || !editor.selected_shapes().iter().any(|s| s.text_body().is_some()))
-            .checked(has && mine.iter().all(|a| a.text_unit.is_some_and(|(u, _)| u == ibis_doc_model::TextUnit::Letter)))
+            .checked(has && mine.iter().all(|a| a.text_unit.is_some_and(|(u, _)| u == xs_doc_model::TextUnit::Letter)))
             .on(|e, _, cx| e.set_effect_text_build(TextBuild::Letter, cx))
             .into(),
     ];
-    let is_chart = editor.selected_shapes().iter().any(|s| matches!(s.kind, ibis_doc_model::ShapeKind::Chart(_)));
-    let current_chart_build = mine.iter().find_map(|a| a.chart_build).unwrap_or((ibis_doc_model::ChartBuildStep::AllAtOnce, true));
+    let is_chart = editor.selected_shapes().iter().any(|s| matches!(s.kind, xs_doc_model::ShapeKind::Chart(_)));
+    let current_chart_build = mine.iter().find_map(|a| a.chart_build).unwrap_or((xs_doc_model::ChartBuildStep::AllAtOnce, true));
     let (chart_step, chart_anim_bg) = current_chart_build;
     let chart_builds = vec![
         MenuItem::tr("pptx.animation.chart.whole")
             .disabled(!has || !is_chart)
-            .checked(is_chart && chart_step == ibis_doc_model::ChartBuildStep::AllAtOnce)
-            .on(move |e, _, cx| e.set_effect_chart_build(ibis_doc_model::ChartBuildStep::AllAtOnce, chart_anim_bg, cx))
+            .checked(is_chart && chart_step == xs_doc_model::ChartBuildStep::AllAtOnce)
+            .on(move |e, _, cx| e.set_effect_chart_build(xs_doc_model::ChartBuildStep::AllAtOnce, chart_anim_bg, cx))
             .into(),
         MenuItem::tr("pptx.animation.chart.series")
             .disabled(!has || !is_chart)
-            .checked(is_chart && chart_step == ibis_doc_model::ChartBuildStep::Series)
-            .on(move |e, _, cx| e.set_effect_chart_build(ibis_doc_model::ChartBuildStep::Series, chart_anim_bg, cx))
+            .checked(is_chart && chart_step == xs_doc_model::ChartBuildStep::Series)
+            .on(move |e, _, cx| e.set_effect_chart_build(xs_doc_model::ChartBuildStep::Series, chart_anim_bg, cx))
             .into(),
         MenuItem::tr("pptx.animation.chart.category")
             .disabled(!has || !is_chart)
-            .checked(is_chart && chart_step == ibis_doc_model::ChartBuildStep::Category)
-            .on(move |e, _, cx| e.set_effect_chart_build(ibis_doc_model::ChartBuildStep::Category, chart_anim_bg, cx))
+            .checked(is_chart && chart_step == xs_doc_model::ChartBuildStep::Category)
+            .on(move |e, _, cx| e.set_effect_chart_build(xs_doc_model::ChartBuildStep::Category, chart_anim_bg, cx))
             .into(),
         MenuItem::tr("pptx.animation.chart.series-el")
             .disabled(!has || !is_chart)
-            .checked(is_chart && chart_step == ibis_doc_model::ChartBuildStep::SeriesEl)
-            .on(move |e, _, cx| e.set_effect_chart_build(ibis_doc_model::ChartBuildStep::SeriesEl, chart_anim_bg, cx))
+            .checked(is_chart && chart_step == xs_doc_model::ChartBuildStep::SeriesEl)
+            .on(move |e, _, cx| e.set_effect_chart_build(xs_doc_model::ChartBuildStep::SeriesEl, chart_anim_bg, cx))
             .into(),
         MenuItem::tr("pptx.animation.chart.category-el")
             .disabled(!has || !is_chart)
-            .checked(is_chart && chart_step == ibis_doc_model::ChartBuildStep::CategoryEl)
-            .on(move |e, _, cx| e.set_effect_chart_build(ibis_doc_model::ChartBuildStep::CategoryEl, chart_anim_bg, cx))
+            .checked(is_chart && chart_step == xs_doc_model::ChartBuildStep::CategoryEl)
+            .on(move |e, _, cx| e.set_effect_chart_build(xs_doc_model::ChartBuildStep::CategoryEl, chart_anim_bg, cx))
             .into(),
         MenuEntry::Separator,
         MenuItem::tr("pptx.animation.chart.anim-bg")
-            .disabled(!has || !is_chart || chart_step == ibis_doc_model::ChartBuildStep::AllAtOnce)
+            .disabled(!has || !is_chart || chart_step == xs_doc_model::ChartBuildStep::AllAtOnce)
             .checked(is_chart && chart_anim_bg)
             .on(move |e, _, cx| e.set_effect_chart_build(chart_step, !chart_anim_bg, cx))
             .into(),
     ];
-    let is_diagram = editor.selected_shapes().iter().any(|s| matches!(s.kind, ibis_doc_model::ShapeKind::Placeholder(ibis_doc_model::Placeholder::Diagram)));
-    let current_dgm_build = mine.iter().find_map(|a| a.dgm_build).unwrap_or(ibis_doc_model::DiagramBuildStep::Whole);
+    let is_diagram = editor.selected_shapes().iter().any(|s| matches!(s.kind, xs_doc_model::ShapeKind::Placeholder(xs_doc_model::Placeholder::Diagram)));
+    let current_dgm_build = mine.iter().find_map(|a| a.dgm_build).unwrap_or(xs_doc_model::DiagramBuildStep::Whole);
     let dgm_builds = vec![
         MenuItem::tr("pptx.animation.dgm.whole")
             .disabled(!has || !is_diagram)
-            .checked(is_diagram && current_dgm_build == ibis_doc_model::DiagramBuildStep::Whole)
-            .on(move |e, _, cx| e.set_effect_diagram_build(ibis_doc_model::DiagramBuildStep::Whole, cx))
+            .checked(is_diagram && current_dgm_build == xs_doc_model::DiagramBuildStep::Whole)
+            .on(move |e, _, cx| e.set_effect_diagram_build(xs_doc_model::DiagramBuildStep::Whole, cx))
             .into(),
         MenuItem::tr("pptx.animation.dgm.all")
             .disabled(!has || !is_diagram)
-            .checked(is_diagram && current_dgm_build == ibis_doc_model::DiagramBuildStep::AllAtOnce)
-            .on(move |e, _, cx| e.set_effect_diagram_build(ibis_doc_model::DiagramBuildStep::AllAtOnce, cx))
+            .checked(is_diagram && current_dgm_build == xs_doc_model::DiagramBuildStep::AllAtOnce)
+            .on(move |e, _, cx| e.set_effect_diagram_build(xs_doc_model::DiagramBuildStep::AllAtOnce, cx))
             .into(),
         MenuItem::tr("pptx.animation.dgm.one-by-one")
             .disabled(!has || !is_diagram)
-            .checked(is_diagram && current_dgm_build == ibis_doc_model::DiagramBuildStep::DepthByNode)
-            .on(move |e, _, cx| e.set_effect_diagram_build(ibis_doc_model::DiagramBuildStep::DepthByNode, cx))
+            .checked(is_diagram && current_dgm_build == xs_doc_model::DiagramBuildStep::DepthByNode)
+            .on(move |e, _, cx| e.set_effect_diagram_build(xs_doc_model::DiagramBuildStep::DepthByNode, cx))
             .into(),
         MenuItem::tr("pptx.animation.dgm.level-at-once")
             .disabled(!has || !is_diagram)
-            .checked(is_diagram && current_dgm_build == ibis_doc_model::DiagramBuildStep::BreadthByLvl)
-            .on(move |e, _, cx| e.set_effect_diagram_build(ibis_doc_model::DiagramBuildStep::BreadthByLvl, cx))
+            .checked(is_diagram && current_dgm_build == xs_doc_model::DiagramBuildStep::BreadthByLvl)
+            .on(move |e, _, cx| e.set_effect_diagram_build(xs_doc_model::DiagramBuildStep::BreadthByLvl, cx))
             .into(),
         MenuItem::tr("pptx.animation.dgm.level-one-by-one")
             .disabled(!has || !is_diagram)
-            .checked(is_diagram && current_dgm_build == ibis_doc_model::DiagramBuildStep::DepthByBranch)
-            .on(move |e, _, cx| e.set_effect_diagram_build(ibis_doc_model::DiagramBuildStep::DepthByBranch, cx))
+            .checked(is_diagram && current_dgm_build == xs_doc_model::DiagramBuildStep::DepthByBranch)
+            .on(move |e, _, cx| e.set_effect_diagram_build(xs_doc_model::DiagramBuildStep::DepthByBranch, cx))
             .into(),
     ];
     let after_effect = mine.first().map(|a| a.after_effect);
@@ -2455,7 +2455,7 @@ pub(crate) fn animation_items(editor: &SlideEditor) -> Vec<MenuEntry> {
         add.extend(group);
     }
     let media_menu: Option<MenuEntry> = (!selected.is_empty() && editor.selected_shapes().iter().all(|s| SlideEditor::clip_of(s).is_some())).then(|| {
-        let items = [("pptx.animation.media.play", ibis_doc_model::MediaCommand::Play), ("pptx.animation.media.pause", ibis_doc_model::MediaCommand::Pause), ("pptx.animation.media.stop", ibis_doc_model::MediaCommand::Stop)]
+        let items = [("pptx.animation.media.play", xs_doc_model::MediaCommand::Play), ("pptx.animation.media.pause", xs_doc_model::MediaCommand::Pause), ("pptx.animation.media.stop", xs_doc_model::MediaCommand::Stop)]
             .into_iter()
             .map(|(id, c)| MenuItem::tr(id).on(move |e, _, cx| e.add_media_effect(c, cx)).into())
             .collect();
@@ -2603,7 +2603,7 @@ fn text_box_runs(animations: &[Animation]) -> Vec<(usize, usize)> {
 
 /// The effects of one text box's paragraphs that stand together in the list (two or more in a row, none with a trigger) around
 /// effect `at`: the first and last of them, or `(at, at)` for an effect that is not one of them.
-pub(crate) fn paragraph_run(animations: &[ibis_doc_model::Animation], at: usize) -> (usize, usize) {
+pub(crate) fn paragraph_run(animations: &[xs_doc_model::Animation], at: usize) -> (usize, usize) {
     if animations.get(at).is_none_or(|a| a.paragraph.is_none() || !a.trigger.is_none()) {
         return (at, at);
     }

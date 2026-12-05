@@ -80,10 +80,10 @@ fn rows(text: &'static str) -> impl Iterator<Item = (&'static str, &'static str)
     text.lines().filter(|line| !line.is_empty() && !line.starts_with('#')).filter_map(|line| line.split_once('\t'))
 }
 
-/// XploreSuite: `{app}` in a text is the product's name (`ibis_doc_model::xploresuite_brand::APP_NAME`, generated from
+/// XploreSuite: `{app}` in a text is the product's name (`xs_doc_model::xploresuite_brand::APP_NAME`, generated from
 /// brand/brand.json), filled in once when the tables are read; the tables never name the product themselves.
 fn brand(text: &'static str) -> &'static str {
-    if text.contains("{app}") { Box::leak(text.replace("{app}", ibis_doc_model::xploresuite_brand::APP_NAME).into_boxed_str()) } else { text }
+    if text.contains("{app}") { Box::leak(text.replace("{app}", xs_doc_model::xploresuite_brand::APP_NAME).into_boxed_str()) } else { text }
 }
 
 fn table(files: &[&'static str]) -> HashMap<&'static str, &'static str> {
@@ -114,7 +114,7 @@ pub fn language() -> Language {
 fn set_language(language: Language) {
     CURRENT.store(if language == Language::Japanese { 1 } else { 2 }, Ordering::Relaxed);
     // The names saved in documents follow the UI too (ibis-formats has no tables).
-    ibis_formats::set_english_names(language == Language::English);
+    xs_formats::set_english_names(language == Language::English);
 }
 
 /// The language a setting shows.
@@ -378,7 +378,7 @@ pub fn system_language() -> Language {
 }
 
 /// XploreSuite: the user's locales, most preferred first (BCP 47 tags with their region where the system gives one: `en-IN`), for
-/// the regional defaults of `ibis_calc::regional`.
+/// the regional defaults of `xs_calc::regional`.
 pub fn user_locales() -> Vec<String> {
     preferred_languages()
 }

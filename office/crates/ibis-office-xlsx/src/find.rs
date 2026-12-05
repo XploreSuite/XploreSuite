@@ -10,7 +10,7 @@ use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::{Sizable as _, h_flex, v_flex};
 use gpui_kit::*;
 use crate::shell::palette::rgb;
-use ibis_doc_model::{CellEdit, CellInput, CellValue, Command, SheetCommand};
+use xs_doc_model::{CellEdit, CellInput, CellValue, Command, SheetCommand};
 
 use crate::shell::chrome::SidebarPanel;
 use crate::shell::editor::SlideEditor;
@@ -40,7 +40,7 @@ pub(crate) struct FindOptions {
 /// A matched cell from "Find All".
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct FindMatch {
-    pub(crate) slide: ibis_doc_model::SlideId,
+    pub(crate) slide: xs_doc_model::SlideId,
     pub(crate) row: u32,
     pub(crate) column: u32,
     pub(crate) reference: String,
@@ -122,7 +122,7 @@ pub(crate) fn replace_text(text: &str, query: &str, with: &str) -> Option<String
     replace_text_with_options(text, query, with, FindOptions::default())
 }
 
-fn searched_in_sheet(sheet: &ibis_doc_model::Sheet, row: u32, column: u32, formulas: bool) -> Option<String> {
+fn searched_in_sheet(sheet: &xs_doc_model::Sheet, row: u32, column: u32, formulas: bool) -> Option<String> {
     let c = sheet.cell(row, column)?;
     match (sheet.visible_formula(c), formulas) {
         (Some(f), true) => Some(format!("={f}")),
@@ -131,7 +131,7 @@ fn searched_in_sheet(sheet: &ibis_doc_model::Sheet, row: u32, column: u32, formu
 }
 
 fn match_cell_in_sheet(
-    sheet: &ibis_doc_model::Sheet,
+    sheet: &xs_doc_model::Sheet,
     row: u32,
     column: u32,
     query: &str,
@@ -160,7 +160,7 @@ fn match_cell_in_sheet(
     None
 }
 
-fn sheet_candidate_coords(sheet: &ibis_doc_model::Sheet, include_comments: bool) -> Vec<(u32, u32)> {
+fn sheet_candidate_coords(sheet: &xs_doc_model::Sheet, include_comments: bool) -> Vec<(u32, u32)> {
     let mut coords: Vec<(u32, u32)> = sheet.cells.iter().map(|c| (c.row, c.column)).collect();
     if include_comments {
         for n in &sheet.comments {
@@ -176,7 +176,7 @@ fn sheet_candidate_coords(sheet: &ibis_doc_model::Sheet, include_comments: bool)
 }
 
 fn replacement_in_sheet(
-    sheet: &ibis_doc_model::Sheet,
+    sheet: &xs_doc_model::Sheet,
     row: u32,
     column: u32,
     query: &str,
@@ -200,9 +200,9 @@ fn replacement_in_sheet(
         (None, v @ (CellValue::Number(_) | CellValue::Bool(_))) => {
             let text = replace_text_with_options(&c.text, query, with, options)?;
             let _ = v;
-            match ibis_calc::input::parse_imported(&text, false) {
-                ibis_calc::input::Typed::Value(v, _) => CellInput::Value(v),
-                ibis_calc::input::Typed::Formula(f) => CellInput::Formula(f),
+            match xs_calc::input::parse_imported(&text, false) {
+                xs_calc::input::Typed::Value(v, _) => CellInput::Value(v),
+                xs_calc::input::Typed::Formula(f) => CellInput::Formula(f),
             }
         }
         _ => return None,
@@ -210,7 +210,7 @@ fn replacement_in_sheet(
     Some(CellEdit { row, column, input })
 }
 
-#[ibis_office_macros::editor_ext(Find)]
+#[xs_office_macros::editor_ext(Find)]
 impl SlideEditor {
     pub fn open_sheet_find(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         // Already open: keep the options and the text, and put the keys in the field again.
@@ -285,7 +285,7 @@ impl SlideEditor {
         self.sheet_find_step(forward, cx);
     }
 
-    fn find_target_sheets(&self, search_workbook: bool) -> Vec<(ibis_doc_model::SlideId, String)> {
+    fn find_target_sheets(&self, search_workbook: bool) -> Vec<(xs_doc_model::SlideId, String)> {
         if !search_workbook {
             let slide = self.current_slide;
             let name = self
@@ -298,7 +298,7 @@ impl SlideEditor {
             return vec![(slide, name)];
         }
         if let Some(w) = self.presentation().workbook.as_ref() {
-            let list: Vec<(ibis_doc_model::SlideId, String)> = w
+            let list: Vec<(xs_doc_model::SlideId, String)> = w
                 .sheets
                 .iter()
                 .filter_map(|s| s.slide.map(|id| (id, s.name.clone())))
@@ -310,7 +310,7 @@ impl SlideEditor {
         self.presentation()
             .slides
             .iter()
-            .filter(|sl| ibis_doc_model::sheet_calc::sheet_of_slide(sl).is_some())
+            .filter(|sl| xs_doc_model::sheet_calc::sheet_of_slide(sl).is_some())
             .map(|sl| (sl.id, sl.name.clone().unwrap_or_default()))
             .collect()
     }
@@ -336,10 +336,10 @@ impl SlideEditor {
         let (cur_col, cur_row) = self.current_cell().unwrap_or((0, 0));
         let cur_key = (cur_sheet_idx, pos_key(cur_row, cur_col));
 
-        let mut hits: Vec<((usize, (u32, u32)), ibis_doc_model::SlideId, u32, u32)> = Vec::new();
+        let mut hits: Vec<((usize, (u32, u32)), xs_doc_model::SlideId, u32, u32)> = Vec::new();
         for (sheet_idx, (slide_id, _)) in sheets.iter().enumerate() {
             let Some(slide) = self.presentation().slide(*slide_id) else { continue };
-            let Some(sheet) = ibis_doc_model::sheet_calc::sheet_of_slide(slide) else { continue };
+            let Some(sheet) = xs_doc_model::sheet_calc::sheet_of_slide(slide) else { continue };
             for (r, c) in sheet_candidate_coords(sheet, options.comments) {
                 if match_cell_in_sheet(sheet, r, c, query, options).is_some() {
                     hits.push(((sheet_idx, pos_key(r, c)), *slide_id, r, c));
@@ -406,13 +406,13 @@ impl SlideEditor {
         let mut matches = Vec::new();
         for (slide_id, sheet_name) in &sheets {
             let Some(slide) = self.presentation().slide(*slide_id) else { continue };
-            let Some(sheet) = ibis_doc_model::sheet_calc::sheet_of_slide(slide) else { continue };
+            let Some(sheet) = xs_doc_model::sheet_calc::sheet_of_slide(slide) else { continue };
             let mut sheet_matches = Vec::new();
             for (r, c) in sheet_candidate_coords(sheet, options.comments) {
                 if let Some((text, formula)) = match_cell_in_sheet(sheet, r, c, query, options) {
-                    let cell_ref = ibis_doc_model::cell_name(c, r);
+                    let cell_ref = xs_doc_model::cell_name(c, r);
                     let reference = if options.search_workbook && !sheet_name.is_empty() {
-                        format!("{}!{cell_ref}", ibis_calc::formula::quote_sheet(sheet_name))
+                        format!("{}!{cell_ref}", xs_calc::formula::quote_sheet(sheet_name))
                     } else {
                         cell_ref
                     };
@@ -463,7 +463,7 @@ impl SlideEditor {
                         sheet: slide,
                         row,
                         column,
-                        comment: Some(ibis_doc_model::SheetComment {
+                        comment: Some(xs_doc_model::SheetComment {
                             text: new_text,
                             runs: Vec::new(),
                             ..note.clone()
@@ -495,7 +495,7 @@ impl SlideEditor {
 
         for (slide, _) in sheets {
             let Some(sl) = self.presentation().slide(slide) else { continue };
-            let Some(sheet) = ibis_doc_model::sheet_calc::sheet_of_slide(sl) else { continue };
+            let Some(sheet) = xs_doc_model::sheet_calc::sheet_of_slide(sl) else { continue };
             let positions: Vec<(u32, u32)> = sheet.cells.iter().map(|c| (c.row, c.column)).collect();
             let edits: Vec<CellEdit> = positions
                 .into_iter()
@@ -514,7 +514,7 @@ impl SlideEditor {
                             sheet: slide,
                             row: note.row,
                             column: note.column,
-                            comment: Some(ibis_doc_model::SheetComment {
+                            comment: Some(xs_doc_model::SheetComment {
                                 text: new_text,
                                 runs: Vec::new(),
                                 ..note
@@ -545,7 +545,7 @@ impl SlideEditor {
     }
 
     /// Jump to a specific sheet and cell in the workbook.
-    pub(crate) fn jump_to_sheet_cell(&mut self, slide: ibis_doc_model::SlideId, row: u32, column: u32, cx: &mut Context<Self>) {
+    pub(crate) fn jump_to_sheet_cell(&mut self, slide: xs_doc_model::SlideId, row: u32, column: u32, cx: &mut Context<Self>) {
         self.set_current_slide(slide);
         self.selection = None;
         let s = self.wb_mut();

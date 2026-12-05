@@ -4,10 +4,10 @@
 
 use std::sync::Arc;
 
-use ibis_doc_model::flow::{
+use xs_doc_model::flow::{
     Block, BorderStyle, FlowBorder, FlowTable, UnderlineStyle, format_list_number,
 };
-use ibis_doc_model::{
+use xs_doc_model::{
     CellDirection, DocGridType, Emu, EmuSize, FlowAlign, PageSetup, PartKind, Rgb,
 };
 
@@ -137,7 +137,7 @@ impl Legislation5SetPackage {
 
         flow.page = PageSetup {
             size: EmuSize::new(portrait.size.height, portrait.size.width),
-            columns: ibis_doc_model::PageColumns {
+            columns: xs_doc_model::PageColumns {
                 count: 2,
                 space: 10 * MM,
                 ..Default::default()
@@ -184,7 +184,7 @@ fn comparison_markdown(markdown: &str) -> String {
 }
 
 fn format_comparison_table(
-    flow: &mut ibis_doc_model::flow::FlowDocument,
+    flow: &mut xs_doc_model::flow::FlowDocument,
     available: Emu,
 ) -> Result<(), Error> {
     let table = flow
@@ -216,14 +216,14 @@ fn bill_page(portrait: PageSetup) -> PageSetup {
         line_pitch: Some(BILL_LINE_PITCH),
         // OOXML stores the addition to the Normal style's full-width advance.
         char_space: Some(
-            BILL_CHAR_PITCH - (BILL_FONT_SIZE as Emu * ibis_doc_model::EMU_PER_POINT / 100),
+            BILL_CHAR_PITCH - (BILL_FONT_SIZE as Emu * xs_doc_model::EMU_PER_POINT / 100),
         ),
         doc_grid_type: DocGridType::LinesAndChars,
         ..portrait
     }
 }
 
-fn set_font_size(paragraph: &mut ibis_doc_model::FlowParagraph, size: u32) {
+fn set_font_size(paragraph: &mut xs_doc_model::FlowParagraph, size: u32) {
     paragraph.mark_format.size = Some(size);
     for run in &mut paragraph.runs {
         run.format.size = Some(size);
@@ -264,7 +264,7 @@ fn reference_paragraphs(references: &str) -> String {
         .collect()
 }
 
-fn format_comparison(table: &mut FlowTable, available: ibis_doc_model::Emu) {
+fn format_comparison(table: &mut FlowTable, available: xs_doc_model::Emu) {
     // In a vertical section, the logical table columns occupy the upper and
     // lower bands of the paper. Let Word and the PDF renderer split long rows.
     let width = available / 2 / TWIP * TWIP;
@@ -314,7 +314,7 @@ fn format_comparison(table: &mut FlowTable, available: ibis_doc_model::Emu) {
 mod tests {
     use super::*;
     use crate::lawtext::{ShinkyuOptions, build_5set_package, parse_law_input};
-    use ibis_doc_model::flow::FlowRunKind;
+    use xs_doc_model::flow::FlowRunKind;
 
     #[test]
     fn direct_comparison_preserves_visible_statute_metadata_from_editable_document() {
@@ -349,7 +349,7 @@ mod tests {
         let bytes = set.to_print_docx().unwrap();
         let opened = crate::open(bytes).unwrap();
         let flow = opened.presentation.flow.unwrap();
-        use ibis_doc_model::flow_command::{section_setup, sections};
+        use xs_doc_model::flow_command::{section_setup, sections};
         let pages: Vec<_> = sections(&flow)
             .iter()
             .map(|&id| section_setup(&flow, id).unwrap().page)
@@ -410,7 +410,7 @@ mod tests {
             .unwrap();
         assert_eq!(table.columns.len(), 2);
         assert!(
-            (table.columns.iter().sum::<ibis_doc_model::Emu>()
+            (table.columns.iter().sum::<xs_doc_model::Emu>()
                 - (pages[2].size.height - pages[2].top - pages[2].bottom))
                 .abs()
                 <= 1_270

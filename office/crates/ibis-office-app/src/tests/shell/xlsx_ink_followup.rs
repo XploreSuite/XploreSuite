@@ -74,7 +74,7 @@ fn table_name(){
     // Put an independent fixture below every existing cell and merge in the sample workbook.
     let first_row=s.with(|e,_|{let sheet=e.current_sheet().unwrap().1;sheet.cells.iter().map(|c|c.row).chain(sheet.merges.iter().map(|r|r.last_row)).max().unwrap_or(0)+2});
     s.update(|e,_,cx|{
-        use ibis_doc_model::{CellEdit,CellInput,CellValue,Command,SheetCommand};
+        use xs_doc_model::{CellEdit,CellInput,CellValue,Command,SheetCommand};
         let mut edits=Vec::new();
         for (r,values) in [["Product","Quantity","Total"],["Alpha","2","10"],["Beta","3","15"],["Gamma","4","20"]].into_iter().enumerate(){
             for(c,value)in values.into_iter().enumerate(){edits.push(CellEdit{row:first_row+r as u32,column:c as u32,input:CellInput::Value(if r==0||c==0{CellValue::Text(value.into())}else{CellValue::Number(value.parse().unwrap())})});}
@@ -82,7 +82,7 @@ fn table_name(){
         e.run_sheet(vec![Command::Sheet(SheetCommand::SetCells{sheet:e.current_slide,edits})],cx);
         e.set_cell(0,first_row);
     });
-    let created=s.update(|e,_,cx|e.make_table(ibis_doc_model::CellRange{first_row,last_row:first_row+3,first_column:0,last_column:2},true,cx));
+    let created=s.update(|e,_,cx|e.make_table(xs_doc_model::CellRange{first_row,last_row:first_row+3,first_column:0,last_column:2},true,cx));
     assert!(created.is_ok(),"independent non-merged table fixture: {created:?}");
     s.update(|e,w,cx|e.open_table_design(w,cx));
     let(index,input)=s.with(|e,_|{let p=e.wb().panels.table_design.as_ref().unwrap();(p.index,p.name.clone())});
@@ -110,7 +110,7 @@ fn csv_path(){
     s.key("escape");
     assert!(s.with(|e,_|e.wb().panels.import_text.is_some()),"Escape closes the encoding popup, not its import dialog");
     assert!(s.with(|e,_|e.toolbar_search_open.is_none()),"Escape dismissed only the nested popup");
-    s.with(|e,_|{let p=e.wb().panels.import_text.as_ref().unwrap();let parsed=ibis_formats::csv::import(p.data.as_ref().unwrap(),&ibis_formats::csv::ImportOptions::default()).unwrap();assert_eq!(parsed.rows.len(),6);assert_eq!(parsed.rows[0],vec!["first-record","001"]);});
+    s.with(|e,_|{let p=e.wb().panels.import_text.as_ref().unwrap();let parsed=xs_formats::csv::import(p.data.as_ref().unwrap(),&xs_formats::csv::ImportOptions::default()).unwrap();assert_eq!(parsed.rows.len(),6);assert_eq!(parsed.rows[0],vec!["first-record","001"]);});
 }
 /// K0021 F: with オフ selected the ink pane stays open, but a click in the body places the caret and a drag selects text.
 fn docx_ink_off(){
@@ -175,7 +175,7 @@ fn common_tables(){
     assert_eq!(s.with(|e,_|e.wb().panels.subtotal.as_ref().unwrap().subtotal_columns.len()),total);
     s.update(|e,_,cx|{e.wb_mut().panels.subtotal=None;e.dialog.key=None;cx.notify();});
     // Solver with constraints.
-    s.update(|e,w,cx|{e.open_solver_panel(w,cx);let p=e.wb_mut().panels.solver.as_mut().unwrap();p.constraints=vec![("B2".into(),ibis_doc_model::solver::Rel::Le,"100".into()),("B3".into(),ibis_doc_model::solver::Rel::Ge,"0".into()),("B4".into(),ibis_doc_model::solver::Rel::Int,"".into())];});
+    s.update(|e,w,cx|{e.open_solver_panel(w,cx);let p=e.wb_mut().panels.solver.as_mut().unwrap();p.constraints=vec![("B2".into(),xs_doc_model::solver::Rel::Le,"100".into()),("B3".into(),xs_doc_model::solver::Rel::Ge,"0".into()),("B4".into(),xs_doc_model::solver::Rel::Int,"".into())];});
     s.screenshot("solver");
     tuple_button(&mut s,"solver-constraint-delete",1);
     assert_eq!(s.with(|e,_|e.wb().panels.solver.as_ref().unwrap().constraints.len()),2);

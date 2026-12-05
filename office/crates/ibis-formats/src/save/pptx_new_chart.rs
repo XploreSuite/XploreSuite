@@ -7,7 +7,7 @@
 //! chart as read from this template (`Source::new_chart` / `Source::new_chart_kind`);
 //! edits to it are written over it (`pptx_chart.rs`).
 
-use ibis_ooxml::{Package, XmlDocument};
+use xs_ooxml::{Package, XmlDocument};
 
 use super::pptx::{next_part_name, relative};
 use crate::Error;
@@ -281,9 +281,9 @@ fn stock_vohlc_data_csv() -> String {
 /// The embedded workbook: the data, made a table (テーブル1, A1:D5) as
 /// PowerPoint makes it, so that Excel grows the chart's ranges with it.
 fn workbook() -> Result<Vec<u8>, Error> {
-    use ibis_doc_model::{CellRange, Command, SheetCommand, SheetTable};
+    use xs_doc_model::{CellRange, Command, SheetCommand, SheetTable};
     let opened = crate::open(crate::csv::workbook_from(&data_csv(), "Sheet1")?)?;
-    let mut doc = ibis_doc_model::Document::new(opened.presentation.clone());
+    let mut doc = xs_doc_model::Document::new(opened.presentation.clone());
     let slide = doc.presentation().slides.first().map(|s| s.id).ok_or_else(|| Error::new("ブックを作れません"))?;
     let table = SheetTable {
         name: "テーブル1".into(),
@@ -292,7 +292,7 @@ fn workbook() -> Result<Vec<u8>, Error> {
         totals_rows: 0,
         columns: std::iter::once(" ".to_string()).chain(SERIES.iter().map(|s| s.to_string())).collect(),
         style: None,
-        filter: Some(ibis_doc_model::AutoFilter { range: CellRange { first_row: 0, first_column: 0, last_row: CATEGORIES.len() as u32, last_column: SERIES.len() as u32 }, columns: Vec::new() }),
+        filter: Some(xs_doc_model::AutoFilter { range: CellRange { first_row: 0, first_column: 0, last_row: CATEGORIES.len() as u32, last_column: SERIES.len() as u32 }, columns: Vec::new() }),
         totals: Vec::new(),
     };
     doc.execute(vec![Command::Sheet(SheetCommand::SetTable { sheet: slide, index: 0, table: Some(table), cells: Vec::new() })]).map_err(|e| Error::new(format!("ブックに表を作れません: {e:?}")))?;
@@ -300,9 +300,9 @@ fn workbook() -> Result<Vec<u8>, Error> {
 }
 
 fn pie_workbook() -> Result<Vec<u8>, Error> {
-    use ibis_doc_model::{CellRange, Command, SheetCommand, SheetTable};
+    use xs_doc_model::{CellRange, Command, SheetCommand, SheetTable};
     let opened = crate::open(crate::csv::workbook_from(&pie_data_csv(), "Sheet1")?)?;
-    let mut doc = ibis_doc_model::Document::new(opened.presentation.clone());
+    let mut doc = xs_doc_model::Document::new(opened.presentation.clone());
     let slide = doc.presentation().slides.first().map(|s| s.id).ok_or_else(|| Error::new("ブックを作れません"))?;
     let table = SheetTable {
         name: "テーブル1".into(),
@@ -311,7 +311,7 @@ fn pie_workbook() -> Result<Vec<u8>, Error> {
         totals_rows: 0,
         columns: std::iter::once(" ".to_string()).chain(PIE_SERIES.iter().map(|s| s.to_string())).collect(),
         style: None,
-        filter: Some(ibis_doc_model::AutoFilter { range: CellRange { first_row: 0, first_column: 0, last_row: PIE_CATEGORIES.len() as u32, last_column: PIE_SERIES.len() as u32 }, columns: Vec::new() }),
+        filter: Some(xs_doc_model::AutoFilter { range: CellRange { first_row: 0, first_column: 0, last_row: PIE_CATEGORIES.len() as u32, last_column: PIE_SERIES.len() as u32 }, columns: Vec::new() }),
         totals: Vec::new(),
     };
     doc.execute(vec![Command::Sheet(SheetCommand::SetTable { sheet: slide, index: 0, table: Some(table), cells: Vec::new() })]).map_err(|e| Error::new(format!("ブックに表を作れません: {e:?}")))?;
@@ -319,9 +319,9 @@ fn pie_workbook() -> Result<Vec<u8>, Error> {
 }
 
 fn scatter_workbook() -> Result<Vec<u8>, Error> {
-    use ibis_doc_model::{CellRange, Command, SheetCommand, SheetTable};
+    use xs_doc_model::{CellRange, Command, SheetCommand, SheetTable};
     let opened = crate::open(crate::csv::workbook_from(&scatter_data_csv(), "Sheet1")?)?;
-    let mut doc = ibis_doc_model::Document::new(opened.presentation.clone());
+    let mut doc = xs_doc_model::Document::new(opened.presentation.clone());
     let slide = doc.presentation().slides.first().map(|s| s.id).ok_or_else(|| Error::new("ブックを作れません"))?;
     let table = SheetTable {
         name: "テーブル1".into(),
@@ -330,7 +330,7 @@ fn scatter_workbook() -> Result<Vec<u8>, Error> {
         totals_rows: 0,
         columns: vec![" ".to_string(), "系列 1".to_string()],
         style: None,
-        filter: Some(ibis_doc_model::AutoFilter { range: CellRange { first_row: 0, first_column: 0, last_row: 4, last_column: 1 }, columns: Vec::new() }),
+        filter: Some(xs_doc_model::AutoFilter { range: CellRange { first_row: 0, first_column: 0, last_row: 4, last_column: 1 }, columns: Vec::new() }),
         totals: Vec::new(),
     };
     doc.execute(vec![Command::Sheet(SheetCommand::SetTable { sheet: slide, index: 0, table: Some(table), cells: Vec::new() })]).map_err(|e| Error::new(format!("ブックに表を作れません: {e:?}")))?;
@@ -338,9 +338,9 @@ fn scatter_workbook() -> Result<Vec<u8>, Error> {
 }
 
 fn bubble_workbook() -> Result<Vec<u8>, Error> {
-    use ibis_doc_model::{CellRange, Command, SheetCommand, SheetTable};
+    use xs_doc_model::{CellRange, Command, SheetCommand, SheetTable};
     let opened = crate::open(crate::csv::workbook_from(&bubble_data_csv(), "Sheet1")?)?;
-    let mut doc = ibis_doc_model::Document::new(opened.presentation.clone());
+    let mut doc = xs_doc_model::Document::new(opened.presentation.clone());
     let slide = doc.presentation().slides.first().map(|s| s.id).ok_or_else(|| Error::new("ブックを作れません"))?;
     let table = SheetTable {
         name: "テーブル1".into(),
@@ -349,7 +349,7 @@ fn bubble_workbook() -> Result<Vec<u8>, Error> {
         totals_rows: 0,
         columns: vec![" ".to_string(), "Y 値".to_string(), "サイズ".to_string()],
         style: None,
-        filter: Some(ibis_doc_model::AutoFilter { range: CellRange { first_row: 0, first_column: 0, last_row: 4, last_column: 2 }, columns: Vec::new() }),
+        filter: Some(xs_doc_model::AutoFilter { range: CellRange { first_row: 0, first_column: 0, last_row: 4, last_column: 2 }, columns: Vec::new() }),
         totals: Vec::new(),
     };
     doc.execute(vec![Command::Sheet(SheetCommand::SetTable { sheet: slide, index: 0, table: Some(table), cells: Vec::new() })]).map_err(|e| Error::new(format!("ブックに表を作れません: {e:?}")))?;
@@ -357,9 +357,9 @@ fn bubble_workbook() -> Result<Vec<u8>, Error> {
 }
 
 fn stock_hlc_workbook() -> Result<Vec<u8>, Error> {
-    use ibis_doc_model::{CellRange, Command, SheetCommand, SheetTable};
+    use xs_doc_model::{CellRange, Command, SheetCommand, SheetTable};
     let opened = crate::open(crate::csv::workbook_from(&stock_hlc_data_csv(), "Sheet1")?)?;
-    let mut doc = ibis_doc_model::Document::new(opened.presentation.clone());
+    let mut doc = xs_doc_model::Document::new(opened.presentation.clone());
     let slide = doc.presentation().slides.first().map(|s| s.id).ok_or_else(|| Error::new("ブックを作れません"))?;
     let table = SheetTable {
         name: "テーブル1".into(),
@@ -368,7 +368,7 @@ fn stock_hlc_workbook() -> Result<Vec<u8>, Error> {
         totals_rows: 0,
         columns: std::iter::once(" ".to_string()).chain(STOCK_HLC_SERIES.iter().map(|s| s.to_string())).collect(),
         style: None,
-        filter: Some(ibis_doc_model::AutoFilter { range: CellRange { first_row: 0, first_column: 0, last_row: 4, last_column: 3 }, columns: Vec::new() }),
+        filter: Some(xs_doc_model::AutoFilter { range: CellRange { first_row: 0, first_column: 0, last_row: 4, last_column: 3 }, columns: Vec::new() }),
         totals: Vec::new(),
     };
     doc.execute(vec![Command::Sheet(SheetCommand::SetTable { sheet: slide, index: 0, table: Some(table), cells: Vec::new() })]).map_err(|e| Error::new(format!("ブックに表を作れません: {e:?}")))?;
@@ -376,9 +376,9 @@ fn stock_hlc_workbook() -> Result<Vec<u8>, Error> {
 }
 
 fn stock_ohlc_workbook() -> Result<Vec<u8>, Error> {
-    use ibis_doc_model::{CellRange, Command, SheetCommand, SheetTable};
+    use xs_doc_model::{CellRange, Command, SheetCommand, SheetTable};
     let opened = crate::open(crate::csv::workbook_from(&stock_ohlc_data_csv(), "Sheet1")?)?;
-    let mut doc = ibis_doc_model::Document::new(opened.presentation.clone());
+    let mut doc = xs_doc_model::Document::new(opened.presentation.clone());
     let slide = doc.presentation().slides.first().map(|s| s.id).ok_or_else(|| Error::new("ブックを作れません"))?;
     let table = SheetTable {
         name: "テーブル1".into(),
@@ -387,7 +387,7 @@ fn stock_ohlc_workbook() -> Result<Vec<u8>, Error> {
         totals_rows: 0,
         columns: std::iter::once(" ".to_string()).chain(STOCK_OHLC_SERIES.iter().map(|s| s.to_string())).collect(),
         style: None,
-        filter: Some(ibis_doc_model::AutoFilter { range: CellRange { first_row: 0, first_column: 0, last_row: 4, last_column: 4 }, columns: Vec::new() }),
+        filter: Some(xs_doc_model::AutoFilter { range: CellRange { first_row: 0, first_column: 0, last_row: 4, last_column: 4 }, columns: Vec::new() }),
         totals: Vec::new(),
     };
     doc.execute(vec![Command::Sheet(SheetCommand::SetTable { sheet: slide, index: 0, table: Some(table), cells: Vec::new() })]).map_err(|e| Error::new(format!("ブックに表を作れません: {e:?}")))?;
@@ -395,9 +395,9 @@ fn stock_ohlc_workbook() -> Result<Vec<u8>, Error> {
 }
 
 fn stock_vhlc_workbook() -> Result<Vec<u8>, Error> {
-    use ibis_doc_model::{CellRange, Command, SheetCommand, SheetTable};
+    use xs_doc_model::{CellRange, Command, SheetCommand, SheetTable};
     let opened = crate::open(crate::csv::workbook_from(&stock_vhlc_data_csv(), "Sheet1")?)?;
-    let mut doc = ibis_doc_model::Document::new(opened.presentation.clone());
+    let mut doc = xs_doc_model::Document::new(opened.presentation.clone());
     let slide = doc.presentation().slides.first().map(|s| s.id).ok_or_else(|| Error::new("ブックを作れません"))?;
     let table = SheetTable {
         name: "テーブル1".into(),
@@ -406,7 +406,7 @@ fn stock_vhlc_workbook() -> Result<Vec<u8>, Error> {
         totals_rows: 0,
         columns: std::iter::once(" ".to_string()).chain(STOCK_VHLC_SERIES.iter().map(|s| s.to_string())).collect(),
         style: None,
-        filter: Some(ibis_doc_model::AutoFilter { range: CellRange { first_row: 0, first_column: 0, last_row: 4, last_column: 4 }, columns: Vec::new() }),
+        filter: Some(xs_doc_model::AutoFilter { range: CellRange { first_row: 0, first_column: 0, last_row: 4, last_column: 4 }, columns: Vec::new() }),
         totals: Vec::new(),
     };
     doc.execute(vec![Command::Sheet(SheetCommand::SetTable { sheet: slide, index: 0, table: Some(table), cells: Vec::new() })]).map_err(|e| Error::new(format!("ブックに表を作れません: {e:?}")))?;
@@ -414,9 +414,9 @@ fn stock_vhlc_workbook() -> Result<Vec<u8>, Error> {
 }
 
 fn stock_vohlc_workbook() -> Result<Vec<u8>, Error> {
-    use ibis_doc_model::{CellRange, Command, SheetCommand, SheetTable};
+    use xs_doc_model::{CellRange, Command, SheetCommand, SheetTable};
     let opened = crate::open(crate::csv::workbook_from(&stock_vohlc_data_csv(), "Sheet1")?)?;
-    let mut doc = ibis_doc_model::Document::new(opened.presentation.clone());
+    let mut doc = xs_doc_model::Document::new(opened.presentation.clone());
     let slide = doc.presentation().slides.first().map(|s| s.id).ok_or_else(|| Error::new("ブックを作れません"))?;
     let table = SheetTable {
         name: "テーブル1".into(),
@@ -425,7 +425,7 @@ fn stock_vohlc_workbook() -> Result<Vec<u8>, Error> {
         totals_rows: 0,
         columns: std::iter::once(" ".to_string()).chain(STOCK_VOHLC_SERIES.iter().map(|s| s.to_string())).collect(),
         style: None,
-        filter: Some(ibis_doc_model::AutoFilter { range: CellRange { first_row: 0, first_column: 0, last_row: 4, last_column: 5 }, columns: Vec::new() }),
+        filter: Some(xs_doc_model::AutoFilter { range: CellRange { first_row: 0, first_column: 0, last_row: 4, last_column: 5 }, columns: Vec::new() }),
         totals: Vec::new(),
     };
     doc.execute(vec![Command::Sheet(SheetCommand::SetTable { sheet: slide, index: 0, table: Some(table), cells: Vec::new() })]).map_err(|e| Error::new(format!("ブックに表を作れません: {e:?}")))?;
@@ -465,10 +465,10 @@ fn ex_csv(kind: NewChartKind) -> String {
 
 /// The workbook of a chartEx chart's sample data, as a table.
 fn ex_workbook(kind: NewChartKind) -> Result<Vec<u8>, Error> {
-    use ibis_doc_model::{CellRange, Command, SheetCommand, SheetTable};
+    use xs_doc_model::{CellRange, Command, SheetCommand, SheetTable};
     let (cats, values, name) = ex_data(kind);
     let opened = crate::open(crate::csv::workbook_from(&ex_csv(kind), "Sheet1")?)?;
-    let mut doc = ibis_doc_model::Document::new(opened.presentation.clone());
+    let mut doc = xs_doc_model::Document::new(opened.presentation.clone());
     let slide = doc.presentation().slides.first().map(|s| s.id).ok_or_else(|| Error::new("ブックを作れません"))?;
     let last_column = if cats.is_empty() { 0 } else { 1 };
     let range = CellRange { first_row: 0, first_column: 0, last_row: values.len() as u32, last_column };
@@ -479,7 +479,7 @@ fn ex_workbook(kind: NewChartKind) -> Result<Vec<u8>, Error> {
         totals_rows: 0,
         columns: if cats.is_empty() { vec![name.to_string()] } else { vec![" ".to_string(), name.to_string()] },
         style: None,
-        filter: Some(ibis_doc_model::AutoFilter { range, columns: Vec::new() }),
+        filter: Some(xs_doc_model::AutoFilter { range, columns: Vec::new() }),
         totals: Vec::new(),
     };
     doc.execute(vec![Command::Sheet(SheetCommand::SetTable { sheet: slide, index: 0, table: Some(table), cells: Vec::new() })]).map_err(|e| Error::new(format!("ブックに表を作れません: {e:?}")))?;
@@ -1188,8 +1188,8 @@ pub(crate) fn add_sheet_chart_part(package: &mut Package, drawing: &str, kind: N
     // and draw an opaque white card with the app's neutral gray, 1-point frame.
     // These are application UI choices, not inferred Office rendering coefficients.
     let root=doc.root_element().ok_or_else(||Error::new("グラフのXMLが空です"))?;
-    super::pptx_chart::write_series_fill(&mut doc,root,&ibis_doc_model::Fill::Solid(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0xffffff))),"c:","a")?;
-    super::pptx_chart::write_series_stroke(&mut doc,root,Some(&ibis_doc_model::Stroke::solid(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0xdadce0)),ibis_doc_model::EMU_PER_POINT)),"c:","a")?;
+    super::pptx_chart::write_series_fill(&mut doc,root,&xs_doc_model::Fill::Solid(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0xffffff))),"c:","a")?;
+    super::pptx_chart::write_series_stroke(&mut doc,root,Some(&xs_doc_model::Stroke::solid(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0xdadce0)),xs_doc_model::EMU_PER_POINT)),"c:","a")?;
     let style=doc.append_element(root,"c:style");doc.set_attr(style,"val","2");
     if let Some(before)=doc.child(root,"chart"){doc.detach(style);doc.insert_before(before,style);}
     package.set_xml(&chart, doc);
@@ -1206,8 +1206,8 @@ pub(crate) fn add_sheet_chart_ex_part(package: &mut Package, drawing: &str, kind
     let mut doc = XmlDocument::parse(chart_ex_with(kind, cells, false, None).as_bytes()).map_err(|e| Error::new(format!("グラフを作れません: {e}")))?;
     // MS-ODRAWXML 2.24.3.11: cx:chartSpace/cx:spPr styles the whole chart.
     let root=doc.root_element().ok_or_else(||Error::new("グラフのXMLが空です"))?;
-    super::pptx_chart::write_series_fill(&mut doc,root,&ibis_doc_model::Fill::Solid(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0xffffff))),"cx:","a")?;
-    super::pptx_chart::write_series_stroke(&mut doc,root,Some(&ibis_doc_model::Stroke::solid(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0xdadce0)),ibis_doc_model::EMU_PER_POINT)),"cx:","a")?;
+    super::pptx_chart::write_series_fill(&mut doc,root,&xs_doc_model::Fill::Solid(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0xffffff))),"cx:","a")?;
+    super::pptx_chart::write_series_stroke(&mut doc,root,Some(&xs_doc_model::Stroke::solid(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0xdadce0)),xs_doc_model::EMU_PER_POINT)),"cx:","a")?;
     package.set_xml(&chart, doc);
     package.set_override(&chart, CT_CHART_EX)?;
     add_chart_ex_style_parts(package, &chart)?;
@@ -1230,7 +1230,7 @@ pub(crate) fn frame_ex_sheet_xml(xdr: &str, a: &str, r: &str, id: u32, name: &st
 }
 
 /// The slide's `p:graphicFrame` showing chart relationship `rel`.
-pub(crate) fn frame_xml(p: &str, a: &str, r: &str, id: u32, name: &str, frame: ibis_doc_model::EmuRect, rel: &str) -> String {
+pub(crate) fn frame_xml(p: &str, a: &str, r: &str, id: u32, name: &str, frame: xs_doc_model::EmuRect, rel: &str) -> String {
     format!(
         "<{p}graphicFrame><{p}nvGraphicFramePr><{p}cNvPr id=\"{id}\" name=\"{}\"/><{p}cNvGraphicFramePr/><{p}nvPr/></{p}nvGraphicFramePr>\
 <{p}xfrm><{a}off x=\"{}\" y=\"{}\"/><{a}ext cx=\"{}\" cy=\"{}\"/></{p}xfrm>\
@@ -1245,7 +1245,7 @@ pub(crate) fn frame_xml(p: &str, a: &str, r: &str, id: u32, name: &str, frame: i
 
 /// The slide's frame showing chartEx relationship `rel`: in `mc:AlternateContent`, as PowerPoint
 /// writes it (a version that cannot draw the chart shows the fallback).
-pub(crate) fn frame_ex_xml(p: &str, a: &str, r: &str, id: u32, name: &str, frame: ibis_doc_model::EmuRect, rel: &str) -> String {
+pub(crate) fn frame_ex_xml(p: &str, a: &str, r: &str, id: u32, name: &str, frame: xs_doc_model::EmuRect, rel: &str) -> String {
     let xfrm = format!("<{a}off x=\"{}\" y=\"{}\"/><{a}ext cx=\"{}\" cy=\"{}\"/>", frame.x, frame.y, frame.width, frame.height);
     format!(
         "<mc:AlternateContent xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\"><mc:Choice xmlns:cx1=\"http://schemas.microsoft.com/office/drawing/2015/9/8/chartex\" Requires=\"cx1\">\
@@ -1316,37 +1316,37 @@ mod tests {
         // The column workbook has its table.
         let book = workbook().unwrap();
         let p = crate::read(&book).unwrap();
-        let ibis_doc_model::ShapeKind::Sheet(sheet) = &p.slides[0].shapes[0].kind else { panic!("a sheet") };
+        let xs_doc_model::ShapeKind::Sheet(sheet) = &p.slides[0].shapes[0].kind else { panic!("a sheet") };
         assert_eq!(sheet.tables.iter().map(|t| (t.name.as_str(), t.range.last_row, t.range.last_column)).collect::<Vec<_>>(), vec![("テーブル1", 4, 3)]);
 
         // The pie workbook has its table.
         let pie_book = pie_workbook().unwrap();
         let p_pie = crate::read(&pie_book).unwrap();
-        let ibis_doc_model::ShapeKind::Sheet(pie_sheet) = &p_pie.slides[0].shapes[0].kind else { panic!("a sheet") };
+        let xs_doc_model::ShapeKind::Sheet(pie_sheet) = &p_pie.slides[0].shapes[0].kind else { panic!("a sheet") };
         assert_eq!(pie_sheet.tables.iter().map(|t| (t.name.as_str(), t.range.last_row, t.range.last_column)).collect::<Vec<_>>(), vec![("テーブル1", 4, 1)]);
 
         // The stock HLC workbook has its table.
         let hlc_book = stock_hlc_workbook().unwrap();
         let p_hlc = crate::read(&hlc_book).unwrap();
-        let ibis_doc_model::ShapeKind::Sheet(hlc_sheet) = &p_hlc.slides[0].shapes[0].kind else { panic!("a sheet") };
+        let xs_doc_model::ShapeKind::Sheet(hlc_sheet) = &p_hlc.slides[0].shapes[0].kind else { panic!("a sheet") };
         assert_eq!(hlc_sheet.tables.iter().map(|t| (t.name.as_str(), t.range.last_row, t.range.last_column)).collect::<Vec<_>>(), vec![("テーブル1", 4, 3)]);
 
         // The stock OHLC workbook has its table.
         let ohlc_book = stock_ohlc_workbook().unwrap();
         let p_ohlc = crate::read(&ohlc_book).unwrap();
-        let ibis_doc_model::ShapeKind::Sheet(ohlc_sheet) = &p_ohlc.slides[0].shapes[0].kind else { panic!("a sheet") };
+        let xs_doc_model::ShapeKind::Sheet(ohlc_sheet) = &p_ohlc.slides[0].shapes[0].kind else { panic!("a sheet") };
         assert_eq!(ohlc_sheet.tables.iter().map(|t| (t.name.as_str(), t.range.last_row, t.range.last_column)).collect::<Vec<_>>(), vec![("テーブル1", 4, 4)]);
 
         // The stock VHLC workbook has its table.
         let vhlc_book = stock_vhlc_workbook().unwrap();
         let p_vhlc = crate::read(&vhlc_book).unwrap();
-        let ibis_doc_model::ShapeKind::Sheet(vhlc_sheet) = &p_vhlc.slides[0].shapes[0].kind else { panic!("a sheet") };
+        let xs_doc_model::ShapeKind::Sheet(vhlc_sheet) = &p_vhlc.slides[0].shapes[0].kind else { panic!("a sheet") };
         assert_eq!(vhlc_sheet.tables.iter().map(|t| (t.name.as_str(), t.range.last_row, t.range.last_column)).collect::<Vec<_>>(), vec![("テーブル1", 4, 4)]);
 
         // The stock VOHLC workbook has its table.
         let vohlc_book = stock_vohlc_workbook().unwrap();
         let p_vohlc = crate::read(&vohlc_book).unwrap();
-        let ibis_doc_model::ShapeKind::Sheet(vohlc_sheet) = &p_vohlc.slides[0].shapes[0].kind else { panic!("a sheet") };
+        let xs_doc_model::ShapeKind::Sheet(vohlc_sheet) = &p_vohlc.slides[0].shapes[0].kind else { panic!("a sheet") };
         assert_eq!(vohlc_sheet.tables.iter().map(|t| (t.name.as_str(), t.range.last_row, t.range.last_column)).collect::<Vec<_>>(), vec![("テーブル1", 4, 5)]);
     }
 }

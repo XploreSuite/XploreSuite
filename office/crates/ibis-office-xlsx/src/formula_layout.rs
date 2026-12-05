@@ -66,7 +66,7 @@ pub(crate) fn visual_lines(text: &str, width: f32, w: &Window) -> Vec<(usize, St
     }
     out
 }
-#[ibis_office_macros::editor_ext(FormulaLayout)]
+#[xs_office_macros::editor_ext(FormulaLayout)]
 impl SlideEditor {
     pub(crate) fn cell_editor_width(&self, x: f32, pane_delta: Pixels) -> f32 {
         self.workspace_bounds

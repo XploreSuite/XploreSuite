@@ -2,7 +2,7 @@
 // Copyright (c) ibis inc.
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 use super::*;
-use ibis_doc_model::ShapeKind;
+use xs_doc_model::ShapeKind;
 fn fixture() -> (
     XmlDocument,
     Chart,
@@ -26,7 +26,7 @@ fn fixture() -> (
         })
         .unwrap();
     let refs = opened.source.sheet_chart_refs(shape, &chart).unwrap();
-    let package = ibis_ooxml::Package::open(bytes).unwrap();
+    let package = xs_ooxml::Package::open(bytes).unwrap();
     let part = package
         .names()
         .find(|s| s.starts_with("xl/charts/chart") && s.ends_with(".xml"))
@@ -149,7 +149,7 @@ fn split_group_adds_secondary_axis_and_keeps_chart_settings_supported() {
     let mut axis = new
         .axes
         .iter()
-        .find(|a| a.kind == ibis_doc_model::chart::AxisKind::Value)
+        .find(|a| a.kind == xs_doc_model::chart::AxisKind::Value)
         .unwrap()
         .clone();
     axis.id = new.axes.iter().map(|a| a.id).max().unwrap() + 1;
@@ -166,7 +166,7 @@ fn split_group_adds_secondary_axis_and_keeps_chart_settings_supported() {
         "/../../test/editing/xlsx-sales.xlsx"
     ))
     .unwrap();
-    let mut package = ibis_ooxml::Package::open(bytes).unwrap();
+    let mut package = xs_ooxml::Package::open(bytes).unwrap();
     package.set_xml("xl/charts/chart1.xml", doc);
     super::super::xlsx::write_chart_settings(&mut package, "xl/charts/chart1.xml", &old, &new)
         .unwrap();

@@ -7,7 +7,7 @@
 //! back when it is edited.
 use std::collections::HashMap;
 
-use ibis_doc_model::query::{Agg, Clause, Cond, Culture, DateFilter, DateUnit, DateWhen, JoinKind, Op, QTable, QType, SplitBy, Step, Transform};
+use xs_doc_model::query::{Agg, Clause, Cond, Culture, DateFilter, DateUnit, DateWhen, JoinKind, Op, QTable, QType, SplitBy, Step, Transform};
 
 /// An operation of the editor.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -849,7 +849,7 @@ pub(crate) fn step_id(step: &Step) -> &'static str {
 #[cfg(test)]
 mod tests {
     use super::{build, defaults, step_id, values_of, QOp, TABS};
-    use ibis_doc_model::query::{QTable, Step};
+    use xs_doc_model::query::{QTable, Step};
 
     #[test]
     fn every_operation_builds_the_step_it_started_with() {

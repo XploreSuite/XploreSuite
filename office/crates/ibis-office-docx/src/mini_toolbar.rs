@@ -15,7 +15,7 @@
 use gpui_kit::component::h_flex;
 use gpui_kit::*;
 use crate::shell::palette::rgb;
-use ibis_doc_model::Rgb;
+use xs_doc_model::Rgb;
 
 use crate::shell::editor::SlideEditor;
 use crate::shell::i18n::text;
@@ -34,7 +34,7 @@ impl Default for MiniToolbarState {
     }
 }
 
-#[ibis_office_macros::editor_ext(MiniToolbar)]
+#[xs_office_macros::editor_ext(MiniToolbar)]
 impl SlideEditor {
     /// ミニツールバーが表示有効かどうか
     pub(crate) fn is_mini_toolbar_enabled(&self) -> bool {

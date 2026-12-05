@@ -39,10 +39,10 @@ fn excel(label: &str) -> Vec<Vec<(String, u32)>> {
 
 fn parse(reference: &str) -> (u32, u32) {
     let split = reference.find(|c: char| c.is_ascii_digit()).unwrap();
-    (ibis_calc::formula::parser::column_index(&reference[..split]).unwrap(), reference[split..].parse::<u32>().unwrap() - 1)
+    (xs_calc::formula::parser::column_index(&reference[..split]).unwrap(), reference[split..].parse::<u32>().unwrap() - 1)
 }
 
-fn pivot(s: &mut Scenario) -> ibis_doc_model::PivotTable {
+fn pivot(s: &mut Scenario) -> xs_doc_model::PivotTable {
     s.with(|e, _| e.current_sheet().and_then(|(_, sh)| sh.pivots.first().cloned())).expect("the pivot table")
 }
 
@@ -108,7 +108,7 @@ fn refresh(s: &mut Scenario) {
 fn folded(s: &mut Scenario, field: &str, item: &str) -> bool {
     let p = pivot(s);
     let f = p.fields.iter().find(|f| f.name == field).unwrap();
-    f.items.iter().any(|i| i.collapsed && i.x.and_then(|x| f.shared.get(x as usize)).is_some_and(|v| *v == ibis_doc_model::CellValue::Text(item.to_string())))
+    f.items.iter().any(|i| i.collapsed && i.x.and_then(|x| f.shared.get(x as usize)).is_some_and(|v| *v == xs_doc_model::CellValue::Text(item.to_string())))
 }
 
 /// Rows: the buttons beside 2025年 / 2026年 (not beside the regions), the file's folded state, the values built again
@@ -161,7 +161,7 @@ pub(super) fn rows_click_undo_save() {
     assert!(folded(&mut s, "年", "2026年") && !folded(&mut s, "年", "2025年")); // i18n-ok（Excel の表示・試験文書の項目名との照合）
     s.save_as("pivot-expand-rows.xlsx");
     let reopened = s.reopen();
-    let p = reopened.slides.iter().find_map(|sl| sl.shapes.iter().find_map(|sh| if let ibis_doc_model::ShapeKind::Sheet(sh) = &sh.kind { sh.pivots.first().cloned() } else { None })).expect("the pivot in the saved file");
+    let p = reopened.slides.iter().find_map(|sl| sl.shapes.iter().find_map(|sh| if let xs_doc_model::ShapeKind::Sheet(sh) = &sh.kind { sh.pivots.first().cloned() } else { None })).expect("the pivot in the saved file");
     let year = p.fields.iter().find(|f| f.name == "年").unwrap(); // i18n-ok（Excel の表示・試験文書の項目名との照合）
     let state: Vec<bool> = year.items.iter().filter(|i| i.kind.is_none()).map(|i| i.collapsed).collect();
     assert_eq!(state, vec![false, true], "sd of 2025年 and 2026年 in the saved file"); // i18n-ok（Excel の表示・試験文書の項目名との照合）
@@ -187,7 +187,7 @@ pub(super) fn state_kept_when_fields_change() {
             let slide = e.current_slide;
             e.change_pivot((slide, 0), move |p| {
                 let f = p.fields.iter().position(|f| f.name == name).unwrap();
-                p.place(f, Some(ibis_doc_model::PivotAxis::Row), at);
+                p.place(f, Some(xs_doc_model::PivotAxis::Row), at);
             }, cx)
         });
         s.settle();
@@ -233,7 +233,7 @@ pub(super) fn columns_and_both_axes() {
         sheet.pivots[0].drill_buttons().into_iter().filter(|l| l.on_columns).map(|l| (l.row, l.column)).collect::<Vec<_>>()
     });
     assert_eq!(b.len(), 2, "one button per column group: {b:?}");
-    let second = ibis_doc_model::cell_name(b[1].1, b[1].0);
+    let second = xs_doc_model::cell_name(b[1].1, b[1].0);
     press(&mut s, &second);
     same_as_excel(&mut s, "S4 collapse col A and B");
     s.screenshot("pivot-expand-columns-all-folded");
@@ -324,7 +324,7 @@ pub(super) fn private_book() {
     let rows_before = pivot(&mut s).location.last_row;
     s.screenshot("private-pivot-before");
     let first = buttons[0];
-    let name = ibis_doc_model::cell_name(first.column, first.row);
+    let name = xs_doc_model::cell_name(first.column, first.row);
     let was_folded = pivot(&mut s).fields[first.field].items[first.item as usize].collapsed;
     s.update(|e, _, cx| e.toggle_pivot_item((e.current_slide, 0), first.field, first.item, cx));
     s.settle();

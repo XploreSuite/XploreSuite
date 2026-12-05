@@ -16,8 +16,8 @@
 //! confirmed against an iPhone), and the way back is the critically damped spring `(x0 + (v0 + w x0) t) e^(-w t)` with w = 2 pi / 0.5 s.
 use gpui_kit::*;
 
-use ibis_office_docx::ext::*;
-use ibis_office_xlsx::ext::*;
+use xs_office_docx::ext::*;
+use xs_office_xlsx::ext::*;
 use crate::shell::scenario::Scenario;
 
 pub(crate) fn all() -> Vec<(&'static str, fn())> {
@@ -75,7 +75,7 @@ fn screen_with(kind: &str, top: bool) -> (Scenario, Point<Pixels>) {
     let mut s = match kind {
         "docx" => Scenario::open("test/editing/docx-report.docx"),
         "xlsx" => {
-            let mut s = Scenario::new_document(ibis_formats::Kind::Workbook);
+            let mut s = Scenario::new_document(xs_formats::Kind::Workbook);
             s.size(1200., 900.);
             s.settle();
             // A1 is selected in a new sheet: each number typed and Enter goes down a row.
@@ -87,7 +87,7 @@ fn screen_with(kind: &str, top: bool) -> (Scenario, Point<Pixels>) {
             s
         }
         _ => {
-            let mut s = Scenario::new_document(ibis_formats::Kind::Presentation);
+            let mut s = Scenario::new_document(xs_formats::Kind::Presentation);
             s.size(1200., 900.);
             s.update(|e, window, cx| e.set_zoom(Some(3.0), window, cx));
             s
@@ -165,7 +165,7 @@ fn q1_one_finger_selects() {
             // A shape to drag: the slide's first one, grabbed in its middle.
             s.update(|e, _, cx| {
                 let id = e.document.ids().new_shape_id();
-                let shape = ibis_doc_model::Shape::new(id, ibis_doc_model::EmuRect::new(500_000, 500_000, 800_000, 600_000), ibis_doc_model::ShapeKind::Auto(ibis_doc_model::AutoShape::new(ibis_doc_model::Geometry::Rect, ibis_doc_model::Fill::Solid(ibis_doc_model::Color::BLACK), None)));
+                let shape = xs_doc_model::Shape::new(id, xs_doc_model::EmuRect::new(500_000, 500_000, 800_000, 600_000), xs_doc_model::ShapeKind::Auto(xs_doc_model::AutoShape::new(xs_doc_model::Geometry::Rect, xs_doc_model::Fill::Solid(xs_doc_model::Color::BLACK), None)));
                 e.insert_shape(shape, cx);
                 cx.notify();
             });
@@ -197,7 +197,7 @@ fn q2_two_fingers_scroll() {
 
 /// Q3: where there is no selection (the narrow window's toolbar, K0061) one finger scrolls, and the scroll coasts on after the finger lifts.
 fn q3_outside_the_body() {
-    let mut s = Scenario::new_document(ibis_formats::Kind::Document);
+    let mut s = Scenario::new_document(xs_formats::Kind::Document);
     s.size(400., 700.);
     s.update(|e, _, cx| {
         e.touch_seen = true;

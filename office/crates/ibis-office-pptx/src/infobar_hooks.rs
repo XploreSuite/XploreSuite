@@ -10,7 +10,7 @@ use crate::shell::editor::SlideEditor;
 use crate::shell::infobar::InfoBarKind;
 use crate::ext::*;
 
-#[ibis_office_macros::editor_ext(InfobarHooks)]
+#[xs_office_macros::editor_ext(InfobarHooks)]
 impl SlideEditor {
     /// The bar the presentation shows, if any.
     pub(crate) fn pptx_infobar_kind(&self) -> Option<InfoBarKind> {

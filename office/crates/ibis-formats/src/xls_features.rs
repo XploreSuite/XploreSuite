@@ -241,7 +241,7 @@ pub(crate) fn read_cf_ex(d: &[u8], groups: &mut [CfGroup]) {
         let (kind, size, color_type, tint) = (u16_at(d, i).unwrap_or(0), u16_at(d, i + 2).unwrap_or(0), u16_at(d, i + 4).unwrap_or(0), u16_at(d, i + 6).unwrap_or(1));
         if size == 20 && (1..=3).contains(&color_type) && [4, 5, 13].contains(&kind) {
             let tint = tint as i16;
-            let tint_attr = if tint != 0 { format!(" tint=\"{}\"", ibis_calc::number_to_xml((tint as f64 / 32767.0 * 1e6).round() / 1e6)) } else { String::new() };
+            let tint_attr = if tint != 0 { format!(" tint=\"{}\"", xs_calc::number_to_xml((tint as f64 / 32767.0 * 1e6).round() / 1e6)) } else { String::new() };
             let value = u32_at(d, i + 8).unwrap_or(0);
             let attr = match color_type {
                 1 => format!("indexed=\"{value}\"{tint_attr}"),
@@ -283,12 +283,12 @@ pub(crate) fn cf_xml(groups: &[CfGroup], dxf_ids: &[Vec<Option<usize>>], formula
                 1 => {
                     const OPS: [&str; 9] = ["", "between", "notBetween", "equal", "notEqual", "greaterThan", "lessThan", "greaterThanOrEqual", "lessThanOrEqual"];
                     let (Some(op), Some(f1)) = (OPS.get(rule.cp as usize).filter(|o| !o.is_empty()), f1) else { continue };
-                    let two = f2.map(|f| format!("<formula>{}</formula>", escape(&ibis_calc::formula::to_file(&f)))).unwrap_or_default();
-                    rules += &format!("<cfRule type=\"cellIs\"{dxf} priority=\"{priority}\" operator=\"{op}\"><formula>{}</formula>{two}</cfRule>", escape(&ibis_calc::formula::to_file(&f1)));
+                    let two = f2.map(|f| format!("<formula>{}</formula>", escape(&xs_calc::formula::to_file(&f)))).unwrap_or_default();
+                    rules += &format!("<cfRule type=\"cellIs\"{dxf} priority=\"{priority}\" operator=\"{op}\"><formula>{}</formula>{two}</cfRule>", escape(&xs_calc::formula::to_file(&f1)));
                 }
                 2 => {
                     let Some(f1) = f1 else { continue };
-                    rules += &format!("<cfRule type=\"expression\"{dxf} priority=\"{priority}\"><formula>{}</formula></cfRule>", escape(&ibis_calc::formula::to_file(&f1)));
+                    rules += &format!("<cfRule type=\"expression\"{dxf} priority=\"{priority}\"><formula>{}</formula></cfRule>", escape(&xs_calc::formula::to_file(&f1)));
                 }
                 _ => continue,
             }
@@ -373,7 +373,7 @@ pub(crate) fn dv_xml(rules: &[Dv], formula: &dyn Fn(&[u8], (u32, u32)) -> Option
                 let items: Vec<&str> = s.split('\0').filter(|i| !i.is_empty()).collect();
                 return Some(format!("\"{}\"", items.join(",").replace('"', "\"\"")));
             }
-            formula(tokens, base).map(|f| ibis_calc::formula::to_file(&f))
+            formula(tokens, base).map(|f| xs_calc::formula::to_file(&f))
         };
         let Some(f1) = text(&r.f1) else { continue };
         let f2 = (!r.f2.is_empty()).then(|| text(&r.f2)).flatten();
@@ -706,7 +706,7 @@ pub(crate) fn read_autofilter(d: &[u8]) -> Option<ColumnFilter> {
 
 fn filter_value(c: &Condition) -> String {
     match c {
-        Condition::Number(n) => ibis_calc::number_to_xml(*n),
+        Condition::Number(n) => xs_calc::number_to_xml(*n),
         Condition::Text(t) => escape(t),
         Condition::Boolean(b) => if *b { "1".into() } else { "0".into() },
         Condition::Blanks | Condition::NonBlanks => String::new(),

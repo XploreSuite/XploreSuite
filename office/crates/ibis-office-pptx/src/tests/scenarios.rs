@@ -6,7 +6,7 @@
 //! checks the window (selection, tool, toolbar, status bar), the model,
 //! undo, and the saved file read back. The numbers are the list's.
 
-use ibis_doc_model::{EmuPoint, Fill, ShapeKind};
+use xs_doc_model::{EmuPoint, Fill, ShapeKind};
 
 use super::editing::{crop_for_aspect, ArrowKind, LineKind, SelectionKind, Tool};
 use crate::shell::scenario::Scenario;
@@ -208,7 +208,7 @@ pub(crate) fn draw_a_shape_and_an_arrow() {
     let ShapeKind::Auto(auto) = &shapes[shapes.len() - 2].kind else { panic!("a shape") };
     assert!(matches!(auto.fill, Fill::Solid(c) if c.rgb.0 == 0xffc000));
     let ShapeKind::Line(stroke) = &shapes[shapes.len() - 1].kind else { panic!("a line") };
-    assert!(matches!(stroke.tail, ibis_doc_model::LineEnd::Stealth(_)));
+    assert!(matches!(stroke.tail, xs_doc_model::LineEnd::Stealth(_)));
     undo_all_and_redo(&mut s);
 }
 
@@ -440,12 +440,12 @@ pub(crate) fn lists_indents_and_spacing() {
     s.page(2);
     s.select_shape(1);
     s.toolbar("numbered");
-    assert_eq!(s.with(|e, _| e.selected_list()), Some(ibis_doc_model::ListKind::Numbered));
+    assert_eq!(s.with(|e, _| e.selected_list()), Some(xs_doc_model::ListKind::Numbered));
     s.toolbar("indent-more");
     s.toolbar_menu("line-spacing", "spacing.1.5");
     s.toolbar_menu("align", "align.center");
     let body = s.with(|e, _| e.slide().shapes[1].text_body().unwrap().clone());
-    assert!(body.paragraphs.iter().all(|p| p.align == Some(ibis_doc_model::TextAlign::Center)));
+    assert!(body.paragraphs.iter().all(|p| p.align == Some(xs_doc_model::TextAlign::Center)));
     s.save_as("lists.pptx");
     let saved = s.reopen();
     let texts: Vec<String> = saved.slides[1].shapes[1].text_body().unwrap().paragraphs.iter().filter_map(|p| p.bullet.as_ref().map(|b| b.text.clone())).collect();
@@ -660,7 +660,7 @@ pub(crate) fn text_boundary_review() {
     assert_eq!(read.paragraphs.len(), body.paragraphs.len());
     for (a, b) in body.paragraphs.iter().zip(&read.paragraphs) {
         assert_eq!(a.line_break, b.line_break);
-        let styles = |p: &ibis_doc_model::Paragraph, base: &ibis_doc_model::TextStyle| {
+        let styles = |p: &xs_doc_model::Paragraph, base: &xs_doc_model::TextStyle| {
             p.runs.iter().flat_map(|r| {
                 let look = base.with_run(&r.style);
                 r.text.chars().map(move |_| (look.bold, look.italic, look.font_size, look.color, r.style.baseline, r.style.spacing, r.style.highlight, r.style.outline))
@@ -995,7 +995,7 @@ pub(crate) fn presenter_view_on_two_displays() {
 /// back. The file's timing is saved as it was.
 pub(crate) fn play_animations_in_the_show() {
     let root = crate::shell::scenario::repo_root();
-    let made = ibis_formats::test_files::pptx_with_animations(&std::fs::read(root.join("test/editing/pptx-plan.pptx")).unwrap());
+    let made = xs_formats::test_files::pptx_with_animations(&std::fs::read(root.join("test/editing/pptx-plan.pptx")).unwrap());
     let dir = root.join("target/scenario-input");
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("pptx-animations.pptx"), &made).unwrap();
@@ -1063,7 +1063,7 @@ pub(crate) fn emphasis_spin_and_scale_in_the_show() {
 /// 取り消し線: the toolbar's button puts a line through the selected
 /// shape's text and takes it off again; undo, redo, saved.
 pub(crate) fn strikethrough_button() {
-    use ibis_doc_model::Strike;
+    use xs_doc_model::Strike;
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
     s.click_shape(1);
     let strikes = |s: &mut Scenario| s.with(|e, _| e.slide().shapes[1].text_body().unwrap().paragraphs.iter().flat_map(|p| &p.runs).map(|r| r.style.strike).collect::<Vec<_>>());
@@ -1108,7 +1108,7 @@ pub(crate) fn shape_size_and_place_by_numbers() {
         }
     }
     let changed = s.with(|e, _| e.selected_shapes()[0].clone());
-    assert_eq!(changed.frame, ibis_doc_model::EmuRect::new(914_400, 457_200, 3_600_000, 1_800_000));
+    assert_eq!(changed.frame, xs_doc_model::EmuRect::new(914_400, 457_200, 3_600_000, 1_800_000));
     assert_eq!(changed.rotation, 19_800_000, "-30° is 330°");
     s.screenshot("set");
     s.key("cmd-z");
@@ -1308,7 +1308,7 @@ pub(crate) fn edit_chart_data() {
     s.update(|e, w, cx| e.open_chart_data(w, cx));
     s.chart_grid_set(series, Some(0), "1234.5");
     s.chart_grid_set(series, None, "書き換えた系列");
-    let read = |p: &ibis_doc_model::Presentation| -> (Option<f64>, String) {
+    let read = |p: &xs_doc_model::Presentation| -> (Option<f64>, String) {
         let ShapeKind::Chart(c) = &p.slides[page].shapes[shape].kind else { panic!("a chart") };
         let x = c.groups.iter().flat_map(|g| g.series.iter()).nth(series).unwrap();
         (x.values[0].map(|n| n.0), x.name.clone())
@@ -1335,12 +1335,12 @@ pub(crate) fn edit_chart_data() {
         _ => None,
     });
     s.toolbar_menu("chart-legend", "chart.legend.bottom");
-    assert_eq!(legend(&mut s), Some(ibis_doc_model::Side::Bottom));
+    assert_eq!(legend(&mut s), Some(xs_doc_model::Side::Bottom));
     s.screenshot("legend-bottom");
     s.toolbar_menu("chart-legend", "chart.legend.none");
     assert_eq!(legend(&mut s), None);
     s.toolbar_menu("chart-legend", "chart.legend.right");
-    assert_eq!(legend(&mut s), Some(ibis_doc_model::Side::Right));
+    assert_eq!(legend(&mut s), Some(xs_doc_model::Side::Right));
     // データラベル: none, then the values.
     let labels = |s: &mut Scenario| s.with(|e, _| match &e.slide().shapes[shape].kind {
         ShapeKind::Chart(c) => c.groups.iter().flat_map(|g| &g.series).map(|x| x.labels.as_ref().map(|l| l.show_value)).collect::<Vec<_>>(),
@@ -1388,7 +1388,7 @@ pub(crate) fn insert_chart() {
     assert_eq!(s.shapes(), before + 1);
     assert!(s.with(|e, _| e.shape_edit.chart_panel.is_some()), "its data panel");
     s.chart_grid_set(0, Some(0), "6");
-    let first = |p: &ibis_doc_model::Presentation| match &p.slides[1].shapes[before].kind {
+    let first = |p: &xs_doc_model::Presentation| match &p.slides[1].shapes[before].kind {
         ShapeKind::Chart(c) => c.groups[0].series[0].values[0].map(|n| n.0),
         _ => None,
     };
@@ -1423,7 +1423,7 @@ pub(crate) fn insert_chart_kinds() {
 
     let pie_shape = s.with(|e, _| e.selected_shapes()[0].clone());
     let ShapeKind::Chart(pie_chart) = &pie_shape.kind else { panic!("a chart") };
-    assert!(matches!(pie_chart.groups[0].kind, ibis_doc_model::ChartType::Pie { first_angle: 90 }));
+    assert!(matches!(pie_chart.groups[0].kind, xs_doc_model::ChartType::Pie { first_angle: 90 }));
 
     // 2. Insert Doughnut chart from menu
     close_chart_settings(&mut s);
@@ -1433,7 +1433,7 @@ pub(crate) fn insert_chart_kinds() {
 
     let doughnut_shape = s.with(|e, _| e.selected_shapes()[0].clone());
     let ShapeKind::Chart(doughnut_chart) = &doughnut_shape.kind else { panic!("a chart") };
-    assert!(matches!(doughnut_chart.groups[0].kind, ibis_doc_model::ChartType::Doughnut { hole: 50, .. }));
+    assert!(matches!(doughnut_chart.groups[0].kind, xs_doc_model::ChartType::Doughnut { hole: 50, .. }));
 
     // 3. Insert Bar chart from menu
     close_chart_settings(&mut s);
@@ -1441,7 +1441,7 @@ pub(crate) fn insert_chart_kinds() {
     assert_eq!(s.shapes(), before + 3);
     let bar_shape = s.with(|e, _| e.selected_shapes()[0].clone());
     let ShapeKind::Chart(bar_chart) = &bar_shape.kind else { panic!("a chart") };
-    assert!(matches!(bar_chart.groups[0].kind, ibis_doc_model::ChartType::Bar { horizontal: true, .. }));
+    assert!(matches!(bar_chart.groups[0].kind, xs_doc_model::ChartType::Bar { horizontal: true, .. }));
 
     // 4. Insert Line chart from menu
     close_chart_settings(&mut s);
@@ -1449,7 +1449,7 @@ pub(crate) fn insert_chart_kinds() {
     assert_eq!(s.shapes(), before + 4);
     let line_shape = s.with(|e, _| e.selected_shapes()[0].clone());
     let ShapeKind::Chart(line_chart) = &line_shape.kind else { panic!("a chart") };
-    assert!(matches!(line_chart.groups[0].kind, ibis_doc_model::ChartType::Line));
+    assert!(matches!(line_chart.groups[0].kind, xs_doc_model::ChartType::Line));
 
     s.save_as("chart-kinds-inserted.pptx");
     let saved = s.reopen();
@@ -1566,7 +1566,7 @@ pub(crate) fn english_ui() {
 /// holds Office's layout definitions): IBIS_PSMT names it (the coverage
 /// suite PSMT's office.pptx); without it this does nothing.
 pub(crate) fn smartart_shown_and_moved() {
-    use ibis_doc_model::Placeholder;
+    use xs_doc_model::Placeholder;
     let path = std::env::var("IBIS_PSMT").unwrap_or_else(|_| "test/editing/pptx-smartart.pptx".into());
     let mut s = Scenario::open(&path);
     let (graphic, parts) = s.with(|e, _| {
@@ -1597,7 +1597,7 @@ pub(crate) fn smartart_shown_and_moved() {
 /// grouped shapes and the graphic goes; saved, read again (the graphic's parts
 /// are out of the file), undone. Needs the file PowerPoint saved (IBIS_PSMT).
 pub(crate) fn smartart_to_shapes() {
-    use ibis_doc_model::Placeholder;
+    use xs_doc_model::Placeholder;
     let path = std::env::var("IBIS_PSMT").unwrap_or_else(|_| "test/editing/pptx-smartart.pptx".into());
     let mut s = Scenario::open(&path);
     let (graphic, parts, texts) = s.with(|e, _| {
@@ -1701,12 +1701,12 @@ pub(crate) fn smartart_convert_text_and_modify() {
     // 箇条書きテキストを設定
     s.update(|e, _, cx| {
         let shape_id = e.selected_ids()[0];
-        let body = ibis_doc_model::TextBody::plain(
+        let body = xs_doc_model::TextBody::plain(
             "フェーズ 1\nフェーズ 2\nフェーズ 3",
-            ibis_doc_model::TextStyle::default(),
+            xs_doc_model::TextStyle::default(),
         );
         let slide = e.current_slide;
-        e.execute(vec![ibis_doc_model::Command::SetTextBody { slide, shape: shape_id, body }], cx);
+        e.execute(vec![xs_doc_model::Command::SetTextBody { slide, shape: shape_id, body }], cx);
     });
 
     // 箇条書きテキストから SmartArt への変換 (SMART-016)
@@ -1885,16 +1885,16 @@ pub(crate) fn smartart_reorder_and_text_pane() {
     s.update(|e, _, cx| {
         e.format_smartart_shape(
             dev_shape_id,
-            Some(ibis_doc_model::Fill::Solid(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0xff0000)))),
-            Some(Some(ibis_doc_model::Stroke::solid(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb::BLACK), 25_400))),
+            Some(xs_doc_model::Fill::Solid(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0xff0000)))),
+            Some(Some(xs_doc_model::Stroke::solid(xs_doc_model::Color::opaque(xs_doc_model::Rgb::BLACK), 25_400))),
             cx,
         );
     });
     // 個別書式が反映されたことを確認
     s.with(|e, _| {
         let shape = e.slide().shape(dev_shape_id).expect("dev shape");
-        if let ibis_doc_model::ShapeKind::Auto(auto) = &shape.kind {
-            assert_eq!(auto.fill, ibis_doc_model::Fill::Solid(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0xff0000))));
+        if let xs_doc_model::ShapeKind::Auto(auto) = &shape.kind {
+            assert_eq!(auto.fill, xs_doc_model::Fill::Solid(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0xff0000))));
             assert!(auto.stroke.is_some());
         } else {
             panic!("expected AutoShape");
@@ -2000,7 +2000,7 @@ pub(crate) fn paste_slide_from_another_file() {
     let check_saved_pkg = |s: &mut Scenario, slide_parts: &[&str]| {
         let path = s.with(|e, _| e.path.clone()).expect("saved path");
         let bytes = std::fs::read(&path).expect("read saved pptx");
-        let pkg = ibis_formats::ibis_ooxml::Package::open(bytes).expect("open saved package");
+        let pkg = xs_formats::xs_ooxml::Package::open(bytes).expect("open saved package");
         for name in pkg.names() {
             assert!(!name.starts_with("customXml/"), "customXml part must not be copied: {name}");
             for rel in pkg.relationships(name).expect("part relationships") {
@@ -2039,7 +2039,7 @@ pub(crate) fn paste_slide_from_another_file() {
 /// subtitle flies in from the bottom with it (1 second); saved, read back the
 /// same; the slide show plays them as one click; the title's effect removed.
 pub(crate) fn add_animations_from_the_menu() {
-    use ibis_doc_model::{AnimationClass, AnimationLook, AnimationSide, AnimationStart};
+    use xs_doc_model::{AnimationClass, AnimationLook, AnimationSide, AnimationStart};
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
     s.click_shape(0);
     s.toolbar_menu("motion", "pptx.animation.in.fade");
@@ -2088,7 +2088,7 @@ pub(crate) fn change_shape() {
     s.toolbar_menu("change-shape", "change-shape.heart");
     let after = s.with(|e, _| e.slide().shapes[index].clone());
     let (ShapeKind::Auto(a), ShapeKind::Auto(b)) = (&before.kind, &after.kind) else { panic!("auto shapes") };
-    assert_eq!(b.geometry, ibis_formats::preset_geometry("heart").unwrap());
+    assert_eq!(b.geometry, xs_formats::preset_geometry("heart").unwrap());
     assert_eq!((&a.text, &a.fill, &a.stroke, before.frame), (&b.text, &b.fill, &b.stroke, after.frame), "all but its form kept");
     s.screenshot("heart");
     s.save_as("changed.pptx");
@@ -2108,7 +2108,7 @@ pub(crate) fn distribute_table_rows_and_columns() {
     s.click_shape(shape);
     s.toolbar_menu("table.rows", "table.distribute-columns");
     s.toolbar_menu("table.rows", "table.distribute-rows");
-    let table = |p: &ibis_doc_model::Presentation| match &p.slides[page].shapes[shape].kind {
+    let table = |p: &xs_doc_model::Presentation| match &p.slides[page].shapes[shape].kind {
         ShapeKind::Table(t) => (t.columns.clone(), t.rows.iter().map(|r| r.height).collect::<Vec<_>>()),
         _ => panic!("a table"),
     };
@@ -2142,7 +2142,7 @@ pub(crate) fn background_applied_to_all() {
 /// slide number then taken away from all.
 pub(crate) fn header_and_footer() {
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
-    let kinds = |p: &ibis_doc_model::Presentation| -> Vec<Vec<String>> {
+    let kinds = |p: &xs_doc_model::Presentation| -> Vec<Vec<String>> {
         p.slides.iter().map(|sl| { let mut k: Vec<String> = sl.placeholders.values().filter_map(|ph| ph.placeholder.kind.clone()).filter(|k| matches!(k.as_str(), "dt" | "ftr" | "sldNum")).collect(); k.sort(); k }).collect()
     };
     let before = s.with(|e, _| kinds(e.presentation()));
@@ -2168,7 +2168,7 @@ pub(crate) fn header_and_footer() {
     let reopened = s.reopen();
     assert_eq!(kinds(&reopened), after);
     // Marked as PowerPoint's すべてに適用 marks them (showSpecialPlsOnTitleSld, the masters' p:hf).
-    let marks = ibis_doc_model::model::HeaderFooterMarks { on_title_slides: false, header: false, date: false, footer: true, number: true };
+    let marks = xs_doc_model::model::HeaderFooterMarks { on_title_slides: false, header: false, date: false, footer: true, number: true };
     assert_eq!(reopened.header_footer, marks);
     // The slide number off, on all; the panel opens with タイトル スライドに表示しない on.
     s.menu("pptx.header-footer");
@@ -2178,7 +2178,7 @@ pub(crate) fn header_and_footer() {
         e.apply_header_footer(true, w, cx);
     });
     assert!(s.with(|e, _| kinds(e.presentation()))[1..].iter().all(|k| *k == vec!["ftr".to_string()]));
-    assert_eq!(s.with(|e, _| e.presentation().header_footer), ibis_doc_model::model::HeaderFooterMarks { number: false, ..marks });
+    assert_eq!(s.with(|e, _| e.presentation().header_footer), xs_doc_model::model::HeaderFooterMarks { number: false, ..marks });
     // The date (自動的に更新): a date field showing today, on this slide.
     s.page(2);
     s.menu("pptx.header-footer");
@@ -2187,12 +2187,12 @@ pub(crate) fn header_and_footer() {
         e.toggle_header_footer("auto", true, cx);
         e.apply_header_footer(false, w, cx);
     });
-    let today = ibis_doc_model::date_field::slide_date_text(1, true, &crate::clock::local_now()).unwrap();
-    let date_runs = |p: &ibis_doc_model::Presentation| -> Vec<(String, Option<ibis_doc_model::TextField>)> {
+    let today = xs_doc_model::date_field::slide_date_text(1, true, &crate::clock::local_now()).unwrap();
+    let date_runs = |p: &xs_doc_model::Presentation| -> Vec<(String, Option<xs_doc_model::TextField>)> {
         let sl = &p.slides[1];
         sl.shapes.iter().filter(|sh| sl.placeholders.get(&sh.id).is_some_and(|ph| ph.placeholder.kind.as_deref() == Some("dt"))).flat_map(|sh| sh.text_body().unwrap().paragraphs[0].runs.iter().map(|r| (r.text.clone(), r.style.field))).collect()
     };
-    let field = Some(ibis_doc_model::TextField::DateTime { format: 1, east_asian: true });
+    let field = Some(xs_doc_model::TextField::DateTime { format: 1, east_asian: true });
     assert_eq!(s.with(|e, _| date_runs(e.presentation())), vec![(today.clone(), field)]);
     s.save_as("footers-date.pptx");
     assert_eq!(date_runs(&s.reopen()), vec![(today, field)]);
@@ -2201,7 +2201,7 @@ pub(crate) fn header_and_footer() {
 
 /// 箱ひげ図のデータの編集（CHART-008）：挿入した箱ひげ図のブックの数を直すと、箱の統計が変わり、保存して読み直しても同じ。
 pub(crate) fn chart_ex_box_whisker_data() {
-    use ibis_doc_model::{CellEdit, CellInput, CellValue, ChartEx, Command, SheetCommand};
+    use xs_doc_model::{CellEdit, CellInput, CellValue, ChartEx, Command, SheetCommand};
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
     s.page(2);
     s.menu("pptx.insert-chart.box-whisker");
@@ -2245,11 +2245,11 @@ pub(crate) fn chart_ex_box_whisker_data() {
 /// chartEx の書式（CHART-007〜009）：データ ラベル・値軸の範囲・系列の塗りを変えると、ファイルに書かれ、読み直しても同じ。
 /// ヒストグラム・パレート・ウォーターフォール（増加・減少・合計の塗り）・箱ひげ・ツリーマップで確かめる。
 pub(crate) fn chart_ex_format_labels_axis_and_fill() {
-    use ibis_doc_model::{ChartEx, ExLabels, LabelPosition, Number, Rgb};
+    use xs_doc_model::{ChartEx, ExLabels, LabelPosition, Number, Rgb};
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
     s.page(2);
     let format = |s: &mut Scenario| s.with(|e, _| e.selected_chart().and_then(|(_, _, c)| c.ex_format.clone()).expect("a chartEx chart's format"));
-    let part_xml = |file: &std::path::Path, n: usize| ibis_formats::test_files::part_text(&std::fs::read(file).unwrap(), &format!("ppt/charts/chartEx{}.xml", n + 1)).expect("the chart part");
+    let part_xml = |file: &std::path::Path, n: usize| xs_formats::test_files::part_text(&std::fs::read(file).unwrap(), &format!("ppt/charts/chartEx{}.xml", n + 1)).expect("the chart part");
     // Histogram: labels at the inside end, the axis from 0 to 100 by 20, a red fill.
     s.menu("pptx.insert-chart.histogram");
     s.update(|e, _, cx| e.set_chart_ex_labels(Some(ExLabels { value: true, category: false, series_name: false, position: Some(LabelPosition::InsideEnd) }), cx));
@@ -2260,7 +2260,7 @@ pub(crate) fn chart_ex_format_labels_axis_and_fill() {
     assert_eq!((f.axis_min, f.axis_max, f.axis_major), (Some(Number(0.0)), Some(Number(100.0)), Some(Number(20.0))));
     assert_eq!(f.fills, vec![Some(Rgb(0xC00000))]);
     // The drawing follows: the columns are red.
-    let red = s.with(|e, _| e.selected_chart().map(|(_, _, c)| c.groups.iter().flat_map(|g| g.series.iter()).any(|x| matches!(&x.fill, ibis_doc_model::Fill::Solid(c) if c.rgb == Rgb(0xC00000)))));
+    let red = s.with(|e, _| e.selected_chart().map(|(_, _, c)| c.groups.iter().flat_map(|g| g.series.iter()).any(|x| matches!(&x.fill, xs_doc_model::Fill::Solid(c) if c.rgb == Rgb(0xC00000)))));
     assert_eq!(red, Some(true));
     // Pareto and waterfall.
     s.menu("pptx.insert-chart.pareto");
@@ -2278,7 +2278,7 @@ pub(crate) fn chart_ex_format_labels_axis_and_fill() {
         Some(ChartEx::Box { fill, .. }) => Some(fill),
         _ => None,
     });
-    assert!(matches!(boxed, Some(ibis_doc_model::Fill::Solid(c)) if c.rgb == Rgb(0xFFC000)), "{boxed:?}");
+    assert!(matches!(boxed, Some(xs_doc_model::Fill::Solid(c)) if c.rgb == Rgb(0xFFC000)), "{boxed:?}");
     s.menu("pptx.insert-chart.treemap");
     s.update(|e, _, cx| e.set_chart_ex_labels(Some(ExLabels { value: false, category: true, series_name: false, position: Some(LabelPosition::InsideEnd) }), cx));
     let values = s.with(|e, _| match e.selected_chart().and_then(|(_, _, c)| c.ex) {
@@ -2308,7 +2308,7 @@ pub(crate) fn chart_ex_format_labels_axis_and_fill() {
 /// ツリーマップのデータの編集（CHART-009）：挿入したツリーマップのブックの数を直すと、グラフの木が変わり、
 /// 保存して読み直しても同じ。
 pub(crate) fn chart_ex_treemap_data() {
-    use ibis_doc_model::{CellEdit, CellInput, CellValue, ChartEx, Command, SheetCommand};
+    use xs_doc_model::{CellEdit, CellInput, CellValue, ChartEx, Command, SheetCommand};
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
     s.page(2);
     s.menu("pptx.insert-chart.treemap");
@@ -2359,7 +2359,7 @@ pub(crate) fn chart_ex_treemap_data() {
 /// そのグラフが入り、データの編集でブックを直すとグラフが変わる。書式のメニューは、
 /// データの編集だけが使える。保存して読み直しても、同じ種類のグラフ。
 pub(crate) fn chart_ex_insert_and_data() {
-    use ibis_doc_model::{CellEdit, CellInput, CellValue, Command, SheetCommand};
+    use xs_doc_model::{CellEdit, CellInput, CellValue, Command, SheetCommand};
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
     s.page(2);
     let before = s.shapes();
@@ -2389,7 +2389,7 @@ pub(crate) fn chart_ex_insert_and_data() {
     }));
     let values = |s: &mut Scenario| {
         s.with(move |e, _| match &e.slide().shape(shape).unwrap().kind {
-            ShapeKind::Chart(c) => c.groups.iter().flat_map(|g| g.series.iter().flat_map(|se| se.values.iter().flatten().map(|ibis_doc_model::Number(v)| *v))).collect::<Vec<f64>>(),
+            ShapeKind::Chart(c) => c.groups.iter().flat_map(|g| g.series.iter().flat_map(|se| se.values.iter().flatten().map(|xs_doc_model::Number(v)| *v))).collect::<Vec<f64>>(),
             _ => panic!("a chart"),
         })
     };
@@ -2423,13 +2423,13 @@ pub(crate) fn hide_background_graphics_and_distribute_text() {
     s.click_shape(0);
     s.toolbar_menu("align", "align.distributed");
     let align = |s: &mut Scenario| s.with(|e, _| e.slide().shapes[0].text_body().unwrap().paragraphs[0].align);
-    assert_eq!(align(&mut s), Some(ibis_doc_model::TextAlign::Distributed));
+    assert_eq!(align(&mut s), Some(xs_doc_model::TextAlign::Distributed));
     s.screenshot("distributed");
     s.toolbar_menu("align", "align.justify");
-    assert_eq!(align(&mut s), Some(ibis_doc_model::TextAlign::Justify));
+    assert_eq!(align(&mut s), Some(xs_doc_model::TextAlign::Justify));
     s.screenshot("justified");
     s.save_as("justified.pptx");
-    assert_eq!(s.reopen().slides[0].shapes[0].text_body().unwrap().paragraphs[0].align, Some(ibis_doc_model::TextAlign::Justify));
+    assert_eq!(s.reopen().slides[0].shapes[0].text_body().unwrap().paragraphs[0].align, Some(xs_doc_model::TextAlign::Justify));
     undo_all_and_redo(&mut s);
 }
 
@@ -2438,7 +2438,7 @@ pub(crate) fn hide_background_graphics_and_distribute_text() {
 /// as the file reads them); in the slide show a click on the shape goes to
 /// slide 4; saved and read back so; the shape's link taken away.
 pub(crate) fn hyperlinks() {
-    use ibis_doc_model::SlideLink;
+    use xs_doc_model::SlideLink;
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
     s.page(3);
     s.click_shape(1);
@@ -2521,7 +2521,7 @@ pub(crate) fn hyperlinks() {
 
 /// PPTX-OBJECT-023: 表（Table）セル内テキストに対するハイパーリンク (⌘K) 設定・保存・再読込・削除・Undo/Redo
 pub(crate) fn table_cell_hyperlinks() {
-    use ibis_doc_model::SlideLink;
+    use xs_doc_model::SlideLink;
     // Keep the link regression independent of unrelated benchmark rendering.
     let mut s=Scenario::open("test/editing/pptx-plan.pptx");
     s.update(|e,w,cx|e.insert_slide_table_with(2,2,Some(&[vec!["A".into(),"B".into()],vec!["C".into(),"Target".into()]]),w,cx));
@@ -2595,7 +2595,7 @@ pub(crate) fn selection_pane() {
     // Not hit where it was.
     let at = s.with(|e, _| {
         let f = e.slide().shape(ids[1]).unwrap().frame;
-        ibis_doc_model::EmuPoint::new(f.x + f.width / 2, f.y + f.height / 2)
+        xs_doc_model::EmuPoint::new(f.x + f.width / 2, f.y + f.height / 2)
     });
     assert_ne!(s.with(|e, _| e.slide().hit_test(at)), Some(ids[1]));
     s.update(|e, _, cx| e.order_one(ids[0], true, cx));
@@ -2616,7 +2616,7 @@ pub(crate) fn selection_pane() {
 /// too, the subtitle flies in; in the pane the subtitle's effect is moved
 /// up to second, the spin taken away; saved in that order.
 pub(crate) fn animation_pane() {
-    use ibis_doc_model::{AnimationClass as C, AnimationLook as L, AnimationSide};
+    use xs_doc_model::{AnimationClass as C, AnimationLook as L, AnimationSide};
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
     s.click_shape(0);
     s.toolbar_menu("motion", "pptx.animation.in.fade");
@@ -2652,7 +2652,7 @@ pub(crate) fn animation_pane() {
 /// 6. Undo/Redo でタイミング・遅延・継続時間が可逆復元されることを検証
 /// 7. 保存（save_as）および再読込（reopen）で変更したタイミング設定（start, duration, delay）が正確に永続化されることを検証
 pub(crate) fn animation_pane_and_detailed_timeline() {
-    use ibis_doc_model::AnimationStart;
+    use xs_doc_model::AnimationStart;
     use crate::animation_ui::compute_timeline;
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
 
@@ -2776,14 +2776,14 @@ pub(crate) fn edit_table_cells() {
         ShapeKind::Table(t) => t.rows[1].cells[2].fill.clone(),
         _ => unreachable!(),
     });
-    assert_eq!(fill, Fill::Solid(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0x0070c0))));
+    assert_eq!(fill, Fill::Solid(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0x0070c0))));
     // The cell's lines (罫線): red on every edge of the cell.
     s.toolbar_menu("border-color", "color.red");
     let borders = s.with(|e, _| match &e.slide().shapes[shape].kind {
         ShapeKind::Table(t) => t.rows[1].cells[2].borders.clone(),
         _ => unreachable!(),
     });
-    assert!([&borders.left, &borders.right, &borders.top, &borders.bottom].iter().all(|b| b.as_ref().is_some_and(|b| b.color.rgb == ibis_doc_model::Rgb(0xff0000))));
+    assert!([&borders.left, &borders.right, &borders.top, &borders.bottom].iter().all(|b| b.as_ref().is_some_and(|b| b.color.rgb == xs_doc_model::Rgb(0xff0000))));
     s.screenshot("cell");
     s.key("escape");
     let cells = s.with(|e, _| match &e.slide().shapes[shape].kind {
@@ -2905,7 +2905,7 @@ pub(crate) fn font_size_steps_of_the_selected_text() {
         })
     };
     let after = sizes(&mut s);
-    assert_eq!(after[0], (2, ibis_doc_model::step_font_size(before, true)), "the two selected characters are larger: {after:?}");
+    assert_eq!(after[0], (2, xs_doc_model::step_font_size(before, true)), "the two selected characters are larger: {after:?}");
     assert!(after.iter().skip(1).all(|(_, size)| *size == before), "the others are as they were: {after:?}");
     s.key("cmd-shift-,");
     let back = sizes(&mut s);
@@ -2914,7 +2914,7 @@ pub(crate) fn font_size_steps_of_the_selected_text() {
 
 /// ⌘L・⌘E・⌘R・⌘J（左・中央・右・両端揃え）と、⌥⌘C・⌥⌘V（文字の書式のコピーと貼り付け）。
 pub(crate) fn text_shortcuts_align_and_copy_format() {
-    use ibis_doc_model::TextAlign;
+    use xs_doc_model::TextAlign;
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
     s.double_click_shape(1);
     let align = |s: &mut Scenario| s.with(|e, _| e.selected_text_style().map(|st| st.align)).unwrap();
@@ -3146,7 +3146,7 @@ pub(crate) fn right_click_menu_on_the_slide() {
     assert!(s.with(|e, _| e.shape_edit.popup.is_none()), "the menu closes");
     // Nothing under the pointer: the selection goes and only 貼り付け is offered.
     let empty = s.at(EmuPoint::new(frame.x + frame.width / 2, 100_000));
-    let hit_empty = s.with(|e, _| e.slide().shapes.iter().all(|sh| !sh.frame.contains(ibis_doc_model::EmuPoint::new(frame.x + frame.width / 2, 100_000))));
+    let hit_empty = s.with(|e, _| e.slide().shapes.iter().all(|sh| !sh.frame.contains(xs_doc_model::EmuPoint::new(frame.x + frame.width / 2, 100_000))));
     if hit_empty {
         s.right_click(empty);
         assert!(s.with(|e, _| e.selected_ids().is_empty()));
@@ -3167,7 +3167,7 @@ pub(crate) fn right_click_menu_on_the_slide() {
 /// 複製・コピー（貼り付け）・非表示・削除がまとめて効く。
 pub(crate) fn select_several_slides_in_the_list() {
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
-    let ids: Vec<ibis_doc_model::SlideId> = s.with(|e, _| e.presentation().slides.iter().map(|sl| sl.id).collect());
+    let ids: Vec<xs_doc_model::SlideId> = s.with(|e, _| e.presentation().slides.iter().map(|sl| sl.id).collect());
     assert!(ids.len() >= 4);
     s.update(|e, w, cx| e.select_slide(ids[0], w, cx));
     let shift = gpui_kit::Modifiers { shift: true, ..Default::default() };
@@ -3192,7 +3192,7 @@ pub(crate) fn select_several_slides_in_the_list() {
 /// 複数のスライドを選んで、削除・コピーと貼り付け。
 pub(crate) fn delete_and_copy_several_slides() {
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
-    let ids: Vec<ibis_doc_model::SlideId> = s.with(|e, _| e.presentation().slides.iter().map(|sl| sl.id).collect());
+    let ids: Vec<xs_doc_model::SlideId> = s.with(|e, _| e.presentation().slides.iter().map(|sl| sl.id).collect());
     let shift = gpui_kit::Modifiers { shift: true, ..Default::default() };
     s.update(|e, w, cx| e.select_slide(ids[1], w, cx));
     s.update(|e, w, cx| e.click_slide(ids[2], &shift, w, cx));
@@ -3212,7 +3212,7 @@ pub(crate) fn delete_and_copy_several_slides() {
 /// 選んだ複数のスライドを、ドラッグで一緒に動かす（下へは目的の後ろ、上へは前）。1 回で元に戻せる。
 pub(crate) fn drag_several_slides_together() {
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
-    let ids: Vec<ibis_doc_model::SlideId> = s.with(|e, _| e.presentation().slides.iter().map(|sl| sl.id).collect());
+    let ids: Vec<xs_doc_model::SlideId> = s.with(|e, _| e.presentation().slides.iter().map(|sl| sl.id).collect());
     assert_eq!(ids.len(), 4);
     let order = |s: &mut Scenario| s.with(|e, _| e.presentation().slides.iter().map(|sl| sl.id).collect::<Vec<_>>());
     let shift = gpui_kit::Modifiers { shift: true, ..Default::default() };
@@ -3234,7 +3234,7 @@ pub(crate) fn drag_several_slides_together() {
 pub(crate) fn align_several_shapes_to_the_slide() {
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
     s.page(3);
-    let shapes: Vec<ibis_doc_model::ShapeId> = s.with(|e, _| e.slide().shapes.iter().filter(|sh| e.slide().placeholders.get(&sh.id).is_none() && matches!(sh.kind, ShapeKind::Auto(_))).map(|sh| sh.id).take(2).collect());
+    let shapes: Vec<xs_doc_model::ShapeId> = s.with(|e, _| e.slide().shapes.iter().filter(|sh| e.slide().placeholders.get(&sh.id).is_none() && matches!(sh.kind, ShapeKind::Auto(_))).map(|sh| sh.id).take(2).collect());
     assert_eq!(shapes.len(), 2);
     s.update(|e, _, _| e.set_selection(shapes.clone()));
     // Among themselves: the left of the most left one.
@@ -3266,8 +3266,8 @@ pub(crate) fn typed_addresses_become_links() {
     };
     let found = links(&mut s);
     assert_eq!(found.len(), 2, "{found:?}");
-    assert_eq!(found[0], ("https://example.com/a".to_string(), ibis_doc_model::SlideLink::Url("https://example.com/a".into())), "the full stop is not the address's");
-    assert_eq!(found[1], ("taro@example.jp".to_string(), ibis_doc_model::SlideLink::Url("mailto:taro@example.jp".into())));
+    assert_eq!(found[0], ("https://example.com/a".to_string(), xs_doc_model::SlideLink::Url("https://example.com/a".into())), "the full stop is not the address's");
+    assert_eq!(found[1], ("taro@example.jp".to_string(), xs_doc_model::SlideLink::Url("mailto:taro@example.jp".into())));
     assert_eq!(s.with(|e, _| e.edited_text()).as_deref(), Some("see https://example.com/a. and taro@example.jp now"));
 }
 
@@ -3296,7 +3296,7 @@ pub(crate) fn cells_copied_from_a_worksheet_paste_as_a_table() {
 
 /// 段落の先頭で「- 」「1. 」を打つと、箇条書き・番号付きの段落になる（記号は消える）。文の途中では何もしない。
 pub(crate) fn typed_list_marks_become_lists() {
-    use ibis_doc_model::ListKind;
+    use xs_doc_model::ListKind;
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
     // A presentation opens with the keys on the slide list: the keys of the slide need the slide focused.
     s.update(|e, w, cx| e.focus_handle.focus(w, cx));
@@ -3342,14 +3342,14 @@ pub(crate) fn color_palette_in_the_toolbar() {
     let fill = s.with(|e, _| match &e.slide().shape(id).unwrap().kind { ShapeKind::Auto(a) => a.fill.clone(), _ => unreachable!() });
     // PowerPoint: a square of the theme rows picks the theme colour (a:schemeClr, #159), so the fill follows the theme;
     // its colour is the square's.
-    let ibis_doc_model::Fill::Solid(picked) = &fill else { panic!("a solid fill, got {fill:?}") };
+    let xs_doc_model::Fill::Solid(picked) = &fill else { panic!("a solid fill, got {fill:?}") };
     assert_eq!(picked.rgb, theme_square.rgb);
     assert!(picked.theme.is_some(), "a theme square keeps its theme reference");
     s.toolbar_menu("fill", "color.orange");
     let orange = s.with(|e, _| match &e.slide().shape(id).unwrap().kind { ShapeKind::Auto(a) => a.fill.clone(), _ => unreachable!() });
     assert_ne!(orange, fill, "the standard orange");
     s.toolbar_menu("fill", "color.none");
-    assert!(s.with(|e, _| matches!(&e.slide().shape(id).unwrap().kind, ShapeKind::Auto(a) if a.fill == ibis_doc_model::Fill::None)));
+    assert!(s.with(|e, _| matches!(&e.slide().shape(id).unwrap().kind, ShapeKind::Auto(a) if a.fill == xs_doc_model::Fill::None)));
     // The split button: its left half sets the colour last picked from it (the orange), at once.
     s.toolbar("fill");
     let again = s.with(|e, _| match &e.slide().shape(id).unwrap().kind { ShapeKind::Auto(a) => a.fill.clone(), _ => unreachable!() });
@@ -3365,7 +3365,7 @@ pub(crate) fn tab_selects_the_next_shape() {
     // A presentation opens with the keys on the slide list: the keys of the slide need the slide focused.
     s.update(|e, w, cx| e.focus_handle.focus(w, cx));
     s.page(3);
-    let ids: Vec<ibis_doc_model::ShapeId> = s.with(|e, _| e.slide().shown_shapes().filter(|sh| !e.slide().is_attached(sh.id)).map(|sh| sh.id).collect());
+    let ids: Vec<xs_doc_model::ShapeId> = s.with(|e, _| e.slide().shown_shapes().filter(|sh| !e.slide().is_attached(sh.id)).map(|sh| sh.id).collect());
     assert!(ids.len() >= 3);
     s.update(|e, _, _| e.set_selection(Vec::new()));
     s.key("tab");
@@ -3508,12 +3508,12 @@ pub(crate) fn character_formats() {
         })
     };
     let style = run(&mut s);
-    assert_eq!((style.baseline, style.highlight, style.spacing), (30_000, Some(ibis_doc_model::Rgb(0xffff00)), 300));
+    assert_eq!((style.baseline, style.highlight, style.spacing), (30_000, Some(xs_doc_model::Rgb(0xffff00)), 300));
     s.screenshot("formats");
     s.save_as("formats.pptx");
     let saved = s.reopen();
     let r = &saved.slides[0].shapes[1].text_body().unwrap().paragraphs[0].runs[0].style;
-    assert_eq!((r.baseline, r.highlight, r.spacing), (30_000, Some(ibis_doc_model::Rgb(0xffff00)), 300));
+    assert_eq!((r.baseline, r.highlight, r.spacing), (30_000, Some(xs_doc_model::Rgb(0xffff00)), 300));
     // 書式をクリア: toolbar and advertised keyboard shortcut.
     s.toolbar("clear-format");
     s.key("cmd-z");
@@ -3545,27 +3545,27 @@ pub(crate) fn text_outline_colors_and_weights() {
             body.paragraphs[0].runs[0].style.outline
         })
     };
-    assert_eq!(run(&mut s), Some((ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0x0070c0)), 12_700)));
+    assert_eq!(run(&mut s), Some((xs_doc_model::Color::opaque(xs_doc_model::Rgb(0x0070c0)), 12_700)));
 
     // 2. 太さを 3 pt（38,100 EMU）に変更（色は青を維持）
     s.menu("pptx.text-outline.3pt");
-    assert_eq!(run(&mut s), Some((ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0x0070c0)), 38_100)));
+    assert_eq!(run(&mut s), Some((xs_doc_model::Color::opaque(xs_doc_model::Rgb(0x0070c0)), 38_100)));
 
     // 3. Undo / Redo
     s.key("cmd-z");
-    assert_eq!(run(&mut s), Some((ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0x0070c0)), 12_700)));
+    assert_eq!(run(&mut s), Some((xs_doc_model::Color::opaque(xs_doc_model::Rgb(0x0070c0)), 12_700)));
     s.key("cmd-shift-z");
-    assert_eq!(run(&mut s), Some((ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0x0070c0)), 38_100)));
+    assert_eq!(run(&mut s), Some((xs_doc_model::Color::opaque(xs_doc_model::Rgb(0x0070c0)), 38_100)));
 
     // 4. 保存と再読込（ラウンドトリップ）
     s.save_as("text-outline-blue-3pt.pptx");
     let saved = s.reopen();
     let r = &saved.slides[0].shapes[1].text_body().unwrap().paragraphs[0].runs[0].style;
-    assert_eq!(r.outline, Some((ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0x0070c0)), 38_100)));
+    assert_eq!(r.outline, Some((xs_doc_model::Color::opaque(xs_doc_model::Rgb(0x0070c0)), 38_100)));
 
     // 5. 赤色に変更（太さ 3 pt は維持）
     s.menu("pptx.text-outline.red");
-    assert_eq!(run(&mut s), Some((ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0xc00000)), 38_100)));
+    assert_eq!(run(&mut s), Some((xs_doc_model::Color::opaque(xs_doc_model::Rgb(0xc00000)), 38_100)));
 
     // 6. 輪郭なしに解除
     s.menu("pptx.text-outline.none");
@@ -3663,39 +3663,39 @@ pub(crate) fn text_autofit_options() {
 
     // 1. メニューから「テキストに合わせて図形のサイズを調整」（pptx.text.autofit-resize-shape）を選択
     s.menu("pptx.text.autofit-resize-shape");
-    assert_eq!(get_autofit(&mut s), ibis_doc_model::TextAutofit::ResizeShape);
+    assert_eq!(get_autofit(&mut s), xs_doc_model::TextAutofit::ResizeShape);
     assert_eq!(s.menu_state("pptx.text.autofit-resize-shape"), Some((true, true)));
     assert_eq!(s.menu_state("pptx.text.autofit-shrink"), Some((true, false)));
     assert_eq!(s.menu_state("pptx.text.autofit-none"), Some((true, false)));
 
     // 2. メニューから「はみ出すときに縮小」（pptx.text.autofit-shrink）を選択
     s.menu("pptx.text.autofit-shrink");
-    assert_eq!(get_autofit(&mut s), ibis_doc_model::TextAutofit::Shrink);
+    assert_eq!(get_autofit(&mut s), xs_doc_model::TextAutofit::Shrink);
     assert_eq!(s.menu_state("pptx.text.autofit-shrink"), Some((true, true)));
 
     // 3. Undo / Redo の確認
     s.key("cmd-z");
-    assert_eq!(get_autofit(&mut s), ibis_doc_model::TextAutofit::ResizeShape);
+    assert_eq!(get_autofit(&mut s), xs_doc_model::TextAutofit::ResizeShape);
     assert_eq!(s.menu_state("pptx.text.autofit-resize-shape"), Some((true, true)));
     s.key("cmd-shift-z");
-    assert_eq!(get_autofit(&mut s), ibis_doc_model::TextAutofit::Shrink);
+    assert_eq!(get_autofit(&mut s), xs_doc_model::TextAutofit::Shrink);
     assert_eq!(s.menu_state("pptx.text.autofit-shrink"), Some((true, true)));
 
     // 4. 保存と再読込（ラウンドトリップ検証）
     s.save_as("text-autofit-shrink.pptx");
     let saved = s.reopen();
-    assert_eq!(saved.slides[0].shapes[1].text_body().unwrap().autofit, ibis_doc_model::TextAutofit::Shrink);
+    assert_eq!(saved.slides[0].shapes[1].text_body().unwrap().autofit, xs_doc_model::TextAutofit::Shrink);
 
     // 5. メニューから「自動調整なし」（pptx.text.autofit-none）を選択
     s.double_click_shape(1);
     s.menu("pptx.text.autofit-none");
-    assert_eq!(get_autofit(&mut s), ibis_doc_model::TextAutofit::None);
+    assert_eq!(get_autofit(&mut s), xs_doc_model::TextAutofit::None);
     assert_eq!(s.menu_state("pptx.text.autofit-none"), Some((true, true)));
 
     // 6. 保存と再読込
     s.save_as("text-autofit-none.pptx");
     let saved = s.reopen();
-    assert_eq!(saved.slides[0].shapes[1].text_body().unwrap().autofit, ibis_doc_model::TextAutofit::None);
+    assert_eq!(saved.slides[0].shapes[1].text_body().unwrap().autofit, xs_doc_model::TextAutofit::None);
 
     s.key("escape");
     undo_all_and_redo(&mut s);
@@ -4022,14 +4022,14 @@ pub(crate) fn table_cell_border_placements() {
     let t = get_table(&mut s);
     let s0 = t.rows[0].cells[0].borders.top.as_ref().unwrap();
     assert_eq!(s0.width, 38_100, "table border width kept 3pt");
-    assert_eq!(s0.color, ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0xc00000)), "table border color changed to red");
+    assert_eq!(s0.color, xs_doc_model::Color::opaque(xs_doc_model::Rgb(0xc00000)), "table border color changed to red");
 
     // 12. ツールバーの線の太さから 1 pt（12,700 EMU）に変更（色は赤色を維持）
     s.toolbar_menu("line-weight", "width.1");
     let t = get_table(&mut s);
     let s0 = t.rows[0].cells[0].borders.top.as_ref().unwrap();
     assert_eq!(s0.width, 12_700, "table border width changed to 1pt");
-    assert_eq!(s0.color, ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0xc00000)), "table border color kept red");
+    assert_eq!(s0.color, xs_doc_model::Color::opaque(xs_doc_model::Rgb(0xc00000)), "table border color kept red");
 
     // 13. 保存と再読込で太さと色が保持されることを確認
     s.save_as("table-borders-red-1pt.pptx");
@@ -4037,7 +4037,7 @@ pub(crate) fn table_cell_border_placements() {
     let ShapeKind::Table(saved_t) = &saved.slides[2].shapes[shape].kind else { panic!("a table") };
     let saved_s0 = saved_t.rows[0].cells[0].borders.top.as_ref().unwrap();
     assert_eq!(saved_s0.width, 12_700, "saved border width is 1pt");
-    assert_eq!(saved_s0.color, ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0xc00000)), "saved border color is red");
+    assert_eq!(saved_s0.color, xs_doc_model::Color::opaque(xs_doc_model::Rgb(0xc00000)), "saved border color is red");
 
     // 14. 斜め罫線の設定と保存・再読込（ラウンドトリップ検証）
     s.click_shape(shape);
@@ -4057,7 +4057,7 @@ pub(crate) fn table_cell_border_placements() {
 }
 
 pub(crate) fn table_style_options() {
-    use ibis_doc_model::TableStyleOptions;
+    use xs_doc_model::TableStyleOptions;
 
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
     s.page(3);
@@ -4262,7 +4262,7 @@ pub(crate) fn table_cell_fill_range_and_picture() {
     // 2. 選択セル範囲に単色塗り（青色: color.blue）を適用
     s.toolbar_menu("fill", "color.blue");
     let t = get_table(&mut s);
-    let blue = Fill::Solid(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0x0070c0)));
+    let blue = Fill::Solid(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0x0070c0)));
     for r in 0..3 {
         for c in 0..3 {
             if (0..=1).contains(&r) && (0..=1).contains(&c) {
@@ -4298,7 +4298,7 @@ pub(crate) fn table_cell_fill_range_and_picture() {
     s.key("escape");
     s.toolbar_menu("fill", "color.yellow");
     let t = get_table(&mut s);
-    let yellow = Fill::Solid(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0xffff00)));
+    let yellow = Fill::Solid(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0xffff00)));
     for r in 0..3 {
         for c in 0..3 {
             assert_eq!(t.rows[r].cells[c].fill, yellow, "whole table cell ({r}, {c}) should be yellow");
@@ -4370,7 +4370,7 @@ pub(crate) fn chart_title_options() {
 }
 
 pub(crate) fn chart_labels_options() {
-    use ibis_doc_model::LabelPosition;
+    use xs_doc_model::LabelPosition;
     let mut s = Scenario::open("test/benchmark/earnings-presentation.pptx");
     let (page, shape) = s
         .with(|e, _| e.presentation().slides.iter().enumerate().find_map(|(i, sl)| sl.shapes.iter().position(|sh| matches!(&sh.kind, ShapeKind::Chart(c) if c.groups.iter().any(|g| g.series.iter().any(|x| x.values.len() > 1)))).map(|j| (i, j))))
@@ -4388,7 +4388,7 @@ pub(crate) fn chart_labels_options() {
             ShapeKind::Chart(c) => {
                 for g in &c.groups {
                     let expected = match g.kind {
-                        ibis_doc_model::ChartType::Bar { .. } => bar_pos,
+                        xs_doc_model::ChartType::Bar { .. } => bar_pos,
                         _ => line_pos,
                     };
                     for ser in &g.series {
@@ -4430,7 +4430,7 @@ pub(crate) fn chart_labels_options() {
     let ShapeKind::Chart(rc) = &saved.slides[page].shapes[shape].kind else { panic!("a chart") };
     for g in &rc.groups {
         let expected_pos = match g.kind {
-            ibis_doc_model::ChartType::Bar { .. } => LabelPosition::OutsideEnd,
+            xs_doc_model::ChartType::Bar { .. } => LabelPosition::OutsideEnd,
             _ => LabelPosition::Above,
         };
         for ser in &g.series {
@@ -4444,7 +4444,7 @@ pub(crate) fn chart_labels_options() {
 }
 
 pub(crate) fn chart_axis_scaling_and_options() {
-    use ibis_doc_model::{AxisKind, Number};
+    use xs_doc_model::{AxisKind, Number};
     let mut s = Scenario::open("test/benchmark/earnings-presentation.pptx");
     let (page, shape) = s
         .with(|e, _| e.presentation().slides.iter().enumerate().find_map(|(i, sl)| sl.shapes.iter().position(|sh| matches!(&sh.kind, ShapeKind::Chart(c) if c.axes.iter().any(|a| a.kind == AxisKind::Value))).map(|j| (i, j))))
@@ -4513,7 +4513,7 @@ pub(crate) fn chart_axis_scaling_and_options() {
 }
 
 pub(crate) fn chart_trendline_and_error_bars_options() {
-    use ibis_doc_model::{ErrorBarType, ErrorBarValueType, TrendlineType};
+    use xs_doc_model::{ErrorBarType, ErrorBarValueType, TrendlineType};
     let mut s = Scenario::open("test/benchmark/earnings-presentation.pptx");
     let (page, shape) = s
         .with(|e, _| e.presentation().slides.iter().enumerate().find_map(|(i, sl)| sl.shapes.iter().position(|sh| matches!(&sh.kind, ShapeKind::Chart(c) if c.groups.iter().any(|g| !g.series.is_empty()))).map(|j| (i, j))))
@@ -4582,8 +4582,8 @@ pub(crate) fn chart_trendline_and_error_bars_options() {
 /// 系列の書式（塗りつぶし、枠線、マーカー）およびプロット領域の書式（背景塗りつぶし）の
 /// ツールバー・メニュー設定、保存・再読込保持、Undo/Redo検証。
 pub(crate) fn chart_series_and_plot_area_formatting_options() {
-    use ibis_doc_model::chart::MarkerSymbol;
-    use ibis_doc_model::{ChartType, Color, Fill, Rgb, Stroke};
+    use xs_doc_model::chart::MarkerSymbol;
+    use xs_doc_model::{ChartType, Color, Fill, Rgb, Stroke};
 
     let mut s = Scenario::open("test/benchmark/earnings-presentation.pptx");
     let (page, shape) = s
@@ -4647,7 +4647,7 @@ pub(crate) fn chart_series_and_plot_area_formatting_options() {
 }
 
 pub(crate) fn chart_style_options() {
-    use ibis_doc_model::{ChartType, ShapeKind};
+    use xs_doc_model::{ChartType, ShapeKind};
 
     let mut s = Scenario::open("test/benchmark/earnings-presentation.pptx");
     let (page, shape) = s
@@ -4681,7 +4681,7 @@ pub(crate) fn chart_style_options() {
     s.toolbar_menu("chart-palette", "pptx.chart.palette.1");
     let c = get_chart(&mut s);
     let first_ser = c.groups[0].series.first().expect("series");
-    assert_eq!(first_ser.fill, ibis_doc_model::Fill::Solid(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0x4472C4))));
+    assert_eq!(first_ser.fill, xs_doc_model::Fill::Solid(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0x4472C4))));
 
     // 4. ツールバー「スタイル」メニューからスタイルなしを選択
     s.toolbar_menu("chart-style", "pptx.chart.style.none");
@@ -4694,7 +4694,7 @@ pub(crate) fn chart_style_options() {
     let ShapeKind::Chart(rc) = &saved.slides[page].shapes[shape].kind else { panic!("a chart") };
     assert_eq!(rc.style, None);
     let saved_ser = rc.groups[0].series.first().expect("saved series");
-    assert_eq!(saved_ser.fill, ibis_doc_model::Fill::Solid(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0x4472C4))));
+    assert_eq!(saved_ser.fill, xs_doc_model::Fill::Solid(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0x4472C4))));
 
     // 6. Undo / Redo
     undo_all_and_redo(&mut s);
@@ -4791,24 +4791,24 @@ pub(crate) fn copy_table_slide_number_fields() {
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
     // A presentation opens with the keys on the slide list: the keys of the slide need the slide focused.
     s.update(|e, w, cx| e.focus_handle.focus(w, cx));
-    let mut table = ibis_doc_model::Table::new_grid(2, 2, 3_000_000, 1_200_000);
+    let mut table = xs_doc_model::Table::new_grid(2, 2, 3_000_000, 1_200_000);
     for row in &mut table.rows { for cell in &mut row.cells {
-        cell.text = ibis_doc_model::TextBody::plain("1", ibis_doc_model::TextStyle::default());
-        cell.text.paragraphs[0].runs[0].style.field = Some(ibis_doc_model::TextField::SlideNumber);
+        cell.text = xs_doc_model::TextBody::plain("1", xs_doc_model::TextStyle::default());
+        cell.text.paragraphs[0].runs[0].style.field = Some(xs_doc_model::TextField::SlideNumber);
     } }
-    let source = ibis_doc_model::Shape::new(ibis_doc_model::ShapeId(9999), ibis_doc_model::EmuRect::new(500_000,500_000,3_000_000,1_200_000), ShapeKind::Table(Box::new(table)));
-    assert!(ibis_formats::save::check_shape_insertion(&source).is_ok());
+    let source = xs_doc_model::Shape::new(xs_doc_model::ShapeId(9999), xs_doc_model::EmuRect::new(500_000,500_000,3_000_000,1_200_000), ShapeKind::Table(Box::new(table)));
+    assert!(xs_formats::save::check_shape_insertion(&source).is_ok());
     s.update(|e, _, cx| { e.shape_edit.clipboard = vec![source]; assert!(e.paste_shapes(cx)); });
     s.key("cmd-c"); s.page(2); s.key("cmd-v");
-    let fields = |shape: &ibis_doc_model::Shape| {
+    let fields = |shape: &xs_doc_model::Shape| {
         let ShapeKind::Table(t) = &shape.kind else { panic!("table") };
         t.rows.iter().flat_map(|r| &r.cells).map(|c| (c.text.text(),c.text.paragraphs[0].runs[0].style.field)).collect::<Vec<_>>()
     };
     let before = s.with(|e, _| e.slide().shapes.last().unwrap().clone());
-    assert!(fields(&before).iter().all(|(text,field)| text == "2" && *field == Some(ibis_doc_model::TextField::SlideNumber)));
+    assert!(fields(&before).iter().all(|(text,field)| text == "2" && *field == Some(xs_doc_model::TextField::SlideNumber)));
     s.key("cmd-z"); s.key("cmd-shift-z"); s.save_as("table-field-copy.pptx");
     let saved = s.reopen(); assert_eq!(fields(saved.slides[1].shapes.last().unwrap()), fields(&before));
-    s.update(|e, _, cx| e.run(vec![ibis_doc_model::Command::MoveSlide { slide: e.current_slide, index: 0 }], cx));
+    s.update(|e, _, cx| e.run(vec![xs_doc_model::Command::MoveSlide { slide: e.current_slide, index: 0 }], cx));
     assert!(s.with(|e, _| fields(e.slide().shapes.last().unwrap())).iter().all(|(text,_)| text == "1"));
     s.key("cmd-z"); assert!(s.with(|e, _| fields(e.slide().shapes.last().unwrap())).iter().all(|(text,_)| text == "2"));
     s.key("cmd-shift-z"); s.save_as("table-field-after-slide-move.pptx");
@@ -4822,11 +4822,11 @@ pub(crate) fn copy_slide_number_field() {
     s.update(|e, w, cx| e.focus_handle.focus(w, cx));
     let mut source = s.with(|e, _| e.slide().shapes.iter().find(|sh| sh.text_body().is_some_and(|b| b.paragraphs.iter().any(|p| !p.runs.is_empty()))).unwrap().clone());
     let body = source.text_body_mut().unwrap();
-    body.paragraphs = vec![ibis_doc_model::Paragraph { runs: vec![
-        ibis_doc_model::Run { text: "page ".into(), style: Default::default() },
-        ibis_doc_model::Run { text: "1".into(), style: ibis_doc_model::RunStyle { field: Some(ibis_doc_model::TextField::SlideNumber), bold: Some(true), ..Default::default() } },
+    body.paragraphs = vec![xs_doc_model::Paragraph { runs: vec![
+        xs_doc_model::Run { text: "page ".into(), style: Default::default() },
+        xs_doc_model::Run { text: "1".into(), style: xs_doc_model::RunStyle { field: Some(xs_doc_model::TextField::SlideNumber), bold: Some(true), ..Default::default() } },
     ], ..Default::default() }];
-    assert!(ibis_formats::save::check_shape_insertion(&source).is_ok());
+    assert!(xs_formats::save::check_shape_insertion(&source).is_ok());
     s.update(|e, _, cx| {
         e.shape_edit.clipboard = vec![source.clone()];
         assert!(e.paste_shapes(cx));
@@ -4836,7 +4836,7 @@ pub(crate) fn copy_slide_number_field() {
     let saved = s.reopen();
     let body = saved.slides[0].shapes.last().unwrap().text_body().unwrap();
     assert_eq!(body.text(), "page 1");
-    assert_eq!(body.paragraphs[0].runs.last().unwrap().style.field, Some(ibis_doc_model::TextField::SlideNumber));
+    assert_eq!(body.paragraphs[0].runs.last().unwrap().style.field, Some(xs_doc_model::TextField::SlideNumber));
     s.key("cmd-c"); s.page(2); s.key("cmd-v");
     assert_eq!(s.with(|e, _| e.slide().shapes.last().unwrap().text_body().unwrap().text()), "page 2");
     let path = s.save_as("copied-slide-number-on-second.pptx");
@@ -4846,14 +4846,14 @@ pub(crate) fn copy_slide_number_field() {
     let saved = s.reopen();
     let body = saved.slides[1].shapes.last().unwrap().text_body().unwrap();
     assert_eq!(body.text(), "page 2");
-    assert_eq!(body.paragraphs[0].runs.last().unwrap().style.field, Some(ibis_doc_model::TextField::SlideNumber));
+    assert_eq!(body.paragraphs[0].runs.last().unwrap().style.field, Some(xs_doc_model::TextField::SlideNumber));
     undo_all_and_redo(&mut s);
     s.save_as("../pptx-field-cache-ui-original.pptx");
     drop(s);
     // Reopen as a fresh window so the fields are existing source nodes.
     let mut s = Scenario::open("target/scenario/pptx-field-cache-ui-original.pptx");
     s.page(2);
-    s.update(|e, _, cx| e.run(vec![ibis_doc_model::Command::MoveSlide { slide: e.current_slide, index: 0 }], cx));
+    s.update(|e, _, cx| e.run(vec![xs_doc_model::Command::MoveSlide { slide: e.current_slide, index: 0 }], cx));
     assert_eq!(s.with(|e, _| e.slide().shapes.last().unwrap().text_body().unwrap().text()), "page 1");
     s.key("cmd-z"); assert_eq!(s.with(|e, _| e.slide().shapes.last().unwrap().text_body().unwrap().text()), "page 2");
     s.key("cmd-shift-z"); s.save_as("cached-fields-after-move.pptx");
@@ -4866,8 +4866,8 @@ pub(crate) fn unsupported_text_copy_is_atomic() {
     let shape = s.with(|e, _| e.slide().shapes.iter().find(|sh| sh.text_body().is_some_and(|b| b.paragraphs.iter().any(|p| !p.runs.is_empty()))).unwrap().clone());
     {
         let mut copy = shape.clone();
-        copy.text_body_mut().unwrap().paragraphs[0].bullet = Some(ibis_doc_model::Bullet { text: "".into(), picture: Some(ibis_doc_model::MediaId(999)), size: 100_000, color: None, color_theme: None, auto: None, symbol: None, font: None });
-        assert!(ibis_formats::save::check_shape_insertion(&copy).is_err());
+        copy.text_body_mut().unwrap().paragraphs[0].bullet = Some(xs_doc_model::Bullet { text: "".into(), picture: Some(xs_doc_model::MediaId(999)), size: 100_000, color: None, color_theme: None, auto: None, symbol: None, font: None });
+        assert!(xs_formats::save::check_shape_insertion(&copy).is_err());
         let before = s.with(|e, _| e.presentation().clone());
         s.update(|e, _, cx| {
             e.shape_edit.clipboard = vec![shape.clone(), copy];
@@ -4965,12 +4965,12 @@ pub(crate) fn apply_a_layout() {
     s.toolbar_menu("layout", "pptx.layout.apply");
     let after = s.with(|e, _| e.slide().clone());
     assert_ne!(after.layout, before.layout, "the first layout is another one");
-    let texts = |sl: &ibis_doc_model::Slide| sl.shapes.iter().filter_map(|x| x.text_body().map(|b| b.text())).collect::<Vec<_>>();
+    let texts = |sl: &xs_doc_model::Slide| sl.shapes.iter().filter_map(|x| x.text_body().map(|b| b.text())).collect::<Vec<_>>();
     assert_eq!(texts(&after), texts(&before));
     s.screenshot("layout");
     s.save_as("layout.pptx");
     let saved = s.reopen();
-    let frames = |sl: &ibis_doc_model::Slide| sl.shapes.iter().map(|x| x.frame).collect::<Vec<_>>();
+    let frames = |sl: &xs_doc_model::Slide| sl.shapes.iter().map(|x| x.frame).collect::<Vec<_>>();
     assert_eq!(frames(&saved.slides[1]), frames(&after));
     s.key("cmd-z");
     assert!(s.with(|e, _| *e.slide() == before), "undo gives the slide back");
@@ -4982,7 +4982,7 @@ pub(crate) fn change_slide_size() {
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
     let original = s.with(|e, _| e.presentation().clone());
     s.menu("pptx.slide-size.standard");
-    let standard = ibis_doc_model::EmuSize::new(9_144_000, 6_858_000);
+    let standard = xs_doc_model::EmuSize::new(9_144_000, 6_858_000);
     assert_eq!(s.with(|e, _| e.presentation().slide_size), standard);
     assert_eq!(s.with(|e, _| e.presentation().slides.clone()), original.slides);
     s.key("cmd-z");
@@ -4992,9 +4992,9 @@ pub(crate) fn change_slide_size() {
     s.save_as("standard.pptx");
     assert_eq!(s.reopen().slide_size, standard);
     s.menu("pptx.slide-size.wide");
-    assert_eq!(s.with(|e, _| e.presentation().slide_size), ibis_doc_model::EmuSize::WIDESCREEN);
+    assert_eq!(s.with(|e, _| e.presentation().slide_size), xs_doc_model::EmuSize::WIDESCREEN);
     s.save_as("wide.pptx");
-    assert_eq!(s.reopen().slide_size, ibis_doc_model::EmuSize::WIDESCREEN);
+    assert_eq!(s.reopen().slide_size, xs_doc_model::EmuSize::WIDESCREEN);
     assert_eq!(s.with(|e, _| e.presentation().slides.clone()), original.slides);
     undo_all_and_redo(&mut s);
 }
@@ -5004,7 +5004,7 @@ pub(crate) fn change_slide_size() {
 /// scaled as one, undone, and saved so (the layout and master parts too).
 pub(crate) fn scale_slide_size() {
     use crate::shell::size_panel::ScaleMode;
-    use ibis_doc_model::EmuSize;
+    use xs_doc_model::EmuSize;
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
     let original = s.with(|e, _| e.presentation().clone());
     let wide = original.slide_size;
@@ -5056,7 +5056,7 @@ pub(crate) fn edit_theme() {
         heading.update(cx, |f, cx| f.set_value("Arial Black", w, cx));
     });
     s.update(|e, w, cx| e.apply_theme_panel(w, cx));
-    let red = ibis_doc_model::Rgb(0xff0000);
+    let red = xs_doc_model::Rgb(0xff0000);
     let changed = s.with(|e, _| e.presentation().clone());
     assert!(changed.theme_colors.iter().any(|(n, c)| n == "accent1" && *c == red));
     assert_eq!(changed.theme_fonts.as_ref().unwrap().major.latin.as_deref(), Some("Arial Black"));
@@ -5091,7 +5091,7 @@ pub(crate) fn theme_palette_selection() {
     assert_ne!(aspect_applied.theme_colors, original.theme_colors);
     // Aspect accent1 is #F0A22E
     let aspect_accent1 = aspect_applied.theme_colors.iter().find(|(n, _)| n == "accent1").unwrap().1;
-    assert_eq!(aspect_accent1, ibis_doc_model::Rgb(0xf0a22e));
+    assert_eq!(aspect_accent1, xs_doc_model::Rgb(0xf0a22e));
 
     // Apply Slate palette via menu
     s.menu("pptx.theme.palette.slate");
@@ -5100,7 +5100,7 @@ pub(crate) fn theme_palette_selection() {
     assert_ne!(slate_applied.theme_colors, aspect_applied.theme_colors);
     // Slate accent1 is #5B7085
     let slate_accent1 = slate_applied.theme_colors.iter().find(|(n, _)| n == "accent1").unwrap().1;
-    assert_eq!(slate_accent1, ibis_doc_model::Rgb(0x5b7085));
+    assert_eq!(slate_accent1, xs_doc_model::Rgb(0x5b7085));
 
     // Undo to Aspect
     s.key("cmd-z");
@@ -5114,7 +5114,7 @@ pub(crate) fn theme_palette_selection() {
     s.save_as("theme-palette.pptx");
     let saved = s.reopen();
     let saved_accent1 = saved.theme_colors.iter().find(|(n, _)| n == "accent1").unwrap().1;
-    assert_eq!(saved_accent1, ibis_doc_model::Rgb(0x5b7085));
+    assert_eq!(saved_accent1, xs_doc_model::Rgb(0x5b7085));
     assert_eq!(saved.slides.len(), slate_applied.slides.len());
 
     undo_all_and_redo(&mut s);
@@ -5203,7 +5203,7 @@ pub(crate) fn theme_effects_selection_and_persistence() {
 /// K0060: 表示 > グリッドとガイドの設定… opens the dialog; the spacing, the snapping and the guides set in it work and are the file's (`viewProps.xml`).
 pub(crate) fn grid_and_guides_dialog() {
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
-    assert_eq!(s.with(|e, _| e.grid_spacing()), ibis_doc_model::EmuSize::new(72_008, 72_008), "the file's own spacing (viewProps.xml)");
+    assert_eq!(s.with(|e, _| e.grid_spacing()), xs_doc_model::EmuSize::new(72_008, 72_008), "the file's own spacing (viewProps.xml)");
     s.menu("pptx.grid-guides.settings");
     let field = s.with(|e, _| e.pptx().unwrap().grid_guides_panel.as_ref().expect("the dialog").spacing.clone());
     s.update(|e, _, cx| { e.toggle_grid_guides_option("snap-grid", cx); e.toggle_grid_guides_option("show-guides", cx); });
@@ -5214,12 +5214,12 @@ pub(crate) fn grid_and_guides_dialog() {
     s.update(|_, w, cx| field.update(cx, |f, cx| f.set_value("0.5", w, cx)));
     s.update(|e, w, cx| e.apply_grid_guides_panel(w, cx));
     assert!(s.with(|e, _| e.pptx().unwrap().grid_guides_panel.is_none()));
-    assert_eq!(s.with(|e, _| e.grid_spacing()), ibis_doc_model::EmuSize::new(180_000, 180_000));
+    assert_eq!(s.with(|e, _| e.grid_spacing()), xs_doc_model::EmuSize::new(180_000, 180_000));
     assert!(s.with(|e, _| e.is_pptx_snap_to_grid_enabled() && e.is_pptx_guides_enabled()));
     // Saved in the file and read again.
     s.save_as("grid_and_guides_dialog.pptx");
     let reloaded = s.reopen();
-    assert_eq!(reloaded.view_grid, ibis_doc_model::ViewGrid { spacing: ibis_doc_model::EmuSize::new(180_000, 180_000), snap_to_grid: true, snap_to_objects: false, show_guides: true });
+    assert_eq!(reloaded.view_grid, xs_doc_model::ViewGrid { spacing: xs_doc_model::EmuSize::new(180_000, 180_000), snap_to_grid: true, snap_to_objects: false, show_guides: true });
 }
 
 /// K0060: 既定の図形に設定 on a text box: the next text box has its text's look, and the file keeps it (`a:txDef`).
@@ -5227,24 +5227,24 @@ pub(crate) fn default_text_box_is_set_and_kept() {
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
     let id = s.update(|e, _, cx| {
         let id = e.document.ids().new_shape_id();
-        let mut shape = ibis_doc_model::Shape::text_box(id, ibis_doc_model::EmuRect::new(100_000, 100_000, 1_000_000, 500_000), "Look");
+        let mut shape = xs_doc_model::Shape::text_box(id, xs_doc_model::EmuRect::new(100_000, 100_000, 1_000_000, 500_000), "Look");
         if let ShapeKind::TextBox(body) = &mut shape.kind {
             body.style.font_size = 3200;
             body.style.bold = true;
-            body.anchor = ibis_doc_model::VerticalAnchor::Bottom;
+            body.anchor = xs_doc_model::VerticalAnchor::Bottom;
         }
         e.insert_shape(shape, cx);
         id
     });
     s.update(|e, _, _| e.set_selection(vec![id]));
     s.update(|e, _, cx| e.set_object_default(cx));
-    let made = s.with(|e, _| e.presentation().object_defaults.apply_to_text_box(ibis_doc_model::Shape::text_box(ibis_doc_model::ShapeId(9_999), ibis_doc_model::EmuRect::new(0, 0, 10, 10), "")));
+    let made = s.with(|e, _| e.presentation().object_defaults.apply_to_text_box(xs_doc_model::Shape::text_box(xs_doc_model::ShapeId(9_999), xs_doc_model::EmuRect::new(0, 0, 10, 10), "")));
     let ShapeKind::TextBox(body) = &made.kind else { panic!("{:?}", made.kind) };
-    assert_eq!((body.style.font_size, body.style.bold, body.anchor), (3200, true, ibis_doc_model::VerticalAnchor::Bottom));
+    assert_eq!((body.style.font_size, body.style.bold, body.anchor), (3200, true, xs_doc_model::VerticalAnchor::Bottom));
     s.save_as("default_text_box.pptx");
     let reloaded = s.reopen();
     let d = reloaded.object_defaults.text_box.as_ref().expect("txDef kept");
-    assert_eq!((d.text.font_size, d.text.bold, d.anchor), (3200, true, ibis_doc_model::VerticalAnchor::Bottom));
+    assert_eq!((d.text.font_size, d.text.bold, d.anchor), (3200, true, xs_doc_model::VerticalAnchor::Bottom));
 }
 
 pub(crate) fn gridlines_guides_and_snapping() {
@@ -5276,8 +5276,8 @@ pub(crate) fn gridlines_guides_and_snapping() {
     // 3. グリッドスナップの動作検証
     let shape_id = s.update(|e, _, cx| {
         let id = e.document.ids().new_shape_id();
-        let frame = ibis_doc_model::EmuRect::new(100_000, 100_000, 1_000_000, 1_000_000);
-        e.insert_shape(ibis_doc_model::Shape::text_box(id, frame, "Snap Target"), cx);
+        let frame = xs_doc_model::EmuRect::new(100_000, 100_000, 1_000_000, 1_000_000);
+        e.insert_shape(xs_doc_model::Shape::text_box(id, frame, "Snap Target"), cx);
         id
     });
 
@@ -5289,7 +5289,7 @@ pub(crate) fn gridlines_guides_and_snapping() {
     let cur_pos = gpui_kit::point(gpui_kit::px(100.0) + px_dx, gpui_kit::px(100.0) + px_dx);
 
     s.update(|e, _, _| {
-        let origins = vec![(shape_id, ibis_doc_model::EmuRect::new(100_000, 100_000, 1_000_000, 1_000_000))];
+        let origins = vec![(shape_id, xs_doc_model::EmuRect::new(100_000, 100_000, 1_000_000, 1_000_000))];
         e.set_drag(Some(super::slide_view::Drag::Move { start: start_pos, current: cur_pos, origins }));
     });
 
@@ -5319,8 +5319,8 @@ pub(crate) fn gridlines_guides_and_snapping() {
 
     let _other_id = s.update(|e, _, cx| {
         let id = e.document.ids().new_shape_id();
-        let frame = ibis_doc_model::EmuRect::new(2_000_000, 100_000, 1_000_000, 1_000_000);
-        e.insert_shape(ibis_doc_model::Shape::text_box(id, frame, "Reference Shape"), cx);
+        let frame = xs_doc_model::EmuRect::new(2_000_000, 100_000, 1_000_000, 1_000_000);
+        e.insert_shape(xs_doc_model::Shape::text_box(id, frame, "Reference Shape"), cx);
         id
     });
 
@@ -5329,7 +5329,7 @@ pub(crate) fn gridlines_guides_and_snapping() {
     let cur_pos = gpui_kit::point(gpui_kit::px(100.0) + px_dx, gpui_kit::px(100.0));
 
     s.update(|e, _, _| {
-        let origins = vec![(shape_id, ibis_doc_model::EmuRect::new(100_000, 100_000, 1_000_000, 1_000_000))];
+        let origins = vec![(shape_id, xs_doc_model::EmuRect::new(100_000, 100_000, 1_000_000, 1_000_000))];
         e.set_drag(Some(super::slide_view::Drag::Move { start: start_pos, current: cur_pos, origins }));
     });
 
@@ -5367,7 +5367,7 @@ pub(crate) fn export_and_save_slideshow_ppsx() {
 
     // 3. 保存された .ppsx ファイルが正常に読み込めることを検証
     let ppsx_bytes = std::fs::read(&ppsx_path).expect("read .ppsx");
-    let ppsx_opened = ibis_formats::open(ppsx_bytes).expect("open .ppsx as Presentation");
+    let ppsx_opened = xs_formats::open(ppsx_bytes).expect("open .ppsx as Presentation");
     assert!(!ppsx_opened.presentation.slides.is_empty(), ".ppsx has slides");
 
     // 最初のシナリオを解放（ONE_AT_A_TIME ロックの解放）
@@ -5412,7 +5412,7 @@ pub(crate) fn export_and_save_template_potx() {
 
     // 3. 保存された .potx ファイルが正常に読み込めることを検証
     let potx_bytes = std::fs::read(&potx_path).expect("read .potx");
-    let potx_opened = ibis_formats::open(potx_bytes).expect("open .potx as Presentation");
+    let potx_opened = xs_formats::open(potx_bytes).expect("open .potx as Presentation");
     assert!(!potx_opened.presentation.slides.is_empty(), ".potx has slides");
 
     // 最初のシナリオを解放（ONE_AT_A_TIME ロックの解放）
@@ -5450,7 +5450,7 @@ pub(crate) fn export_and_save_theme_thmx() {
 
     // 3. OOXML パッケージ構造の検証（ECMA-376 Part 1 14.2.7）
     let thmx_bytes = std::fs::read(&thmx_path).expect("read .thmx");
-    let thmx_pkg = ibis_formats::ibis_ooxml::Package::open(thmx_bytes).expect("open thmx as package");
+    let thmx_pkg = xs_formats::xs_ooxml::Package::open(thmx_bytes).expect("open thmx as package");
     assert_eq!(
         thmx_pkg.content_type("theme/theme/theme1.xml").expect("ct theme1.xml").as_deref(),
         Some("application/vnd.openxmlformats-officedocument.theme+xml")
@@ -5479,7 +5479,7 @@ pub(crate) fn export_and_save_theme_thmx() {
     assert!(thmx_path2.exists(), "second .thmx file was created");
 
     let thmx_bytes2 = std::fs::read(&thmx_path2).expect("read second .thmx");
-    let thmx_pkg2 = ibis_formats::ibis_ooxml::Package::open(thmx_bytes2).expect("open apex thmx as package");
+    let thmx_pkg2 = xs_formats::xs_ooxml::Package::open(thmx_bytes2).expect("open apex thmx as package");
     let theme_xml2 = String::from_utf8(thmx_pkg2.read("theme/theme/theme1.xml").expect("read second theme1.xml")).expect("utf8");
     assert!(theme_xml2.contains("ApexTheme"), "second theme1.xml contains theme name ApexTheme");
 
@@ -5541,7 +5541,7 @@ pub(crate) fn new_open_save_and_copy_presentation() {
 
     // 新規作成
     s_new.update(|e, window, cx| {
-        e.new_file(ibis_formats::Kind::Presentation, window, cx);
+        e.new_file(xs_formats::Kind::Presentation, window, cx);
     });
     assert!(s_new.with(|e, _| e.has_document), "新規作成でドキュメントが開く");
     assert_eq!(s_new.with(|e, _| e.presentation().slides.len()), 1, "新規プレゼンテーションは初期スライド1枚を持つ");
@@ -5589,7 +5589,7 @@ pub(crate) fn new_presentation_from_template() {
     // テンプレートの内容が読み込まれつつ、パスは未保存状態（path == None）になっていること
     assert!(s.with(|e, _| e.has_document), "テンプレートから開いたドキュメントが存在する");
     assert_eq!(s.with(|e, _| e.path.clone()), None, "テンプレートから新規作成時は path が None（未保存）");
-    let default_name = crate::shell::file_actions::new_file_name(ibis_formats::Kind::Presentation);
+    let default_name = crate::shell::file_actions::new_file_name(xs_formats::Kind::Presentation);
     assert_eq!(s.with(|e, _| e.file_name.clone()), Some(default_name), "ファイル名は初期プレゼンテーション名");
 
     // 最近使ったファイルにテンプレートが登録されていること
@@ -5622,7 +5622,7 @@ pub(crate) fn new_presentation_from_template() {
 /// column, a bar and a column again from the toolbar; each read back as the
 /// file has it (saved and reopened the same), undone to the original.
 pub(crate) fn change_chart_type() {
-    use ibis_doc_model::{ChartType, Grouping};
+    use xs_doc_model::{ChartType, Grouping};
     let mut s = Scenario::open("test/benchmark/earnings-presentation.pptx");
     let (page, shape) = s
         .with(|e, _| e.presentation().slides.iter().enumerate().find_map(|(i, sl)| sl.shapes.iter().position(|sh| matches!(&sh.kind, ShapeKind::Chart(c) if matches!(c.groups.as_slice(), [g] if matches!(g.kind, ChartType::Bar { .. } | ChartType::Line | ChartType::Area) && g.series.iter().any(|x| x.values.len() > 1)))).map(|j| (i, j))))
@@ -5649,7 +5649,7 @@ pub(crate) fn change_chart_type() {
         s.screenshot(id);
         let path = s.save_as("chart-type.pptx");
         // A line is DrawingML's `a:ln`, not an element of the chart's namespace.
-        let package = ibis_formats::ibis_ooxml::Package::open(std::fs::read(&path).unwrap()).unwrap();
+        let package = xs_formats::xs_ooxml::Package::open(std::fs::read(&path).unwrap()).unwrap();
         for name in package.names().filter(|n| n.starts_with("ppt/charts/chart") && n.ends_with(".xml")).map(str::to_string).collect::<Vec<_>>() {
             let xml = String::from_utf8(package.read(&name).unwrap()).unwrap();
             assert!(!xml.contains("<c:ln ") && !xml.contains("<c:ln>") && !xml.contains("<c:round/>"), "{id}: {name} has a line in the chart's namespace");
@@ -5669,7 +5669,7 @@ pub(crate) fn change_chart_type() {
 /// switching between Doughnut and Pie, setting doughnut hole size and slice angle,
 /// saving and verifying round-trip persistence and undo/redo.
 pub(crate) fn pie_and_doughnut_chart_options() {
-    use ibis_doc_model::ChartType;
+    use xs_doc_model::ChartType;
     let mut s = Scenario::open("test/benchmark/earnings-presentation.pptx");
     let (page, shape) = s
         .with(|e, _| e.presentation().slides.iter().enumerate().find_map(|(i, sl)| sl.shapes.iter().position(|sh| matches!(&sh.kind, ShapeKind::Chart(c) if matches!(c.groups.as_slice(), [g] if matches!(g.kind, ChartType::Doughnut { .. }) && g.series.iter().any(|x| x.values.len() > 1)))).map(|j| (i, j))))
@@ -5729,7 +5729,7 @@ pub(crate) fn pie_and_doughnut_chart_options() {
 /// inserting scatter and bubble charts, setting scatter smooth lines, bubble scale,
 /// changing between scatter and bubble, saving, reopening, and verifying Undo/Redo.
 pub(crate) fn scatter_and_bubble_charts() {
-    use ibis_doc_model::ChartType;
+    use xs_doc_model::ChartType;
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
     s.page(2);
     let before = s.shapes();
@@ -5791,8 +5791,8 @@ pub(crate) fn slideshow_plays_automatic_video() {
     s.page(2);
     let video = std::fs::read(root.join("clip-test.mp4")).unwrap();
     let v = s.update(|e, _, cx| e.insert_clip(&root.join("clip-test.mp4"), video.clone(), false, cx)).unwrap();
-    s.update(|e, _, cx| e.set_selected_clip_start(ibis_doc_model::MediaStart::Automatically, cx));
-    assert_eq!(s.with(|e, _| e.selected_clip_options()).unwrap().start, ibis_doc_model::MediaStart::Automatically);
+    s.update(|e, _, cx| e.set_selected_clip_start(xs_doc_model::MediaStart::Automatically, cx));
+    assert_eq!(s.with(|e, _| e.selected_clip_options()).unwrap().start, xs_doc_model::MediaStart::Automatically);
     // The editor's player, opened and paused.
     s.update(|e, _, cx| assert!(e.prepare_clip(v, false, cx)));
     assert!(s.with(|e, _| e.pptx().unwrap().clips.iter().any(|c| c.shape == v && !c.player.is_playing())));
@@ -5821,7 +5821,7 @@ pub(crate) fn insert_video_and_audio() {
     let v = s.update(|e, _, cx| e.insert_clip(&video, vdata.clone(), false, cx)).unwrap();
     let a = s.update(|e, _, cx| e.insert_clip(&audio, adata.clone(), true, cx)).unwrap();
     s.screenshot("inserted");
-    let clips = |p: &ibis_doc_model::Presentation, slide: usize| -> Vec<(bool, Vec<u8>)> {
+    let clips = |p: &xs_doc_model::Presentation, slide: usize| -> Vec<(bool, Vec<u8>)> {
         p.slides[slide].shapes.iter().filter_map(|sh| match &sh.kind {
             ShapeKind::Picture(pic) => pic.clip.as_ref().map(|c| (c.audio, p.media(c.media).unwrap().data.to_vec())),
             _ => None,
@@ -5982,7 +5982,7 @@ pub(crate) fn clip_control_bar() {
         assert!((vol(&mut s).level - before).abs() < 0.05, "from 0 the icon goes to the last level: {:?}", vol(&mut s));
         // The document is not changed by the bar.
         let options = s.with(|e, _| crate::shell::editor::SlideEditor::clip_of(e.slide().shape(v).unwrap()).unwrap().options.volume);
-        assert_eq!(options, ibis_doc_model::MediaVolume::High, "the bar's volume does not change the clip's saved volume");
+        assert_eq!(options, xs_doc_model::MediaVolume::High, "the bar's volume does not change the clip's saved volume");
         // Not playing, the pointer gone: the bar goes.
         s.hover((5.0, 5.0));
         assert!(shown(&mut s).is_empty(), "the bar goes with the pointer when the clip is paused");
@@ -5997,7 +5997,7 @@ pub(crate) fn clip_control_bar() {
 /// 箇条書きの記号・番号の種類: a bullet symbol and a numbering scheme chosen
 /// from the toolbar, shown as the file will read them (saved and read back).
 pub(crate) fn bullet_and_number_types() {
-    use ibis_doc_model::{ListKind, NumberScheme};
+    use xs_doc_model::{ListKind, NumberScheme};
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
     s.page(2);
     s.double_click_shape(1);
@@ -6135,7 +6135,7 @@ pub(crate) fn first_slide_number() {
 /// アクション ボタン: a next-slide button drawn from the shapes menu is a
 /// link to the next slide (saved as such), and followed in the show.
 pub(crate) fn action_button() {
-    use ibis_doc_model::SlideLink;
+    use xs_doc_model::SlideLink;
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
     s.page(2);
     s.toolbar_menu("insert-shape", "pptx.action.next");
@@ -6370,7 +6370,7 @@ pub(crate) fn layout_rename_and_duplicate() {
 /// Issue 85: 白紙 and then another layout from the layout menu: the slide gets the placeholders the layout defines
 /// again (empty ones), through the file's own layouts, and they are saved.
 pub(crate) fn layout_blank_then_another_brings_placeholders_back() {
-    fn defined(l: &ibis_doc_model::Layout) -> usize {
+    fn defined(l: &xs_doc_model::Layout) -> usize {
         l.placeholders.iter().filter(|p| !matches!(p.placeholder.kind.as_deref(), Some("dt" | "ftr" | "sldNum" | "hdr"))).count()
     }
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
@@ -6481,7 +6481,7 @@ pub(crate) fn print_settings_panel() {
 /// 図形の結合: two shapes made one (接合), what they share (重なり抽出), what
 /// is cut out (型抜き) and the pieces (切り出し); saved, undone.
 pub(crate) fn merge_shapes() {
-    use ibis_doc_model::{Geometry, ShapeKind};
+    use xs_doc_model::{Geometry, ShapeKind};
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
     s.page(3);
     let figures = s.with(|e, _| {
@@ -6498,7 +6498,7 @@ pub(crate) fn merge_shapes() {
     let (bx, by) = (a.1.x + a.1.width / 2, a.1.y + a.1.height / 2);
     s.update(|e, _, cx| {
         let slide = e.current_slide;
-        e.run(vec![ibis_doc_model::Command::SetFrame { slide, frames: vec![(b.0, ibis_doc_model::EmuRect::new(bx, by, b.1.width, b.1.height))], with_attached: true }], cx)
+        e.run(vec![xs_doc_model::Command::SetFrame { slide, frames: vec![(b.0, xs_doc_model::EmuRect::new(bx, by, b.1.width, b.1.height))], with_attached: true }], cx)
     });
     s.update(|e, _, _| e.set_selection(vec![a.0, b.0]));
     s.menu("pptx.merge.union");
@@ -6530,7 +6530,7 @@ pub(crate) fn merge_shapes() {
 /// 段落ごとのアニメーション: effects on the paragraphs of a shape (`p:txEl`)
 /// are drawn paragraph by paragraph in the slide show.
 pub(crate) fn paragraph_animations() {
-    use ibis_doc_model::{Animation, AnimationAfterEffect, AnimationClass, AnimationLook, AnimationRepeat, AnimationStart, AnimationTrigger, Command};
+    use xs_doc_model::{Animation, AnimationAfterEffect, AnimationClass, AnimationLook, AnimationRepeat, AnimationStart, AnimationTrigger, Command};
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
     s.page(2);
     let (slide, shape, paragraphs, size) = s.with(|e, _| {
@@ -6569,9 +6569,9 @@ pub(crate) fn paragraph_animations() {
     let text = base.text_body().unwrap();
     assert!(text.paragraphs[1].runs.iter().all(|r| r.style.invisible) && text.paragraphs[1].bullet.is_none());
     assert!(text.paragraphs[0].runs.iter().all(|r| !r.style.invisible));
-    assert!(matches!(&base.kind, ibis_doc_model::ShapeKind::Auto(a) if a.fill == match &body.kind { ibis_doc_model::ShapeKind::Auto(b) => b.fill.clone(), _ => unreachable!() }));
+    assert!(matches!(&base.kind, xs_doc_model::ShapeKind::Auto(a) if a.fill == match &body.kind { xs_doc_model::ShapeKind::Auto(b) => b.fill.clone(), _ => unreachable!() }));
     let only = crate::slideshow::paragraph_view(&body, &|i| i != 1, true);
-    assert!(matches!(&only.kind, ibis_doc_model::ShapeKind::Auto(a) if a.fill == ibis_doc_model::Fill::None && a.stroke.is_none()));
+    assert!(matches!(&only.kind, xs_doc_model::ShapeKind::Auto(a) if a.fill == xs_doc_model::Fill::None && a.stroke.is_none()));
     assert!(only.text_body().unwrap().paragraphs[1].runs.iter().all(|r| !r.style.invisible));
     undo_all_and_redo(&mut s);
 }
@@ -6579,7 +6579,7 @@ pub(crate) fn paragraph_animations() {
 /// ノートのヘッダーとフッター: put on every notes page from the Insert menu,
 /// shown in the notes page view, saved and undone.
 pub(crate) fn notes_header_footer_panel() {
-    use ibis_doc_model::NotesDate;
+    use xs_doc_model::NotesDate;
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
     s.menu("pptx.notes-header-footer");
     assert!(s.with(|e, _| e.pptx().unwrap().notes_marks_panel.is_some()));
@@ -6623,7 +6623,7 @@ pub(crate) fn animated_gif_plays_in_the_slide_show() {
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
     let id = s.update(|e, _, cx| e.insert_picture("animated.gif", bytes.clone(), cx)).expect("the GIF is inserted");
     // A GIF put in after the file was opened plays as well: in the slide show it has both frames (in the editor, the first).
-    let inserted = s.with(|e, _| e.slide().shapes.iter().find_map(|sh| match &sh.kind { ibis_doc_model::ShapeKind::Picture(p) if sh.id == id => Some(p.media), _ => None }).expect("its picture"));
+    let inserted = s.with(|e, _| e.slide().shapes.iter().find_map(|sh| match &sh.kind { xs_doc_model::ShapeKind::Picture(p) if sh.id == id => Some(p.media), _ => None }).expect("its picture"));
     let frames = |s: &mut Scenario| s.with(|e, _| match e.resources.picture(inserted) { Some(gpui_kit::ImageSource::Render(data)) => data.frame_count(), _ => 1 });
     assert_eq!(frames(&mut s), 1, "the editor shows its first frame");
     s.with(|e, _| e.resources.animate_pictures.set(true));
@@ -6638,7 +6638,7 @@ pub(crate) fn animated_gif_plays_in_the_slide_show() {
     let mut s = Scenario::open("target/animated-gif-input.pptx");
     let (page, media) = s.with(|e, _| {
         let found = e.presentation().slides.iter().enumerate().find_map(|(i, sl)| sl.shapes.iter().find_map(|sh| match &sh.kind {
-            ibis_doc_model::ShapeKind::Picture(p) if e.presentation().media(p.media).is_some_and(|m| m.format == ibis_doc_model::MediaFormat::Gif) => Some((i, p.media)),
+            xs_doc_model::ShapeKind::Picture(p) if e.presentation().media(p.media).is_some_and(|m| m.format == xs_doc_model::MediaFormat::Gif) => Some((i, p.media)),
             _ => None,
         }));
         found.expect("the GIF in the file")
@@ -6668,7 +6668,7 @@ pub(crate) fn animated_gif_plays_in_the_slide_show() {
 /// 頂点の編集: the shape becomes a freeform whose vertices can be moved,
 /// added (a press on an edge) and deleted; saved, undone.
 pub(crate) fn edit_points() {
-    use ibis_doc_model::{Geometry, ShapeKind};
+    use xs_doc_model::{Geometry, ShapeKind};
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
     s.page(3);
     let (id, frame) = s.with(|e, _| {
@@ -6728,8 +6728,8 @@ pub(crate) fn compress_pictures() {
     // Shown 4 × 2 inches, with the right half cropped off.
     s.update(|e, _, cx| {
         let slide = e.current_slide;
-        e.run(vec![ibis_doc_model::Command::SetFrame { slide, frames: vec![(id, ibis_doc_model::EmuRect::new(0, 0, 2 * 914_400, 2 * 914_400))], with_attached: true }], cx);
-        e.crop_selected_pictures(ibis_doc_model::Crop { left: 0, top: 0, right: 50_000, bottom: 0 }, cx);
+        e.run(vec![xs_doc_model::Command::SetFrame { slide, frames: vec![(id, xs_doc_model::EmuRect::new(0, 0, 2 * 914_400, 2 * 914_400))], with_attached: true }], cx);
+        e.crop_selected_pictures(xs_doc_model::Crop { left: 0, top: 0, right: 50_000, bottom: 0 }, cx);
     });
     let (before_media, size_before) = s.with(|e, _| match &e.slide().shape(id).unwrap().kind {
         ShapeKind::Picture(p) => (p.media, e.presentation().media(p.media).unwrap().data.len()),
@@ -6747,7 +6747,7 @@ pub(crate) fn compress_pictures() {
     });
     assert_ne!(before_media, after_media, "the medium was replaced");
     assert!(size_after * 4 < size_before, "{size_after} of {size_before}");
-    assert_eq!(crop, ibis_doc_model::Crop::default(), "the crop was taken off");
+    assert_eq!(crop, xs_doc_model::Crop::default(), "the crop was taken off");
     let after_path = s.save_as("after-compress.pptx");
     let file_after = std::fs::metadata(&after_path).unwrap().len();
     assert!(file_after * 2 < file_before, "the file is smaller: {file_after} of {file_before}");
@@ -6759,7 +6759,7 @@ pub(crate) fn compress_pictures() {
 /// 効果オプション（オブジェクト・単語・文字単位）、!! による図形の強制マッチング、
 /// スライドショー中の変形補間再生、保存・再読込ラウンドトリップ、Undo / Redo を検証。
 pub(crate) fn morph_transition_in_the_slide_show() {
-    use ibis_doc_model::{Command, Transition};
+    use xs_doc_model::{Command, Transition};
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
     let first = s.with(|e, _| e.presentation().slides[0].id);
     let second = s.with(|e, _| e.presentation().slides[1].id);
@@ -6820,7 +6820,7 @@ pub(crate) fn morph_transition_in_the_slide_show() {
 /// ファイルへのリンクの動画: inserted as a link (no copy of the file kept),
 /// saved as one, and its play refused with a message when the file is gone.
 pub(crate) fn linked_video() {
-    use ibis_doc_model::ShapeKind;
+    use xs_doc_model::ShapeKind;
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
     let path = std::path::Path::new("/nonexistent/linked-movie.mp4");
     let id = s.update(|e, _, cx| e.insert_clip_with(path, Vec::new(), false, Some(path.to_string_lossy().into_owned()), cx)).expect("a linked video is inserted");
@@ -6851,7 +6851,7 @@ pub(crate) fn protected_file() {
     std::fs::create_dir_all(&root).unwrap();
     let plain = std::fs::read(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test/editing/pptx-plan.pptx")).unwrap();
     let mut seed = 1u32;
-    let protected = ibis_formats::encrypt(&plain, "ibis123", &mut |bytes: &mut [u8]| {
+    let protected = xs_formats::encrypt(&plain, "ibis123", &mut |bytes: &mut [u8]| {
         for b in bytes {
             seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
             *b = (seed >> 24) as u8;
@@ -6880,21 +6880,21 @@ pub(crate) fn protected_file() {
     assert_eq!(s.with(|e, _| e.presentation().slides.len()), slides);
     let saved = s.save_as(root.join("saved.pptx").to_str().unwrap());
     let bytes = std::fs::read(&saved).unwrap();
-    assert!(ibis_formats::is_encrypted(&bytes), "saved protected again");
-    assert_eq!(ibis_formats::read(&ibis_formats::decrypt(&bytes, "ibis123").unwrap()).unwrap().slides.len(), slides);
+    assert!(xs_formats::is_encrypted(&bytes), "saved protected again");
+    assert_eq!(xs_formats::read(&xs_formats::decrypt(&bytes, "ibis123").unwrap()).unwrap().slides.len(), slides);
     s.update(|e, w, cx| e.set_protection(None, w, cx));
     let bytes = std::fs::read(&saved).unwrap();
-    assert!(!ibis_formats::is_encrypted(&bytes) && ibis_formats::read(&bytes).unwrap().slides.len() == slides, "saved without the password");
+    assert!(!xs_formats::is_encrypted(&bytes) && xs_formats::read(&bytes).unwrap().slides.len() == slides, "saved without the password");
     // A new password.
     s.update(|e, w, cx| e.set_protection(Some("新しい".into()), w, cx));
-    assert!(ibis_formats::is_encrypted(&std::fs::read(&saved).unwrap()));
+    assert!(xs_formats::is_encrypted(&std::fs::read(&saved).unwrap()));
 }
 
 /// スペルチェック: the words the system does not know are listed with their
 /// suggestions, changed (one, or every one of the same spelling), ignored and
 /// the panel closed; undone.
 pub(crate) fn spelling_check() {
-    use ibis_doc_model::Command;
+    use xs_doc_model::Command;
     if !crate::shell::spelling::available() {
         return;
     }
@@ -6944,7 +6944,7 @@ pub(crate) fn spelling_check() {
 /// added), another page, closed: the layout and the slides that follow it
 /// changed, what was not saved before kept, saved and read again.
 pub(crate) fn master_view() {
-    use ibis_doc_model::{Command, EmuRect, Shape};
+    use xs_doc_model::{Command, EmuRect, Shape};
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
     let slides = s.with(|e, _| e.presentation().slides.len());
     // An edit not saved, before the view.
@@ -6957,7 +6957,7 @@ pub(crate) fn master_view() {
     assert!(count > 0, "the layout's shapes are the slide's: {name}");
     // A text box added and a shape moved on it.
     let (page_slide, first) = s.with(|e, _| (e.slide().id, e.slide().shapes[0].clone()));
-    let id = s.with(|e, _| ibis_doc_model::ShapeId(e.presentation().slide(page_slide).map_or(0, |sl| sl.shapes.iter().map(|x| x.id.0).max().unwrap_or(0)) + 1000));
+    let id = s.with(|e, _| xs_doc_model::ShapeId(e.presentation().slide(page_slide).map_or(0, |sl| sl.shapes.iter().map(|x| x.id.0).max().unwrap_or(0)) + 1000));
     let moved = EmuRect::new(first.frame.x + 111_111, first.frame.y + 22_222, first.frame.width, first.frame.height);
     s.update(|e, _, cx| {
         let text = Shape::text_box(id, EmuRect::new(300_000, 6_000_000, 3_000_000, 400_000), "会社名");
@@ -6972,7 +6972,7 @@ pub(crate) fn master_view() {
     assert!(s.with(|e, _| e.slide().shapes.iter().any(|sh| sh.text_body().is_some_and(|b| b.text() == "会社名"))), "the text box is still on the page");
     // 文字の書式: the title's style of the master, for every slide.
     let before_size = s.with(|e, _| e.title_size_of_slide(1));
-    s.update(|e, w, cx| e.choose_master_style(ibis_formats::master_page::StyleKind::Title, 1, w, cx));
+    s.update(|e, w, cx| e.choose_master_style(xs_formats::master_page::StyleKind::Title, 1, w, cx));
     s.update(|e, w, cx| {
         e.set_master_style_inputs("33", "C00000", "Meiryo UI", true, w, cx);
         e.apply_master_style(w, cx);
@@ -7002,7 +7002,7 @@ pub(crate) fn master_view() {
 /// text made bold), closed: the notes keep their text with the formatting, and
 /// what was not saved before is kept.
 pub(crate) fn notes_formatting() {
-    use ibis_doc_model::{CharacterFormat, Command};
+    use xs_doc_model::{CharacterFormat, Command};
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
     s.page(2);
     let (slide, shape) = s.with(|e, _| (e.slide().id, e.slide().shapes.iter().find(|sh| sh.text_body().is_some()).unwrap().id));
@@ -7035,7 +7035,7 @@ pub(crate) fn notes_formatting() {
 /// PPTX-NOTES-007, PPTX-NOTES-010: 配布資料マスター: 表示 > 配布資料マスターで 4 つの枠が 1 枚のスライドになり、
 /// 動かして閉じると、保存したファイルの配布資料マスターの位置になる。未保存の変更は残る。
 pub(crate) fn handout_master_view() {
-    use ibis_doc_model::{Command, EmuRect};
+    use xs_doc_model::{Command, EmuRect};
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
     s.page(2);
     let (slide, shape) = s.with(|e, _| (e.slide().id, e.slide().shapes.iter().find(|sh| sh.text_body().is_some()).unwrap().id));
@@ -7059,15 +7059,15 @@ pub(crate) fn handout_master_view() {
     assert!(s.with(|e, _| e.presentation().slides.iter().any(|sl| sl.shapes.iter().any(|sh| sh.text_body().is_some_and(|b| b.text() == "保存前の変更")))), "what was not saved is kept");
     let path = s.save_as("handout-master.pptx");
     let data = std::fs::read(path).unwrap();
-    let layout = ibis_formats::handout_master::layout(&data).unwrap();
-    let place = layout.places.iter().find(|p| p.mark == ibis_formats::handout_master::Mark::Header).unwrap();
+    let layout = xs_formats::handout_master::layout(&data).unwrap();
+    let place = layout.places.iter().find(|p| p.mark == xs_formats::handout_master::Mark::Header).unwrap();
     assert_eq!((place.frame.0, place.frame.1), (moved.x, moved.y));
     undo_all_and_redo(&mut s);
 }
 
 /// The text of the notes pages of a file (for the scenarios).
 fn ibis_ooxml_for_scenarios(data: &[u8]) -> String {
-    let package = ibis_formats::ibis_ooxml::Package::open(data.to_vec()).unwrap();
+    let package = xs_formats::xs_ooxml::Package::open(data.to_vec()).unwrap();
     package.names().filter(|n| n.starts_with("ppt/notesSlides/notesSlide") && n.ends_with(".xml")).map(|n| String::from_utf8_lossy(&package.read(n).unwrap()).into_owned()).collect()
 }
 
@@ -7077,7 +7077,7 @@ pub(crate) fn text_frame_properties() {
     s.double_click_shape(1);
     let original = s.with(|e, _| e.edited_body().unwrap().clone());
     let caret = s.with(|e, _| e.text_editing().unwrap().caret);
-    for (id, anchor) in [("pptx.text.top", ibis_doc_model::VerticalAnchor::Top), ("pptx.text.middle", ibis_doc_model::VerticalAnchor::Middle), ("pptx.text.bottom", ibis_doc_model::VerticalAnchor::Bottom)] {
+    for (id, anchor) in [("pptx.text.top", xs_doc_model::VerticalAnchor::Top), ("pptx.text.middle", xs_doc_model::VerticalAnchor::Middle), ("pptx.text.bottom", xs_doc_model::VerticalAnchor::Bottom)] {
         s.menu(id);
         assert_eq!(s.with(|e, _| e.edited_body().unwrap().anchor), anchor);
         assert_eq!(s.menu_state(id), Some((true, true)));
@@ -7099,7 +7099,7 @@ pub(crate) fn text_frame_properties() {
     }
     let before = s.with(|e, _| e.edited_body().unwrap().clone());
     s.menu("pptx.text.insets-default");
-    assert_eq!(s.with(|e, _| e.edited_body().unwrap().insets), ibis_doc_model::Insets::default());
+    assert_eq!(s.with(|e, _| e.edited_body().unwrap().insets), xs_doc_model::Insets::default());
     s.key("cmd-z");
     assert_eq!(s.with(|e, _| e.edited_body().unwrap().clone()), before);
     s.key("cmd-shift-z");
@@ -7205,11 +7205,11 @@ pub(crate) fn reset_slide_layout_and_formatting() {
 /// I3/I4: crop commands and reset keep the original image and frame.
 pub(crate) fn shape_shadow_presets_and_safe_rejection() {
     let mut s=Scenario::open("test/editing/pptx-plan.pptx");
-    s.update(|e,_,cx| {let id=e.document.ids().new_shape_id();let mut auto=ibis_doc_model::AutoShape::new(ibis_doc_model::Geometry::Rect,Fill::Solid(ibis_doc_model::Color::BLACK),None);auto.text=Some(ibis_doc_model::TextBody::plain("shadow",ibis_doc_model::TextStyle::default()));e.insert_shape(ibis_doc_model::Shape::new(id,ibis_doc_model::EmuRect::new(500_000,500_000,2_000_000,1_000_000),ShapeKind::Auto(auto)),cx);});
+    s.update(|e,_,cx| {let id=e.document.ids().new_shape_id();let mut auto=xs_doc_model::AutoShape::new(xs_doc_model::Geometry::Rect,Fill::Solid(xs_doc_model::Color::BLACK),None);auto.text=Some(xs_doc_model::TextBody::plain("shadow",xs_doc_model::TextStyle::default()));e.insert_shape(xs_doc_model::Shape::new(id,xs_doc_model::EmuRect::new(500_000,500_000,2_000_000,1_000_000),ShapeKind::Auto(auto)),cx);});
     s.save_as("../pptx-shadow-ui-base.pptx");drop(s);
     let mut s=Scenario::open("target/scenario/pptx-shadow-ui-base.pptx");let index=s.shapes()-1;s.click_shape(index);
     for (id,value) in [("right",Some((0,0))),("diagonal",Some((2_700_000,0))),("soft",Some((2_700_000,50_800))),("none",None)] {
-        let shadow=value.map(|(direction,blur)|ibis_doc_model::Shadow::simple(ibis_doc_model::Color {rgb:ibis_doc_model::Rgb(0),alpha:128, theme: None },blur,50_800,direction));
+        let shadow=value.map(|(direction,blur)|xs_doc_model::Shadow::simple(xs_doc_model::Color {rgb:xs_doc_model::Rgb(0),alpha:128, theme: None },blur,50_800,direction));
         let before=s.with(|e,_|e.slide().shapes[index].clone());s.menu(&format!("pptx.shadow.{id}"));let mut expected=before.clone();let ShapeKind::Auto(auto)=&mut expected.kind else {panic!("auto")};auto.shadow=shadow;assert_eq!(s.with(|e,_|e.slide().shapes[index].clone()),expected);
         s.key("cmd-z");assert_eq!(s.with(|e,_|e.slide().shapes[index].clone()),before);s.key("cmd-shift-z");s.save_as(&format!("shadow-{id}.pptx"));let saved=s.reopen();let ShapeKind::Auto(auto)=&saved.slides[0].shapes[index].kind else {panic!("auto")};assert_eq!(auto.shadow,shadow);
     }
@@ -7220,7 +7220,7 @@ pub(crate) fn shape_shadow_presets_and_safe_rejection() {
 
 pub(crate) fn text_font_scale_custom() {
     let mut s=Scenario::open("test/editing/pptx-plan.pptx");
-    s.update(|e,_,cx| {let id=e.document.ids().new_shape_id();let body=ibis_doc_model::TextBody::plain("任意倍率 UI",ibis_doc_model::TextStyle::default());e.insert_shape(ibis_doc_model::Shape::new(id,ibis_doc_model::EmuRect::new(500_000,500_000,2_000_000,1_000_000),ShapeKind::TextBox(body)),cx);});s.save_as("../pptx-font-scale-custom-base.pptx");drop(s);let mut s=Scenario::open("target/scenario/pptx-font-scale-custom-base.pptx");let index=s.shapes()-1;s.click_shape(index);let before=s.with(|e,_|e.slide().shapes[index].clone());s.menu("pptx.text.insets-custom");
+    s.update(|e,_,cx| {let id=e.document.ids().new_shape_id();let body=xs_doc_model::TextBody::plain("任意倍率 UI",xs_doc_model::TextStyle::default());e.insert_shape(xs_doc_model::Shape::new(id,xs_doc_model::EmuRect::new(500_000,500_000,2_000_000,1_000_000),ShapeKind::TextBox(body)),cx);});s.save_as("../pptx-font-scale-custom-base.pptx");drop(s);let mut s=Scenario::open("target/scenario/pptx-font-scale-custom-base.pptx");let index=s.shapes()-1;s.click_shape(index);let before=s.with(|e,_|e.slide().shapes[index].clone());s.menu("pptx.text.insets-custom");
     for value in ["NaN","inf","101","0","-1","0.0006","0.999"] {
         s.update(|e,w,cx| {let f=e.shape_edit.insets_panel.as_ref().unwrap().fields[4].clone();f.update(cx,|f,cx|f.set_value(value,w,cx));});press_panel_button(&mut s,"pptx-insets-apply");assert_eq!(s.with(|e,_|e.slide().shapes[index].clone()),before);assert!(s.with(|e,_|e.shape_edit.insets_panel.is_some()));
     }
@@ -7237,7 +7237,7 @@ pub(crate) fn text_font_scale_custom() {
 
 pub(crate) fn text_font_scale_presets() {
     let mut s=Scenario::open("test/editing/pptx-plan.pptx");
-    s.update(|e,_,cx| {let id=e.document.ids().new_shape_id();let body=ibis_doc_model::TextBody::plain("縮小 UI\n次の行",ibis_doc_model::TextStyle::default());e.insert_shape(ibis_doc_model::Shape::new(id,ibis_doc_model::EmuRect::new(500_000,500_000,2_000_000,1_000_000),ShapeKind::TextBox(body)),cx);});
+    s.update(|e,_,cx| {let id=e.document.ids().new_shape_id();let body=xs_doc_model::TextBody::plain("縮小 UI\n次の行",xs_doc_model::TextStyle::default());e.insert_shape(xs_doc_model::Shape::new(id,xs_doc_model::EmuRect::new(500_000,500_000,2_000_000,1_000_000),ShapeKind::TextBox(body)),cx);});
     s.save_as("../pptx-font-scale-ui-base.pptx");drop(s);let mut s=Scenario::open("target/scenario/pptx-font-scale-ui-base.pptx");let index=s.shapes()-1;s.click_shape(index);
     for (id,scale) in [("scale80",80_000),("scale50",50_000),("scale100",100_000)] {
         let before=s.with(|e,_|e.slide().shapes[index].clone());s.menu(&format!("pptx.text.{id}"));let mut expected=before.clone();expected.text_body_mut().unwrap().font_scale=scale;assert_eq!(s.with(|e,_|e.slide().shapes[index].clone()),expected);
@@ -7249,8 +7249,8 @@ pub(crate) fn text_font_scale_presets() {
 pub(crate) fn custom_glow_and_snapshot_rejection() {
     let mut s=Scenario::open("test/editing/pptx-plan.pptx");
     s.update(|e,_,cx| {
-        let id=e.document.ids().new_shape_id();let mut auto=ibis_doc_model::AutoShape::new(ibis_doc_model::Geometry::Rect,Fill::Solid(ibis_doc_model::Color::BLACK),None);auto.text=Some(ibis_doc_model::TextBody::plain("custom glow",ibis_doc_model::TextStyle::default()));
-        e.insert_shape(ibis_doc_model::Shape::new(id,ibis_doc_model::EmuRect::new(500_000,500_000,2_000_000,1_000_000),ShapeKind::Auto(auto)),cx);
+        let id=e.document.ids().new_shape_id();let mut auto=xs_doc_model::AutoShape::new(xs_doc_model::Geometry::Rect,Fill::Solid(xs_doc_model::Color::BLACK),None);auto.text=Some(xs_doc_model::TextBody::plain("custom glow",xs_doc_model::TextStyle::default()));
+        e.insert_shape(xs_doc_model::Shape::new(id,xs_doc_model::EmuRect::new(500_000,500_000,2_000_000,1_000_000),ShapeKind::Auto(auto)),cx);
     });
     s.save_as("../pptx-glow-custom-base.pptx");drop(s);
     let mut s=Scenario::open("target/scenario/pptx-glow-custom-base.pptx");let index=s.shapes()-1;s.click_shape(index);
@@ -7259,16 +7259,16 @@ pub(crate) fn custom_glow_and_snapshot_rejection() {
     let input=s.with(|e,_|e.shape_edit.glow_panel.as_ref().unwrap().fields[0].clone());
     assert_eq!(s.with(|_,cx|input.read(cx).value().to_string()),"7.125");
     fields(&mut s,["7.125","#12aBcD","37.5"]);let before=s.with(|e,_|e.slide().shapes[index].clone());press_panel_button(&mut s,"pptx-glow-apply");
-    let expected=(ibis_doc_model::Color {rgb:ibis_doc_model::Rgb(0x12ABCD),alpha:96, theme: None },90_488);
+    let expected=(xs_doc_model::Color {rgb:xs_doc_model::Rgb(0x12ABCD),alpha:96, theme: None },90_488);
     let glow=|s:&mut Scenario|s.with(|e,_| {let ShapeKind::Auto(a)=&e.slide().shapes[index].kind else {panic!("auto")};a.glow});
     assert_eq!(glow(&mut s),Some(expected));s.key("cmd-z");assert_eq!(s.with(|e,_|e.slide().shapes[index].clone()),before);s.key("cmd-shift-z");s.save_as("custom-glow.pptx");let saved=s.reopen();let ShapeKind::Auto(a)=&saved.slides[0].shapes[index].kind else {panic!("auto")};assert_eq!(a.glow,Some(expected));
     for values in [["NaN","123456","50"],["inf","123456","50"],["-1","123456","50"],["1","12345","50"],["1","GG0000","50"],["1","123456","101"],["1","123456","NaN"],["169093.20062993","123456","50"]] {
         s.menu("pptx.glow.custom");fields(&mut s,values);let before=s.with(|e,_|e.presentation().clone());press_panel_button(&mut s,"pptx-glow-apply");assert_eq!(s.with(|e,_|e.presentation().clone()),before);assert!(s.with(|e,_|e.shape_edit.glow_panel.is_some()));press_panel_button(&mut s,"pptx-glow-cancel");
     }
-    s.menu("pptx.glow.custom");fields(&mut s,["0","FFFFFF","0"]);press_panel_button(&mut s,"pptx-glow-apply");assert_eq!(glow(&mut s),Some((ibis_doc_model::Color {rgb:ibis_doc_model::Rgb(0xFFFFFF),alpha:0, theme: None },0)));s.save_as("zero-glow.pptx");
-    s.menu("pptx.glow.custom");s.update(|e,_,cx|e.set_shape_glow(Some((ibis_doc_model::Color {rgb:ibis_doc_model::Rgb(0x4472C4),alpha:128, theme: None },63_500)),cx));let changed=s.with(|e,_|e.presentation().clone());press_panel_button(&mut s,"pptx-glow-apply");assert_eq!(s.with(|e,_|e.presentation().clone()),changed);assert!(s.with(|e,_|e.shape_edit.glow_panel.is_some()));press_panel_button(&mut s,"pptx-glow-cancel");
-    s.menu("pptx.glow.custom");fields(&mut s,["169093.20055118","000000","100"]);press_panel_button(&mut s,"pptx-glow-apply");assert_eq!(glow(&mut s),Some((ibis_doc_model::Color::BLACK,i32::MAX as i64)));s.save_as("max-glow.pptx");let saved=s.reopen();let ShapeKind::Auto(a)=&saved.slides[0].shapes[index].kind else {panic!("auto")};assert_eq!(a.glow,Some((ibis_doc_model::Color::BLACK,i32::MAX as i64)));s.key("cmd-z");
-    s.menu("pptx.glow.custom");s.update(|e,_,cx| {let slide=e.current_slide;let shape=e.slide().shapes[index].id;e.run(vec![ibis_doc_model::Command::DeleteShape { slide, shapes: vec![shape], with_attached: true }],cx);});let deleted=s.with(|e,_|e.presentation().clone());press_panel_button(&mut s,"pptx-glow-apply");assert_eq!(s.with(|e,_|e.presentation().clone()),deleted);assert!(s.with(|e,_|e.shape_edit.glow_panel.is_some()));press_panel_button(&mut s,"pptx-glow-cancel");s.key("cmd-z");
+    s.menu("pptx.glow.custom");fields(&mut s,["0","FFFFFF","0"]);press_panel_button(&mut s,"pptx-glow-apply");assert_eq!(glow(&mut s),Some((xs_doc_model::Color {rgb:xs_doc_model::Rgb(0xFFFFFF),alpha:0, theme: None },0)));s.save_as("zero-glow.pptx");
+    s.menu("pptx.glow.custom");s.update(|e,_,cx|e.set_shape_glow(Some((xs_doc_model::Color {rgb:xs_doc_model::Rgb(0x4472C4),alpha:128, theme: None },63_500)),cx));let changed=s.with(|e,_|e.presentation().clone());press_panel_button(&mut s,"pptx-glow-apply");assert_eq!(s.with(|e,_|e.presentation().clone()),changed);assert!(s.with(|e,_|e.shape_edit.glow_panel.is_some()));press_panel_button(&mut s,"pptx-glow-cancel");
+    s.menu("pptx.glow.custom");fields(&mut s,["169093.20055118","000000","100"]);press_panel_button(&mut s,"pptx-glow-apply");assert_eq!(glow(&mut s),Some((xs_doc_model::Color::BLACK,i32::MAX as i64)));s.save_as("max-glow.pptx");let saved=s.reopen();let ShapeKind::Auto(a)=&saved.slides[0].shapes[index].kind else {panic!("auto")};assert_eq!(a.glow,Some((xs_doc_model::Color::BLACK,i32::MAX as i64)));s.key("cmd-z");
+    s.menu("pptx.glow.custom");s.update(|e,_,cx| {let slide=e.current_slide;let shape=e.slide().shapes[index].id;e.run(vec![xs_doc_model::Command::DeleteShape { slide, shapes: vec![shape], with_attached: true }],cx);});let deleted=s.with(|e,_|e.presentation().clone());press_panel_button(&mut s,"pptx-glow-apply");assert_eq!(s.with(|e,_|e.presentation().clone()),deleted);assert!(s.with(|e,_|e.shape_edit.glow_panel.is_some()));press_panel_button(&mut s,"pptx-glow-cancel");s.key("cmd-z");
     s.click_shape(index);s.double_click_shape(index);s.menu("pptx.glow.custom");s.update(|e,_,cx|e.input_mark("未確定",cx));let marked=s.with(|e,_|e.edited_body().unwrap().clone());press_panel_button(&mut s,"pptx-glow-apply");assert_eq!(s.with(|e,_|e.edited_body().unwrap().clone()),marked);assert!(s.with(|e,_|e.text_editing().unwrap().marked.is_some()));assert!(s.with(|e,_|e.shape_edit.glow_panel.is_some()));press_panel_button(&mut s,"pptx-glow-cancel");s.update(|e,w,cx| {e.input_mark("",cx);e.end_text_edit(w,cx);});
     let ids=s.with(|e,_|vec![e.slide().shapes[index].id,*e.slide().placeholders.keys().next().unwrap()]);s.update(|e,_,_|e.set_selection(ids));s.menu("pptx.glow.custom");fields(&mut s,["8","ABCDEF","80"]);let before=s.with(|e,_|e.presentation().clone());press_panel_button(&mut s,"pptx-glow-apply");assert_eq!(s.with(|e,_|e.presentation().clone()),before);assert!(s.with(|e,_|e.shape_edit.glow_panel.is_some()));press_panel_button(&mut s,"pptx-glow-cancel");undo_all_and_redo(&mut s);
 }
@@ -7276,8 +7276,8 @@ pub(crate) fn custom_glow_and_snapshot_rejection() {
 pub(crate) fn custom_shadow_and_snapshot_rejection() {
     let mut s=Scenario::open("test/editing/pptx-plan.pptx");
     s.update(|e,_,cx| {
-        let id=e.document.ids().new_shape_id();let mut auto=ibis_doc_model::AutoShape::new(ibis_doc_model::Geometry::Rect,Fill::Solid(ibis_doc_model::Color::BLACK),None);auto.text=Some(ibis_doc_model::TextBody::plain("custom shadow",ibis_doc_model::TextStyle::default()));
-        e.insert_shape(ibis_doc_model::Shape::new(id,ibis_doc_model::EmuRect::new(500_000,500_000,2_000_000,1_000_000),ShapeKind::Auto(auto)),cx);
+        let id=e.document.ids().new_shape_id();let mut auto=xs_doc_model::AutoShape::new(xs_doc_model::Geometry::Rect,Fill::Solid(xs_doc_model::Color::BLACK),None);auto.text=Some(xs_doc_model::TextBody::plain("custom shadow",xs_doc_model::TextStyle::default()));
+        e.insert_shape(xs_doc_model::Shape::new(id,xs_doc_model::EmuRect::new(500_000,500_000,2_000_000,1_000_000),ShapeKind::Auto(auto)),cx);
     });
     s.save_as("../pptx-shadow-custom-base.pptx");drop(s);
     let mut s=Scenario::open("target/scenario/pptx-shadow-custom-base.pptx");let index=s.shapes()-1;s.click_shape(index);s.menu("pptx.glow.blue5");
@@ -7286,17 +7286,17 @@ pub(crate) fn custom_shadow_and_snapshot_rejection() {
     let input=s.with(|e,_|e.shape_edit.shadow_panel.as_ref().unwrap().fields[0].clone());
     assert_eq!(s.with(|_,cx|input.read(cx).value().to_string()),"7.125");
     fields(&mut s,["7.125","#12aBcD","37.5","4.125","123.456"]);let before=s.with(|e,_|e.slide().shapes[index].clone());press_panel_button(&mut s,"pptx-shadow-apply");
-    let expected=ibis_doc_model::Shadow::simple(ibis_doc_model::Color {rgb:ibis_doc_model::Rgb(0x12ABCD),alpha:96, theme: None },90_488,52_388,7_407_360);
+    let expected=xs_doc_model::Shadow::simple(xs_doc_model::Color {rgb:xs_doc_model::Rgb(0x12ABCD),alpha:96, theme: None },90_488,52_388,7_407_360);
     let shadow=|s:&mut Scenario|s.with(|e,_| {let ShapeKind::Auto(a)=&e.slide().shapes[index].kind else {panic!("auto")};a.shadow});
-    assert_eq!(shadow(&mut s),Some(expected));s.key("cmd-z");assert_eq!(s.with(|e,_|e.slide().shapes[index].clone()),before);s.key("cmd-shift-z");s.save_as("custom-shadow.pptx");let saved=s.reopen();let ShapeKind::Auto(a)=&saved.slides[0].shapes[index].kind else {panic!("auto")};assert_eq!(a.shadow,Some(expected));assert_eq!(a.glow,Some((ibis_doc_model::Color {rgb:ibis_doc_model::Rgb(0x4472C4),alpha:128, theme: None },63_500)));
+    assert_eq!(shadow(&mut s),Some(expected));s.key("cmd-z");assert_eq!(s.with(|e,_|e.slide().shapes[index].clone()),before);s.key("cmd-shift-z");s.save_as("custom-shadow.pptx");let saved=s.reopen();let ShapeKind::Auto(a)=&saved.slides[0].shapes[index].kind else {panic!("auto")};assert_eq!(a.shadow,Some(expected));assert_eq!(a.glow,Some((xs_doc_model::Color {rgb:xs_doc_model::Rgb(0x4472C4),alpha:128, theme: None },63_500)));
     let before=s.with(|e,_|e.presentation().clone());s.menu("pptx.shadow.custom");assert!(s.with(|e,_|e.shape_edit.shadow_panel.is_some()));assert!(s.with(|e,_|e.shape_edit.glow_panel.is_none()));press_panel_button(&mut s,"pptx-shadow-cancel");assert_eq!(s.with(|e,_|e.presentation().clone()),before);
     for values in [["NaN","123456","50","1","0"],["-1","123456","50","1","0"],["1","12345","50","1","0"],["1","GG0000","50","1","0"],["1","123456","101","1","0"],["1","123456","NaN","1","0"],["169093.20062993","123456","50","1","0"],["1","123456","50","169093.20062993","0"],["1","123456","50","NaN","0"],["1","123456","50","-1","0"],["1","123456","50","1","360"],["1","123456","50","1","-1"],["1","123456","50","1","inf"]] {
         s.menu("pptx.shadow.custom");fields(&mut s,values);let before=s.with(|e,_|e.presentation().clone());press_panel_button(&mut s,"pptx-shadow-apply");assert_eq!(s.with(|e,_|e.presentation().clone()),before);assert!(s.with(|e,_|e.shape_edit.shadow_panel.is_some()));press_panel_button(&mut s,"pptx-shadow-cancel");
     }
-    s.menu("pptx.shadow.custom");fields(&mut s,["0","FFFFFF","0","0","0"]);press_panel_button(&mut s,"pptx-shadow-apply");assert_eq!(shadow(&mut s),Some(ibis_doc_model::Shadow::simple(ibis_doc_model::Color {rgb:ibis_doc_model::Rgb(0xFFFFFF),alpha:0, theme: None },0,0,0)));s.save_as("zero-shadow.pptx");
-    s.menu("pptx.shadow.custom");s.update(|e,_,cx|e.set_shape_shadow(Some(ibis_doc_model::Shadow::simple(ibis_doc_model::Color {rgb:ibis_doc_model::Rgb(0),alpha:128, theme: None },0,50_800,0)),cx));let changed=s.with(|e,_|e.presentation().clone());press_panel_button(&mut s,"pptx-shadow-apply");assert_eq!(s.with(|e,_|e.presentation().clone()),changed);assert!(s.with(|e,_|e.shape_edit.shadow_panel.is_some()));press_panel_button(&mut s,"pptx-shadow-cancel");
-    s.menu("pptx.shadow.custom");fields(&mut s,["169093.20055118","000000","100","169093.20055118","359.99998333"]);press_panel_button(&mut s,"pptx-shadow-apply");assert_eq!(shadow(&mut s),Some(ibis_doc_model::Shadow::simple(ibis_doc_model::Color::BLACK,i32::MAX as i64,i32::MAX as i64,21_599_999)));s.save_as("max-shadow.pptx");let saved=s.reopen();let ShapeKind::Auto(a)=&saved.slides[0].shapes[index].kind else {panic!("auto")};assert_eq!(a.shadow,Some(ibis_doc_model::Shadow::simple(ibis_doc_model::Color::BLACK,i32::MAX as i64,i32::MAX as i64,21_599_999)));s.key("cmd-z");
-    s.menu("pptx.shadow.custom");s.update(|e,_,cx| {let slide=e.current_slide;let shape=e.slide().shapes[index].id;e.run(vec![ibis_doc_model::Command::DeleteShape { slide, shapes: vec![shape], with_attached: true }],cx);});let deleted=s.with(|e,_|e.presentation().clone());press_panel_button(&mut s,"pptx-shadow-apply");assert_eq!(s.with(|e,_|e.presentation().clone()),deleted);assert!(s.with(|e,_|e.shape_edit.shadow_panel.is_some()));press_panel_button(&mut s,"pptx-shadow-cancel");s.key("cmd-z");
+    s.menu("pptx.shadow.custom");fields(&mut s,["0","FFFFFF","0","0","0"]);press_panel_button(&mut s,"pptx-shadow-apply");assert_eq!(shadow(&mut s),Some(xs_doc_model::Shadow::simple(xs_doc_model::Color {rgb:xs_doc_model::Rgb(0xFFFFFF),alpha:0, theme: None },0,0,0)));s.save_as("zero-shadow.pptx");
+    s.menu("pptx.shadow.custom");s.update(|e,_,cx|e.set_shape_shadow(Some(xs_doc_model::Shadow::simple(xs_doc_model::Color {rgb:xs_doc_model::Rgb(0),alpha:128, theme: None },0,50_800,0)),cx));let changed=s.with(|e,_|e.presentation().clone());press_panel_button(&mut s,"pptx-shadow-apply");assert_eq!(s.with(|e,_|e.presentation().clone()),changed);assert!(s.with(|e,_|e.shape_edit.shadow_panel.is_some()));press_panel_button(&mut s,"pptx-shadow-cancel");
+    s.menu("pptx.shadow.custom");fields(&mut s,["169093.20055118","000000","100","169093.20055118","359.99998333"]);press_panel_button(&mut s,"pptx-shadow-apply");assert_eq!(shadow(&mut s),Some(xs_doc_model::Shadow::simple(xs_doc_model::Color::BLACK,i32::MAX as i64,i32::MAX as i64,21_599_999)));s.save_as("max-shadow.pptx");let saved=s.reopen();let ShapeKind::Auto(a)=&saved.slides[0].shapes[index].kind else {panic!("auto")};assert_eq!(a.shadow,Some(xs_doc_model::Shadow::simple(xs_doc_model::Color::BLACK,i32::MAX as i64,i32::MAX as i64,21_599_999)));s.key("cmd-z");
+    s.menu("pptx.shadow.custom");s.update(|e,_,cx| {let slide=e.current_slide;let shape=e.slide().shapes[index].id;e.run(vec![xs_doc_model::Command::DeleteShape { slide, shapes: vec![shape], with_attached: true }],cx);});let deleted=s.with(|e,_|e.presentation().clone());press_panel_button(&mut s,"pptx-shadow-apply");assert_eq!(s.with(|e,_|e.presentation().clone()),deleted);assert!(s.with(|e,_|e.shape_edit.shadow_panel.is_some()));press_panel_button(&mut s,"pptx-shadow-cancel");s.key("cmd-z");
     s.click_shape(index);s.double_click_shape(index);s.menu("pptx.shadow.custom");s.update(|e,_,cx|e.input_mark("未確定",cx));let marked=s.with(|e,_|e.edited_body().unwrap().clone());press_panel_button(&mut s,"pptx-shadow-apply");assert_eq!(s.with(|e,_|e.edited_body().unwrap().clone()),marked);assert!(s.with(|e,_|e.text_editing().unwrap().marked.is_some()));assert!(s.with(|e,_|e.shape_edit.shadow_panel.is_some()));press_panel_button(&mut s,"pptx-shadow-cancel");s.update(|e,w,cx| {e.input_mark("",cx);e.end_text_edit(w,cx);});
     let ids=s.with(|e,_|vec![e.slide().shapes[index].id,*e.slide().placeholders.keys().next().unwrap()]);s.update(|e,_,_|e.set_selection(ids));s.menu("pptx.shadow.custom");fields(&mut s,["8","ABCDEF","80","3","45"]);let before=s.with(|e,_|e.presentation().clone());press_panel_button(&mut s,"pptx-shadow-apply");assert_eq!(s.with(|e,_|e.presentation().clone()),before);assert!(s.with(|e,_|e.shape_edit.shadow_panel.is_some()));press_panel_button(&mut s,"pptx-shadow-cancel");undo_all_and_redo(&mut s);
 }
@@ -7304,13 +7304,13 @@ pub(crate) fn custom_shadow_and_snapshot_rejection() {
 pub(crate) fn shape_glow_presets_and_safe_rejection() {
     let mut s=Scenario::open("test/editing/pptx-plan.pptx");
     s.update(|e,_,cx| {
-        let id=e.document.ids().new_shape_id(); let mut auto=ibis_doc_model::AutoShape::new(ibis_doc_model::Geometry::Rect,Fill::Solid(ibis_doc_model::Color::BLACK),None);
-        auto.text=Some(ibis_doc_model::TextBody::plain("glow",ibis_doc_model::TextStyle::default()));
-        e.insert_shape(ibis_doc_model::Shape::new(id,ibis_doc_model::EmuRect::new(500_000,500_000,2_000_000,1_000_000),ShapeKind::Auto(auto)),cx);
+        let id=e.document.ids().new_shape_id(); let mut auto=xs_doc_model::AutoShape::new(xs_doc_model::Geometry::Rect,Fill::Solid(xs_doc_model::Color::BLACK),None);
+        auto.text=Some(xs_doc_model::TextBody::plain("glow",xs_doc_model::TextStyle::default()));
+        e.insert_shape(xs_doc_model::Shape::new(id,xs_doc_model::EmuRect::new(500_000,500_000,2_000_000,1_000_000),ShapeKind::Auto(auto)),cx);
     });
     s.save_as("../pptx-glow-ui-base.pptx"); drop(s);
     let mut s=Scenario::open("target/scenario/pptx-glow-ui-base.pptx"); let index=s.shapes()-1; s.click_shape(index);
-    for (id,value) in [("blue5",Some((ibis_doc_model::Color {rgb:ibis_doc_model::Rgb(0x4472C4),alpha:128, theme: None },63_500))), ("blue10",Some((ibis_doc_model::Color {rgb:ibis_doc_model::Rgb(0x4472C4),alpha:128, theme: None },127_000))), ("yellow10",Some((ibis_doc_model::Color {rgb:ibis_doc_model::Rgb(0xFFC000),alpha:160, theme: None },127_000))), ("none",None)] {
+    for (id,value) in [("blue5",Some((xs_doc_model::Color {rgb:xs_doc_model::Rgb(0x4472C4),alpha:128, theme: None },63_500))), ("blue10",Some((xs_doc_model::Color {rgb:xs_doc_model::Rgb(0x4472C4),alpha:128, theme: None },127_000))), ("yellow10",Some((xs_doc_model::Color {rgb:xs_doc_model::Rgb(0xFFC000),alpha:160, theme: None },127_000))), ("none",None)] {
         let before=s.with(|e,_| e.slide().shapes[index].clone());s.menu(&format!("pptx.glow.{id}"));let mut expected=before.clone();let ShapeKind::Auto(auto)=&mut expected.kind else {panic!("auto")};auto.glow=value;
         assert_eq!(s.with(|e,_| e.slide().shapes[index].clone()),expected);
         s.key("cmd-z");assert_eq!(s.with(|e,_| e.slide().shapes[index].clone()),before);s.key("cmd-shift-z");s.save_as(&format!("glow-{id}.pptx"));
@@ -7327,9 +7327,9 @@ pub(crate) fn shape_reflection_and_soft_edge_presets() {
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
     s.update(|e, _, cx| {
         let id = e.document.ids().new_shape_id();
-        let mut auto = ibis_doc_model::AutoShape::new(ibis_doc_model::Geometry::Rect, Fill::Solid(ibis_doc_model::Color::BLACK), None);
-        auto.text = Some(ibis_doc_model::TextBody::plain("effects", ibis_doc_model::TextStyle::default()));
-        e.insert_shape(ibis_doc_model::Shape::new(id, ibis_doc_model::EmuRect::new(500_000, 500_000, 2_000_000, 1_000_000), ShapeKind::Auto(auto)), cx);
+        let mut auto = xs_doc_model::AutoShape::new(xs_doc_model::Geometry::Rect, Fill::Solid(xs_doc_model::Color::BLACK), None);
+        auto.text = Some(xs_doc_model::TextBody::plain("effects", xs_doc_model::TextStyle::default()));
+        e.insert_shape(xs_doc_model::Shape::new(id, xs_doc_model::EmuRect::new(500_000, 500_000, 2_000_000, 1_000_000), ShapeKind::Auto(auto)), cx);
     });
     s.save_as("../pptx-effects-ui-base.pptx");
     drop(s);
@@ -7338,7 +7338,7 @@ pub(crate) fn shape_reflection_and_soft_edge_presets() {
     let index = s.shapes() - 1;
     s.click_shape(index);
 
-    let refl = |distance: i64, end_pos: i32| ibis_doc_model::Reflection {
+    let refl = |distance: i64, end_pos: i32| xs_doc_model::Reflection {
         blur: 6_350,
         start_alpha: 52_000,
         end_alpha: 300,
@@ -7351,7 +7351,7 @@ pub(crate) fn shape_reflection_and_soft_edge_presets() {
         sy: -100_000,
         kx: 0,
         ky: 0,
-        align: ibis_doc_model::TileAlign::BottomLeft,
+        align: xs_doc_model::TileAlign::BottomLeft,
         rot_with_shape: false,
     };
 
@@ -7433,9 +7433,9 @@ pub(crate) fn shape_bevel_presets_and_round_trip() {
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
     s.update(|e, _, cx| {
         let id = e.document.ids().new_shape_id();
-        let mut auto = ibis_doc_model::AutoShape::new(ibis_doc_model::Geometry::Rect, Fill::Solid(ibis_doc_model::Color::BLACK), None);
-        auto.text = Some(ibis_doc_model::TextBody::plain("bevel", ibis_doc_model::TextStyle::default()));
-        e.insert_shape(ibis_doc_model::Shape::new(id, ibis_doc_model::EmuRect::new(500_000, 500_000, 2_000_000, 1_000_000), ShapeKind::Auto(auto)), cx);
+        let mut auto = xs_doc_model::AutoShape::new(xs_doc_model::Geometry::Rect, Fill::Solid(xs_doc_model::Color::BLACK), None);
+        auto.text = Some(xs_doc_model::TextBody::plain("bevel", xs_doc_model::TextStyle::default()));
+        e.insert_shape(xs_doc_model::Shape::new(id, xs_doc_model::EmuRect::new(500_000, 500_000, 2_000_000, 1_000_000), ShapeKind::Auto(auto)), cx);
     });
     s.save_as("../pptx-bevel-ui-base.pptx");
     drop(s);
@@ -7445,16 +7445,16 @@ pub(crate) fn shape_bevel_presets_and_round_trip() {
     s.click_shape(index);
 
     let presets = [
-        ("circle", ibis_doc_model::BevelPreset::Circle),
-        ("relaxed-inset", ibis_doc_model::BevelPreset::RelaxedInset),
-        ("slope", ibis_doc_model::BevelPreset::Slope),
-        ("cross", ibis_doc_model::BevelPreset::Cross),
-        ("angle", ibis_doc_model::BevelPreset::Angle),
-        ("soft-round", ibis_doc_model::BevelPreset::SoftRound),
-        ("convex", ibis_doc_model::BevelPreset::Convex),
-        ("cool-slant", ibis_doc_model::BevelPreset::CoolSlant),
-        ("hard-edge", ibis_doc_model::BevelPreset::HardEdge),
-        ("art-deco", ibis_doc_model::BevelPreset::ArtDeco),
+        ("circle", xs_doc_model::BevelPreset::Circle),
+        ("relaxed-inset", xs_doc_model::BevelPreset::RelaxedInset),
+        ("slope", xs_doc_model::BevelPreset::Slope),
+        ("cross", xs_doc_model::BevelPreset::Cross),
+        ("angle", xs_doc_model::BevelPreset::Angle),
+        ("soft-round", xs_doc_model::BevelPreset::SoftRound),
+        ("convex", xs_doc_model::BevelPreset::Convex),
+        ("cool-slant", xs_doc_model::BevelPreset::CoolSlant),
+        ("hard-edge", xs_doc_model::BevelPreset::HardEdge),
+        ("art-deco", xs_doc_model::BevelPreset::ArtDeco),
     ];
 
     // 1. 各面取りプリセットの適用・Undo・Redo・保存
@@ -7463,7 +7463,7 @@ pub(crate) fn shape_bevel_presets_and_round_trip() {
         s.menu(&format!("pptx.bevel.{id}"));
         let mut expected = before.clone();
         let ShapeKind::Auto(auto) = &mut expected.kind else { panic!("auto") };
-        auto.bevel = Some(ibis_doc_model::Bevel::standard(preset));
+        auto.bevel = Some(xs_doc_model::Bevel::standard(preset));
         assert_eq!(s.with(|e, _| e.slide().shapes[index].clone()), expected);
         s.key("cmd-z");
         assert_eq!(s.with(|e, _| e.slide().shapes[index].clone()), before);
@@ -7471,7 +7471,7 @@ pub(crate) fn shape_bevel_presets_and_round_trip() {
         s.save_as(&format!("bevel-{id}.pptx"));
         let saved = s.reopen();
         let ShapeKind::Auto(auto) = &saved.slides[0].shapes[index].kind else { panic!("auto") };
-        assert_eq!(auto.bevel, Some(ibis_doc_model::Bevel::standard(preset)));
+        assert_eq!(auto.bevel, Some(xs_doc_model::Bevel::standard(preset)));
     }
 
     // 2. 面取りの解除 (none)
@@ -7491,9 +7491,9 @@ pub(crate) fn shape_3d_rotation_and_depth() {
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
     s.update(|e, _, cx| {
         let id = e.document.ids().new_shape_id();
-        let mut auto = ibis_doc_model::AutoShape::new(ibis_doc_model::Geometry::Rect, Fill::Solid(ibis_doc_model::Color::BLACK), None);
-        auto.text = Some(ibis_doc_model::TextBody::plain("3d shape", ibis_doc_model::TextStyle::default()));
-        e.insert_shape(ibis_doc_model::Shape::new(id, ibis_doc_model::EmuRect::new(500_000, 500_000, 2_000_000, 1_000_000), ShapeKind::Auto(auto)), cx);
+        let mut auto = xs_doc_model::AutoShape::new(xs_doc_model::Geometry::Rect, Fill::Solid(xs_doc_model::Color::BLACK), None);
+        auto.text = Some(xs_doc_model::TextBody::plain("3d shape", xs_doc_model::TextStyle::default()));
+        e.insert_shape(xs_doc_model::Shape::new(id, xs_doc_model::EmuRect::new(500_000, 500_000, 2_000_000, 1_000_000), ShapeKind::Auto(auto)), cx);
     });
     s.save_as("../pptx-3d-ui-base.pptx");
     drop(s);
@@ -7513,7 +7513,7 @@ pub(crate) fn shape_3d_rotation_and_depth() {
     let ShapeKind::Auto(auto) = &rotated.kind else { panic!("auto") };
     assert!(auto.tilt.is_some());
     let tilt = auto.tilt.unwrap();
-    assert_eq!(tilt.camera_preset, Some(ibis_doc_model::CameraPreset::IsometricRightUp));
+    assert_eq!(tilt.camera_preset, Some(xs_doc_model::CameraPreset::IsometricRightUp));
     assert_eq!((tilt.lat, tilt.lon, tilt.rev), (2115600, -2700000, 2115600));
 
     // 2. Apply 3D depth preset (20pt / 254_000 EMU)
@@ -7522,7 +7522,7 @@ pub(crate) fn shape_3d_rotation_and_depth() {
     let ShapeKind::Auto(auto) = &with_depth.kind else { panic!("auto") };
     let tilt = auto.tilt.unwrap();
     assert_eq!(tilt.extrusion_h, 254_000);
-    assert_eq!(tilt.camera_preset, Some(ibis_doc_model::CameraPreset::IsometricRightUp));
+    assert_eq!(tilt.camera_preset, Some(xs_doc_model::CameraPreset::IsometricRightUp));
 
     // 3. Undo depth
     s.key("cmd-z");
@@ -7544,7 +7544,7 @@ pub(crate) fn shape_3d_rotation_and_depth() {
     let ShapeKind::Auto(auto) = &saved.slides[0].shapes[index].kind else { panic!("auto") };
     assert!(auto.tilt.is_some());
     let saved_tilt = auto.tilt.unwrap();
-    assert_eq!(saved_tilt.camera_preset, Some(ibis_doc_model::CameraPreset::IsometricRightUp));
+    assert_eq!(saved_tilt.camera_preset, Some(xs_doc_model::CameraPreset::IsometricRightUp));
     assert_eq!(saved_tilt.extrusion_h, 254_000);
     assert_eq!((saved_tilt.lat, saved_tilt.lon, saved_tilt.rev), (2115600, -2700000, 2115600));
 
@@ -7652,9 +7652,9 @@ pub(crate) fn copy_shape_shadow_and_glow() {
     s.update(|e, w, cx| e.focus_handle.focus(w, cx));
     let mut source = s.with(|e,_| e.slide().shapes.iter().find(|shape| matches!(shape.kind,ShapeKind::Auto(_))).unwrap().clone());
     let ShapeKind::Auto(auto) = &mut source.kind else { panic!("auto") };
-    auto.shadow = Some(ibis_doc_model::Shadow::simple(ibis_doc_model::Color { rgb:ibis_doc_model::Rgb(0x123456),alpha:128, theme: None },101_600,152_400,8_100_000));
-    auto.glow = Some((ibis_doc_model::Color { rgb:ibis_doc_model::Rgb(0x66CCFF),alpha:200, theme: None },63_500));
-    assert!(ibis_formats::save::check_shape_insertion(&source).is_ok());
+    auto.shadow = Some(xs_doc_model::Shadow::simple(xs_doc_model::Color { rgb:xs_doc_model::Rgb(0x123456),alpha:128, theme: None },101_600,152_400,8_100_000));
+    auto.glow = Some((xs_doc_model::Color { rgb:xs_doc_model::Rgb(0x66CCFF),alpha:200, theme: None },63_500));
+    assert!(xs_formats::save::check_shape_insertion(&source).is_ok());
     s.update(|e,_,cx| { e.shape_edit.clipboard=vec![source.clone()]; assert!(e.paste_shapes(cx)); });
     s.key("cmd-c"); s.page(2); s.key("cmd-v");
     assert_eq!(s.with(|e,_| e.slide().shapes.last().unwrap().kind.clone()),source.kind);
@@ -7705,17 +7705,17 @@ pub(crate) fn reset_picture_color_effects() {
 }
 
 /// The frame after a crop: what stays is not moved or stretched, so the frame is cut by the cropped fractions (2026-11-06).
-fn frame_after_crop(o: ibis_doc_model::EmuRect, c: ibis_doc_model::Crop) -> ibis_doc_model::EmuRect {
+fn frame_after_crop(o: xs_doc_model::EmuRect, c: xs_doc_model::Crop) -> xs_doc_model::EmuRect {
     let (w, h) = (o.width as f64, o.height as f64);
     let f = |v: i32| f64::from(v) / 100_000.;
-    ibis_doc_model::EmuRect { x: (o.x as f64 + w * f(c.left)).round() as i64, y: (o.y as f64 + h * f(c.top)).round() as i64, width: (w * (1. - f(c.left) - f(c.right))).round() as i64, height: (h * (1. - f(c.top) - f(c.bottom))).round() as i64 }
+    xs_doc_model::EmuRect { x: (o.x as f64 + w * f(c.left)).round() as i64, y: (o.y as f64 + h * f(c.top)).round() as i64, width: (w * (1. - f(c.left) - f(c.right))).round() as i64, height: (h * (1. - f(c.top) - f(c.bottom))).round() as i64 }
 }
 
 pub(crate) fn crop_and_reset_picture() {
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
     s.update(|e, _, cx| e.insert_picture("crop.png", png(160, 120, [0x44, 0x88, 0xaa]), cx));
     let original = s.with(|e, _| e.selected_shapes()[0].clone());
-    for (item, crop) in [("pptx.crop.left", ibis_doc_model::Crop { left: 10_000, ..Default::default() }), ("pptx.crop.right", ibis_doc_model::Crop { right: 10_000, ..Default::default() }), ("pptx.crop.top", ibis_doc_model::Crop { top: 10_000, ..Default::default() }), ("pptx.crop.bottom", ibis_doc_model::Crop { bottom: 10_000, ..Default::default() }), ("pptx.crop.center", ibis_doc_model::Crop { left: 10_000, top: 10_000, right: 10_000, bottom: 10_000 })] {
+    for (item, crop) in [("pptx.crop.left", xs_doc_model::Crop { left: 10_000, ..Default::default() }), ("pptx.crop.right", xs_doc_model::Crop { right: 10_000, ..Default::default() }), ("pptx.crop.top", xs_doc_model::Crop { top: 10_000, ..Default::default() }), ("pptx.crop.bottom", xs_doc_model::Crop { bottom: 10_000, ..Default::default() }), ("pptx.crop.center", xs_doc_model::Crop { left: 10_000, top: 10_000, right: 10_000, bottom: 10_000 })] {
         s.toolbar_menu("crop", item);
         let changed = s.with(|e, _| e.selected_shapes()[0].clone());
         let ShapeKind::Picture(picture) = &changed.kind else { panic!("picture") };
@@ -7735,7 +7735,7 @@ pub(crate) fn crop_and_reset_picture() {
     s.save_as("reset.pptx");
     let saved = s.reopen();
     let ShapeKind::Picture(picture) = &saved.slides[0].shapes.last().unwrap().kind else { panic!("saved picture") };
-    assert_eq!(picture.crop, ibis_doc_model::Crop::default());
+    assert_eq!(picture.crop, xs_doc_model::Crop::default());
     undo_all_and_redo(&mut s);
 }
 
@@ -7759,9 +7759,9 @@ pub(crate) fn picture_crop_aspect_ratios() {
         ("pptx.crop.aspect.16-10", crop_for_aspect(160, 120, 16, 10)),
     ];
 
-    assert_eq!(crop_for_aspect(160, 120, 1, 1), ibis_doc_model::Crop { left: 12_500, right: 12_500, top: 0, bottom: 0 });
-    assert_eq!(crop_for_aspect(160, 120, 16, 9), ibis_doc_model::Crop { left: 0, right: 0, top: 12_500, bottom: 12_500 });
-    assert_eq!(crop_for_aspect(160, 120, 4, 3), ibis_doc_model::Crop::default());
+    assert_eq!(crop_for_aspect(160, 120, 1, 1), xs_doc_model::Crop { left: 12_500, right: 12_500, top: 0, bottom: 0 });
+    assert_eq!(crop_for_aspect(160, 120, 16, 9), xs_doc_model::Crop { left: 0, right: 0, top: 12_500, bottom: 12_500 });
+    assert_eq!(crop_for_aspect(160, 120, 4, 3), xs_doc_model::Crop::default());
 
     // Cases that actually modify Crop from default (4:3 original):
     for (item, expected_crop) in cases {
@@ -7788,7 +7788,7 @@ pub(crate) fn picture_crop_aspect_ratios() {
     s.toolbar_menu("crop", "pptx.crop.aspect.4-3");
     let reset_4_3 = s.with(|e, _| e.selected_shapes()[0].clone());
     let ShapeKind::Picture(picture_4_3) = &reset_4_3.kind else { panic!("picture") };
-    assert_eq!(picture_4_3.crop, ibis_doc_model::Crop::default());
+    assert_eq!(picture_4_3.crop, xs_doc_model::Crop::default());
     s.key("cmd-z");
     assert_eq!(s.with(|e, _| e.selected_shapes()[0].clone()), cropped_1_1);
     s.key("cmd-shift-z");
@@ -7801,7 +7801,7 @@ pub(crate) fn picture_crop_aspect_ratios() {
     s.save_as("crop-aspect-16-9.pptx");
     let saved = s.reopen();
     let ShapeKind::Picture(picture) = &saved.slides[0].shapes.last().unwrap().kind else { panic!("saved picture") };
-    assert_eq!(picture.crop, ibis_doc_model::Crop { left: 0, right: 0, top: 12_500, bottom: 12_500 });
+    assert_eq!(picture.crop, xs_doc_model::Crop { left: 0, right: 0, top: 12_500, bottom: 12_500 });
 
     undo_all_and_redo(&mut s);
 }
@@ -7972,20 +7972,20 @@ pub(crate) fn picture_color_effects() {
     s.toolbar_menu("picture-color", "pptx.picture.color.grayscale");
     let gray = s.with(|e, _| e.selected_shapes()[0].clone());
     let ShapeKind::Picture(p) = &gray.kind else { panic!("picture") };
-    assert_eq!(p.duotone, Some((ibis_doc_model::Rgb(0x000000), ibis_doc_model::Rgb(0xffffff))));
+    assert_eq!(p.duotone, Some((xs_doc_model::Rgb(0x000000), xs_doc_model::Rgb(0xffffff))));
     assert_eq!(gray.frame, original.frame);
 
     // Apply sepia
     s.toolbar_menu("picture-color", "pptx.picture.color.sepia");
     let sepia = s.with(|e, _| e.selected_shapes()[0].clone());
     let ShapeKind::Picture(p) = &sepia.kind else { panic!("picture") };
-    assert_eq!(p.duotone, Some((ibis_doc_model::Rgb(0x402000), ibis_doc_model::Rgb(0xffe0c0))));
+    assert_eq!(p.duotone, Some((xs_doc_model::Rgb(0x402000), xs_doc_model::Rgb(0xffe0c0))));
 
     // Apply blue monotone
     s.toolbar_menu("picture-color", "pptx.picture.color.blue");
     let blue = s.with(|e, _| e.selected_shapes()[0].clone());
     let ShapeKind::Picture(p) = &blue.kind else { panic!("picture") };
-    assert_eq!(p.duotone, Some((ibis_doc_model::Rgb(0x002060), ibis_doc_model::Rgb(0xd9e1f2))));
+    assert_eq!(p.duotone, Some((xs_doc_model::Rgb(0x002060), xs_doc_model::Rgb(0xd9e1f2))));
 
     // Undo to sepia
     s.key("cmd-z");
@@ -8000,7 +8000,7 @@ pub(crate) fn picture_color_effects() {
     let saved = s.reopen();
     let saved_pic = saved.slides[0].shapes.last().unwrap();
     let ShapeKind::Picture(p) = &saved_pic.kind else { panic!("saved picture") };
-    assert_eq!(p.duotone, Some((ibis_doc_model::Rgb(0x002060), ibis_doc_model::Rgb(0xd9e1f2))));
+    assert_eq!(p.duotone, Some((xs_doc_model::Rgb(0x002060), xs_doc_model::Rgb(0xd9e1f2))));
 
     // Reset color effects
     s.menu("pptx.picture.reset-colors");
@@ -8031,14 +8031,14 @@ pub(crate) fn picture_background_removal_and_transparent_color() {
     s.toolbar("remove-background");
     let white_clear = s.with(|e, _| e.selected_shapes()[0].clone());
     let ShapeKind::Picture(p) = &white_clear.kind else { panic!("picture") };
-    assert_eq!(p.clear, Some(ibis_doc_model::Rgb(0xffffff)));
+    assert_eq!(p.clear, Some(xs_doc_model::Rgb(0xffffff)));
     assert_eq!(white_clear.frame, original.frame);
 
     // Apply black transparent color via picture-color toolbar menu
     s.toolbar_menu("picture-color", "pptx.picture.color.transparent-black");
     let black_clear = s.with(|e, _| e.selected_shapes()[0].clone());
     let ShapeKind::Picture(p) = &black_clear.kind else { panic!("picture") };
-    assert_eq!(p.clear, Some(ibis_doc_model::Rgb(0x000000)));
+    assert_eq!(p.clear, Some(xs_doc_model::Rgb(0x000000)));
 
     // Undo to white clear
     s.key("cmd-z");
@@ -8063,7 +8063,7 @@ pub(crate) fn picture_background_removal_and_transparent_color() {
     let saved = s.reopen();
     let saved_pic = saved.slides[0].shapes.last().unwrap();
     let ShapeKind::Picture(p) = &saved_pic.kind else { panic!("saved picture") };
-    assert_eq!(p.clear, Some(ibis_doc_model::Rgb(0x000000)));
+    assert_eq!(p.clear, Some(xs_doc_model::Rgb(0x000000)));
 
     // Clear transparent color via menu
     s.toolbar_menu("picture-color", "pptx.picture.color.transparent-clear");
@@ -8075,7 +8075,7 @@ pub(crate) fn picture_background_removal_and_transparent_color() {
     s.toolbar_menu("picture-color", "pptx.picture.color.transparent-white");
     let white_again = s.with(|e, _| e.selected_shapes()[0].clone());
     let ShapeKind::Picture(p) = &white_again.kind else { panic!("picture") };
-    assert_eq!(p.clear, Some(ibis_doc_model::Rgb(0xffffff)));
+    assert_eq!(p.clear, Some(xs_doc_model::Rgb(0xffffff)));
 
     s.menu("pptx.picture.reset-colors");
     let reset = s.with(|e, _| e.selected_shapes()[0].clone());
@@ -8162,14 +8162,14 @@ pub(crate) fn picture_artistic_effects_options() {
     s.toolbar_menu("picture-artistic", "pptx.picture.artistic.marker");
     let marker_shape = s.with(|e, _| e.selected_shapes()[0].clone());
     let ShapeKind::Picture(p) = &marker_shape.kind else { panic!("picture") };
-    assert_eq!(p.artistic_effect, Some(ibis_doc_model::ArtisticEffect::marker()));
+    assert_eq!(p.artistic_effect, Some(xs_doc_model::ArtisticEffect::marker()));
     assert_eq!(marker_shape.frame, original.frame);
 
     // Apply blur artistic effect from format menu
     s.menu("pptx.picture.artistic.blur");
     let blur_shape = s.with(|e, _| e.selected_shapes()[0].clone());
     let ShapeKind::Picture(p) = &blur_shape.kind else { panic!("picture") };
-    assert_eq!(p.artistic_effect, Some(ibis_doc_model::ArtisticEffect::blur()));
+    assert_eq!(p.artistic_effect, Some(xs_doc_model::ArtisticEffect::blur()));
 
     // Undo to marker
     s.key("cmd-z");
@@ -8184,7 +8184,7 @@ pub(crate) fn picture_artistic_effects_options() {
     let saved = s.reopen();
     let saved_pic = saved.slides[0].shapes.last().unwrap();
     let ShapeKind::Picture(p) = &saved_pic.kind else { panic!("saved picture") };
-    assert_eq!(p.artistic_effect, Some(ibis_doc_model::ArtisticEffect::blur()));
+    assert_eq!(p.artistic_effect, Some(xs_doc_model::ArtisticEffect::blur()));
 
     // Reset color effects (which resets artistic effects too)
     s.menu("pptx.picture.reset-colors");
@@ -8240,8 +8240,8 @@ pub(crate) fn copy_auto_paragraph_format() {
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
     s.double_click_shape(1); s.key("cmd-a"); s.type_text("source"); s.key("enter"); s.type_text("target");
     s.update(|e, _, cx| {
-        let mut body = e.edited_body().unwrap().clone(); body.paragraphs[0].font_align = ibis_doc_model::FontAlign::Auto; body.paragraphs[1].font_align = ibis_doc_model::FontAlign::Baseline;
-        e.run(vec![ibis_doc_model::Command::SetTextBody { slide: e.current_slide, shape: e.text_editing().unwrap().shape, body }], cx);
+        let mut body = e.edited_body().unwrap().clone(); body.paragraphs[0].font_align = xs_doc_model::FontAlign::Auto; body.paragraphs[1].font_align = xs_doc_model::FontAlign::Baseline;
+        e.run(vec![xs_doc_model::Command::SetTextBody { slide: e.current_slide, shape: e.text_editing().unwrap().shape, body }], cx);
         let edit = e.shape_edit.edit.as_mut().unwrap(); edit.anchor = 0; edit.caret = 0;
     });
     s.menu("pptx.paragraph-copy");
@@ -8250,12 +8250,12 @@ pub(crate) fn copy_auto_paragraph_format() {
     s.menu("pptx.paragraph-paste");
     let after = s.with(|e, _| e.edited_body().unwrap().clone());
     assert_eq!(after.text(), before.text()); assert_eq!(after.paragraphs[0], before.paragraphs[0]);
-    assert_eq!(after.paragraphs[1].font_align, ibis_doc_model::FontAlign::Auto);
+    assert_eq!(after.paragraphs[1].font_align, xs_doc_model::FontAlign::Auto);
     assert_eq!(after.paragraphs[1].runs, before.paragraphs[1].runs);
     s.key("cmd-z"); assert_eq!(s.with(|e, _| e.edited_body().unwrap().clone()), before);
     s.key("cmd-shift-z"); assert_eq!(s.with(|e, _| e.edited_body().unwrap().clone()), after);
     s.save_as("auto-paragraph-copy.pptx");
-    assert!(s.reopen().slides[0].shapes[1].text_body().unwrap().paragraphs.iter().all(|p| p.font_align == ibis_doc_model::FontAlign::Auto));
+    assert!(s.reopen().slides[0].shapes[1].text_body().unwrap().paragraphs.iter().all(|p| p.font_align == xs_doc_model::FontAlign::Auto));
     s.key("escape"); undo_all_and_redo(&mut s);
 }
 
@@ -8265,10 +8265,10 @@ pub(crate) fn copy_and_paste_paragraph_formats() {
     assert_eq!(s.menu_state("pptx.paragraph-paste"), Some((false, false)));
     s.update(|e, _, cx| {
         let mut body = e.edited_body().unwrap().clone();
-        let p = &mut body.paragraphs[0]; p.align = Some(ibis_doc_model::TextAlign::Right); p.margin_left = 360_000; p.indent = -180_000; p.level = 1;
-        p.font_align = ibis_doc_model::FontAlign::Center; p.line_spacing = Some(ibis_doc_model::LineSpacing::Points(1850)); p.space_before = 200; p.bullet = Some(ibis_doc_model::Bullet { text: "◆".into(), picture: None, size: 125_000, color: Some(ibis_doc_model::Rgb(0x112233)), color_theme: None, auto: None, symbol: None, font: None });
+        let p = &mut body.paragraphs[0]; p.align = Some(xs_doc_model::TextAlign::Right); p.margin_left = 360_000; p.indent = -180_000; p.level = 1;
+        p.font_align = xs_doc_model::FontAlign::Center; p.line_spacing = Some(xs_doc_model::LineSpacing::Points(1850)); p.space_before = 200; p.bullet = Some(xs_doc_model::Bullet { text: "◆".into(), picture: None, size: 125_000, color: Some(xs_doc_model::Rgb(0x112233)), color_theme: None, auto: None, symbol: None, font: None });
         body.paragraphs[1].space_after = 400; body.unify_lines();
-        e.run(vec![ibis_doc_model::Command::SetTextBody { slide: e.current_slide, shape: e.text_editing().unwrap().shape, body }], cx);
+        e.run(vec![xs_doc_model::Command::SetTextBody { slide: e.current_slide, shape: e.text_editing().unwrap().shape, body }], cx);
         let edit = e.shape_edit.edit.as_mut().unwrap(); edit.anchor = 7; edit.caret = 7;
     });
     s.menu("pptx.paragraph-copy");
@@ -8278,31 +8278,31 @@ pub(crate) fn copy_and_paste_paragraph_formats() {
     let after = s.with(|e, _| e.edited_body().unwrap().clone());
     assert_eq!(after.text(), before.text());
     for i in [0, 1, 3] { assert_eq!(after.paragraphs[i], before.paragraphs[i]); }
-    let p = &after.paragraphs[2]; assert_eq!((p.align, p.margin_left, p.indent, p.level, p.font_align, p.line_spacing, p.space_before, p.space_after), (Some(ibis_doc_model::TextAlign::Right), 360_000, -180_000, 1, ibis_doc_model::FontAlign::Center, Some(ibis_doc_model::LineSpacing::Points(1850)), 200, 400));
+    let p = &after.paragraphs[2]; assert_eq!((p.align, p.margin_left, p.indent, p.level, p.font_align, p.line_spacing, p.space_before, p.space_after), (Some(xs_doc_model::TextAlign::Right), 360_000, -180_000, 1, xs_doc_model::FontAlign::Center, Some(xs_doc_model::LineSpacing::Points(1850)), 200, 400));
     assert_eq!(p.bullet, before.paragraphs[0].bullet); assert_eq!(p.runs, before.paragraphs[2].runs); assert_eq!(p.end_style, before.paragraphs[2].end_style);
     s.key("cmd-z"); assert_eq!(s.with(|e, _| e.edited_body().unwrap().clone()), before);
     s.key("cmd-shift-z"); assert_eq!(s.with(|e, _| e.edited_body().unwrap().clone()), after);
     s.save_as("paragraph-format-copy.pptx");
     let saved = s.reopen(); let p = &saved.slides[0].shapes[1].text_body().unwrap().paragraphs[2];
-    assert_eq!((p.font_align, p.line_spacing, p.space_before, p.space_after, p.margin_left, p.indent, p.level), (ibis_doc_model::FontAlign::Center, Some(ibis_doc_model::LineSpacing::Points(1850)), 200, 400, 360_000, -180_000, 1));
+    assert_eq!((p.font_align, p.line_spacing, p.space_before, p.space_after, p.margin_left, p.indent, p.level), (xs_doc_model::FontAlign::Center, Some(xs_doc_model::LineSpacing::Points(1850)), 200, 400, 360_000, -180_000, 1));
     assert_eq!(p.bullet, before.paragraphs[0].bullet);
     s.key("escape"); undo_all_and_redo(&mut s);
     drop(s);
     let mut s = Scenario::open("test/benchmark/earnings-presentation.pptx");
     let (page, shape) = s.with(|e, _| e.presentation().slides.iter().enumerate().find_map(|(i, sl)| sl.shapes.iter().position(|sh| matches!(sh.kind, ShapeKind::Table(_))).map(|j| (i, j)))).unwrap();
     s.page(page + 1); let source = cell_middle(&mut s, shape, 1, 1); s.double_click(source);
-    s.update(|e, w, cx| e.format_paragraphs(w, cx, ibis_doc_model::ParagraphFormat { line_spacing: Some(Some(ibis_doc_model::LineSpacing::Points(1925))), space_before: Some(125), space_after: Some(375), ..Default::default() }));
+    s.update(|e, w, cx| e.format_paragraphs(w, cx, xs_doc_model::ParagraphFormat { line_spacing: Some(Some(xs_doc_model::LineSpacing::Points(1925))), space_before: Some(125), space_after: Some(375), ..Default::default() }));
     s.menu("pptx.paragraph-copy");
     let target = cell_middle(&mut s, shape, 1, 0); s.double_click(target);
     let before = s.with(|e, _| e.edited_body().unwrap().clone());
     s.menu("pptx.paragraph-paste");
     let after = s.with(|e, _| e.edited_body().unwrap().clone());
     assert_eq!(after.text(), before.text()); assert_eq!(after.paragraphs[0].runs, before.paragraphs[0].runs);
-    assert_eq!((after.paragraphs[0].line_spacing, after.paragraphs[0].space_before, after.paragraphs[0].space_after), (Some(ibis_doc_model::LineSpacing::Points(1925)), 125, 375));
+    assert_eq!((after.paragraphs[0].line_spacing, after.paragraphs[0].space_before, after.paragraphs[0].space_after), (Some(xs_doc_model::LineSpacing::Points(1925)), 125, 375));
     s.key("cmd-z"); assert_eq!(s.with(|e, _| e.edited_body().unwrap().clone()), before);
     s.key("cmd-shift-z"); assert_eq!(s.with(|e, _| e.edited_body().unwrap().clone()), after);
     s.save_as("cell-paragraph-format-copy.pptx"); let saved = s.reopen(); let ShapeKind::Table(t) = &saved.slides[page].shapes[shape].kind else { panic!("table") };
-    let p = &t.rows[1].cells[0].text.paragraphs[0]; assert_eq!((p.line_spacing, p.space_before, p.space_after), (Some(ibis_doc_model::LineSpacing::Points(1925)), 125, 375));
+    let p = &t.rows[1].cells[0].text.paragraphs[0]; assert_eq!((p.line_spacing, p.space_before, p.space_after), (Some(xs_doc_model::LineSpacing::Points(1925)), 125, 375));
     s.key("escape"); undo_all_and_redo(&mut s);
 }
 
@@ -8322,7 +8322,7 @@ pub(crate) fn copy_and_paste_character_formats() {
     assert_eq!(s.with(|e, _| e.text_editing().unwrap().range()), 2..4);
     s.menu("pptx.format-paste");
     let after = s.with(|e, _| e.edited_body().unwrap().clone());
-    let format = |body: &ibis_doc_model::TextBody| body.paragraphs[0].runs.iter().flat_map(|r| {
+    let format = |body: &xs_doc_model::TextBody| body.paragraphs[0].runs.iter().flat_map(|r| {
         let look = body.style.with_run(&r.style);
         r.text.chars().map(move |_| (look.clone(), r.style.underline, r.style.baseline, r.style.spacing, r.style.highlight, r.style.outline))
     }).collect::<Vec<_>>();
@@ -8444,19 +8444,19 @@ pub(crate) fn custom_slide_size() {
         height.update(cx, |h, cx| h.set_value("30", w, cx));
     });
     press_panel_button(&mut s,"pptx-size-apply");
-    assert_eq!(s.with(|e, _| e.presentation().slide_size), ibis_doc_model::EmuSize::new(7_200_000, 10_800_000));
+    assert_eq!(s.with(|e, _| e.presentation().slide_size), xs_doc_model::EmuSize::new(7_200_000, 10_800_000));
     assert_eq!(s.with(|e, _| e.presentation().slides.clone()), original.slides);
     s.key("cmd-z"); assert_eq!(s.with(|e, _| e.presentation().clone()), original);
     s.key("cmd-shift-z");
     s.save_as("custom-size.pptx");
-    assert_eq!(s.reopen().slide_size, ibis_doc_model::EmuSize::new(7_200_000, 10_800_000));
+    assert_eq!(s.reopen().slide_size, xs_doc_model::EmuSize::new(7_200_000, 10_800_000));
     undo_all_and_redo(&mut s);
 }
 
 /// T11: custom four-sided insets, invalid input, cancel and persisted shape text.
 pub(crate) fn text_insets_reject_changed_body() {
     let mut s=Scenario::open("test/editing/pptx-plan.pptx");s.click_shape(1);s.menu("pptx.text.insets-custom");s.key("cmd-a");s.type_text("0.7");
-    s.update(|e,w,cx|{e.end_text_edit(w,cx);let (slide,shape)=(e.current_slide,e.slide().shapes[1].id);e.run(vec![ibis_doc_model::Command::SetText{slide,shape,text:"replacement insets".into()}],cx);});let before=s.with(|e,_|e.presentation().clone());
+    s.update(|e,w,cx|{e.end_text_edit(w,cx);let (slide,shape)=(e.current_slide,e.slide().shapes[1].id);e.run(vec![xs_doc_model::Command::SetText{slide,shape,text:"replacement insets".into()}],cx);});let before=s.with(|e,_|e.presentation().clone());
     press_panel_button(&mut s,"pptx-insets-apply");assert_eq!(s.with(|e,_|e.presentation().clone()),before);assert!(s.with(|e,_|e.shape_edit.insets_panel.is_some()));press_panel_button(&mut s,"pptx-insets-cancel");
     s.key("cmd-z");assert_ne!(s.with(|e,_|e.presentation().clone()),before);s.key("cmd-shift-z");assert_eq!(s.with(|e,_|e.presentation().clone()),before);
     s.click_shape(1);s.menu("pptx.text.insets-custom");s.key("cmd-a");s.type_text("0.7");press_panel_button(&mut s,"pptx-insets-apply");s.save_as("insets-reopened.pptx");assert_eq!(s.reopen().slides[0].shapes[1].text_body().unwrap().insets.left,252_000);undo_all_and_redo(&mut s);
@@ -8467,7 +8467,7 @@ pub(crate) fn text_insets_reject_changed_body() {
 
     undo_all_and_redo(&mut s);drop(s);
     let mut s=Scenario::open("test/benchmark/earnings-presentation.pptx");s.menu("view.sidebar");let (page,shape)=s.with(|e,_|e.presentation().slides.iter().enumerate().find_map(|(i,sl)|sl.shapes.iter().position(|sh|matches!(sh.kind,ShapeKind::Table(_))).map(|j|(i,j)))).unwrap();s.page(page+1);let cell=cell_middle(&mut s,shape,1,1);s.double_click(cell);s.menu("pptx.text.insets-custom");s.key("cmd-a");s.type_text("0.7");
-    s.update(|e,w,cx|{e.end_text_edit(w,cx);let (slide,shape)=(e.current_slide,e.slide().shapes[shape].id);e.run(vec![ibis_doc_model::Command::InCell{row:1,column:1,command:Box::new(ibis_doc_model::Command::SetText{slide,shape,text:"cell replacement".into()})}],cx);});let before=s.with(|e,_|e.slide().shapes[shape].clone());press_panel_button(&mut s,"pptx-insets-apply");assert_eq!(s.with(|e,_|e.slide().shapes[shape].clone()),before);assert!(s.with(|e,_|e.shape_edit.insets_panel.is_some()));press_panel_button(&mut s,"pptx-insets-cancel");
+    s.update(|e,w,cx|{e.end_text_edit(w,cx);let (slide,shape)=(e.current_slide,e.slide().shapes[shape].id);e.run(vec![xs_doc_model::Command::InCell{row:1,column:1,command:Box::new(xs_doc_model::Command::SetText{slide,shape,text:"cell replacement".into()})}],cx);});let before=s.with(|e,_|e.slide().shapes[shape].clone());press_panel_button(&mut s,"pptx-insets-apply");assert_eq!(s.with(|e,_|e.slide().shapes[shape].clone()),before);assert!(s.with(|e,_|e.shape_edit.insets_panel.is_some()));press_panel_button(&mut s,"pptx-insets-cancel");
     s.double_click(cell);s.menu("pptx.text.insets-custom");s.key("cmd-a");s.type_text("0.7");press_panel_button(&mut s,"pptx-insets-apply");s.save_as("insets-cell-reopened.pptx");let reread=s.reopen();let ShapeKind::Table(t)=&reread.slides[page].shapes[shape].kind else {panic!("table")};assert_eq!(t.rows[1].cells[1].text.insets.left,252_000);assert_eq!(t.rows[1].cells[1].text.text(),"cell replacement");undo_all_and_redo(&mut s);
 
 }
@@ -8487,7 +8487,7 @@ pub(crate) fn custom_text_insets() {
         for (field, value) in fields.into_iter().zip(["0.1", "0.2", "0.3", "0.4"]) { field.update(cx, |f, cx| f.set_value(value, w, cx)); }
     });
     press_panel_button(&mut s,"pptx-insets-apply");
-    let expected = ibis_doc_model::Insets { left: 36_000, top: 72_000, right: 108_000, bottom: 144_000 };
+    let expected = xs_doc_model::Insets { left: 36_000, top: 72_000, right: 108_000, bottom: 144_000 };
     let after = s.with(|e, _| e.slide().shapes[1].text_body().unwrap().clone());
     assert_eq!(after.insets, expected); assert_eq!(after.paragraphs, before.paragraphs);
     s.key("cmd-z"); assert_eq!(s.with(|e, _| e.slide().shapes[1].text_body().unwrap().clone()), before);
@@ -8561,7 +8561,7 @@ pub(crate) fn custom_picture_crop() {
     }
     let changed = s.with(|e, _| e.selected_shapes()[0].clone());
     let ShapeKind::Picture(p) = &changed.kind else { panic!("picture") };
-    let expected = ibis_doc_model::Crop { left: 12_345, top: -10_000, right: 23_456, bottom: 7_890 };
+    let expected = xs_doc_model::Crop { left: 12_345, top: -10_000, right: 23_456, bottom: 7_890 };
     assert_eq!(p.crop, expected); assert_eq!(changed.frame, frame_after_crop(original.frame, expected));
     s.key("cmd-z"); assert_eq!(s.with(|e, _| e.selected_shapes()[0].clone()), original);
     s.key("cmd-shift-z"); assert_eq!(s.with(|e, _| e.selected_shapes()[0].clone()), changed);
@@ -8652,18 +8652,18 @@ pub(crate) fn copy_script_fonts() {
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
     s.double_click_shape(1); s.key("cmd-a"); s.type_text("AB日本CD語");
     s.key("home"); s.key("shift-right"); s.key("shift-right");
-    s.update(|e, w, cx| e.format_characters(w, cx, ibis_doc_model::CharacterFormat { script_fonts: Some((Some("Carlito".into()), Some("Hiragino Sans".into()))), ..Default::default() }));
+    s.update(|e, w, cx| e.format_characters(w, cx, xs_doc_model::CharacterFormat { script_fonts: Some((Some("Carlito".into()), Some("Hiragino Sans".into()))), ..Default::default() }));
     s.menu("pptx.format-copy");
     s.key("right");
     for _ in 0..5 { s.key("shift-right"); }
     s.menu("pptx.format-paste");
     let body = s.with(|e, _| e.edited_body().unwrap().clone());
-    let fonts = |body: &ibis_doc_model::TextBody| body.paragraphs[0].runs.iter().flat_map(|r| {
+    let fonts = |body: &xs_doc_model::TextBody| body.paragraphs[0].runs.iter().flat_map(|r| {
         let look = body.style.with_run(&r.style);
         r.text.chars().map(move |c| (c, look.font.clone(), look.fallback_font.clone()))
     }).collect::<Vec<_>>();
     for (c, font, fallback) in fonts(&body) {
-        let east = ibis_doc_model::is_east_asian(c);
+        let east = xs_doc_model::is_east_asian(c);
         assert_eq!(font.as_deref(), Some(if east { "Hiragino Sans" } else { "Carlito" }));
         assert_eq!(fallback.as_deref(), Some(if east { "Carlito" } else { "Hiragino Sans" }));
     }
@@ -8682,7 +8682,7 @@ pub(crate) fn paragraph_panel_rejects_changed_body() {
     s.double_click_shape(1); s.key("cmd-a"); s.type_text("first"); s.key("enter"); s.type_text("second"); s.key("enter"); s.type_text("third");
     s.menu("pptx.paragraph.settings"); press_panel_button(&mut s,"pptx-paragraph-points");
     // The dialog is modal, so the body is changed under it from outside (no click or key reaches the slide).
-    s.update(|e, _, cx| { let (slide, shape) = (e.current_slide, e.slide().shapes[1].id); e.run(vec![ibis_doc_model::Command::SetText { slide, shape, text: "replacement".into() }], cx); });
+    s.update(|e, _, cx| { let (slide, shape) = (e.current_slide, e.slide().shapes[1].id); e.run(vec![xs_doc_model::Command::SetText { slide, shape, text: "replacement".into() }], cx); });
     let before = s.with(|e, _| e.slide().shapes[1].text_body().unwrap().clone());
     assert!(s.with(|e, _| e.shape_edit.paragraph_panel.is_some()));
     press_panel_button(&mut s,"pptx-paragraph-apply");
@@ -8719,7 +8719,7 @@ pub(crate) fn paragraph_panel_rejects_changed_body() {
     s.page(page + 1); let cell = cell_middle(&mut s, shape, 1, 1); s.double_click(cell);
     s.menu("pptx.paragraph.settings"); press_panel_button(&mut s,"pptx-paragraph-points");
     // The dialog is modal: the cell is changed under it from outside.
-    s.update(|e, _, cx| { let (slide, sid) = (e.current_slide, e.slide().shapes[shape].id); e.run(vec![ibis_doc_model::Command::InCell { row: 1, column: 1, command: Box::new(ibis_doc_model::Command::SetTextBody { slide, shape: sid, body: ibis_doc_model::TextBody::plain("cell replacement", ibis_doc_model::TextStyle::default()) }) }], cx); });
+    s.update(|e, _, cx| { let (slide, sid) = (e.current_slide, e.slide().shapes[shape].id); e.run(vec![xs_doc_model::Command::InCell { row: 1, column: 1, command: Box::new(xs_doc_model::Command::SetTextBody { slide, shape: sid, body: xs_doc_model::TextBody::plain("cell replacement", xs_doc_model::TextStyle::default()) }) }], cx); });
     let before = s.with(|e, _| e.slide().clone());
     press_panel_button(&mut s,"pptx-paragraph-apply");
     assert_eq!(s.with(|e, _| e.slide().clone()), before);
@@ -8737,7 +8737,7 @@ pub(crate) fn table_cell_font_alignment_options() {
     let mut s = Scenario::open("test/benchmark/earnings-presentation.pptx");
     let (page, shape) = s.with(|e, _| e.presentation().slides.iter().enumerate().find_map(|(i, sl)| sl.shapes.iter().position(|sh| matches!(sh.kind, ShapeKind::Table(_))).map(|j| (i, j)))).unwrap();
     s.page(page + 1);
-    for (id, value) in [("auto", ibis_doc_model::FontAlign::Auto), ("top", ibis_doc_model::FontAlign::Top), ("center", ibis_doc_model::FontAlign::Center), ("baseline", ibis_doc_model::FontAlign::Baseline), ("bottom", ibis_doc_model::FontAlign::Bottom)] {
+    for (id, value) in [("auto", xs_doc_model::FontAlign::Auto), ("top", xs_doc_model::FontAlign::Top), ("center", xs_doc_model::FontAlign::Center), ("baseline", xs_doc_model::FontAlign::Baseline), ("bottom", xs_doc_model::FontAlign::Bottom)] {
         let at = cell_middle(&mut s, shape, 1, 1); s.double_click(at); s.key("cmd-a");
         let before = s.with(|e, _| e.slide().shapes[shape].clone());
         s.menu("pptx.paragraph.settings"); s.update(|e, _, cx| e.set_paragraph_panel_font_align(value, cx)); /* the dropdown's item `{id}` */ let _ = id; press_panel_button(&mut s,"pptx-paragraph-apply");
@@ -8756,7 +8756,7 @@ pub(crate) fn table_cell_font_alignment_options() {
 pub(crate) fn paragraph_font_alignment_options() {
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
     s.double_click_shape(1); s.key("cmd-a"); s.type_text("first"); s.key("enter"); s.type_text("second"); s.key("shift-enter"); s.type_text("tail"); s.key("enter"); s.type_text("third");
-    for (id, value) in [("auto", ibis_doc_model::FontAlign::Auto), ("top", ibis_doc_model::FontAlign::Top), ("center", ibis_doc_model::FontAlign::Center), ("baseline", ibis_doc_model::FontAlign::Baseline), ("bottom", ibis_doc_model::FontAlign::Bottom)] {
+    for (id, value) in [("auto", xs_doc_model::FontAlign::Auto), ("top", xs_doc_model::FontAlign::Top), ("center", xs_doc_model::FontAlign::Center), ("baseline", xs_doc_model::FontAlign::Baseline), ("bottom", xs_doc_model::FontAlign::Bottom)] {
         s.double_click_shape(1);
         s.update(|e, _, _| { let edit = e.shape_edit.edit.as_mut().unwrap(); edit.anchor = 6; edit.caret = 6; });
         let before = s.with(|e, _| e.edited_body().unwrap().clone());
@@ -8784,18 +8784,18 @@ pub(crate) fn custom_paragraph_spacing() {
     press_panel_button(&mut s,"pptx-paragraph-apply");
     let after = s.with(|e, _| e.slide().shapes[1].text_body().unwrap().clone());
     assert_eq!(after.paragraphs[0], before.paragraphs[0]); assert_eq!(after.paragraphs[1], before.paragraphs[1]);
-    let p = &after.paragraphs[2]; assert_eq!((p.line_spacing, p.space_before, p.space_after), (Some(ibis_doc_model::LineSpacing::Points(2450)), 325, 675));
+    let p = &after.paragraphs[2]; assert_eq!((p.line_spacing, p.space_before, p.space_after), (Some(xs_doc_model::LineSpacing::Points(2450)), 325, 675));
     s.key("cmd-z"); assert_eq!(s.with(|e, _| e.slide().shapes[1].text_body().unwrap().clone()), before);
     s.key("cmd-shift-z"); s.save_as("paragraph-spacing.pptx");
-    let saved = s.reopen(); let p = &saved.slides[0].shapes[1].text_body().unwrap().paragraphs[2]; assert_eq!((p.line_spacing, p.space_before, p.space_after), (Some(ibis_doc_model::LineSpacing::Points(2450)), 325, 675));
+    let saved = s.reopen(); let p = &saved.slides[0].shapes[1].text_body().unwrap().paragraphs[2]; assert_eq!((p.line_spacing, p.space_before, p.space_after), (Some(xs_doc_model::LineSpacing::Points(2450)), 325, 675));
     s.double_click_shape(1); s.key("cmd-a"); s.menu("pptx.paragraph.settings"); press_panel_button(&mut s,"pptx-paragraph-multiple");
     s.update(|e, w, cx| { let f = e.shape_edit.paragraph_panel.as_ref().unwrap().fields[0].clone(); f.update(cx, |f, cx| f.set_value("1.375", w, cx)); });
     press_panel_button(&mut s,"pptx-paragraph-apply");
-    assert!(s.with(|e, _| e.slide().shapes[1].text_body().unwrap().paragraphs.iter().all(|p| p.line_spacing == Some(ibis_doc_model::LineSpacing::Percent(137500)))));
+    assert!(s.with(|e, _| e.slide().shapes[1].text_body().unwrap().paragraphs.iter().all(|p| p.line_spacing == Some(xs_doc_model::LineSpacing::Percent(137500)))));
     s.save_as("paragraph-multiple.pptx");
-    assert!(s.reopen().slides[0].shapes[1].text_body().unwrap().paragraphs.iter().all(|p| p.line_spacing == Some(ibis_doc_model::LineSpacing::Percent(137500))));
+    assert!(s.reopen().slides[0].shapes[1].text_body().unwrap().paragraphs.iter().all(|p| p.line_spacing == Some(xs_doc_model::LineSpacing::Percent(137500))));
     s.click_shape(1); s.menu("pptx.paragraph.settings"); press_panel_button(&mut s,"pptx-paragraph-default"); press_panel_button(&mut s,"pptx-paragraph-cancel");
-    assert!(s.with(|e, _| e.slide().shapes[1].text_body().unwrap().paragraphs.iter().all(|p| p.line_spacing == Some(ibis_doc_model::LineSpacing::Percent(137500)))));
+    assert!(s.with(|e, _| e.slide().shapes[1].text_body().unwrap().paragraphs.iter().all(|p| p.line_spacing == Some(xs_doc_model::LineSpacing::Percent(137500)))));
     undo_all_and_redo(&mut s);
     drop(s);
     let mut s = Scenario::open("test/benchmark/earnings-presentation.pptx");
@@ -8809,7 +8809,7 @@ pub(crate) fn custom_paragraph_spacing() {
     let saved = s.reopen(); let ShapeKind::Table(t) = &saved.slides[page].shapes[shape].kind else { panic!("table") };
     let body = &t.rows[1].cells[1].text;
     assert_eq!(body.text(), before.text());
-    assert!(body.paragraphs.iter().all(|p| p.line_spacing == Some(ibis_doc_model::LineSpacing::Points(1850))));
+    assert!(body.paragraphs.iter().all(|p| p.line_spacing == Some(xs_doc_model::LineSpacing::Points(1850))));
     assert_eq!((body.paragraphs[0].space_before, body.paragraphs[0].space_after), (200, 400));
     s.key("cmd-z");
     assert_eq!(s.with(|e, _| { let ShapeKind::Table(t) = &e.slide().shapes[shape].kind else { panic!("table") }; t.rows[1].cells[1].text.clone() }), before);
@@ -8825,19 +8825,19 @@ pub(crate) fn caret_paragraph_formats() {
     s.toolbar_menu("line-spacing", "spacing.1.5");
     let third = s.with(|e, _| e.edited_body().unwrap().clone());
     assert_eq!(&third.paragraphs[..3], &original.paragraphs[..3]);
-    assert_eq!(third.paragraphs[3].align, Some(ibis_doc_model::TextAlign::Center));
-    assert_eq!(third.paragraphs[3].line_spacing, Some(ibis_doc_model::LineSpacing::Percent(150000)));
+    assert_eq!(third.paragraphs[3].align, Some(xs_doc_model::TextAlign::Center));
+    assert_eq!(third.paragraphs[3].line_spacing, Some(xs_doc_model::LineSpacing::Percent(150000)));
     s.key("home"); s.key("left"); s.toolbar_menu("align", "align.right");
     let soft = s.with(|e, _| e.edited_body().unwrap().clone());
     assert_eq!(soft.paragraphs[0], original.paragraphs[0]); assert_eq!(soft.paragraphs[3], third.paragraphs[3]);
-    assert!(soft.paragraphs[1..3].iter().all(|p| p.align == Some(ibis_doc_model::TextAlign::Right)));
+    assert!(soft.paragraphs[1..3].iter().all(|p| p.align == Some(xs_doc_model::TextAlign::Right)));
     s.key("cmd-z"); assert_eq!(s.with(|e, _| e.edited_body().unwrap().clone()), third);
     s.key("cmd-shift-z"); assert_eq!(s.with(|e, _| e.edited_body().unwrap().clone()), soft);
     s.save_as("caret-paragraphs.pptx");
     let saved = s.reopen(); let body = saved.slides[0].shapes[1].text_body().unwrap();
     assert_eq!(body.text(), soft.text()); assert_eq!(body.paragraphs.len(), 4); assert!(body.paragraphs[2].line_break);
-    assert!(body.paragraphs[1..3].iter().all(|p| p.align == Some(ibis_doc_model::TextAlign::Right)));
-    assert_eq!(body.paragraphs[3].line_spacing, Some(ibis_doc_model::LineSpacing::Percent(150000)));
+    assert!(body.paragraphs[1..3].iter().all(|p| p.align == Some(xs_doc_model::TextAlign::Right)));
+    assert_eq!(body.paragraphs[3].line_spacing, Some(xs_doc_model::LineSpacing::Percent(150000)));
     s.key("escape"); undo_all_and_redo(&mut s);
 }
 
@@ -8847,29 +8847,29 @@ pub(crate) fn active_paragraph_toolbar_state() {
     s.toolbar_menu("align", "align.center");
     let third = s.with(|e, _| e.edited_body().unwrap().clone());
     let third_list = s.with(|e, _| e.selected_list());
-    assert_eq!(s.with(|e, _| e.selected_text_style().unwrap().align), ibis_doc_model::TextAlign::Center);
+    assert_eq!(s.with(|e, _| e.selected_text_style().unwrap().align), xs_doc_model::TextAlign::Center);
     s.toolbar("numbered");
-    assert_eq!(s.with(|e, _| e.selected_list()), Some(ibis_doc_model::ListKind::Numbered));
+    assert_eq!(s.with(|e, _| e.selected_list()), Some(xs_doc_model::ListKind::Numbered));
     s.toolbar("numbered");
-    assert_eq!(s.with(|e, _| e.selected_list()), Some(ibis_doc_model::ListKind::None));
+    assert_eq!(s.with(|e, _| e.selected_list()), Some(xs_doc_model::ListKind::None));
     assert_eq!(s.with(|e, _| e.edited_body().unwrap().paragraphs[0].clone()), third.paragraphs[0]);
     s.key("home"); s.key("left"); s.toolbar_menu("align", "align.right"); s.toolbar("numbered");
-    assert_eq!(s.with(|e, _| e.selected_text_style().unwrap().align), ibis_doc_model::TextAlign::Right);
-    assert_eq!(s.with(|e, _| e.selected_list()), Some(ibis_doc_model::ListKind::Numbered), "soft line inherits parent list state");
+    assert_eq!(s.with(|e, _| e.selected_text_style().unwrap().align), xs_doc_model::TextAlign::Right);
+    assert_eq!(s.with(|e, _| e.selected_list()), Some(xs_doc_model::ListKind::Numbered), "soft line inherits parent list state");
     s.toolbar("numbered");
-    assert_eq!(s.with(|e, _| e.selected_list()), Some(ibis_doc_model::ListKind::None));
+    assert_eq!(s.with(|e, _| e.selected_list()), Some(xs_doc_model::ListKind::None));
     s.key("cmd-home");
     assert_eq!(s.with(|e, _| e.selected_text_style().unwrap().align), third.paragraphs[0].align.unwrap_or(third.style.align));
     assert_eq!(s.with(|e, _| e.selected_list()), third_list);
     s.save_as("active-paragraphs.pptx");
     let saved = s.reopen(); let body = saved.slides[0].shapes[1].text_body().unwrap();
-    assert_eq!(body.paragraphs[3].align, Some(ibis_doc_model::TextAlign::Center));
-    assert_eq!(body.paragraphs[1].align, Some(ibis_doc_model::TextAlign::Right));
+    assert_eq!(body.paragraphs[3].align, Some(xs_doc_model::TextAlign::Center));
+    assert_eq!(body.paragraphs[1].align, Some(xs_doc_model::TextAlign::Right));
     s.key("escape"); undo_all_and_redo(&mut s);
 }
 
 pub(crate) fn line_end_size_cap_and_compound() {
-    use ibis_doc_model::{EndSize, LineCap, LineCompound, LineEnd};
+    use xs_doc_model::{EndSize, LineCap, LineCompound, LineEnd};
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
     s.toolbar_menu("insert-line", "pptx.arrow");
     let point = s.at(EmuPoint::new(4_000_000, 4_000_000)); s.click(point);
@@ -8907,7 +8907,7 @@ pub(crate) fn line_end_size_cap_and_compound() {
 }
 
 pub(crate) fn custom_linear_gradient_targets_and_conflicts() {
-    use ibis_doc_model::{AutoShape,Color,Command,EmuRect,Geometry,GradientStop,Rgb,Shape,Table,TextBody,TextStyle};
+    use xs_doc_model::{AutoShape,Color,Command,EmuRect,Geometry,GradientStop,Rgb,Shape,Table,TextBody,TextStyle};
     let mut s=Scenario::open("test/editing/pptx-plan.pptx");
     s.update(|e,_,cx| {
         let mut auto=AutoShape::new(Geometry::Rect,Fill::Solid(Color::BLACK),None);auto.text=Some(TextBody::plain("gradient target",TextStyle::default()));auto.glow=Some((Color {rgb:Rgb(0x4472C4),alpha:128, theme: None },63_500));let id=e.document.ids().new_shape_id();e.insert_shape(Shape::new(id,EmuRect::new(500_000,500_000,2_000_000,1_000_000),ShapeKind::Auto(auto)),cx);
@@ -8921,11 +8921,11 @@ pub(crate) fn custom_linear_gradient_targets_and_conflicts() {
     for (angle,bad) in [("-1",["0","000000","100"]),("360",["0","000000","100"]),("NaN",["0","000000","100"]),("1",["-0.1","000000","100"]),("1",["100.1","000000","100"]),("1",["0","ABCDE","100"]),("1",["0","000000","NaN"]),("1",["0","000000","101"])] {
         s.menu("pptx.fill.custom");fields(&mut s,angle,&[bad,["50","FFFFFF","100"],["100","123456","100"]]);let before=s.with(|e,_|e.presentation().clone());press_panel_button(&mut s,"pptx-gradient-apply");assert_eq!(s.with(|e,_|e.presentation().clone()),before);assert!(s.with(|e,_|e.shape_edit.gradient_panel.is_some()));press_panel_button(&mut s,"pptx-gradient-cancel");
     }
-    s.menu("pptx.fill.custom");s.update(|e,_,cx|e.set_shape_glow(Some((ibis_doc_model::Color{rgb:ibis_doc_model::Rgb(0xFFC000),alpha:160, theme: None },127_000)),cx));let altered=s.with(|e,_|e.presentation().clone());press_panel_button(&mut s,"pptx-gradient-apply");assert_eq!(s.with(|e,_|e.presentation().clone()),altered);assert!(s.with(|e,_|e.shape_edit.gradient_panel.is_some()));press_panel_button(&mut s,"pptx-gradient-cancel");
+    s.menu("pptx.fill.custom");s.update(|e,_,cx|e.set_shape_glow(Some((xs_doc_model::Color{rgb:xs_doc_model::Rgb(0xFFC000),alpha:160, theme: None },127_000)),cx));let altered=s.with(|e,_|e.presentation().clone());press_panel_button(&mut s,"pptx-gradient-apply");assert_eq!(s.with(|e,_|e.presentation().clone()),altered);assert!(s.with(|e,_|e.shape_edit.gradient_panel.is_some()));press_panel_button(&mut s,"pptx-gradient-cancel");
     s.menu("pptx.fill.custom");s.double_click_shape(own);s.update(|e,_,cx|e.input_mark("未確定",cx));let marked=s.with(|e,_|e.edited_body().unwrap().clone());press_panel_button(&mut s,"pptx-gradient-apply");assert_eq!(s.with(|e,_|e.edited_body().unwrap().clone()),marked);assert!(s.with(|e,_|e.text_editing().unwrap().marked.is_some()));press_panel_button(&mut s,"pptx-gradient-cancel");s.update(|e,w,cx| {e.input_mark("",cx);e.end_text_edit(w,cx);});
     s.menu("pptx.background.custom");press_panel_button(&mut s,"pptx-gradient-add");fields(&mut s,"12.5",&[["100","112233","50"],["0","AABBCC","0"],["25","00FF00","37.5"]]);let mut background=expected.clone();let Fill::Linear {angle,..}=&mut background else {panic!("linear")};*angle=750_000;let before=s.with(|e,_|e.slide().background.clone());press_panel_button(&mut s,"pptx-gradient-apply");assert_eq!(s.with(|e,_|e.slide().background.clone()),background);s.key("cmd-z");assert_eq!(s.with(|e,_|e.slide().background.clone()),before);s.key("cmd-shift-z");s.save_as("custom-background-gradient.pptx");assert_eq!(s.reopen().slides[0].background,background);
     s.menu("pptx.background.custom");s.update(|e,_,cx|e.set_background(Fill::Solid(Color::BLACK),cx));let altered=s.with(|e,_|e.presentation().clone());press_panel_button(&mut s,"pptx-gradient-apply");assert_eq!(s.with(|e,_|e.presentation().clone()),altered);assert!(s.with(|e,_|e.shape_edit.gradient_panel.is_some()));press_panel_button(&mut s,"pptx-gradient-cancel");s.key("cmd-z");
-    s.click_shape(table);let frame=s.with(|e,_|e.slide().shapes[table].frame);let cell=s.at(ibis_doc_model::EmuPoint::new(frame.x+750_000,frame.y+300_000));s.double_click(cell);assert_eq!(s.with(|e,_|e.text_editing().unwrap().cell),Some((0,0)));s.menu("pptx.fill.custom");fields(&mut s,"33.333",&[["100","112233","50"],["0","AABBCC","0"]]);let before=s.with(|e,_|e.slide().shapes[table].clone());press_panel_button(&mut s,"pptx-gradient-apply");let mut changed=before.clone();let ShapeKind::Table(t)=&mut changed.kind else {panic!("table")};t.rows[0].cells[0].fill=Fill::Linear {angle:1_999_980,scaled:false,stops:vec![GradientStop {position:0,color:Color {rgb:Rgb(0xAABBCC),alpha:0, theme: None }},GradientStop {position:100_000,color:Color {rgb:Rgb(0x112233),alpha:128, theme: None }}]};assert_eq!(s.with(|e,_|e.slide().shapes[table].clone()),changed);s.key("cmd-z");assert_eq!(s.with(|e,_|e.slide().shapes[table].clone()),before);s.key("cmd-shift-z");s.save_as("custom-cell-gradient.pptx");assert_eq!(s.reopen().slides[0].shapes[table].kind,changed.kind);s.key("escape");
+    s.click_shape(table);let frame=s.with(|e,_|e.slide().shapes[table].frame);let cell=s.at(xs_doc_model::EmuPoint::new(frame.x+750_000,frame.y+300_000));s.double_click(cell);assert_eq!(s.with(|e,_|e.text_editing().unwrap().cell),Some((0,0)));s.menu("pptx.fill.custom");fields(&mut s,"33.333",&[["100","112233","50"],["0","AABBCC","0"]]);let before=s.with(|e,_|e.slide().shapes[table].clone());press_panel_button(&mut s,"pptx-gradient-apply");let mut changed=before.clone();let ShapeKind::Table(t)=&mut changed.kind else {panic!("table")};t.rows[0].cells[0].fill=Fill::Linear {angle:1_999_980,scaled:false,stops:vec![GradientStop {position:0,color:Color {rgb:Rgb(0xAABBCC),alpha:0, theme: None }},GradientStop {position:100_000,color:Color {rgb:Rgb(0x112233),alpha:128, theme: None }}]};assert_eq!(s.with(|e,_|e.slide().shapes[table].clone()),changed);s.key("cmd-z");assert_eq!(s.with(|e,_|e.slide().shapes[table].clone()),before);s.key("cmd-shift-z");s.save_as("custom-cell-gradient.pptx");assert_eq!(s.reopen().slides[0].shapes[table].kind,changed.kind);s.key("escape");
     s.click_shape(table);s.double_click(cell);let corner=cell_middle(&mut s,table,0,1);s.shift_click(corner);assert_eq!(s.with(|e,_|e.text_editing().unwrap().cell_anchor),Some((0,1)));s.menu("pptx.fill.custom");fields(&mut s,"45",&[["0","102938","100"],["100","ABCDEF","25"]]);let before=s.with(|e,_|e.slide().shapes[table].clone());press_panel_button(&mut s,"pptx-gradient-apply");let mut changed=before.clone();let ShapeKind::Table(t)=&mut changed.kind else {panic!("table")};let range_fill=Fill::Linear {angle:2_700_000,scaled:false,stops:vec![GradientStop {position:0,color:Color::opaque(Rgb(0x102938))},GradientStop {position:100_000,color:Color {rgb:Rgb(0xABCDEF),alpha:64, theme: None }}]};for cell in &mut t.rows[0].cells {cell.fill=range_fill.clone();}assert_eq!(s.with(|e,_|e.slide().shapes[table].clone()),changed);s.save_as("custom-cell-range-gradient.pptx");assert_eq!(s.reopen().slides[0].shapes[table].kind,changed.kind);s.key("escape");
     let ids=s.with(|e,_|vec![e.slide().shapes[own].id,e.slide().shapes[table].id]);s.update(|e,_,_|e.set_selection(ids));s.menu("pptx.fill.custom");fields(&mut s,"30",&[["0","000000","100"],["50","808080","20"],["100","FFFFFF","100"]]);let before=s.with(|e,_|e.slide().clone());press_panel_button(&mut s,"pptx-gradient-apply");let mut changed=before.clone();let multi_fill=Fill::Linear {angle:1_800_000,scaled:false,stops:vec![GradientStop {position:0,color:Color::BLACK},GradientStop {position:50_000,color:Color {rgb:Rgb(0x808080),alpha:51, theme: None }},GradientStop {position:100_000,color:Color::WHITE}]};let ShapeKind::Auto(a)=&mut changed.shapes[own].kind else {panic!("auto")};a.fill=multi_fill.clone();let ShapeKind::Table(t)=&mut changed.shapes[table].kind else {panic!("table")};for cell in t.rows.iter_mut().flat_map(|r|&mut r.cells) {cell.fill=multi_fill.clone();}assert_eq!(s.with(|e,_|e.slide().clone()),changed);s.key("cmd-z");assert_eq!(s.with(|e,_|e.slide().clone()),before);s.key("cmd-shift-z");s.save_as("custom-multi-gradient.pptx");let saved=s.reopen();assert_eq!(saved.slides[0].shapes[own].kind,changed.shapes[own].kind);assert_eq!(saved.slides[0].shapes[table].kind,changed.shapes[table].kind);s.update(|e,_,_| {let id=e.slide().shapes[own].id;e.set_selection(vec![id]);});
     s.click_shape(own);s.menu("pptx.fill.custom");s.update(|e,_,cx| {let slide=e.current_slide;let shape=e.slide().shapes[own].id;e.run(vec![Command::DeleteShape { slide, shapes: vec![shape], with_attached: true }],cx);});let deleted=s.with(|e,_|e.presentation().clone());press_panel_button(&mut s,"pptx-gradient-apply");assert_eq!(s.with(|e,_|e.presentation().clone()),deleted);assert!(s.with(|e,_|e.shape_edit.gradient_panel.is_some()));press_panel_button(&mut s,"pptx-gradient-cancel");s.key("cmd-z");undo_all_and_redo(&mut s);
@@ -8933,7 +8933,7 @@ pub(crate) fn custom_linear_gradient_targets_and_conflicts() {
 
 
 pub(crate) fn custom_path_gradient_targets_and_conflicts() {
-    use ibis_doc_model::{AutoShape,Color,Command,EmuRect,Geometry,GradientPath,GradientStop,Shape,Table,TextBody,TextStyle};
+    use xs_doc_model::{AutoShape,Color,Command,EmuRect,Geometry,GradientPath,GradientStop,Shape,Table,TextBody,TextStyle};
     let stops=vec![GradientStop {position:0,color:Color::BLACK},GradientStop {position:100_000,color:Color::WHITE}];
     let mut s=Scenario::open("test/editing/pptx-plan.pptx");
     s.update(|e,_,cx| {let mut auto=AutoShape::new(Geometry::Rect,Fill::Path {path:GradientPath::Circle,focus:[50_000;4],stops:stops.clone()},None);auto.text=Some(TextBody::plain("path gradient target",TextStyle::default()));let id=e.document.ids().new_shape_id();e.insert_shape(Shape::new(id,EmuRect::new(500_000,500_000,2_000_000,1_000_000),ShapeKind::Auto(auto)),cx);let id=e.document.ids().new_shape_id();e.insert_shape(Shape::new(id,EmuRect::new(4_000_000,2_000_000,3_000_000,1_200_000),ShapeKind::Table(Box::new(Table::new_grid(2,2,3_000_000,1_200_000)))),cx);});s.save_as("../pptx-gradient-path-custom-base.pptx");drop(s);
@@ -8948,7 +8948,7 @@ pub(crate) fn custom_path_gradient_targets_and_conflicts() {
     s.menu("pptx.background.custom-path");press_panel_button(&mut s,"pptx-gradient-rect");focus(&mut s,["-0.001","100.001","0","50"]);let expected=Fill::Path {path:GradientPath::Rect,focus:[-1,100_001,0,50_000],stops:stops.clone()};let before=s.with(|e,_|e.slide().background.clone());press_panel_button(&mut s,"pptx-gradient-apply");assert_eq!(s.with(|e,_|e.slide().background.clone()),expected);s.key("cmd-z");assert_eq!(s.with(|e,_|e.slide().background.clone()),before);s.key("cmd-shift-z");s.save_as("custom-path-background.pptx");assert_eq!(s.reopen().slides[0].background,expected);
     s.click_shape(table);let cell=cell_middle(&mut s,table,0,0);s.double_click(cell);let corner=cell_middle(&mut s,table,0,1);s.shift_click(corner);s.menu("pptx.fill.custom-path");press_panel_button(&mut s,"pptx-gradient-shape");focus(&mut s,["12.345","23.456","34.567","45.678"]);let fill=Fill::Path {path:GradientPath::Shape,focus:[12_345,23_456,34_567,45_678],stops:stops.clone()};let before=s.with(|e,_|e.slide().shapes[table].clone());let mut changed=before.clone();let ShapeKind::Table(t)=&mut changed.kind else {panic!("table")};for cell in &mut t.rows[0].cells {cell.fill=fill.clone();}press_panel_button(&mut s,"pptx-gradient-apply");assert_eq!(s.with(|e,_|e.slide().shapes[table].clone()),changed);s.key("cmd-z");assert_eq!(s.with(|e,_|e.slide().shapes[table].clone()),before);s.key("cmd-shift-z");s.save_as("custom-path-cell-range.pptx");assert_eq!(s.reopen().slides[0].shapes[table].kind,changed.kind);s.key("escape");
     s.update(|e,_,_| {let ids=vec![e.slide().shapes[own].id,e.slide().shapes[table].id];e.set_selection(ids);});s.menu("pptx.fill.custom-path");press_panel_button(&mut s,"pptx-gradient-rect");focus(&mut s,["20","30","40","50"]);let fill=Fill::Path {path:GradientPath::Rect,focus:[20_000,30_000,40_000,50_000],stops:stops.clone()};let before=s.with(|e,_|e.slide().clone());let mut changed=before.clone();let ShapeKind::Auto(a)=&mut changed.shapes[own].kind else {panic!("auto")};a.fill=fill.clone();let ShapeKind::Table(t)=&mut changed.shapes[table].kind else {panic!("table")};for cell in t.rows.iter_mut().flat_map(|r|&mut r.cells) {cell.fill=fill.clone();}press_panel_button(&mut s,"pptx-gradient-apply");assert_eq!(s.with(|e,_|e.slide().clone()),changed);s.key("cmd-z");assert_eq!(s.with(|e,_|e.slide().clone()),before);s.key("cmd-shift-z");s.save_as("custom-path-multi.pptx");let saved=s.reopen();assert_eq!(saved.slides[0].shapes[own].kind,changed.shapes[own].kind);assert_eq!(saved.slides[0].shapes[table].kind,changed.shapes[table].kind);
-    s.update(|e,_,_| {let id=e.slide().shapes[own].id;e.set_selection(vec![id]);});s.menu("pptx.fill.custom-path");press_panel_button(&mut s,"pptx-gradient-add");s.update(|e,w,cx| {let fields=e.shape_edit.gradient_panel.as_ref().unwrap().stops[2].clone();for (f,v) in fields.iter().zip(["50","12aBcD","37.5"]) {f.update(cx,|f,cx|f.set_value(v,w,cx));}});let before=s.with(|e,_|e.slide().shapes[own].clone());press_panel_button(&mut s,"pptx-gradient-apply");let mut changed=before.clone();let ShapeKind::Auto(a)=&mut changed.kind else {panic!("auto")};a.fill=Fill::Path {path:GradientPath::Rect,focus:[20_000,30_000,40_000,50_000],stops:vec![stops[0].clone(),GradientStop {position:50_000,color:Color {rgb:ibis_doc_model::Rgb(0x12ABCD),alpha:96, theme: None }},stops[1].clone()]};assert_eq!(s.with(|e,_|e.slide().shapes[own].clone()),changed);s.key("cmd-z");assert_eq!(s.with(|e,_|e.slide().shapes[own].clone()),before);s.key("cmd-shift-z");s.save_as("custom-path-three-stops.pptx");assert_eq!(s.reopen().slides[0].shapes[own].kind,changed.kind);
+    s.update(|e,_,_| {let id=e.slide().shapes[own].id;e.set_selection(vec![id]);});s.menu("pptx.fill.custom-path");press_panel_button(&mut s,"pptx-gradient-add");s.update(|e,w,cx| {let fields=e.shape_edit.gradient_panel.as_ref().unwrap().stops[2].clone();for (f,v) in fields.iter().zip(["50","12aBcD","37.5"]) {f.update(cx,|f,cx|f.set_value(v,w,cx));}});let before=s.with(|e,_|e.slide().shapes[own].clone());press_panel_button(&mut s,"pptx-gradient-apply");let mut changed=before.clone();let ShapeKind::Auto(a)=&mut changed.kind else {panic!("auto")};a.fill=Fill::Path {path:GradientPath::Rect,focus:[20_000,30_000,40_000,50_000],stops:vec![stops[0].clone(),GradientStop {position:50_000,color:Color {rgb:xs_doc_model::Rgb(0x12ABCD),alpha:96, theme: None }},stops[1].clone()]};assert_eq!(s.with(|e,_|e.slide().shapes[own].clone()),changed);s.key("cmd-z");assert_eq!(s.with(|e,_|e.slide().shapes[own].clone()),before);s.key("cmd-shift-z");s.save_as("custom-path-three-stops.pptx");assert_eq!(s.reopen().slides[0].shapes[own].kind,changed.kind);
     s.menu("pptx.fill.custom-path");press_panel_button(&mut s,"pptx-gradient-cancel");s.menu("pptx.fill.custom");assert!(s.with(|e,_|e.shape_edit.gradient_panel.as_ref().unwrap().path.is_none()));press_panel_button(&mut s,"pptx-gradient-cancel");s.menu("pptx.fill.custom-path");assert_eq!(s.with(|e,_|e.shape_edit.gradient_panel.as_ref().unwrap().path),Some(GradientPath::Rect));press_panel_button(&mut s,"pptx-gradient-cancel");
     s.menu("pptx.fill.custom-path");s.update(|e,_,cx| {let slide=e.current_slide;let shape=e.slide().shapes[own].id;e.run(vec![Command::DeleteShape { slide, shapes: vec![shape], with_attached: true }],cx);});let deleted=s.with(|e,_|e.presentation().clone());press_panel_button(&mut s,"pptx-gradient-apply");assert_eq!(s.with(|e,_|e.presentation().clone()),deleted);assert!(s.with(|e,_|e.shape_edit.gradient_panel.is_some()));press_panel_button(&mut s,"pptx-gradient-cancel");s.key("cmd-z");undo_all_and_redo(&mut s);
 }
@@ -8957,9 +8957,9 @@ pub(crate) fn custom_path_gradient_targets_and_conflicts() {
 /// A click on a shape with no text puts the caret in (an empty text body); leaving without typing takes
 /// the body back and leaves no undo step, while typing keeps it.
 pub(crate) fn click_on_empty_shape_leaves_it_unchanged() {
-    use ibis_doc_model::{AutoShape,EmuRect,Geometry,Rgb,Shape};
+    use xs_doc_model::{AutoShape,EmuRect,Geometry,Rgb,Shape};
     let mut s=Scenario::open("test/editing/pptx-plan.pptx");
-    s.update(|e,_,cx| {let id=e.document.ids().new_shape_id();e.insert_shape(Shape::new(id,EmuRect::new(500_000,500_000,2_000_000,1_000_000),ShapeKind::Auto(AutoShape::new(Geometry::Rect,Fill::Solid(ibis_doc_model::Color::opaque(Rgb(0x336699))),None))),cx);});
+    s.update(|e,_,cx| {let id=e.document.ids().new_shape_id();e.insert_shape(Shape::new(id,EmuRect::new(500_000,500_000,2_000_000,1_000_000),ShapeKind::Auto(AutoShape::new(Geometry::Rect,Fill::Solid(xs_doc_model::Color::opaque(Rgb(0x336699))),None))),cx);});
     let own=s.shapes()-1;
     let original=s.with(|e,_|e.slide().shapes[own].clone());let undo=s.with(|e,_|e.document.undo_len());
     s.click_shape(own);
@@ -8975,7 +8975,7 @@ pub(crate) fn click_on_empty_shape_leaves_it_unchanged() {
 }
 
 pub(crate) fn gradient_stop_count_on_reopened_source() {
-    use ibis_doc_model::{AutoShape,Color,EmuRect,Geometry,GradientPath,GradientStop,Rgb,Shape};
+    use xs_doc_model::{AutoShape,Color,EmuRect,Geometry,GradientPath,GradientStop,Rgb,Shape};
     for path_mode in [false,true] {
         let mut s=Scenario::open("test/editing/pptx-plan.pptx");
         s.update(|e,_,cx| {let stops=vec![GradientStop {position:0,color:Color::BLACK},GradientStop {position:50_000,color:Color::opaque(Rgb(0x112233))},GradientStop {position:100_000,color:Color::WHITE}];let fill=if path_mode {Fill::Path {path:GradientPath::Rect,focus:[50_000;4],stops}} else {Fill::Linear {angle:0,scaled:false,stops}};let id=e.document.ids().new_shape_id();e.insert_shape(Shape::new(id,EmuRect::new(500_000,500_000,2_000_000,1_000_000),ShapeKind::Auto(AutoShape::new(Geometry::Rect,fill,None))),cx);});
@@ -8988,7 +8988,7 @@ pub(crate) fn gradient_stop_count_on_reopened_source() {
 }
 
 pub(crate) fn custom_pattern_all_presets_targets_and_conflicts() {
-    use ibis_doc_model::{AutoShape,Color,Command,EmuRect,Geometry,Rgb,Shape,Table,TextBody,TextStyle};
+    use xs_doc_model::{AutoShape,Color,Command,EmuRect,Geometry,Rgb,Shape,Table,TextBody,TextStyle};
     let fg=Color {rgb:Rgb(0x12ABCD),alpha:96, theme: None };let bg=Color {rgb:Rgb(0xFEDCBA),alpha:64, theme: None };
     let mut s=Scenario::open("test/editing/pptx-plan.pptx");s.update(|e,_,cx| {let mut auto=AutoShape::new(Geometry::Rect,Fill::Pattern {preset:"pct25".into(),foreground:fg,background:bg},None);auto.text=Some(TextBody::plain("pattern target",TextStyle::default()));let id=e.document.ids().new_shape_id();e.insert_shape(Shape::new(id,EmuRect::new(500_000,500_000,2_000_000,1_000_000),ShapeKind::Auto(auto)),cx);let id=e.document.ids().new_shape_id();e.insert_shape(Shape::new(id,EmuRect::new(4_000_000,2_000_000,3_000_000,1_200_000),ShapeKind::Table(Box::new(Table::new_grid(2,2,3_000_000,1_200_000)))),cx);});s.save_as("../pptx-pattern-custom-base.pptx");drop(s);
     let mut s=Scenario::open("target/scenario/pptx-pattern-custom-base.pptx");let own=s.shapes()-2;let table=s.shapes()-1;s.click_shape(own);
@@ -9014,11 +9014,11 @@ pub(crate) fn custom_pattern_all_presets_targets_and_conflicts() {
 pub(crate) fn custom_gradient_preflight_atomic_rejection() {
     let mut s=Scenario::open("test/benchmark/earnings-presentation.pptx");
     let (page,attached)=s.with(|e,_|e.presentation().slides.iter().enumerate().find_map(|(i,sl)|sl.attached.values().flatten().find(|&&id|sl.shape(id).is_some_and(|sh|matches!(sh.kind,ShapeKind::Auto(_)))).map(|&id|(i+1,id))).expect("attached auto"));s.page(page);
-    s.update(|e,_,cx| {let id=e.document.ids().new_shape_id();let auto=ibis_doc_model::AutoShape::new(ibis_doc_model::Geometry::Rect,Fill::Solid(ibis_doc_model::Color::BLACK),None);e.insert_shape(ibis_doc_model::Shape::new(id,ibis_doc_model::EmuRect::new(500_000,500_000,2_000_000,1_000_000),ShapeKind::Auto(auto)),cx);});let own=s.with(|e,_|e.slide().shapes.last().unwrap().id);s.update(|e,_,_|e.set_selection(vec![own,attached]));for menu in ["pptx.fill.custom","pptx.fill.custom-path","pptx.fill.custom-pattern"] {s.menu(menu);s.key("cmd-a");s.type_text(if menu.ends_with("pattern") {"12ABCD"} else {"12.345"});let before=s.with(|e,_|e.presentation().clone());press_panel_button(&mut s,"pptx-gradient-apply");assert_eq!(s.with(|e,_|e.presentation().clone()),before,"unsupported attached target rejects the valid target too: {menu}");assert!(s.with(|e,_|e.shape_edit.gradient_panel.is_some()));press_panel_button(&mut s,"pptx-gradient-cancel");}undo_all_and_redo(&mut s);
+    s.update(|e,_,cx| {let id=e.document.ids().new_shape_id();let auto=xs_doc_model::AutoShape::new(xs_doc_model::Geometry::Rect,Fill::Solid(xs_doc_model::Color::BLACK),None);e.insert_shape(xs_doc_model::Shape::new(id,xs_doc_model::EmuRect::new(500_000,500_000,2_000_000,1_000_000),ShapeKind::Auto(auto)),cx);});let own=s.with(|e,_|e.slide().shapes.last().unwrap().id);s.update(|e,_,_|e.set_selection(vec![own,attached]));for menu in ["pptx.fill.custom","pptx.fill.custom-path","pptx.fill.custom-pattern"] {s.menu(menu);s.key("cmd-a");s.type_text(if menu.ends_with("pattern") {"12ABCD"} else {"12.345"});let before=s.with(|e,_|e.presentation().clone());press_panel_button(&mut s,"pptx-gradient-apply");assert_eq!(s.with(|e,_|e.presentation().clone()),before,"unsupported attached target rejects the valid target too: {menu}");assert!(s.with(|e,_|e.shape_edit.gradient_panel.is_some()));press_panel_button(&mut s,"pptx-gradient-cancel");}undo_all_and_redo(&mut s);
 }
 
 pub(crate) fn gradient_and_pattern_fill_presets() {
-    use ibis_doc_model::{Color, Rgb, GradientPath, GradientStop};
+    use xs_doc_model::{Color, Rgb, GradientPath, GradientStop};
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
     s.select_shape(1);
     let original = s.with(|e, _| e.slide().shapes[1].clone());
@@ -9096,7 +9096,7 @@ pub(crate) fn group_and_ungroup_shapes() {
     assert_eq!(nested_groups[0].name, "グループ 2");
     assert_eq!(nested_groups[0].children.len(), 2);
     match &nested_groups[0].children[0] {
-        ibis_doc_model::GroupMember::Group(inner) => {
+        xs_doc_model::GroupMember::Group(inner) => {
             assert_eq!(inner.name, "グループ 1");
             assert_eq!(inner.children.len(), 2);
         }
@@ -9353,21 +9353,21 @@ pub(crate) fn change_case_and_caps() {
 
     // 7. Caps (All Caps & Small Caps toggles)
     s.menu("text.caps");
-    assert_eq!(s.with(|e, _| e.slide().shapes[0].text_body().unwrap().paragraphs[0].runs[0].style.caps), ibis_doc_model::Caps::All);
+    assert_eq!(s.with(|e, _| e.slide().shapes[0].text_body().unwrap().paragraphs[0].runs[0].style.caps), xs_doc_model::Caps::All);
     s.menu("text.caps");
-    assert_eq!(s.with(|e, _| e.slide().shapes[0].text_body().unwrap().paragraphs[0].runs[0].style.caps), ibis_doc_model::Caps::None);
+    assert_eq!(s.with(|e, _| e.slide().shapes[0].text_body().unwrap().paragraphs[0].runs[0].style.caps), xs_doc_model::Caps::None);
 
     s.menu("text.small-caps");
-    assert_eq!(s.with(|e, _| e.slide().shapes[0].text_body().unwrap().paragraphs[0].runs[0].style.caps), ibis_doc_model::Caps::Small);
+    assert_eq!(s.with(|e, _| e.slide().shapes[0].text_body().unwrap().paragraphs[0].runs[0].style.caps), xs_doc_model::Caps::Small);
     s.menu("text.small-caps");
-    assert_eq!(s.with(|e, _| e.slide().shapes[0].text_body().unwrap().paragraphs[0].runs[0].style.caps), ibis_doc_model::Caps::None);
+    assert_eq!(s.with(|e, _| e.slide().shapes[0].text_body().unwrap().paragraphs[0].runs[0].style.caps), xs_doc_model::Caps::None);
 
     // 8. Multiple runs style preservation
     s.double_click_shape(0);
     s.key("cmd-a");
     s.type_text("hello world");
     s.update(|e, window, cx| {
-        e.format_characters(window, cx, ibis_doc_model::CharacterFormat { bold: Some(true), ..Default::default() });
+        e.format_characters(window, cx, xs_doc_model::CharacterFormat { bold: Some(true), ..Default::default() });
     });
     s.key("escape");
     s.click_shape(0);
@@ -9380,7 +9380,7 @@ pub(crate) fn change_case_and_caps() {
     let reopened = s.reopen();
     let re_body = reopened.slides[0].shapes[0].text_body().unwrap();
     assert_eq!(re_body.text(), "HELLO WORLD");
-    assert_eq!(re_body.paragraphs[0].runs[0].style.caps, ibis_doc_model::Caps::All);
+    assert_eq!(re_body.paragraphs[0].runs[0].style.caps, xs_doc_model::Caps::All);
 }
 
 /// PPTX-TEXT-020, PPTX-TEXT-019: 表セルの上下配置（Top/Middle/Bottom）および縦書き・横書き・時計回り回転の設定、Undo/Redo、保存ラウンドトリップ
@@ -9398,18 +9398,18 @@ pub(crate) fn table_cell_vertical_anchor_and_text_direction() {
 
     // 1. Vertical anchor (Top / Middle / Bottom)
     s.menu("pptx.text.bottom");
-    assert_eq!(s.with(|e, _| e.edited_body().unwrap().anchor), ibis_doc_model::VerticalAnchor::Bottom);
+    assert_eq!(s.with(|e, _| e.edited_body().unwrap().anchor), xs_doc_model::VerticalAnchor::Bottom);
 
     s.menu("pptx.text.top");
-    assert_eq!(s.with(|e, _| e.edited_body().unwrap().anchor), ibis_doc_model::VerticalAnchor::Top);
+    assert_eq!(s.with(|e, _| e.edited_body().unwrap().anchor), xs_doc_model::VerticalAnchor::Top);
 
     s.menu("pptx.text.middle");
-    assert_eq!(s.with(|e, _| e.edited_body().unwrap().anchor), ibis_doc_model::VerticalAnchor::Middle);
+    assert_eq!(s.with(|e, _| e.edited_body().unwrap().anchor), xs_doc_model::VerticalAnchor::Middle);
 
     // 2. Text direction (vertical / clockwise / horizontal)
     s.menu("pptx.text.vertical");
     assert!(s.with(|e, _| e.edited_body().unwrap().vertical));
-    assert_eq!(s.with(|e, _| e.edited_body().unwrap().vertical_kind), ibis_doc_model::VerticalKind::EastAsian);
+    assert_eq!(s.with(|e, _| e.edited_body().unwrap().vertical_kind), xs_doc_model::VerticalKind::EastAsian);
 
     s.menu("pptx.text.clockwise");
     assert_eq!(s.with(|e, _| e.edited_body().unwrap().sideways), 5_400_000);
@@ -9433,9 +9433,9 @@ pub(crate) fn table_cell_vertical_anchor_and_text_direction() {
     let reopened = s.reopen();
     let ShapeKind::Table(t) = &reopened.slides[page].shapes[shape].kind else { panic!("table") };
     let re_cell_text = &t.rows[1].cells[1].text;
-    assert_eq!(re_cell_text.anchor, ibis_doc_model::VerticalAnchor::Bottom);
+    assert_eq!(re_cell_text.anchor, xs_doc_model::VerticalAnchor::Bottom);
     assert!(re_cell_text.vertical);
-    assert_eq!(re_cell_text.vertical_kind, ibis_doc_model::VerticalKind::EastAsian);
+    assert_eq!(re_cell_text.vertical_kind, xs_doc_model::VerticalKind::EastAsian);
 }
 
 /// フォントの置換: replace a font across the entire presentation (multiple
@@ -9450,7 +9450,7 @@ pub(crate) fn replace_fonts_presentation() {
     s.type_text("First Arial Text");
     s.key("cmd-a");
     s.update(|e, w, cx| {
-        e.format_characters(w, cx, ibis_doc_model::CharacterFormat {
+        e.format_characters(w, cx, xs_doc_model::CharacterFormat {
             font: Some(Some("Arial".into())),
             ..Default::default()
         });
@@ -9464,7 +9464,7 @@ pub(crate) fn replace_fonts_presentation() {
     s.type_text("Second Arial Text");
     s.key("cmd-a");
     s.update(|e, w, cx| {
-        e.format_characters(w, cx, ibis_doc_model::CharacterFormat {
+        e.format_characters(w, cx, xs_doc_model::CharacterFormat {
             font: Some(Some("Arial".into())),
             ..Default::default()
         });
@@ -9477,7 +9477,7 @@ pub(crate) fn replace_fonts_presentation() {
     s.type_text("Cell Arial Text");
     s.key("cmd-a");
     s.update(|e, w, cx| {
-        e.format_characters(w, cx, ibis_doc_model::CharacterFormat {
+        e.format_characters(w, cx, xs_doc_model::CharacterFormat {
             font: Some(Some("Arial".into())),
             ..Default::default()
         });
@@ -9558,7 +9558,7 @@ pub(crate) fn font_embedding_and_substitution() {
     s.type_text("Text with Custom Font");
     s.key("cmd-a");
     s.update(|e, w, cx| {
-        e.format_characters(w, cx, ibis_doc_model::CharacterFormat {
+        e.format_characters(w, cx, xs_doc_model::CharacterFormat {
             font: Some(Some("CustomNonExistentFont".into())),
             ..Default::default()
         });
@@ -9639,7 +9639,7 @@ pub(crate) fn show_properties_and_slideshow_controls() {
 
     // 設定を変更: Browse (個人として閲覧), ループ, アニメーションなし, スライド範囲 2〜3
     s.update(|e, _, cx| {
-        e.set_show_panel_type(ibis_doc_model::ShowType::Browse, cx);
+        e.set_show_panel_type(xs_doc_model::ShowType::Browse, cx);
         e.toggle_show_panel_option("loop", cx);
         e.toggle_show_panel_option("animation", cx);
         let panel = e.pptx_mut().unwrap().show_panel.as_mut().unwrap();
@@ -9657,10 +9657,10 @@ pub(crate) fn show_properties_and_slideshow_controls() {
     assert!(s.with(|e, _| e.pptx().unwrap().show_panel.is_none()));
 
     let changed = s.with(|e, _| e.presentation().show_properties.clone());
-    assert_eq!(changed.show_type, ibis_doc_model::ShowType::Browse);
+    assert_eq!(changed.show_type, xs_doc_model::ShowType::Browse);
     assert_eq!(changed.loop_continuously, true);
     assert_eq!(changed.show_animation, false);
-    assert_eq!(changed.slide_range, ibis_doc_model::ShowSlideRange::Range { start: 2, end: 3 });
+    assert_eq!(changed.slide_range, xs_doc_model::ShowSlideRange::Range { start: 2, end: 3 });
 
     // スライドショーの制御確認
     // スライド1（インデックス0、範囲外）を選択した状態でショーを開始
@@ -9770,7 +9770,7 @@ pub(crate) fn custom_shows_and_slideshow() {
 
     press_panel_button(&mut s,"pptx-show-apply");
     assert!(s.with(|e, _| e.pptx().unwrap().show_panel.is_none()));
-    assert_eq!(s.with(|e, _| e.presentation().show_properties.slide_range), ibis_doc_model::ShowSlideRange::Custom(show1_id));
+    assert_eq!(s.with(|e, _| e.presentation().show_properties.slide_range), xs_doc_model::ShowSlideRange::Custom(show1_id));
 
     // 通常の start_slideshow を呼ぶとショー1（s1_id, s3_id）の順序で再生される
     s.page(1); // 範囲外のスライド1を選択していても
@@ -9787,7 +9787,7 @@ pub(crate) fn custom_shows_and_slideshow() {
     // 4. ショー1を削除 -> show_properties の slide_range が All に自動リセットされることを確認
     s.update(|e, _, cx| e.remove_custom_show(show1_id, cx));
     assert_eq!(s.with(|e, _| e.presentation().custom_shows.len()), 1);
-    assert_eq!(s.with(|e, _| e.presentation().show_properties.slide_range), ibis_doc_model::ShowSlideRange::All);
+    assert_eq!(s.with(|e, _| e.presentation().show_properties.slide_range), xs_doc_model::ShowSlideRange::All);
 
     // 5. 保存と再読込
     s.save_as("custom-shows-scenario.pptx");
@@ -9856,7 +9856,7 @@ pub(crate) fn animation_preview_and_remove() {
 /// スライドインの方向（下・左・右・上）、スピンの角度・向き、拡大縮小のサイズを変更、
 /// ツールバー「効果のオプション」の有効/無効、Undo / Redo、ファイル保存・再読込を検証。
 pub(crate) fn animation_effect_options() {
-    use ibis_doc_model::{AnimationLook, AnimationSide};
+    use xs_doc_model::{AnimationLook, AnimationSide};
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
 
     // 図形0を選択。最初はアニメーションが無いため anim-options は無効
@@ -9918,7 +9918,7 @@ pub(crate) fn animation_effect_options() {
 /// ズーム（拡大・縮小）、フロートイン/アウト（上下方向オプション）、ワイプ（4方向オプション）の設定、
 /// 効果オプション切り替え、スライドショー再生中の motion 計算、Undo / Redo、ファイル保存・再読込を検証。
 pub(crate) fn animation_zoom_float_wipe_options() {
-    use ibis_doc_model::{AnimationClass, AnimationLook, AnimationSide};
+    use xs_doc_model::{AnimationClass, AnimationLook, AnimationSide};
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
 
     // 1. 図形0を選択し、開始効果「ズーム」を設定
@@ -10004,7 +10004,7 @@ pub(crate) fn animation_zoom_float_wipe_options() {
 /// 直線アニメーション（下・右・上・左）の設定、効果オプションでの方向切り替え、
 /// Undo / Redo、ファイル保存・再読込を検証。
 pub(crate) fn animation_motion_path() {
-    use ibis_doc_model::{AnimationClass, AnimationLook};
+    use xs_doc_model::{AnimationClass, AnimationLook};
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
 
     // 図形0を選択。最初は効果オプション無効
@@ -10066,7 +10066,7 @@ pub(crate) fn animation_by_paragraph() {
     s.toolbar_menu("motion", "pptx.animation.build.paragraph");
     let anim = s.with(|e, _| e.slide().animations.clone());
     assert_eq!(anim.len(), paragraphs, "one for each paragraph");
-    assert!(anim.iter().enumerate().all(|(k, a)| a.paragraph == Some((k as u32, k as u32)) && a.shape == shape && (k == 0 || a.start == ibis_doc_model::AnimationStart::OnClick)));
+    assert!(anim.iter().enumerate().all(|(k, a)| a.paragraph == Some((k as u32, k as u32)) && a.shape == shape && (k == 0 || a.start == xs_doc_model::AnimationStart::OnClick)));
     s.save_as("anim-by-paragraph.pptx");
     let saved = s.reopen();
     assert_eq!(saved.slides[1].animations, anim, "read back as written");
@@ -10080,7 +10080,7 @@ pub(crate) fn animation_by_paragraph() {
 /// テキストの動き 単語別・文字別 (ANIM-020): an effect that takes the text a word or a letter at a time is one effect with an
 /// iteration (`p:iterate`); saved and read back as written; in the show the text is the shape and a part for each word or letter.
 pub(crate) fn animation_by_word_and_letter() {
-    use ibis_doc_model::{TextUnit, UnitGap};
+    use xs_doc_model::{TextUnit, UnitGap};
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
     s.page(2);
     let (shape, size) = s.with(|e, _| {
@@ -10104,7 +10104,7 @@ pub(crate) fn animation_by_word_and_letter() {
     let file = s.save_as("anim-by-word.pptx");
     let saved = s.reopen();
     assert_eq!(saved.slides[1].animations, anim, "read back as written");
-    let xml = ibis_formats::test_files::part_text(&std::fs::read(file).unwrap(), "ppt/slides/slide2.xml").unwrap();
+    let xml = xs_formats::test_files::part_text(&std::fs::read(file).unwrap(), "ppt/slides/slide2.xml").unwrap();
     assert!(xml.contains("<p:iterate type=\"wd\"><p:tmPct val=\"10000\"/></p:iterate>"), "{xml}");
     // Played: before the click the text is not there, after it every word is.
     s.key(if cfg!(target_os = "macos") { "cmd-shift-enter" } else { "f5" });
@@ -10131,7 +10131,7 @@ pub(crate) fn animation_by_word_and_letter() {
 /// グラフの系列・カテゴリ別アニメーション (PPTX-ANIM-021): グラフの効果を「系列別」「カテゴリ別」
 /// 「系列内の要素別」「カテゴリ内の要素別」に分割して再生。背景を描画して開始するかも選べる。
 pub(crate) fn chart_animation_by_series_and_category() {
-    use ibis_doc_model::{ChartAnimationElement, ChartBuildStep};
+    use xs_doc_model::{ChartAnimationElement, ChartBuildStep};
     let mut s = Scenario::open("test/benchmark/earnings-presentation.pptx");
     let (page, shape_idx, series_count, category_count) = s.with(|e, _| {
         e.presentation().slides.iter().enumerate().find_map(|(i, sl)| {
@@ -10139,7 +10139,7 @@ pub(crate) fn chart_animation_by_series_and_category() {
                 return None;
             }
             sl.shapes.iter().enumerate().find_map(|(j, sh)| {
-                if let ibis_doc_model::ShapeKind::Chart(c) = &sh.kind {
+                if let xs_doc_model::ShapeKind::Chart(c) = &sh.kind {
                     let s_count = c.groups.iter().map(|g| g.series.len()).sum::<usize>();
                     let c_count = c.groups.iter().flat_map(|g| g.series.iter().map(|s| s.values.len())).max().unwrap_or(0);
                     if s_count >= 1 && c_count >= 1 {
@@ -10180,7 +10180,7 @@ pub(crate) fn chart_animation_by_series_and_category() {
     let file = s.save_as("chart-anim-series.pptx");
     let saved = s.reopen();
     assert_eq!(saved.slides[page - 1].animations, anim_series);
-    let xml = ibis_formats::test_files::part_text(&std::fs::read(file).unwrap(), &format!("ppt/slides/slide{page}.xml")).unwrap();
+    let xml = xs_formats::test_files::part_text(&std::fs::read(file).unwrap(), &format!("ppt/slides/slide{page}.xml")).unwrap();
     assert!(xml.contains("bld=\"series\" animBg=\"1\""), "{xml}");
     assert!(xml.contains("<p:cChartEl seriesIdx=\"0\" categoryIdx=\"-1\"/>"), "{xml}");
 
@@ -10214,7 +10214,7 @@ pub(crate) fn chart_animation_by_series_and_category() {
 /// 「すべて同時に」「個別」「レベルごとに」「1 レベルずつ」に設定でき、スライドショーで
 /// 要素ごとにアニメーションが適用される。保存して再読込しても p:bldDgm と p:graphicEl/a:dgm が維持される。
 pub(crate) fn smartart_animation_by_element() {
-    use ibis_doc_model::{DiagramBuildStep, Placeholder, ShapeKind};
+    use xs_doc_model::{DiagramBuildStep, Placeholder, ShapeKind};
     let mut s = Scenario::open("test/editing/pptx-smartart.pptx");
     let (dgm_idx, dgm_id, part_count) = s.with(|e, _| {
         let (idx, sh) = e.slide().shapes.iter().enumerate().find(|(_, sh)| {
@@ -10249,7 +10249,7 @@ pub(crate) fn smartart_animation_by_element() {
     let file = s.save_as("smartart-anim-one.pptx");
     let saved = s.reopen();
     assert_eq!(saved.slides[0].animations, anim_one);
-    let xml = ibis_formats::test_files::part_text(&std::fs::read(file).unwrap(), "ppt/slides/slide1.xml").unwrap();
+    let xml = xs_formats::test_files::part_text(&std::fs::read(file).unwrap(), "ppt/slides/slide1.xml").unwrap();
     assert!(xml.contains("<p:bldDgm"), "{xml}");
     assert!(xml.contains("bld=\"depthByNode\""), "{xml}");
     assert!(xml.contains("<p:graphicEl><a:dgm"), "{xml}");
@@ -10280,7 +10280,7 @@ pub(crate) fn smartart_animation_by_element() {
 /// 複数の図形（グループの図形も）に効果を付ける (ANIM-023): 1 つ目のクリックで
 /// 全部が一緒に動く（2 つ目からは「直前の動作と同時」）。
 pub(crate) fn animation_on_several_shapes() {
-    use ibis_doc_model::AnimationStart;
+    use xs_doc_model::AnimationStart;
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
     s.page(3);
     let ids: Vec<_> = s.with(|e, _| e.slide().shapes.iter().take(3).map(|sh| sh.id).collect());
@@ -10305,7 +10305,7 @@ pub(crate) fn animation_on_several_shapes() {
 /// ダブルクリックで軌跡効果にする。保存して読み直しても点が残り、スライドショーの
 /// 動きが線に沿うこと、Esc で取りやめられること、Undo を確かめる。
 pub(crate) fn animation_custom_path() {
-    use ibis_doc_model::{AnimationClass, AnimationLook};
+    use xs_doc_model::{AnimationClass, AnimationLook};
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
     s.click_shape(0);
     let (center, size) = s.with(|e, _| {
@@ -10367,7 +10367,7 @@ pub(crate) fn animation_custom_path() {
 /// 図形選択時の「代替テキスト…」メニュー、サイドバーパネルでのタイトル・説明文入力、
 /// 適用、Undo / Redo、ファイル保存・再読込保持を検証。
 pub(crate) fn shape_alt_text() {
-    use ibis_doc_model::AltText;
+    use xs_doc_model::AltText;
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
 
     // 図形を選択していない時、メニューは無効
@@ -10883,7 +10883,7 @@ pub(crate) fn slideshow_rehearse_timings() {
     s.update(|e, _, cx| {
         let mut props = e.presentation().show_properties.clone();
         props.use_timings = false;
-        e.execute(vec![ibis_doc_model::Command::SetShowProperties { properties: props }], cx);
+        e.execute(vec![xs_doc_model::Command::SetShowProperties { properties: props }], cx);
     });
     assert!(!s.with(|e, _| e.presentation().show_properties.use_timings));
 
@@ -11469,7 +11469,7 @@ pub(crate) fn animation_menu_has_the_designed_lines() {
     assert!(!on("pptx.animation.order.earlier") && on("pptx.animation.order.later"), "the selected shape's first effect is first");
     s.menu("pptx.animation.order.later");
     let classes = s.with(|e, _| e.slide().animations.iter().map(|a| a.class).collect::<Vec<_>>());
-    assert_eq!(classes[0], ibis_doc_model::AnimationClass::Emphasis, "the entrance moved after the emphasis");
+    assert_eq!(classes[0], xs_doc_model::AnimationClass::Emphasis, "the entrance moved after the emphasis");
 }
 
 /// メニュー バーの「スライド ショー」と「画面切り替え」: 設計（appendix A）の行が並ぶ。使えない行は消さずに灰色にする。
@@ -11661,7 +11661,7 @@ pub(crate) fn text_outline_in_turned_shapes_keeps_its_width() {
 /// 6. Undo (⌘Z) で貼り付けが取り消され、Redo (⌘⇧Z) で再適用されること
 /// 7. 保存したファイル（.pptx）を再度開いても、両方の図形にアニメーションが保持されていること
 pub(crate) fn animation_painter_and_copy_effects() {
-    use ibis_doc_model::{AnimationClass as C, AnimationLook as L};
+    use xs_doc_model::{AnimationClass as C, AnimationLook as L};
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
 
     // 1. 図形0（タイトル）にフェード（Entrance）およびスピン（Emphasis）を設定
@@ -11729,7 +11729,7 @@ pub(crate) fn animation_painter_and_copy_effects() {
         let sid = e.slide().shapes[1].id;
         e.slide().animations.iter().filter(|a| a.shape == sid).map(|a| (a.class, a.look)).collect::<Vec<_>>()
     });
-    assert_eq!(p2_shape1_anims, vec![(C::Entrance, L::Fly(ibis_doc_model::AnimationSide::Bottom))]);
+    assert_eq!(p2_shape1_anims, vec![(C::Entrance, L::Fly(xs_doc_model::AnimationSide::Bottom))]);
 
     // 6.5. ツールバー「アニメーション」ドロップダウンメニューからのコピー＆ペースト動作も検証
     s.click_shape(0);
@@ -11741,7 +11741,7 @@ pub(crate) fn animation_painter_and_copy_effects() {
         let sid = e.slide().shapes[1].id;
         e.slide().animations.iter().filter(|a| a.shape == sid).map(|a| (a.class, a.look)).collect::<Vec<_>>()
     });
-    assert_eq!(p2_shape1_reapplied, vec![(C::Entrance, L::Fly(ibis_doc_model::AnimationSide::Bottom))]);
+    assert_eq!(p2_shape1_reapplied, vec![(C::Entrance, L::Fly(xs_doc_model::AnimationSide::Bottom))]);
 
     // 7. 保存と再読込
     s.save_as("anim-painter.pptx");
@@ -11954,7 +11954,7 @@ pub(crate) fn presentation_properties_panel_and_custom_properties() {
     assert_eq!(saved.properties.custom[0].name, "プロジェクト名");
     assert_eq!(
         saved.properties.custom[0].value,
-        ibis_doc_model::CustomPropertyValue::Text("オフィス次世代化".to_string())
+        xs_doc_model::CustomPropertyValue::Text("オフィス次世代化".to_string())
     );
 }
 
@@ -12086,7 +12086,7 @@ pub(crate) fn table_header_accessibility_check() {
 /// として検出され、「表示」ボタンで該当図形にジャンプし、説明的な文言に変更して
 /// 再検査すると警告が解消されることを検証。
 pub(crate) fn meaningful_link_text_accessibility_check() {
-    use ibis_doc_model::{CharacterFormat, Command, SlideLink};
+    use xs_doc_model::{CharacterFormat, Command, SlideLink};
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
 
     // 1. スライド1の図形1に「URLそのまま」、図形2に「ここをクリック」のリンクを設定
@@ -12097,12 +12097,12 @@ pub(crate) fn meaningful_link_text_accessibility_check() {
 
         // 図形1: URLそのままのリンクテキスト
         let url = SlideLink::Url("https://example.com/quarterly-plan".into());
-        let mut body1 = ibis_doc_model::TextBody::plain("https://example.com/quarterly-plan", ibis_doc_model::TextStyle::default());
+        let mut body1 = xs_doc_model::TextBody::plain("https://example.com/quarterly-plan", xs_doc_model::TextStyle::default());
         body1.format_runs(0, body1.text().len(), &CharacterFormat { link: Some(Some(url.clone())), ..Default::default() });
         e.run(vec![Command::SetTextBody { slide: slide_id, shape: shape1_id, body: body1 }], cx);
 
         // 図形2: 「ここをクリック」という曖昧なリンクテキスト
-        let mut body2 = ibis_doc_model::TextBody::plain("詳細はこちら ここをクリック", ibis_doc_model::TextStyle::default());
+        let mut body2 = xs_doc_model::TextBody::plain("詳細はこちら ここをクリック", xs_doc_model::TextStyle::default());
         body2.format_runs(7, 14, &CharacterFormat { link: Some(Some(url)), ..Default::default() });
         e.run(vec![Command::SetTextBody { slide: slide_id, shape: shape2_id, body: body2 }], cx);
     });
@@ -12143,12 +12143,12 @@ pub(crate) fn meaningful_link_text_accessibility_check() {
 
         let url = SlideLink::Url("https://example.com/quarterly-plan".into());
         // 図形1: 説明的なテキスト
-        let mut body1 = ibis_doc_model::TextBody::plain("2026年度 第3四半期 事業計画書", ibis_doc_model::TextStyle::default());
+        let mut body1 = xs_doc_model::TextBody::plain("2026年度 第3四半期 事業計画書", xs_doc_model::TextStyle::default());
         body1.format_runs(0, body1.text().len(), &CharacterFormat { link: Some(Some(url.clone())), ..Default::default() });
         e.run(vec![Command::SetTextBody { slide: slide_id, shape: shape1_id, body: body1 }], cx);
 
         // 図形2: 説明的なテキスト
-        let mut body2 = ibis_doc_model::TextBody::plain("製品詳細仕様ドキュメントへのリンク", ibis_doc_model::TextStyle::default());
+        let mut body2 = xs_doc_model::TextBody::plain("製品詳細仕様ドキュメントへのリンク", xs_doc_model::TextStyle::default());
         body2.format_runs(0, body2.text().len(), &CharacterFormat { link: Some(Some(url)), ..Default::default() });
         e.run(vec![Command::SetTextBody { slide: slide_id, shape: shape2_id, body: body2 }], cx);
 
@@ -12176,7 +12176,7 @@ pub(crate) fn meaningful_link_text_accessibility_check() {
 /// 「表示」ボタンでの該当スライドへのジャンプ、およびタイトル一意化後の再検査で
 /// 警告が解消されることを検証。
 pub(crate) fn unique_slide_titles_accessibility_check() {
-    use ibis_doc_model::Command;
+    use xs_doc_model::Command;
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
 
     // 1. スライド1とスライド2のタイトルに同一テキストを設定して重複状態を作る
@@ -12187,7 +12187,7 @@ pub(crate) fn unique_slide_titles_accessibility_check() {
                 e.presentation().slides[idx].placeholders.get(&sh.id).is_some_and(|ph| ph.placeholder.normalized() == "title")
             }).map(|sh| sh.id);
             if let Some(shape_id) = title_ph {
-                let body = ibis_doc_model::TextBody::plain("共通アジェンダ", ibis_doc_model::TextStyle::default());
+                let body = xs_doc_model::TextBody::plain("共通アジェンダ", xs_doc_model::TextStyle::default());
                 e.run(vec![Command::SetTextBody { slide: slide_id, shape: shape_id, body }], cx);
             }
         }
@@ -12224,7 +12224,7 @@ pub(crate) fn unique_slide_titles_accessibility_check() {
             e.presentation().slides[1].placeholders.get(&sh.id).is_some_and(|ph| ph.placeholder.normalized() == "title")
         }).map(|sh| sh.id);
         if let Some(shape_id) = title_ph {
-            let body = ibis_doc_model::TextBody::plain("共通アジェンダ (詳細)", ibis_doc_model::TextStyle::default());
+            let body = xs_doc_model::TextBody::plain("共通アジェンダ (詳細)", xs_doc_model::TextStyle::default());
             e.run(vec![Command::SetTextBody { slide: slide_id, shape: shape_id, body }], cx);
         }
         e.recheck_pptx_accessibility(cx);
@@ -12249,7 +12249,7 @@ pub(crate) fn unique_slide_titles_accessibility_check() {
 /// タイトル欠落・代替テキスト欠落・表見出し未設定の検出・一覧表示、
 /// 問題項目へのジャンプ（スライド/図形フォーカス）、修正後の再検査を検証。
 pub(crate) fn check_accessibility_panel_and_issue_jump() {
-    use ibis_doc_model::Command;
+    use xs_doc_model::Command;
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
 
     // 1. 空スライド（タイトル未設定）を追加してアクセシビリティエラーを作る
@@ -12407,18 +12407,18 @@ pub(crate) fn add_hidden_slide_title_resolves_accessibility_issue() {
 /// 個人情報（プロパティ）、発表者ノート、コメント等の検出・表示、
 /// 各項目の「すべて削除」実行、Undo/Redo、ファイル保存・再読込保持を検証。
 pub(crate) fn inspect_document_and_remove_personal_info() {
-    use ibis_doc_model::Command;
+    use xs_doc_model::Command;
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
 
     // 1. プロパティおよびノートをセット
     s.update(|e, _, cx| {
-        let mut props = ibis_doc_model::flow::DocProperties::default();
+        let mut props = xs_doc_model::flow::DocProperties::default();
         props.creator = Some("山田太郎".into());
         props.company = Some("株式会社アイビス".into());
         props.title = Some("機密プレゼンテーション".into());
-        props.custom.push(ibis_doc_model::CustomProperty {
+        props.custom.push(xs_doc_model::CustomProperty {
             name: "機密区分".into(),
-            value: ibis_doc_model::CustomPropertyValue::Text("社外秘".into()),
+            value: xs_doc_model::CustomPropertyValue::Text("社外秘".into()),
         });
         let slide = e.slide().id;
         e.run(vec![
@@ -12493,12 +12493,12 @@ pub(crate) fn insert_svg_picture_round_trip() {
         let media = e.presentation().media(pic.media).expect("media exists");
         (shape.frame, media.format)
     });
-    assert_eq!(media_format, ibis_doc_model::MediaFormat::Svg);
+    assert_eq!(media_format, xs_doc_model::MediaFormat::Svg);
     assert!(frame.width > 0 && frame.height > 0);
 
     // 3. SVG 画像の色変更（duotone 効果）の適用
-    let duo_dark = ibis_doc_model::Rgb::from_rgb(0, 32, 96);
-    let duo_light = ibis_doc_model::Rgb::from_rgb(200, 220, 255);
+    let duo_dark = xs_doc_model::Rgb::from_rgb(0, 32, 96);
+    let duo_light = xs_doc_model::Rgb::from_rgb(200, 220, 255);
     s.update(|e, _, cx| {
         e.set_selected_pictures_duotone(Some((duo_dark, duo_light)), cx);
     });
@@ -12529,12 +12529,12 @@ pub(crate) fn insert_svg_picture_round_trip() {
     let reopened = s.reopen();
     let reopened_slide = &reopened.slides[0];
     let reopened_pic_shape = reopened_slide.shapes.iter().find(|sh| {
-        matches!(&sh.kind, ShapeKind::Picture(p) if reopened.media(p.media).is_some_and(|m| m.format == ibis_doc_model::MediaFormat::Svg))
+        matches!(&sh.kind, ShapeKind::Picture(p) if reopened.media(p.media).is_some_and(|m| m.format == xs_doc_model::MediaFormat::Svg))
     }).expect("reopened SVG picture shape exists");
     let ShapeKind::Picture(reopened_pic) = &reopened_pic_shape.kind else { panic!("picture") };
     assert_eq!(reopened_pic.duotone, Some((duo_dark, duo_light)), "duotone preserved after reopen");
     let reopened_media = reopened.media(reopened_pic.media).expect("media exists");
-    assert_eq!(reopened_media.format, ibis_doc_model::MediaFormat::Svg);
+    assert_eq!(reopened_media.format, xs_doc_model::MediaFormat::Svg);
     assert_eq!(reopened_media.data.as_ref(), &svg_bytes[..]);
 }
 
@@ -12575,15 +12575,15 @@ pub(crate) fn convert_svg_to_shape_and_round_trip() {
         let mut fills = Vec::new();
         for sh in &shapes {
             let ShapeKind::Auto(auto) = &sh.kind else { panic!("converted shape must be AutoShape") };
-            assert!(matches!(&auto.geometry, ibis_doc_model::Geometry::Formula(f) if f.preset.is_none()));
+            assert!(matches!(&auto.geometry, xs_doc_model::Geometry::Formula(f) if f.preset.is_none()));
             fills.push(auto.fill.clone());
         }
         (shapes.iter().map(|sh| sh.id).collect::<Vec<_>>(), fills)
     });
 
     // 矩形 (#336699) と 円 (#ffcc00) の塗りつぶし色を検証
-    assert_eq!(fills[0], ibis_doc_model::Fill::Solid(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0x336699))));
-    assert_eq!(fills[1], ibis_doc_model::Fill::Solid(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0xffcc00))));
+    assert_eq!(fills[0], xs_doc_model::Fill::Solid(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0x336699))));
+    assert_eq!(fills[1], xs_doc_model::Fill::Solid(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0xffcc00))));
 
     // 4. Undo: 元の SVG 画像に戻る
     s.key("cmd-z");
@@ -12607,13 +12607,13 @@ pub(crate) fn convert_svg_to_shape_and_round_trip() {
     let target_shape_id = converted_ids[0];
     s.update(|e, _, cx| {
         e.set_selection(vec![target_shape_id]);
-        e.fill_selected(ibis_doc_model::Fill::Solid(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0x00ff00))), cx);
+        e.fill_selected(xs_doc_model::Fill::Solid(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0x00ff00))), cx);
     });
 
     s.with(|e, _| {
         let shape = e.slide().shape(target_shape_id).expect("shape exists");
         let ShapeKind::Auto(auto) = &shape.kind else { panic!("AutoShape") };
-        assert_eq!(auto.fill, ibis_doc_model::Fill::Solid(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0x00ff00))));
+        assert_eq!(auto.fill, xs_doc_model::Fill::Solid(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0x00ff00))));
     });
 
     // 7. 保存と再読込
@@ -12623,13 +12623,13 @@ pub(crate) fn convert_svg_to_shape_and_round_trip() {
 
     // 再読込後、カスタム図形（preset: None）として保持されていることを確認
     let re_custom_shapes: Vec<_> = reopened_slide.shapes.iter().filter(|sh| {
-        matches!(&sh.kind, ShapeKind::Auto(a) if matches!(&a.geometry, ibis_doc_model::Geometry::Formula(f) if f.preset.is_none()))
+        matches!(&sh.kind, ShapeKind::Auto(a) if matches!(&a.geometry, xs_doc_model::Geometry::Formula(f) if f.preset.is_none()))
     }).collect();
 
     assert!(re_custom_shapes.len() >= 2, "reopened presentation must contain converted custom shapes");
     assert!(re_custom_shapes.iter().any(|sh| {
         let ShapeKind::Auto(a) = &sh.kind else { return false };
-        a.fill == ibis_doc_model::Fill::Solid(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0x00ff00)))
+        a.fill == xs_doc_model::Fill::Solid(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0x00ff00)))
     }), "edited fill color must be preserved across reopen");
 }
 
@@ -12657,7 +12657,7 @@ pub(crate) fn freehand_shape_drawing_and_options() {
 
     let freehand = s.with(|e, _| e.selected_shapes()[0].clone());
     let ShapeKind::Auto(auto) = &freehand.kind else { panic!("freehand shape must be AutoShape") };
-    assert!(matches!(&auto.geometry, ibis_doc_model::Geometry::Formula(f) if f.preset.is_none()), "must be custom FormulaGeometry");
+    assert!(matches!(&auto.geometry, xs_doc_model::Geometry::Formula(f) if f.preset.is_none()), "must be custom FormulaGeometry");
 
     // 3. 枠線の太さと色を変更
     s.toolbar_menu("line-weight", "width.3");
@@ -12666,15 +12666,15 @@ pub(crate) fn freehand_shape_drawing_and_options() {
     let updated = s.with(|e, _| e.selected_shapes()[0].clone());
     let ShapeKind::Auto(updated_auto) = &updated.kind else { panic!("auto shape") };
     assert_eq!(updated_auto.stroke.as_ref().map(|st| st.width), Some(38_100)); // 3pt = 38100 EMU
-    assert_eq!(updated_auto.stroke.as_ref().map(|st| st.color), Some(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0xff0000))));
+    assert_eq!(updated_auto.stroke.as_ref().map(|st| st.color), Some(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0xff0000))));
 
     // 4. 塗りつぶしの変更（緑色で塗りつぶし）
     s.update(|e, _, cx| {
-        e.fill_selected(ibis_doc_model::Fill::Solid(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0x00ff00))), cx);
+        e.fill_selected(xs_doc_model::Fill::Solid(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0x00ff00))), cx);
     });
     let filled = s.with(|e, _| e.selected_shapes()[0].clone());
     let ShapeKind::Auto(filled_auto) = &filled.kind else { panic!("auto shape") };
-    assert_eq!(filled_auto.fill, ibis_doc_model::Fill::Solid(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0x00ff00))));
+    assert_eq!(filled_auto.fill, xs_doc_model::Fill::Solid(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0x00ff00))));
 
     // 5. 保存と再読込
     s.save_as("test-freehand-shape.pptx");
@@ -12682,10 +12682,10 @@ pub(crate) fn freehand_shape_drawing_and_options() {
     let saved_shapes = &saved.slides[0].shapes;
     assert_eq!(saved_shapes.len(), initial_count + 1);
     let ShapeKind::Auto(saved_auto) = &saved_shapes.last().unwrap().kind else { panic!("saved auto shape") };
-    assert!(matches!(&saved_auto.geometry, ibis_doc_model::Geometry::Formula(f) if f.preset.is_none()));
+    assert!(matches!(&saved_auto.geometry, xs_doc_model::Geometry::Formula(f) if f.preset.is_none()));
     assert_eq!(saved_auto.stroke.as_ref().map(|st| st.width), Some(38_100));
-    assert_eq!(saved_auto.stroke.as_ref().map(|st| st.color), Some(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0xff0000))));
-    assert_eq!(saved_auto.fill, ibis_doc_model::Fill::Solid(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0x00ff00))));
+    assert_eq!(saved_auto.stroke.as_ref().map(|st| st.color), Some(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0xff0000))));
+    assert_eq!(saved_auto.fill, xs_doc_model::Fill::Solid(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0x00ff00))));
 
     // 6. 全戻し（Undo）とやり直し（Redo）
     undo_all_and_redo(&mut s);
@@ -12714,7 +12714,7 @@ pub(crate) fn insert_icon_and_convert_to_shape() {
     let ShapeKind::Picture(pic) = &inserted.kind else { panic!("inserted icon must be Picture") };
     assert_eq!(pic.name, "Icon: description");
     let media = s.with(|e, _| e.presentation().media.iter().find(|m| m.id == pic.media).cloned().expect("media exists"));
-    assert_eq!(media.format, ibis_doc_model::MediaFormat::Svg);
+    assert_eq!(media.format, xs_doc_model::MediaFormat::Svg);
 
     // 2. 図形に変換（Convert to Shape）を実行
     let converted = s.update(|e, _, cx| e.convert_selected_svg_to_shape(cx));
@@ -12722,15 +12722,15 @@ pub(crate) fn insert_icon_and_convert_to_shape() {
 
     let conv_shape = s.with(|e, _| e.selected_shapes()[0].clone());
     let ShapeKind::Auto(conv_auto) = &conv_shape.kind else { panic!("converted shape must be AutoShape") };
-    assert!(matches!(&conv_auto.geometry, ibis_doc_model::Geometry::Formula(f) if f.preset.is_none()), "must be custom FormulaGeometry");
+    assert!(matches!(&conv_auto.geometry, xs_doc_model::Geometry::Formula(f) if f.preset.is_none()), "must be custom FormulaGeometry");
 
     // 3. 塗りつぶし色を変更（赤色）
     s.update(|e, _, cx| {
-        e.fill_selected(ibis_doc_model::Fill::Solid(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0xff0000))), cx);
+        e.fill_selected(xs_doc_model::Fill::Solid(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0xff0000))), cx);
     });
     let red_shape = s.with(|e, _| e.selected_shapes()[0].clone());
     let ShapeKind::Auto(red_auto) = &red_shape.kind else { panic!("auto shape") };
-    assert_eq!(red_auto.fill, ibis_doc_model::Fill::Solid(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0xff0000))));
+    assert_eq!(red_auto.fill, xs_doc_model::Fill::Solid(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0xff0000))));
 
     // 4. ファイル保存と再読込
     s.save_as("test-icon-insert.pptx");
@@ -12739,8 +12739,8 @@ pub(crate) fn insert_icon_and_convert_to_shape() {
     assert_eq!(saved_shapes.len(), initial_count + 1);
     let saved_last = saved_shapes.last().unwrap();
     let ShapeKind::Auto(saved_auto) = &saved_last.kind else { panic!("saved shape must be AutoShape") };
-    assert!(matches!(&saved_auto.geometry, ibis_doc_model::Geometry::Formula(f) if f.preset.is_none()));
-    assert_eq!(saved_auto.fill, ibis_doc_model::Fill::Solid(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0xff0000))));
+    assert!(matches!(&saved_auto.geometry, xs_doc_model::Geometry::Formula(f) if f.preset.is_none()));
+    assert_eq!(saved_auto.fill, xs_doc_model::Fill::Solid(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0xff0000))));
 
     // 5. Undo と Redo
     undo_all_and_redo(&mut s);
@@ -12753,7 +12753,7 @@ pub(crate) fn insert_icon_and_convert_to_shape() {
 /// の検出、重大度分類（重大な機能低下 / 軽微な精度の低下）、該当箇所へのジャンプ、再検査、
 /// パネルの開閉を検証。
 pub(crate) fn compatibility_checker_and_options() {
-    use ibis_doc_model::{AutoShape, Clip, Color, Fill, Geometry, MediaId, Picture, Shape, ShapeId, ShapeKind, TextBody, TextStyle};
+    use xs_doc_model::{AutoShape, Clip, Color, Fill, Geometry, MediaId, Picture, Shape, ShapeId, ShapeKind, TextBody, TextStyle};
 
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
 
@@ -12770,7 +12770,7 @@ pub(crate) fn compatibility_checker_and_options() {
         };
         let shape_media = Shape::new(
             ShapeId(8881),
-            ibis_doc_model::EmuRect::new(0, 0, 1000000, 1000000),
+            xs_doc_model::EmuRect::new(0, 0, 1000000, 1000000),
             ShapeKind::Picture(media_pic),
         );
 
@@ -12779,16 +12779,16 @@ pub(crate) fn compatibility_checker_and_options() {
         text_body.warp = Some("textWave1".to_string());
         let shape_warp = Shape::new(
             ShapeId(8882),
-            ibis_doc_model::EmuRect::new(1000000, 0, 1000000, 1000000),
+            xs_doc_model::EmuRect::new(1000000, 0, 1000000, 1000000),
             ShapeKind::TextBox(text_body),
         );
 
         // (c) 3D面取り・反射効果付きオートシェイプ（軽微な精度の低下: Bevel / Reflection）
         let mut auto = AutoShape::new(Geometry::Rect, Fill::Solid(Color::WHITE), None);
-        auto.reflection = Some(ibis_doc_model::Reflection::standard(10000, 50000));
+        auto.reflection = Some(xs_doc_model::Reflection::standard(10000, 50000));
         let shape_effect = Shape::new(
             ShapeId(8883),
-            ibis_doc_model::EmuRect::new(2000000, 0, 1000000, 1000000),
+            xs_doc_model::EmuRect::new(2000000, 0, 1000000, 1000000),
             ShapeKind::Auto(auto),
         );
 
@@ -12796,7 +12796,7 @@ pub(crate) fn compatibility_checker_and_options() {
         slide.shapes.push(shape_media);
         slide.shapes.push(shape_warp);
         slide.shapes.push(shape_effect);
-        e.run(vec![ibis_doc_model::Command::SetSlide { slide }], cx);
+        e.run(vec![xs_doc_model::Command::SetSlide { slide }], cx);
     });
 
     // 3. 再検査（recheck_pptx_compatibility）を実行し、問題が検出されることを検証
@@ -13161,7 +13161,7 @@ pub(crate) fn reading_order_pane_and_accessibility_check() {
     // orig_id0 を装飾用にマークすると、読み上げ不要として末尾に送られる
     s.update(|e, _, cx| {
         e.set_selection(vec![orig_id0]);
-        e.run(vec![ibis_doc_model::Command::SetShapeDecorative { slide: slide_id, shape: orig_id0, decorative: true }], cx);
+        e.run(vec![xs_doc_model::Command::SetShapeDecorative { slide: slide_id, shape: orig_id0, decorative: true }], cx);
     });
     assert!(s.with(|e, _| e.slide().decorative_shapes.contains(&orig_id0)));
 
@@ -13177,7 +13177,7 @@ pub(crate) fn reading_order_pane_and_accessibility_check() {
     // 装飾用フラグを解除して、再度整列
     s.update(|e, _, cx| {
         e.set_selection(vec![orig_id0]);
-        e.run(vec![ibis_doc_model::Command::SetShapeDecorative { slide: slide_id, shape: orig_id0, decorative: false }], cx);
+        e.run(vec![xs_doc_model::Command::SetShapeDecorative { slide: slide_id, shape: orig_id0, decorative: false }], cx);
         e.auto_reading_order(cx);
     });
     assert_eq!(s.with(|e, _| e.slide().shapes[0].id), orig_id0);
@@ -13229,7 +13229,7 @@ pub(crate) fn reading_order_pane_and_accessibility_check() {
 /// 5. 再検査（recheck_pptx_accessibility）を実行し、コントラスト警告が解消されることを検証
 /// 6. Undo（⌘Z）で低コントラスト警告が再検出され、Redo（⇧⌘Z）で解消されることを検証
 pub(crate) fn text_contrast_accessibility_check() {
-    use ibis_doc_model::{Command, Rgb};
+    use xs_doc_model::{Command, Rgb};
 
     // 0. 相対輝度とコントラスト比の計算検証（WCAG 2.1 基準）
     assert!((crate::accessibility_panel::relative_luminance(Rgb::WHITE) - 1.0).abs() < 1e-4);
@@ -13396,7 +13396,7 @@ pub(crate) fn transition_sound_options() {
     // 2. "Chime" を設定
     s.update(|e, _, cx| {
         e.set_transition_sound(
-            Some(ibis_doc_model::TransitionSound::Play {
+            Some(xs_doc_model::TransitionSound::Play {
                 name: "Chime".into(),
                 loop_sound: false,
             }),
@@ -13429,7 +13429,7 @@ pub(crate) fn transition_sound_options() {
     }
 
     // 5. "Stop" に設定
-    s.update(|e, _, cx| e.set_transition_sound(Some(ibis_doc_model::TransitionSound::Stop), cx));
+    s.update(|e, _, cx| e.set_transition_sound(Some(xs_doc_model::TransitionSound::Stop), cx));
     let sound_items = s.with(|e, _| crate::chrome::transition_sound_items(e));
     let stop_item = sound_items.iter().find(|m| matches!(m, crate::shell::chrome::MenuEntry::Item(item) if item.id == "transition.sound.stop")).unwrap();
     if let crate::shell::chrome::MenuEntry::Item(item) = stop_item {
@@ -13441,7 +13441,7 @@ pub(crate) fn transition_sound_options() {
     let sound_after_undo = s.with(|e, _| e.slide().transition.as_ref().and_then(|t| t.sound.clone()));
     assert_eq!(
         sound_after_undo,
-        Some(ibis_doc_model::TransitionSound::Play {
+        Some(xs_doc_model::TransitionSound::Play {
             name: "Chime".into(),
             loop_sound: true,
         })
@@ -13450,13 +13450,13 @@ pub(crate) fn transition_sound_options() {
     // 7. Redo（⇧⌘Z）で Stop に戻る
     s.key("cmd-shift-z");
     let sound_after_redo = s.with(|e, _| e.slide().transition.as_ref().and_then(|t| t.sound.clone()));
-    assert_eq!(sound_after_redo, Some(ibis_doc_model::TransitionSound::Stop));
+    assert_eq!(sound_after_redo, Some(xs_doc_model::TransitionSound::Stop));
 
     // 8. 全スライドに適用（apply_transition_to_all）
     s.update(|e, _, cx| e.apply_transition_to_all(cx));
     let all_slides_have_stop = s.with(|e, _| {
         e.presentation().slides.iter().all(|sl| {
-            sl.transition.as_ref().and_then(|t| t.sound.as_ref()) == Some(&ibis_doc_model::TransitionSound::Stop)
+            sl.transition.as_ref().and_then(|t| t.sound.as_ref()) == Some(&xs_doc_model::TransitionSound::Stop)
         })
     });
     assert!(all_slides_have_stop, "All slides should have Stop sound");
@@ -13464,7 +13464,7 @@ pub(crate) fn transition_sound_options() {
     // 9. スライド 0 を "Camera" に変更し保存・再読込
     s.update(|e, _, cx| {
         e.set_transition_sound(
-            Some(ibis_doc_model::TransitionSound::Play {
+            Some(xs_doc_model::TransitionSound::Play {
                 name: "Camera".into(),
                 loop_sound: false,
             }),
@@ -13476,7 +13476,7 @@ pub(crate) fn transition_sound_options() {
     let t0 = saved.slides[0].transition.as_ref().unwrap();
     assert_eq!(
         t0.sound,
-        Some(ibis_doc_model::TransitionSound::Play {
+        Some(xs_doc_model::TransitionSound::Play {
             name: "Camera".into(),
             loop_sound: false,
         }),
@@ -13493,7 +13493,7 @@ pub(crate) fn transition_sound_options() {
 /// 6. Undo（⌘Z）/ Redo（⇧⌘Z）での状態復元を検証
 /// 7. 保存（save_as）と再読込（reopen）で OOXML から repeat_count と auto_reverse が正しく復元されることを検証
 pub(crate) fn animation_repeat_and_autoreverse_options() {
-    use ibis_doc_model::AnimationRepeat;
+    use xs_doc_model::AnimationRepeat;
     use crate::animation_ui::compute_timeline;
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
 
@@ -13673,7 +13673,7 @@ pub(crate) fn animation_smooth_start_and_end_options() {
 }
 
 pub(crate) fn animation_after_effect_options() {
-    use ibis_doc_model::AnimationAfterEffect;
+    use xs_doc_model::AnimationAfterEffect;
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
 
     // 1. 図形0（タイトル）を選択し、フェード（開始）を追加
@@ -13735,13 +13735,13 @@ pub(crate) fn animation_after_effect_options() {
     {
         use crate::slideshow::{motion_at, transformed, ShapeMotion};
         let mut spin = anim_hold.clone();
-        spin.class = ibis_doc_model::AnimationClass::Emphasis;
-        spin.look = ibis_doc_model::AnimationLook::Spin(10_800_000);
+        spin.class = xs_doc_model::AnimationClass::Emphasis;
+        spin.look = xs_doc_model::AnimationLook::Spin(10_800_000);
         spin.rewind = false;
         let half = motion_at(&spin, ShapeMotion::at_rest(1.0), 0.5, (0.0, 0.0, 100.0, 100.0), (1000.0, 1000.0));
         assert!((half.turn - 90.0).abs() < 1e-3, "{half:?}");
         let mut grow = spin.clone();
-        grow.look = ibis_doc_model::AnimationLook::Scale(200_000, 150_000);
+        grow.look = xs_doc_model::AnimationLook::Scale(200_000, 150_000);
         let full = motion_at(&grow, half, 1.0, (0.0, 0.0, 100.0, 100.0), (1000.0, 1000.0));
         assert_eq!((full.turn, full.grow), (90.0, (2.0, 1.5)));
         let shape = s.with(|e, _| e.slide().shapes[0].clone());
@@ -13773,7 +13773,7 @@ pub(crate) fn animation_after_effect_options() {
 /// 効果のオプション ダイアログ（#39）: 方向・滑らかさ・自動反転・再生後の動作・継続時間・遅延・トリガーの編集が、
 /// 適用で効果に反映され、キャンセルでは反映されない。トリガーは同じダイアログの中で図形のクリック時に設定できる。
 pub(crate) fn animation_options_panel_controls() {
-    use ibis_doc_model::{AnimationAfterEffect, AnimationRepeat, AnimationStart, AnimationTrigger};
+    use xs_doc_model::{AnimationAfterEffect, AnimationRepeat, AnimationStart, AnimationTrigger};
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
     s.click_shape(0);
     s.toolbar_menu("motion", "pptx.animation.in.fade");
@@ -13822,7 +13822,7 @@ pub(crate) fn animation_options_panel_controls() {
 /// 詳細設定サイドバーパネルの開閉、効果・タイミング属性の調整、巻き戻し（rewind）トグル、
 /// Undo / Redo、スライドショー描画（motion_at での rewind 復元）、保存と再読込の完全性を検証。
 pub(crate) fn animation_options_panel_and_rewind() {
-    use ibis_doc_model::{AnimationAfterEffect, AnimationLook, AnimationRepeat, AnimationSide, AnimationStart};
+    use xs_doc_model::{AnimationAfterEffect, AnimationLook, AnimationRepeat, AnimationSide, AnimationStart};
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
 
     // 1. 図形0を選択。最初は効果オプション無効
@@ -13931,7 +13931,7 @@ pub(crate) fn animation_options_panel_and_rewind() {
 /// アニメーショントリガー（図形クリック・メディアブックマーク）の設定、解除、
 /// アニメーションウィンドウ・詳細パネルでの表示、スライドショー発火、保存・再オープン、Undo/Redo (PPTX-ANIM-015, PPTX-ANIM-016, PPTX-VIDEO-015)
 pub(crate) fn animation_triggers_and_interactive_sequences() {
-    use ibis_doc_model::AnimationTrigger;
+    use xs_doc_model::AnimationTrigger;
 
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test/editing");
     let video_path = root.join("clip-test.mp4");
@@ -14065,9 +14065,9 @@ pub(crate) fn connectors_insert_and_options() {
     s.page(4);
     let before_shapes = s.shapes();
 
-    fn preset(g: &ibis_doc_model::Geometry) -> Option<&str> {
+    fn preset(g: &xs_doc_model::Geometry) -> Option<&str> {
         match g {
-            ibis_doc_model::Geometry::Formula(f) => f.preset.as_deref(),
+            xs_doc_model::Geometry::Formula(f) => f.preset.as_deref(),
             _ => None,
         }
     }
@@ -14081,8 +14081,8 @@ pub(crate) fn connectors_insert_and_options() {
     assert_eq!(s.with(|e, _| e.selection_kind()), SelectionKind::Line);
     let double_arrow = s.with(|e, _| e.selected_shapes()[0].clone());
     let ShapeKind::Line(stroke) = &double_arrow.kind else { panic!("straight line shape") };
-    assert!(matches!(stroke.head, ibis_doc_model::LineEnd::Triangle(_)), "head arrow");
-    assert!(matches!(stroke.tail, ibis_doc_model::LineEnd::Triangle(_)), "tail arrow");
+    assert!(matches!(stroke.head, xs_doc_model::LineEnd::Triangle(_)), "head arrow");
+    assert!(matches!(stroke.tail, xs_doc_model::LineEnd::Triangle(_)), "tail arrow");
 
     // 2. カギ線コネクタ（pptx.connector.bent）の挿入（メニューから）
     s.menu("pptx.connector.bent");
@@ -14096,8 +14096,8 @@ pub(crate) fn connectors_insert_and_options() {
     let ShapeKind::Auto(auto) = &bent.kind else { panic!("bent connector auto shape") };
     assert_eq!(preset(&auto.geometry), Some("bentConnector3"));
     assert!(super::editing::is_connector_geometry(&auto.geometry));
-    assert_eq!(auto.stroke.as_ref().map(|st| st.head), Some(ibis_doc_model::LineEnd::None));
-    assert_eq!(auto.stroke.as_ref().map(|st| st.tail), Some(ibis_doc_model::LineEnd::None));
+    assert_eq!(auto.stroke.as_ref().map(|st| st.head), Some(xs_doc_model::LineEnd::None));
+    assert_eq!(auto.stroke.as_ref().map(|st| st.tail), Some(xs_doc_model::LineEnd::None));
 
     // 3. ツールバーでの線書式（線の太さ・色・破線・端点）の変更
     s.toolbar_menu("line-weight", "width.3");
@@ -14108,9 +14108,9 @@ pub(crate) fn connectors_insert_and_options() {
     let ShapeKind::Auto(auto_up) = &updated_bent.kind else { panic!("updated bent connector") };
     let stroke_up = auto_up.stroke.as_ref().expect("has stroke");
     assert_eq!(stroke_up.width, 38_100, "3pt");
-    assert_eq!(stroke_up.color, ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0xffc000)), "orange color");
-    assert_eq!(stroke_up.dash, ibis_doc_model::LineDash::Dash, "dash style");
-    assert!(matches!(stroke_up.tail, ibis_doc_model::LineEnd::Stealth(_)), "stealth tail");
+    assert_eq!(stroke_up.color, xs_doc_model::Color::opaque(xs_doc_model::Rgb(0xffc000)), "orange color");
+    assert_eq!(stroke_up.dash, xs_doc_model::LineDash::Dash, "dash style");
+    assert!(matches!(stroke_up.tail, xs_doc_model::LineEnd::Stealth(_)), "stealth tail");
 
     // 4. 曲線コネクタ矢印（pptx.connector.curved-arrow）の挿入（ツールバーから）
     s.toolbar_menu("insert-line", "pptx.connector.curved-arrow");
@@ -14122,8 +14122,8 @@ pub(crate) fn connectors_insert_and_options() {
     let ShapeKind::Auto(curved_auto) = &curved.kind else { panic!("curved connector auto shape") };
     assert_eq!(preset(&curved_auto.geometry), Some("curvedConnector3"));
     assert!(super::editing::is_connector_geometry(&curved_auto.geometry));
-    assert_eq!(curved_auto.stroke.as_ref().map(|st| st.head), Some(ibis_doc_model::LineEnd::None));
-    assert!(matches!(curved_auto.stroke.as_ref().map(|st| st.tail), Some(ibis_doc_model::LineEnd::Triangle(_))));
+    assert_eq!(curved_auto.stroke.as_ref().map(|st| st.head), Some(xs_doc_model::LineEnd::None));
+    assert!(matches!(curved_auto.stroke.as_ref().map(|st| st.tail), Some(xs_doc_model::LineEnd::Triangle(_))));
 
     // 5. 曲線コネクタ両矢印（pptx.connector.curved-double-arrow）の挿入（メニューから）
     s.menu("pptx.connector.curved-double-arrow");
@@ -14133,8 +14133,8 @@ pub(crate) fn connectors_insert_and_options() {
     let curved_double = s.with(|e, _| e.selected_shapes()[0].clone());
     let ShapeKind::Auto(cd_auto) = &curved_double.kind else { panic!("curved double connector") };
     assert_eq!(preset(&cd_auto.geometry), Some("curvedConnector3"));
-    assert!(matches!(cd_auto.stroke.as_ref().map(|st| st.head), Some(ibis_doc_model::LineEnd::Triangle(_))));
-    assert!(matches!(cd_auto.stroke.as_ref().map(|st| st.tail), Some(ibis_doc_model::LineEnd::Triangle(_))));
+    assert!(matches!(cd_auto.stroke.as_ref().map(|st| st.head), Some(xs_doc_model::LineEnd::Triangle(_))));
+    assert!(matches!(cd_auto.stroke.as_ref().map(|st| st.tail), Some(xs_doc_model::LineEnd::Triangle(_))));
 
     // 6. カギ線コネクタ両矢印（pptx.connector.bent-double-arrow）の挿入（ツールバーから）
     s.toolbar_menu("insert-line", "pptx.connector.bent-double-arrow");
@@ -14144,8 +14144,8 @@ pub(crate) fn connectors_insert_and_options() {
     let bent_double = s.with(|e, _| e.selected_shapes()[0].clone());
     let ShapeKind::Auto(bd_auto) = &bent_double.kind else { panic!("bent double connector") };
     assert_eq!(preset(&bd_auto.geometry), Some("bentConnector3"));
-    assert!(matches!(bd_auto.stroke.as_ref().map(|st| st.head), Some(ibis_doc_model::LineEnd::Triangle(_))));
-    assert!(matches!(bd_auto.stroke.as_ref().map(|st| st.tail), Some(ibis_doc_model::LineEnd::Triangle(_))));
+    assert!(matches!(bd_auto.stroke.as_ref().map(|st| st.head), Some(xs_doc_model::LineEnd::Triangle(_))));
+    assert!(matches!(bd_auto.stroke.as_ref().map(|st| st.tail), Some(xs_doc_model::LineEnd::Triangle(_))));
 
     assert_eq!(s.shapes(), before_shapes + 5);
 
@@ -14170,12 +14170,12 @@ pub(crate) fn connectors_insert_and_options() {
     }).expect("saved bent connector with 3pt width found");
     let ShapeKind::Auto(saved_bent_auto) = &bent_found.kind else { unreachable!() };
     let saved_bent_stroke = saved_bent_auto.stroke.as_ref().unwrap();
-    assert_eq!(saved_bent_stroke.dash, ibis_doc_model::LineDash::Dash);
-    assert_eq!(saved_bent_stroke.color, ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0xffc000)));
-    assert!(matches!(saved_bent_stroke.tail, ibis_doc_model::LineEnd::Stealth(_)));
+    assert_eq!(saved_bent_stroke.dash, xs_doc_model::LineDash::Dash);
+    assert_eq!(saved_bent_stroke.color, xs_doc_model::Color::opaque(xs_doc_model::Rgb(0xffc000)));
+    assert!(matches!(saved_bent_stroke.tail, xs_doc_model::LineEnd::Stealth(_)));
 
     let curved_found = saved_shapes.iter().find(|sh| match &sh.kind {
-        ShapeKind::Auto(a) => preset(&a.geometry) == Some("curvedConnector3") && matches!(a.stroke.as_ref().map(|s| &s.tail), Some(ibis_doc_model::LineEnd::Triangle(_))),
+        ShapeKind::Auto(a) => preset(&a.geometry) == Some("curvedConnector3") && matches!(a.stroke.as_ref().map(|s| &s.tail), Some(xs_doc_model::LineEnd::Triangle(_))),
         _ => false,
     }).expect("saved curved connector found");
     assert!(matches!(&curved_found.kind, ShapeKind::Auto(_)));
@@ -14400,25 +14400,25 @@ pub(crate) fn content_placeholder_insert_table_picture_clip() {
         let slide = e.current_slide;
         let shapes: Vec<_> = e.slide().shapes.iter().map(|sh| sh.id).collect();
         if !shapes.is_empty() {
-            e.run(vec![ibis_doc_model::Command::DeleteShape { slide, shapes, with_attached: false }], cx);
+            e.run(vec![xs_doc_model::Command::DeleteShape { slide, shapes, with_attached: false }], cx);
         }
     });
 
     // ヘルパー: 空のプレースホルダーシェイプを追加する
-    let add_ph = |s: &mut Scenario, kind: &str, frame: ibis_doc_model::EmuRect| -> ibis_doc_model::ShapeId {
+    let add_ph = |s: &mut Scenario, kind: &str, frame: xs_doc_model::EmuRect| -> xs_doc_model::ShapeId {
         s.update(|e, _, cx| {
             let slide_id = e.current_slide;
             let shape_id = e.document.ids().new_shape_id();
-            let shape = ibis_doc_model::Shape::text_box(shape_id, frame, "");
-            let ph = ibis_doc_model::SlidePlaceholder {
-                placeholder: ibis_doc_model::PlaceholderRef { kind: Some(kind.to_string()), index: None },
+            let shape = xs_doc_model::Shape::text_box(shape_id, frame, "");
+            let ph = xs_doc_model::SlidePlaceholder {
+                placeholder: xs_doc_model::PlaceholderRef { kind: Some(kind.to_string()), index: None },
                 own_frame: true,
             };
             let shape_len = e.slide().shapes.len();
             e.run(
                 vec![
-                    ibis_doc_model::Command::InsertShape { slide: slide_id, shapes: vec![(shape_len, shape)] },
-                    ibis_doc_model::Command::SetPlaceholder { slide: slide_id, shape: shape_id, placeholder: Some(ph) },
+                    xs_doc_model::Command::InsertShape { slide: slide_id, shapes: vec![(shape_len, shape)] },
+                    xs_doc_model::Command::SetPlaceholder { slide: slide_id, shape: shape_id, placeholder: Some(ph) },
                 ],
                 cx,
             );
@@ -14427,7 +14427,7 @@ pub(crate) fn content_placeholder_insert_table_picture_clip() {
     };
 
     // 1. PPTX-MASTER-012: 表プレースホルダー（tbl）への表挿入
-    let tbl_frame = ibis_doc_model::EmuRect::new(1_000_000, 1_000_000, 4_000_000, 2_500_000);
+    let tbl_frame = xs_doc_model::EmuRect::new(1_000_000, 1_000_000, 4_000_000, 2_500_000);
     let tbl_ph_id = add_ph(&mut s, "tbl", tbl_frame);
     assert!(s.with(|e, _| e.slide().shape(tbl_ph_id).is_some()));
 
@@ -14445,7 +14445,7 @@ pub(crate) fn content_placeholder_insert_table_picture_clip() {
     assert!(s.with(|e, _| e.slide().shape(tbl_ph_id).is_none()), "table restored on redo");
 
     // 2. PPTX-MASTER-011: 画像プレースホルダー（pic）への画像挿入とアスペクト比フィット
-    let pic_frame = ibis_doc_model::EmuRect::new(5_500_000, 1_000_000, 4_000_000, 2_000_000);
+    let pic_frame = xs_doc_model::EmuRect::new(5_500_000, 1_000_000, 4_000_000, 2_000_000);
     let pic_ph_id = add_ph(&mut s, "pic", pic_frame);
     let img_data = png(320, 240, [0x2e, 0x75, 0xb6]); // 4:3 の画像
 
@@ -14466,7 +14466,7 @@ pub(crate) fn content_placeholder_insert_table_picture_clip() {
     assert!(s.with(|e, _| e.slide().shape(pic_ph_id).is_none()), "picture restored on redo");
 
     // 3. PPTX-MASTER-013: 動画プレースホルダー（media）への動画挿入とフィット
-    let media_frame = ibis_doc_model::EmuRect::new(1_000_000, 4_000_000, 4_000_000, 2_500_000);
+    let media_frame = xs_doc_model::EmuRect::new(1_000_000, 4_000_000, 4_000_000, 2_500_000);
     let media_ph_id = add_ph(&mut s, "media", media_frame);
 
     let clip_id = s.update(|e, _, cx| e.insert_clip(&video_path, video_bytes.clone(), false, cx)).expect("clip inserted");
@@ -14483,7 +14483,7 @@ pub(crate) fn content_placeholder_insert_table_picture_clip() {
     assert!(s.with(|e, _| e.slide().shape(media_ph_id).is_none()), "clip restored on redo");
 
     // 4. PPTX-MASTER-012: グラフプレースホルダー（chart）へのグラフ挿入
-    let chart_frame = ibis_doc_model::EmuRect::new(5_500_000, 4_000_000, 4_000_000, 2_500_000);
+    let chart_frame = xs_doc_model::EmuRect::new(5_500_000, 4_000_000, 4_000_000, 2_500_000);
     let chart_ph_id = add_ph(&mut s, "chart", chart_frame);
 
     s.update(|e, w, cx| e.insert_slide_chart(w, cx));
@@ -14502,7 +14502,7 @@ pub(crate) fn content_placeholder_insert_table_picture_clip() {
 
     // 5. PPTX-MASTER-010: 汎用コンテンツプレースホルダー（body）への挿入
     // 専用プレースホルダーがない場合、汎用 body プレースホルダーが使われることを検証
-    let body_frame = ibis_doc_model::EmuRect::new(3_000_000, 2_000_000, 3_000_000, 2_000_000);
+    let body_frame = xs_doc_model::EmuRect::new(3_000_000, 2_000_000, 3_000_000, 2_000_000);
     let body_ph_id = add_ph(&mut s, "body", body_frame);
 
     // 表を挿入 -> 汎用 body が置換される
@@ -14535,7 +14535,7 @@ pub(crate) fn content_placeholder_insert_table_picture_clip() {
 /// メディア再生オプション（開始条件、音量、ループ、巻き戻し）の設定、
 /// スライドショーでの自動再生・連動、全画面再生、非表示オプション、Undo/Redo、保存・再読込保持。
 pub(crate) fn media_playback_options_and_slideshow() {
-    use ibis_doc_model::{MediaStart, MediaVolume};
+    use xs_doc_model::{MediaStart, MediaVolume};
 
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test/editing");
     let video_path = root.join("clip-test.mp4");
@@ -14802,7 +14802,7 @@ pub(crate) fn media_bookmarks_playback_options() {
 /// PPTX-VIDEO-013: 動画クリップの枠線、形状、効果（影・反射・ぼかし）、ビデオスタイルの適用・編集・保持検証。
 pub(crate) fn video_border_shape_and_effects_options() {
     use super::editing::VideoStylePreset;
-    use ibis_doc_model::{Color, Rgb, Stroke, Shadow, Reflection};
+    use xs_doc_model::{Color, Rgb, Stroke, Shadow, Reflection};
 
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test/editing");
     let video_path = root.join("clip-test.mp4");
@@ -14959,7 +14959,7 @@ pub(crate) fn wordart_insert_warp_and_styles() {
         e.slide().shape(wordart_id).unwrap().text_body().unwrap().clone()
     });
     let first_run = &styled_body.paragraphs[0].runs[0];
-    assert_eq!(first_run.style.color, Some(ibis_doc_model::Rgb(0x4472C4)));
+    assert_eq!(first_run.style.color, Some(xs_doc_model::Rgb(0x4472C4)));
     assert!(first_run.style.shadow.is_some());
 
     // 6. ワードアートスタイル（スタイル 4: 塗りつぶし白、輪郭黒）を適用
@@ -14968,7 +14968,7 @@ pub(crate) fn wordart_insert_warp_and_styles() {
         e.slide().shape(wordart_id).unwrap().text_body().unwrap().clone()
     });
     let s4_run = &style4_body.paragraphs[0].runs[0];
-    assert_eq!(s4_run.style.color, Some(ibis_doc_model::Rgb(0xFFFFFF)));
+    assert_eq!(s4_run.style.color, Some(xs_doc_model::Rgb(0xFFFFFF)));
     assert!(s4_run.style.outline.is_some());
 
     // 7. 文字の変形を解除 (none)
@@ -14989,7 +14989,7 @@ pub(crate) fn wordart_insert_warp_and_styles() {
         e.slide().shape(wordart3_id).unwrap().text_body().unwrap().clone()
     });
     let r3 = &init_body3.paragraphs[0].runs[0];
-    assert_eq!(r3.style.color, Some(ibis_doc_model::Rgb(0xED7D31)));
+    assert_eq!(r3.style.color, Some(xs_doc_model::Rgb(0xED7D31)));
     assert!(r3.style.outline.is_some());
 
     // 9. ファイル保存と再オープンによる保持検証
@@ -15005,7 +15005,7 @@ pub(crate) fn wordart_insert_warp_and_styles() {
     let saved_wordart3 = saved_shapes.iter().find(|sh| sh.text_body().is_some_and(|b| b.warp.is_none() && b.paragraphs.first().and_then(|p| p.runs.first()).and_then(|r| r.style.outline).is_some())).expect("saved wordart3 with outline found");
     let saved_body3 = saved_wordart3.text_body().expect("saved text body 3");
     let sr3 = &saved_body3.paragraphs[0].runs[0];
-    assert_eq!(sr3.style.color, Some(ibis_doc_model::Rgb(0xED7D31)));
+    assert_eq!(sr3.style.color, Some(xs_doc_model::Rgb(0xED7D31)));
     assert!(sr3.style.outline.is_some());
 
     // 10. Undo / Redo の全戻しとやり直し検証
@@ -15045,7 +15045,7 @@ pub(crate) fn insert_slide_zoom_and_slideshow_navigation() {
     assert_eq!(s.shapes(), base_shapes + 1);
 
     // 挿入されたスライドズーム図形の検証
-    assert_eq!(s.with(|e, _| e.slide().shape_links.get(&zoom_shape_id).cloned()), Some(ibis_doc_model::SlideLink::Slide(target_slide_id)));
+    assert_eq!(s.with(|e, _| e.slide().shape_links.get(&zoom_shape_id).cloned()), Some(xs_doc_model::SlideLink::Slide(target_slide_id)));
     assert!(s.with(|e, _| e.slide().shape_link_tooltips.get(&zoom_shape_id).is_some()));
 
     // 4. スライドショー開始とズーム遷移（リンク追従）の検証
@@ -15054,7 +15054,7 @@ pub(crate) fn insert_slide_zoom_and_slideshow_navigation() {
     assert_eq!(s.with(|e, _| e.current_slide), current_slide_id, "initially on slide 1");
 
     // スライドズーム図形をクリックして対象スライド（スライド2）へシームレスにズーム遷移
-    s.update(|e, w, cx| e.follow_link_in_show(&ibis_doc_model::SlideLink::Slide(target_slide_id), w, cx));
+    s.update(|e, w, cx| e.follow_link_in_show(&xs_doc_model::SlideLink::Slide(target_slide_id), w, cx));
     assert_eq!(s.with(|e, _| e.current_slide), target_slide_id, "navigated to target slide via slide zoom");
 
     // スライドショー終了
@@ -15068,7 +15068,7 @@ pub(crate) fn insert_slide_zoom_and_slideshow_navigation() {
     let saved_slide1 = &saved.slides[0];
     assert_eq!(saved_slide1.shapes.len(), base_shapes + 1);
     let re_zoom = &saved_slide1.shapes[base_shapes];
-    assert_eq!(saved_slide1.shape_links.get(&re_zoom.id), Some(&ibis_doc_model::SlideLink::Slide(target_slide_id)));
+    assert_eq!(saved_slide1.shape_links.get(&re_zoom.id), Some(&xs_doc_model::SlideLink::Slide(target_slide_id)));
     assert!(saved_slide1.shape_link_tooltips.get(&re_zoom.id).is_some());
 
     // 6. Undo / Redo 検証
@@ -15096,25 +15096,25 @@ pub(crate) fn return_to_zoom_slideshow_navigation() {
         (slide_ids[1..].to_vec(), Vec::new())
     };
     let mut sections = vec![
-        ibis_doc_model::Section {
+        xs_doc_model::Section {
             id: "{11111111-1111-1111-1111-111111111111}".into(),
             name: "第1セクション: 導入".into(),
             slides: vec![slide1_id],
         },
-        ibis_doc_model::Section {
+        xs_doc_model::Section {
             id: "{22222222-2222-2222-2222-222222222222}".into(),
             name: "第2セクション: 本編".into(),
             slides: sec2_slides,
         },
     ];
     if !sec3_slides.is_empty() {
-        sections.push(ibis_doc_model::Section {
+        sections.push(xs_doc_model::Section {
             id: "{33333333-3333-3333-3333-333333333333}".into(),
             name: "第3セクション: 結び".into(),
             slides: sec3_slides,
         });
     }
-    s.update(|e, _, cx| e.run(vec![ibis_doc_model::Command::SetSections { sections }], cx));
+    s.update(|e, _, cx| e.run(vec![xs_doc_model::Command::SetSections { sections }], cx));
 
     // 2. セクションズーム図形を挿入（第2セクション向け）
     let sec2_id = "{22222222-2222-2222-2222-222222222222}";
@@ -15131,7 +15131,7 @@ pub(crate) fn return_to_zoom_slideshow_navigation() {
     assert_eq!(s.with(|e, _| e.current_slide), slide1_id, "on slide 1");
 
     // セクションズーム図形をクリックして第2セクション先頭（スライド2）へ遷移
-    s.update(|e, w, cx| e.follow_link_from_shape_in_show(Some(sec_zoom_id), &ibis_doc_model::SlideLink::Slide(slide2_id), w, cx));
+    s.update(|e, w, cx| e.follow_link_from_shape_in_show(Some(sec_zoom_id), &xs_doc_model::SlideLink::Slide(slide2_id), w, cx));
     assert_eq!(s.with(|e, _| e.current_slide), slide2_id, "jumped to section start (slide 2)");
     assert!(s.with(|e, _| e.slideshow().and_then(|sh| sh.zoom_return.as_ref()).is_some()), "zoom_return armed");
 
@@ -15162,7 +15162,7 @@ pub(crate) fn return_to_zoom_slideshow_navigation() {
 
     // スライドショーでスライドズームをクリック
     s.update(|e, w, cx| e.start_slideshow(w, cx));
-    s.update(|e, w, cx| e.follow_link_from_shape_in_show(Some(slide_zoom_id), &ibis_doc_model::SlideLink::Slide(slide3_id), w, cx));
+    s.update(|e, w, cx| e.follow_link_from_shape_in_show(Some(slide_zoom_id), &xs_doc_model::SlideLink::Slide(slide3_id), w, cx));
     assert_eq!(s.with(|e, _| e.current_slide), slide3_id, "jumped to slide 3 via slide zoom");
 
     // 単一スライドズームなので、スライド3の表示完了後に次へ進むとスライド1へ戻る
@@ -15275,9 +15275,9 @@ pub(crate) fn change_zoom_image_and_slideshow_navigation() {
 
     // 図形が Picture になり、has_custom_zoom_image が true になること
     assert!(s.with(|e, _| e.has_custom_zoom_image(zoom_shape_id)));
-    assert!(matches!(s.with(|e, _| e.slide().shape(zoom_shape_id).unwrap().kind.clone()), ibis_doc_model::ShapeKind::Picture(_)));
+    assert!(matches!(s.with(|e, _| e.slide().shape(zoom_shape_id).unwrap().kind.clone()), xs_doc_model::ShapeKind::Picture(_)));
     // ズームリンクと Return to Zoom が保持されていること
-    assert_eq!(s.with(|e, _| e.slide().shape_links.get(&zoom_shape_id).cloned()), Some(ibis_doc_model::SlideLink::Slide(slide2_id)));
+    assert_eq!(s.with(|e, _| e.slide().shape_links.get(&zoom_shape_id).cloned()), Some(xs_doc_model::SlideLink::Slide(slide2_id)));
     assert!(s.with(|e, _| e.shape_return_to_zoom(zoom_shape_id)));
 
     // 3. スライドショーでカスタム画像ズーム図形をクリックして遷移・Return to Zoom を検証
@@ -15286,7 +15286,7 @@ pub(crate) fn change_zoom_image_and_slideshow_navigation() {
     assert_eq!(s.with(|e, _| e.current_slide), slide1_id);
 
     // ズーム図形をクリック
-    s.update(|e, w, cx| e.follow_link_from_shape_in_show(Some(zoom_shape_id), &ibis_doc_model::SlideLink::Slide(slide2_id), w, cx));
+    s.update(|e, w, cx| e.follow_link_from_shape_in_show(Some(zoom_shape_id), &xs_doc_model::SlideLink::Slide(slide2_id), w, cx));
     assert_eq!(s.with(|e, _| e.current_slide), slide2_id, "jumped to slide 2 via custom-image zoom shape");
     assert!(s.with(|e, _| e.slideshow().and_then(|sh| sh.zoom_return.as_ref()).is_some()), "zoom_return armed");
 
@@ -15302,17 +15302,17 @@ pub(crate) fn change_zoom_image_and_slideshow_navigation() {
     let saved = s.reopen();
     let re_slide1 = &saved.slides[0];
     let re_zoom = &re_slide1.shapes[base_shapes];
-    assert!(matches!(re_zoom.kind, ibis_doc_model::ShapeKind::Picture(_)), "custom zoom image shape preserved as Picture after reopen");
+    assert!(matches!(re_zoom.kind, xs_doc_model::ShapeKind::Picture(_)), "custom zoom image shape preserved as Picture after reopen");
     assert!(re_slide1.zoom_objects.get(&re_zoom.id).is_some_and(|z| z.cover_image), "a cover image (imageType cover) stays a cover after reopen");
-    assert_eq!(re_slide1.shape_links.get(&re_zoom.id), Some(&ibis_doc_model::SlideLink::Slide(slide2_id)), "zoom link preserved after reopen");
+    assert_eq!(re_slide1.shape_links.get(&re_zoom.id), Some(&xs_doc_model::SlideLink::Slide(slide2_id)), "zoom link preserved after reopen");
     assert!(re_slide1.shape_return_to_zoom.contains(&re_zoom.id), "return-to-zoom preserved after reopen");
 
     // 5. ズーム画像のリセット（Reset Zoom Image）
     let reset_success = s.update(|e, _, cx| e.reset_zoom_image(zoom_shape_id, cx));
     assert!(reset_success, "reset zoom image succeeded");
     assert!(!s.with(|e, _| e.has_custom_zoom_image(zoom_shape_id)));
-    assert!(matches!(s.with(|e, _| e.slide().shape(zoom_shape_id).unwrap().kind.clone()), ibis_doc_model::ShapeKind::Picture(_)), "reset to the preview picture of the slide (imageType preview)");
-    assert_eq!(s.with(|e, _| e.slide().shape_links.get(&zoom_shape_id).cloned()), Some(ibis_doc_model::SlideLink::Slide(slide2_id)), "zoom link preserved after reset");
+    assert!(matches!(s.with(|e, _| e.slide().shape(zoom_shape_id).unwrap().kind.clone()), xs_doc_model::ShapeKind::Picture(_)), "reset to the preview picture of the slide (imageType preview)");
+    assert_eq!(s.with(|e, _| e.slide().shape_links.get(&zoom_shape_id).cloned()), Some(xs_doc_model::SlideLink::Slide(slide2_id)), "zoom link preserved after reset");
     assert!(s.with(|e, _| e.shape_return_to_zoom(zoom_shape_id)), "return-to-zoom preserved after reset");
 
     // リセット状態の保存・再オープン
@@ -15320,9 +15320,9 @@ pub(crate) fn change_zoom_image_and_slideshow_navigation() {
     let saved_reset = s.reopen();
     let re_reset_slide1 = &saved_reset.slides[0];
     let re_reset_zoom = &re_reset_slide1.shapes[base_shapes];
-    assert!(matches!(re_reset_zoom.kind, ibis_doc_model::ShapeKind::Picture(_)), "reset card preserved as the preview picture after reopen");
+    assert!(matches!(re_reset_zoom.kind, xs_doc_model::ShapeKind::Picture(_)), "reset card preserved as the preview picture after reopen");
     assert!(saved_reset.slides[0].zoom_objects.get(&re_reset_zoom.id).is_some_and(|z| !z.cover_image), "and as a zoom object with the preview image");
-    assert_eq!(re_reset_slide1.shape_links.get(&re_reset_zoom.id), Some(&ibis_doc_model::SlideLink::Slide(slide2_id)));
+    assert_eq!(re_reset_slide1.shape_links.get(&re_reset_zoom.id), Some(&xs_doc_model::SlideLink::Slide(slide2_id)));
     assert!(re_reset_slide1.shape_return_to_zoom.contains(&re_reset_zoom.id));
 
     // 6. Undo / Redo 検証
@@ -15345,18 +15345,18 @@ pub(crate) fn insert_section_zoom_and_slideshow_navigation() {
 
     // 1. セクションを作成
     let sections = vec![
-        ibis_doc_model::Section {
+        xs_doc_model::Section {
             id: "{11111111-1111-1111-1111-111111111111}".into(),
             name: "第1セクション: 導入".into(),
             slides: vec![slide1_id],
         },
-        ibis_doc_model::Section {
+        xs_doc_model::Section {
             id: "{22222222-2222-2222-2222-222222222222}".into(),
             name: "第2セクション: 計画詳細".into(),
             slides: slide_ids[1..].to_vec(),
         },
     ];
-    s.update(|e, _, cx| e.run(vec![ibis_doc_model::Command::SetSections { sections }], cx));
+    s.update(|e, _, cx| e.run(vec![xs_doc_model::Command::SetSections { sections }], cx));
 
     // 2. メニュー「ズーム > セクション ズーム…」を実行してモーダルダイアログを開く
     s.menu("pptx.insert.section-zoom");
@@ -15380,7 +15380,7 @@ pub(crate) fn insert_section_zoom_and_slideshow_navigation() {
     assert_eq!(s.shapes(), base_shapes + 1);
 
     // 挿入されたセクションズーム図形の検証
-    assert_eq!(s.with(|e, _| e.slide().shape_links.get(&zoom_shape_id).cloned()), Some(ibis_doc_model::SlideLink::Slide(slide2_id)));
+    assert_eq!(s.with(|e, _| e.slide().shape_links.get(&zoom_shape_id).cloned()), Some(xs_doc_model::SlideLink::Slide(slide2_id)));
     let tooltip = s.with(|e, _| e.slide().shape_link_tooltips.get(&zoom_shape_id).cloned()).expect("tooltip present");
     assert!(tooltip.contains("第2セクション: 計画詳細"), "tooltip contains section name: {tooltip}");
 
@@ -15390,7 +15390,7 @@ pub(crate) fn insert_section_zoom_and_slideshow_navigation() {
     assert_eq!(s.with(|e, _| e.current_slide), slide1_id, "initially on slide 1");
 
     // セクションズーム図形をクリックして対象セクション先頭スライド（スライド2）へシームレスにズーム遷移
-    s.update(|e, w, cx| e.follow_link_in_show(&ibis_doc_model::SlideLink::Slide(slide2_id), w, cx));
+    s.update(|e, w, cx| e.follow_link_in_show(&xs_doc_model::SlideLink::Slide(slide2_id), w, cx));
     assert_eq!(s.with(|e, _| e.current_slide), slide2_id, "navigated to target section first slide via section zoom");
 
     // スライドショー終了
@@ -15405,7 +15405,7 @@ pub(crate) fn insert_section_zoom_and_slideshow_navigation() {
     let saved_slide1 = &saved.slides[0];
     assert_eq!(saved_slide1.shapes.len(), base_shapes + 1);
     let re_zoom = &saved_slide1.shapes[base_shapes];
-    assert_eq!(saved_slide1.shape_links.get(&re_zoom.id), Some(&ibis_doc_model::SlideLink::Slide(slide2_id)));
+    assert_eq!(saved_slide1.shape_links.get(&re_zoom.id), Some(&xs_doc_model::SlideLink::Slide(slide2_id)));
     assert!(saved_slide1.shape_link_tooltips.get(&re_zoom.id).is_some());
 
     // 7. Undo / Redo 検証
@@ -15427,8 +15427,8 @@ pub(crate) fn combo_charts_insert_and_secondary_axis() {
     let shape1 = s.with(|e, _| e.selected_shapes()[0].clone());
     let ShapeKind::Chart(chart1) = &shape1.kind else { panic!("a chart expected") };
     assert_eq!(chart1.groups.len(), 2, "ComboColumnLine must have 2 groups");
-    assert!(matches!(chart1.groups[0].kind, ibis_doc_model::ChartType::Bar { horizontal: false, .. }));
-    assert!(matches!(chart1.groups[1].kind, ibis_doc_model::ChartType::Line));
+    assert!(matches!(chart1.groups[0].kind, xs_doc_model::ChartType::Bar { horizontal: false, .. }));
+    assert!(matches!(chart1.groups[1].kind, xs_doc_model::ChartType::Line));
     assert_eq!(chart1.groups[0].series.len(), 2);
     assert_eq!(chart1.groups[1].series.len(), 1);
 
@@ -15439,7 +15439,7 @@ pub(crate) fn combo_charts_insert_and_secondary_axis() {
     let ShapeKind::Chart(chart2) = &shape2.kind else { panic!("a chart expected") };
     assert_eq!(chart2.groups.len(), 2);
     assert_eq!(chart2.axes.len(), 3, "must have primary and secondary axes");
-    assert!(chart2.axes.iter().any(|a| a.side == ibis_doc_model::Side::Right), "secondary value axis on right");
+    assert!(chart2.axes.iter().any(|a| a.side == xs_doc_model::Side::Right), "secondary value axis on right");
 
     // 3. 挿入メニューから「積み上げ面 - 集合縦棒」を挿入
     close_chart_settings(&mut s);s.menu("pptx.insert-chart.combo-area-column");
@@ -15447,8 +15447,8 @@ pub(crate) fn combo_charts_insert_and_secondary_axis() {
     let shape3 = s.with(|e, _| e.selected_shapes()[0].clone());
     let ShapeKind::Chart(chart3) = &shape3.kind else { panic!("a chart expected") };
     assert_eq!(chart3.groups.len(), 2);
-    assert!(matches!(chart3.groups[0].kind, ibis_doc_model::ChartType::Area));
-    assert!(matches!(chart3.groups[1].kind, ibis_doc_model::ChartType::Bar { horizontal: false, .. }));
+    assert!(matches!(chart3.groups[0].kind, xs_doc_model::ChartType::Area));
+    assert!(matches!(chart3.groups[1].kind, xs_doc_model::ChartType::Bar { horizontal: false, .. }));
 
     // 4. 保存と再読込による保持検証
     s.screenshot("combo-charts-inserted");
@@ -15460,9 +15460,9 @@ pub(crate) fn combo_charts_insert_and_secondary_axis() {
         ShapeKind::Chart(c) => Some(c.as_ref()),
         _ => None,
     }).collect();
-    assert!(charts.iter().any(|c| c.groups.len() == 2 && matches!(c.groups[0].kind, ibis_doc_model::ChartType::Bar { horizontal: false, .. }) && matches!(c.groups[1].kind, ibis_doc_model::ChartType::Line) && !c.axes.iter().any(|a| a.side == ibis_doc_model::Side::Right)));
-    assert!(charts.iter().any(|c| c.groups.len() == 2 && matches!(c.groups[0].kind, ibis_doc_model::ChartType::Bar { horizontal: false, .. }) && matches!(c.groups[1].kind, ibis_doc_model::ChartType::Line) && c.axes.iter().any(|a| a.side == ibis_doc_model::Side::Right)));
-    assert!(charts.iter().any(|c| c.groups.len() == 2 && matches!(c.groups[0].kind, ibis_doc_model::ChartType::Area) && matches!(c.groups[1].kind, ibis_doc_model::ChartType::Bar { horizontal: false, .. })));
+    assert!(charts.iter().any(|c| c.groups.len() == 2 && matches!(c.groups[0].kind, xs_doc_model::ChartType::Bar { horizontal: false, .. }) && matches!(c.groups[1].kind, xs_doc_model::ChartType::Line) && !c.axes.iter().any(|a| a.side == xs_doc_model::Side::Right)));
+    assert!(charts.iter().any(|c| c.groups.len() == 2 && matches!(c.groups[0].kind, xs_doc_model::ChartType::Bar { horizontal: false, .. }) && matches!(c.groups[1].kind, xs_doc_model::ChartType::Line) && c.axes.iter().any(|a| a.side == xs_doc_model::Side::Right)));
+    assert!(charts.iter().any(|c| c.groups.len() == 2 && matches!(c.groups[0].kind, xs_doc_model::ChartType::Area) && matches!(c.groups[1].kind, xs_doc_model::ChartType::Bar { horizontal: false, .. })));
 
     // 5. Undo / Redo 検証
     undo_all_and_redo(&mut s);
@@ -15482,28 +15482,28 @@ pub(crate) fn stock_radar_and_surface_charts() {
     assert_eq!(s.with(|e, _| e.selection_kind()), SelectionKind::Chart);
     let shape_stock = s.with(|e, _| e.selected_shapes()[0].clone());
     let ShapeKind::Chart(stock_c) = &shape_stock.kind else { panic!("a chart expected") };
-    assert!(stock_c.groups.iter().any(|g| matches!(g.kind, ibis_doc_model::ChartType::Stock { up_down_bars: false, hi_low_lines: true, .. })));
+    assert!(stock_c.groups.iter().any(|g| matches!(g.kind, xs_doc_model::ChartType::Stock { up_down_bars: false, hi_low_lines: true, .. })));
 
     // 2. レーダーグラフ（塗りつぶしレーダー）の挿入
     close_chart_settings(&mut s);s.menu("pptx.chrome.filled-radar");
     assert_eq!(s.shapes(), before + 2);
     let shape_radar = s.with(|e, _| e.selected_shapes()[0].clone());
     let ShapeKind::Chart(radar_c) = &shape_radar.kind else { panic!("a chart expected") };
-    assert!(radar_c.groups.iter().any(|g| matches!(g.kind, ibis_doc_model::ChartType::Radar { style: Some(ibis_doc_model::RadarStyle::Filled) })));
+    assert!(radar_c.groups.iter().any(|g| matches!(g.kind, xs_doc_model::ChartType::Radar { style: Some(xs_doc_model::RadarStyle::Filled) })));
 
     // 3. 3D表面グラフ（Surface3D）の挿入
     close_chart_settings(&mut s);s.menu("pptx.insert-chart.surface-3d");
     assert_eq!(s.shapes(), before + 3);
     let shape_surf = s.with(|e, _| e.selected_shapes()[0].clone());
     let ShapeKind::Chart(surf_c) = &shape_surf.kind else { panic!("a chart expected") };
-    assert!(surf_c.groups.iter().any(|g| matches!(g.kind, ibis_doc_model::ChartType::Surface { is_3d: true, wireframe: false })));
+    assert!(surf_c.groups.iter().any(|g| matches!(g.kind, xs_doc_model::ChartType::Surface { is_3d: true, wireframe: false })));
 
     // 4. 等高線グラフ（ContourWireframe）の挿入
     close_chart_settings(&mut s);s.menu("pptx.insert-chart.contour-wireframe");
     assert_eq!(s.shapes(), before + 4);
     let shape_contour = s.with(|e, _| e.selected_shapes()[0].clone());
     let ShapeKind::Chart(contour_c) = &shape_contour.kind else { panic!("a chart expected") };
-    assert!(contour_c.groups.iter().any(|g| matches!(g.kind, ibis_doc_model::ChartType::Surface { is_3d: false, wireframe: true })));
+    assert!(contour_c.groups.iter().any(|g| matches!(g.kind, xs_doc_model::ChartType::Surface { is_3d: false, wireframe: true })));
 
     // 5. 保存と再読込による保持検証
     s.screenshot("stock-radar-surface-charts");
@@ -15515,10 +15515,10 @@ pub(crate) fn stock_radar_and_surface_charts() {
         ShapeKind::Chart(c) => Some(c.as_ref()),
         _ => None,
     }).collect();
-    assert!(re_charts.iter().any(|c| c.groups.iter().any(|g| matches!(g.kind, ibis_doc_model::ChartType::Stock { up_down_bars: false, hi_low_lines: true, .. }))));
-    assert!(re_charts.iter().any(|c| c.groups.iter().any(|g| matches!(g.kind, ibis_doc_model::ChartType::Radar { style: Some(ibis_doc_model::RadarStyle::Filled) }))));
-    assert!(re_charts.iter().any(|c| c.groups.iter().any(|g| matches!(g.kind, ibis_doc_model::ChartType::Surface { is_3d: true, wireframe: false }))));
-    assert!(re_charts.iter().any(|c| c.groups.iter().any(|g| matches!(g.kind, ibis_doc_model::ChartType::Surface { is_3d: false, wireframe: true }))));
+    assert!(re_charts.iter().any(|c| c.groups.iter().any(|g| matches!(g.kind, xs_doc_model::ChartType::Stock { up_down_bars: false, hi_low_lines: true, .. }))));
+    assert!(re_charts.iter().any(|c| c.groups.iter().any(|g| matches!(g.kind, xs_doc_model::ChartType::Radar { style: Some(xs_doc_model::RadarStyle::Filled) }))));
+    assert!(re_charts.iter().any(|c| c.groups.iter().any(|g| matches!(g.kind, xs_doc_model::ChartType::Surface { is_3d: true, wireframe: false }))));
+    assert!(re_charts.iter().any(|c| c.groups.iter().any(|g| matches!(g.kind, xs_doc_model::ChartType::Surface { is_3d: false, wireframe: true }))));
 
     // 6. Undo / Redo 検証
     undo_all_and_redo(&mut s);
@@ -15533,7 +15533,7 @@ pub(crate) fn pptm_and_macro_enabled_presentations() {
     let pptm_path = {
         let template_path = crate::shell::scenario::repo_root().join("test/editing/pptx-plan.pptx");
         let source_bytes = std::fs::read(&template_path).expect("read template");
-        let mut package = ibis_formats::ibis_ooxml::Package::open(source_bytes).expect("open pkg");
+        let mut package = xs_formats::xs_ooxml::Package::open(source_bytes).expect("open pkg");
         let main = "ppt/presentation.xml";
         let content_type = "application/vnd.ms-powerpoint.presentation.macroEnabled.main+xml";
         package.set_override(main, content_type).unwrap();
@@ -15541,7 +15541,7 @@ pub(crate) fn pptm_and_macro_enabled_presentations() {
         package.set_bytes(vba, b"dummy vba binary content".to_vec());
         package.set_override(vba, "application/vnd.ms-office.vbaProject").unwrap();
         package.add_relationship(main, "http://schemas.microsoft.com/office/2006/relationships/vbaProject", "vbaProject.bin", false).unwrap();
-        let pptm_data = package.save(ibis_formats::ibis_ooxml::SaveOptions::default()).unwrap();
+        let pptm_data = package.save(xs_formats::xs_ooxml::SaveOptions::default()).unwrap();
         let path = out_dir.join("macro_presentation.pptm");
         std::fs::write(&path, pptm_data).unwrap();
         path
@@ -15558,10 +15558,10 @@ pub(crate) fn pptm_and_macro_enabled_presentations() {
     // 編集操作: 新しい図形を追加
     s.page(1);
     let before = s.shapes();
-    let frame = ibis_doc_model::EmuRect::new(100_000, 100_000, 1_000_000, 1_000_000);
+    let frame = xs_doc_model::EmuRect::new(100_000, 100_000, 1_000_000, 1_000_000);
     s.update(|e, _, cx| {
         let id = e.document.ids().new_shape_id();
-        e.insert_shape(ibis_doc_model::Shape::text_box(id, frame, "Macro Shape"), cx);
+        e.insert_shape(xs_doc_model::Shape::text_box(id, frame, "Macro Shape"), cx);
     });
     assert_eq!(s.shapes(), before + 1);
 
@@ -15577,7 +15577,7 @@ pub(crate) fn pptm_and_macro_enabled_presentations() {
     drop(s);
 
     let saved_bytes = std::fs::read(&saved_path).unwrap();
-    let pkg = ibis_formats::ibis_ooxml::Package::open(saved_bytes).unwrap();
+    let pkg = xs_formats::xs_ooxml::Package::open(saved_bytes).unwrap();
     assert_eq!(pkg.read("ppt/vbaProject.bin").unwrap(), b"dummy vba binary content", "vbaProject.bin が保存後も完全に保持される");
     let ct = String::from_utf8(pkg.read("[Content_Types].xml").unwrap()).unwrap();
     assert!(ct.contains("application/vnd.ms-powerpoint.presentation.macroEnabled.main+xml"), "macroEnabled ContentType が保持される");
@@ -15662,7 +15662,7 @@ pub(crate) fn insert_math_inline_in_text() {
     assert!(last.style.math.is_some() && last.style.math_inline, "an inline formula at the end");
     assert!(s.with(move |e, _| e.slide().shape(id).unwrap().text_body().unwrap().text()).starts_with(&before), "the text is as it was");
     let file = s.save_as("math-inline.pptx");
-    let xml = ibis_formats::test_files::part_text(&std::fs::read(&file).unwrap(), "ppt/slides/slide1.xml").unwrap();
+    let xml = xs_formats::test_files::part_text(&std::fs::read(&file).unwrap(), "ppt/slides/slide1.xml").unwrap();
     assert!(xml.contains("<a14:m><m:oMath") && !xml.contains("<m:oMathPara"), "{xml}");
     let saved = s.reopen();
     let again = saved.slides[0].shapes.iter().filter_map(|sh| sh.text_body()).flat_map(|b| b.paragraphs.iter()).flat_map(|p| p.runs.iter()).find(|r| r.style.math.is_some()).expect("read back");
@@ -15838,8 +15838,8 @@ pub(crate) fn math_fraction_kinds_and_big_operators() {
     // A grid of two columns, six rows.
     let slide = s.with(|e, _| e.current_slide);
     s.update(|e, _, cx| {
-        let frames: Vec<_> = ids.iter().enumerate().map(|(i, id)| (*id, ibis_doc_model::EmuRect::new(600_000 + (i as i64 % 2) * 5_600_000, 200_000 + (i as i64 / 2) * 1_080_000, 5_000_000, 1_050_000))).collect();
-        e.run(vec![ibis_doc_model::Command::SetFrame { slide, frames, with_attached: false }], cx);
+        let frames: Vec<_> = ids.iter().enumerate().map(|(i, id)| (*id, xs_doc_model::EmuRect::new(600_000 + (i as i64 % 2) * 5_600_000, 200_000 + (i as i64 / 2) * 1_080_000, 5_000_000, 1_050_000))).collect();
+        e.run(vec![xs_doc_model::Command::SetFrame { slide, frames, with_attached: false }], cx);
     });
     s.screenshot("math-kinds");
     let kinds: Vec<_> = s.with(|e, _| e.slide().shapes.iter().filter_map(|sh| sh.text_body()).flat_map(|b| b.paragraphs.iter()).flat_map(|p| p.runs.iter()).filter_map(|r| r.style.math.clone()).map(|m| m.linear()).collect());
@@ -15848,10 +15848,10 @@ pub(crate) fn math_fraction_kinds_and_big_operators() {
     s.save_as("math-kinds.pptx");
     let saved = s.reopen();
     let again: Vec<_> = saved.slides[3].shapes.iter().filter_map(|sh| sh.text_body()).flat_map(|b| b.paragraphs.iter()).flat_map(|p| p.runs.iter()).filter_map(|r| r.style.math.clone()).collect();
-    assert!(again.iter().any(|m| matches!(&**m, ibis_doc_model::math::Math::Frac { kind: ibis_doc_model::math::FracKind::Skew, .. })), "a skewed fraction is read back");
-    let unstacked = |m: &ibis_doc_model::math::Math| match m {
-        ibis_doc_model::math::Math::Nary { stacked: false, .. } => true,
-        ibis_doc_model::math::Math::Row(items) => items.iter().any(|i| matches!(i, ibis_doc_model::math::Math::Nary { stacked: false, .. })),
+    assert!(again.iter().any(|m| matches!(&**m, xs_doc_model::math::Math::Frac { kind: xs_doc_model::math::FracKind::Skew, .. })), "a skewed fraction is read back");
+    let unstacked = |m: &xs_doc_model::math::Math| match m {
+        xs_doc_model::math::Math::Nary { stacked: false, .. } => true,
+        xs_doc_model::math::Math::Row(items) => items.iter().any(|i| matches!(i, xs_doc_model::math::Math::Nary { stacked: false, .. })),
         _ => false,
     };
     assert!(again.iter().any(|m| unstacked(m)), "an integral keeps its limits at the right");
@@ -15944,7 +15944,7 @@ pub(crate) fn threed_model_views_animations_record_preview_screen_reader_and_set
         ShapeKind::Auto(a) => a.tilt.and_then(|t| t.camera_preset),
         _ => None,
     });
-    assert_eq!(preset, Some(ibis_doc_model::CameraPreset::IsometricTopUp));
+    assert_eq!(preset, Some(xs_doc_model::CameraPreset::IsometricTopUp));
 
     // 3軸回転 (PPTX-THREED-003)
     s.update(|e, _, cx| {
@@ -16594,7 +16594,7 @@ pub(crate) fn all() -> Vec<(&'static str, fn())> {
 /// menu (the plain list, a slide in the current layout, all borders the first time), the ▼ has the menu; the table
 /// borders button shows the icon of the border last chosen.
 pub(crate) fn split_buttons_bullets_numbering_new_slide_borders() {
-    use ibis_doc_model::{ListKind, NumberScheme};
+    use xs_doc_model::{ListKind, NumberScheme};
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
     s.page(2);
     for id in ["new-slide"] {
@@ -16663,7 +16663,7 @@ pub(crate) fn split_buttons_bullets_numbering_new_slide_borders() {
 /// The underline button as a split button (PowerPoint's): the left half takes the underline off, or underlines in the kind
 /// last chosen from the ▼ (single at first); every kind is saved as its `a:rPr/@u` and read back.
 pub(crate) fn split_button_underline_kinds() {
-    use ibis_doc_model::Underline;
+    use xs_doc_model::Underline;
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
     s.page(2);
     s.double_click_shape(1);
@@ -16706,7 +16706,7 @@ pub(crate) fn master_view_insert_placeholders() {
     s.update(|e, w, cx| e.switch_master_page(1, w, cx));
     let name = s.with(|e, _| e.master_view_name());
     let before = s.with(|e, _| e.slide().shapes.len());
-    for (n, kind) in [ibis_formats::master_page::PlaceholderKind::Picture, ibis_formats::master_page::PlaceholderKind::Chart, ibis_formats::master_page::PlaceholderKind::Table].into_iter().enumerate() {
+    for (n, kind) in [xs_formats::master_page::PlaceholderKind::Picture, xs_formats::master_page::PlaceholderKind::Chart, xs_formats::master_page::PlaceholderKind::Table].into_iter().enumerate() {
         s.update(|e, w, cx| e.insert_master_placeholder(kind, w, cx));
         assert_eq!(s.with(|e, _| e.slide().shapes.len()), before + n + 1, "the placeholder is a shape of the page");
         assert_eq!(s.with(|e, _| e.master_view_name()), name, "still the same layout");
@@ -16728,7 +16728,7 @@ pub(crate) fn master_view_insert_placeholders() {
 /// フッター・ページ番号）が 1 枚のスライドになり、動かして閉じると、保存したファイルのノート マスターの枠の位置になる。
 /// 未保存の変更は残り、スライドは変わらない。
 pub(crate) fn notes_master_view() {
-    use ibis_doc_model::{Command, EmuRect};
+    use xs_doc_model::{Command, EmuRect};
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
     s.page(2);
     let slides = s.with(|e, _| e.presentation().slides.len());
@@ -16749,7 +16749,7 @@ pub(crate) fn notes_master_view() {
     assert!(s.with(|e, _| e.presentation().slides.iter().any(|sl| sl.shapes.iter().any(|sh| sh.text_body().is_some_and(|b| b.text() == "保存前の変更")))), "what was not saved is kept");
     let path = s.save_as("notes-master.pptx");
     let data = std::fs::read(path).unwrap();
-    let again = ibis_formats::open(ibis_formats::master_page::build_notes_master(&data).unwrap()).unwrap();
+    let again = xs_formats::open(xs_formats::master_page::build_notes_master(&data).unwrap()).unwrap();
     assert_eq!(again.presentation.slides[0].shapes[0].frame, moved, "the place is where it was moved in the file");
     undo_all_and_redo(&mut s);
 }
@@ -16757,7 +16757,7 @@ pub(crate) fn notes_master_view() {
 /// ノートページの図形とスライド領域 (NOTES-004・005): ノートの書式編集の画面で、テキスト ボックスを足し、ノートの本文の
 /// 枠を動かして閉じると、保存したファイルのノート ページの図形・枠になり、開き直した画面にも出る。
 pub(crate) fn notes_page_boxes_and_places() {
-    use ibis_doc_model::{Command, EmuRect, Shape, ShapeId};
+    use xs_doc_model::{Command, EmuRect, Shape, ShapeId};
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
     s.page(2);
     let notes = s.with(|e, _| e.slide().notes.clone());
@@ -16792,7 +16792,7 @@ pub(crate) fn notes_page_boxes_and_places() {
 /// 発表者ビューのノート (RECORD-008): 文字の大きさを変えられ、テレプロンプターを入れると、ノートが自分で上へ流れ
 /// （速さを変えられ）、切ると止まり、次のスライドでは先頭から始まる。
 pub(crate) fn presenter_notes_size_and_teleprompter() {
-    use ibis_doc_model::Command;
+    use xs_doc_model::Command;
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
     let slide = s.with(|e, _| e.slide().id);
     let long: String = (1..=80).map(|n| format!("話すこと {n}")).collect::<Vec<_>>().join("\n");
@@ -16833,8 +16833,8 @@ pub(crate) fn presenter_notes_size_and_teleprompter() {
 /// 頂点の編集（曲線）: an ellipse's vertices have handles; a handle dragged bends the curve (the figure stays closed, saved as
 /// cubic curves); a vertex added on a curve keeps the curve; 直線の点・滑らかな点・角の点; Delete.
 pub(crate) fn edit_points_curves() {
-    use ibis_doc_model::shape_merge::NodeKind;
-    use ibis_doc_model::{Geometry, ShapeKind};
+    use xs_doc_model::shape_merge::NodeKind;
+    use xs_doc_model::{Geometry, ShapeKind};
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
     s.page(3);
     let id = s.with(|e, _| e.slide().shapes.iter().find(|sh| sh.text_body().is_none() && e.slide().placeholders.get(&sh.id).is_none() && matches!(sh.kind, ShapeKind::Auto(_))).map(|sh| sh.id).expect("a figure"));
@@ -16844,7 +16844,7 @@ pub(crate) fn edit_points_curves() {
         let ShapeKind::Auto(mut auto) = shape.kind.clone() else { unreachable!() };
         auto.geometry = Geometry::Ellipse;
         let slide = e.current_slide;
-        e.run(vec![ibis_doc_model::Command::SetShapeKind { slide, shape: id, kind: Box::new(ShapeKind::Auto(auto)) }], cx)
+        e.run(vec![xs_doc_model::Command::SetShapeKind { slide, shape: id, kind: Box::new(ShapeKind::Auto(auto)) }], cx)
     });
     s.update(|e, _, _| e.set_selection(vec![id]));
     s.menu("pptx.edit-points");
@@ -16888,7 +16888,7 @@ pub(crate) fn edit_points_curves() {
     s.screenshot("curve-handles");
     // A press on a curve makes a vertex on it, which keeps the curve (its handles go with it).
     let n = s.with(|e, _| e.edit_point_nodes());
-    let mid = ibis_doc_model::shape_merge::segment_point(&n[0][1], &n[0][2], 0.5);
+    let mid = xs_doc_model::shape_merge::segment_point(&n[0][1], &n[0][2], 0.5);
     let before = n[0].len();
     let hit = s.update(|e, _, cx| e.edit_points_down(at(mid), cx));
     assert_eq!(hit.map(|h| (h.0, h.1, h.2)), Some((0, 2, 0)));
@@ -16903,7 +16903,7 @@ pub(crate) fn edit_points_curves() {
     s.save_as("edit-points-curves.pptx");
     let saved = s.reopen();
     let shape = saved.slides[2].shapes.iter().find(|sh| sh.id == id).expect("the shape");
-    let nodes = ibis_doc_model::shape_merge::shape_nodes(shape).expect("a closed figure of curves");
+    let nodes = xs_doc_model::shape_merge::shape_nodes(shape).expect("a closed figure of curves");
     assert_eq!(nodes[0].len(), before);
     assert!(nodes[0].iter().any(|n| n.cout.is_some()), "its curves are in the file");
     undo_all_and_redo(&mut s);
@@ -16912,7 +16912,7 @@ pub(crate) fn edit_points_curves() {
 /// スライド マスター表示の背景: the background set on the page of a layout is the layout's after the view is closed, and the
 /// slides that follow it show it; saved and read again.
 pub(crate) fn master_view_background() {
-    use ibis_doc_model::{Color, Fill, Rgb};
+    use xs_doc_model::{Color, Fill, Rgb};
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
     s.menu("pptx.master-view");
     s.update(|e, w, cx| e.switch_master_page(1, w, cx));
@@ -16957,7 +16957,7 @@ pub(crate) fn spelling_wavy_line_while_typing() {
 /// chartEx のグラフ（ウォーターフォールなど）のタイトルと凡例 (CHART-007・008・010): ツールバーの「グラフ タイトル」「凡例」で
 /// 出す・消す・位置を変えると、グラフの部品（cx:title・cx:legend）に書かれ、保存して開き直しても同じ。
 pub(crate) fn chart_ex_title_and_legend() {
-    use ibis_doc_model::LegendPosition as P;
+    use xs_doc_model::LegendPosition as P;
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
     s.page(2);
     let kinds = [("pptx.insert-chart.waterfall", "waterfall"), ("pptx.insert-chart.histogram", "histogram"), ("pptx.insert-chart.funnel", "funnel")];
@@ -17015,7 +17015,7 @@ pub(crate) fn master_view_theme() {
 /// 配布資料マスターの背景 (NOTES-007): 配布資料マスターの画面で「背景」を変えて閉じると、保存したファイルの配布資料マスターの背景になり、
 /// 開き直した画面にも出る。
 pub(crate) fn handout_master_background() {
-    use ibis_doc_model::{Color, Fill, Rgb};
+    use xs_doc_model::{Color, Fill, Rgb};
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
     s.menu("pptx.handout-master");
     let tint = Fill::Solid(Color::opaque(Rgb(0xFFF2CC)));
@@ -17023,7 +17023,7 @@ pub(crate) fn handout_master_background() {
     s.menu("pptx.handout-master");
     let path = s.save_as("handout-background.pptx");
     let data = std::fs::read(path).unwrap();
-    let again = ibis_formats::open(ibis_formats::handout_master::build(&data).unwrap()).unwrap();
+    let again = xs_formats::open(xs_formats::handout_master::build(&data).unwrap()).unwrap();
     assert_eq!(again.presentation.slides[0].background, tint, "the saved file's handout master has the background");
     // Opened again in the program: the page has it.
     s.menu("pptx.handout-master");
@@ -17415,7 +17415,7 @@ pub(crate) fn ink_draw_erase_and_convert() {
     let id = s.with(|e, _| e.slide().shapes.iter().find(|sh| e.slide().shape_names.get(&sh.id).is_some_and(|n| crate::shell::ink::is_ink_name(n)) && crate::shell::ink::recognize(&crate::shell::ink::stroke_points(sh).unwrap()).is_some()).map(|sh| sh.id).expect("the rectangle stroke"));
     s.update(|e, _, _| e.set_selection(vec![id]));
     s.update(|e, _, cx| e.pptx_ink_to_shape(cx));
-    let converted = s.with(|e, _| e.selected_shapes().first().map(|sh| matches!(&sh.kind, ShapeKind::Auto(a) if matches!(a.geometry, ibis_doc_model::Geometry::Rect) || matches!(&a.geometry, ibis_doc_model::Geometry::Formula(f) if f.preset.as_deref() == Some("rect")))));
+    let converted = s.with(|e, _| e.selected_shapes().first().map(|sh| matches!(&sh.kind, ShapeKind::Auto(a) if matches!(a.geometry, xs_doc_model::Geometry::Rect) || matches!(&a.geometry, xs_doc_model::Geometry::Formula(f) if f.preset.as_deref() == Some("rect")))));
     assert_eq!(converted, Some(true), "a rectangle");
     s.save_as("ink.pptx");
     let saved = s.reopen();
@@ -17443,7 +17443,7 @@ pub(crate) fn ink_pencil_tool_draw_and_convert() {
     s.update(|e, _, _| e.set_pptx_ink_pen(PenKind::Pencil));
 
     // 鉛筆の初期状態を検証: 0.5pt、グラファイトグレー 0x404040、効果なし
-    assert_eq!(s.with(|e, _| e.pptx_ink_color()), Some(ibis_doc_model::Rgb(PPTX_INK_COLORS[1])));
+    assert_eq!(s.with(|e, _| e.pptx_ink_color()), Some(xs_doc_model::Rgb(PPTX_INK_COLORS[1])));
     assert_eq!(s.with(|e, _| e.pptx_ink_width()), Some(PPTX_INK_WIDTHS[0])); // 0.5pt
     assert_eq!(s.with(|e, _| e.pptx_ink_effect()), Some(InkEffect::None));
 
@@ -17493,12 +17493,12 @@ pub(crate) fn ink_pencil_tool_draw_and_convert() {
             _ => panic!("must be auto shape"),
         }
     });
-    assert_eq!(pencil_stroke.color.rgb, ibis_doc_model::Rgb(PPTX_INK_COLORS[1]));
+    assert_eq!(pencil_stroke.color.rgb, xs_doc_model::Rgb(PPTX_INK_COLORS[1]));
     assert_eq!(pencil_stroke.color.alpha, 192, "pencil stroke must have alpha 192 (75% opacity)");
     assert_eq!(pencil_stroke.width, 6_350, "pencil stroke width must be 0.5pt (6,350 EMU)");
 
     // 2. 色鉛筆テスト: 色を赤に変更して描画
-    s.update(|e, _, cx| e.set_pptx_ink_color(ibis_doc_model::Rgb(PPTX_INK_COLORS[6]), cx)); // 赤
+    s.update(|e, _, cx| e.set_pptx_ink_color(xs_doc_model::Rgb(PPTX_INK_COLORS[6]), cx)); // 赤
     let line1: Vec<(f32, f32)> = (0..=8).map(|i| at(x0 + 150_000 * i, y0 + h + 300_000)).collect();
     s.drag_through(&line1);
     assert_eq!(named(&mut s), 2);
@@ -17509,7 +17509,7 @@ pub(crate) fn ink_pencil_tool_draw_and_convert() {
             _ => panic!("must be auto shape"),
         }
     });
-    assert_eq!(red_pencil_stroke.color.rgb, ibis_doc_model::Rgb(PPTX_INK_COLORS[6]));
+    assert_eq!(red_pencil_stroke.color.rgb, xs_doc_model::Rgb(PPTX_INK_COLORS[6]));
     assert_eq!(red_pencil_stroke.color.alpha, 192, "colored pencil preserves alpha 192");
 
     // 3. 太さ変更テスト: 太さを 1.0pt に変更
@@ -17556,8 +17556,8 @@ pub(crate) fn ink_pencil_tool_draw_and_convert() {
         e.selected_shapes().first().map(|sh| {
             matches!(
                 &sh.kind,
-                ShapeKind::Auto(a) if matches!(a.geometry, ibis_doc_model::Geometry::Rect)
-                    || matches!(&a.geometry, ibis_doc_model::Geometry::Formula(f) if f.preset.as_deref() == Some("rect"))
+                ShapeKind::Auto(a) if matches!(a.geometry, xs_doc_model::Geometry::Rect)
+                    || matches!(&a.geometry, xs_doc_model::Geometry::Formula(f) if f.preset.as_deref() == Some("rect"))
             )
         })
     });
@@ -17572,7 +17572,7 @@ pub(crate) fn ink_pencil_tool_draw_and_convert() {
             _ => panic!("must be auto shape"),
         }
     });
-    assert_eq!(converted_stroke.color.rgb, ibis_doc_model::Rgb(PPTX_INK_COLORS[1]));
+    assert_eq!(converted_stroke.color.rgb, xs_doc_model::Rgb(PPTX_INK_COLORS[1]));
     assert_eq!(converted_stroke.color.alpha, 255, "converted auto shape stroke is opaque (alpha 255)");
     assert_eq!(converted_stroke.width, 6_350, "converted shape inherits pencil width 6,350 EMU");
 
@@ -17601,14 +17601,14 @@ pub(crate) fn ink_pen_colors_thickness_and_effects() {
     assert!(s.with(|e, _| e.pptx().unwrap().ink.is_some()), "Draw panel is open");
 
     // Check initial settings: default color is black, width is 1.0pt, effect is None.
-    assert_eq!(s.with(|e, _| e.pptx_ink_color()), Some(ibis_doc_model::Rgb(PPTX_INK_COLORS[0])));
+    assert_eq!(s.with(|e, _| e.pptx_ink_color()), Some(xs_doc_model::Rgb(PPTX_INK_COLORS[0])));
     assert_eq!(s.with(|e, _| e.pptx_ink_width()), Some(PPTX_INK_WIDTHS[1]));
     assert_eq!(s.with(|e, _| e.pptx_ink_effect()), Some(InkEffect::None));
 
     // Change color and thickness.
-    s.update(|e, _, cx| e.set_pptx_ink_color(ibis_doc_model::Rgb(PPTX_INK_COLORS[6]), cx)); // Red
+    s.update(|e, _, cx| e.set_pptx_ink_color(xs_doc_model::Rgb(PPTX_INK_COLORS[6]), cx)); // Red
     s.update(|e, _, cx| e.set_pptx_ink_width(PPTX_INK_WIDTHS[4], cx)); // 6.0pt
-    assert_eq!(s.with(|e, _| e.pptx_ink_color()), Some(ibis_doc_model::Rgb(PPTX_INK_COLORS[6])));
+    assert_eq!(s.with(|e, _| e.pptx_ink_color()), Some(xs_doc_model::Rgb(PPTX_INK_COLORS[6])));
     assert_eq!(s.with(|e, _| e.pptx_ink_width()), Some(6.0));
     assert_eq!(s.with(|e, _| e.pptx_ink_effect()), Some(InkEffect::None));
 
@@ -17618,7 +17618,7 @@ pub(crate) fn ink_pen_colors_thickness_and_effects() {
     assert_eq!(s.with(|e, _| e.pptx_ink_color()), Some(InkEffect::Rainbow.base_color()));
 
     // Selecting a solid color resets effect to None.
-    s.update(|e, _, cx| e.set_pptx_ink_color(ibis_doc_model::Rgb(0x002060), cx));
+    s.update(|e, _, cx| e.set_pptx_ink_color(xs_doc_model::Rgb(0x002060), cx));
     assert_eq!(s.with(|e, _| e.pptx_ink_effect()), Some(InkEffect::None));
 
     // Re-select Rainbow effect.
@@ -17691,7 +17691,7 @@ pub(crate) fn ink_pen_colors_thickness_and_effects() {
         let shape = shapes.first().unwrap();
         match &shape.kind {
             ShapeKind::Auto(a) => {
-                assert!(matches!(a.geometry, ibis_doc_model::Geometry::Rect) || matches!(&a.geometry, ibis_doc_model::Geometry::Formula(f) if f.preset.as_deref() == Some("rect")), "converted to rect");
+                assert!(matches!(a.geometry, xs_doc_model::Geometry::Rect) || matches!(&a.geometry, xs_doc_model::Geometry::Formula(f) if f.preset.as_deref() == Some("rect")), "converted to rect");
                 a.glow
             }
             _ => panic!("expected AutoShape"),
@@ -17739,7 +17739,7 @@ pub(crate) fn ink_pen_colors_thickness_and_effects() {
 /// PPTX-IMAGE-019: フォトアルバム (Photo Album) の作成、レイアウト、枠線・モノクロ設定、キャプション、Undo/Redo、保存と再開のラウンドトリップ。
 pub(crate) fn photo_album_create_and_round_trip() {
     use image::ImageEncoder as _;
-    use ibis_doc_model::{
+    use xs_doc_model::{
         MediaFormat, PhotoAlbum, PhotoAlbumFrame, PhotoAlbumLayout, ShapeKind,
     };
     use crate::photo_album::PhotoAlbumPicture;
@@ -17816,7 +17816,7 @@ pub(crate) fn photo_album_create_and_round_trip() {
     for (_sh, pic) in &pic_shapes {
         assert!(pic.effects.grayscale, "grayscale applied when bw=true");
         assert!(
-            matches!(&pic.geometry, Some(ibis_doc_model::Geometry::RoundRect { .. })),
+            matches!(&pic.geometry, Some(xs_doc_model::Geometry::RoundRect { .. })),
             "frameStyle2 uses roundRect geometry: {:?}",
             pic.geometry
         );
@@ -17883,7 +17883,7 @@ pub(crate) fn photo_album_create_and_round_trip() {
 /// Undo/Redo、ファイル保存・再読込ラウンドトリップ、スライドショー実行時の再生描画（opacity フェード）を検証。
 pub(crate) fn ink_replay_and_animation() {
     use crate::shell::ink::stroke_points;
-    use ibis_doc_model::{AnimationClass, AnimationLook, AnimationStart};
+    use xs_doc_model::{AnimationClass, AnimationLook, AnimationStart};
 
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
     s.update(|e, w, cx| e.focus_handle.focus(w, cx));
@@ -17905,7 +17905,7 @@ pub(crate) fn ink_replay_and_animation() {
     let line2: Vec<(f32, f32)> = (0..=10).map(|i| at(x0, y0 + 500_000 + h * i / 10)).collect();
     s.drag_through(&line2);
 
-    let ink_shapes: Vec<ibis_doc_model::ShapeId> = s.with(|e, _| {
+    let ink_shapes: Vec<xs_doc_model::ShapeId> = s.with(|e, _| {
         e.slide().shapes.iter().filter(|sh| stroke_points(sh).is_some()).map(|sh| sh.id).collect()
     });
     assert!(ink_shapes.len() >= 2, "drawn at least 2 ink strokes");
@@ -18063,23 +18063,23 @@ pub(crate) fn compare_and_merge_presentations() {
         let next_shape_id = s_rev.with(|e, _| e.presentation().slides.iter().flat_map(|s| &s.shapes).map(|s| s.id.0).max().unwrap_or(0) + 100);
         let next_slide_id = s_rev.with(|e, _| e.presentation().slides.iter().map(|s| s.id.0).max().unwrap_or(0) + 100);
 
-        let new_shape = ibis_doc_model::Shape::text_box(
-            ibis_doc_model::ShapeId(next_shape_id),
-            ibis_doc_model::EmuRect::new(1_000_000, 1_000_000, 2_000_000, 1_000_000),
+        let new_shape = xs_doc_model::Shape::text_box(
+            xs_doc_model::ShapeId(next_shape_id),
+            xs_doc_model::EmuRect::new(1_000_000, 1_000_000, 2_000_000, 1_000_000),
             "改訂版追加テキスト",
         );
         let mut added_slide = s_rev.with(|e, _| e.slide().clone());
-        added_slide.id = ibis_doc_model::SlideId(next_slide_id);
+        added_slide.id = xs_doc_model::SlideId(next_slide_id);
         added_slide.shapes.clear();
         added_slide.notes = "追加スライドのノート".to_string();
 
         let slides_len = s_rev.with(|e, _| e.presentation().slides.len());
         s_rev.update(|e, _, cx| {
             e.run(vec![
-                ibis_doc_model::Command::SetText { slide: slide_id, shape: shape_id, text: "改訂版タイトル: プレゼンテーション比較テスト".into() },
-                ibis_doc_model::Command::InsertShape { slide: slide_id, shapes: vec![(1, new_shape)] },
-                ibis_doc_model::Command::SetNotes { slide: slide_id, notes: "これは改訂版で追加された発表者ノートです。".into() },
-                ibis_doc_model::Command::InsertSlide { index: slides_len, slide: added_slide },
+                xs_doc_model::Command::SetText { slide: slide_id, shape: shape_id, text: "改訂版タイトル: プレゼンテーション比較テスト".into() },
+                xs_doc_model::Command::InsertShape { slide: slide_id, shapes: vec![(1, new_shape)] },
+                xs_doc_model::Command::SetNotes { slide: slide_id, notes: "これは改訂版で追加された発表者ノートです。".into() },
+                xs_doc_model::Command::InsertSlide { index: slides_len, slide: added_slide },
             ], cx);
         });
         s_rev.save_as("compare-revised-test.pptx")
@@ -18164,7 +18164,7 @@ pub(crate) fn compare_and_merge_presentations() {
 /// 4. ファイルを保存して開き直し、変換されたテキストボックスと数式が保持されていることを確認。
 pub(crate) fn ink_convert_to_text_and_math() {
     use crate::shell::ink::PenKind;
-    use ibis_doc_model::ShapeKind;
+    use xs_doc_model::ShapeKind;
 
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
     s.update(|e, w, cx| e.focus_handle.focus(w, cx));
@@ -18279,7 +18279,7 @@ pub(crate) fn ink_convert_to_text_and_math() {
 /// 8. 保存して開き直し、録音・圧縮されたメディアが保持されていることを確認。
 pub(crate) fn audio_record_and_media_compression() {
     use crate::MediaQuality;
-    use ibis_doc_model::ShapeKind;
+    use xs_doc_model::ShapeKind;
 
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
     s.page(1);
@@ -18496,7 +18496,7 @@ fn insert_3d_model_and_embedded_object() {
     // 3. 保存して再読込
     let saved = s.save_as("test-3d-model-and-object.pptx");
     let bytes = std::fs::read(&saved).expect("read bytes");
-    let reloaded = ibis_formats::read(&bytes).expect("reloads");
+    let reloaded = xs_formats::read(&bytes).expect("reloads");
     assert_eq!(reloaded.slides[0].shapes.len(), initial_count + 2);
     assert!(reloaded.slides[0].shapes.iter().any(|sh| sh.text_body().is_some_and(|tb| tb.text().contains("sample_model.glb"))));
     assert!(reloaded.slides[0].shapes.iter().any(|sh| sh.text_body().is_some_and(|tb| tb.text().contains("spec_document.pdf"))));
@@ -18627,7 +18627,7 @@ pub(crate) fn table_and_text_context_menu_actions() {
     // 6. テキスト入力と中央揃え
     s.type_text("ContextMenuItem");
     s.update(|e, w, cx| {
-        e.format_paragraphs(w, cx, ibis_doc_model::ParagraphFormat { align: Some(ibis_doc_model::TextAlign::Center), ..Default::default() });
+        e.format_paragraphs(w, cx, xs_doc_model::ParagraphFormat { align: Some(xs_doc_model::TextAlign::Center), ..Default::default() });
     });
 
     // 7. Undo / Redo 検証
@@ -18881,13 +18881,13 @@ pub(crate) fn context_menu_edit_text_and_change_shape() {
     s.update(|e, _, cx| e.change_selected_shapes("heart", cx));
     let shape_after_heart = s.with(|e, _| e.slide().shapes[index].clone());
     let ShapeKind::Auto(heart_auto) = &shape_after_heart.kind else { panic!("expected auto shape") };
-    assert_eq!(heart_auto.geometry, ibis_formats::preset_geometry("heart").unwrap());
+    assert_eq!(heart_auto.geometry, xs_formats::preset_geometry("heart").unwrap());
 
     // 6. コンテキストメニュー「図形の変更」で角丸四角形（roundRect）に変更
     s.update(|e, _, cx| e.change_selected_shapes("roundRect", cx));
     let shape_after_round = s.with(|e, _| e.slide().shapes[index].clone());
     let ShapeKind::Auto(round_auto) = &shape_after_round.kind else { panic!("expected auto shape") };
-    assert_eq!(round_auto.geometry, ibis_formats::preset_geometry("roundRect").unwrap());
+    assert_eq!(round_auto.geometry, xs_formats::preset_geometry("roundRect").unwrap());
 
     // 7. 複数図形選択時のコンテキストメニュー動作を検証
     let all_shape_ids: Vec<_> = s.with(|e, _| e.slide().shapes.iter().map(|sh| sh.id).collect());
@@ -18905,7 +18905,7 @@ pub(crate) fn context_menu_edit_text_and_change_shape() {
     let reloaded = s.reopen();
     let reloaded_shape = &reloaded.slides[page].shapes[index];
     let ShapeKind::Auto(reloaded_auto) = &reloaded_shape.kind else { panic!("expected reloaded auto shape") };
-    assert_eq!(reloaded_auto.geometry, ibis_formats::preset_geometry("roundRect").unwrap(), "reloaded geometry is roundRect");
+    assert_eq!(reloaded_auto.geometry, xs_formats::preset_geometry("roundRect").unwrap(), "reloaded geometry is roundRect");
 
     // 9. Undo/Redo の検証
     undo_all_and_redo(&mut s);
@@ -18968,7 +18968,7 @@ pub(crate) fn canvas_background_context_menu_actions() {
     assert!(!s.with(|e, _| e.is_pptx_guides_enabled()), "guides turned off via menu toggle");
 
     // 4. 背景色変更の検証
-    let red_fill = ibis_doc_model::Fill::Solid(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0xff0000)));
+    let red_fill = xs_doc_model::Fill::Solid(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0xff0000)));
     s.update(|e, _, cx| e.set_background(red_fill.clone(), cx));
     assert_eq!(s.with(|e, _| e.slide().background.clone()), red_fill);
 
@@ -19269,7 +19269,7 @@ pub(crate) fn inline_text_editing_context_menu_actions() {
 
     // 4. メニューアクション（行間 1.5倍への変更）の実行
     s.update(|this, window, cx| {
-        this.format_paragraphs(window, cx, ibis_doc_model::ParagraphFormat { line_spacing: Some(Some(ibis_doc_model::LineSpacing::Percent(150))), ..Default::default() });
+        this.format_paragraphs(window, cx, xs_doc_model::ParagraphFormat { line_spacing: Some(Some(xs_doc_model::LineSpacing::Percent(150))), ..Default::default() });
     });
 
     // 5. 段落設定パネルの起動と終了検証
@@ -19326,10 +19326,10 @@ pub(crate) fn context_menu_text_direction_and_vertical_anchor() {
     // 2. 図形選択状態でのメニューアクション適用（縦書き & 下揃え）
     s.menu("pptx.text.vertical");
     assert!(s.with(|e, _| e.slide().shapes[0].text_body().unwrap().vertical));
-    assert_eq!(s.with(|e, _| e.slide().shapes[0].text_body().unwrap().vertical_kind), ibis_doc_model::VerticalKind::EastAsian);
+    assert_eq!(s.with(|e, _| e.slide().shapes[0].text_body().unwrap().vertical_kind), xs_doc_model::VerticalKind::EastAsian);
 
     s.menu("pptx.text.bottom");
-    assert_eq!(s.with(|e, _| e.slide().shapes[0].text_body().unwrap().anchor), ibis_doc_model::VerticalAnchor::Bottom);
+    assert_eq!(s.with(|e, _| e.slide().shapes[0].text_body().unwrap().anchor), xs_doc_model::VerticalAnchor::Bottom);
 
     // 3. テキスト編集中のコンテキストメニュー検証
     s.double_click_shape(0);
@@ -19344,7 +19344,7 @@ pub(crate) fn context_menu_text_direction_and_vertical_anchor() {
     assert_eq!(s.with(|e, _| e.edited_body().unwrap().sideways), 5_400_000);
 
     s.menu("pptx.text.middle");
-    assert_eq!(s.with(|e, _| e.edited_body().unwrap().anchor), ibis_doc_model::VerticalAnchor::Middle);
+    assert_eq!(s.with(|e, _| e.edited_body().unwrap().anchor), xs_doc_model::VerticalAnchor::Middle);
 
     // テキスト編集終了
     s.key("escape");
@@ -19359,7 +19359,7 @@ pub(crate) fn context_menu_text_direction_and_vertical_anchor() {
     let reloaded = s.reopen();
     let re_body = reloaded.slides[0].shapes[0].text_body().unwrap();
     assert_eq!(re_body.sideways, 5_400_000);
-    assert_eq!(re_body.anchor, ibis_doc_model::VerticalAnchor::Middle);
+    assert_eq!(re_body.anchor, xs_doc_model::VerticalAnchor::Middle);
 
     // 6. Undo/Redo 完全追従検証
     undo_all_and_redo(&mut s);
@@ -19386,7 +19386,7 @@ pub(crate) fn context_menu_text_autofit_and_wrap() {
     // 2. 図形選択状態でのメニューアクション適用（縮小設定 & 折り返しトグル）
     let initial_wrap = s.with(|e, _| e.slide().shapes[0].text_body().unwrap().wrap);
     s.menu("pptx.text.autofit-shrink");
-    assert_eq!(s.with(|e, _| e.slide().shapes[0].text_body().unwrap().autofit), ibis_doc_model::TextAutofit::Shrink);
+    assert_eq!(s.with(|e, _| e.slide().shapes[0].text_body().unwrap().autofit), xs_doc_model::TextAutofit::Shrink);
 
     s.menu("pptx.text.wrap");
     assert_eq!(s.with(|e, _| e.slide().shapes[0].text_body().unwrap().wrap), !initial_wrap);
@@ -19400,7 +19400,7 @@ pub(crate) fn context_menu_text_autofit_and_wrap() {
 
     // 4. テキスト編集中でのメニューアクション適用（図形サイズ調整へ変更）
     s.menu("pptx.text.autofit-resize-shape");
-    assert_eq!(s.with(|e, _| e.edited_body().unwrap().autofit), ibis_doc_model::TextAutofit::ResizeShape);
+    assert_eq!(s.with(|e, _| e.edited_body().unwrap().autofit), xs_doc_model::TextAutofit::ResizeShape);
 
     // テキスト編集終了
     s.key("escape");
@@ -19414,7 +19414,7 @@ pub(crate) fn context_menu_text_autofit_and_wrap() {
     s.save_as("context_menu_text_autofit_and_wrap.pptx");
     let reloaded = s.reopen();
     let re_body = reloaded.slides[0].shapes[0].text_body().unwrap();
-    assert_eq!(re_body.autofit, ibis_doc_model::TextAutofit::ResizeShape);
+    assert_eq!(re_body.autofit, xs_doc_model::TextAutofit::ResizeShape);
     assert_eq!(re_body.wrap, !initial_wrap);
 
     // 6. Undo/Redo 完全追従検証
@@ -19625,7 +19625,7 @@ pub(crate) fn context_menu_picture_and_media_actions() {
     s.save_as("context_menu_picture_and_media_actions.pptx");
     let reloaded = s.reopen();
     if let ShapeKind::Picture(re_pic) = &reloaded.slides[pic_page].shapes[pic_idx].kind {
-        assert_eq!(re_pic.duotone, Some((ibis_doc_model::Rgb(0x402000), ibis_doc_model::Rgb(0xffe0c0))));
+        assert_eq!(re_pic.duotone, Some((xs_doc_model::Rgb(0x402000), xs_doc_model::Rgb(0xffe0c0))));
         assert_eq!(re_pic.luminance, Some((0, 20_000)));
     } else {
         panic!("expected picture on reloaded slide");
@@ -19650,9 +19650,9 @@ pub(crate) fn context_menu_shape_effects_and_smartart_actions() {
     // 1. 新規図形（長方形）を挿入し、図形視覚効果サブメニューを検証
     s.update(|e, _, cx| {
         let id = e.document.ids().new_shape_id();
-        let mut auto = ibis_doc_model::AutoShape::new(ibis_doc_model::Geometry::Rect, Fill::Solid(ibis_doc_model::Color::BLACK), None);
-        auto.text = Some(ibis_doc_model::TextBody::plain("effects", ibis_doc_model::TextStyle::default()));
-        e.insert_shape(ibis_doc_model::Shape::new(id, ibis_doc_model::EmuRect::new(500_000, 500_000, 2_000_000, 1_000_000), ShapeKind::Auto(auto)), cx);
+        let mut auto = xs_doc_model::AutoShape::new(xs_doc_model::Geometry::Rect, Fill::Solid(xs_doc_model::Color::BLACK), None);
+        auto.text = Some(xs_doc_model::TextBody::plain("effects", xs_doc_model::TextStyle::default()));
+        e.insert_shape(xs_doc_model::Shape::new(id, xs_doc_model::EmuRect::new(500_000, 500_000, 2_000_000, 1_000_000), ShapeKind::Auto(auto)), cx);
     });
     let shape_id = s.with(|e, _| e.selected_ids()[0]);
 
@@ -19693,7 +19693,7 @@ pub(crate) fn context_menu_shape_effects_and_smartart_actions() {
     assert_eq!(auto.soft_edge, Some(63_500));
     assert!(auto.glow.is_some());
     assert!(auto.bevel.is_some());
-    assert_eq!(auto.tilt.as_ref().and_then(|t| t.camera_preset), Some(ibis_doc_model::CameraPreset::IsometricRightUp));
+    assert_eq!(auto.tilt.as_ref().and_then(|t| t.camera_preset), Some(xs_doc_model::CameraPreset::IsometricRightUp));
     assert_eq!(auto.tilt.as_ref().map(|t| t.extrusion_h), Some(254_000));
 
     // 3. SmartArt を挿入し、右クリックコンテキストメニュー（レベル上げ/下げ・レイアウト変更・色の変更）を検証
@@ -19747,7 +19747,7 @@ pub(crate) fn context_menu_shape_effects_and_smartart_actions() {
         assert!(re_auto.reflection.is_some());
         assert!(re_auto.glow.is_some());
         assert!(re_auto.bevel.is_some());
-        assert_eq!(re_auto.tilt.as_ref().and_then(|t| t.camera_preset), Some(ibis_doc_model::CameraPreset::IsometricRightUp));
+        assert_eq!(re_auto.tilt.as_ref().and_then(|t| t.camera_preset), Some(xs_doc_model::CameraPreset::IsometricRightUp));
         assert_eq!(re_auto.tilt.as_ref().map(|t| t.extrusion_h), Some(254_000));
     }
 
@@ -19764,9 +19764,9 @@ pub(crate) fn context_menu_wordart_text_effects_and_proofing() {
     // 1. テキスト付き図形を挿入し、図形選択状態の右クリックメニューを検証
     s.update(|e, _, cx| {
         let id = e.document.ids().new_shape_id();
-        let mut auto = ibis_doc_model::AutoShape::new(ibis_doc_model::Geometry::Rect, Fill::Solid(ibis_doc_model::Color::BLACK), None);
-        auto.text = Some(ibis_doc_model::TextBody::plain("hello world", ibis_doc_model::TextStyle::default()));
-        e.insert_shape(ibis_doc_model::Shape::new(id, ibis_doc_model::EmuRect::new(600_000, 600_000, 3_000_000, 1_200_000), ShapeKind::Auto(auto)), cx);
+        let mut auto = xs_doc_model::AutoShape::new(xs_doc_model::Geometry::Rect, Fill::Solid(xs_doc_model::Color::BLACK), None);
+        auto.text = Some(xs_doc_model::TextBody::plain("hello world", xs_doc_model::TextStyle::default()));
+        e.insert_shape(xs_doc_model::Shape::new(id, xs_doc_model::EmuRect::new(600_000, 600_000, 3_000_000, 1_200_000), ShapeKind::Auto(auto)), cx);
     });
     let shape_id = s.with(|e, _| e.selected_ids()[0]);
 
@@ -19802,7 +19802,7 @@ pub(crate) fn context_menu_wordart_text_effects_and_proofing() {
     assert_eq!(text_after_shape, "HELLO WORLD");
     assert_eq!(warp_after_shape.as_deref(), Some("textArchUp"));
     assert_eq!(lang_after_shape.as_deref(), Some("en-US"));
-    assert_eq!(outline_after_shape, Some((ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0xC55A11)), 12_700)));
+    assert_eq!(outline_after_shape, Some((xs_doc_model::Color::opaque(xs_doc_model::Rgb(0xC55A11)), 12_700)));
 
     // 3. テキスト編集中モードを開始し、右クリックコンテキストメニューを検証
     s.update(|e, w, cx| e.begin_text_edit(shape_id, false, false, w, cx));
@@ -19850,7 +19850,7 @@ pub(crate) fn context_menu_wordart_text_effects_and_proofing() {
     let re_tb = re_shape.text_body().unwrap();
     assert_eq!(re_tb.text(), "Hello World");
     assert_eq!(re_tb.warp.as_deref(), Some("textWave1"));
-    assert_eq!(re_tb.paragraphs[0].runs[0].style.outline, Some((ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0x0070c0)), 28_575)));
+    assert_eq!(re_tb.paragraphs[0].runs[0].style.outline, Some((xs_doc_model::Color::opaque(xs_doc_model::Rgb(0x0070c0)), 28_575)));
     assert_eq!(re_tb.paragraphs[0].runs[0].style.lang.as_deref(), Some("en-US"));
 
     // 6. Undo/Redo 完全追従検証
@@ -19942,12 +19942,12 @@ pub(crate) fn context_menu_chart_type_elements_and_styles() {
         ShapeKind::Chart(c) => (**c).clone(),
         _ => panic!("expected chart"),
     });
-    assert_eq!(chart_now.groups[0].kind, ibis_doc_model::ChartType::Line);
+    assert_eq!(chart_now.groups[0].kind, xs_doc_model::ChartType::Line);
     assert!(chart_now.title.is_some());
-    assert_eq!(chart_now.legend.as_ref().and_then(|l| l.source_position), Some(ibis_doc_model::LegendPosition::Top));
-    assert_eq!(chart_now.groups[0].series[0].labels.as_ref().and_then(|l| l.position), Some(ibis_doc_model::LabelPosition::Above));
-    assert_eq!(chart_now.groups[0].series[0].trendline.as_ref().map(|t| t.kind), Some(ibis_doc_model::TrendlineType::Linear));
-    assert_eq!(chart_now.groups[0].series[0].error_bars.as_ref().map(|eb| eb.val_type), Some(ibis_doc_model::ErrorBarValueType::Percentage));
+    assert_eq!(chart_now.legend.as_ref().and_then(|l| l.source_position), Some(xs_doc_model::LegendPosition::Top));
+    assert_eq!(chart_now.groups[0].series[0].labels.as_ref().and_then(|l| l.position), Some(xs_doc_model::LabelPosition::Above));
+    assert_eq!(chart_now.groups[0].series[0].trendline.as_ref().map(|t| t.kind), Some(xs_doc_model::TrendlineType::Linear));
+    assert_eq!(chart_now.groups[0].series[0].error_bars.as_ref().map(|eb| eb.val_type), Some(xs_doc_model::ErrorBarValueType::Percentage));
     assert_eq!(chart_now.style, Some(3));
 
     // 5. スクリーンショット・保存・再読込・ラウンドトリップ検証
@@ -19958,12 +19958,12 @@ pub(crate) fn context_menu_chart_type_elements_and_styles() {
         ShapeKind::Chart(c) => Some((**c).clone()),
         _ => None,
     }).expect("reloaded chart exists");
-    assert_eq!(re_chart.groups[0].kind, ibis_doc_model::ChartType::Line);
+    assert_eq!(re_chart.groups[0].kind, xs_doc_model::ChartType::Line);
     assert!(re_chart.title.is_some());
-    assert_eq!(re_chart.legend.as_ref().and_then(|l| l.source_position), Some(ibis_doc_model::LegendPosition::Top));
-    assert_eq!(re_chart.groups[0].series[0].labels.as_ref().and_then(|l| l.position), Some(ibis_doc_model::LabelPosition::Above));
-    assert_eq!(re_chart.groups[0].series[0].trendline.as_ref().map(|t| t.kind), Some(ibis_doc_model::TrendlineType::Linear));
-    assert_eq!(re_chart.groups[0].series[0].error_bars.as_ref().map(|eb| eb.val_type), Some(ibis_doc_model::ErrorBarValueType::Percentage));
+    assert_eq!(re_chart.legend.as_ref().and_then(|l| l.source_position), Some(xs_doc_model::LegendPosition::Top));
+    assert_eq!(re_chart.groups[0].series[0].labels.as_ref().and_then(|l| l.position), Some(xs_doc_model::LabelPosition::Above));
+    assert_eq!(re_chart.groups[0].series[0].trendline.as_ref().map(|t| t.kind), Some(xs_doc_model::TrendlineType::Linear));
+    assert_eq!(re_chart.groups[0].series[0].error_bars.as_ref().map(|eb| eb.val_type), Some(xs_doc_model::ErrorBarValueType::Percentage));
     assert_eq!(re_chart.style, Some(3));
 
     // 6. Undo/Redo 完全追従検証
@@ -20051,7 +20051,7 @@ pub(crate) fn context_menu_table_design_borders_and_line_arrows() {
     assert!(c00_borders.right.is_none());
     for r in 0..3 {
         for c in 0..3 {
-            assert_eq!(tbl_now.rows[r].cells[c].text.anchor, ibis_doc_model::VerticalAnchor::Middle);
+            assert_eq!(tbl_now.rows[r].cells[c].text.anchor, xs_doc_model::VerticalAnchor::Middle);
             assert!(tbl_now.rows[r].cells[c].text.vertical);
         }
     }
@@ -20077,9 +20077,9 @@ pub(crate) fn context_menu_table_design_borders_and_line_arrows() {
     for r in 0..3 {
         for c in 0..3 {
             let expected = if r <= 1 && c <= 1 {
-                ibis_doc_model::VerticalAnchor::Bottom
+                xs_doc_model::VerticalAnchor::Bottom
             } else {
-                ibis_doc_model::VerticalAnchor::Middle
+                xs_doc_model::VerticalAnchor::Middle
             };
             assert_eq!(tbl_range.rows[r].cells[c].text.anchor, expected, "cell ({r},{c}) anchor");
         }
@@ -20119,8 +20119,8 @@ pub(crate) fn context_menu_table_design_borders_and_line_arrows() {
         ShapeKind::Line(st) => st.clone(),
         _ => panic!("expected line"),
     });
-    assert!(matches!(stroke_now.head, ibis_doc_model::LineEnd::Diamond(_)));
-    assert!(matches!(stroke_now.tail, ibis_doc_model::LineEnd::Stealth(_)));
+    assert!(matches!(stroke_now.head, xs_doc_model::LineEnd::Diamond(_)));
+    assert!(matches!(stroke_now.tail, xs_doc_model::LineEnd::Stealth(_)));
 
     // 6. スクリーンショット・保存・再読込・ラウンドトリップ検証
     s.screenshot("context_menu_table_design_borders_and_line_arrows");
@@ -20135,16 +20135,16 @@ pub(crate) fn context_menu_table_design_borders_and_line_arrows() {
     assert!(re_table.style_options.first_col);
     assert_eq!(re_table.rows[0].cells[0].borders.top.as_ref().map(|b| (b.width, b.color.rgb.0)), Some((38_100, 0xc00000)));
     assert!(re_table.rows[0].cells[0].borders.tl_to_br.is_some());
-    assert_eq!(re_table.rows[0].cells[0].text.anchor, ibis_doc_model::VerticalAnchor::Bottom);
-    assert_eq!(re_table.rows[2].cells[2].text.anchor, ibis_doc_model::VerticalAnchor::Middle);
+    assert_eq!(re_table.rows[0].cells[0].text.anchor, xs_doc_model::VerticalAnchor::Bottom);
+    assert_eq!(re_table.rows[2].cells[2].text.anchor, xs_doc_model::VerticalAnchor::Middle);
     assert!(re_table.rows[2].cells[2].text.vertical);
 
     let re_line = reloaded.slides[2].shapes.iter().rev().find_map(|sh| match &sh.kind {
         ShapeKind::Line(st) => Some(st.clone()),
         _ => None,
     }).expect("reloaded line");
-    assert!(matches!(re_line.head, ibis_doc_model::LineEnd::Diamond(_)));
-    assert!(matches!(re_line.tail, ibis_doc_model::LineEnd::Stealth(_)));
+    assert!(matches!(re_line.head, xs_doc_model::LineEnd::Diamond(_)));
+    assert!(matches!(re_line.tail, xs_doc_model::LineEnd::Stealth(_)));
 
     // 7. Undo/Redo 完全追従検証
     undo_all_and_redo(&mut s);
@@ -20161,8 +20161,8 @@ pub(crate) fn context_menu_table_design_borders_and_line_arrows() {
 /// 6. メニューバーの画面切り替え・テーマ・アニメーションウィンドウ・ページ設定・数式・類語辞典・アクセシビリティ接続
 /// 7. 保存・再読込・Undo/Redo ラウンドトリップ検証
 pub(crate) fn context_menu_slide_transitions_sections_and_shape_edit_points_merge_animations() {
-    use ibis_doc_model::shape_merge::NodeKind;
-    use ibis_doc_model::{AnimationLook, Geometry, ShapeKind};
+    use xs_doc_model::shape_merge::NodeKind;
+    use xs_doc_model::{AnimationLook, Geometry, ShapeKind};
 
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
     s.page(1);
@@ -20302,7 +20302,7 @@ pub(crate) fn context_menu_slide_transitions_sections_and_shape_edit_points_merg
     s.update(|e, _, cx| {
         let slide = e.current_slide;
         e.run(
-            vec![ibis_doc_model::Command::SetFrame { slide, frames: vec![(fig1.0, ibis_doc_model::EmuRect::new(fig0.1.x + fig0.1.width / 3, fig0.1.y + fig0.1.height / 3, fig1.1.width, fig1.1.height))], with_attached: true }],
+            vec![xs_doc_model::Command::SetFrame { slide, frames: vec![(fig1.0, xs_doc_model::EmuRect::new(fig0.1.x + fig0.1.width / 3, fig0.1.y + fig0.1.height / 3, fig1.1.width, fig1.1.height))], with_attached: true }],
             cx,
         );
     });
@@ -20346,7 +20346,7 @@ pub(crate) fn context_menu_slide_transitions_sections_and_shape_edit_points_merg
 /// 3. ズーム要素（スライドズーム等）選択時の右クリックメニュー「ズーム画像の変更…（pptx.zoom.change-image）」「画像の元に戻す（pptx.zoom.reset-image）」「ズームに戻る（pptx.zoom.return-to-zoom）」「ズームの背景（pptx.zoom.background）」「ズームの継続時間（pptx.zoom.duration）」
 /// 4. 保存・再読込ラウンドトリップ検証および Undo/Redo 完全追従検証
 pub(crate) fn context_menu_shape_fill_stroke_zoom_and_picture_video() {
-    use ibis_doc_model::{LineCap, LineCompound, LineDash};
+    use xs_doc_model::{LineCap, LineCompound, LineDash};
 
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
 
@@ -20525,7 +20525,7 @@ pub(crate) fn context_menu_shape_fill_stroke_zoom_and_picture_video() {
 /// および図のトリミング（縦横比プリセット・トリミングのリセット）の統合検証
 /// (`PPTX-AUDIT-003`, `PPTX-TEXT-003`, `PPTX-TEXT-004`, `PPTX-TEXT-005`, `PPTX-TEXT-007`, `PPTX-TEXT-009`, `PPTX-TEXT-010`, `PPTX-TEXT-011`, `PPTX-TEXT-012`, `PPTX-TEXT-013`, `PPTX-TEXT-014`, `PPTX-TEXT-017`, `PPTX-TEXT-026`, `PPTX-TABLE-010`, `PPTX-TABLE-011`, `PPTX-TABLE-014`, `PPTX-IMAGE-006`, `PPTX-IMAGE-013`)
 pub(crate) fn context_menu_text_formatting_bullets_table_cell_fill_and_crop() {
-    use ibis_doc_model::{LineSpacing, ListKind, NumberScheme, TextAlign, Underline};
+    use xs_doc_model::{LineSpacing, ListKind, NumberScheme, TextAlign, Underline};
 
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
     s.page(2);
@@ -20566,7 +20566,7 @@ pub(crate) fn context_menu_text_formatting_bullets_table_cell_fill_and_crop() {
         }
     });
     let r0 = s.with(|e, _| e.slide().shapes[1].text_body().unwrap().paragraphs[0].runs[0].style.clone());
-    assert_eq!((r0.underline, r0.underline_kind, r0.spacing, r0.caps), (true, Underline::Wavy, 300, ibis_doc_model::Caps::Small));
+    assert_eq!((r0.underline, r0.underline_kind, r0.spacing, r0.caps), (true, Underline::Wavy, 300, xs_doc_model::Caps::Small));
 
     // 2. 水平方向の配置（_shell.arrange）と行間（_shell.line-paragraph-spacing: 1.5 = Percent(150_000)）を右クリックメニューから適用
     s.update(|e, w, cx| {
@@ -20652,7 +20652,7 @@ pub(crate) fn context_menu_text_formatting_bullets_table_cell_fill_and_crop() {
         ShapeKind::Picture(p) => p.crop,
         _ => panic!("expected picture"),
     });
-    assert_ne!(cropped, ibis_doc_model::Crop::default(), "picture cropped to 1:1 via context menu: {cropped:?}");
+    assert_ne!(cropped, xs_doc_model::Crop::default(), "picture cropped to 1:1 via context menu: {cropped:?}");
 
     s.update(|e, w, cx| {
         let entries = e.shape_context_menu_entries();
@@ -20663,7 +20663,7 @@ pub(crate) fn context_menu_text_formatting_bullets_table_cell_fill_and_crop() {
         ShapeKind::Picture(p) => p.crop,
         _ => panic!("expected picture"),
     });
-    assert_eq!(reset_crop, ibis_doc_model::Crop::default(), "picture crop reset via context menu");
+    assert_eq!(reset_crop, xs_doc_model::Crop::default(), "picture crop reset via context menu");
 
     // 再度 16:9 トリミングを適用して保存ラウンドトリップを検証
     s.update(|e, w, cx| {
@@ -20675,7 +20675,7 @@ pub(crate) fn context_menu_text_formatting_bullets_table_cell_fill_and_crop() {
         ShapeKind::Picture(p) => p.crop,
         _ => panic!("expected picture"),
     });
-    assert_ne!(cropped_16_9, ibis_doc_model::Crop::default());
+    assert_ne!(cropped_16_9, xs_doc_model::Crop::default());
 
     // 6. スクリーンショット・保存・再読込・Undo/Redo
     s.screenshot("context_menu_text_formatting_bullets_table_cell_fill_and_crop");
@@ -20697,7 +20697,7 @@ pub(crate) fn context_menu_text_formatting_bullets_table_cell_fill_and_crop() {
 /// およびアウトライン編集中クリップボード操作（切り取り・コピー・貼り付け ⌘V）のシナリオテスト。
 pub(crate) fn context_menu_outline_selection_reading_order_and_animation_panes() {
     use crate::outline_edit::LineKind;
-    use ibis_doc_model::{AnimationClass, AnimationStart};
+    use xs_doc_model::{AnimationClass, AnimationStart};
 
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
 
@@ -21363,23 +21363,23 @@ pub(crate) fn context_menu_notes_presenter_reading_accessibility_and_compare() {
         let shape_id = s_rev.with(|e, _| e.slide().shapes[0].id);
         let next_slide_id = s_rev.with(|e, _| e.presentation().slides.iter().map(|s| s.id.0).max().unwrap_or(0) + 100);
         let mut added_slide = s_rev.with(|e, _| e.slide().clone());
-        added_slide.id = ibis_doc_model::SlideId(next_slide_id);
+        added_slide.id = xs_doc_model::SlideId(next_slide_id);
         added_slide.shapes.clear();
         added_slide.notes = "破棄される追加スライドのノート".to_string();
         let slides_len = s_rev.with(|e, _| e.presentation().slides.len());
         s_rev.update(|e, _, cx| {
             e.run(
                 vec![
-                    ibis_doc_model::Command::SetText {
+                    xs_doc_model::Command::SetText {
                         slide: slide_id,
                         shape: shape_id,
                         text: "改訂版タイトル（比較右クリック承認）".into(),
                     },
-                    ibis_doc_model::Command::SetNotes {
+                    xs_doc_model::Command::SetNotes {
                         slide: slide_id,
                         notes: "初回ノートメモ初回ノートメモ".into(),
                     },
-                    ibis_doc_model::Command::InsertSlide {
+                    xs_doc_model::Command::InsertSlide {
                         index: slides_len,
                         slide: added_slide,
                     },
@@ -21396,7 +21396,7 @@ pub(crate) fn context_menu_notes_presenter_reading_accessibility_and_compare() {
     // 1. 発表者ノート欄およびノート表示（Notes Page View）の右クリックメニュー（PPTX-NOTES-001〜006, 014）
     s.update(|e, _w, cx| {
         let slide = e.current_slide;
-        e.run(vec![ibis_doc_model::Command::SetNotes { slide, notes: "初回ノートメモ".into() }], cx);
+        e.run(vec![xs_doc_model::Command::SetNotes { slide, notes: "初回ノートメモ".into() }], cx);
     });
     assert_eq!(s.with(|e, _| e.slide().notes.clone()), "初回ノートメモ");
 
@@ -21578,7 +21578,7 @@ pub(crate) fn context_menu_notes_presenter_reading_accessibility_and_compare() {
     }));
 
     s.update(|e, w, cx| e.open_pptx_accessibility_panel(w, cx));
-    let find_issue_idx = |s: &mut Scenario, shape_id: ibis_doc_model::ShapeId, fix_type: IssueFixType| -> Option<usize> {
+    let find_issue_idx = |s: &mut Scenario, shape_id: xs_doc_model::ShapeId, fix_type: IssueFixType| -> Option<usize> {
         s.with(|e, _| {
             let p = e.pptx().and_then(|st| st.accessibility_panel.as_ref())?;
             let all: Vec<_> = p.report.errors.iter().chain(p.report.warnings.iter()).chain(p.report.tips.iter()).collect();
@@ -21706,8 +21706,8 @@ pub(crate) fn context_menu_notes_presenter_reading_accessibility_and_compare() {
 /// ノート/配布資料マスター（PPTX-MASTER-011, PPTX-MASTER-012）・スライド一覧表示（PPTX-VIEW-002）の右クリックコンテキストメニューと即時操作
 pub(crate) fn context_menu_inspect_compatibility_photo_album_and_master_views() {
     use crate::photo_album::{PhotoAlbumPicture, PhotoAlbumState};
-    use ibis_doc_model::flow::DocProperties;
-    use ibis_doc_model::{
+    use xs_doc_model::flow::DocProperties;
+    use xs_doc_model::{
         Author, AutoShape, Clip, Color, Command, EmuPoint, EmuRect, Fill, Geometry, MediaFormat,
         MediaId, PhotoAlbumFrame, PhotoAlbumLayout, Picture, Reflection, Shape, ShapeId, ShapeKind,
         SlideComment, TextBody, TextStyle,
@@ -21947,7 +21947,7 @@ pub(crate) fn context_menu_inspect_compatibility_photo_album_and_master_views() 
     assert!(s.with(|e, _| e.slide().shape(ShapeId(8891)).is_some()));
     s.update(|e, _, cx| {
         let (slide, shape) = (e.current_slide, ShapeId(8891));
-        e.run(vec![ibis_doc_model::Command::DeleteShape { slide, shapes: vec![shape], with_attached: true }], cx);
+        e.run(vec![xs_doc_model::Command::DeleteShape { slide, shapes: vec![shape], with_attached: true }], cx);
     });
     assert!(s.with(|e, _| e.slide().shape(ShapeId(8891)).is_none()));
     assert_eq!(
@@ -22086,7 +22086,7 @@ pub(crate) fn context_menu_inspect_compatibility_photo_album_and_master_views() 
 pub(crate) fn context_menu_find_math_ink_and_replace_fonts() {
     use crate::math_panel::MathFormat;
     use crate::shell::ink::PenKind;
-    use ibis_doc_model::{CharacterFormat, Color, Command, EmuRect, Rgb, ShapeId, Stroke, TextBody, TextStyle};
+    use xs_doc_model::{CharacterFormat, Color, Command, EmuRect, Rgb, ShapeId, Stroke, TextBody, TextStyle};
 
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
 
@@ -22574,7 +22574,7 @@ pub(crate) fn context_menu_frame_theme_timing_and_alt_text_panels() {
 /// PPTX-AUDIT-003 (Batch 36): リンクの挿入・編集パネル、スライドのヘッダーとフッターパネル、
 /// ノートと配布資料のヘッダーとフッターパネル、文書プロパティ・カスタムプロパティパネルの右クリックメニュー検証。
 pub(crate) fn context_menu_links_header_footer_notes_marks_and_properties_panels() {
-    use ibis_doc_model::{NotesDate, SlideLink};
+    use xs_doc_model::{NotesDate, SlideLink};
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
 
     // 1. リンクの挿入・編集パネル (#pptx-link-panel) の右クリックメニュー (PPTX-OBJECT-023, 024, PPTX-ACCESS-008, 009)

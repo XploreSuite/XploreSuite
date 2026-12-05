@@ -7,8 +7,8 @@
 //! part go, and the numbers of the links after it (`[2]` in a formula)
 //! close up in every formula of the file.
 
-use ibis_doc_model::{CellValue, ExternalBook, Presentation};
-use ibis_ooxml::{Package, XmlDocument};
+use xs_doc_model::{CellValue, ExternalBook, Presentation};
+use xs_ooxml::{Package, XmlDocument};
 
 use crate::Error;
 
@@ -20,7 +20,7 @@ fn books(p: &Presentation) -> &[ExternalBook] {
 /// A cached value as a link's `cell` writes it: its `t` and its `v`.
 fn cell_value(v: &CellValue) -> Option<(Option<&'static str>, String)> {
     Some(match v {
-        CellValue::Number(n) => (None, ibis_calc::number_to_xml(*n)),
+        CellValue::Number(n) => (None, xs_calc::number_to_xml(*n)),
         CellValue::Text(t) => (Some("str"), t.clone()),
         CellValue::Bool(b) => (Some("b"), u8::from(*b).to_string()),
         CellValue::Error(e) => (Some("e"), e.as_str().to_string()),
@@ -194,7 +194,7 @@ fn remove_links(package: &mut Package, workbook_part: &str, parts: &[Option<Stri
         if let Some(part) = rel.target_part(workbook_part) {
             package.remove_override(&part)?;
             package.remove(&part);
-            package.remove(&ibis_ooxml::package::relationships_part(&part));
+            package.remove(&xs_ooxml::package::relationships_part(&part));
         }
     }
     let _ = parts;
@@ -208,8 +208,8 @@ fn remove_links(package: &mut Package, workbook_part: &str, parts: &[Option<Stri
                 continue;
             }
             let text = doc.text(n);
-            if text.contains('[') && ibis_calc::formula::has_external_book(&text) {
-                let new = ibis_calc::formula::renumber_books(&text, &map);
+            if text.contains('[') && xs_calc::formula::has_external_book(&text) {
+                let new = xs_calc::formula::renumber_books(&text, &map);
                 if new != text {
                     doc.set_text(n, &new);
                 }

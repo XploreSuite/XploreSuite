@@ -12,7 +12,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use gpui_kit::*;
-use ibis_doc_model::{CellRange, Command, EMU_PER_POINT, Emu, SheetCommand, sheet_command::Axis};
+use xs_doc_model::{CellRange, Command, EMU_PER_POINT, Emu, SheetCommand, sheet_command::Axis};
 
 use gpui_kit::component::menu::PopupMenu;
 
@@ -76,7 +76,7 @@ pub(crate) struct HeaderPopup {
 }
 
 /// The selection a pop-up menu was opened on: the sheet, the selected cell and the other corner of its range.
-fn popup_selection(editor: &SlideEditor) -> (ibis_doc_model::SlideId, Option<(u32, u32)>, Option<(u32, u32)>) {
+fn popup_selection(editor: &SlideEditor) -> (xs_doc_model::SlideId, Option<(u32, u32)>, Option<(u32, u32)>) {
     let slide = editor.current_slide;
     let state = editor.sheet_state();
     (slide, state.and_then(|s| s.cells.get(&slide).copied()), state.and_then(|s| s.cell_ends.get(&slide).copied()))
@@ -105,7 +105,7 @@ pub(crate) fn hit(spans: &[(u32, f32, f32)], at: f32) -> Option<HeaderHit> {
     spans.iter().find(|(_, start, end)| (*start..*end).contains(&at)).map(|&(index, _, _)| HeaderHit::Header(index))
 }
 
-#[ibis_office_macros::editor_ext(Headers)]
+#[xs_office_macros::editor_ext(Headers)]
 impl SlideEditor {
     /// The columns (or rows) selected whole, if the selection is that.
     pub(crate) fn selected_lines(&self, axis: Axis) -> Option<(u32, u32)> {
@@ -424,8 +424,8 @@ impl SlideEditor {
     }
 
     /// The commands that fit columns `first`..=`last` of the sheet `slide` to the widest text in each.
-    pub(crate) fn fit_columns_commands(&self, slide: ibis_doc_model::SlideId, first: u32, last: u32, ts: &TextSystem) -> Vec<Command> {
-        let Some(sheet) = self.presentation().slide(slide).and_then(ibis_doc_model::sheet_calc::sheet_of_slide) else { return Vec::new() };
+    pub(crate) fn fit_columns_commands(&self, slide: xs_doc_model::SlideId, first: u32, last: u32, ts: &TextSystem) -> Vec<Command> {
+        let Some(sheet) = self.presentation().slide(slide).and_then(xs_doc_model::sheet_calc::sheet_of_slide) else { return Vec::new() };
         let mut commands = Vec::new();
         // One pass over the cells for all the columns; each format's font found once (a column is a million cells of a few formats).
         let mut widest = vec![0.0f32; (last - first + 1) as usize];
@@ -480,7 +480,7 @@ impl SlideEditor {
     }
 
     /// What `excel_text_width` takes from a format, found once: its glyph widths, Excel's digit, the digit as drawn here, and the italic's extra.
-    pub(crate) fn excel_measure<'a>(&self, style: &ibis_doc_model::CellStyle, ts: &'a TextSystem) -> (super::sheet_view::GlyphWidths<'a>, f32, f32, f32) {
+    pub(crate) fn excel_measure<'a>(&self, style: &xs_doc_model::CellStyle, ts: &'a TextSystem) -> (super::sheet_view::GlyphWidths<'a>, f32, f32, f32) {
         let default_size = self.presentation().workbook.as_ref().and_then(|w| w.default_style.as_ref()).map_or(11.0, |s| s.font_size as f32 / 100.0);
         let digit = (default_size * 0.55).round().max(1.0);
         let size = style.font_size as f32 / 100.0;
@@ -495,7 +495,7 @@ impl SlideEditor {
     /// own font, whose digit is the workbook's digit width (0.55 em, rounded,
     /// at the default size): the width as drawn here, scaled so a digit is
     /// that; its slanted (synthesized) italic needs about 2 pt more (tried in Excel).
-    pub(crate) fn excel_text_width(&self, text: &str, style: &ibis_doc_model::CellStyle, ts: &TextSystem) -> f32 {
+    pub(crate) fn excel_text_width(&self, text: &str, style: &xs_doc_model::CellStyle, ts: &TextSystem) -> f32 {
         let default_size = self.presentation().workbook.as_ref().and_then(|w| w.default_style.as_ref()).map_or(11.0, |s| s.font_size as f32 / 100.0);
         let digit = (default_size * 0.55).round().max(1.0);
         let size = style.font_size as f32 / 100.0;
@@ -585,8 +585,8 @@ impl SlideEditor {
     }
 
     /// [`Self::fit_rows_commands`] for the sheet `slide`.
-    pub(crate) fn fit_rows_commands_for(&self, slide: ibis_doc_model::SlideId, first: u32, last: u32, ts: &TextSystem) -> Vec<Command> {
-        let Some(sheet) = self.presentation().slide(slide).and_then(ibis_doc_model::sheet_calc::sheet_of_slide) else { return Vec::new() };
+    pub(crate) fn fit_rows_commands_for(&self, slide: xs_doc_model::SlideId, first: u32, last: u32, ts: &TextSystem) -> Vec<Command> {
+        let Some(sheet) = self.presentation().slide(slide).and_then(xs_doc_model::sheet_calc::sheet_of_slide) else { return Vec::new() };
         let normal = super::row_fit::normal_font(self.presentation());
         // The height of a row for its content is `row_fit::fitted_height_pt`'s, the one opening a file uses too; the lines are the
         // ones the drawing breaks the text into (`sheet_view::drawn_line_counts`): nothing here breaks text or measures a row.
@@ -741,7 +741,7 @@ mod tests {
 
     #[test]
     fn row_height_and_col_width_limits() {
-        use ibis_doc_model::EMU_PER_POINT;
+        use xs_doc_model::EMU_PER_POINT;
         assert_eq!(super::MAX_ROW_HEIGHT_PT, 409.0);
         assert_eq!(super::MAX_COLUMN_WIDTH_CHARS, 255.0);
         let max_row_emu = (super::MAX_ROW_HEIGHT_PT * EMU_PER_POINT as f32).round() as i64;

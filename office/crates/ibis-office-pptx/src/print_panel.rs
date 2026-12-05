@@ -69,7 +69,7 @@ impl PrintSettings {
 
     /// The program's arguments for these settings, `current` the (1-based)
     /// number of the slide shown.
-    pub(crate) fn arguments(&self, current: usize, marks: &ibis_doc_model::NotesMarks) -> Vec<String> {
+    pub(crate) fn arguments(&self, current: usize, marks: &xs_doc_model::NotesMarks) -> Vec<String> {
         let mut args = Vec::new();
         match self.range {
             PrintRange::All => {}
@@ -101,7 +101,7 @@ impl PrintSettings {
             if let Some(text) = marks.header.as_ref().filter(|t| !t.is_empty()) {
                 args.extend(["--handout-header".to_string(), text.clone()]);
             }
-            if let Some(ibis_doc_model::NotesDate::Auto(text) | ibis_doc_model::NotesDate::Fixed(text)) = marks.date.as_ref().filter(|d| matches!(d, ibis_doc_model::NotesDate::Auto(t) | ibis_doc_model::NotesDate::Fixed(t) if !t.is_empty())) {
+            if let Some(xs_doc_model::NotesDate::Auto(text) | xs_doc_model::NotesDate::Fixed(text)) = marks.date.as_ref().filter(|d| matches!(d, xs_doc_model::NotesDate::Auto(t) | xs_doc_model::NotesDate::Fixed(t) if !t.is_empty())) {
                 args.extend(["--handout-date".to_string(), text.clone()]);
             }
             if let Some(text) = marks.footer.as_ref().filter(|t| !t.is_empty()) {
@@ -112,7 +112,7 @@ impl PrintSettings {
             }
             // Marks the file's notes page never set are PowerPoint's own (today's date and the page number); marks it has set without
             // a date or number mean there are none.
-            if *marks != ibis_doc_model::NotesMarks::default() {
+            if *marks != xs_doc_model::NotesMarks::default() {
                 if marks.date.is_none() {
                     args.push("--no-handout-date".to_string());
                 }
@@ -238,7 +238,7 @@ pub struct PrintPanel {
     error: Option<SharedString>,
 }
 
-#[ibis_office_macros::editor_ext(PrintPanelExt)]
+#[xs_office_macros::editor_ext(PrintPanelExt)]
 impl SlideEditor {
     /// The print settings now.
     pub(crate) fn print_settings(&self) -> PrintSettings {
@@ -393,7 +393,7 @@ mod tests {
         assert!(!PrintSettings { handout: Some(6), frame: true, ..Default::default() }.needs_pictures());
         assert!(!PrintSettings { frame: true, ..Default::default() }.needs_pictures(), "the frame is vector too");
         // Handouts on their side with what the notes pages carry.
-        let marks = ibis_doc_model::NotesMarks { header: Some("社外秘".into()), date: Some(ibis_doc_model::NotesDate::Fixed("2026/10/11".into())), footer: Some("ibis".into()), number: true };
+        let marks = xs_doc_model::NotesMarks { header: Some("社外秘".into()), date: Some(xs_doc_model::NotesDate::Fixed("2026/10/11".into())), footer: Some("ibis".into()), number: true };
         let wide = PrintSettings { handout: Some(4), landscape: true, ..Default::default() };
         assert_eq!(wide.arguments(1, &marks), ["--handout", "4", "--handout-landscape", "--handout-header", "社外秘", "--handout-date", "2026/10/11", "--handout-footer", "ibis", "--handout-number"]);
         // Notes pages carry them too.

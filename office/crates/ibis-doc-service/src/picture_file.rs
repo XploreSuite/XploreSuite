@@ -3,7 +3,7 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! A picture file a tool inserts (design 5, 6.2 and 6.4): read from an allowed folder, PNG or JPEG, with its size in pixels.
 
-use ibis_doc_model::MediaFormat;
+use xs_doc_model::MediaFormat;
 
 use crate::error::ToolError;
 use crate::paths;

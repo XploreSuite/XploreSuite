@@ -12,7 +12,7 @@
 
 use crate::sheet::CellRange;
 use crate::sheet_command::CellInput;
-use ibis_calc::CellValue;
+use xs_calc::CellValue;
 
 /// What the user chose.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -116,7 +116,7 @@ pub enum Step {
 
 fn days_in_month(y: i64, m: u32) -> u32 {
     let next = if m == 12 { (y + 1, 1) } else { (y, m + 1) };
-    (ibis_calc::eval::convert::days_from_civil(next.0, next.1 as i64, 1) - ibis_calc::eval::convert::days_from_civil(y, m as i64, 1)) as u32
+    (xs_calc::eval::convert::days_from_civil(next.0, next.1 as i64, 1) - xs_calc::eval::convert::days_from_civil(y, m as i64, 1)) as u32
 }
 
 /// The step of a timeline (checked ascending, at least three points).
@@ -133,7 +133,7 @@ pub fn step_of(timeline: &[f64], date1904: bool) -> Result<Step, ForecastError> 
     }
     // Dates a month (or a quarter, a year) apart, on the same day of the month.
     if timeline.iter().all(|t| t.fract() == 0.0) {
-        let dates: Vec<(i64, u32, u32)> = timeline.iter().map(|&t| ibis_calc::eval::convert::date_from_serial(t as i64, date1904)).collect();
+        let dates: Vec<(i64, u32, u32)> = timeline.iter().map(|&t| xs_calc::eval::convert::date_from_serial(t as i64, date1904)).collect();
         let months = |a: (i64, u32, u32), b: (i64, u32, u32)| (b.0 - a.0) * 12 + b.1 as i64 - a.1 as i64;
         let k = months(dates[0], dates[1]);
         let same_day = dates.windows(2).all(|w| w[1].2 == w[0].2 && months(w[0], w[1]) == k) || dates.iter().all(|d| d.2 == days_in_month(d.0, d.1)) && dates.windows(2).all(|w| months(w[0], w[1]) == k);
@@ -149,12 +149,12 @@ pub fn after(last: f64, step: Step, k: usize, date1904: bool) -> f64 {
     match step {
         Step::Amount(a) => last + a * k as f64,
         Step::Months(m) => {
-            let (y, mo, d) = ibis_calc::eval::convert::date_from_serial(last as i64, date1904);
+            let (y, mo, d) = xs_calc::eval::convert::date_from_serial(last as i64, date1904);
             let end_of_month = d == days_in_month(y, mo);
             let total = y * 12 + mo as i64 - 1 + m * k as i64;
             let (ny, nm) = (total.div_euclid(12), (total.rem_euclid(12) + 1) as u32);
             let nd = if end_of_month { days_in_month(ny, nm) } else { d.min(days_in_month(ny, nm)) };
-            ibis_calc::eval::convert::serial_from_date(ny, nm as i64, nd as i64, date1904) as f64
+            xs_calc::eval::convert::serial_from_date(ny, nm as i64, nd as i64, date1904) as f64
         }
     }
 }
@@ -263,7 +263,7 @@ pub fn build(timeline: &[f64], values: &[f64], names: (&str, &str), label: &dyn 
 }
 
 fn number_text(v: f64) -> String {
-    ibis_calc::number_to_xml(v)
+    xs_calc::number_to_xml(v)
 }
 
 #[cfg(test)]
@@ -289,7 +289,7 @@ mod tests {
 
     #[test]
     fn dates_a_month_apart_step_by_months() {
-        let d = |y, m, day| ibis_calc::eval::convert::serial_from_date(y, m, day, false) as f64;
+        let d = |y, m, day| xs_calc::eval::convert::serial_from_date(y, m, day, false) as f64;
         let t = [d(2025, 11, 15), d(2025, 12, 15), d(2026, 1, 15), d(2026, 2, 15)];
         let s = Settings { end: d(2026, 5, 20), confidence: 0.95, statistics: false, date1904: false, ..Default::default() };
         let b = build(&t, &[1.0, 2.0, 3.0, 4.0], ("t", "y"), &labels, &s).unwrap();

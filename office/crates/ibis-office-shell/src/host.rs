@@ -7,7 +7,7 @@
 //! the words to show. `www/ibisoffice-host.ts` is the interface as the host sees it (see `publish/docs/web-embedding.md`).
 //!
 //! `HostBridge` is the host's functions as Rust calls them. Two implementations: `JsHost` (the browser: `www/main.ts`'s
-//! `ibisOfficeHostCall`) and `MemoryHost` (folders and files in memory, for the scenario tests of the desktop build: failures and
+//! `xsOfficeHostCall`) and `MemoryHost` (folders and files in memory, for the scenario tests of the desktop build: failures and
 //! conflicts are put in by the test). Which functions the host gave is `HostCapabilities`; each feature is on when its function
 //! is there, and a host that gave none of them (the playground) leaves the editor as it was.
 
@@ -387,7 +387,7 @@ impl HostCapabilities {
     }
 }
 
-/// The options of the host that the editor itself looks at (`IbisOfficeOptions`; the rest is used by the loader or by a later feature).
+/// The options of the host that the editor itself looks at (`XsOfficeOptions`; the rest is used by the loader or by a later feature).
 #[derive(Clone, PartialEq, Debug)]
 pub struct HostOptions {
     /// Show 開く from local storage and 保存 as a download (`features.localFiles`; default on).
@@ -417,7 +417,7 @@ pub struct HostOptions {
     /// `watermark`: text over the document on the screen (not saved in the file).
     pub watermark: Option<Watermark>,
     /// XploreSuite: `ui.titleRow` (default on). Off: the editor draws no title row (start view or document, any width); its controls
-    /// are the host's (the `chrome` event, `IbisOfficeHandle.command` and `setName`).
+    /// are the host's (the `chrome` event, `XsOfficeHandle.command` and `setName`).
     pub title_row: bool,
 }
 
@@ -1018,10 +1018,10 @@ mod js_host {
     extern "C" {
         /// Defined by `www/main.ts`: a function of the host (`method`, its arguments as an object; `bytes`: the file's contents).
         /// Resolves to the host's answer, an object (`{ ok: true, ... }` or a `HostFailure`).
-        #[wasm_bindgen(catch, js_name = ibisOfficeHostCall)]
+        #[wasm_bindgen(catch, js_name = xsOfficeHostCall)]
         fn host_call_js(method: &str, params: &JsValue, bytes: Option<Vec<u8>>) -> Result<js_sys::Promise, JsValue>;
         /// Defined by `www/main.ts`: a notice to the host (an object; `bytes` for 'download').
-        #[wasm_bindgen(js_name = ibisOfficeHostEvent)]
+        #[wasm_bindgen(js_name = xsOfficeHostEvent)]
         fn host_event_js(event: &JsValue, bytes: Option<Vec<u8>>);
     }
 
@@ -1354,14 +1354,14 @@ mod js_host {
         result
     }
 
-    /// Called by `www/main.ts` before `run`, when a host connected: its options (`IbisOfficeOptions`) and the names of the functions it gave.
+    /// Called by `www/main.ts` before `run`, when a host connected: its options (`XsOfficeOptions`) and the names of the functions it gave.
     #[wasm_bindgen]
     pub fn set_host_mode(options: JsValue, capabilities: Vec<String>) {
         // The page's storage is the host's: the settings are kept in memory only, and the language is the host's (`locale`) when it gave one.
-        ibis_office_base::settings::use_memory_only();
+        xs_office_base::settings::use_memory_only();
         match get_string(&options, "locale").as_deref() {
-            Some("ja") => ibis_office_base::i18n::set_setting(ibis_office_base::i18n::LanguageSetting::Fixed(ibis_office_base::i18n::Language::Japanese)),
-            Some("en") => ibis_office_base::i18n::set_setting(ibis_office_base::i18n::LanguageSetting::Fixed(ibis_office_base::i18n::Language::English)),
+            Some("ja") => xs_office_base::i18n::set_setting(xs_office_base::i18n::LanguageSetting::Fixed(xs_office_base::i18n::Language::Japanese)),
+            Some("en") => xs_office_base::i18n::set_setting(xs_office_base::i18n::LanguageSetting::Fixed(xs_office_base::i18n::Language::English)),
             _ => {}
         }
         install(Rc::new(JsHost), HostCapabilities::from_names(capabilities.iter().map(String::as_str)), options_of(&options));

@@ -3,8 +3,8 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! Explicit chart-area, plot-area and text formatting, preserving the rest of each OOXML element.
 use crate::Error;
-use ibis_doc_model::{ChartText, Fill, Stroke};
-use ibis_ooxml::{NodeId, XmlDocument};
+use xs_doc_model::{ChartText, Fill, Stroke};
+use xs_ooxml::{NodeId, XmlDocument};
 fn ensure(doc: &mut XmlDocument, parent: NodeId, name: &str, before: &[&str]) -> NodeId {
     let local = name.rsplit(':').next().unwrap();
     if let Some(node) = doc.child(parent, local) {

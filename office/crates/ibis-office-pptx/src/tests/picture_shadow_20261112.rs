@@ -4,7 +4,7 @@
 //! 2026-11-12 (#M115): the shadow (`a:outerShdw`) of a picture-filled shape. PowerPoint draws it under the picture (a turned shape and an ellipse
 //! used to have it over the picture, which made the picture dark), and throws none where a picture with a fill rectangle is not drawn.
 use crate::shell::scenario::Scenario;
-use ibis_doc_model::{Color, EmuRect, Fill, Geometry, Rgb, Shape, ShapeKind};
+use xs_doc_model::{Color, EmuRect, Fill, Geometry, Rgb, Shape, ShapeKind};
 
 pub(crate) fn all() -> Vec<(&'static str, fn())> {
     vec![
@@ -23,20 +23,20 @@ fn png() -> Vec<u8> {
 }
 
 /// The screenshot of a white slide with a picture-filled shape (and a black shadow of 9 pt towards the lower right when `shadow`).
-fn shot(geometry: Geometry, rotation: i32, fill_of: &dyn Fn(ibis_doc_model::MediaId) -> Fill, shadow: bool, label: &str) -> image::RgbaImage {
+fn shot(geometry: Geometry, rotation: i32, fill_of: &dyn Fn(xs_doc_model::MediaId) -> Fill, shadow: bool, label: &str) -> image::RgbaImage {
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
     s.update(|e, _, cx| {
         let size = e.presentation().size_of(e.slide());
         let back = e.document.ids().new_shape_id();
-        let white = ibis_doc_model::AutoShape::new(Geometry::Rect, Fill::Solid(Color { rgb: Rgb(0xFFFFFF), alpha: 255, theme: None }), None);
+        let white = xs_doc_model::AutoShape::new(Geometry::Rect, Fill::Solid(Color { rgb: Rgb(0xFFFFFF), alpha: 255, theme: None }), None);
         e.insert_shape(Shape::new(back, EmuRect::new(0, 0, size.width, size.height), ShapeKind::Auto(white)), cx);
         let data = png();
-        let media = e.document.ids().add_media(ibis_doc_model::MediaFormat::Png, data.clone());
-        e.resources.add_picture(media, ibis_doc_model::MediaFormat::Png, &data);
+        let media = e.document.ids().add_media(xs_doc_model::MediaFormat::Png, data.clone());
+        e.resources.add_picture(media, xs_doc_model::MediaFormat::Png, &data);
         let id = e.document.ids().new_shape_id();
-        let mut auto = ibis_doc_model::AutoShape::new(geometry, fill_of(media), None);
+        let mut auto = xs_doc_model::AutoShape::new(geometry, fill_of(media), None);
         if shadow {
-            auto.shadow = Some(ibis_doc_model::Shadow::simple(Color { rgb: Rgb(0), alpha: 255, theme: None }, 0, 9 * 12_700, 2_700_000));
+            auto.shadow = Some(xs_doc_model::Shadow::simple(Color { rgb: Rgb(0), alpha: 255, theme: None }, 0, 9 * 12_700, 2_700_000));
         }
         let mut shape = Shape::new(id, EmuRect::new(FRAME.0, FRAME.1, FRAME.2, FRAME.3), ShapeKind::Auto(auto));
         shape.rotation = rotation;
@@ -94,7 +94,7 @@ fn under_the_picture() {
 /// middle is where the shape's own shadow would have been), and has one under its own part.
 fn fill_rect_shadow() {
     let blip = |media| {
-        let mut blip = ibis_doc_model::BlipFill::new(media);
+        let mut blip = xs_doc_model::BlipFill::new(media);
         blip.fill_rect = Some([20_000, 0, 0, 0]);
         Fill::Blip(Box::new(blip))
     };

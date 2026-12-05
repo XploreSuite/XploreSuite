@@ -4,7 +4,7 @@
 //! #220: a slide added after a title slide follows the 2nd layout of the same master, by position (measured on Microsoft PowerPoint:
 //! renaming does not change it, moving or deleting layouts does, with two masters each master's own 2nd); after any other slide, the same layout.
 
-use ibis_doc_model::{Layout, LayoutId, LayoutPlaceholder, MasterId, PlaceholderRef, Presentation};
+use xs_doc_model::{Layout, LayoutId, LayoutPlaceholder, MasterId, PlaceholderRef, Presentation};
 
 fn layout(id: u64, master: u64, name: &str, kinds: &[&str]) -> Layout {
     Layout {

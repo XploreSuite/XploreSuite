@@ -5,7 +5,7 @@
 //! column widths, in a `<table>`. Hidden rows and columns, formulas (the value shown stands in), charts and pictures are left out.
 //! Unlike the clipboard's table (`clipboard_html`) it carries none of Excel's own (`mso-*`, `x:`) attributes.
 
-use ibis_doc_model::{Presentation, Sheet, sheet_calc::sheet_of_slide};
+use xs_doc_model::{Presentation, Sheet, sheet_calc::sheet_of_slide};
 
 /// A sheet with more cells in its used range than this is not turned into HTML (the page would be too big to open).
 pub const MAX_CELLS: u64 = 1_000_000;
@@ -56,14 +56,14 @@ fn is_hidden_row(sheet: &Sheet, row: u32) -> bool {
 }
 
 /// What draws a shape of the sheet that the page cannot (a chart, a slicer…) as a picture: PNG bytes, or `None`.
-pub type Raster<'a> = &'a dyn Fn(&ibis_doc_model::Shape, &[ibis_doc_model::Shape]) -> Option<Vec<u8>>;
+pub type Raster<'a> = &'a dyn Fn(&xs_doc_model::Shape, &[xs_doc_model::Shape]) -> Option<Vec<u8>>;
 
 /// The shapes of the sheet at slide index `slide` that the page draws as pictures the caller makes (charts and the other objects over the cells), in order.
-pub fn shapes_needing_pictures(presentation: &Presentation, slide: usize) -> Vec<ibis_doc_model::Shape> {
+pub fn shapes_needing_pictures(presentation: &Presentation, slide: usize) -> Vec<xs_doc_model::Shape> {
     presentation
         .slides
         .get(slide)
-        .map(|page| page.shapes.iter().filter(|s| matches!(s.kind, ibis_doc_model::ShapeKind::Chart(_) | ibis_doc_model::ShapeKind::Placeholder(_) | ibis_doc_model::ShapeKind::Slicer(_) | ibis_doc_model::ShapeKind::Timeline(_) | ibis_doc_model::ShapeKind::Control(_))).cloned().collect())
+        .map(|page| page.shapes.iter().filter(|s| matches!(s.kind, xs_doc_model::ShapeKind::Chart(_) | xs_doc_model::ShapeKind::Placeholder(_) | xs_doc_model::ShapeKind::Slicer(_) | xs_doc_model::ShapeKind::Timeline(_) | xs_doc_model::ShapeKind::Control(_))).cloned().collect())
         .unwrap_or_default()
 }
 
@@ -87,7 +87,7 @@ pub fn sheet_to_html_with(presentation: &Presentation, slide: usize, raster: Ras
         sheet.merges.iter().any(|m| (m.first_row..=m.last_row).contains(&r) && (m.first_column..=m.last_column).contains(&c) && !(m.first_row == r && m.first_column == c))
     };
     let mut out = String::new();
-    out.push_str(&"<!DOCTYPE html>\n<html>\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<meta name=\"generator\" content=\"{APP}\">\n".replace("{APP}", ibis_doc_model::xploresuite_brand::APP_NAME)); // XploreSuite
+    out.push_str(&"<!DOCTYPE html>\n<html>\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<meta name=\"generator\" content=\"{APP}\">\n".replace("{APP}", xs_doc_model::xploresuite_brand::APP_NAME)); // XploreSuite
     out.push_str(&format!("<title>{}</title>\n", escape(&title, false)));
     out.push_str("<style>body{margin:8px}.scroll{overflow-x:auto}table{border-collapse:collapse}td{padding:0 2px;overflow:hidden}</style>\n</head>\n<body>\n<div class=\"scroll\">\n<table>\n");
     for c in 0..columns {
@@ -130,14 +130,14 @@ pub fn sheet_to_html_with(presentation: &Presentation, slide: usize, raster: Ras
     }
     out.push_str("</table>\n</div>\n");
     for shape in shapes_needing_pictures(presentation, slide) {
-        let members: Vec<ibis_doc_model::Shape> = if matches!(shape.kind, ibis_doc_model::ShapeKind::Placeholder(ibis_doc_model::Placeholder::Diagram)) {
+        let members: Vec<xs_doc_model::Shape> = if matches!(shape.kind, xs_doc_model::ShapeKind::Placeholder(xs_doc_model::Placeholder::Diagram)) {
             page.attached_to(shape.id).into_iter().filter_map(|id| page.shape(id).cloned()).collect()
         } else {
             Vec::new()
         };
         if let Some(png) = raster(&shape, &members) {
             let alt = shape.picture_label(&members).unwrap_or_else(|| match &shape.kind {
-                ibis_doc_model::ShapeKind::Chart(_) => "Chart".to_string(),
+                xs_doc_model::ShapeKind::Chart(_) => "Chart".to_string(),
                 _ => "Object".to_string(),
             });
             out.push_str(&format!("<p><img alt=\"{}\" src=\"data:image/png;base64,{}\"></p>\n", escape(&alt, true), base64(&png)));
@@ -152,8 +152,8 @@ mod tests {
     use super::*;
 
     fn book(csv: &str) -> Presentation {
-        let bytes = ibis_formats::csv::workbook_from(csv, "Data").expect("a workbook");
-        ibis_formats::open(bytes).expect("opens").presentation
+        let bytes = xs_formats::csv::workbook_from(csv, "Data").expect("a workbook");
+        xs_formats::open(bytes).expect("opens").presentation
     }
 
     #[test]

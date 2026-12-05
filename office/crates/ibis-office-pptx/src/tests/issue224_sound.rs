@@ -5,7 +5,7 @@
 //! and when the show ends.
 use crate::ext::*;
 use crate::shell::scenario::Scenario;
-use ibis_doc_model::{Command, MediaFormat, Transition, TransitionSound};
+use xs_doc_model::{Command, MediaFormat, Transition, TransitionSound};
 
 pub(crate) fn all() -> Vec<(&'static str, fn())> {
     vec![("pptx::issue224_the_transition_sound_plays_in_the_show_and_stops", plays_and_stops as fn())]

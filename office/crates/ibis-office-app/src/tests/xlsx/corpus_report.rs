@@ -16,7 +16,7 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use ibis_doc_model::{Color, EMU_PER_POINT, Rgb, ShapeKind, sheet_calc::sheet_of_slide};
+use xs_doc_model::{Color, EMU_PER_POINT, Rgb, ShapeKind, sheet_calc::sheet_of_slide};
 
 use crate::export::{Format, Options, export};
 use crate::render::chart_view::{LAID_OUT, LaidOut};
@@ -101,9 +101,9 @@ fn open(name: &str) -> Scenario {
     Scenario::open(&format!("{DIR}/{name}"))
 }
 
-fn read(name: &str) -> ibis_doc_model::Presentation {
+fn read(name: &str) -> xs_doc_model::Presentation {
     let path = crate::shell::scenario::repo_root().join(DIR).join(name);
-    ibis_formats::read(&std::fs::read(&path).unwrap_or_else(|e| panic!("{name}: {e}"))).unwrap_or_else(|e| panic!("{name}: {e}"))
+    xs_formats::read(&std::fs::read(&path).unwrap_or_else(|e| panic!("{name}: {e}"))).unwrap_or_else(|e| panic!("{name}: {e}"))
 }
 
 /// The text each cell of the current sheet shows, by (row, column).
@@ -406,7 +406,7 @@ fn export_pdf(file: &str, label: &str) -> PathBuf {
     let root = crate::shell::scenario::repo_root();
     let path = root.join(DIR).join(file);
     let data = std::fs::read(&path).unwrap_or_else(|e| panic!("{file}: {e}"));
-    let presentation = ibis_formats::read(&data).unwrap_or_else(|e| panic!("{file}: {e}"));
+    let presentation = xs_formats::read(&data).unwrap_or_else(|e| panic!("{file}: {e}"));
     let out_dir = root.join("target/scenario/corpus_report_xlsx").join(label);
     std::fs::create_dir_all(&out_dir).unwrap();
     let name = Path::new(file).file_stem().unwrap().to_string_lossy().into_owned();

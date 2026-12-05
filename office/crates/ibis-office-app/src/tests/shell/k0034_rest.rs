@@ -74,9 +74,9 @@ fn slide_zoom_dialogs() {
     let mut s = Scenario::open("test/editing/pptx-plan.pptx");
     s.page(1);
     let ids: Vec<_> = s.with(|e, _| e.presentation().slides.iter().map(|sl| sl.id).collect());
-    s.update(|e, _, cx| e.run(vec![ibis_doc_model::Command::SetSections { sections: vec![
-        ibis_doc_model::Section { id: "{11111111-1111-1111-1111-111111111111}".into(), name: "a".into(), slides: vec![ids[0]] },
-        ibis_doc_model::Section { id: "{22222222-2222-2222-2222-222222222222}".into(), name: "b".into(), slides: ids[1..].to_vec() },
+    s.update(|e, _, cx| e.run(vec![xs_doc_model::Command::SetSections { sections: vec![
+        xs_doc_model::Section { id: "{11111111-1111-1111-1111-111111111111}".into(), name: "a".into(), slides: vec![ids[0]] },
+        xs_doc_model::Section { id: "{22222222-2222-2222-2222-222222222222}".into(), name: "b".into(), slides: ids[1..].to_vec() },
     ] }], cx));
     let shapes = |s: &mut Scenario| s.with(|e, _| e.presentation().slides.iter().map(|sl| sl.shapes.len()).sum::<usize>());
     for (menu, key, ok) in [

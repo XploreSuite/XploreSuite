@@ -8,7 +8,7 @@
 
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::*;
-use ibis_doc_model::{CellRange, Command, SheetCommand, SheetPrint};
+use xs_doc_model::{CellRange, Command, SheetCommand, SheetPrint};
 
 use crate::shell::chrome::SidebarPanel;
 use crate::shell::editor::SlideEditor;
@@ -46,7 +46,7 @@ pub enum PrintWhat {
     Selection,
 }
 
-#[ibis_office_macros::editor_ext(Print)]
+#[xs_office_macros::editor_ext(Print)]
 impl SlideEditor {
     /// 現在の印刷対象（作業中のシート / ブック全体 / 選択した部分）
     pub fn print_what(&self) -> PrintWhat {
@@ -157,7 +157,7 @@ impl SlideEditor {
         let Some(range) = self.selected_range() else { return };
         let existing = self.current_sheet().and_then(|(_, s)| s.print_area);
         let new_area = match existing {
-            Some(old) => ibis_doc_model::CellRange {
+            Some(old) => xs_doc_model::CellRange {
                 first_column: old.first_column.min(range.first_column),
                 last_column: old.last_column.max(range.last_column),
                 first_row: old.first_row.min(range.first_row),
@@ -187,10 +187,10 @@ impl SlideEditor {
         self.commit_cell_edit(cx);
         let Some(wb) = self.presentation().workbook.clone() else { return };
         let Some(index) = wb.sheets.iter().position(|s| s.slide == Some(self.current_slide)) else { return };
-        let sheet = ibis_calc::formula::quote_sheet(&wb.sheets[index].name);
+        let sheet = xs_calc::formula::quote_sheet(&wb.sheets[index].name);
         let old = wb.names.iter().find(|n| n.sheet == Some(index) && n.name.eq_ignore_ascii_case("_xlnm.Print_Titles"));
         let columns = old.and_then(|n| super::header_footer::parse_titles(&n.formula).1);
-        let column = |c: u32| ibis_doc_model::cell_name(c, 0).trim_end_matches('1').to_string();
+        let column = |c: u32| xs_doc_model::cell_name(c, 0).trim_end_matches('1').to_string();
         let mut parts = Vec::new();
         if let Some((a, b)) = rows {
             parts.push(format!("{sheet}!${}:${}", a + 1, b + 1));
@@ -219,10 +219,10 @@ impl SlideEditor {
         self.commit_cell_edit(cx);
         let Some(wb) = self.presentation().workbook.clone() else { return };
         let Some(index) = wb.sheets.iter().position(|s| s.slide == Some(self.current_slide)) else { return };
-        let sheet = ibis_calc::formula::quote_sheet(&wb.sheets[index].name);
+        let sheet = xs_calc::formula::quote_sheet(&wb.sheets[index].name);
         let old = wb.names.iter().find(|n| n.sheet == Some(index) && n.name.eq_ignore_ascii_case("_xlnm.Print_Titles"));
         let rows = old.and_then(|n| super::header_footer::parse_titles(&n.formula).0);
-        let column = |c: u32| ibis_doc_model::cell_name(c, 0).trim_end_matches('1').to_string();
+        let column = |c: u32| xs_doc_model::cell_name(c, 0).trim_end_matches('1').to_string();
         let mut parts = Vec::new();
         if let Some((a, b)) = rows {
             parts.push(format!("{sheet}!${}:${}", a + 1, b + 1));
@@ -381,7 +381,7 @@ impl SlideEditor {
             e.set_print(|_| {}, Some(range), cx);
         }))).child(clear("area-clear", Box::new(|e, cx| e.set_print(|_| {}, Some(None), cx))));
         let area_note = note(match area {
-            Some(r) => crate::shell::i18n::format("_xlsx.print-area-range", &[("range", &format!("{}:{}", ibis_doc_model::cell_name(r.first_column, r.first_row), ibis_doc_model::cell_name(r.last_column, r.last_row)))]).into(),
+            Some(r) => crate::shell::i18n::format("_xlsx.print-area-range", &[("range", &format!("{}:{}", xs_doc_model::cell_name(r.first_column, r.first_row), xs_doc_model::cell_name(r.last_column, r.last_row)))]).into(),
             None => text("_xlsx.print-area-none-used-range"),
         });
         let break_button = h_flex().child(command("row-break", "_xlsx.insert-delete-above-selected-row", Box::new(|e, cx| e.toggle_row_break(cx))));
@@ -409,7 +409,7 @@ impl SlideEditor {
         let (header_presets, header_custom, header_sample) = hf_block("header", print.header_footer.odd_header.clone(), true, cx);
         let (footer_presets, footer_custom, footer_sample) = hf_block("footer", print.header_footer.odd_footer.clone(), false, cx);
         let hf = &print.header_footer;
-        let toggle = |id: &'static str, label: &'static str, on: bool, f: fn(&mut ibis_doc_model::SheetHeaderFooter)| check(id, label, on, Box::new(move |e, cx| e.set_print(|p| f(&mut p.header_footer), None, cx)));
+        let toggle = |id: &'static str, label: &'static str, on: bool, f: fn(&mut xs_doc_model::SheetHeaderFooter)| check(id, label, on, Box::new(move |e, cx| e.set_print(|p| f(&mut p.header_footer), None, cx)));
         let hf_options = v_flex()
             .gap_1()
             .child(div().text_size(px(crate::shell::chrome::label_form::LABEL_SIZE)).child(text("_xlsx.header-options")))
@@ -437,7 +437,7 @@ impl SlideEditor {
         }))).child(clear("title-cols-clear", Box::new(|e, cx| e.set_print_title_columns(None, cx))));
         let cols_note = note(match self.print_title_columns() {
             Some((a, b)) => {
-                let col_name = |c: u32| ibis_doc_model::cell_name(c, 0).trim_end_matches('1').to_string();
+                let col_name = |c: u32| xs_doc_model::cell_name(c, 0).trim_end_matches('1').to_string();
                 crate::shell::i18n::format("fix.print.columns-repeat-left-cols-printed", &[("cols", &format!("{}:{}", col_name(a), col_name(b)))]).into()
             }
             None => text("fix.print.columns-repeat-left-none"),
@@ -482,5 +482,5 @@ const INDENT: f32 = 14.;
 
 /// Margins in inches (left, right, top, bottom) as EMU.
 pub(crate) fn margins_emu(m: [f64; 4]) -> [i64; 4] {
-    m.map(|v| (v * ibis_doc_model::EMU_PER_INCH as f64).round() as i64)
+    m.map(|v| (v * xs_doc_model::EMU_PER_INCH as f64).round() as i64)
 }

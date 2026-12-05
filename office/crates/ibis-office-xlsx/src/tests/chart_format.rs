@@ -2,7 +2,7 @@
 // Copyright (c) ibis inc.
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 use crate::shell::scenario::{Scenario, button_probe as buttons};
-use ibis_doc_model::{Chart, Color, Fill, Rgb, ShapeKind};
+use xs_doc_model::{Chart, Color, Fill, Rgb, ShapeKind};
 use crate::ext::*;
 fn open() -> Scenario {
     let mut s = Scenario::open("test/editing/xlsx-sales.xlsx");
@@ -90,9 +90,9 @@ pub(crate) fn live() {
         for (input, value) in fields {
             input.update(cx, |i, cx| {i.set_value(value, w, cx);cx.emit(gpui_kit::component::input::InputEvent::Change);});
         }
-        e.set_sheet_chart_marker_symbol(ibis_doc_model::chart::MarkerSymbol::Triangle, cx);
-        e.set_sheet_chart_labels_position(Some(Some(ibis_doc_model::LabelPosition::Above)), cx);
-        e.set_sheet_chart_trendline_type(Some(ibis_doc_model::chart::TrendlineType::Linear), cx);
+        e.set_sheet_chart_marker_symbol(xs_doc_model::chart::MarkerSymbol::Triangle, cx);
+        e.set_sheet_chart_labels_position(Some(Some(xs_doc_model::LabelPosition::Above)), cx);
+        e.set_sheet_chart_trendline_type(Some(xs_doc_model::chart::TrendlineType::Linear), cx);
         e.set_sheet_chart_trendline_disp_eq(true, cx);
         e.set_sheet_chart_error_bars_shown(true, cx);
     });
@@ -143,7 +143,7 @@ pub(crate) fn live() {
     // A line is painted by its stroke; the reader canonically discards an unused series fill.
     assert_eq!(selected_series(saved).fill, Fill::None);
 }
-fn selected_series(chart: &Chart) -> &ibis_doc_model::Series {
+fn selected_series(chart: &Chart) -> &xs_doc_model::Series {
     chart
         .groups
         .iter()
@@ -158,15 +158,15 @@ fn assert_series(chart: &Chart) {
     assert_eq!(stroke.width, 31750);
     assert_eq!(stroke.color.rgb, Rgb(0x556677));
     let marker = s.marker.as_ref().expect("series marker");
-    assert_eq!(marker.symbol, ibis_doc_model::chart::MarkerSymbol::Triangle);
+    assert_eq!(marker.symbol, xs_doc_model::chart::MarkerSymbol::Triangle);
     assert_eq!(marker.size, 9);
     assert_eq!(
         s.labels.as_ref().unwrap().position,
-        Some(ibis_doc_model::LabelPosition::Above)
+        Some(xs_doc_model::LabelPosition::Above)
     );
     assert_eq!(
         s.trendline.as_ref().unwrap().kind,
-        ibis_doc_model::chart::TrendlineType::Linear
+        xs_doc_model::chart::TrendlineType::Linear
     );
     assert!(s.trendline.as_ref().unwrap().disp_eq);
     assert!(s.error_bars.is_some());
@@ -215,7 +215,7 @@ pub(crate) fn screens() {
     s.key("escape");
     s.update(|e, _, cx| {
         e.set_sheet_chart_trendline_type(
-            Some(ibis_doc_model::chart::TrendlineType::Polynomial),
+            Some(xs_doc_model::chart::TrendlineType::Polynomial),
             cx,
         );
         e.set_sheet_chart_error_bars_shown(true, cx);
@@ -331,24 +331,24 @@ pub(crate) fn choices() {
         Some("chart.ui.type-three-d")
     );
     let mut round = before.clone();
-    round.groups[0].kind = ibis_doc_model::ChartType::Pie { first_angle: 0 };
+    round.groups[0].kind = xs_doc_model::ChartType::Pie { first_angle: 0 };
     assert_eq!(
         restriction(&round, Some(0), ChartPreset::Doughnut),
         Some("chart.ui.type-round-mixed")
     );
     s.update(|e, w, cx| e.open_chart_series_editor(Some(0), w, cx));
     assert!(
-        !ibis_doc_model::ChartType::Bar {
+        !xs_doc_model::ChartType::Bar {
             horizontal: false,
             gap_width: 150,
             overlap: 0
         }
         .supports_markers()
     );
-    assert!(ibis_doc_model::ChartType::Line.supports_markers());
-    assert!(!ibis_doc_model::ChartType::Pie { first_angle: 0 }.supports_series_analysis());
+    assert!(xs_doc_model::ChartType::Line.supports_markers());
+    assert!(!xs_doc_model::ChartType::Pie { first_angle: 0 }.supports_series_analysis());
     s.update(|e, _, cx| {
-        e.set_sheet_chart_marker_symbol(ibis_doc_model::chart::MarkerSymbol::Triangle, cx)
+        e.set_sheet_chart_marker_symbol(xs_doc_model::chart::MarkerSymbol::Triangle, cx)
     });
     assert!(
         s.with(|e, _| e.sheet_chart().unwrap().1.groups[0].series[0]
@@ -428,11 +428,11 @@ pub(crate) fn references_and_modal_priority() {
     assert!(chart.groups.iter().any(|g|!g.series.is_empty()&&g.axes.contains(&chart.axes[primary].id)));
     assert!(chart.groups[0].axes.contains(&chart.axes[primary].id),"first series is forced to primary when all would be secondary");
     assert!(!chart.axes[secondary].deleted);
-    assert_eq!(chart.axes[secondary].crosses,Some(ibis_doc_model::AxisCrosses::Maximum));
+    assert_eq!(chart.axes[secondary].crosses,Some(xs_doc_model::AxisCrosses::Maximum));
     s.save_as("chart-reference-axis-policy.xlsx");
     let reopened=s.reopen();
     let saved=reopened.slides.iter().flat_map(|s|&s.shapes).find_map(|s|if let ShapeKind::Chart(c)=&s.kind{Some(c)}else{None}).unwrap();
-    assert!(saved.axes.iter().any(|a|a.side==ibis_doc_model::chart::Side::Right&&!a.deleted));
+    assert!(saved.axes.iter().any(|a|a.side==xs_doc_model::chart::Side::Right&&!a.deleted));
     s.update(|e,w,cx|e.open_chart_series_editor(Some(0),w,cx));
     buttons::click(&mut s,"chart-series-name");
     s.update(|e,_,cx|e.ask_to_save(false,cx));

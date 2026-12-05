@@ -80,7 +80,7 @@ pub struct PopupTimers {
     grace_timer: Option<Task<()>>,
 }
 
-#[ibis_office_macros::editor_ext(CommentCard)]
+#[xs_office_macros::editor_ext(CommentCard)]
 impl SlideEditor {
     /// The pointer moved with no button down: `position` is on a comment's mark (the popup of that cell shows), or not.
     /// The pointer on the popup itself does not come here (the popup hides the sheet from the pointer, `popup_hovered`).

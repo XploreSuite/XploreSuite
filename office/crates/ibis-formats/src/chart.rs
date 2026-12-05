@@ -6,7 +6,7 @@
 //! Values come from the caches the part stores next to its formulas; the
 //! embedded workbook is not read.
 
-use ibis_doc_model::{
+use xs_doc_model::{
     Axis, AxisCrosses, AxisKind, AxisSourceKind, Chart, ChartDataTable, TimeScale, TimeUnit, ChartGroup, ChartText, ChartTitle, ChartType, Color, DataLabels, Fill,
     FractionRect, GradientStop, Grouping, LabelPiece, LabelPosition, Legend, LegendPosition, LineEnd, Marker,
     MarkerSource, MarkerSourceSymbol, MarkerSymbol, Number, OfPieKind, OfPieSettings, OfPieSplit, PointLabel, RadarStyle, Series, Side, Stroke,
@@ -78,7 +78,7 @@ pub(crate) fn read_in(space: Node, colors: &Colors, legacy_border: bool) -> Opti
         let east_asian = theme.typeface("+mn-ea").filter(|f| Some(f) != latin.as_ref()).or_else(|| {
             val(space, "lang").is_some_and(|l| l.starts_with("ja")).then(|| "ＭＳ Ｐゴシック".to_string())
         });
-        ChartText { color: Some(Color::opaque(ibis_doc_model::Rgb::BLACK)), font: latin, east_asian_font: east_asian, ..ChartText::default() }
+        ChartText { color: Some(Color::opaque(xs_doc_model::Rgb::BLACK)), font: latin, east_asian_font: east_asian, ..ChartText::default() }
     } else {
         ChartText::default()
     };
@@ -242,7 +242,7 @@ pub(crate) fn read_in(space: Node, colors: &Colors, legacy_border: bool) -> Opti
         let three_d = three_d.then(|| {
             let view = child(chart, "view3D");
             let get = |name: &str| view.and_then(|v| val_f64(v, name));
-            ibis_doc_model::View3D {
+            xs_doc_model::View3D {
                 rot_x: get("rotX").unwrap_or(15.0) as i32,
                 rot_y: get("rotY").unwrap_or(20.0) as i32,
                 right_angle_axes: view.and_then(|v| val_bool(v, "rAngAx")).unwrap_or(true),
@@ -366,7 +366,7 @@ pub(crate) fn read_in(space: Node, colors: &Colors, legacy_border: bool) -> Opti
             .and_then(|f| attr(f, "formatCode"))
             .map(str::to_string);
         if let Some(code) = &format {
-            let labels: Vec<String> = dates.iter().map(|d| d.map(|d| ibis_doc_model::format_number(d, code)).unwrap_or_default()).collect();
+            let labels: Vec<String> = dates.iter().map(|d| d.map(|d| xs_doc_model::format_number(d, code)).unwrap_or_default()).collect();
             for group in groups.iter_mut().filter(|g| on_axis(g)) {
                 for series in &mut group.series {
                     if !series.categories.is_empty() {
@@ -474,7 +474,7 @@ pub(crate) fn read_in(space: Node, colors: &Colors, legacy_border: bool) -> Opti
         .and_then(manual_rect);
     let (background, border) = shape_props(child(space, "spPr"), colors);
     let border = match (legacy, border) {
-        (true, None) if legacy_border => Some(Some(Stroke::solid(Color::opaque(ibis_doc_model::Rgb(0x868686)), 9_525))),
+        (true, None) if legacy_border => Some(Some(Stroke::solid(Color::opaque(xs_doc_model::Rgb(0x868686)), 9_525))),
         (_, border) => border,
     };
     // A chart area with no format of its own is white on a sheet (and in a document), clear in a slide (PowerPoint's PDF of a 3-D chart over a
@@ -488,9 +488,9 @@ pub(crate) fn read_in(space: Node, colors: &Colors, legacy_border: bool) -> Opti
         ["backWall", "sideWall"].into_iter().find_map(|wall| child(chart, wall).and_then(|w| shape_props(child(w, "spPr"), colors).0))
     });
     let disp_blanks_as = child(chart, "dispBlanksAs").and_then(|n| attr(n, "val")).and_then(|v| match v {
-        "span" => Some(ibis_doc_model::DispBlanksAs::Span),
-        "zero" => Some(ibis_doc_model::DispBlanksAs::Zero),
-        "gap" => Some(ibis_doc_model::DispBlanksAs::Gap),
+        "span" => Some(xs_doc_model::DispBlanksAs::Span),
+        "zero" => Some(xs_doc_model::DispBlanksAs::Zero),
+        "gap" => Some(xs_doc_model::DispBlanksAs::Gap),
         _ => None,
     });
     let plot_vis_only = child(chart, "plotVisOnly").and_then(|n| attr_bool(n, "val")).unwrap_or(true);
@@ -507,7 +507,7 @@ pub(crate) fn read_in(space: Node, colors: &Colors, legacy_border: bool) -> Opti
     let groups_len: usize = groups.iter().map(|g| g.series.len()).sum();
     // A trendline with no format of its own: a thin solid line in the text colour (the PDF of a chart that names style 2: 0.75pt, black).
     if powerpoint_styled {
-        let text = colors.scheme("tx1").unwrap_or(ibis_doc_model::Rgb::BLACK);
+        let text = colors.scheme("tx1").unwrap_or(xs_doc_model::Rgb::BLACK);
         for series in groups.iter_mut().flat_map(|g| g.series.iter_mut()) {
             if let Some(trendline) = series.trendline.as_mut().filter(|t| t.stroke.is_none()) {
                 trendline.stroke = Some(Stroke::solid(Color::opaque(text), 9_525));
@@ -544,12 +544,12 @@ pub(crate) fn read_in(space: Node, colors: &Colors, legacy_border: bool) -> Opti
 
 /// The references (`c:f`) of each series of the plot area, in the order the groups hold them; none when they are not
 /// as many as the series read.
-fn cell_refs(plot: Node, series_read: &usize) -> Vec<ibis_doc_model::SeriesCells> {
+fn cell_refs(plot: Node, series_read: &usize) -> Vec<xs_doc_model::SeriesCells> {
     let formula = |node: Option<Node>| node.and_then(|n| n.descendants().find(|d| d.is_element() && d.tag_name().name() == "f")).and_then(|f| f.text()).map(|t| t.to_string()).filter(|t| !t.is_empty());
-    let refs: Vec<ibis_doc_model::SeriesCells> = elements(plot)
+    let refs: Vec<xs_doc_model::SeriesCells> = elements(plot)
         .filter(|g| crate::save::pptx_chart::GROUP_ELEMENTS.contains(&g.tag_name().name()))
         .flat_map(|g| elements(g).filter(|s| s.tag_name().name() == "ser").collect::<Vec<_>>())
-        .map(|ser| ibis_doc_model::SeriesCells {
+        .map(|ser| xs_doc_model::SeriesCells {
             name: formula(child(ser, "tx")),
             categories: formula(child(ser, "cat").or_else(|| child(ser, "xVal"))),
             values: formula(child(ser, "val").or_else(|| child(ser, "yVal"))),
@@ -622,7 +622,7 @@ fn fill(node: Node, colors: &Colors) -> Option<Fill> {
             let fg = child(node, "fgClr").and_then(|c| colors.in_parent(c, None)).unwrap_or(Color::BLACK);
             let bg = child(node, "bgClr").and_then(|c| colors.in_parent(c, None)).unwrap_or(Color::WHITE);
             let preset = attr(node, "prst").unwrap_or("pct5");
-            Some(match ibis_doc_model::pattern_tile(preset) {
+            Some(match xs_doc_model::pattern_tile(preset) {
                 Some(_) => Fill::Pattern { preset: preset.to_string(), foreground: fg, background: bg },
                 None => Fill::Solid(fg),
             })
@@ -638,24 +638,24 @@ fn stroke(ln: Node, colors: &Colors) -> Option<Stroke> {
         Some(Fill::Linear { stops, .. }) => stops.first()?.color,
         Some(_) => return None,
         // An outline without a fill stated uses the text colour.
-        None => Color::opaque(ibis_doc_model::Rgb(0x595959)),
+        None => Color::opaque(xs_doc_model::Rgb(0x595959)),
     };
     let end = |name| {
         let e = child(ln, name);
         LineEnd::parse(e.and_then(|e| attr(e, "type")), e.and_then(|e| attr(e, "w")), e.and_then(|e| attr(e, "len")))
     };
-    let dash = val(ln, "prstDash").and_then(ibis_doc_model::LineDash::parse).unwrap_or_default();
+    let dash = val(ln, "prstDash").and_then(xs_doc_model::LineDash::parse).unwrap_or_default();
     Some(Stroke {
         color,
         width: attr_i64(ln, "w").unwrap_or(Stroke::DEFAULT_WIDTH),
-        dashed: dash != ibis_doc_model::LineDash::Solid,
+        dashed: dash != xs_doc_model::LineDash::Solid,
         head: end("headEnd"),
         tail: end("tailEnd"),
         dash,
-        cap: ibis_doc_model::LineCap::Flat,
-        join: ibis_doc_model::LineJoin::Miter,
-        compound: ibis_doc_model::LineCompound::Single,
-        alignment: ibis_doc_model::LineAlignment::Center,
+        cap: xs_doc_model::LineCap::Flat,
+        join: xs_doc_model::LineJoin::Miter,
+        compound: xs_doc_model::LineCompound::Single,
+        alignment: xs_doc_model::LineAlignment::Center,
         fill: None,
         min_drawn_width: 0,
     })
@@ -755,7 +755,7 @@ fn varied_color(index: usize, colors: &Colors) -> Color {
             (255.0 - (255.0 - c as f32) * t).round() as u8
         }
     };
-    Color { rgb: ibis_doc_model::Rgb(((map((rgb.0 >> 16) as u8) as u32) << 16) | ((map((rgb.0 >> 8) as u8) as u32) << 8) | map(rgb.0 as u8) as u32), ..base }
+    Color { rgb: xs_doc_model::Rgb(((map((rgb.0 >> 16) as u8) as u32) << 16) | ((map((rgb.0 >> 8) as u8) as u32) << 8) | map(rgb.0 as u8) as u32), ..base }
 }
 
 /// The categories of the series read last: its points and format code, and
@@ -780,7 +780,7 @@ fn read_series(ser: Node, index: usize, line_like: bool, vary: bool, base: &Char
                 .0
                 .iter()
                 .map(|p| match (numeric, p.as_deref().and_then(|v| v.trim().parse::<f64>().ok()), &key.1) {
-                    (true, Some(v), Some(code)) => ibis_doc_model::format_number(v, code),
+                    (true, Some(v), Some(code)) => xs_doc_model::format_number(v, code),
                     _ => p.clone().unwrap_or_default(),
                 })
                 .collect();
@@ -1166,7 +1166,7 @@ fn ser_marker_unformatted(ser: Node) -> bool {
 /// (0x898989 on black text: the 0.537 gray of PowerPoint 16.0.20527.20088's PDF of a chart that names style 2).
 fn styled_line_color(colors: &Colors) -> Color {
     let xml = r#"<a:schemeClr xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" val="tx1"><a:tint val="75000"/></a:schemeClr>"#;
-    roxmltree::Document::parse(xml).ok().and_then(|doc| colors.resolve(doc.root_element(), None)).unwrap_or(Color::opaque(ibis_doc_model::Rgb(0x898989)))
+    roxmltree::Document::parse(xml).ok().and_then(|doc| colors.resolve(doc.root_element(), None)).unwrap_or(Color::opaque(xs_doc_model::Rgb(0x898989)))
 }
 
 fn read_axis(node: Node, base: &ChartText, colors: &Colors, legacy: bool, legacy_border: bool, powerpoint_styled: bool) -> Axis {
@@ -1174,7 +1174,7 @@ fn read_axis(node: Node, base: &ChartText, colors: &Colors, legacy: bool, legacy
     // Lines with no format: black in a chart of the old defaults.
     // Excel draws them grey (measured on the same file: gridlines and axis
     // line match the chart border's 0x868686).
-    let plain = if legacy && legacy_border { ibis_doc_model::Rgb(0x868686) } else if legacy { ibis_doc_model::Rgb::BLACK } else { ibis_doc_model::Rgb(0xd9d9d9) };
+    let plain = if legacy && legacy_border { xs_doc_model::Rgb(0x868686) } else if legacy { xs_doc_model::Rgb::BLACK } else { xs_doc_model::Rgb(0xd9d9d9) };
     let styled_line = powerpoint_styled.then(|| styled_line_color(colors));
     let plain_color = styled_line.unwrap_or(Color::opaque(plain));
     let gridlines = child(node, "majorGridlines").map(|g| {
@@ -1184,7 +1184,7 @@ fn read_axis(node: Node, base: &ChartText, colors: &Colors, legacy: bool, legacy
     let minor_gridlines = child(node, "minorGridlines").map(|g| {
         path(g, &["spPr", "ln"])
             .map(|ln| stroke(ln, colors))
-            .unwrap_or_else(|| Some(Stroke::solid(Color::opaque(ibis_doc_model::Rgb(if legacy && !legacy_border { 0xbcbcbc } else { 0xf2f2f2 })), 9_525)))
+            .unwrap_or_else(|| Some(Stroke::solid(Color::opaque(xs_doc_model::Rgb(if legacy && !legacy_border { 0xbcbcbc } else { 0xf2f2f2 })), 9_525)))
     });
     Axis {
         id: axis_val(node, "axId").and_then(|v| v.trim().parse::<f64>().ok()).unwrap_or(0.0) as u32,
@@ -1233,7 +1233,7 @@ fn read_axis(node: Node, base: &ChartText, colors: &Colors, legacy: bool, legacy
             // (A vertical value axis of the old defaults has no line of its own; Word and Excel draw the
             // horizontal axis only: measured against Word with DCHT.)
             None if legacy && !powerpoint_styled && node.has_tag_name((CHART_NS, "valAx")) && matches!(val(node, "axPos"), Some("l" | "r")) => None,
-            None if legacy => Some(Stroke::solid(if powerpoint_styled { plain_color } else { Color::opaque(if legacy_border { ibis_doc_model::Rgb(0x868686) } else { ibis_doc_model::Rgb::BLACK }) }, 9_525)),
+            None if legacy => Some(Stroke::solid(if powerpoint_styled { plain_color } else { Color::opaque(if legacy_border { xs_doc_model::Rgb(0x868686) } else { xs_doc_model::Rgb::BLACK }) }, 9_525)),
             sp => shape_props(sp, colors).1.flatten(),
         },
         gridlines: gridlines.flatten(),
@@ -1272,7 +1272,7 @@ fn read_axis(node: Node, base: &ChartText, colors: &Colors, legacy: bool, legacy
 mod label_separator_tests {
     use super::read_labels;
     use crate::theme::Colors;
-    use ibis_doc_model::ChartText;
+    use xs_doc_model::ChartText;
 
     #[test]
     fn separator_is_read_as_written() {
@@ -1288,9 +1288,9 @@ mod label_separator_tests {
 mod multi_level_axis_tests {
     use super::read_in;
     use crate::theme::Colors;
-    use ibis_doc_model::{AxisKind, LineDash};
+    use xs_doc_model::{AxisKind, LineDash};
 
-    fn read(xml: &str) -> ibis_doc_model::Chart {
+    fn read(xml: &str) -> xs_doc_model::Chart {
         let doc = roxmltree::Document::parse(xml).unwrap();
         read_in(doc.root_element(), &Colors::new(&crate::theme::Theme::default(), None, &[]), false).expect("a chart")
     }
@@ -1364,7 +1364,7 @@ mod multi_level_axis_tests {
                 </c:plotArea></c:chart></c:chartSpace>"#,
                 series = ln(12_700), cat_line = ln(9_525), grid = ln(3_175), val_line = ln(6_350),
             ));
-            let dash = |s: &Option<ibis_doc_model::Stroke>| s.as_ref().map(|s| s.dash);
+            let dash = |s: &Option<xs_doc_model::Stroke>| s.as_ref().map(|s| s.dash);
             assert_eq!(dash(&chart.groups[0].series[0].stroke), Some(want), "series {name}");
             let cat = chart.axes.iter().find(|a| a.kind == AxisKind::Category).unwrap();
             let val = chart.axes.iter().find(|a| a.kind == AxisKind::Value).unwrap();

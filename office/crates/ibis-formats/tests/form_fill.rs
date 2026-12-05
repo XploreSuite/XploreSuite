@@ -2,8 +2,8 @@
 // Copyright (c) ibis inc.
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! #270 screen part (tasks/doc/test-design/issue-270-screen.md T1–T7): the form fields of a document on the screen.
-use ibis_doc_model::{FlowCommand, FlowDocument, FlowPos, FlowRunKind, flow_command};
-use ibis_formats::{form_data, form_fill, form_template, read_docx};
+use xs_doc_model::{FlowCommand, FlowDocument, FlowPos, FlowRunKind, flow_command};
+use xs_formats::{form_data, form_fill, form_template, read_docx};
 
 const TEMPLATE: &[u8] = include_bytes!("../../../test/fixtures/docx-form/elementary-school-template.docx");
 

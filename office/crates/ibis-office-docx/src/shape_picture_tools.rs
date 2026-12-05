@@ -11,7 +11,7 @@
 //! - Context: Shape Tools > Shape / Text Box > Text Fill / Outline / Effects (`docx.shape.text-effects`)
 
 use gpui_kit::*;
-use ibis_doc_model::{
+use xs_doc_model::{
     Block, Color, Fill, FlowCommand, FlowRunKind, Geometry, Rgb,
     ShapeKind, Stroke, AutoShape,
 };
@@ -143,7 +143,7 @@ pub(crate) const TEXT_EFFECT_SHADOWS: &[(&str, Option<&str>)] = &[
 // Extension methods on SlideEditor
 // ---------------------------------------------------------------------------
 
-#[ibis_office_macros::editor_ext(ShapePictureTools)]
+#[xs_office_macros::editor_ext(ShapePictureTools)]
 impl SlideEditor {
     // --- 1. Artistic Effects ---
 
@@ -360,7 +360,7 @@ impl SlideEditor {
             "rect" => Geometry::Rect,
             "roundRect" => Geometry::RoundRect { radius: 15_000 },
             "ellipse" => Geometry::Ellipse,
-            other => ibis_formats::geometry::preset(other).unwrap_or(Geometry::Rect),
+            other => xs_formats::geometry::preset(other).unwrap_or(Geometry::Rect),
         };
 
         match &mut shape.kind {
@@ -399,7 +399,7 @@ impl SlideEditor {
         let Some(block_idx) = found else { return };
 
         let cmd = FlowCommand::ReplaceBlockRange {
-            container: ibis_doc_model::Container::Body,
+            container: xs_doc_model::Container::Body,
             index: block_idx,
             remove: 1,
             blocks: vec![Block::Paragraph(new_p)],
@@ -431,10 +431,10 @@ impl SlideEditor {
         let Some(info) = self.text_box_at_caret() else { return };
         let (bold, italic, size, color, fill, shadow, reflection) = match style_index {
             0 => (true, false, Some(2400), Some(Rgb(0x000000)), None, None, None),
-            1 => (true, false, Some(2600), Some(Rgb(0x4472c4)), Some(Fill::Solid(Color::opaque(Rgb(0xd9e1f2)))), Some(Some(ibis_doc_model::Shadow::default())), None),
+            1 => (true, false, Some(2600), Some(Rgb(0x4472c4)), Some(Fill::Solid(Color::opaque(Rgb(0xd9e1f2)))), Some(Some(xs_doc_model::Shadow::default())), None),
             2 => (true, true, Some(2400), Some(Rgb(0xed7d31)), Some(Fill::Solid(Color::opaque(Rgb(0xfce4d6)))), None, None),
-            3 => (true, false, Some(2800), Some(Rgb(0x7030a0)), Some(Fill::Solid(Color::opaque(Rgb(0xf2e6ff)))), None, Some(Some(ibis_doc_model::Reflection::standard(63_500, 100_000)))),
-            _ => (true, false, Some(2600), Some(Rgb(0xffc000)), Some(Fill::Solid(Color::opaque(Rgb(0xfff2cc)))), Some(Some(ibis_doc_model::Shadow::default())), None),
+            3 => (true, false, Some(2800), Some(Rgb(0x7030a0)), Some(Fill::Solid(Color::opaque(Rgb(0xf2e6ff)))), None, Some(Some(xs_doc_model::Reflection::standard(63_500, 100_000)))),
+            _ => (true, false, Some(2600), Some(Rgb(0xffc000)), Some(Fill::Solid(Color::opaque(Rgb(0xfff2cc)))), Some(Some(xs_doc_model::Shadow::default())), None),
         };
 
         let mut commands = Vec::new();
@@ -509,7 +509,7 @@ impl SlideEditor {
             }
             "shadow" => {
                 let shadow = match val {
-                    "outer" | "inner" => Some(Some(ibis_doc_model::Shadow::default())),
+                    "outer" | "inner" => Some(Some(xs_doc_model::Shadow::default())),
                     _ => Some(None),
                 };
                 commands.push(FlowCommand::SetShapeEffects {
@@ -523,7 +523,7 @@ impl SlideEditor {
             }
             "reflection" => {
                 let reflection = match val {
-                    "tight" | "half" => Some(Some(ibis_doc_model::Reflection::standard(63_500, 100_000))),
+                    "tight" | "half" => Some(Some(xs_doc_model::Reflection::standard(63_500, 100_000))),
                     _ => Some(None),
                 };
                 commands.push(FlowCommand::SetShapeEffects {
@@ -608,7 +608,7 @@ impl SlideEditor {
     /// Groups the specified shapes into a single `ShapeGroup` (`<wpg:wgp>`) in 1 Undo/Redo step.
     pub(crate) fn group_docx_shapes(
         &mut self,
-        shape_ids: &[ibis_doc_model::ShapeId],
+        shape_ids: &[xs_doc_model::ShapeId],
         cx: &mut Context<Self>,
     ) -> bool {
         if shape_ids.len() < 2 {
@@ -625,7 +625,7 @@ impl SlideEditor {
         let next_idx = groups.len() + 1;
         let native_id = (9000 + next_idx).to_string();
         let name = format!("Group {next_idx}");
-        groups.push(ibis_doc_model::ShapeGroup::from_shape_ids(native_id, name, shape_ids));
+        groups.push(xs_doc_model::ShapeGroup::from_shape_ids(native_id, name, shape_ids));
         self.run_flow(vec![FlowCommand::SetShapeGroups(groups)], cx);
         self.status = Some(crate::shell::i18n::text("docx.form.grouped"));
         cx.notify();
@@ -695,13 +695,13 @@ impl SlideEditor {
     /// Moves a shape (and all other member shapes in its `ShapeGroup`, if grouped) by `(dx, dy)` in EMUs in 1 Undo/Redo step.
     pub(crate) fn move_docx_shape_group(
         &mut self,
-        shape_id: ibis_doc_model::ShapeId,
-        dx: ibis_doc_model::Emu,
-        dy: ibis_doc_model::Emu,
+        shape_id: xs_doc_model::ShapeId,
+        dx: xs_doc_model::Emu,
+        dy: xs_doc_model::Emu,
         cx: &mut Context<Self>,
     ) -> bool {
         let Some(doc) = self.flow() else { return false };
-        let member_ids: Vec<ibis_doc_model::ShapeId> = doc
+        let member_ids: Vec<xs_doc_model::ShapeId> = doc
             .shape_groups
             .iter()
             .find(|g| g.contains_shape(shape_id))
@@ -728,7 +728,7 @@ impl SlideEditor {
                 }
                 if changed {
                     commands.push(FlowCommand::ReplaceBlockRange {
-                        container: ibis_doc_model::Container::Body,
+                        container: xs_doc_model::Container::Body,
                         index: b_idx,
                         remove: 1,
                         blocks: vec![Block::Paragraph(new_p)],

@@ -5,22 +5,22 @@
 //! Excel's seven nested groups (its outline level 8) and no further, one level off when ungrouping, lines inserted inside a group join it and one above its first line does not,
 //! a deleted line shrinks it, and the worksheet's XML says `outlineLevel`, `collapsed` and `outlineLevelRow` / `outlineLevelCol` (ECMA-376 18.3.1).
 
-use ibis_doc_model::sheet_command::Axis;
-use ibis_doc_model::{Command, Document, SheetCommand, ShapeKind};
-use ibis_formats::{Kind, SaveOptions};
+use xs_doc_model::sheet_command::Axis;
+use xs_doc_model::{Command, Document, SheetCommand, ShapeKind};
+use xs_formats::{Kind, SaveOptions};
 
-fn blank() -> (Document, ibis_doc_model::SlideId, ibis_formats::Source) {
-    let opened = ibis_formats::open(ibis_formats::blank_file(Kind::Workbook).unwrap()).unwrap();
+fn blank() -> (Document, xs_doc_model::SlideId, xs_formats::Source) {
+    let opened = xs_formats::open(xs_formats::blank_file(Kind::Workbook).unwrap()).unwrap();
     let document = Document::new(opened.presentation);
     let slide = document.presentation().slides[0].id;
     (document, slide, opened.source)
 }
 
-fn sheet(document: &Document) -> std::sync::Arc<ibis_doc_model::sheet::Sheet> {
+fn sheet(document: &Document) -> std::sync::Arc<xs_doc_model::sheet::Sheet> {
     document.presentation().slides[0].shapes.iter().find_map(|s| if let ShapeKind::Sheet(sheet) = &s.kind { Some(sheet.clone()) } else { None }).unwrap()
 }
 
-fn run(document: &mut Document, command: SheetCommand) -> Result<(), ibis_doc_model::EditError> {
+fn run(document: &mut Document, command: SheetCommand) -> Result<(), xs_doc_model::EditError> {
     document.execute(vec![Command::Sheet(command)])
 }
 
@@ -84,7 +84,7 @@ fn the_worksheet_says_outline_levels_and_collapsed_for_rows_and_columns() {
     run(&mut d, SheetCommand::CollapseGroup { sheet: s, axis: Axis::Columns, first: 2, last: 3, collapse: true }).unwrap();
     run(&mut d, SheetCommand::CollapseGroup { sheet: s, axis: Axis::Rows, first: 2, last: 5, collapse: true }).unwrap();
     let bytes = source.save(d.presentation(), SaveOptions::default()).unwrap();
-    let package = ibis_ooxml::package::Package::open(bytes).unwrap();
+    let package = xs_ooxml::package::Package::open(bytes).unwrap();
     let xml = String::from_utf8(package.read("xl/worksheets/sheet1.xml").unwrap()).unwrap();
     assert!(xml.contains(r#"outlineLevelRow="1""#), "{xml}");
     assert!(xml.contains(r#"outlineLevelCol="2""#), "{xml}");
@@ -109,17 +109,17 @@ fn summary_above_and_left_are_kept_in_the_file_and_move_the_collapsed_mark() {
     run(&mut d, SheetCommand::CollapseGroup { sheet: s, axis: Axis::Rows, first: 2, last: 5, collapse: false }).unwrap();
     assert!(sheet(&d).collapsed_rows.is_empty());
     let bytes = source.save(d.presentation(), SaveOptions::default()).unwrap();
-    let package = ibis_ooxml::package::Package::open(bytes.clone()).unwrap();
+    let package = xs_ooxml::package::Package::open(bytes.clone()).unwrap();
     let xml = String::from_utf8(package.read("xl/worksheets/sheet1.xml").unwrap()).unwrap();
     assert!(xml.contains(r#"summaryBelow="0""#) && xml.contains(r#"summaryRight="0""#), "{xml}");
     // Read back.
-    let reopened = ibis_formats::open(bytes).unwrap();
+    let reopened = xs_formats::open(bytes).unwrap();
     let back = Document::new(reopened.presentation);
     let back = sheet(&back);
     assert!(back.outline_summary_above && back.outline_summary_left);
     // Setting them back leaves the attributes out (their default is 1).
     run(&mut d, SheetCommand::SetOutlineSummary { sheet: s, above: false, left: false }).unwrap();
     let bytes = reopened.source.save(d.presentation(), SaveOptions::default()).unwrap();
-    let xml = String::from_utf8(ibis_ooxml::package::Package::open(bytes).unwrap().read("xl/worksheets/sheet1.xml").unwrap()).unwrap();
+    let xml = String::from_utf8(xs_ooxml::package::Package::open(bytes).unwrap().read("xl/worksheets/sheet1.xml").unwrap()).unwrap();
     assert!(!xml.contains("summaryBelow") && !xml.contains("summaryRight"), "{xml}");
 }

@@ -53,7 +53,7 @@ pub struct RecipientSnapshot {
     included: Vec<bool>,
     current: usize,
     sort: Option<(usize, bool)>,
-    filter: Option<ibis_doc_model::merge::RecordFilter>,
+    filter: Option<xs_doc_model::merge::RecordFilter>,
     source: String,
     table_sort: Option<(usize, bool)>,
 }
@@ -97,7 +97,7 @@ impl MergeImport {
     pub(crate) fn raw_rows(&self) -> Vec<Vec<String>> {
         self.sheets
             .get(self.sheet)
-            .map(|(_, text)| ibis_formats::csv::parse(text.trim_start_matches('\u{feff}')))
+            .map(|(_, text)| xs_formats::csv::parse(text.trim_start_matches('\u{feff}')))
             .unwrap_or_default()
     }
     pub(crate) fn table(&self) -> (Vec<String>, Vec<Vec<String>>) {
@@ -138,7 +138,7 @@ pub(crate) fn read_recipient_file(path: &std::path::Path) -> Result<MergeImport,
         .to_ascii_lowercase();
     let sheets: Vec<(String, String)> = match ext.as_str() {
         "xlsx" | "xlsm" | "xls" => {
-            let book = ibis_odf::read(&bytes).map_err(|_| error())?;
+            let book = xs_odf::read(&bytes).map_err(|_| error())?;
             if book.workbook.is_none() {
                 return Err(error());
             }
@@ -148,7 +148,7 @@ pub(crate) fn read_recipient_file(path: &std::path::Path) -> Result<MergeImport,
                 .map(|(i, s)| {
                     (
                         s.name.clone().unwrap_or_else(|| (i + 1).to_string()),
-                        String::from_utf8_lossy(&ibis_formats::csv::sheet_to_tsv(&book, i))
+                        String::from_utf8_lossy(&xs_formats::csv::sheet_to_tsv(&book, i))
                             .into_owned(),
                     )
                 })
@@ -156,13 +156,13 @@ pub(crate) fn read_recipient_file(path: &std::path::Path) -> Result<MergeImport,
         }
         "csv" | "tsv" => vec![(
             tr("merge.flow.data").to_string(),
-            ibis_formats::csv::decode(&bytes).map_err(|_| error())?,
+            xs_formats::csv::decode(&bytes).map_err(|_| error())?,
         )],
         _ => return Err(tr("merge.flow.unsupported").to_string()),
     };
     let rows: Vec<Vec<String>> = sheets
         .first()
-        .map(|(_, text)| ibis_formats::csv::parse(text.trim_start_matches('\u{feff}')))
+        .map(|(_, text)| xs_formats::csv::parse(text.trim_start_matches('\u{feff}')))
         .unwrap_or_default();
     let end_row = rows.len().max(1);
     let end_column = rows.iter().map(Vec::len).max().unwrap_or(1).max(1);
@@ -195,7 +195,7 @@ fn heading(key: &str) -> Div {
         .font_weight(FontWeight::MEDIUM)
         .child(tr(key))
 }
-#[ibis_office_macros::editor_ext(Workflow)]
+#[xs_office_macros::editor_ext(Workflow)]
 impl SlideEditor {
     pub fn sort_merge_table(&mut self, field: usize, cx: &mut Context<Self>) {
         if let Some(m) = self.doc_state_mut().and_then(|s| s.merge.as_mut()) {
@@ -237,7 +237,7 @@ impl SlideEditor {
             let next = current.map_or(Some(0), |i| (i + 1 < m.fields.len()).then_some(i + 1));
             m.mapping_draft.retain(|f| f.mapped_name != field);
             if let Some(i) = next.filter(|&i| i < m.fields.len()) {
-                m.mapping_draft.push(ibis_doc_model::merge::FieldMapData {
+                m.mapping_draft.push(xs_doc_model::merge::FieldMapData {
                     name: m.fields[i].clone(),
                     mapped_name: field.into(),
                     column: i,
@@ -878,14 +878,14 @@ impl SlideEditor {
                                     {
                                         let value = m.filter_field.read(cx).value().to_string();
                                         m.filter = (!value.trim().is_empty()).then(|| {
-                                        ibis_doc_model::merge::RecordFilter {
+                                        xs_doc_model::merge::RecordFilter {
                                             any_of: vec![vec![
-                                                ibis_doc_model::merge::FilterCondition {
+                                                xs_doc_model::merge::FilterCondition {
                                                     field: m.filter_column,
                                                     op: if m.filter_contains {
-                                                        ibis_doc_model::merge::FilterOp::Contains
+                                                        xs_doc_model::merge::FilterOp::Contains
                                                     } else {
-                                                        ibis_doc_model::merge::FilterOp::Equal
+                                                        xs_doc_model::merge::FilterOp::Equal
                                                     },
                                                     value,
                                                 },
@@ -970,13 +970,13 @@ impl SlideEditor {
                             .on_click(cx.listener(|e, _, _, cx| {
                                 if let Some(m) = e.doc_state_mut().and_then(|s| s.merge.as_mut()) {
                                     m.mapping_draft =
-                                        ibis_doc_model::merge::auto_match_fields(&m.fields);
+                                        xs_doc_model::merge::auto_match_fields(&m.fields);
                                 }
                                 cx.notify();
                             })),
                     )
                     .children(
-                        ibis_doc_model::merge::STANDARD_MERGE_FIELDS
+                        xs_doc_model::merge::STANDARD_MERGE_FIELDS
                             .iter()
                             .enumerate()
                             .map(|(i, f)| {

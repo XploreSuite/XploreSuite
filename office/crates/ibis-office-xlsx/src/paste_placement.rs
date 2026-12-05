@@ -4,7 +4,7 @@
 //! Sheet paste placement, including repeated clipboard operations: pasted shapes go to the selected cell, and a
 //! paste of the same data again (its stamp, `shell/paste_placement.rs`) steps from the last one.
 use crate::shell::editor::SlideEditor;
-use ibis_doc_model::{Shape, SlideId};
+use xs_doc_model::{Shape, SlideId};
 use crate::ext::*;
 #[derive(Clone)]
 struct LastPaste {
@@ -14,10 +14,10 @@ struct LastPaste {
     undo_after: usize,
     origin: (i64, i64),
 }
-#[ibis_office_macros::editor_ext(PastePlacement)]
+#[xs_office_macros::editor_ext(PastePlacement)]
 impl SlideEditor {
     pub(crate) fn position_sheet_paste(&mut self, shapes: &mut [Shape], stamp: u64) {
-        let Some(bounds) = ibis_formats::shape_clipboard::drawing_bounds(shapes) else {
+        let Some(bounds) = xs_formats::shape_clipboard::drawing_bounds(shapes) else {
             return;
         };
         let cell = self.current_cell();

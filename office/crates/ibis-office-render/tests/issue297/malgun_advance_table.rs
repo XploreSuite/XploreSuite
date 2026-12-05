@@ -105,7 +105,7 @@ fn k9_the_table_equals_the_font_file_where_the_file_is_present() {
 /// K10: the lookup the layout uses (`font_metrics::malgun_gothic_advance_em(bold, c)`, in ems) says the same, and `None` for what the font lacks.
 #[test]
 fn k10_the_lookup_gives_em_values() {
-    use ibis_office_render::font_metrics::malgun_gothic_advance_em as em;
+    use xs_office_render::font_metrics::malgun_gothic_advance_em as em;
     assert_eq!(em(false, '종'), Some(1.0));
     assert_eq!(em(true, '종'), Some(1.0));
     assert_eq!(em(false, '1'), Some(1128.0 / 2048.0));

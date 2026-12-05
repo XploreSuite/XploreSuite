@@ -6,6 +6,9 @@ version.workspace = true
 edition.workspace = true
 publish.workspace = true
 
+[lib]
+name = "xs_mcp"
+
 [[bin]]
 name = "ibisOffice-mcp"
 path = "src/main.rs"

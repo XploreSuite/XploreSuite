@@ -10,7 +10,7 @@
 use gpui_kit::component::{ActiveTheme as _, Sizable as _, h_flex, v_flex};
 use gpui_kit::*;
 use crate::shell::palette::rgb;
-use ibis_doc_model::{Command, EmuRect, Presentation, Shape, ShapeId, ShapeKind, Slide, SlideId};
+use xs_doc_model::{Command, EmuRect, Presentation, Shape, ShapeId, ShapeKind, Slide, SlideId};
 
 use crate::shell::chrome::SidebarPanel;
 use crate::shell::editor::SlideEditor;
@@ -203,7 +203,7 @@ pub(crate) fn compare_presentations(orig: &Presentation, rev: &Presentation) -> 
     diffs
 }
 
-#[ibis_office_macros::editor_ext(Compare)]
+#[xs_office_macros::editor_ext(Compare)]
 impl SlideEditor {
     /// 校閲 > プレゼンテーションの比較: ファイル選択ダイアログを開いて比較を実行
     pub(crate) fn pick_compare_presentation_file(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -230,7 +230,7 @@ impl SlideEditor {
     /// 比較対象のプレゼンテーション ファイルを読み込んで差分を解析
     pub fn compare_presentation_with_file(&mut self, path: &std::path::Path, cx: &mut Context<Self>) {
         let data = std::fs::read(path).ok();
-        let rev = data.as_deref().and_then(|d| ibis_odf::read(d).ok());
+        let rev = data.as_deref().and_then(|d| xs_odf::read(d).ok());
         let Some(rev_pres) = rev else {
             self.status = Some(text("pptx.compare.cannot-read").into());
             cx.notify();

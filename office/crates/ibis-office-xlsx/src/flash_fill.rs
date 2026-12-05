@@ -505,12 +505,12 @@ thread_local! {
     static FLASH_FILL_CACHE: std::cell::RefCell<PreviewCache> = const { std::cell::RefCell::new(None) };
 }
 
-#[ibis_office_macros::editor_ext(FlashFill)]
+#[xs_office_macros::editor_ext(FlashFill)]
 impl crate::shell::editor::SlideEditor {
     /// Compute inline Flash Fill ghost predictions `(row, predicted_text)` for `column` starting at `row`
     /// while the user is typing `typed` into an empty cell `(row, column)`.
-    pub(crate) fn compute_flash_fill_preview(sheet: &ibis_doc_model::Sheet, column: u32, row: u32, typed: &str) -> Vec<(u32, String)> {
-        use ibis_doc_model::CellValue;
+    pub(crate) fn compute_flash_fill_preview(sheet: &xs_doc_model::Sheet, column: u32, row: u32, typed: &str) -> Vec<(u32, String)> {
+        use xs_doc_model::CellValue;
         if typed.is_empty() || typed.starts_with('=') || typed.starts_with('\'') || typed.contains('\n') {
             return Vec::new();
         }
@@ -523,7 +523,7 @@ impl crate::shell::editor::SlideEditor {
             super::goto_special::Types::ALL,
             super::goto_special::Scope::All,
             super::goto_special::TraceLevel::DirectOnly,
-            ibis_doc_model::CellRange { first_row: row, last_row: row, first_column: column, last_column: column },
+            xs_doc_model::CellRange { first_row: row, last_row: row, first_column: column, last_column: column },
             (column, row),
             None,
         )[0];
@@ -624,7 +624,7 @@ impl crate::shell::editor::SlideEditor {
         let Some(edit) = self.sheet_state_mut().and_then(|s| s.cell_edit.take()) else {
             return false;
         };
-        use ibis_doc_model::{CellEdit, CellInput, CellValue, Command, SheetCommand};
+        use xs_doc_model::{CellEdit, CellInput, CellValue, Command, SheetCommand};
         let edits: Vec<CellEdit> = preview
             .into_iter()
             .map(|(r, v)| CellEdit {
@@ -653,10 +653,10 @@ impl crate::shell::editor::SlideEditor {
         if self.protection_refuses(crate::protection::Guarded::Cells, cx) {
             return;
         }
-        use ibis_doc_model::{CellEdit, CellInput, CellValue, Command, SheetCommand};
+        use xs_doc_model::{CellEdit, CellInput, CellValue, Command, SheetCommand};
         self.commit_cell_edit(cx);
         let (Some((column, row)), Some((_, sheet))) = (self.current_cell(), self.current_sheet()) else { return };
-        let region = super::goto_special::find(sheet, super::goto_special::Special::CurrentRegion, super::goto_special::Types::ALL, super::goto_special::Scope::All, super::goto_special::TraceLevel::DirectOnly, ibis_doc_model::CellRange { first_row: row, last_row: row, first_column: column, last_column: column }, (column, row), None)[0];
+        let region = super::goto_special::find(sheet, super::goto_special::Special::CurrentRegion, super::goto_special::Types::ALL, super::goto_special::Scope::All, super::goto_special::TraceLevel::DirectOnly, xs_doc_model::CellRange { first_row: row, last_row: row, first_column: column, last_column: column }, (column, row), None)[0];
         let sources: Vec<u32> = (region.first_column..=region.last_column).filter(|&c| c != column).collect();
         let text = |r: u32, c: u32| {
             sheet.cell(r, c).map(|x| {
@@ -701,7 +701,7 @@ impl crate::shell::editor::SlideEditor {
 #[cfg(test)]
 mod preview_time_tests {
     use super::FlashFillCrate as _;
-    use ibis_doc_model::{CellKind, CellValue, Sheet, SheetCell};
+    use xs_doc_model::{CellKind, CellValue, Sheet, SheetCell};
 
     /// A table like an issue list: long Japanese sentences in many rows; typing
     /// in the empty column beside must neither suggest nor take long.
@@ -711,7 +711,7 @@ mod preview_time_tests {
         let (rows, cols) = (400u32, 7u32);
         sheet.rows = vec![20; rows as usize];
         sheet.columns = vec![80; cols as usize + 1];
-        sheet.styles = vec![ibis_doc_model::CellStyle::default()];
+        sheet.styles = vec![xs_doc_model::CellStyle::default()];
         for r in 0..rows {
             for c in 0..cols {
                 let text = format!("{r}行目の文章です。長い日本語の説明が続きます。{}", "あいうえお".repeat(((r + c) % 40 + 5) as usize));

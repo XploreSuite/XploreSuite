@@ -7,7 +7,7 @@
 //! the shell). A sheet is found by its name; if it is gone, the one at the same position (or the last).
 
 use gpui_kit::*;
-use ibis_doc_model::SlideId;
+use xs_doc_model::SlideId;
 
 use crate::shell::editor::SlideEditor;
 use crate::ext::*;
@@ -28,7 +28,7 @@ pub(crate) struct KeptView {
     pub cursors: Vec<SheetCursor>,
 }
 
-#[ibis_office_macros::editor_ext(ViewState)]
+#[xs_office_macros::editor_ext(ViewState)]
 impl SlideEditor {
     /// The shown sheet and every sheet's cursor now.
     pub(crate) fn keep_sheet_view(&self) -> KeptView {

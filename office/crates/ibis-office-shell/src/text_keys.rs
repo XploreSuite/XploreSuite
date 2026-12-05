@@ -57,8 +57,8 @@ pub fn shortcut_of(k: &Keystroke) -> Option<(u8, String)> {
 /// character and "down" the next line. Characters run down in `vert`, `eaVert` and the other vertical kinds (lines go right to left
 /// in `vert`, `eaVert` and `wordArtVertRtl`, left to right in the others) and up in `vert270` (lines go left to right). Other keys
 /// and horizontal text are unchanged.
-pub fn text_arrow_key(vertical: bool, kind: ibis_doc_model::VerticalKind, sideways: i32, key: &str) -> &str {
-    use ibis_doc_model::VerticalKind;
+pub fn text_arrow_key(vertical: bool, kind: xs_doc_model::VerticalKind, sideways: i32, key: &str) -> &str {
+    use xs_doc_model::VerticalKind;
     if !matches!(key, "left" | "right" | "up" | "down") {
         return key;
     }
@@ -217,7 +217,7 @@ impl SlideEditor {
                 };
                 // A format whose text boxes hold its own runs (a document's) changes them by its own means.
                 if !with_format!(self, toggle_text_characters(self, toggle, cx)) {
-                    use ibis_doc_model::CharacterFormat;
+                    use xs_doc_model::CharacterFormat;
                     match toggle {
                         CharacterToggle::Bold => self.toggle_characters(window, cx, |b, r| b.with_run(r).bold, |on| CharacterFormat { bold: Some(on), ..Default::default() }),
                         CharacterToggle::Italic => self.toggle_characters(window, cx, |b, r| b.with_run(r).italic, |on| CharacterFormat { italic: Some(on), ..Default::default() }),

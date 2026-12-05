@@ -7,7 +7,7 @@ use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::{ActiveTheme as _, Sizable as _, h_flex, v_flex};
 use gpui_kit::*;
 use crate::shell::palette::rgb;
-use ibis_doc_model::{Command, EMU_PER_POINT, Emu, SheetCommand, sheet_command::Axis};
+use xs_doc_model::{Command, EMU_PER_POINT, Emu, SheetCommand, sheet_command::Axis};
 
 use super::dedupe_edit::column_name;
 use crate::shell::chrome::{ShownNumber, SidebarPanel, SpinnerSpec, Typed};
@@ -36,7 +36,7 @@ fn spec_for(axis: Axis) -> SpinnerSpec {
     }
 }
 
-#[ibis_office_macros::editor_ext(RowColSize)]
+#[xs_office_macros::editor_ext(RowColSize)]
 impl SlideEditor {
     /// 行の高さパネルを開く (`xlsx.row-height`)
     pub fn open_row_height_panel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -50,7 +50,7 @@ impl SlideEditor {
 
     fn open_row_col_size_panel(&mut self, axis: Axis, window: &mut Window, cx: &mut Context<Self>) {
         let Some((_, sheet)) = self.current_sheet() else { return };
-        let r = self.selected_range().unwrap_or(ibis_doc_model::CellRange {
+        let r = self.selected_range().unwrap_or(xs_doc_model::CellRange {
             first_row: 0,
             last_row: 0,
             first_column: 0,
@@ -113,7 +113,7 @@ impl SlideEditor {
         let emu = (pt * EMU_PER_POINT as f32).round() as Emu;
         let slide = self.current_slide;
         let _ = self.document.execute(self.group_commands(vec![Command::Sheet(SheetCommand::SetSize { sheet: slide, axis: Axis::Columns, first, last, size: emu })]));
-        self.fit_wrapped_rows(ibis_doc_model::CellRange { first_row: 0, last_row: u32::MAX, first_column: first, last_column: last }, cx);
+        self.fit_wrapped_rows(xs_doc_model::CellRange { first_row: 0, last_row: u32::MAX, first_column: first, last_column: last }, cx);
         cx.notify();
     }
 
@@ -138,7 +138,7 @@ impl SlideEditor {
         let slide = self.current_slide;
         let _ = self.document.execute(self.group_commands(vec![Command::Sheet(SheetCommand::SetSize { sheet: slide, axis, first, last, size: emu })]));
         if axis == Axis::Columns {
-            self.fit_wrapped_rows(ibis_doc_model::CellRange { first_row: 0, last_row: u32::MAX, first_column: first, last_column: last }, cx);
+            self.fit_wrapped_rows(xs_doc_model::CellRange { first_row: 0, last_row: u32::MAX, first_column: first, last_column: last }, cx);
         }
         if let Some(p) = self.wb_mut().panels.row_col_size.as_mut() {
             p.message = text("_xlsx.applied").to_string();

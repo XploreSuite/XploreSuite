@@ -7,7 +7,7 @@
 use super::SheetSteps;
 use crate::shell::scenario::Scenario;
 use gpui_kit::{MouseButton, MouseDownEvent, MouseMoveEvent, PlatformInput, point, px};
-use ibis_doc_model::{CellValue, PivotAxis};
+use xs_doc_model::{CellValue, PivotAxis};
 use crate::ext::*;
 
 const BOOK: &str = "test/editing/xlsx-pivot-not-refreshed.xlsx";
@@ -24,7 +24,7 @@ fn new_pivot() -> Scenario {
     s
 }
 
-fn pivot(s: &mut Scenario) -> ibis_doc_model::PivotTable {
+fn pivot(s: &mut Scenario) -> xs_doc_model::PivotTable {
     s.with(|e, _| e.current_sheet().and_then(|(_, sh)| sh.pivots.first().cloned())).expect("the pivot table")
 }
 

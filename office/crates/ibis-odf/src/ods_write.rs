@@ -8,13 +8,13 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
-use ibis_doc_model::{BorderLine, CellAlign, CellKind, CellUnderline, CellValue, CellVerticalAlign, Presentation, Sheet, SheetState, sheet_calc::sheet_of_slide};
+use xs_doc_model::{BorderLine, CellAlign, CellKind, CellUnderline, CellValue, CellVerticalAlign, Presentation, Sheet, SheetState, sheet_calc::sheet_of_slide};
 
 mod chart;
 mod features;
 mod shapes;
 
-use ibis_formats::Error;
+use xs_formats::Error;
 
 fn esc(s: &str) -> String {
     s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
@@ -356,7 +356,7 @@ fn data_style(code: &str) -> Option<(String, Kind)> {
 
 // ------------------------------------------------------------------ write
 
-fn border_text(b: &Option<ibis_doc_model::Border>) -> String {
+fn border_text(b: &Option<xs_doc_model::Border>) -> String {
     match b {
         None => "none".into(),
         Some(b) => {
@@ -438,8 +438,8 @@ fn locate(sizes: &[i64], default: i64, at: i64, limit: u32) -> (u32, i64) {
 
 /// The pictures on a sheet's slide as frames anchored in the cell they start in: by (row, column), the XML of each.
 /// The images are collected into `files` (path in the package, media type, bytes).
-fn pictures_of(presentation: &Presentation, refs: ChartRefs, slide: &ibis_doc_model::Slide, sheet: &Sheet, name: &str, files: &mut Vec<(String, String, std::sync::Arc<[u8]>)>, objects: &mut Vec<(String, String)>, shape_styles: &mut String) -> BTreeMap<(u32, u32), Vec<String>> {
-    use ibis_doc_model::{MediaFormat, ShapeKind};
+fn pictures_of(presentation: &Presentation, refs: ChartRefs, slide: &xs_doc_model::Slide, sheet: &Sheet, name: &str, files: &mut Vec<(String, String, std::sync::Arc<[u8]>)>, objects: &mut Vec<(String, String)>, shape_styles: &mut String) -> BTreeMap<(u32, u32), Vec<String>> {
+    use xs_doc_model::{MediaFormat, ShapeKind};
     let mut out: BTreeMap<(u32, u32), Vec<String>> = BTreeMap::new();
     for (n, shape) in slide.shapes.iter().enumerate() {
         if let ShapeKind::Chart(c) = &shape.kind {
@@ -521,7 +521,7 @@ fn pictures_of(presentation: &Presentation, refs: ChartRefs, slide: &ibis_doc_mo
 }
 
 /// Where the series of a sheet's chart (shape, chart as read) take their data from: references into the workbook.
-pub(crate) type ChartRefs<'a> = &'a dyn Fn(ibis_doc_model::ShapeId, &ibis_doc_model::Chart) -> Option<Vec<ibis_formats::SeriesRefs>>;
+pub(crate) type ChartRefs<'a> = &'a dyn Fn(xs_doc_model::ShapeId, &xs_doc_model::Chart) -> Option<Vec<xs_formats::SeriesRefs>>;
 
 /// The workbook of `presentation` as an `.ods`.
 pub fn write(presentation: &Presentation) -> Result<Vec<u8>, Error> {
@@ -533,7 +533,7 @@ pub fn write(presentation: &Presentation) -> Result<Vec<u8>, Error> {
 pub(crate) fn write_with(presentation: &Presentation, refs: ChartRefs) -> Result<Vec<u8>, Error> {
     let workbook = presentation.workbook.as_ref().ok_or_else(|| Error::new("ブックではありません"))?;
     let mut sheets: Vec<(String, bool, std::sync::Arc<Sheet>)> = Vec::new();
-    let mut sheet_slides: Vec<Option<ibis_doc_model::SlideId>> = Vec::new();
+    let mut sheet_slides: Vec<Option<xs_doc_model::SlideId>> = Vec::new();
     for ws in &workbook.sheets {
         let sheet = match ws.slide {
             Some(id) => presentation.slides.iter().find(|s| s.id == id).and_then(sheet_of_slide).cloned(),
@@ -675,7 +675,7 @@ pub(crate) fn write_with(presentation: &Presentation, refs: ChartRefs) -> Result
             c = e;
         }
         // Cells by row.
-        let mut by_row: BTreeMap<u32, Vec<&ibis_doc_model::SheetCell>> = BTreeMap::new();
+        let mut by_row: BTreeMap<u32, Vec<&xs_doc_model::SheetCell>> = BTreeMap::new();
         for cell in &sheet.cells {
             by_row.entry(cell.row).or_default().push(cell);
         }
@@ -703,7 +703,7 @@ pub(crate) fn write_with(presentation: &Presentation, refs: ChartRefs) -> Result
             }
         }
         let last_row = by_row.keys().next_back().copied().into_iter().chain(sheet.merges.iter().map(|m| m.last_row)).chain(frame_rows.iter().next_back().copied()).chain(sheet.rows.iter().rposition(|r| *r != sheet.default_row).map(|r| r as u32)).max();
-        let by_row: BTreeMap<u32, Vec<&ibis_doc_model::SheetCell>> = by_row;
+        let by_row: BTreeMap<u32, Vec<&xs_doc_model::SheetCell>> = by_row;
         if let Some(last_row) = last_row {
             let mut row = 0u32;
             while row <= last_row {
@@ -741,7 +741,7 @@ pub(crate) fn write_with(presentation: &Presentation, refs: ChartRefs) -> Result
                 columns.extend(merge_cols);
                 columns.extend(frames.keys().filter(|(r, _)| *r == row).map(|(_, c)| *c));
                 columns.extend(validation_cells.keys().filter(|(r, _)| *r == row).map(|(_, c)| *c));
-                let by_col: HashMap<u32, &&ibis_doc_model::SheetCell> = cells.iter().map(|c| (c.column, c)).collect();
+                let by_col: HashMap<u32, &&xs_doc_model::SheetCell> = cells.iter().map(|c| (c.column, c)).collect();
                 let mut next = 0u32;
                 for col in columns {
                     if col > next {
@@ -775,7 +775,7 @@ pub(crate) fn write_with(presentation: &Presentation, refs: ChartRefs) -> Result
                                 Some(Kind::Date) => {
                                     let serial = n + if workbook.date1904 { 1462.0 } else { 0.0 };
                                     let day = serial.floor();
-                                    let (y, m, d) = ibis_calc::eval::convert::civil_from_days(day as i64 - 25569);
+                                    let (y, m, d) = xs_calc::eval::convert::civil_from_days(day as i64 - 25569);
                                     let secs = ((serial - day) * 86400.0).round() as u32;
                                     let date = format!("{y:04}-{m:02}-{d:02}");
                                     let v = if secs > 0 { format!("{date}T{:02}:{:02}:{:02}", secs / 3600, secs / 60 % 60, secs % 60) } else { date };
@@ -785,8 +785,8 @@ pub(crate) fn write_with(presentation: &Presentation, refs: ChartRefs) -> Result
                                     let secs = (n * 86400.0).round() as i64;
                                     (format!(" office:value-type=\"time\" office:time-value=\"PT{:02}H{:02}M{:02}S\"", secs / 3600, secs / 60 % 60, secs % 60), cell.text.clone())
                                 }
-                                Some(Kind::Percent) => (format!(" office:value-type=\"percentage\" office:value=\"{}\"", ibis_calc::number_to_xml(n)), cell.text.clone()),
-                                _ => (format!(" office:value-type=\"float\" office:value=\"{}\"", ibis_calc::number_to_xml(n)), cell.text.clone()),
+                                Some(Kind::Percent) => (format!(" office:value-type=\"percentage\" office:value=\"{}\"", xs_calc::number_to_xml(n)), cell.text.clone()),
+                                _ => (format!(" office:value-type=\"float\" office:value=\"{}\"", xs_calc::number_to_xml(n)), cell.text.clone()),
                             }
                         }
                         (CellValue::Bool(b), _) => (format!(" office:value-type=\"boolean\" office:boolean-value=\"{b}\""), if *b { "TRUE".into() } else { "FALSE".into() }),
@@ -842,8 +842,8 @@ pub(crate) fn write_with(presentation: &Presentation, refs: ChartRefs) -> Result
     );
     let styles = format!("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<office:document-styles {ns} office:version=\"1.2\"><office:styles><style:default-style style:family=\"table-cell\"><style:text-properties style:font-name=\"Arial\" fo:font-size=\"10pt\"/></style:default-style><style:style style:name=\"Default\" style:family=\"table-cell\"/><style:style style:name=\"standard\" style:family=\"graphic\"/>{named_styles}</office:styles></office:document-styles>");
     let manifest = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<manifest:manifest xmlns:manifest=\"urn:oasis:names:tc:opendocument:xmlns:manifest:1.0\" manifest:version=\"1.2\"><manifest:file-entry manifest:full-path=\"/\" manifest:version=\"1.2\" manifest:media-type=\"application/vnd.oasis.opendocument.spreadsheet\"/><manifest:file-entry manifest:full-path=\"content.xml\" manifest:media-type=\"text/xml\"/><manifest:file-entry manifest:full-path=\"styles.xml\" manifest:media-type=\"text/xml\"/>{PICTURES}</manifest:manifest>";
-    let mut zip = ibis_ooxml::zip::Writer::new();
-    let meta = ibis_ooxml::zip::EntryMeta::default();
+    let mut zip = xs_ooxml::zip::Writer::new();
+    let meta = xs_ooxml::zip::EntryMeta::default();
     let mut put = |name: &str, data: &str| zip.add(name, meta, data.as_bytes()).map_err(|e| Error::new(format!("{e}")));
     // The `mimetype` first and not compressed is what the specification asks; the writer stores small entries as they are.
     put("mimetype", "application/vnd.oasis.opendocument.spreadsheet")?;

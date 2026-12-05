@@ -12,7 +12,7 @@ use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::input::InputState;
 use gpui_kit::component::{ActiveTheme as _, Sizable as _, v_flex};
 use gpui_kit::*;
-use ibis_doc_model::{Command, ConsolidateFunction, DataConsolidate, SheetCommand, SlideId};
+use xs_doc_model::{Command, ConsolidateFunction, DataConsolidate, SheetCommand, SlideId};
 
 use super::dedupe_edit::column_name;
 use crate::shell::chrome::SidebarPanel;
@@ -33,7 +33,7 @@ pub struct ConsolidatePanel {
     pub(crate) slide: SlideId,
 }
 
-#[ibis_office_macros::editor_ext(ConsolidateExt)]
+#[xs_office_macros::editor_ext(ConsolidateExt)]
 impl SlideEditor {
     pub(crate) fn current_sheet_qualified_range_string(&self) -> Option<String> {
         let r = self.selected_range()?;
@@ -43,7 +43,7 @@ impl SlideEditor {
             .as_ref()
             .and_then(|w| w.sheets.iter().find(|s| s.slide == Some(self.current_slide)).map(|s| s.name.clone()))
             .unwrap_or_else(|| "Sheet1".to_string());
-        let qname = ibis_calc::formula::quote_sheet(&sname);
+        let qname = xs_calc::formula::quote_sheet(&sname);
         let c1 = column_name(r.first_column);
         let c2 = column_name(r.last_column);
         Some(format!("{}!${}${}:${}${}", qname, c1, r.first_row + 1, c2, r.last_row + 1))
@@ -61,7 +61,7 @@ impl SlideEditor {
                 .as_ref()
                 .and_then(|w| w.sheets.iter().find(|s| s.slide == Some(slide_id)).map(|s| s.name.clone()))
                 .unwrap_or_else(|| "Sheet1".to_string());
-            let qname = ibis_calc::formula::quote_sheet(&sname);
+            let qname = xs_calc::formula::quote_sheet(&sname);
             let c1 = column_name(r.first_column);
             let c2 = column_name(r.last_column);
             return format!("{}!${}${}:${}${}", qname, c1, r.first_row + 1, c2, r.last_row + 1);

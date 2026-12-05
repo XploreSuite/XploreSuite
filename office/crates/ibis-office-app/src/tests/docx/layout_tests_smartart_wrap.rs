@@ -9,7 +9,7 @@ use crate::docx::flow_layout::Item;
 /// A sample of `test/editing/` laid out by a headless app as the export does it: the text items of the first page (x, y, text).
 fn texts_of(file: &str) -> Vec<(f32, f32, String)> {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test/editing").join(file);
-    let mut presentation = ibis_formats::read(&std::fs::read(path).expect("the file")).expect("a document");
+    let mut presentation = xs_formats::read(&std::fs::read(path).expect("the file")).expect("a document");
     let (_platform, mut cx) = crate::export::headless_app();
     cx.allow_parking();
     let resources = cx.update(|app| {
@@ -70,7 +70,7 @@ fn an_inline_smartart_on_a_grid_takes_whole_grids() {
 /// The shapes of the first page: (x, width, the debug text of the shape).
 fn shapes_of(file: &str) -> Vec<(f32, f32, String)> {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test/editing").join(file);
-    let mut presentation = ibis_formats::read(&std::fs::read(path).expect("the file")).expect("a document");
+    let mut presentation = xs_formats::read(&std::fs::read(path).expect("the file")).expect("a document");
     let (_platform, mut cx) = crate::export::headless_app();
     cx.allow_parking();
     let resources = cx.update(|app| {
@@ -91,7 +91,7 @@ fn shapes_of(file: &str) -> Vec<(f32, f32, String)> {
 /// The shapes of the first page that hold text: (the debug text of the shape, the centre of the shape across the page).
 fn shape_centres(file: &str) -> Vec<(String, f32)> {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test/editing").join(file);
-    let mut presentation = ibis_formats::read(&std::fs::read(path).expect("the file")).expect("a document");
+    let mut presentation = xs_formats::read(&std::fs::read(path).expect("the file")).expect("a document");
     let (_platform, mut cx) = crate::export::headless_app();
     cx.allow_parking();
     let resources = cx.update(|app| {
@@ -114,7 +114,7 @@ fn pdf_word_tops(file: &str) -> std::collections::HashMap<String, f32> {
     use crate::export::{Format, Options, export};
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let data = std::fs::read(root.join("test/editing").join(file)).expect("the file");
-    let presentation = ibis_formats::read(&data).expect("a document");
+    let presentation = xs_formats::read(&data).expect("a document");
     let out_dir = root.join("target/scenario/smartart_text");
     std::fs::create_dir_all(&out_dir).unwrap();
     let name = std::path::Path::new(file).file_stem().unwrap().to_string_lossy().into_owned();

@@ -12,11 +12,11 @@ use gpui_kit::component::button::{ButtonVariants as _};
 use gpui_kit::component::input::{InputState, TextareaState};
 use gpui_kit::component::{Icon, Selectable as _, h_flex, v_flex};
 use gpui_kit::*;
-use ibis_doc_model::merge::{
+use xs_doc_model::merge::{
     EnvelopePreset, LabelPreset, MergePrintRange, envelope_blocks, label_sheet_table, merge_field_instruction,
     merge_field_placeholder, merge_fields_used, parse_table,
 };
-use ibis_doc_model::{Container, FlowCommand, FlowPos, FlowRunKind};
+use xs_doc_model::{Container, FlowCommand, FlowPos, FlowRunKind};
 
 use crate::shell::chrome::SidebarPanel;
 pub(crate) mod workflow;
@@ -63,7 +63,7 @@ pub struct MergeState {
     pub kind_draft:Option<&'static str>,
     pub column_backup: Option<workflow::RecipientSnapshot>,
     pub(crate) output_backup: Option<(MergePrintRange,String,String,bool)>,
-    pub mapping_draft:Vec<ibis_doc_model::merge::FieldMapData>,
+    pub mapping_draft:Vec<xs_doc_model::merge::FieldMapData>,
     pub(crate) table_sort:Option<(usize,bool)>,
     pub(crate) condition_value: Entity<InputState>,
     pub(crate) condition_yes: Entity<InputState>,
@@ -85,7 +85,7 @@ pub struct MergeState {
     /// 並べ替え: the field and whether ascending.
     pub(crate) sort: Option<(usize, bool)>,
     /// 抽出: the conditions (`項目名=値 AND 項目名~値 OR …`).
-    pub filter: Option<ibis_doc_model::merge::RecordFilter>,
+    pub filter: Option<xs_doc_model::merge::RecordFilter>,
     /// The page of the recipient list shown (`RECORDS_PER_PAGE` records on each).
     pub(crate) list_page: usize,
     pub(crate) sort_field: Entity<InputState>,
@@ -135,7 +135,7 @@ impl MergeState {
     }
 }
 
-#[ibis_office_macros::editor_ext(MergePanel)]
+#[xs_office_macros::editor_ext(MergePanel)]
 impl SlideEditor {
     fn merge_state(&self) -> Option<&MergeState> {
         self.doc_state()?.merge.as_ref()
@@ -323,17 +323,17 @@ impl SlideEditor {
         let (format, body_len, first_id) = {
             let fields = self.merge_state().map(|m| m.fields.clone()).unwrap_or_default();
             let mapping = self.flow().map(|d| d.mail_merge_field_map.clone()).unwrap_or_default();
-            let format = ibis_doc_model::merge::default_address_format_with_mapping(&fields, &mapping);
+            let format = xs_doc_model::merge::default_address_format_with_mapping(&fields, &mapping);
             let len = self.flow().map_or(0, |d| d.body.len());
             let first_id = self.flow().and_then(|d| d.body.first()).map(|b| match b {
-                ibis_doc_model::flow::Block::Paragraph(p) => p.id,
-                ibis_doc_model::flow::Block::Table(t) => t.id,
+                xs_doc_model::flow::Block::Paragraph(p) => p.id,
+                xs_doc_model::flow::Block::Table(t) => t.id,
             });
             (format, len, first_id)
         };
         let mut next_id = self.flow().map_or(1, |d| d.new_id());
         let mut blocks = envelope_blocks(preset, return_address, &format, &mut next_id);
-        if let Some(fid) = first_id && let Some(ibis_doc_model::flow::Block::Paragraph(p)) = blocks.first_mut() {
+        if let Some(fid) = first_id && let Some(xs_doc_model::flow::Block::Paragraph(p)) = blocks.first_mut() {
             p.id = fid;
         }
         let commands = vec![
@@ -349,27 +349,27 @@ impl SlideEditor {
         let (format, body_len, first_id) = {
             let fields = self.merge_state().map(|m| m.fields.clone()).unwrap_or_default();
             let mapping = self.flow().map(|d| d.mail_merge_field_map.clone()).unwrap_or_default();
-            let format = ibis_doc_model::merge::default_address_format_with_mapping(&fields, &mapping);
+            let format = xs_doc_model::merge::default_address_format_with_mapping(&fields, &mapping);
             let len = self.flow().map_or(0, |d| d.body.len());
             let first_id = self.flow().and_then(|d| d.body.first()).map(|b| match b {
-                ibis_doc_model::flow::Block::Paragraph(p) => p.id,
-                ibis_doc_model::flow::Block::Table(t) => t.id,
+                xs_doc_model::flow::Block::Paragraph(p) => p.id,
+                xs_doc_model::flow::Block::Table(t) => t.id,
             });
             (format, len, first_id)
         };
         let mut next_id = self.flow().map_or(1, |d| d.new_id());
         let table = label_sheet_table(preset, &format, &mut next_id);
-        let trailing_p = ibis_doc_model::FlowParagraph {
+        let trailing_p = xs_doc_model::FlowParagraph {
             id: first_id.unwrap_or_else(|| { let id = next_id; next_id += 1; id }),
-            mark: ibis_doc_model::flow::FlowRunStyle {
+            mark: xs_doc_model::flow::FlowRunStyle {
                 size: 200,
-                ..ibis_doc_model::flow::FlowRunStyle::default()
+                ..xs_doc_model::flow::FlowRunStyle::default()
             },
-            ..ibis_doc_model::FlowParagraph::default()
+            ..xs_doc_model::FlowParagraph::default()
         };
         let blocks = vec![
-            ibis_doc_model::flow::Block::Table(table),
-            ibis_doc_model::flow::Block::Paragraph(trailing_p),
+            xs_doc_model::flow::Block::Table(table),
+            xs_doc_model::flow::Block::Paragraph(trailing_p),
         ];
         let commands = vec![
             FlowCommand::SetMailMergeType(Some("mailingLabels".to_string())),
@@ -394,10 +394,10 @@ impl SlideEditor {
         let Some(fields) = self.merge_state().map(|m| m.fields.clone()) else { return };
         let (instruction, shown) = if address {
             let mapping = self.flow().map(|d| d.mail_merge_field_map.as_slice()).unwrap_or(&[]);
-            (ibis_doc_model::merge::address_block_instruction(&ibis_doc_model::merge::default_address_format_with_mapping(&fields, mapping)), crate::shell::i18n::text("docx.merge-panel.address-block-shown"))
+            (xs_doc_model::merge::address_block_instruction(&xs_doc_model::merge::default_address_format_with_mapping(&fields, mapping)), crate::shell::i18n::text("docx.merge-panel.address-block-shown"))
         } else {
             let mapping = self.flow().map(|d| d.mail_merge_field_map.as_slice()).unwrap_or(&[]);
-            (ibis_doc_model::merge::greeting_line_instruction(&ibis_doc_model::merge::default_greeting_format_with_mapping(&fields, mapping)), crate::shell::i18n::text("docx.merge-panel.greeting-line-shown"))
+            (xs_doc_model::merge::greeting_line_instruction(&xs_doc_model::merge::default_greeting_format_with_mapping(&fields, mapping)), crate::shell::i18n::text("docx.merge-panel.greeting-line-shown"))
         };
         let kind = FlowRunKind::Field { instruction, shown: shown.to_string() };
         if self.run_flow(vec![FlowCommand::InsertField { at: caret, kind }], cx) {
@@ -469,7 +469,7 @@ impl SlideEditor {
     pub(crate) fn filter_merge_records(&mut self, cx: &mut Context<Self>) {
         let text = self.merge_state().map(|m| m.filter_field.read(cx).value().trim().to_string()).unwrap_or_default();
         if let Some(m) = self.doc_state_mut().and_then(|s| s.merge.as_mut()) {
-            m.filter = ibis_doc_model::merge::parse_filter(&text, &m.fields);
+            m.filter = xs_doc_model::merge::parse_filter(&text, &m.fields);
             m.current = 0;
         }
         self.sync_merge_preview(cx);
@@ -477,7 +477,7 @@ impl SlideEditor {
 
     /// The panel's text made again from the lists (after a record or a field is added or taken away).
     fn write_merge_text(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let Some((input, text)) = self.merge_state().map(|m| (m.text.clone(), ibis_doc_model::merge::serialize_table(&m.fields, &m.records))) else { return };
+        let Some((input, text)) = self.merge_state().map(|m| (m.text.clone(), xs_doc_model::merge::serialize_table(&m.fields, &m.records))) else { return };
         input.update(cx, |a, cx| a.set_value(text, window, cx));
     }
 
@@ -609,7 +609,7 @@ impl SlideEditor {
     /// フィールドと列の対応 (DOCX-MERGE-009): 宛先一覧の列名から標準差し込みフィールドを自動対応付けする
     pub(crate) fn auto_match_merge_fields(&mut self, cx: &mut Context<Self>) {
         let fields = self.merge_state().map(|m| m.fields.clone()).unwrap_or_default();
-        let map = ibis_doc_model::merge::auto_match_fields(&fields);
+        let map = xs_doc_model::merge::auto_match_fields(&fields);
         if self.run_flow(vec![FlowCommand::SetMailMergeFieldMap(map)], cx) {
             self.sync_merge_preview(cx);
         }
@@ -627,10 +627,10 @@ impl SlideEditor {
     pub(crate) fn set_merge_field_mapping(&mut self, standard_name: &str, mapped_column: Option<&str>, cx: &mut Context<Self>) {
         let fields = self.merge_state().map(|m| m.fields.clone()).unwrap_or_default();
         let current_map = self.flow().map(|d| d.mail_merge_field_map.clone()).unwrap_or_default();
-        let mut new_map: Vec<ibis_doc_model::merge::FieldMapData> = current_map.into_iter().filter(|m| m.mapped_name != standard_name).collect();
+        let mut new_map: Vec<xs_doc_model::merge::FieldMapData> = current_map.into_iter().filter(|m| m.mapped_name != standard_name).collect();
         if let Some(col_name) = mapped_column {
             let col_idx = fields.iter().position(|f| f == col_name).unwrap_or(0);
-            new_map.push(ibis_doc_model::merge::FieldMapData {
+            new_map.push(xs_doc_model::merge::FieldMapData {
                 name: col_name.to_string(),
                 mapped_name: standard_name.to_string(),
                 column: col_idx,
@@ -653,7 +653,7 @@ impl SlideEditor {
         let (merged,count)=self.merged_document_for_range(range)?;
         let source=self.source.clone().ok_or_else(||crate::shell::i18n::text("_shell.saving-new-documents-is-not-yet-supported").to_string())?;
         let mut presentation=self.presentation().clone();presentation.flow=Some(Arc::new(merged));
-        let bytes=source.save(&presentation,ibis_formats::SaveOptions::default()).map_err(|e|e.to_string())?;
+        let bytes=source.save(&presentation,xs_formats::SaveOptions::default()).map_err(|e|e.to_string())?;
         crate::shell::save::write_replacing(path,&bytes).map_err(|e|e.to_string())?;
         Ok(count)
     }
@@ -689,7 +689,7 @@ impl SlideEditor {
             };
         };
 
-        let fields_used = ibis_doc_model::merge::merge_fields_used(&doc);
+        let fields_used = xs_doc_model::merge::merge_fields_used(&doc);
         let Some(m) = self.merge_state() else {
             let msg = crate::shell::i18n::text("docx.merge-panel.error-check.no-recipients");
             self.status = Some(msg.into());
@@ -785,14 +785,14 @@ impl SlideEditor {
         let doc = self.flow().ok_or_else(|| crate::shell::i18n::text("docx.merge-panel.there-no-document").to_string())?.clone();
         let mut count = 0;
         for record in &records {
-            if ibis_doc_model::merge::record_skipped(&doc, &fields, record) {
+            if xs_doc_model::merge::record_skipped(&doc, &fields, record) {
                 continue;
             }
             count += 1;
-            let merged = ibis_doc_model::merge::merged_letters(&doc, &fields, std::slice::from_ref(record));
+            let merged = xs_doc_model::merge::merged_letters(&doc, &fields, std::slice::from_ref(record));
             let mut presentation = self.presentation().clone();
             presentation.flow = Some(Arc::new(merged));
-            let bytes = source.save(&presentation, ibis_formats::SaveOptions::default()).map_err(|e| e.to_string())?;
+            let bytes = source.save(&presentation, xs_formats::SaveOptions::default()).map_err(|e| e.to_string())?;
             crate::shell::save::write_replacing(&directory.join(format!("{stem} {count}.docx")), &bytes).map_err(|e| e.to_string())?;
         }
         Ok(count)
@@ -849,7 +849,7 @@ impl SlideEditor {
     }
 
     /// 差し込み印刷の印刷範囲を設定する (DOCX-MERGE-014).
-    pub fn set_merge_print_range(&mut self, range: ibis_doc_model::merge::MergePrintRange, cx: &mut Context<Self>) {
+    pub fn set_merge_print_range(&mut self, range: xs_doc_model::merge::MergePrintRange, cx: &mut Context<Self>) {
         if let Some(m) = self.doc_state_mut().and_then(|s| s.merge.as_mut()) {
             m.print_range = range;
             cx.notify();
@@ -857,23 +857,23 @@ impl SlideEditor {
     }
 
     /// 現在選択されている印刷範囲を解決する (DOCX-MERGE-014).
-    pub(crate) fn current_merge_print_range(&self, cx: &App) -> ibis_doc_model::merge::MergePrintRange {
-        let Some(m) = self.merge_state() else { return ibis_doc_model::merge::MergePrintRange::All; };
+    pub(crate) fn current_merge_print_range(&self, cx: &App) -> xs_doc_model::merge::MergePrintRange {
+        let Some(m) = self.merge_state() else { return xs_doc_model::merge::MergePrintRange::All; };
         match m.print_range {
-            ibis_doc_model::merge::MergePrintRange::All => ibis_doc_model::merge::MergePrintRange::All,
-            ibis_doc_model::merge::MergePrintRange::Current => ibis_doc_model::merge::MergePrintRange::Current,
-            ibis_doc_model::merge::MergePrintRange::FromTo(_, _) => {
+            xs_doc_model::merge::MergePrintRange::All => xs_doc_model::merge::MergePrintRange::All,
+            xs_doc_model::merge::MergePrintRange::Current => xs_doc_model::merge::MergePrintRange::Current,
+            xs_doc_model::merge::MergePrintRange::FromTo(_, _) => {
                 let from_str = m.print_from_field.read(cx).value().trim().to_string();
                 let to_str = m.print_to_field.read(cx).value().trim().to_string();
                 let start = from_str.parse::<usize>().unwrap_or(1);
                 let end = to_str.parse::<usize>().unwrap_or(usize::MAX);
-                ibis_doc_model::merge::MergePrintRange::FromTo(start, end)
+                xs_doc_model::merge::MergePrintRange::FromTo(start, end)
             }
         }
     }
 
     /// 差し込み印刷用の FlowDocument を生成する (DOCX-MERGE-014).
-    pub(crate) fn merged_document_for_range(&self, range: ibis_doc_model::merge::MergePrintRange) -> Result<(ibis_doc_model::FlowDocument, usize), String> {
+    pub(crate) fn merged_document_for_range(&self, range: xs_doc_model::merge::MergePrintRange) -> Result<(xs_doc_model::FlowDocument, usize), String> {
         let Some(m) = self.merge_state() else {
             return Err(crate::shell::i18n::text("docx.merge-panel.there-no-recipient-list").to_string());
         };
@@ -883,12 +883,12 @@ impl SlideEditor {
         }
         let (fields, records) = (m.fields.clone(), selected.iter().map(|&i| m.records[i].clone()).collect::<Vec<_>>());
         let doc = self.flow().ok_or_else(|| crate::shell::i18n::text("docx.merge-panel.there-no-document").to_string())?;
-        ibis_doc_model::merge::merged_letters_for_range(doc, &fields, &records, range, m.current)
+        xs_doc_model::merge::merged_letters_for_range(doc, &fields, &records, range, m.current)
     }
 
     /// 差し込み印刷の PDF を書き出す (DOCX-MERGE-014).
     #[cfg(not(target_family = "wasm"))]
-    pub(crate) fn write_merged_pdf(&self, pdf_path: &std::path::Path, range: ibis_doc_model::merge::MergePrintRange) -> Result<usize, String> {
+    pub(crate) fn write_merged_pdf(&self, pdf_path: &std::path::Path, range: xs_doc_model::merge::MergePrintRange) -> Result<usize, String> {
         let Some(m) = self.merge_state() else {
             return Err(crate::shell::i18n::text("docx.merge-panel.there-no-recipient-list").to_string());
         };
@@ -899,11 +899,11 @@ impl SlideEditor {
         let (fields, records) = (m.fields.clone(), selected.iter().map(|&i| m.records[i].clone()).collect::<Vec<_>>());
         let source = self.source.clone().ok_or_else(|| crate::shell::i18n::text("_shell.saving-new-documents-is-not-yet-supported").to_string())?;
         let doc = self.flow().ok_or_else(|| crate::shell::i18n::text("docx.merge-panel.there-no-document").to_string())?;
-        let (merged, count) = ibis_doc_model::merge::merged_letters_for_range(doc, &fields, &records, range, m.current)?;
+        let (merged, count) = xs_doc_model::merge::merged_letters_for_range(doc, &fields, &records, range, m.current)?;
 
         let mut presentation = self.presentation().clone();
         presentation.flow = Some(Arc::new(merged));
-        let docx_bytes = source.save(&presentation, ibis_formats::SaveOptions::default()).map_err(|e| e.to_string())?;
+        let docx_bytes = source.save(&presentation, xs_formats::SaveOptions::default()).map_err(|e| e.to_string())?;
 
         let dir = std::env::temp_dir().join(format!("ibisoffice-merge-pdf-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);

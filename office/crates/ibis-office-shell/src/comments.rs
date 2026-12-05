@@ -165,12 +165,12 @@ pub fn comment_date_label(raw: &str) -> String {
 pub fn new_guid() -> String {
     static COUNT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
     let seed = (crate::clock::unix_millis() as u64) ^ COUNT.fetch_add(1, std::sync::atomic::Ordering::Relaxed).wrapping_mul(0x9e37_79b9_7f4a_7c15);
-    ibis_doc_model::slide_comment::guid_from_seed(seed)
+    xs_doc_model::slide_comment::guid_from_seed(seed)
 }
 
 /// Who writes and when, as every format's new post takes them: the user's name and initials, and the time in UTC (to the
 /// minute, `2026-10-01T09:00:00Z`).
-pub fn author_and_date() -> ibis_doc_model::flow_command::CommentAuthor {
+pub fn author_and_date() -> xs_doc_model::flow_command::CommentAuthor {
     comment_author()
 }
 
@@ -694,12 +694,12 @@ pub fn cell_prompt(cell: &str) -> SharedString {
 }
 
 /// Who writes (the user's name, shell::user_name) and now, in UTC.
-pub fn comment_author() -> ibis_doc_model::flow_command::CommentAuthor {
+pub fn comment_author() -> xs_doc_model::flow_command::CommentAuthor {
     // The same name as the other formats' comments (custom override,
     // else the OS's full name, else the account name).
     let author = crate::user_name::user_name();
     let initials = crate::user_name::user_initials();
-    ibis_doc_model::flow_command::CommentAuthor { author, initials, date: now_utc() }
+    xs_doc_model::flow_command::CommentAuthor { author, initials, date: now_utc() }
 }
 
 /// The time now as `w:date` writes it (`2026-10-01T09:00:00Z`).

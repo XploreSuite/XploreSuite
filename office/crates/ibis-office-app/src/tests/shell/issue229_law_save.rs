@@ -37,7 +37,7 @@ fn paragraphs(s: &mut Scenario) -> Vec<String> {
         e.presentation()
             .flow
             .as_ref()
-            .map(|flow| flow.body.iter().filter_map(|b| if let ibis_doc_model::flow::Block::Paragraph(p) = b { Some(p.text().to_string()) } else { None }).collect())
+            .map(|flow| flow.body.iter().filter_map(|b| if let xs_doc_model::flow::Block::Paragraph(p) = b { Some(p.text().to_string()) } else { None }).collect())
             .unwrap_or_default()
     })
 }
@@ -133,6 +133,6 @@ fn l4_statute_as_docx() {
     s.settle();
     let saved = s.save_as("issue229-as.docx");
     let data = std::fs::read(&saved).unwrap();
-    let again = ibis_odf::read(&data).unwrap_or_else(|e| panic!("{}: {e}", saved.display()));
+    let again = xs_odf::read(&data).unwrap_or_else(|e| panic!("{}: {e}", saved.display()));
     assert!(again.flow.is_some(), "the saved .docx has a body");
 }

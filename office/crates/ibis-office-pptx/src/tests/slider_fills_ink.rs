@@ -2,7 +2,7 @@
 // Copyright (c) ibis inc.
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! The shared slider (value at its left, unit, a typed number, the primary track), the 3D model panel, the ink effects list and the fill panels.
-use ibis_doc_model::{AutoShape, Color, EmuRect, Fill, Geometry, Shape, ShapeId, ShapeKind};
+use xs_doc_model::{AutoShape, Color, EmuRect, Fill, Geometry, Shape, ShapeId, ShapeKind};
 use crate::shell::scenario::{Scenario, button_probe as buttons};
 use crate::ext::*;
 
@@ -12,7 +12,7 @@ pub(crate) fn all()->Vec<(&'static str,fn())>{vec![
     ("pptx::slider_fill_panels",fill_panels),
 ]}
 fn fixture()->(Scenario,Vec<ShapeId>){
-    let mut s=Scenario::new_document(ibis_formats::Kind::Presentation);
+    let mut s=Scenario::new_document(xs_formats::Kind::Presentation);
     s.size(1200.,900.);
     let ids=s.update(|e,_,cx|{
         let mut ids=Vec::new();
@@ -72,7 +72,7 @@ fn fill_panels(){
     s.update(|e,w,cx|e.open_gradient_panel(false,w,cx));s.settle();s.screenshot("fill-linear");
     s.update(|e,w,cx|e.open_path_gradient_panel(false,w,cx));s.settle();s.screenshot("fill-path");
     s.click(center("pptx-gradient-rect"));s.settle();
-    assert_eq!(s.with(|e,_|e.shape_edit.gradient_panel.as_ref().unwrap().path),Some(ibis_doc_model::GradientPath::Rect),"the segment control chose the square");
+    assert_eq!(s.with(|e,_|e.shape_edit.gradient_panel.as_ref().unwrap().path),Some(xs_doc_model::GradientPath::Rect),"the segment control chose the square");
     s.screenshot("fill-path-rect");
     s.update(|e,w,cx|e.open_pattern_panel(false,w,cx));s.settle();s.screenshot("fill-pattern");
 }

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) ibis inc.
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
-use ibis_xdw_read::{Document, Error};
+use xs_xdw_read::{Document, Error};
 
 fn tlv(tag: u8, value: &[u8]) -> Vec<u8> {
     let mut bytes = vec![tag, u8::try_from(value.len()).unwrap()];
@@ -86,7 +86,7 @@ fn produces_scene_from_rotated_jpeg_document() {
         let scene = document.page_scene(index, &pages[index]).unwrap();
         assert!(scene.info.crop_box.width() > scene.info.crop_box.height());
         let [
-            ibis_pdf::DisplayCmd::DrawImage {
+            xs_pdf::DisplayCmd::DrawImage {
                 width,
                 height,
                 rgba,
@@ -108,14 +108,14 @@ fn renders_synthetic_stamp_and_marker() {
     let scene = document.page_scene(0, &pages[0]).unwrap();
     assert!(scene.display_list.iter().any(|command| matches!(
         command,
-        ibis_pdf::DisplayCmd::DrawPath {
+        xs_pdf::DisplayCmd::DrawPath {
             fill_rgba: Some([255, 255, 0, 96]),
             ..
         }
     )));
     assert!(scene.display_list.iter().any(|command| matches!(
         command,
-        ibis_pdf::DisplayCmd::DrawPath {
+        xs_pdf::DisplayCmd::DrawPath {
             stroke_rgba: Some([230, 0, 18, 255]),
             ..
         }

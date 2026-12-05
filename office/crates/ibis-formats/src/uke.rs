@@ -17,7 +17,7 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use ibis_doc_model::{
+use xs_doc_model::{
     CellKind, CellStyle, CellValue, EmuRect, Shape, ShapeKind, Sheet, SheetCell, SheetState, Slide,
     WorkbookSheet,
 };
@@ -526,7 +526,7 @@ fn num_cell(row: u32, column: u32, n: f64, style: u32) -> SheetCell {
     #[cfg(test)]
 mod tests {
     use super::*;
-    use ibis_doc_model::Presentation;
+    use xs_doc_model::Presentation;
 
     const SYNTHETIC_UKE: &str = "\
 IR,1,13,1,0123456,,テスト診療所,50810,03-0000-0000

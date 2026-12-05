@@ -2,7 +2,7 @@
 // Copyright (c) ibis inc.
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! The methods a format (docx, xlsx, pptx) writes for the editor are methods of extension traits
-//! (`#[ibis_office_macros::editor_ext(Name)] impl SlideEditor { .. }`, docs/rule/implimentationRule.md), so that the
+//! (`#[xs_office_macros::editor_ext(Name)] impl SlideEditor { .. }`, docs/rule/implimentationRule.md), so that the
 //! format's folder can become a crate of its own: a crate cannot write `impl SlideEditor` for a type of another crate,
 //! but it can implement its own trait for it. While the formats are still folders of one crate the compiler accepts
 //! the plain `impl` too, so this reads the sources and looks for what the compiler will refuse later, and for the
@@ -23,7 +23,7 @@ use std::path::Path;
 /// The formats whose `impl SlideEditor` blocks are extension traits. A format enters when its folder gets an `ext.rs`.
 const FORMATS: &[&str] = &["docx", "pptx", "xlsx"];
 const ALL_FORMATS: [&str; 3] = ["docx", "pptx", "xlsx"];
-const ATTRIBUTE: &str = "ibis_office_macros::editor_ext";
+const ATTRIBUTE: &str = "xs_office_macros::editor_ext";
 
 /// A file under `src/`: its path from there (with `/`) and its text.
 struct Source {
@@ -566,7 +566,7 @@ const R: &str = r#"impl SlideEditor { fn "raw"() {} } {"#;
 impl Render for SlideEditor { fn render(&mut self) {} }
 #[cfg(feature = "export")]
 /// The keys.
-#[ibis_office_macros::editor_ext(Keys)]
+#[xs_office_macros::editor_ext(Keys)]
 impl SlideEditor {
  pub(crate) fn one<'a>(&'a self, c: char) -> bool { c == '{' || c == '\'' || c == '"' }
     fn two(&self, f: fn(i32) -> i32) { fn inner() {} let _ = "}"; }
@@ -605,8 +605,8 @@ mod tests {
     fn writes_the_lines_of_ext_rs() {
         let sources = [
             source("pptx/keys.rs", KEYS),
-            source("pptx/mod.rs", "#[ibis_office_macros::editor_ext(Pptx)]\nimpl crate::shell::editor::SlideEditor {\n    pub(crate) fn a(&self) {}\n}\n"),
-            source("pptx/panel/inner.rs", "#[ibis_office_macros::editor_ext(Inner)]\nimpl SlideEditor { pub(super) fn b(&self) {} pub(crate) fn c(&self) {} }\n#[ibis_office_macros::editor_ext(Inner2)]\nimpl SlideEditor { fn d(&self) {} }\n"),
+            source("pptx/mod.rs", "#[xs_office_macros::editor_ext(Pptx)]\nimpl crate::shell::editor::SlideEditor {\n    pub(crate) fn a(&self) {}\n}\n"),
+            source("pptx/panel/inner.rs", "#[xs_office_macros::editor_ext(Inner)]\nimpl SlideEditor { pub(super) fn b(&self) {} pub(crate) fn c(&self) {} }\n#[xs_office_macros::editor_ext(Inner2)]\nimpl SlideEditor { fn d(&self) {} }\n"),
             source("pptx/ext.rs", "pub(crate) use super::keys::KeysCrate as _;\n"),
             source("docx/keys.rs", "impl SlideEditor { pub(crate) fn e(&self) {} }\n"),
         ];
@@ -645,7 +645,7 @@ mod tests {
     #[test]
     fn finds_the_method_named_like_a_plain_one() {
         let sources = [
-            source("pptx/keys.rs", "#[ibis_office_macros::editor_ext(Keys)]\nimpl SlideEditor {\n    pub(crate) fn key_down(&self) {}\n    fn own(&self) {}\n    pub(crate) fn layout(&self) {}\n}\n"),
+            source("pptx/keys.rs", "#[xs_office_macros::editor_ext(Keys)]\nimpl SlideEditor {\n    pub(crate) fn key_down(&self) {}\n    fn own(&self) {}\n    pub(crate) fn layout(&self) {}\n}\n"),
             source("shell/keys.rs", "impl SlideEditor {\n    pub(crate) fn key_down(&self) {}\n}\n"),
             source("docx/layout.rs", "impl SlideEditor {\n    fn layout(&self) {}\n}\n"),
         ];
@@ -660,7 +660,7 @@ mod tests {
     #[test]
     fn finds_the_trait_used_by_name() {
         let sources = [
-            source("pptx/keys.rs", "#[ibis_office_macros::editor_ext(Keys)]\nimpl SlideEditor {\n    pub(crate) fn key_down(&self) {}\n    fn own(&self) {}\n}\nmod tests {\n    use super::KeysPrivate as _;\n}\n"),
+            source("pptx/keys.rs", "#[xs_office_macros::editor_ext(Keys)]\nimpl SlideEditor {\n    pub(crate) fn key_down(&self) {}\n    fn own(&self) {}\n}\nmod tests {\n    use super::KeysPrivate as _;\n}\n"),
             source("pptx/ext.rs", "pub(crate) use super::keys::KeysCrate as _;\n"),
             source("pptx/other.rs", "use crate::pptx::ext::*;\nuse crate::pptx::keys::{\n    KeysCrate as _,\n};\nfn f() -> impl Sized + use<> { let KeysCrate = 1; KeysCrate }\n"),
             source("tests/pptx/t.rs", "// use crate::pptx::keys::KeysCrate;\nuse crate::pptx::ext::*;\n"),

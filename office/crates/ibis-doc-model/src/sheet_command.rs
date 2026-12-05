@@ -24,7 +24,7 @@ use crate::geometry::{Emu, EmuRect, EmuSize};
 
 /// The deepest outline level (`outlineLevel`) of a group Excel makes (its buttons number one more).
 pub const MAX_OUTLINE_LEVEL: u8 = 7;
-pub use ibis_calc::formula::Axis;
+pub use xs_calc::formula::Axis;
 
 use crate::model::{Presentation, Shape, ShapeId, ShapeKind, Slide, SlideId};
 use crate::sheet::{Border, CellUnderline, CellAlign, CellKind, CellRange, CellStyle, CellValue, CellVerticalAlign, CustomCellStyle, CalcMode, Sheet, SheetCell, Sparkline, SparklineGroup, SubtotalParams, Workbook, cell_name};
@@ -75,7 +75,7 @@ pub struct SheetPatch {
     pub styles: Option<Vec<CellStyle>>,
     /// The pictures IMAGE asked for in cells (`Sheet::web_images`) as they were, so that an undo gives back the picture
     /// with the formula.
-    pub images: Vec<((u32, u32), Option<ibis_calc::eval::ImageSpec>)>,
+    pub images: Vec<((u32, u32), Option<xs_calc::eval::ImageSpec>)>,
 }
 
 /// An edge of a cell, for borders.
@@ -748,7 +748,7 @@ fn apply_command(presentation: &mut Presentation, command: SheetCommand) -> Resu
                 wb.names.retain(|n| !(n.name.eq_ignore_ascii_case("_xlnm.Print_Area") && n.sheet == Some(index)));
                 if let Some(r) = area {
                     let a = |c: u32, row: u32| format!("${}${}", crate::sheet::cell_name(c, 0).trim_end_matches('1'), row + 1);
-                    let formula = format!("{}!{}:{}", ibis_calc::formula::quote_sheet(&name), a(r.first_column, r.first_row), a(r.last_column, r.last_row));
+                    let formula = format!("{}!{}:{}", xs_calc::formula::quote_sheet(&name), a(r.first_column, r.first_row), a(r.last_column, r.last_row));
                     wb.names.push(crate::sheet::DefinedName { name: "_xlnm.Print_Area".into(), sheet: Some(index), formula, hidden: false });
                 }
             }
@@ -842,7 +842,7 @@ fn apply_command(presentation: &mut Presentation, command: SheetCommand) -> Resu
                         for cell in sheet.cells.iter_mut() {
                             if let CellValue::Number(n) = cell.value {
                                 if let Some(style) = sheet.styles.get(cell.style as usize) {
-                                    let rounded = ibis_calc::numfmt::round_to_display_precision(n, &style.number_format, date1904);
+                                    let rounded = xs_calc::numfmt::round_to_display_precision(n, &style.number_format, date1904);
                                     cell.value = CellValue::Number(rounded);
                                     cell.text = display_text(&cell.value, style, date1904);
                                 }
@@ -969,7 +969,7 @@ fn apply_command(presentation: &mut Presentation, command: SheetCommand) -> Resu
                 for target in &ranges {v.ranges=v.ranges.iter().flat_map(|r|validation_range_difference(*r,*target)).collect();}
                 if let (Some(old),Some(new))=(original,v.base()) {
                     let delta=(new.0 as i64-old.0 as i64,new.1 as i64-old.1 as i64);
-                    if delta!=(0,0) {for formula in [&mut v.formula1,&mut v.formula2] {if let Some(f)=formula { *f=ibis_calc::formula::shift(f,delta.0,delta.1); }}}
+                    if delta!=(0,0) {for formula in [&mut v.formula1,&mut v.formula2] {if let Some(f)=formula { *f=xs_calc::formula::shift(f,delta.0,delta.1); }}}
                 }
             }
             sheet.validations.retain(|v| !v.ranges.is_empty());
@@ -1438,7 +1438,7 @@ pub(crate) fn sheet_of(presentation: &Presentation, slide: SlideId) -> Result<&S
 /// The text a value shows in a cell of `style` (`#` for a value the
 /// format cannot show, which Excel repeats across the cell).
 pub fn display_text(value: &CellValue, style: &CellStyle, date1904: bool) -> String {
-    let f = ibis_calc::numfmt::format(value, &style.number_format, date1904);
+    let f = xs_calc::numfmt::format(value, &style.number_format, date1904);
     if f.overflow { "########".into() } else { f.text }
 }
 
@@ -1618,7 +1618,7 @@ fn set_cells(presentation: &mut Presentation, slide: SlideId, edits: Vec<CellEdi
                 CellInput::Value(v) => {
                     let val = match v {
                         CellValue::Number(n) if !full_precision => {
-                            let rounded = ibis_calc::numfmt::round_to_display_precision(*n, &cell_style.number_format, d1904);
+                            let rounded = xs_calc::numfmt::round_to_display_precision(*n, &cell_style.number_format, d1904);
                             CellValue::Number(rounded)
                         }
                         _ => v.clone(),
@@ -1790,7 +1790,7 @@ fn spill(sheet: &mut Sheet, anchor: (u32, u32), value: CellValue, spill: Option<
 }
 
 /// Keep the picture IMAGE asked for in the cell (or none), changing the sheet only if it differs.
-fn set_web_image(presentation: &mut Presentation, slide: SlideId, at: (u32, u32), image: Option<&ibis_calc::eval::ImageSpec>) -> Result<(), EditError> {
+fn set_web_image(presentation: &mut Presentation, slide: SlideId, at: (u32, u32), image: Option<&xs_calc::eval::ImageSpec>) -> Result<(), EditError> {
     let same = presentation.slide(slide).and_then(crate::sheet_calc::sheet_of_slide).is_none_or(|s| s.web_images.get(&at) == image);
     if same {
         return Ok(());
@@ -1950,7 +1950,7 @@ fn set_format(presentation: &mut Presentation, slide: SlideId, ranges: Vec<CellR
         let c = &sheet.cells[i];
         let style = &sheet.styles[index as usize];
         let rounded = match c.value {
-            CellValue::Number(n) if !full_precision => Some(CellValue::Number(ibis_calc::numfmt::round_to_display_precision(n, &style.number_format, d1904))),
+            CellValue::Number(n) if !full_precision => Some(CellValue::Number(xs_calc::numfmt::round_to_display_precision(n, &style.number_format, d1904))),
             _ => None,
         };
         let text = display_text(rounded.as_ref().unwrap_or(&c.value), style, d1904);
@@ -2261,7 +2261,7 @@ fn move_chart(
 }
 
 fn shift_cells(presentation: &mut Presentation, slide: SlideId, range: CellRange, down: bool, insert: bool) -> Result<Command, EditError> {
-    use ibis_calc::formula::Axis as FAxis;
+    use xs_calc::formula::Axis as FAxis;
     let inverse = snapshot(presentation);
     let index = workbook_index(presentation, slide)?;
     let name = presentation.workbook.as_ref().map(|w| w.sheets[index].name.clone()).unwrap_or_default();
@@ -2343,7 +2343,7 @@ fn shift_cells(presentation: &mut Presentation, slide: SlideId, range: CellRange
     let names: Vec<String> = presentation.workbook.as_ref().map(|w| w.sheets.iter().map(|s| s.name.clone()).collect()).unwrap_or_default();
     let changed = crate::sheet_ops::rewrite_formulas(presentation, &|own, f| {
         let own = names.get(own).map(String::as_str).unwrap_or("");
-        ibis_calc::formula::rewrite_references(f, |a| {
+        xs_calc::formula::rewrite_references(f, |a| {
             let fits = if down {
                 !a.whole_rows && a.start.column.min(a.end.column) >= range.first_column && a.start.column.max(a.end.column) <= range.last_column
             } else {
@@ -2353,7 +2353,7 @@ fn shift_cells(presentation: &mut Presentation, slide: SlideId, range: CellRange
                 return Some(a.clone());
             }
             let axis = if down { FAxis::Rows } else { FAxis::Columns };
-            ibis_calc::formula::adjust_area(a, own, &name, axis, at, if insert { count as i64 } else { -(count as i64) })
+            xs_calc::formula::adjust_area(a, own, &name, axis, at, if insert { count as i64 } else { -(count as i64) })
         })
     });
     let mut all = changed;
@@ -2409,7 +2409,7 @@ fn remove_duplicates(presentation: &mut Presentation, slide: SlideId, range: Cel
         for (i, &from) in kept.iter().enumerate() {
             let to = first + i as u32;
             for c in moved.iter().filter(|c| c.row == from) {
-                let formula = c.formula.as_ref().map(|f| ibis_calc::formula::shift(f, to as i64 - from as i64, 0));
+                let formula = c.formula.as_ref().map(|f| xs_calc::formula::shift(f, to as i64 - from as i64, 0));
                 sheet.put_cell(to, c.column, Some(SheetCell { row: to, formula, ..c.clone() }));
             }
         }
@@ -2439,7 +2439,7 @@ fn set_table(presentation: &mut Presentation, slide: SlideId, index: usize, tabl
         _ => None,
     };
     if let Some((old, new)) = renamed {
-        let rename = |f: &str| ibis_calc::formula::rewrite_structured(f, |table, spec| table.eq_ignore_ascii_case(&old).then(|| format!("{new}{spec}")));
+        let rename = |f: &str| xs_calc::formula::rewrite_structured(f, |table, spec| table.eq_ignore_ascii_case(&old).then(|| format!("{new}{spec}")));
         for s in presentation.slides.iter_mut() {
             for sh in s.shapes.iter_mut() {
                 if let crate::model::ShapeKind::Sheet(sheet) = &mut sh.kind {
@@ -2504,7 +2504,7 @@ fn set_table(presentation: &mut Presentation, slide: SlideId, index: usize, tabl
 /// does when a table is converted to a range: a column or part of it
 /// absolute (`$B$2:$B$5`), a row's cell with its column absolute (`$B2`).
 fn convert_structured(presentation: &mut Presentation, sheet: usize, t: &crate::sheet::SheetTable) {
-    let info = ibis_calc::eval::TableInfo {
+    let info = xs_calc::eval::TableInfo {
         sheet,
         first_row: t.range.first_row,
         first_column: t.range.first_column,
@@ -2523,14 +2523,14 @@ fn convert_structured(presentation: &mut Presentation, sheet: usize, t: &crate::
         for cell in s.cells.iter_mut() {
             let Some(f) = &cell.formula else { continue };
             let (row, column) = (cell.row, cell.column);
-            let new = ibis_calc::formula::rewrite_structured(f, |table, spec| {
+            let new = xs_calc::formula::rewrite_structured(f, |table, spec| {
                 let ours = if table.is_empty() { inside(row, column) } else { table.eq_ignore_ascii_case(&t.name) };
                 if !ours {
                     return None;
                 }
-                let (r0, c0, r1, c1) = ibis_calc::eval::structured::area(&info, spec, row).ok()?;
+                let (r0, c0, r1, c1) = xs_calc::eval::structured::area(&info, spec, row).ok()?;
                 let col = |c: u32| crate::sheet::cell_name(c, 0).trim_end_matches('1').to_string();
-                let prefix = if i == sheet { String::new() } else { format!("{}!", ibis_calc::formula::quote_sheet(&table_sheet)) };
+                let prefix = if i == sheet { String::new() } else { format!("{}!", xs_calc::formula::quote_sheet(&table_sheet)) };
                 let this_row = r0 == r1 && (spec.contains('@') || spec.to_lowercase().contains("#this row"));
                 Some(if this_row && c0 == c1 {
                     format!("{prefix}${}{}", col(c0), r0 + 1)
@@ -2566,7 +2566,7 @@ pub enum SortBy {
 
 struct SheetBook<'a>(&'a Sheet);
 
-impl ibis_calc::eval::Book for SheetBook<'_> {
+impl xs_calc::eval::Book for SheetBook<'_> {
     fn sheet_count(&self) -> usize {
         1
     }
@@ -2613,7 +2613,7 @@ impl ibis_calc::eval::Book for SheetBook<'_> {
 fn cf_point(book: &SheetBook, p: &crate::sheet::CfValue, values: &[f64], anchor: (u32, u32)) -> Option<f64> {
     let given = || -> Option<f64> {
         let v = p.value.as_deref()?;
-        v.parse::<f64>().ok().or_else(|| match ibis_calc::recalc::evaluate(book, (0, anchor.0, anchor.1), v.trim_start_matches('=')).0 {
+        v.parse::<f64>().ok().or_else(|| match xs_calc::recalc::evaluate(book, (0, anchor.0, anchor.1), v.trim_start_matches('=')).0 {
             CellValue::Number(n) => Some(n),
             _ => None,
         })
@@ -2841,7 +2841,7 @@ fn sort_rows(presentation: &mut Presentation, slide: SlideId, range: CellRange, 
                         (None, None) => {
                             let o = match (a, b) {
                                 (CellValue::Number(x), CellValue::Number(y)) => x.partial_cmp(y).unwrap_or(Ordering::Equal),
-                                (CellValue::Text(x), CellValue::Text(y)) => ibis_calc::text_order::compare_for_sort_with_case(x, pa.as_deref(), y, pb.as_deref(), match_case),
+                                (CellValue::Text(x), CellValue::Text(y)) => xs_calc::text_order::compare_for_sort_with_case(x, pa.as_deref(), y, pb.as_deref(), match_case),
                                 (CellValue::Bool(x), CellValue::Bool(y)) => x.cmp(y),
                                 _ => rank(a).cmp(&rank(b)),
                             };
@@ -2852,7 +2852,7 @@ fn sort_rows(presentation: &mut Presentation, slide: SlideId, range: CellRange, 
                 SortBy::Value(ascending) => {
                     let o = match (a, b) {
                         (CellValue::Number(x), CellValue::Number(y)) => x.partial_cmp(y).unwrap_or(Ordering::Equal),
-                        (CellValue::Text(x), CellValue::Text(y)) => ibis_calc::text_order::compare_for_sort_with_case(x, pa.as_deref(), y, pb.as_deref(), match_case),
+                        (CellValue::Text(x), CellValue::Text(y)) => xs_calc::text_order::compare_for_sort_with_case(x, pa.as_deref(), y, pb.as_deref(), match_case),
                         (CellValue::Bool(x), CellValue::Bool(y)) => x.cmp(y),
                         _ => rank(a).cmp(&rank(b)),
                     };
@@ -2889,7 +2889,7 @@ fn sort_rows(presentation: &mut Presentation, slide: SlideId, range: CellRange, 
             let to = rows[to_index];
             for &i in by_row.get(from).map(Vec::as_slice).unwrap_or(&[]) {
                 let c = &moved[i];
-                let formula = c.formula.as_ref().map(|f| ibis_calc::formula::shift(f, to as i64 - *from as i64, 0));
+                let formula = c.formula.as_ref().map(|f| xs_calc::formula::shift(f, to as i64 - *from as i64, 0));
                 kept.push(SheetCell { row: to, formula, ..c.clone() });
             }
         }
@@ -3062,7 +3062,7 @@ enum Period {
 }
 
 fn period(kind: &str, today: Option<i64>, date1904: bool) -> Option<Period> {
-    use ibis_calc::eval::convert::{date_from_serial, days_in_month, serial_from_date};
+    use xs_calc::eval::convert::{date_from_serial, days_in_month, serial_from_date};
     if let Some(q) = kind.strip_prefix('Q').and_then(|q| q.parse::<u32>().ok()).filter(|q| (1..=4).contains(q)) {
         return Some(Period::Months(q * 3 - 2, q * 3));
     }
@@ -3083,7 +3083,7 @@ fn period(kind: &str, today: Option<i64>, date1904: bool) -> Option<Period> {
         (month(first).0, month(first + 2).1)
     };
     // Weeks run Sunday to Saturday.
-    let sunday = today - ibis_calc::eval::convert::weekday(if date1904 { today + 1462 } else { today }) as i64;
+    let sunday = today - xs_calc::eval::convert::weekday(if date1904 { today + 1462 } else { today }) as i64;
     let (from, to) = match kind {
         "today" => (today, today),
         "yesterday" => (today - 1, today - 1),
@@ -3108,7 +3108,7 @@ fn period(kind: &str, today: Option<i64>, date1904: bool) -> Option<Period> {
 
 /// Whether a date (a serial) falls in a `dateGroupItem`.
 fn in_date_group(serial: f64, g: &crate::sheet::DateGroup, date1904: bool) -> bool {
-    let (y, m, d) = ibis_calc::eval::convert::date_from_serial(serial.floor() as i64, date1904);
+    let (y, m, d) = xs_calc::eval::convert::date_from_serial(serial.floor() as i64, date1904);
     let seconds = ((serial - serial.floor()) * 86_400.0).round() as u32;
     let parts = [(y as u32, g.year), (m, g.month), (d, g.day), (seconds / 3600, g.hour), (seconds / 60 % 60, g.minute), (seconds % 60, g.second)];
     let depth = match g.grouping.as_str() {
@@ -3173,7 +3173,7 @@ fn filter_keeps(sheet: &Sheet, f: &crate::sheet::ColumnFilter, row: u32, column:
         ColumnFilter::Period(kind) => match (number, period(kind, today, date1904)) {
             (Some(n), Some(Period::Days(from, to))) => n >= from && n <= to,
             (Some(n), Some(Period::Months(from, to))) => {
-                let (_, m, _) = ibis_calc::eval::convert::date_from_serial(n.floor() as i64, date1904);
+                let (_, m, _) = xs_calc::eval::convert::date_from_serial(n.floor() as i64, date1904);
                 (from..=to).contains(&m)
             }
             _ => false,
@@ -3196,7 +3196,7 @@ fn filter_keeps(sheet: &Sheet, f: &crate::sheet::ColumnFilter, row: u32, column:
 /// Rows excluded by the supported filter criteria, before they are hidden.
 /// `date1904`: the workbook's dates count from 1904.
 pub fn filtered_rows(sheet: &Sheet, f: &crate::sheet::AutoFilter, date1904: bool) -> std::collections::BTreeSet<u32> {
-    filtered_rows_on(sheet, f, ibis_calc::eval::convert::today_serial(date1904), date1904)
+    filtered_rows_on(sheet, f, xs_calc::eval::convert::today_serial(date1904), date1904)
 }
 
 /// [`filtered_rows`] with today (a serial) given, for the date periods.
@@ -3349,31 +3349,31 @@ fn change_external_book_source(
         for slide in slides {
             let Ok(sheet) = sheet_mut(presentation, slide) else { continue };
             for cell in sheet.cells.iter_mut() {
-                if let Some(f) = cell.formula.as_deref().filter(|f| ibis_calc::formula::has_external_book(f)) {
-                    let rewritten = ibis_calc::formula::rename_book(f, &old_name, &new_name, None);
+                if let Some(f) = cell.formula.as_deref().filter(|f| xs_calc::formula::has_external_book(f)) {
+                    let rewritten = xs_calc::formula::rename_book(f, &old_name, &new_name, None);
                     if rewritten != f {
                         cell.formula = Some(rewritten);
                     }
                 }
             }
-            sheet.map_rule_formulas(&|f| ibis_calc::formula::rename_book(f, &old_name, &new_name, None));
+            sheet.map_rule_formulas(&|f| xs_calc::formula::rename_book(f, &old_name, &new_name, None));
         }
         let wb = Arc::make_mut(presentation.workbook.as_mut().ok_or(EditError::IndexOutOfRange)?);
         for n in wb.names.iter_mut() {
-            n.formula = ibis_calc::formula::rename_book(&n.formula, &old_name, &new_name, None);
+            n.formula = xs_calc::formula::rename_book(&n.formula, &old_name, &new_name, None);
         }
         for s in wb.sheets.iter_mut() {
             if let Some(h) = s.hidden.as_mut() {
                 let h = Arc::make_mut(h);
                 for cell in h.cells.iter_mut() {
-                    if let Some(f) = cell.formula.as_deref().filter(|f| ibis_calc::formula::has_external_book(f)) {
-                        let rewritten = ibis_calc::formula::rename_book(f, &old_name, &new_name, None);
+                    if let Some(f) = cell.formula.as_deref().filter(|f| xs_calc::formula::has_external_book(f)) {
+                        let rewritten = xs_calc::formula::rename_book(f, &old_name, &new_name, None);
                         if rewritten != f {
                             cell.formula = Some(rewritten);
                         }
                     }
                 }
-                h.map_rule_formulas(&|f| ibis_calc::formula::rename_book(f, &old_name, &new_name, None));
+                h.map_rule_formulas(&|f| xs_calc::formula::rename_book(f, &old_name, &new_name, None));
             }
         }
     }
@@ -3395,7 +3395,7 @@ fn break_external_link(presentation: &mut Presentation, index: usize) -> Result<
         _ => return Err(EditError::IndexOutOfRange),
     };
     let inverse = snapshot(presentation);
-    let reads = |formula: &str| ibis_calc::formula::has_external_book(formula) && ibis_calc::formula::without_book(formula, &name) != formula;
+    let reads = |formula: &str| xs_calc::formula::has_external_book(formula) && xs_calc::formula::without_book(formula, &name) != formula;
     let slides: Vec<SlideId> = presentation.slides.iter().map(|s| s.id).collect();
     for slide in slides {
         let Ok(sheet) = sheet_mut(presentation, slide) else { continue };
@@ -3404,11 +3404,11 @@ fn break_external_link(presentation: &mut Presentation, index: usize) -> Result<
                 cell.formula = None;
             }
         }
-        sheet.map_rule_formulas(&|f| ibis_calc::formula::without_book(f, &name));
+        sheet.map_rule_formulas(&|f| xs_calc::formula::without_book(f, &name));
     }
     let wb = Arc::make_mut(presentation.workbook.as_mut().ok_or(EditError::IndexOutOfRange)?);
     for n in wb.names.iter_mut() {
-        n.formula = ibis_calc::formula::without_book(&n.formula, &name);
+        n.formula = xs_calc::formula::without_book(&n.formula, &name);
     }
     for s in wb.sheets.iter_mut() {
         if let Some(h) = s.hidden.as_mut() {
@@ -3418,7 +3418,7 @@ fn break_external_link(presentation: &mut Presentation, index: usize) -> Result<
                     cell.formula = None;
                 }
             }
-            h.map_rule_formulas(&|f| ibis_calc::formula::without_book(f, &name));
+            h.map_rule_formulas(&|f| xs_calc::formula::without_book(f, &name));
         }
     }
     wb.external_books[index].broken = true;
@@ -3469,9 +3469,9 @@ pub fn refilter(sheet: &mut Sheet, date1904: bool) {
 
 fn parse_range_spec(text: &str) -> Option<CellRange> {
     let mut parts = text.split(':');
-    let a = ibis_calc::formula::parser::parse_cell(parts.next()?)?;
+    let a = xs_calc::formula::parser::parse_cell(parts.next()?)?;
     let b = match parts.next() {
-        Some(s) => ibis_calc::formula::parser::parse_cell(s)?,
+        Some(s) => xs_calc::formula::parser::parse_cell(s)?,
         None => a.clone(),
     };
     if parts.next().is_some() || a.row > b.row || a.column > b.column {
@@ -3662,7 +3662,7 @@ fn advanced_filter(
                 let to_row = dest.first_row + 1 + i as u32;
                 for &(sc, dc) in &dest_cols {
                     if let Some(cell) = sheet.cell(from_row, sc).cloned() {
-                        let formula = cell.formula.as_ref().map(|f| ibis_calc::formula::shift(f, to_row as i64 - from_row as i64, dc as i64 - sc as i64));
+                        let formula = cell.formula.as_ref().map(|f| xs_calc::formula::shift(f, to_row as i64 - from_row as i64, dc as i64 - sc as i64));
                         sheet.put_cell(to_row, dc, Some(SheetCell { row: to_row, column: dc, formula, ..cell }));
                     }
                 }
@@ -3673,7 +3673,7 @@ fn advanced_filter(
 
     let a = |c: u32, r: u32| format!("${}${}", crate::sheet::cell_name(c, 0).trim_end_matches('1'), r + 1);
     let to_formula = |sheet_name: &str, r: CellRange| {
-        format!("{}!{}:{}", ibis_calc::formula::quote_sheet(sheet_name), a(r.first_column, r.first_row), a(r.last_column, r.last_row))
+        format!("{}!{}:{}", xs_calc::formula::quote_sheet(sheet_name), a(r.first_column, r.first_row), a(r.last_column, r.last_row))
     };
 
     let filter_db = to_formula(&sheet_name, list_range);
@@ -4107,7 +4107,7 @@ fn apply_show_scenario(presentation: &mut Presentation, slide: SlideId, index: u
     let default = default_style(presentation);
     let mut changed = Vec::new();
     for ic in &sc.input_cells {
-        let Some(cell_ref) = ibis_calc::formula::parser::parse_cell(&ic.r) else { continue };
+        let Some(cell_ref) = xs_calc::formula::parser::parse_cell(&ic.r) else { continue };
         let col = cell_ref.column;
         let row = cell_ref.row;
         let val = if let Ok(n) = ic.val.parse::<f64>() {
@@ -4163,7 +4163,7 @@ fn apply_create_scenario_summary(presentation: &mut Presentation, slide: SlideId
     let mut changing_cells: Vec<(u32, u32, String)> = Vec::new();
     for sc in &scenarios.scenarios {
         for ic in &sc.input_cells {
-            if let Some(c) = ibis_calc::formula::parser::parse_cell(&ic.r) {
+            if let Some(c) = xs_calc::formula::parser::parse_cell(&ic.r) {
                 if !changing_cells.iter().any(|(col, row, _)| *col == c.column && *row == c.row) {
                     let name = cell_name(c.column, c.row);
                     let split = name.find(|ch: char| ch.is_ascii_digit()).unwrap_or(name.len());
@@ -4193,7 +4193,7 @@ fn apply_create_scenario_summary(presentation: &mut Presentation, slide: SlideId
                     }
                 }
             }
-        } else if let Some(c) = ibis_calc::formula::parser::parse_cell(spec) {
+        } else if let Some(c) = xs_calc::formula::parser::parse_cell(spec) {
             if !result_cells.iter().any(|(col, row, _)| *col == c.column && *row == c.row) {
                 let name = cell_name(c.column, c.row);
                 let split = name.find(|ch: char| ch.is_ascii_digit()).unwrap_or(name.len());
@@ -4242,7 +4242,7 @@ fn apply_create_scenario_summary(presentation: &mut Presentation, slide: SlideId
         let mut work = presentation.clone();
         let mut changed = Vec::new();
         for ic in &sc.input_cells {
-            if let Some(c) = ibis_calc::formula::parser::parse_cell(&ic.r) {
+            if let Some(c) = xs_calc::formula::parser::parse_cell(&ic.r) {
                 let col = c.column;
                 let row = c.row;
                 let val = if let Ok(n) = ic.val.parse::<f64>() {
@@ -4282,7 +4282,7 @@ fn apply_create_scenario_summary(presentation: &mut Presentation, slide: SlideId
         let _ = recalculate_cells(&mut work, &changed);
         let sc_changing: Vec<CellValue> = changing_cells.iter().map(|&(col, row, _)| {
             sc.input_cells.iter().find_map(|ic| {
-                if let Some(c) = ibis_calc::formula::parser::parse_cell(&ic.r) {
+                if let Some(c) = xs_calc::formula::parser::parse_cell(&ic.r) {
                     if c.column == col && c.row == row {
                         return if let Ok(n) = ic.val.parse::<f64>() {
                             Some(CellValue::Number(n))
@@ -5286,7 +5286,7 @@ fn copy_sheet_names(presentation: &mut Presentation, from: usize, to: usize, cop
     let is_internal = |n: &crate::sheet::DefinedName| n.name.starts_with("_xl");
     let refers_to_sheet = |formula: &str| {
         let mut found = false;
-        ibis_calc::formula::rewrite_references(formula, |r| {
+        xs_calc::formula::rewrite_references(formula, |r| {
             if r.sheet.as_ref().is_some_and(|s| s.book.is_none() && s.first.eq_ignore_ascii_case(&from_name)) {
                 found = true;
             }
@@ -5301,7 +5301,7 @@ fn copy_sheet_names(presentation: &mut Presentation, from: usize, to: usize, cop
             .names
             .iter()
             .filter(|n| n.sheet.is_none() && !is_internal(n) && !depend.contains(&n.name.to_lowercase()))
-            .filter(|n| ibis_calc::formula::name_candidates(&n.formula).iter().any(|(_, w)| depend.contains(&w.to_lowercase())))
+            .filter(|n| xs_calc::formula::name_candidates(&n.formula).iter().any(|(_, w)| depend.contains(&w.to_lowercase())))
             .map(|n| n.name.to_lowercase())
             .collect();
         if more.is_empty() {
@@ -5313,7 +5313,7 @@ fn copy_sheet_names(presentation: &mut Presentation, from: usize, to: usize, cop
         .names
         .iter()
         .filter(|n| !is_internal(n) && (n.sheet == Some(from) || (n.sheet.is_none() && depend.contains(&n.name.to_lowercase()))))
-        .map(|n| crate::sheet::DefinedName { name: n.name.clone(), sheet: Some(to), formula: ibis_calc::formula::rename_sheet(&n.formula, &from_name, copy_name), hidden: n.hidden })
+        .map(|n| crate::sheet::DefinedName { name: n.name.clone(), sheet: Some(to), formula: xs_calc::formula::rename_sheet(&n.formula, &from_name, copy_name), hidden: n.hidden })
         .filter(|n| !wb.names.iter().any(|o| o.sheet == n.sheet && o.name.eq_ignore_ascii_case(&n.name)))
         .collect();
     if made.is_empty() {
@@ -5363,7 +5363,7 @@ fn move_name(presentation: &mut Presentation, name: String, from: Option<usize>,
     let moved = name.clone();
     Arc::make_mut(presentation.workbook.as_mut().ok_or(EditError::IndexOutOfRange)?).names[at].sheet = to;
     crate::sheet_ops::rewrite_formulas(presentation, &|index, text| {
-        ibis_calc::formula::rewrite_name_uses(text, &moved, |written| {
+        xs_calc::formula::rewrite_name_uses(text, &moved, |written| {
             // Does this use stand for the name being moved?
             let reaches = match (written, from) {
                 (Some(w), Some(f)) => sheet_names.get(f).is_some_and(|n| n.to_lowercase() == w.to_lowercase()),
@@ -5425,8 +5425,8 @@ fn structure(presentation: &mut Presentation, slide: SlideId, insert: bool, axis
         Axis::Columns => sheet.columns.len(),
     } as u32;
     let limit = match axis {
-        Axis::Rows => ibis_calc::formula::MAX_ROW,
-        Axis::Columns => ibis_calc::formula::MAX_COLUMN,
+        Axis::Rows => xs_calc::formula::MAX_ROW,
+        Axis::Columns => xs_calc::formula::MAX_COLUMN,
     } + 1;
     if at > len || (!insert && at + count > len) || at + count > limit {
         return Err(EditError::IndexOutOfRange);
@@ -5827,7 +5827,7 @@ fn move_cells(presentation: &mut Presentation, slide: SlideId, from: CellRange, 
     let names: Vec<String> = presentation.workbook.as_ref().map(|w| w.sheets.iter().map(|s| s.name.clone()).collect()).unwrap_or_default();
     let mut changed = crate::sheet_ops::rewrite_formulas(presentation, &|own, f| {
         let own = names.get(own).map(String::as_str).unwrap_or("");
-        ibis_calc::formula::rewrite_references(f, |a| {
+        xs_calc::formula::rewrite_references(f, |a| {
             let here = match &a.sheet {
                 None => own.eq_ignore_ascii_case(&name),
                 Some(s) => s.book.is_none() && s.last.is_none() && s.first.eq_ignore_ascii_case(&name),
@@ -6311,7 +6311,7 @@ mod tests {
     fn editing_an_unrelated_cell_calculates_only_the_volatile_formulas() {
         let issue = "LET(Xtime,LAMBDA(LET(n,NOW(),LAMBDA(ROUND((NOW()-n)*24*3600,2)))),_t,Xtime(),a,SEQUENCE(2^20),b,10,f,LAMBDA(LET(_1,a+1,_1)),g,LAMBDA(g,n,LET(h,f(),IF(n<1,h,g(g,n-1)))),i,g(g,b),_t())";
         let heavy = "LET(a,SEQUENCE(2^20),SUM(a+1))";
-        let secs = |t0: u64| (ibis_calc::clock::monotonic_nanos().unwrap() - t0) as f64 / 1e9;
+        let secs = |t0: u64| (xs_calc::clock::monotonic_nanos().unwrap() - t0) as f64 / 1e9;
         let (mut d, s) = workbook();
         set(&mut d, s, 0, 0, CellInput::Value(CellValue::Number(1.0)));
         set(&mut d, s, 0, 1, CellInput::Formula("A1+1".into()));
@@ -6326,15 +6326,15 @@ mod tests {
             cells
         };
         assert_eq!(reached(&d), vec![(0, 0, 1)]);
-        let t0 = ibis_calc::clock::monotonic_nanos().unwrap();
+        let t0 = xs_calc::clock::monotonic_nanos().unwrap();
         set(&mut d, s, 0, 0, CellInput::Value(CellValue::Number(2.0)));
         let edit_without_volatile = secs(t0);
         // The issue's formula holds NOW(): it is volatile, so every edit calculates it again (Excel does the same).
-        let t0 = ibis_calc::clock::monotonic_nanos().unwrap();
+        let t0 = xs_calc::clock::monotonic_nanos().unwrap();
         set(&mut d, s, 1, 0, CellInput::Formula(issue.into()));
         let entering = secs(t0);
         assert_eq!(reached(&d), vec![(0, 0, 1), (0, 1, 0)]);
-        let t0 = ibis_calc::clock::monotonic_nanos().unwrap();
+        let t0 = xs_calc::clock::monotonic_nanos().unwrap();
         set(&mut d, s, 0, 0, CellInput::Value(CellValue::Number(3.0)));
         let edit_with_volatile = secs(t0);
         eprintln!("GitHub #109: edit of an unrelated cell {edit_without_volatile:.4} s without the issue's formula, {edit_with_volatile:.4} s with it (entering it: {entering:.4} s)");
@@ -6613,7 +6613,7 @@ mod tests {
         for (row,(input,expected)) in cases.into_iter().enumerate(){set(&mut d,s,row as u32,0,CellInput::Value(CellValue::Text(input.into())));for (column,name) in [(1,"JIS"),(2,"DBCS")]{set(&mut d,s,row as u32,column,CellInput::Formula(format!("{name}(A{})",row+1)));assert_eq!(cell(&d,s,row as u32,column).unwrap().value,CellValue::Text(expected.into()),"{name}/{input}");}}
         set(&mut d,s,6,1,CellInput::Formula("JIS(123)".into()));assert_eq!(cell(&d,s,6,1).unwrap().value,CellValue::Text("１２３".into()));set(&mut d,s,7,1,CellInput::Formula("JIS(NA())".into()));assert_eq!(cell(&d,s,7,1).unwrap().value,CellValue::Error(CellError::NA));assert!(d.undo());assert!(d.redo());
         for (row,formula) in [(8,"JIS()"),(9,"JIS(\"a\",\"b\")")]{set(&mut d,s,row,1,CellInput::Formula(formula.into()));assert_eq!(cell(&d,s,row,1).unwrap().value,CellValue::Error(CellError::Value));}
-        assert!(ibis_calc::functions::implemented().contains(&"JIS"));
+        assert!(xs_calc::functions::implemented().contains(&"JIS"));
 
     }
 
@@ -7131,11 +7131,11 @@ mod tests {
             set(&mut d, slide, 1, 1, CellInput::Formula("SEQUENCE(3)".into()));
             // No dynamic flag on D3: the same stored legacy expression intersects row 3.
             let view = crate::sheet_calc::BookView::new(d.presentation());
-            let expr = ibis_calc::formula::parse(formula).unwrap();
-            assert_eq!(ibis_calc::eval::evaluate_cell(&view, &ibis_calc::eval::Stored, 0, 2, 3, &expr), ibis_calc::CellValue::Number(4.0), "legacy {formula}");
+            let expr = xs_calc::formula::parse(formula).unwrap();
+            assert_eq!(xs_calc::eval::evaluate_cell(&view, &xs_calc::eval::Stored, 0, 2, 3, &expr), xs_calc::CellValue::Number(4.0), "legacy {formula}");
             for explicit in ["@B2#*2", "@B2:B4*2"] {
-                let expr=ibis_calc::formula::parse(explicit).unwrap();
-                assert_eq!(ibis_calc::eval::evaluate_cell(&view, &ibis_calc::eval::Stored, 0, 2, 3, &expr), ibis_calc::CellValue::Number(4.0), "explicit {explicit}");
+                let expr=xs_calc::formula::parse(explicit).unwrap();
+                assert_eq!(xs_calc::eval::evaluate_cell(&view, &xs_calc::eval::Stored, 0, 2, 3, &expr), xs_calc::CellValue::Number(4.0), "explicit {explicit}");
             }
             set(&mut d, slide, 2, 3, CellInput::Formula(formula.into()));
             let check=|d:&Document|{for r in 0..3 {assert_eq!(cell(d,slide,r+2,3).map(|x|x.value).unwrap_or_default(),CellValue::Number(((r+1)*2)as f64),"dynamic {formula}/{r}");}};
@@ -7251,7 +7251,7 @@ mod tests {
     #[test]
     fn file_lambda_parameters_do_not_become_cell_references() {
         for (file,expected)in [("_xlfn.MAP({1;2},{3;4},_xlfn.LAMBDA(_xlpm.x0,_xlpm.x1,_xlpm.x0+_xlpm.x1))",4.0),("_xlfn.LET(_xlpm.A1,5,_xlpm.A1+A1)",15.0),("_xlfn.LET(_xlpm.TRUE,5,_xlpm.TRUE+IF(TRUE,1,0))",6.0),("_xlfn.LAMBDA(_xlpm.A1,_xlpm.A1+1)(5)",6.0),("_xlfn.LET(_XLPM.A1,5,_xlpm.a1+A1)",15.0)] {
-            let(mut d,slide)=workbook();set(&mut d,slide,0,0,CellInput::Value(CellValue::Number(10.0)));let formula=ibis_calc::formula::from_file(file);set(&mut d,slide,3,3,CellInput::Formula(formula));assert_eq!(cell(&d,slide,3,3).unwrap().value,CellValue::Number(expected),"{file}");assert!(d.undo());assert!(d.redo());assert_eq!(cell(&d,slide,3,3).unwrap().value,CellValue::Number(expected));
+            let(mut d,slide)=workbook();set(&mut d,slide,0,0,CellInput::Value(CellValue::Number(10.0)));let formula=xs_calc::formula::from_file(file);set(&mut d,slide,3,3,CellInput::Formula(formula));assert_eq!(cell(&d,slide,3,3).unwrap().value,CellValue::Number(expected),"{file}");assert!(d.undo());assert!(d.redo());assert_eq!(cell(&d,slide,3,3).unwrap().value,CellValue::Number(expected));
         }
     }
 
@@ -7530,7 +7530,7 @@ mod tests {
         set(&mut d, s, 0, 1, CellInput::Value(CellValue::Number(5.0)));
         let list = |formula: &str| {
             let view = crate::sheet_calc::BookView::new(d.presentation());
-            ibis_calc::recalc::evaluate_list(&view, (0, 4, 4), formula)
+            xs_calc::recalc::evaluate_list(&view, (0, 4, 4), formula)
         };
         let text = |names: &[&str]| Some(names.iter().map(|n| CellValue::Text((*n).into())).collect::<Vec<_>>());
         assert_eq!(list("OFFSET(A1,0,0,2,1)"), text(&["red", "green"]));
@@ -7616,7 +7616,7 @@ mod tests {
     #[test]
     fn top_period_date_and_colour_filters() {
         use crate::sheet::{ColumnFilter, DateGroup};
-        use ibis_calc::eval::convert::serial_from_date;
+        use xs_calc::eval::convert::serial_from_date;
         let sheet = filter_sheet(&[("5", 0), ("40", 0), ("15", 1), ("30", 2), ("20", 0)]);
         let top = |top: bool, percent: bool, value: &str| ColumnFilter::Top { top, percent, value: value.into() };
         assert_eq!(kept(&sheet, top(true, false, "2"), None), vec![2, 4]);
@@ -8124,8 +8124,8 @@ mod tests {
 
         // Delete TaxRate: formulas referencing it now evaluate to #NAME?
         d.execute(vec![Command::Sheet(SheetCommand::SetName { name: "TaxRate".into(), sheet: None, formula: None })]).unwrap();
-        assert!(matches!(cell(&d, s, 0, 1).unwrap().value, CellValue::Error(ibis_calc::CellError::Name)));
-        assert!(matches!(cell(&d, s, 2, 1).unwrap().value, CellValue::Error(ibis_calc::CellError::Name)));
+        assert!(matches!(cell(&d, s, 0, 1).unwrap().value, CellValue::Error(xs_calc::CellError::Name)));
+        assert!(matches!(cell(&d, s, 2, 1).unwrap().value, CellValue::Error(xs_calc::CellError::Name)));
         // SubTotal (B2) and DoubleVal (B4) still valid
         assert_eq!(cell(&d, s, 1, 1).unwrap().value, CellValue::Number(600.0));
         assert_eq!(cell(&d, s, 3, 1).unwrap().value, CellValue::Number(50.0));

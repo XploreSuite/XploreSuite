@@ -3,20 +3,20 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! A presentation written as an OpenDocument presentation reads back as the same slides, texts and shapes.
 
-use ibis_doc_model::{Presentation, ShapeKind};
+use xs_doc_model::{Presentation, ShapeKind};
 
 fn path(name: &str) -> std::path::PathBuf {
     std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test/editing").join(name)
 }
 
 fn read(name: &str) -> Presentation {
-    ibis_odf::read(&std::fs::read(path(name)).unwrap()).unwrap()
+    xs_odf::read(&std::fs::read(path(name)).unwrap()).unwrap()
 }
 
 fn round_trip(p: &Presentation) -> Presentation {
-    let odp = ibis_odf::write_odp(p).expect("written");
-    assert!(ibis_odf::odp::is_odp(&odp));
-    ibis_odf::read(&odp).expect("read back")
+    let odp = xs_odf::write_odp(p).expect("written");
+    assert!(xs_odf::odp::is_odp(&odp));
+    xs_odf::read(&odp).expect("read back")
 }
 
 fn texts(p: &Presentation) -> Vec<Vec<String>> {

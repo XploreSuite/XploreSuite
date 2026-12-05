@@ -369,10 +369,10 @@ fn body_pr(cx: &Cx, chain: &[(&'static str, String)]) -> String {
 /// The preset shape of a custom shape's type.
 fn preset_of(kind: &str) -> Option<String> {
     if let Some(name) = kind.strip_prefix("ooxml-") {
-        return ibis_formats::preset_geometry(name).is_some().then(|| name.to_string());
+        return xs_formats::preset_geometry(name).is_some().then(|| name.to_string());
     }
     if let Some(n) = kind.strip_prefix("mso-spt").and_then(|n| n.parse::<u16>().ok()) {
-        return ibis_formats::officeart_xml::preset(n).map(str::to_string);
+        return xs_formats::officeart_xml::preset(n).map(str::to_string);
     }
     let name = match kind {
         "rectangle" | "quadrat" => "rect",

@@ -6,7 +6,7 @@
 
 use gpui_kit::component::input::InputState;
 use gpui_kit::*;
-use ibis_doc_model::{Command, FontSet, Rgb, ThemeFonts};
+use xs_doc_model::{Command, FontSet, Rgb, ThemeFonts};
 
 use crate::shell::theme_panel::{COLORS, THEME_PALETTES, ThemePanel};
 use crate::shell::chrome::SidebarPanel;
@@ -20,17 +20,17 @@ fn parse_hex(text: &str) -> Option<Rgb> {
     (t.len() == 6).then(|| u32::from_str_radix(t, 16).ok()).flatten().map(Rgb)
 }
 
-#[ibis_office_macros::editor_ext(ThemePanelExt)]
+#[xs_office_macros::editor_ext(ThemePanelExt)]
 impl SlideEditor {
     /// The workbook's 10 palette theme colors (lt1, dk1, lt2, dk2, accent1..6)
     /// based on the current workbook model theme, falling back to source.
     pub(crate) fn current_theme_palette_colors(&self) -> [Rgb; 10] {
         if let Some(w) = self.presentation().workbook.as_ref() {
             if !w.theme_colors.is_empty() {
-                return ibis_formats::workbook_theme_colors_from_slice(&w.theme_colors);
+                return xs_formats::workbook_theme_colors_from_slice(&w.theme_colors);
             }
         }
-        ibis_formats::workbook_theme_colors(self.source.as_deref())
+        xs_formats::workbook_theme_colors(self.source.as_deref())
     }
 
     /// Check if the workbook matches a predefined theme palette preset.
@@ -186,7 +186,7 @@ impl SlideEditor {
             other => other,
         };
         let current = self.presentation().theme_effects.as_deref().unwrap_or("office");
-        let Some(preset) = ibis_formats::theme_effects::find_effect_preset(preset_id) else { return false };
+        let Some(preset) = xs_formats::theme_effects::find_effect_preset(preset_id) else { return false };
         current.eq_ignore_ascii_case(preset.id) || current.eq_ignore_ascii_case(preset.name)
     }
 
@@ -198,7 +198,7 @@ impl SlideEditor {
             "intense" => "metro",
             other => other,
         };
-        let Some(preset) = ibis_formats::theme_effects::find_effect_preset(preset_id) else { return };
+        let Some(preset) = xs_formats::theme_effects::find_effect_preset(preset_id) else { return };
         self.commit_cell_edit(cx);
         self.run_sheet(vec![Command::SetThemeEffects { name: Some(preset.id.to_string()) }], cx);
         self.status = Some(crate::shell::i18n::format("xlsx.theme-effect-applied", &[("name", &crate::shell::i18n::text(preset.label_key))]).into());

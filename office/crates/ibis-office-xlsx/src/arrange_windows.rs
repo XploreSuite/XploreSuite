@@ -27,7 +27,7 @@ pub struct ArrangeWindowsPanel {
     pub ui: Rc<RefCell<BTreeMap<String, Bounds<Pixels>>>>,
 }
 
-#[ibis_office_macros::editor_ext(ArrangeWindows)]
+#[xs_office_macros::editor_ext(ArrangeWindows)]
 impl SlideEditor {
     pub(crate) fn toggle_arrange_windows_panel(&mut self, _window: &mut Window, cx: &mut Context<Self>) {
         if self.wb().panels.arrange_windows.is_some() {

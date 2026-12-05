@@ -5,8 +5,8 @@
 //! back unchanged through the package: saved untouched it is the same bytes,
 //! and with every XML part written from the tree it means the same.
 
-use ibis_ooxml::canon::diff_packages;
-use ibis_ooxml::{Package, SaveOptions};
+use xs_ooxml::canon::diff_packages;
+use xs_ooxml::{Package, SaveOptions};
 
 fn corpus() -> Vec<std::path::PathBuf> {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test");
@@ -17,7 +17,7 @@ fn corpus() -> Vec<std::path::PathBuf> {
             let path = entry.path();
             let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase();
             // (A password-protected file is a compound file, not a package.)
-            if matches!(ext.as_str(), "pptx" | "xlsx" | "docx") && !std::fs::read(&path).is_ok_and(|d| ibis_ooxml::cfb::is_cfb(&d)) {
+            if matches!(ext.as_str(), "pptx" | "xlsx" | "docx") && !std::fs::read(&path).is_ok_and(|d| xs_ooxml::cfb::is_cfb(&d)) {
                 files.push(path);
             }
         }

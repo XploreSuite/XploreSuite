@@ -8,7 +8,7 @@ use gpui_kit::component::input::InputState;
 use gpui_kit::component::v_flex;
 use gpui_kit::*;
 use crate::shell::palette::rgb;
-use ibis_doc_model::{Command, ShapeId, ShapeKind};
+use xs_doc_model::{Command, ShapeId, ShapeKind};
 
 use crate::shell::chrome::{ShownNumber, SidebarPanel, SpinnerSpec, Typed};
 use crate::shell::editor::SlideEditor;
@@ -41,7 +41,7 @@ fn length(number: &ShownNumber, value: &str) -> Option<i64> {
     }
 }
 
-#[ibis_office_macros::editor_ext(CellSizePanelExt)]
+#[xs_office_macros::editor_ext(CellSizePanelExt)]
 impl SlideEditor {
     /// The rows and columns of the table cells selected (the edited cell to the one Shift+clicked).
     fn selected_cell_span(&self) -> Option<(ShapeId, (usize, usize), (usize, usize))> {

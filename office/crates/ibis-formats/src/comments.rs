@@ -9,7 +9,7 @@
 
 use std::collections::HashMap;
 
-use ibis_doc_model::{Author, CommentReply, EmuPoint, ShapeId, SlideComment};
+use xs_doc_model::{Author, CommentReply, EmuPoint, ShapeId, SlideComment};
 use roxmltree::{Document, Node};
 
 use crate::package::{Package, Relationship};

@@ -5,8 +5,8 @@
 //! the series' own XML (no `c:spPr` in the file, the theme's colours) stays as it
 //! was (scenario xsc37: the saved chart had gained a fixed-colour `c:spPr` in each
 //! series, placed after `c:invertIfNegative` and with `a:ln` before the fill).
-use ibis_doc_model::{CellEdit, CellInput, CellValue, Command, Document, SheetCommand, ShapeKind};
-use ibis_ooxml::{Package, SaveOptions};
+use xs_doc_model::{CellEdit, CellInput, CellValue, Command, Document, SheetCommand, ShapeKind};
+use xs_ooxml::{Package, SaveOptions};
 
 const CHART: &str = "xl/charts/chart1.xml";
 
@@ -34,7 +34,7 @@ fn changed_cell_rewrites_the_chart_cache_only() {
     let data = sales();
     let original = Package::open(data.clone()).unwrap().read(CHART).unwrap();
     assert!(!String::from_utf8_lossy(&original).contains("spPr><a:solidFill"), "the fixture's series have no fill of their own");
-    let opened = ibis_formats::open(data).unwrap();
+    let opened = xs_formats::open(data).unwrap();
     let mut doc = Document::new(opened.presentation.clone());
     let slide = doc.presentation().slides.iter().find(|s| s.shapes.iter().any(|sh| matches!(sh.kind, ShapeKind::Chart(_)))).unwrap().id;
     // B4 (北町店, 4月): 1,250,000 → 1,260,000, as in xsc37.

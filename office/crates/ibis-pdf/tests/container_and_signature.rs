@@ -2,12 +2,12 @@
 // Copyright (c) ibis inc. and masanork (contributed under the ibisOffice CLA, https://github.com/ibisjp/ibis-office/issues/235)
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 
-use ibis_pdf::cos::{CosDict, CosObj, ObjectId, StreamData};
-use ibis_pdf::scene::collect_pages;
-use ibis_pdf::signature::{
+use xs_pdf::cos::{CosDict, CosObj, ObjectId, StreamData};
+use xs_pdf::scene::collect_pages;
+use xs_pdf::signature::{
     ByteRangeStatus, SubFilter, compute_byte_range_sha256, inspect_signatures,
 };
-use ibis_pdf::{PdfContainer, SaveMode};
+use xs_pdf::{PdfContainer, SaveMode};
 use sha2::{Digest, Sha256};
 
 fn build_synthetic_pdf(page_count: usize, content_text: &str) -> Vec<u8> {

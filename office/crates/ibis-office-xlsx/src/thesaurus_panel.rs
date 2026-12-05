@@ -8,7 +8,7 @@
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::{ActiveTheme as _, Sizable as _, h_flex, v_flex};
 use gpui_kit::*;
-use ibis_doc_model::{CellEdit, CellInput, CellValue, Command, SheetCommand};
+use xs_doc_model::{CellEdit, CellInput, CellValue, Command, SheetCommand};
 
 use crate::shell::thesaurus::{ThesaurusResult, lookup};
 use crate::shell::chrome::SidebarPanel;
@@ -24,7 +24,7 @@ pub(crate) struct SheetThesaurusPanel {
     _subscription: Subscription,
 }
 
-#[ibis_office_macros::editor_ext(ThesaurusPanel)]
+#[xs_office_macros::editor_ext(ThesaurusPanel)]
 impl SlideEditor {
     /// The text of the selected cell (what it shows).
     fn selected_cell_text(&self) -> String {

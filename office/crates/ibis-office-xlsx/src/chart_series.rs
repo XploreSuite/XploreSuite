@@ -15,14 +15,14 @@ use gpui_kit::component::input::InputState;
 use gpui_kit::component::{ActiveTheme as _, Sizable as _, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
-use ibis_doc_model::chart::{AxisKind, MarkerSymbol};
-use ibis_doc_model::{Chart, Color, Command, Fill, Number, Rgb, ShapeKind, Stroke};
+use xs_doc_model::chart::{AxisKind, MarkerSymbol};
+use xs_doc_model::{Chart, Color, Command, Fill, Number, Rgb, ShapeKind, Stroke};
 use crate::ext::*;
 
 pub struct SeriesEditor {
     pub chart: Chart,
     pub index: Option<usize>,
-    owner_slide: ibis_doc_model::SlideId,
+    owner_slide: xs_doc_model::SlideId,
     pub tab: usize,
     pub name: Entity<InputState>,
     pub categories: Entity<InputState>,
@@ -35,9 +35,9 @@ pub struct SeriesEditor {
     pub period: Entity<InputState>,
     pub(crate) error_value: Entity<InputState>,
     pub secondary: bool,
-    refs: ibis_formats::SeriesRefs,
+    refs: xs_formats::SeriesRefs,
     pub(crate) header: bool,
-    full_refs: ibis_formats::SeriesRefs,
+    full_refs: xs_formats::SeriesRefs,
     manual_name: String,
     pub error: Option<SharedString>,
 }
@@ -48,7 +48,7 @@ fn row(key: &str, control: impl IntoElement) -> chrome::control_row::ControlRow 
     chrome::control_row(crate::shell::i18n::text(key), control)
 }
 
-#[ibis_office_macros::editor_ext(ChartSeries)]
+#[xs_office_macros::editor_ext(ChartSeries)]
 impl SlideEditor {
     pub fn toggle_chart_series_header(&mut self,on:bool,window:&mut Window,cx:&mut Context<Self>){
         let Some(edit)=self.wb_mut().chart_edit.as_mut().and_then(|p|p.series_editor.as_mut())else{return;};
@@ -60,20 +60,20 @@ impl SlideEditor {
         }
         let mut refs=edit.full_refs.clone();
         if on {
-            let Some((sheet,mut values))=refs.values.as_deref().and_then(ibis_formats::parse_ref)else{return;};
-            let first=ibis_doc_model::CellRange{last_row:values.first_row,last_column:values.first_column,..values};
-            refs.name=Some(ibis_formats::format_ref(&sheet,first));
+            let Some((sheet,mut values))=refs.values.as_deref().and_then(xs_formats::parse_ref)else{return;};
+            let first=xs_doc_model::CellRange{last_row:values.first_row,last_column:values.first_column,..values};
+            refs.name=Some(xs_formats::format_ref(&sheet,first));
             if values.first_column==values.last_column && values.first_row<values.last_row{values.first_row+=1;}
             else if values.first_row==values.last_row && values.first_column<values.last_column{values.first_column+=1;}else{return;}
-            refs.values=Some(ibis_formats::format_ref(&sheet,values));
-            if let Some((sheet,mut cat))=refs.categories.as_deref().and_then(ibis_formats::parse_ref){
+            refs.values=Some(xs_formats::format_ref(&sheet,values));
+            if let Some((sheet,mut cat))=refs.categories.as_deref().and_then(xs_formats::parse_ref){
                 if cat.first_column==cat.last_column && cat.first_row<cat.last_row{cat.first_row+=1;}else if cat.first_row==cat.last_row && cat.first_column<cat.last_column{cat.first_column+=1;}
-                refs.categories=Some(ibis_formats::format_ref(&sheet,cat));
+                refs.categories=Some(xs_formats::format_ref(&sheet,cat));
             }
         }else{refs.name=None;}
         edit.header=on;edit.refs=refs.clone();
         let name_field=edit.name.clone();let manual_name=edit.manual_name.clone();
-        let displayed=if on{refs.name.as_deref().and_then(ibis_formats::parse_ref).and_then(|(sheet,r)|ibis_formats::sheet_of(self.presentation(),&sheet).and_then(|s|s.cell(r.first_row,r.first_column)).map(|c|c.text.clone())).unwrap_or_default()}else{manual_name};
+        let displayed=if on{refs.name.as_deref().and_then(xs_formats::parse_ref).and_then(|(sheet,r)|xs_formats::sheet_of(self.presentation(),&sheet).and_then(|s|s.cell(r.first_row,r.first_column)).map(|c|c.text.clone())).unwrap_or_default()}else{manual_name};
         let edit=self.wb().chart_edit.as_ref().unwrap().series_editor.as_ref().unwrap();
         let fields=[(edit.values.clone(),refs.values.unwrap_or_default()),(edit.categories.clone(),refs.categories.unwrap_or_default()),(name_field,displayed)];
         for (field,value) in fields{field.update(cx,|i,cx|i.set_value(value,window,cx));}
@@ -170,7 +170,7 @@ impl SlideEditor {
                 (
                     edit.line_width.clone(),
                     s.stroke.as_ref().map_or("0".into(), |s| {
-                        ibis_calc::number_to_xml(s.width as f64 / 12700.)
+                        xs_calc::number_to_xml(s.width as f64 / 12700.)
                     }),
                 ),
             ];
@@ -269,7 +269,7 @@ impl SlideEditor {
             .map(|i| {
                 if matches!(
                     chart.axes[i].side,
-                    ibis_doc_model::chart::Side::Left | ibis_doc_model::chart::Side::Right
+                    xs_doc_model::chart::Side::Left | xs_doc_model::chart::Side::Right
                 ) {
                     "chart.ui.vertical-categories"
                 } else {
@@ -328,7 +328,7 @@ impl SlideEditor {
                         s.x_values
                             .iter()
                             .take(8)
-                            .map(|v| v.map_or(String::new(), |n| ibis_calc::number_to_xml(n.0)))
+                            .map(|v| v.map_or(String::new(), |n| xs_calc::number_to_xml(n.0)))
                             .collect::<Vec<_>>()
                             .join(", ")
                     } else {
@@ -351,7 +351,7 @@ impl SlideEditor {
                         "chart.ui.horizontal-values"
                     } else if matches!(
                         chart.axes[i].side,
-                        ibis_doc_model::chart::Side::Left | ibis_doc_model::chart::Side::Right
+                        xs_doc_model::chart::Side::Left | xs_doc_model::chart::Side::Right
                     ) {
                         "chart.ui.vertical-categories-label"
                     } else {
@@ -387,10 +387,10 @@ impl SlideEditor {
                     s.name.clone()
                 };
                 let kind = match group.kind {
-                    ibis_doc_model::ChartType::Bar { .. } => "bar_chart",
-                    ibis_doc_model::ChartType::Line => "show_chart",
-                    ibis_doc_model::ChartType::Pie { .. } | ibis_doc_model::ChartType::Doughnut { .. } => "pie_chart",
-                    ibis_doc_model::ChartType::Scatter { .. } | ibis_doc_model::ChartType::Bubble { .. } => "scatter_plot",
+                    xs_doc_model::ChartType::Bar { .. } => "bar_chart",
+                    xs_doc_model::ChartType::Line => "show_chart",
+                    xs_doc_model::ChartType::Pie { .. } | xs_doc_model::ChartType::Doughnut { .. } => "pie_chart",
+                    xs_doc_model::ChartType::Scatter { .. } | xs_doc_model::ChartType::Bubble { .. } => "scatter_plot",
                     _ => "insert_chart",
                 };
                 let secondary = secondary_value_axis(chart).is_some_and(|a| group.axes.contains(&chart.axes[a].id));
@@ -486,7 +486,7 @@ impl SlideEditor {
         groups.insert(to, moving);
         let moving = refs.remove(from);
         refs.insert(to, moving);
-        let mut compact: Vec<ibis_doc_model::ChartGroup> = Vec::new();
+        let mut compact: Vec<xs_doc_model::ChartGroup> = Vec::new();
         for g in groups {
             if let Some(last) = compact.last_mut() {
                 let mut a = last.clone();
@@ -503,7 +503,7 @@ impl SlideEditor {
         chart.groups = compact;
         chart.cell_refs = refs
             .iter()
-            .map(|r| ibis_doc_model::SeriesCells {
+            .map(|r| xs_doc_model::SeriesCells {
                 name: r.name.clone(),
                 categories: r.categories.clone(),
                 values: r.values.clone(),
@@ -513,7 +513,7 @@ impl SlideEditor {
         source.set_chart_data(
             shape,
             chart.clone(),
-            ibis_formats::ChartData {
+            xs_formats::ChartData {
                 workbook: vec![],
                 series: refs,
             },
@@ -574,9 +574,9 @@ impl SlideEditor {
             _ => String::new(),
         };
         let mut full_refs=refs.clone();
-        let header=refs.name.as_ref().and_then(|n|ibis_formats::parse_ref(n)).zip(refs.values.as_ref().and_then(|v|ibis_formats::parse_ref(v))).is_some_and(|((ns,n),(vs,v))|ns==vs && n.first_row==n.last_row && n.first_column==n.last_column && ((v.first_column==v.last_column && n.first_column==v.first_column && n.first_row.checked_add(1)==Some(v.first_row)) || (v.first_row==v.last_row && n.first_row==v.first_row && n.first_column.checked_add(1)==Some(v.first_column))));
+        let header=refs.name.as_ref().and_then(|n|xs_formats::parse_ref(n)).zip(refs.values.as_ref().and_then(|v|xs_formats::parse_ref(v))).is_some_and(|((ns,n),(vs,v))|ns==vs && n.first_row==n.last_row && n.first_column==n.last_column && ((v.first_column==v.last_column && n.first_column==v.first_column && n.first_row.checked_add(1)==Some(v.first_row)) || (v.first_row==v.last_row && n.first_row==v.first_row && n.first_column.checked_add(1)==Some(v.first_column))));
         if header {
-            for r in [&mut full_refs.values,&mut full_refs.categories]{if let Some((sheet,mut range))=r.as_deref().and_then(ibis_formats::parse_ref){if range.first_column==range.last_column && range.first_row>0{range.first_row-=1;}else if range.first_row==range.last_row && range.first_column>0{range.first_column-=1;}*r=Some(ibis_formats::format_ref(&sheet,range));}}
+            for r in [&mut full_refs.values,&mut full_refs.categories]{if let Some((sheet,mut range))=r.as_deref().and_then(xs_formats::parse_ref){if range.first_column==range.last_column && range.first_row>0{range.first_row-=1;}else if range.first_row==range.last_row && range.first_column>0{range.first_column-=1;}*r=Some(xs_formats::format_ref(&sheet,range));}}
         }
         let editor = SeriesEditor {
             header, full_refs, manual_name:series.name.clone(),
@@ -622,7 +622,7 @@ impl SlideEditor {
                 series
                     .stroke
                     .as_ref()
-                    .map(|s| ibis_calc::number_to_xml(s.width as f64 / 12700.))
+                    .map(|s| xs_calc::number_to_xml(s.width as f64 / 12700.))
                     .unwrap_or_else(|| "0".into()),
                 cx,
                 window,
@@ -651,7 +651,7 @@ impl SlideEditor {
                     .error_bars
                     .as_ref()
                     .and_then(|e| e.value)
-                    .map_or("1".into(), |n| ibis_calc::number_to_xml(n.0)),
+                    .map_or("1".into(), |n| xs_calc::number_to_xml(n.0)),
                 cx,
                 window,
             ),
@@ -726,8 +726,8 @@ impl SlideEditor {
                             .iter()
                             .find(|s| s.id == id)
                             .map(|s| {
-                                ibis_formats::format_ref(
-                                    &ibis_formats::quote_sheet(s.name.as_deref().unwrap_or_default()),
+                                xs_formats::format_ref(
+                                    &xs_formats::quote_sheet(s.name.as_deref().unwrap_or_default()),
                                     r,
                                 )
                             })
@@ -786,14 +786,14 @@ impl SlideEditor {
                         .iter()
                         .find(|s| s.id == id)
                         .map(|s| {
-                            ibis_formats::format_ref(
-                                &ibis_formats::quote_sheet(s.name.as_deref().unwrap_or_default()),
+                            xs_formats::format_ref(
+                                &xs_formats::quote_sheet(s.name.as_deref().unwrap_or_default()),
                                 r,
                             )
                         })
                 })
         };
-        let refs = ibis_formats::SeriesRefs {
+        let refs = xs_formats::SeriesRefs {
             categories: normalize(read(&edit.categories)),
             values: normalize(read(&edit.values)),
             sizes: edit.refs.sizes.clone(),
@@ -803,7 +803,7 @@ impl SlideEditor {
         };
         let valid = |r: &Option<String>| {
             r.as_ref()
-                .is_some_and(|r| ibis_formats::parse_ref(r).is_some())
+                .is_some_and(|r| xs_formats::parse_ref(r).is_some())
         };
         let width = read(&edit.line_width)
             .parse::<f64>()
@@ -814,7 +814,7 @@ impl SlideEditor {
             .ok()
             .filter(|n| (2..=72).contains(n));
         if (refs.categories.is_some() && !valid(&refs.categories)) || !valid(&refs.values) || (from_inputs && (width.is_none() || marker.is_none()))
-            || (read(&edit.name).starts_with('=') && refs.name.as_ref().and_then(|r|ibis_formats::parse_ref(r)).is_none_or(|(_,r)|r.first_row!=r.last_row || r.first_column!=r.last_column)) {
+            || (read(&edit.name).starts_with('=') && refs.name.as_ref().and_then(|r|xs_formats::parse_ref(r)).is_none_or(|(_,r)|r.first_row!=r.last_row || r.first_column!=r.last_column)) {
             self.wb_mut()
                 .chart_edit
                 .as_mut()
@@ -914,15 +914,15 @@ impl SlideEditor {
                 secondary.id = target.axes.iter().map(|a| a.id).max().unwrap_or(0) + 1;
                 secondary.side = if matches!(
                     secondary.side,
-                    ibis_doc_model::chart::Side::Bottom | ibis_doc_model::chart::Side::Top
+                    xs_doc_model::chart::Side::Bottom | xs_doc_model::chart::Side::Top
                 ) {
-                    ibis_doc_model::chart::Side::Top
+                    xs_doc_model::chart::Side::Top
                 } else {
-                    ibis_doc_model::chart::Side::Right
+                    xs_doc_model::chart::Side::Right
                 };
                 secondary.source_id = Some(secondary.id);
                 secondary.deleted = false;
-                secondary.crosses = Some(ibis_doc_model::AxisCrosses::Maximum);
+                secondary.crosses = Some(xs_doc_model::AxisCrosses::Maximum);
                 secondary.crosses_at = None;
                 let id = secondary.id;
                 target.axes.push(secondary);
@@ -968,7 +968,7 @@ impl SlideEditor {
         }
         target.groups.retain(|g| !g.series.is_empty());
         ensure_primary_series_axis(&mut target);
-        let mut rebuilt = ibis_formats::sheet_chart_from_data(&target, self.presentation(), &allrefs);
+        let mut rebuilt = xs_formats::sheet_chart_from_data(&target, self.presentation(), &allrefs);
         // A literal series name is a draft value, not a workbook name formula.
         let flatindex = if append {
             allrefs.len() - 1
@@ -985,7 +985,7 @@ impl SlideEditor {
             s.name = draft.groups[0].series[0].name.clone();
         }
         }
-        source.set_chart_data(shape,rebuilt.clone(),ibis_formats::ChartData {workbook:vec![],series:allrefs.clone()});
+        source.set_chart_data(shape,rebuilt.clone(),xs_formats::ChartData {workbook:vec![],series:allrefs.clone()});
         if rebuilt != before {
             self.document.execute(vec![Command::SetShapeKind {slide:owner_slide,shape,kind:Box::new(ShapeKind::Chart(Box::new(rebuilt.clone())))}]).ok();
         }
@@ -1207,7 +1207,7 @@ impl SlideEditor {
                 .when(
                     matches!(
                         edit.chart.groups[0].kind,
-                        ibis_doc_model::ChartType::Scatter { .. }
+                        xs_doc_model::ChartType::Scatter { .. }
                     ),
                     |b| {
                         b.child(
@@ -1215,13 +1215,13 @@ impl SlideEditor {
                                 .label(crate::shell::i18n::text("chart.ui.smooth"))
                                 .checked(matches!(
                                     edit.chart.groups[0].kind,
-                                    ibis_doc_model::ChartType::Scatter { smooth: true }
+                                    xs_doc_model::ChartType::Scatter { smooth: true }
                                 ))
                                 .on_click(cx.listener(|e, on: &bool, _, cx| {
                                     let on = *on;
                                     e.change_sheet_chart(
                                         move |c| {
-                                            if let ibis_doc_model::ChartType::Scatter { smooth } =
+                                            if let xs_doc_model::ChartType::Scatter { smooth } =
                                                 &mut c.groups[0].kind
                                             {
                                                 *smooth = on;
@@ -1250,7 +1250,7 @@ impl SlideEditor {
             let dropdown=chrome::Dropdown::from_entries("chart-series-trend",crate::shell::i18n::text(current),entries,false,0,&cx.weak_entity()).into_any_element();
             body=body.child(chrome::dropdown_row(crate::shell::i18n::text("pptx.chrome.trendline"),div().w(chrome::FIELD_WIDTH).child(dropdown)));
             if let Some(t) = &s.trendline {
-                if t.kind == ibis_doc_model::chart::TrendlineType::Polynomial {
+                if t.kind == xs_doc_model::chart::TrendlineType::Polynomial {
                     body = body.child(row(
                         "chart.ui.order",
                         chrome::text_field(&edit.order).spinner(
@@ -1261,7 +1261,7 @@ impl SlideEditor {
                         ),
                     ));
                 }
-                if t.kind == ibis_doc_model::chart::TrendlineType::MovingAverage {
+                if t.kind == xs_doc_model::chart::TrendlineType::MovingAverage {
                     body = body.child(row(
                         "chart.ui.period",
                         chrome::text_field(&edit.period).spinner(
@@ -1397,19 +1397,19 @@ fn draft_axis_contains(chart: &Chart, index: usize, id: u32) -> bool {
     false
 }
 
-fn chart_kind_label(group: &ibis_doc_model::ChartGroup) -> &'static str {
+fn chart_kind_label(group: &xs_doc_model::ChartGroup) -> &'static str {
     crate::shell::chart_panel::ChartPreset::ALL
         .iter()
         .find(|(preset, _)| {
             let (kind, grouping) = preset.parts();
             let same = match (kind, group.kind) {
                 (
-                    ibis_doc_model::ChartType::Bar { horizontal: a, .. },
-                    ibis_doc_model::ChartType::Bar { horizontal: b, .. },
+                    xs_doc_model::ChartType::Bar { horizontal: a, .. },
+                    xs_doc_model::ChartType::Bar { horizontal: b, .. },
                 ) => a == b,
                 (
-                    ibis_doc_model::ChartType::Scatter { smooth: a },
-                    ibis_doc_model::ChartType::Scatter { smooth: b },
+                    xs_doc_model::ChartType::Scatter { smooth: a },
+                    xs_doc_model::ChartType::Scatter { smooth: b },
                 ) => a == b,
                 (a, b) => std::mem::discriminant(&a) == std::mem::discriminant(&b),
             };
@@ -1417,10 +1417,10 @@ fn chart_kind_label(group: &ibis_doc_model::ChartGroup) -> &'static str {
         })
         .map(|(_, key)| *key)
         .unwrap_or(match group.kind {
-            ibis_doc_model::ChartType::Radar { .. } => "_xlsx.radar",
-            ibis_doc_model::ChartType::Stock { .. } => "fix.chart-edit.stock-chart-options",
-            ibis_doc_model::ChartType::Surface { .. } => "fix.chart-edit.surface-type",
-            ibis_doc_model::ChartType::OfPie { .. } => "fix.chart-edit.pie-chart-type",
+            xs_doc_model::ChartType::Radar { .. } => "_xlsx.radar",
+            xs_doc_model::ChartType::Stock { .. } => "fix.chart-edit.stock-chart-options",
+            xs_doc_model::ChartType::Surface { .. } => "fix.chart-edit.surface-type",
+            xs_doc_model::ChartType::OfPie { .. } => "fix.chart-edit.pie-chart-type",
             _ => "chart.ui.type",
         })
 }
@@ -1433,15 +1433,15 @@ pub(crate) fn value_axis_label(chart: &Chart, secondary: bool) -> &'static str {
     };
     let side = axis.map(|i| chart.axes[i].side).or_else(|| {
         value_axis(chart).map(|i| match chart.axes[i].side {
-            ibis_doc_model::chart::Side::Left => ibis_doc_model::chart::Side::Right,
-            ibis_doc_model::chart::Side::Bottom => ibis_doc_model::chart::Side::Top,
+            xs_doc_model::chart::Side::Left => xs_doc_model::chart::Side::Right,
+            xs_doc_model::chart::Side::Bottom => xs_doc_model::chart::Side::Top,
             s => s,
         })
     });
     match side {
-        Some(ibis_doc_model::chart::Side::Bottom) => "chart.ui.bottom-value-axis",
-        Some(ibis_doc_model::chart::Side::Top) => "chart.ui.top-value-axis",
-        Some(ibis_doc_model::chart::Side::Right) => "chart.ui.right-value-axis",
+        Some(xs_doc_model::chart::Side::Bottom) => "chart.ui.bottom-value-axis",
+        Some(xs_doc_model::chart::Side::Top) => "chart.ui.top-value-axis",
+        Some(xs_doc_model::chart::Side::Right) => "chart.ui.right-value-axis",
         _ => "chart.ui.left-value-axis",
     }
 }
@@ -1449,7 +1449,7 @@ fn replace_range_axis(chart: &Chart, axes: &mut [u32], id: u32) {
     let vertical = value_axis(chart).is_some_and(|i| {
         matches!(
             chart.axes[i].side,
-            ibis_doc_model::chart::Side::Left | ibis_doc_model::chart::Side::Right
+            xs_doc_model::chart::Side::Left | xs_doc_model::chart::Side::Right
         )
     });
     if let Some(slot) = axes.iter_mut().find(|id| {
@@ -1458,7 +1458,7 @@ fn replace_range_axis(chart: &Chart, axes: &mut [u32], id: u32) {
                 && a.kind == AxisKind::Value
                 && matches!(
                     a.side,
-                    ibis_doc_model::chart::Side::Left | ibis_doc_model::chart::Side::Right
+                    xs_doc_model::chart::Side::Left | xs_doc_model::chart::Side::Right
                 ) == vertical
         })
     }) {

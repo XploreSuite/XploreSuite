@@ -5,7 +5,7 @@
 use crate::docx::merge_panel::{MergeDialog, MergeOutput, MergeStep};
 use crate::docx::scenarios::DocSteps;
 use crate::shell::scenario::Scenario;
-use ibis_doc_model::{Block, FlowPos};
+use xs_doc_model::{Block, FlowPos};
 use crate::docx::ext::*;
 
 pub(crate) fn all() -> Vec<(&'static str, fn())> {
@@ -53,10 +53,10 @@ fn files_and_drafts() {
             "recipients.tsv",
             b"Name\tCompany\tAddress\nAlice\tAoba\t00123\nBob\tSakura\tOsaka\n".to_vec(),
         ),
-        ("sjis.csv", ibis_formats::csv::encode_sjis(csv)),
+        ("sjis.csv", xs_formats::csv::encode_sjis(csv)),
         (
             "recipients.xlsx",
-            ibis_formats::csv::workbook_from(csv, "Recipients").unwrap(),
+            xs_formats::csv::workbook_from(csv, "Recipients").unwrap(),
         ),
     ] {
         let path = dir.join(name);
@@ -108,9 +108,9 @@ fn files_and_drafts() {
             );
         }
     }
-    let book = ibis_formats::read(&ibis_formats::csv::workbook_from(csv, "Recipients").unwrap()).unwrap();
+    let book = xs_formats::read(&xs_formats::csv::workbook_from(csv, "Recipients").unwrap()).unwrap();
     let xls = dir.join("legacy.xls");
-    std::fs::write(&xls, ibis_formats::write_xls(&book).unwrap()).unwrap();
+    std::fs::write(&xls, xs_formats::write_xls(&book).unwrap()).unwrap();
     s.update(|e, w, cx| {
         e.read_merge_file(&xls, w, cx);
         e.confirm_merge_import(w, cx);
@@ -199,11 +199,11 @@ fn files_and_drafts() {
     let file = dir.join("one.docx");
     assert_eq!(
         s.update(|e, _, _| e
-            .write_merged_documents_range(&file, ibis_doc_model::merge::MergePrintRange::Current)
+            .write_merged_documents_range(&file, xs_doc_model::merge::MergePrintRange::Current)
             .unwrap()),
         1
     );
-    let doc = ibis_formats::read(&std::fs::read(&file).unwrap()).unwrap();
+    let doc = xs_formats::read(&std::fs::read(&file).unwrap()).unwrap();
     let text = format!("{:?}", doc.flow.unwrap().body);
     assert!(text.contains("Bob Sato") && !text.contains("Alice Yamada"));
     assert_eq!(
@@ -211,20 +211,20 @@ fn files_and_drafts() {
             .write_merged_separately_range(
                 &dir,
                 "range",
-                ibis_doc_model::merge::MergePrintRange::FromTo(2, 3)
+                xs_doc_model::merge::MergePrintRange::FromTo(2, 3)
             )
             .unwrap()),
         2
     );
     s.update(|e, _, cx| e.open_merge_task(MergeDialog::Output, cx));
     s.update(|e, w, cx| {
-        e.set_merge_print_range(ibis_doc_model::merge::MergePrintRange::FromTo(2, 2), cx);
+        e.set_merge_print_range(xs_doc_model::merge::MergePrintRange::FromTo(2, 2), cx);
         e.close_dialog(w, cx);
     });
     assert!(
         s.with(|e, _| matches!(
             e.doc_state().unwrap().merge.as_ref().unwrap().print_range,
-            ibis_doc_model::merge::MergePrintRange::All
+            xs_doc_model::merge::MergePrintRange::All
         )),
         "cancel output restores range"
     );
@@ -268,7 +268,7 @@ fn screens() {
     assert!(!s.with(|e, _| e.dialog_is_modal()));
     shot(&mut s, "01-start");
     let path = s.screenshot_path("recipients").with_extension("xlsx");
-    std::fs::write(&path,ibis_formats::csv::workbook_from("Name,Company,Address\nAlice Yamada,Aoba Trading,Tokyo\nBob Sato,Sakura Design,Osaka\nCarol Suzuki,Minato Works,Nagoya","Recipients").unwrap()).unwrap();
+    std::fs::write(&path,xs_formats::csv::workbook_from("Name,Company,Address\nAlice Yamada,Aoba Trading,Tokyo\nBob Sato,Sakura Design,Osaka\nCarol Suzuki,Minato Works,Nagoya","Recipients").unwrap()).unwrap();
     s.update(|e, w, cx| e.read_merge_file(&path, w, cx));
     assert!(s.with(|e, _| e.dialog_is_modal()));
     shot(&mut s, "02-import");
@@ -299,10 +299,10 @@ fn screens() {
     shot(&mut s, "04-recipients");
     s.update(|e, _, cx| {
         let m = e.doc_state_mut().unwrap().merge.as_mut().unwrap();
-        m.filter = Some(ibis_doc_model::merge::RecordFilter {
-            any_of: vec![vec![ibis_doc_model::merge::FilterCondition {
+        m.filter = Some(xs_doc_model::merge::RecordFilter {
+            any_of: vec![vec![xs_doc_model::merge::FilterCondition {
                 field: 1,
-                op: ibis_doc_model::merge::FilterOp::Contains,
+                op: xs_doc_model::merge::FilterOp::Contains,
                 value: "Aoba".into(),
             }]],
         });
@@ -346,7 +346,7 @@ fn screens() {
     s.click_text(FlowPos::new(para, 0));
     s.update(|e, _, cx| e.select_merge_field(0, false, cx));
     assert!(
-        ibis_doc_model::merge::merge_fields_used(&s.document()).is_empty(),
+        xs_doc_model::merge::merge_fields_used(&s.document()).is_empty(),
         "selecting a list row does not insert it"
     );
     s.update(|e, _, cx| e.select_merge_field(0, true, cx));
@@ -372,7 +372,7 @@ fn screens() {
         Some(1)
     );
     assert!(
-        ibis_doc_model::merge::merge_fields_used(&s.document()).contains(&"Company".to_string())
+        xs_doc_model::merge::merge_fields_used(&s.document()).contains(&"Company".to_string())
     );
     shot(&mut s, "08-compose");
     s.update(|e, _, cx| e.open_merge_task(MergeDialog::Condition, cx));
@@ -396,7 +396,7 @@ fn screens() {
     shot(&mut s, "12-output-settings");
     s.update(|e, _, cx| {
         e.goto_merge_record(2, cx);
-        e.set_merge_print_range(ibis_doc_model::merge::MergePrintRange::Current, cx);
+        e.set_merge_print_range(xs_doc_model::merge::MergePrintRange::Current, cx);
     });
     shot(&mut s, "19-current-output");
     s.update(|e, w, cx| e.close_dialog(w, cx));
@@ -423,7 +423,7 @@ fn screens() {
 }
 
 fn review_scope_and_preflight() {
-    use ibis_doc_model::merge::{FilterCondition, FilterOp, MergePrintRange, RecordFilter};
+    use xs_doc_model::merge::{FilterCondition, FilterOp, MergePrintRange, RecordFilter};
     let mut s = Scenario::open("test/editing/docx-report.docx");
     s.update(|e, w, cx| {
         e.open_merge(w, cx);
@@ -620,7 +620,7 @@ fn review_import_save_and_replace() {
         bytes.starts_with(b"PK"),
         "save writes an actual XLSX package"
     );
-    let sheet = ibis_formats::test_files::part_text(&bytes, "xl/worksheets/sheet1.xml").unwrap();
+    let sheet = xs_formats::test_files::part_text(&bytes, "xl/worksheets/sheet1.xml").unwrap();
     assert!(
         !sheet.contains("<f>"),
         "recipient text must not become formulas"

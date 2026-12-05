@@ -47,7 +47,7 @@ pub(crate) fn all() -> Vec<(&'static str, fn())> {
 fn with_layer<R>(f: impl FnOnce(&mut dyn TextLayer) -> R) -> R {
     let (_platform, mut cx) = crate::export::headless_app();
     cx.allow_parking();
-    let presentation = ibis_doc_model::Presentation::new();
+    let presentation = xs_doc_model::Presentation::new();
     let resources = std::rc::Rc::new(cx.update(|app| crate::render::shape_view::Resources::new(&presentation, app)));
     let density = crate::export::pixel_density(&mut cx).expect("a density");
     f(&mut crate::export::SlideTextLayer { cx: &mut cx, resources, density, vector: false, last_baseline: None })
@@ -149,7 +149,7 @@ fn handout_pages() {
 /// The handout master's places: the header where the master puts it, big, the footer gone.
 #[cfg_attr(windows, test)]
 fn marks_go_where_the_handout_master_puts_them() {
-    use ibis_formats::handout_master::{HandoutLayout, Mark, Place};
+    use xs_formats::handout_master::{HandoutLayout, Mark, Place};
     let slides = vec![solid(160, 90, [255, 255, 255])];
     let layout = HandoutLayout {
         page: (6_858_000, 9_144_000),
@@ -415,16 +415,16 @@ fn html_export_embeds_charts_and_smartart_as_pictures() {
             assert!(coloured as f64 > png.width() as f64 * 0.25, "the three boxes are drawn: {coloured} of {} pixels coloured", png.width());
         }
         if stem == "docx-chart" {
-            let doc = ibis_formats::open(std::fs::read(&path).unwrap()).unwrap().presentation.flow.clone().unwrap();
-            let titles: Vec<String> = ibis_formats::docx_convert::shapes_needing_pictures(&doc).iter().filter_map(|s| s.picture_label(&[])).collect();
+            let doc = xs_formats::open(std::fs::read(&path).unwrap()).unwrap().presentation.flow.clone().unwrap();
+            let titles: Vec<String> = xs_formats::docx_convert::shapes_needing_pictures(&doc).iter().filter_map(|s| s.picture_label(&[])).collect();
             if let Some(title) = titles.first() {
                 assert!(pictures[0].0.starts_with(&format!("alt=\"{}\"", title.replace('&', "&amp;"))), "the chart's alt is its title {title}: {}", &pictures[0].0[..80.min(pictures[0].0.len())]);
             }
         }
         if stem == "pptx-smartart" {
-            let presentation = ibis_formats::open(std::fs::read(&path).unwrap()).unwrap().presentation;
-            let slide = presentation.slides.iter().find(|s| s.shapes.iter().any(|x| matches!(x.kind, ibis_doc_model::ShapeKind::Placeholder(ibis_doc_model::Placeholder::Diagram)))).expect("a slide with SmartArt");
-            let frame = slide.shapes.iter().find(|x| matches!(x.kind, ibis_doc_model::ShapeKind::Placeholder(ibis_doc_model::Placeholder::Diagram))).unwrap().frame;
+            let presentation = xs_formats::open(std::fs::read(&path).unwrap()).unwrap().presentation;
+            let slide = presentation.slides.iter().find(|s| s.shapes.iter().any(|x| matches!(x.kind, xs_doc_model::ShapeKind::Placeholder(xs_doc_model::Placeholder::Diagram)))).expect("a slide with SmartArt");
+            let frame = slide.shapes.iter().find(|x| matches!(x.kind, xs_doc_model::ShapeKind::Placeholder(xs_doc_model::Placeholder::Diagram))).unwrap().frame;
             let (_, w, h) = &pictures[0];
             let (expected, got) = (frame.width as f64 / frame.height as f64, *w as f64 / *h as f64);
             assert!((expected - got).abs() / expected < 0.01, "the SmartArt picture is {w}x{h}, its frame {}x{} EMU", frame.width, frame.height);
@@ -458,11 +458,11 @@ fn chart_lines_are_drawn_in_whole_device_pixels() {
 /// black edge (none where the outline is stated); the grey print changes nothing of the series.
 #[cfg_attr(windows, test)]
 fn pure_black_and_white_chart_series_by_their_format() {
-    use ibis_doc_model::{Color, Fill, ShapeKind};
+    use xs_doc_model::{Color, Fill, ShapeKind};
     let file = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test/corpus-report/pptx/chart-bar-serlines.pptx");
     let Ok(data) = std::fs::read(&file) else { return };
-    let presentation = ibis_formats::read(&data).unwrap();
-    let series_of = |slide: &ibis_doc_model::Slide| -> Vec<ibis_doc_model::Series> {
+    let presentation = xs_formats::read(&data).unwrap();
+    let series_of = |slide: &xs_doc_model::Slide| -> Vec<xs_doc_model::Series> {
         slide.shapes.iter().filter_map(|s| if let ShapeKind::Chart(c) = &s.kind { Some(c.groups.iter().flat_map(|g| g.series.clone()).collect::<Vec<_>>()) } else { None }).flatten().collect()
     };
     let before = series_of(&presentation.slides[0]);
@@ -489,10 +489,10 @@ fn pure_black_and_white_chart_series_by_their_format() {
 /// a marker has the edge.
 #[cfg_attr(windows, test)]
 fn pure_black_and_white_chart_areas_pies_markers_and_axes() {
-    use ibis_doc_model::{ChartType, Color, Fill, Marker, MarkerSymbol, ShapeKind, Stroke};
+    use xs_doc_model::{ChartType, Color, Fill, Marker, MarkerSymbol, ShapeKind, Stroke};
     let file = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test/corpus-report/pptx/chart-bar-serlines.pptx");
     let Ok(data) = std::fs::read(&file) else { return };
-    let presentation = ibis_formats::read(&data).unwrap();
+    let presentation = xs_formats::read(&data).unwrap();
     let edge = Some((Color::BLACK, 7_620));
     let black = |s: &Option<Stroke>| s.as_ref().map(|s| (s.color, s.width));
     for kind in [ChartType::Area, ChartType::Pie { first_angle: 0 }] {
@@ -506,7 +506,7 @@ fn pure_black_and_white_chart_areas_pies_markers_and_axes() {
                 for (i, series) in group.series.iter_mut().enumerate() {
                     series.has_format = i != 2;
                     series.has_outline = i == 1;
-                    series.stroke = if i == 1 { Some(Stroke::solid(Color::opaque(ibis_doc_model::Rgb(0xff0000)), 19_050)) } else { None };
+                    series.stroke = if i == 1 { Some(Stroke::solid(Color::opaque(xs_doc_model::Rgb(0xff0000)), 19_050)) } else { None };
                     series.values = vec![series.values.first().cloned().flatten(); 4];
                 }
             }
@@ -519,7 +519,7 @@ fn pure_black_and_white_chart_areas_pies_markers_and_axes() {
                 let series = &group.series;
                 assert!(series.len() >= 3, "the chart has three series or more");
                 assert_eq!(black(&series[0].stroke), edge, "{kind:?}: a stated fill with no outline element has the edge");
-                assert_eq!(black(&series[1].stroke), Some((Color::opaque(ibis_doc_model::Rgb(0xff0000)), 19_050)), "{kind:?}: a stated outline is left alone");
+                assert_eq!(black(&series[1].stroke), Some((Color::opaque(xs_doc_model::Rgb(0xff0000)), 19_050)), "{kind:?}: a stated outline is left alone");
                 assert_eq!(black(&series[2].stroke), edge, "{kind:?}: an automatic series has the edge");
                 assert_eq!(series[0].fill, series[0].fill, "{kind:?}");
                 assert!(matches!(&series[2].fill, Fill::Pattern { preset, .. } if preset == "printDots3"), "{kind:?}: the third series is the dots of series 3");
@@ -685,7 +685,7 @@ fn the_patterns_of_the_automatic_series_are_those_measured_and_repeat_with_perio
         let count = (0..8).flat_map(|y| (0..8).map(move |x| (x, y))).filter(|&(x, y)| crate::pdf_vector::dot_is_black(p, x, y)).count();
         assert_eq!(count as f32 / 64.0 * 100.0, percent, "pattern {p}");
     }
-    use ibis_doc_model::{Color, Fill};
+    use xs_doc_model::{Color, Fill};
     let preset = |f: Fill| match f {
         Fill::Pattern { preset, .. } => preset,
         _ => String::new(),

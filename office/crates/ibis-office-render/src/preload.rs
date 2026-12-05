@@ -22,7 +22,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
 
 use gpui_kit::{Image, ImageFormat, RenderImage};
-use ibis_doc_model::{EmbeddedFont, Fill, Media, MediaFormat, MediaId, Presentation, Shape, ShapeKind, Slide, TextBody};
+use xs_doc_model::{EmbeddedFont, Fill, Media, MediaFormat, MediaId, Presentation, Shape, ShapeKind, Slide, TextBody};
 
 use crate::picture_svg::Encoding;
 
@@ -461,15 +461,15 @@ fn decode(media: &Media) -> Option<(ImageFormat, Vec<u8>)> {
     match media.format {
         MediaFormat::Emf => {
             // The bitmap when that is all the metafile holds, else what it draws as SVG, else a bitmap it carries.
-            match ibis_emf::emf_picture(&media.data) {
-                Some(ibis_emf::Picture::Svg(svg)) => return Some((ImageFormat::Svg, svg.into_bytes())),
-                Some(ibis_emf::Picture::Image(format, bytes)) => return Some((metafile_image_format(format), bytes)),
+            match xs_emf::emf_picture(&media.data) {
+                Some(xs_emf::Picture::Svg(svg)) => return Some((ImageFormat::Svg, svg.into_bytes())),
+                Some(xs_emf::Picture::Image(format, bytes)) => return Some((metafile_image_format(format), bytes)),
                 None => {}
             }
-            let (format, bytes) = ibis_emf::extract_image(&media.data)?;
+            let (format, bytes) = xs_emf::extract_image(&media.data)?;
             Some((metafile_image_format(format), bytes))
         }
-        MediaFormat::Wmf => ibis_emf::wmf_to_svg(&media.data).map(|svg| (ImageFormat::Svg, svg.into_bytes())),
+        MediaFormat::Wmf => xs_emf::wmf_to_svg(&media.data).map(|svg| (ImageFormat::Svg, svg.into_bytes())),
         // A CMYK (or YCCK) JPEG is turned into RGB here: wrapped as SVG (for a transparent colour, a
         // rotation, a duotone) it would be decoded as three components a pixel.
         MediaFormat::Jpeg if jpeg_components(&media.data) == Some(4) => match cmyk_jpeg_as_png(&media.data) {
@@ -507,7 +507,7 @@ fn cmyk_jpeg_as_png(data: &[u8]) -> Option<Vec<u8>> {
     use image::ImageEncoder as _;
     // The four planes are read as they are; the profile inside the picture (whatever its connection space), else the CMYK converter in use (the chosen
     // ICC profile, or the open model), makes the colours (`render/cmyk_jpeg.rs`).
-    let rgba = crate::cmyk_jpeg::decode(data, &*ibis_office_base::cmyk::converter())
+    let rgba = crate::cmyk_jpeg::decode(data, &*xs_office_base::cmyk::converter())
         .or_else(|| image::load_from_memory_with_format(data, image::ImageFormat::Jpeg).ok().map(|img| img.to_rgba8()))?;
     let mut png = Vec::new();
     image::codecs::png::PngEncoder::new(&mut png).write_image(rgba.as_raw(), rgba.width(), rgba.height(), image::ExtendedColorType::Rgba8).ok()?;
@@ -519,13 +519,13 @@ fn cmyk_jpeg_as_png(_: &[u8]) -> Option<Vec<u8>> {
     None
 }
 
-fn metafile_image_format(format: ibis_emf::ImageFormat) -> ImageFormat {
+fn metafile_image_format(format: xs_emf::ImageFormat) -> ImageFormat {
     match format {
-        ibis_emf::ImageFormat::Png => ImageFormat::Png,
-        ibis_emf::ImageFormat::Jpeg => ImageFormat::Jpeg,
-        ibis_emf::ImageFormat::Gif => ImageFormat::Gif,
-        ibis_emf::ImageFormat::Bmp => ImageFormat::Bmp,
-        ibis_emf::ImageFormat::Tiff => ImageFormat::Tiff,
+        xs_emf::ImageFormat::Png => ImageFormat::Png,
+        xs_emf::ImageFormat::Jpeg => ImageFormat::Jpeg,
+        xs_emf::ImageFormat::Gif => ImageFormat::Gif,
+        xs_emf::ImageFormat::Bmp => ImageFormat::Bmp,
+        xs_emf::ImageFormat::Tiff => ImageFormat::Tiff,
     }
 }
 
@@ -545,18 +545,18 @@ fn image_format(format: MediaFormat) -> Option<ImageFormat> {
 /// An embedded font as TrueType, unless its licence forbids using it here.
 fn decode_font(data: &[u8]) -> DecodedFont {
     // A plain font file (a Word file's embedded font, already restored from its obfuscation).
-    if let Some(embedding) = ibis_eot::embedding_of_font(data) {
-        if embedding == ibis_eot::Embedding::Restricted {
+    if let Some(embedding) = xs_eot::embedding_of_font(data) {
+        if embedding == xs_eot::Embedding::Restricted {
             return None;
         }
-        return Some((ibis_eot::family_name(data)?, data.to_vec()));
+        return Some((xs_eot::family_name(data)?, data.to_vec()));
     }
-    match ibis_eot::header(data).map(|h| h.embedding) {
-        Ok(ibis_eot::Embedding::Restricted) | Err(_) => return None,
+    match xs_eot::header(data).map(|h| h.embedding) {
+        Ok(xs_eot::Embedding::Restricted) | Err(_) => return None,
         Ok(_) => {}
     }
-    let ttf = ibis_eot::decode(data).ok()?;
-    Some((ibis_eot::family_name(&ttf)?, ttf))
+    let ttf = xs_eot::decode(data).ok()?;
+    Some((xs_eot::family_name(&ttf)?, ttf))
 }
 
 /// The media `slide` draws, in drawing order, added to `out`.

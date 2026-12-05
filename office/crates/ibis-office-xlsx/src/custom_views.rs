@@ -15,8 +15,8 @@ use crate::shell::chrome::Checkbox;
 use gpui_kit::component::input::InputState;
 use gpui_kit::component::{ActiveTheme as _, v_flex};
 use gpui_kit::*;
-use ibis_doc_model::sheet_calc::sheet_of_slide;
-use ibis_doc_model::{Command, CustomSheetView, CustomWorkbookView, SheetCommand};
+use xs_doc_model::sheet_calc::sheet_of_slide;
+use xs_doc_model::{Command, CustomSheetView, CustomWorkbookView, SheetCommand};
 
 use crate::shell::chrome::SidebarPanel;
 use crate::shell::editor::SlideEditor;
@@ -54,7 +54,7 @@ fn new_guid() -> String {
     format!("{{{:08X}-{:04X}-4{:03X}-{:04X}-{:012X}}}", a >> 32, (a >> 16) & 0xffff, a & 0xfff, 0x8000 | (b >> 48) & 0x3fff, b & 0xffff_ffff_ffff)
 }
 
-#[ibis_office_macros::editor_ext(CustomViews)]
+#[xs_office_macros::editor_ext(CustomViews)]
 impl SlideEditor {
     pub(crate) fn toggle_custom_views_panel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.wb().panels.custom_views.is_some() {

@@ -10,7 +10,7 @@ fn main() {
         std::process::exit(2);
     };
     let data = std::fs::read(input).expect("read");
-    match ibis_odf::odp_to_pptx(&data) {
+    match xs_odf::odp_to_pptx(&data) {
         Ok(pptx) => std::fs::write(output, pptx).expect("write"),
         Err(e) => {
             eprintln!("{e}");

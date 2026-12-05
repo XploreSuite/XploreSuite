@@ -36,7 +36,7 @@
     }
   }
   if (!params.has('fd')) {
-    window.ibisOfficeOptions = Object.assign({ fd: false }, window.ibisOfficeOptions || {});
+    window.xsOfficeOptions = Object.assign({ fd: false }, window.xsOfficeOptions || {});
   }
   // One product-wide theme ('xs-theme': system | light | dark, set by the bar's toggle; 'xs-style': theme id). GPUI's web platform reads the
   // appearance from matchMedia('(prefers-color-scheme: dark)') and its 'change' event; answer that query with the

@@ -4,7 +4,7 @@
 //! issue #220: a slide added after a title slide follows the 2nd layout of its master by position (as PowerPoint's 新しいスライド does); after any other
 //! slide it follows that slide's layout. Every way of adding a slide (menu, ⌘M / Ctrl+M, Enter in the slide list) goes the same way.
 use crate::shell::scenario::Scenario;
-use ibis_doc_model::LayoutId;
+use xs_doc_model::LayoutId;
 use crate::ext::*;
 
 pub(crate) fn all() -> Vec<(&'static str, fn())> {

@@ -18,7 +18,7 @@
 
 use std::path::PathBuf;
 
-use ibis_doc_model::{EmuRect, Presentation};
+use xs_doc_model::{EmuRect, Presentation};
 
 use crate::export::{Format, Options, export};
 
@@ -102,7 +102,7 @@ fn render_slides(file: &str, label: &str, slides: &[usize]) -> Vec<Page> {
 fn render_slides_at(file: &str, label: &str, slides: &[usize], width: u32) -> Vec<Page> {
     let path = crate::shell::scenario::repo_root().join("test/corpus-report/pptx").join(file);
     let data = std::fs::read(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
-    let presentation: Presentation = ibis_formats::read(&data).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+    let presentation: Presentation = xs_formats::read(&data).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
     let out_dir: PathBuf = crate::shell::scenario::repo_root().join("target/scenario/corpus_report").join(label);
     let _ = std::fs::remove_dir_all(&out_dir);
     std::fs::create_dir_all(&out_dir).unwrap();

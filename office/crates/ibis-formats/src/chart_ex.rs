@@ -10,7 +10,7 @@
 //! axes, the legend, the title and the labels are drawn by the one code. The
 //! package keeps the original part; this only builds the model to draw.
 
-use ibis_doc_model::Chart;
+use xs_doc_model::Chart;
 use roxmltree::Node;
 
 use crate::theme::Colors;
@@ -63,7 +63,7 @@ fn own_fill(node: Node) -> Option<String> {
 }
 
 /// The colour of that fill.
-fn own_color(node: Node, colors: &Colors) -> Option<ibis_doc_model::Color> {
+fn own_color(node: Node, colors: &Colors) -> Option<xs_doc_model::Color> {
     let solid = child(node, "spPr").and_then(|s| child(s, "solidFill"))?;
     colors.in_parent(solid, None)
 }
@@ -109,7 +109,7 @@ fn read_ex(space: Node, colors: &Colors, legacy_border: bool) -> Option<Chart> {
     let xml = match layout {
         "boxWhisker" => {
             let (xml, boxes, flags) = box_whisker(chart, plot, series, &dims)?;
-            ex = Some(ibis_doc_model::ChartEx::Box { boxes, fill: ibis_doc_model::Fill::Solid(own_color(series, colors).unwrap_or_else(|| colors.named("accent1"))), mean_marker: flags.0, mean_line: flags.1, outliers: flags.2 });
+            ex = Some(xs_doc_model::ChartEx::Box { boxes, fill: xs_doc_model::Fill::Solid(own_color(series, colors).unwrap_or_else(|| colors.named("accent1"))), mean_marker: flags.0, mean_line: flags.1, outliers: flags.2 });
             xml
         }
         "treemap" | "sunburst" => {
@@ -118,9 +118,9 @@ fn read_ex(space: Node, colors: &Colors, legacy_border: bool) -> Option<Chart> {
             let labels = child(series, "dataLabels");
             let shows = |what: &str, default: bool| labels.and_then(|l| child(l, "visibility")).and_then(|v| attr(v, what)).map_or(default, |v| v == "1" || v == "true");
             ex = Some(if layout == "treemap" {
-                ibis_doc_model::ChartEx::Treemap { nodes: tree, overlapping, values: shows("value", true), labels_at_end: labels.and_then(|l| attr(l, "pos")) == Some("inEnd") }
+                xs_doc_model::ChartEx::Treemap { nodes: tree, overlapping, values: shows("value", true), labels_at_end: labels.and_then(|l| attr(l, "pos")) == Some("inEnd") }
             } else {
-                ibis_doc_model::ChartEx::Sunburst(tree)
+                xs_doc_model::ChartEx::Sunburst(tree)
             });
             tree_dummy(chart)
         }
@@ -149,12 +149,12 @@ fn read_ex(space: Node, colors: &Colors, legacy_border: bool) -> Option<Chart> {
     let doc = roxmltree::Document::parse(&xml).ok()?;
     let mut chart = crate::chart::read_in(doc.root_element(), colors, legacy_border)?;
     if stagger {
-        for axis in chart.axes.iter_mut().filter(|a| a.kind == ibis_doc_model::AxisKind::Category) {
+        for axis in chart.axes.iter_mut().filter(|a| a.kind == xs_doc_model::AxisKind::Category) {
             axis.stagger_labels = true;
         }
     }
     // Read as an old kind of chart, but a new one's (drawn with its padding).
-    chart.ex = Some(ibis_doc_model::ChartEx::Synthesized { links });
+    chart.ex = Some(xs_doc_model::ChartEx::Synthesized { links });
     chart.ex_format = Some(read_format(plot, region, series, layout, &dims, colors));
     apply_outer_appearance(&mut chart,space,colors);
     Some(chart)
@@ -169,8 +169,8 @@ fn apply_outer_appearance(chart:&mut Chart,space:Node,colors:&Colors){
 }
 
 /// What of the chart's format can be changed: the first series' data labels, the value axis' range, the series' fills.
-fn read_format(plot: Node, _region: Node, series: Node, layout: &str, dims: &[Dim], colors: &Colors) -> ibis_doc_model::ExFormat {
-    use ibis_doc_model::{ExFormat, ExLabels, LabelPosition, Number};
+fn read_format(plot: Node, _region: Node, series: Node, layout: &str, dims: &[Dim], colors: &Colors) -> xs_doc_model::ExFormat {
+    use xs_doc_model::{ExFormat, ExLabels, LabelPosition, Number};
     let labels = child(series, "dataLabels").map(|l| {
         let shows = |what: &str, default: bool| child(l, "visibility").and_then(|v| attr(v, what)).map_or(default, |v| v == "1" || v == "true");
         ExLabels {
@@ -188,7 +188,7 @@ fn read_format(plot: Node, _region: Node, series: Node, layout: &str, dims: &[Di
     });
     let scaling = children(plot, "axis").find_map(|a| child(a, "valScaling"));
     let number = |name: &str| scaling.and_then(|s| attr(s, name)).and_then(|v| v.parse::<f64>().ok()).map(Number);
-    let fills: Vec<Option<ibis_doc_model::Rgb>> = if layout == "waterfall" {
+    let fills: Vec<Option<xs_doc_model::Rgb>> = if layout == "waterfall" {
         // The increase, decrease and total: the fill of the first point of each (its `cx:dataPt`).
         let val = dims.iter().find(|d| d.kind == "val");
         let numbers: Vec<Option<f64>> = val.map_or(Vec::new(), |v| v.points.iter().map(|p| p.as_ref().and_then(|t| t.trim().parse().ok())).collect());
@@ -323,7 +323,7 @@ fn ser_xml(idx: usize, name: &str, fill: &str, values: &[Option<f64>], format: &
     )
 }
 
-type Links = Vec<(usize, ibis_doc_model::Number, usize, ibis_doc_model::Number)>;
+type Links = Vec<(usize, xs_doc_model::Number, usize, xs_doc_model::Number)>;
 
 fn waterfall(space: Node, chart: Node, plot: Node, series: Node, dims: &[Dim]) -> Option<(String, Links)> {
     let cat = dims.iter().find(|d| d.kind == "cat");
@@ -402,7 +402,7 @@ fn waterfall(space: Node, chart: Node, plot: Node, series: Node, dims: &[Dim]) -
         let points: String = (0..n)
             .filter(|i| owner[*i] == Some(kind))
             .map(|i| {
-                let text = ibis_doc_model::format_number(numbers[i].unwrap_or(0.0), label_format);
+                let text = xs_doc_model::format_number(numbers[i].unwrap_or(0.0), label_format);
                 format!("<c:dLbl><c:idx val=\"{i}\"/><c:tx><c:rich><a:bodyPr/><a:p><a:r><a:t>{}</a:t></a:r></a:p></c:rich></c:tx><c:dLblPos val=\"{pos}\"/><c:showLegendKey val=\"0\"/><c:showVal val=\"1\"/><c:showCatName val=\"0\"/><c:showSerName val=\"0\"/><c:showPercent val=\"0\"/><c:showBubbleSize val=\"0\"/></c:dLbl>", escape(&text))
             })
             .collect();
@@ -443,7 +443,7 @@ fn waterfall(space: Node, chart: Node, plot: Node, series: Node, dims: &[Dim]) -
             let (Some(from), Some(end)) = (levels[pair[0]], levels[pair[1]]) else { continue };
             let to = if owner[pair[1]] == Some(2) { 0.0 } else { from };
             let _ = end;
-            links.push((pair[0], ibis_doc_model::Number(from), pair[1], ibis_doc_model::Number(to)));
+            links.push((pair[0], xs_doc_model::Number(from), pair[1], xs_doc_model::Number(to)));
         }
     }
     let line_chart = String::new();
@@ -506,7 +506,7 @@ fn value_labels(series: Node, texts: &[String]) -> String {
 }
 
 fn general(v: f64) -> String {
-    ibis_doc_model::format_number(v, "General")
+    xs_doc_model::format_number(v, "General")
 }
 
 /// 頻度 (histogram): the values counted in bins (`cx:binning`: a size, a
@@ -631,7 +631,7 @@ fn pareto(chart: Node, plot: Node, series: Node, dims: &[Dim]) -> Option<String>
     let mut running = 0.0;
     let shares: Vec<Option<f64>> = totals.iter().map(|t| { running += t.1; Some(if sum > 0.0 { running / sum } else { 0.0 }) }).collect();
     let format = val.and_then(|v| v.format.as_deref()).unwrap_or("General");
-    let texts: Vec<String> = totals.iter().map(|t| ibis_doc_model::format_number(t.1, format)).collect();
+    let texts: Vec<String> = totals.iter().map(|t| xs_doc_model::format_number(t.1, format)).collect();
     let name = series_name(series).unwrap_or_default();
     let gap = gap_percent(plot, 0.5);
     let bars = ser_xml(0, &name, &column_fill(series, gap), &numbers, format, &labels, &value_labels(series, &texts));
@@ -661,7 +661,7 @@ fn funnel(chart: Node, plot: Node, series: Node, dims: &[Dim]) -> Option<String>
     let max = numbers.iter().flatten().cloned().fold(0.0f64, f64::max);
     let spacer: Vec<Option<f64>> = numbers.iter().map(|v| v.map(|v| (max - v) / 2.0)).collect();
     let format = val.format.as_deref().unwrap_or("General");
-    let texts: Vec<String> = numbers.iter().map(|v| ibis_doc_model::format_number(v.unwrap_or(0.0), format)).collect();
+    let texts: Vec<String> = numbers.iter().map(|v| xs_doc_model::format_number(v.unwrap_or(0.0), format)).collect();
     let fill = own_fill(series).unwrap_or_else(|| "<a:solidFill><a:schemeClr val=\"accent1\"/></a:solidFill>".to_string());
     let sers = format!(
         "{}{}",
@@ -705,8 +705,8 @@ fn quartile(sorted: &[f64], p: f64, exclusive: bool) -> f64 {
 /// the mean, and what lies beyond the whiskers. The chart is read as clustered
 /// columns, invisible, that give the axes and the scale; the boxes are drawn
 /// over them (`ChartEx::Box`).
-fn box_whisker(chart: Node, plot: Node, series: Node, dims: &[Dim]) -> Option<(String, Vec<ibis_doc_model::BoxStats>, (bool, bool, bool))> {
-    use ibis_doc_model::{BoxStats, Number};
+fn box_whisker(chart: Node, plot: Node, series: Node, dims: &[Dim]) -> Option<(String, Vec<xs_doc_model::BoxStats>, (bool, bool, bool))> {
+    use xs_doc_model::{BoxStats, Number};
     let cat = dims.iter().find(|d| d.kind == "cat");
     let val = dims.iter().find(|d| d.kind == "val")?;
     let mut groups: Vec<(String, Vec<f64>)> = Vec::new();
@@ -749,8 +749,8 @@ fn box_whisker(chart: Node, plot: Node, series: Node, dims: &[Dim]) -> Option<(S
 }
 
 /// The paths (outermost level first) and sizes of a hierarchy's leaves.
-fn tree_nodes(dims: &[Dim], colors: &Colors, flat: bool) -> Vec<ibis_doc_model::TreeNode> {
-    use ibis_doc_model::{Number, TreeNode};
+fn tree_nodes(dims: &[Dim], colors: &Colors, flat: bool) -> Vec<xs_doc_model::TreeNode> {
+    use xs_doc_model::{Number, TreeNode};
     let Some(cat) = dims.iter().find(|d| d.kind == "cat") else { return Vec::new() };
     let size = dims.iter().find(|d| d.kind == "size" || d.kind == "val");
     let count = cat.levels.iter().map(Vec::len).max().unwrap_or(0).max(size.map_or(0, |s| s.points.len()));
@@ -782,12 +782,12 @@ fn tree_nodes(dims: &[Dim], colors: &Colors, flat: bool) -> Vec<ibis_doc_model::
     }
     // Colours: each top-level node its accent; its descendants lighter by depth and place.
     let accents: Vec<_> = (0..6).map(|k| colors.named(&format!("accent{}", k + 1))).collect();
-    fn lighten(c: ibis_doc_model::Color, t: f32) -> ibis_doc_model::Color {
+    fn lighten(c: xs_doc_model::Color, t: f32) -> xs_doc_model::Color {
         let mix = |v: u32| (v as f32 + (255.0 - v as f32) * t).round().clamp(0.0, 255.0) as u32;
         let rgb = c.rgb.0;
-        ibis_doc_model::Color { rgb: ibis_doc_model::Rgb((mix((rgb >> 16) & 0xff) << 16) | (mix((rgb >> 8) & 0xff) << 8) | mix(rgb & 0xff)), ..c }
+        xs_doc_model::Color { rgb: xs_doc_model::Rgb((mix((rgb >> 16) & 0xff) << 16) | (mix((rgb >> 8) & 0xff) << 8) | mix(rgb & 0xff)), ..c }
     }
-    fn paint(nodes: &mut [TreeNode], base: ibis_doc_model::Color, level: usize, flat: bool) {
+    fn paint(nodes: &mut [TreeNode], base: xs_doc_model::Color, level: usize, flat: bool) {
         let n = nodes.len().max(1);
         for (j, node) in nodes.iter_mut().enumerate() {
             // Treemap: siblings alternate a little; a sunburst's rings go lighter outwards.
@@ -817,7 +817,7 @@ fn tree_dummy(chart: Node) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ibis_doc_model::{ChartType, Grouping};
+    use xs_doc_model::{ChartType, Grouping};
 
     const WATERFALL: &str = r#"<cx:chartSpace xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:cx="http://schemas.microsoft.com/office/drawing/2014/chartex"><cx:chartData><cx:data id="0"><cx:strDim type="cat"><cx:lvl ptCount="5"><cx:pt idx="0">Start</cx:pt><cx:pt idx="1">Up</cx:pt><cx:pt idx="2">Down</cx:pt><cx:pt idx="3">Across</cx:pt><cx:pt idx="4">End</cx:pt></cx:lvl></cx:strDim><cx:numDim type="val"><cx:lvl ptCount="5" formatCode="General"><cx:pt idx="0">100</cx:pt><cx:pt idx="1">40</cx:pt><cx:pt idx="2">-30</cx:pt><cx:pt idx="3">-130</cx:pt><cx:pt idx="4">-20</cx:pt></cx:lvl></cx:numDim></cx:data></cx:chartData><cx:chart><cx:plotArea><cx:plotAreaRegion><cx:series layoutId="waterfall"><cx:dataId val="0"/><cx:layoutPr><cx:subtotals><cx:idx val="0"/><cx:idx val="4"/></cx:subtotals></cx:layoutPr></cx:series></cx:plotAreaRegion><cx:axis id="0"><cx:catScaling gapWidth="0.5"/></cx:axis><cx:axis id="1"><cx:valScaling/></cx:axis></cx:plotArea></cx:chart></cx:chartSpace>"#;
 
@@ -891,7 +891,7 @@ pub(crate) type CellGrid = Vec<Vec<(String, Option<f64>, String)>>;
 
 /// The sheet and cells a reference names: the text of a `cx:f`, or the defined name it is (Excel writes the data of
 /// a chartEx as hidden names, `_xlchart.v1.0`).
-fn target_of(text: &str, names: &std::collections::HashMap<String, String>) -> Option<(String, ibis_doc_model::CellRange)> {
+fn target_of(text: &str, names: &std::collections::HashMap<String, String>) -> Option<(String, xs_doc_model::CellRange)> {
     let target = names.get(text).map(String::as_str).unwrap_or(text);
     let first = target.split(',').next()?;
     let (sheet, _) = first.rsplit_once('!')?;
@@ -901,7 +901,7 @@ fn target_of(text: &str, names: &std::collections::HashMap<String, String>) -> O
 
 /// `xml` (a `cx:chartSpace`) with the data its dimensions only name filled in from the cells: a `cx:lvl` for each
 /// column of the range (the finest, the rightmost, first), as the file would hold them cached.
-pub(crate) fn fill_refs(xml: &str, names: &std::collections::HashMap<String, String>, cells: &dyn Fn(&str, ibis_doc_model::CellRange) -> Option<CellGrid>) -> String {
+pub(crate) fn fill_refs(xml: &str, names: &std::collections::HashMap<String, String>, cells: &dyn Fn(&str, xs_doc_model::CellRange) -> Option<CellGrid>) -> String {
     let Ok(doc) = roxmltree::Document::parse(xml) else { return xml.to_string() };
     let mut inserts: Vec<(usize, String)> = Vec::new();
     for dim in doc.descendants().filter(|n| n.is_element() && n.tag_name().namespace() == Some(CX_NS) && matches!(n.tag_name().name(), "strDim" | "numDim")) {
@@ -923,7 +923,7 @@ pub(crate) fn fill_refs(xml: &str, names: &std::collections::HashMap<String, Str
             out += &format!("<{tag}lvl ptCount=\"{}\"{}>", grid.len(), format.map(|f| format!(" formatCode=\"{}\"", escape(&f))).unwrap_or_default());
             for (i, row) in grid.iter().enumerate() {
                 let Some((text, number, _)) = row.get(c) else { continue };
-                let value = if numeric { number.map(ibis_calc::number_to_xml) } else if text.is_empty() { None } else { Some(text.clone()) };
+                let value = if numeric { number.map(xs_calc::number_to_xml) } else if text.is_empty() { None } else { Some(text.clone()) };
                 if let Some(v) = value {
                     out += &format!("<{tag}pt idx=\"{i}\">{}</{tag}pt>", escape(&v));
                 }
@@ -954,26 +954,26 @@ impl ExSourceImpl {
     }
 
     /// The chart made from `cells`, as a worksheet's chartEx chart is read.
-    pub(crate) fn chart(&self, cells: &dyn Fn(&str, ibis_doc_model::CellRange) -> Option<CellGrid>) -> Option<Chart> {
+    pub(crate) fn chart(&self, cells: &dyn Fn(&str, xs_doc_model::CellRange) -> Option<CellGrid>) -> Option<Chart> {
         let xml = fill_refs(&self.raw, &self.names, cells);
         let doc = roxmltree::Document::parse(&xml).ok()?;
         let colors = Colors::new(&self.theme, None, &[]);
         let mut chart = crate::chart::read(doc.root_element(), &colors)?;
         chart.excel_layout = true;
         if child(doc.root_element(), "spPr").is_none() && chart.border.is_none() {
-            chart.border = Some(ibis_doc_model::Stroke::solid(ibis_doc_model::Color::opaque(ibis_doc_model::Rgb(0x868686)), 9_525));
+            chart.border = Some(xs_doc_model::Stroke::solid(xs_doc_model::Color::opaque(xs_doc_model::Rgb(0x868686)), 9_525));
         }
         Some(chart)
     }
 }
 
-impl ibis_doc_model::ChartExSource for ExSourceImpl {
-    fn rebuild(&self, cells: &dyn Fn(&str, ibis_doc_model::CellRange) -> Option<CellGrid>) -> Option<Chart> {
+impl xs_doc_model::ChartExSource for ExSourceImpl {
+    fn rebuild(&self, cells: &dyn Fn(&str, xs_doc_model::CellRange) -> Option<CellGrid>) -> Option<Chart> {
         self.chart(cells)
     }
 
-    fn options(&self) -> ibis_doc_model::ChartExOptions {
-        use ibis_doc_model::{BinBy, ChartExOptions, Number};
+    fn options(&self) -> xs_doc_model::ChartExOptions {
+        use xs_doc_model::{BinBy, ChartExOptions, Number};
         let mut o = ChartExOptions { closed_right: true, ..ChartExOptions::default() };
         let Ok(doc) = roxmltree::Document::parse(&self.raw) else { return o };
         if let Some(cat_scaling) = doc.descendants().find(|n| n.is_element() && n.tag_name().namespace() == Some(CX_NS) && n.tag_name().name() == "catScaling") {
@@ -1011,9 +1011,9 @@ impl ibis_doc_model::ChartExSource for ExSourceImpl {
         o
     }
 
-    fn with_options(&self, o: &ibis_doc_model::ChartExOptions) -> Option<ibis_doc_model::ExSourceRef> {
-        use ibis_doc_model::BinBy;
-        let mut doc = ibis_ooxml::XmlDocument::parse(self.raw.as_bytes()).ok()?;
+    fn with_options(&self, o: &xs_doc_model::ChartExOptions) -> Option<xs_doc_model::ExSourceRef> {
+        use xs_doc_model::BinBy;
+        let mut doc = xs_ooxml::XmlDocument::parse(self.raw.as_bytes()).ok()?;
         let root = doc.root_element()?;
         let tag = match doc.lookup_prefix(root, CX_NS) {
             Some(p) if !p.is_empty() => format!("{p}:"),
@@ -1054,16 +1054,16 @@ impl ibis_doc_model::ChartExSource for ExSourceImpl {
             let bins = doc.insert_element(layout, end, &format!("{tag}binning"));
             doc.set_attr(bins, "intervalClosed", if o.closed_right { "r" } else { "l" });
             if let Some(u) = o.underflow {
-                doc.set_attr(bins, "underflow", &ibis_calc::number_to_xml(u.0));
+                doc.set_attr(bins, "underflow", &xs_calc::number_to_xml(u.0));
             }
             if let Some(v) = o.overflow {
-                doc.set_attr(bins, "overflow", &ibis_calc::number_to_xml(v.0));
+                doc.set_attr(bins, "overflow", &xs_calc::number_to_xml(v.0));
             }
             match o.bin_by {
                 BinBy::Auto => {}
                 BinBy::Width(w) => {
                     let n = doc.append_element(bins, &format!("{tag}binSize"));
-                    doc.set_attr(n, "val", &ibis_calc::number_to_xml(w.0));
+                    doc.set_attr(n, "val", &xs_calc::number_to_xml(w.0));
                 }
                 BinBy::Count(c) => {
                     let n = doc.append_element(bins, &format!("{tag}binCount"));
@@ -1101,23 +1101,23 @@ impl ibis_doc_model::ChartExSource for ExSourceImpl {
             let cat_scaling = doc.descendants(root).into_iter().find(|&n| doc.local_name(n) == "catScaling");
             if let Some(cat_scaling) = cat_scaling {
                 let frac = gap as f64 / 100.0;
-                doc.set_attr(cat_scaling, "gapWidth", &ibis_calc::number_to_xml(frac));
+                doc.set_attr(cat_scaling, "gapWidth", &xs_calc::number_to_xml(frac));
             } else if let Some(axis) = doc.descendants(root).into_iter().find(|&n| doc.local_name(n) == "axis") {
                 let frac = gap as f64 / 100.0;
                 let cs = doc.insert_element(axis, 0, &format!("{tag}catScaling"));
-                doc.set_attr(cs, "gapWidth", &ibis_calc::number_to_xml(frac));
+                doc.set_attr(cs, "gapWidth", &xs_calc::number_to_xml(frac));
             }
         }
         let raw = String::from_utf8(doc.to_bytes()).ok()?;
-        Some(ibis_doc_model::ExSourceRef(std::sync::Arc::new(ExSourceImpl { raw, names: self.names.clone(), theme: self.theme.clone() }), true))
+        Some(xs_doc_model::ExSourceRef(std::sync::Arc::new(ExSourceImpl { raw, names: self.names.clone(), theme: self.theme.clone() }), true))
     }
 
     fn xml(&self) -> String {
         self.raw.clone()
     }
 
-    fn rewrite_references(&self, f: &dyn Fn(&str) -> String) -> Option<ibis_doc_model::ExSourceRef> {
-        let mut doc = ibis_ooxml::XmlDocument::parse(self.raw.as_bytes()).ok()?;
+    fn rewrite_references(&self, f: &dyn Fn(&str) -> String) -> Option<xs_doc_model::ExSourceRef> {
+        let mut doc = xs_ooxml::XmlDocument::parse(self.raw.as_bytes()).ok()?;
         let root = doc.root_element()?;
         let mut raw_changed = false;
         for node in doc.descendants(root) {
@@ -1154,7 +1154,7 @@ impl ibis_doc_model::ChartExSource for ExSourceImpl {
         } else {
             self.names.clone()
         };
-        Some(ibis_doc_model::ExSourceRef(std::sync::Arc::new(ExSourceImpl { raw, names, theme: self.theme.clone() }), true))
+        Some(xs_doc_model::ExSourceRef(std::sync::Arc::new(ExSourceImpl { raw, names, theme: self.theme.clone() }), true))
     }
 }
 

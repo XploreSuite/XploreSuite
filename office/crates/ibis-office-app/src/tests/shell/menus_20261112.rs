@@ -64,10 +64,10 @@ fn counts(s: &mut Scenario) -> (usize, usize) {
         let mut charts = 0;
         let flow = e.presentation().flow.as_ref().expect("a document");
         for block in &flow.body {
-            if let ibis_doc_model::Block::Paragraph(p) = block {
+            if let xs_doc_model::Block::Paragraph(p) = block {
                 for run in &p.runs {
-                    if let ibis_doc_model::FlowRunKind::Shape(shape) = &run.kind {
-                        if matches!(shape.kind, ibis_doc_model::ShapeKind::Chart(_)) {
+                    if let xs_doc_model::FlowRunKind::Shape(shape) = &run.kind {
+                        if matches!(shape.kind, xs_doc_model::ShapeKind::Chart(_)) {
                             charts += 1;
                         } else {
                             shapes += 1;

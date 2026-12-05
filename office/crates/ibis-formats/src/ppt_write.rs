@@ -1120,8 +1120,8 @@ pub(crate) fn to_pptx_of(ir: crate::ppt::PptIr) -> Result<Vec<u8>, Error> {
         r#"{HEAD}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">{defaults}<Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/><Override PartName="/ppt/presProps.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presProps+xml"/><Override PartName="/ppt/viewProps.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.viewProps+xml"/>{content_overrides}</Types>"#
     );
     // presentation.xml.rels points to theme1 once more (the first master's), as a presentation does.
-    let mut writer = ibis_ooxml::zip::Writer::new();
-    let mut add = |name: &str, data: &[u8]| writer.add(name, ibis_ooxml::zip::EntryMeta::default(), data).map_err(|e| Error::new(format!("{e}")));
+    let mut writer = xs_ooxml::zip::Writer::new();
+    let mut add = |name: &str, data: &[u8]| writer.add(name, xs_ooxml::zip::EntryMeta::default(), data).map_err(|e| Error::new(format!("{e}")));
     add("[Content_Types].xml", content_types.as_bytes())?;
     add("_rels/.rels", rels(&[rel("rId1", "officeDocument", "ppt/presentation.xml")]).as_bytes())?;
     add("ppt/presentation.xml", presentation.as_bytes())?;

@@ -138,7 +138,7 @@ impl Default for Prefs {
     }
 }
 
-#[ibis_office_macros::editor_ext(PrefsExt)]
+#[xs_office_macros::editor_ext(PrefsExt)]
 impl SlideEditor {
     /// The document's settings of this window (there whatever kind of file is open).
     pub fn doc_prefs(&self) -> &Prefs {

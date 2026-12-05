@@ -16,7 +16,7 @@
 //!   - Bullet lists (`- `, `* `, `+ `) and ordered lists (`1. `) with nested levels (`0..8`)
 //!   - Task lists (`- [ ] `, `- [x] `) mapped to `FlowRunKind::CheckBox`
 //!   - Fenced code blocks (` ```lang ... ``` `) with monospace styling, shading, and border
-//!   - Display math (`$$ ... $$` and ` ```math ` / ` ```latex `) via `ibis_doc_model::latex::parse_latex`
+//!   - Display math (`$$ ... $$` and ` ```math ` / ` ```latex `) via `xs_doc_model::latex::parse_latex`
 //!   - Native Office charts (` ```chart `) with `type`, `title`, `width`, `height`, and CSV or YAML series data
 //!   - GFM Pipe tables (`| ... |`) with column alignment (`:---`, `:---:`, `---:`), header shading, and inline formatting
 //!   - Page breaks (`\newpage`, `::: pagebreak`, `<!-- pagebreak -->`), column breaks (`\columnbreak`, `::: columnbreak`),
@@ -34,8 +34,8 @@
 use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
 
-use ibis_doc_model::latex::parse_latex;
-use ibis_doc_model::{
+use xs_doc_model::latex::parse_latex;
+use xs_doc_model::{
     Block, BorderStyle, CellDirection, Chart, ChartGroup, ChartText, ChartTitle, ChartType,
     Comment, DocProperties, EmphasisMark, Emu, EmuRect, EmuSize, Fill, FlowAlign, FlowBorder,
     FlowCell, FlowDocument, FlowParagraph, FlowPos, FlowRow, FlowRun, FlowRunKind, FlowRunStyle,
@@ -2032,8 +2032,8 @@ fn build_table_block(
                 borders: [Some(line), Some(line), Some(line), Some(line)],
                 own_borders: [None; 4],
                 diagonals: [None; 2],
-                anchor: ibis_doc_model::CellAnchor::Top,
-                direction: ibis_doc_model::CellDirection::LrTb,
+                anchor: xs_doc_model::CellAnchor::Top,
+                direction: xs_doc_model::CellDirection::LrTb,
                 margins: [0, 108 * 635, 0, 108 * 635],
                 no_wrap: false,
                 ..FlowCell::default()
@@ -4078,7 +4078,7 @@ mod tests {
         let markdown = b"<!-- fixed-layout-page: 1 -->\n\nShared document\n\n<!-- fixed-layout-diagnostic: Page 1: no extractable text -->\n";
         let opened = crate::open(import_markdown_to_docx_bytes(markdown).unwrap()).unwrap();
         let flow = opened.presentation.flow.unwrap();
-        let text = ibis_doc_model::flow_command::all_paragraphs(&flow).iter().map(|p| p.text()).collect::<Vec<_>>();
+        let text = xs_doc_model::flow_command::all_paragraphs(&flow).iter().map(|p| p.text()).collect::<Vec<_>>();
         assert_eq!(text, ["Shared document"]);
     }
 

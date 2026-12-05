@@ -10,7 +10,7 @@ fn main() {
         std::process::exit(2);
     };
     let data = std::fs::read(input).expect("read");
-    match ibis_formats::xlsb_to_xlsx(&data) {
+    match xs_formats::xlsb_to_xlsx(&data) {
         Ok(xlsx) => std::fs::write(output, xlsx).expect("write"),
         Err(e) => {
             eprintln!("{e}");

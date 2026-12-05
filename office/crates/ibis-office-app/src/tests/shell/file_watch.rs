@@ -11,7 +11,7 @@ use crate::docx::scenarios::DocSteps;
 use crate::shell::dialog::InteractionLayer;
 use crate::xlsx::scenarios::SheetSteps;
 use gpui_kit::*;
-use ibis_formats::Kind;
+use xs_formats::Kind;
 use crate::docx::ext::*;
 use crate::xlsx::ext::*;
 
@@ -54,7 +54,7 @@ fn fingerprint(s: &mut Scenario) -> String {
     s.with(|e, _| shape_fingerprint(e.presentation()))
 }
 
-fn shape_fingerprint(p: &ibis_doc_model::Presentation) -> String {
+fn shape_fingerprint(p: &xs_doc_model::Presentation) -> String {
     // A document's pages are made while it is shown: its blocks tell it apart.
     let blocks = p.flow.as_ref().map(|f| f.body.len());
     format!("{blocks:?} {:?}", p.slides.iter().filter(|_| blocks.is_none()).map(|slide| slide.shapes.len()).collect::<Vec<_>>())
@@ -94,7 +94,7 @@ fn edit(s: &mut Scenario, kind: Kind) {
         Kind::Pdf => unreachable!("a PDF is only viewed: the scenarios do not make one"),
         Kind::Document => {
             let (id, _) = s.paragraph(0);
-            s.click_text(ibis_doc_model::FlowPos::new(id, 0));
+            s.click_text(xs_doc_model::FlowPos::new(id, 0));
             s.type_text("unsaved");
         }
         Kind::Workbook => {
@@ -104,8 +104,8 @@ fn edit(s: &mut Scenario, kind: Kind) {
         }
         Kind::Presentation => s.update(|e, _, cx| {
             let id = e.document.ids().new_shape_id();
-            let frame = ibis_doc_model::EmuRect::new(0, 0, 914_400, 914_400);
-            e.execute(vec![ibis_doc_model::Command::InsertShape { slide: e.current_slide, shapes: vec![(0, ibis_doc_model::Shape::text_box(id, frame, "unsaved"))] }], cx);
+            let frame = xs_doc_model::EmuRect::new(0, 0, 914_400, 914_400);
+            e.execute(vec![xs_doc_model::Command::InsertShape { slide: e.current_slide, shapes: vec![(0, xs_doc_model::Shape::text_box(id, frame, "unsaved"))] }], cx);
         }),
     }
     assert!(s.with(|e, _| e.is_dirty()));
@@ -570,7 +570,7 @@ fn view_kept_document() {
     s.size(1200., 720.);
     let (id, text) = s.paragraph(3);
     assert!(text.chars().count() > 2, "a paragraph to put the caret in");
-    s.click_text(ibis_doc_model::FlowPos::new(id, 2));
+    s.click_text(xs_doc_model::FlowPos::new(id, 2));
     view_scroll(&mut s, 1.5, 40., 900.);
     let before = view_of(&mut s);
     assert_ne!(before.scroll, (0, 0), "scrolled away from the start: {before:?}");
@@ -585,7 +585,7 @@ fn view_kept_document() {
     assert!(after.scroll.0 <= 0 && after.scroll.1 <= 0, "{after:?}");
     if let Some((caret, _)) = s.selection() {
         let ok = s.with(|e, _| {
-            e.flow().and_then(|d| ibis_doc_model::flow_command::paragraph(d, caret.para)).is_some_and(|p| caret.offset <= p.len())
+            e.flow().and_then(|d| xs_doc_model::flow_command::paragraph(d, caret.para)).is_some_and(|p| caret.offset <= p.len())
         });
         assert!(ok, "a caret that is put back is inside the text: {caret:?}");
     }

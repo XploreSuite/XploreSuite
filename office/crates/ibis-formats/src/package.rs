@@ -126,8 +126,8 @@ fn normalize<'s>(segments: impl Iterator<Item = &'s str>) -> String {
 }
 
 /// Read core and extended document properties (`docProps/core.xml`, `docProps/app.xml`).
-pub(crate) fn read_doc_properties(package: &Package) -> ibis_doc_model::DocProperties {
-    let mut properties = ibis_doc_model::DocProperties::default();
+pub(crate) fn read_doc_properties(package: &Package) -> xs_doc_model::DocProperties {
+    let mut properties = xs_doc_model::DocProperties::default();
     let root_rels = package.relationships("").unwrap_or_default();
     let core_part = root_rels
         .values()
@@ -184,12 +184,12 @@ pub(crate) fn read_doc_properties(package: &Package) -> ibis_doc_model::DocPrope
                     if let Some(val_node) = node.children().find(|n| n.is_element()) {
                         let text = val_node.text().unwrap_or("").trim().to_string();
                         let value = match val_node.tag_name().name() {
-                            "bool" => ibis_doc_model::CustomPropertyValue::Bool(text == "true" || text == "1"),
-                            "r8" | "i4" | "int" | "r4" | "ui4" | "i8" | "ui8" => ibis_doc_model::CustomPropertyValue::Number(text),
-                            "filetime" | "date" => ibis_doc_model::CustomPropertyValue::DateTime(text),
-                            _ => ibis_doc_model::CustomPropertyValue::Text(text),
+                            "bool" => xs_doc_model::CustomPropertyValue::Bool(text == "true" || text == "1"),
+                            "r8" | "i4" | "int" | "r4" | "ui4" | "i8" | "ui8" => xs_doc_model::CustomPropertyValue::Number(text),
+                            "filetime" | "date" => xs_doc_model::CustomPropertyValue::DateTime(text),
+                            _ => xs_doc_model::CustomPropertyValue::Text(text),
                         };
-                        properties.custom.push(ibis_doc_model::CustomProperty {
+                        properties.custom.push(xs_doc_model::CustomProperty {
                             name: name.to_string(),
                             value,
                         });

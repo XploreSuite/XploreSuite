@@ -4,4 +4,4 @@
 //! Drawing the document model: shapes, text, charts, tables and pictures, shared by the views of every format (and the export).
 //! The code is the crate `ibis-office-render`; this module keeps the paths `crate::render::...` that the formats use.
 
-pub(crate) use ibis_office_render::*;
+pub(crate) use xs_office_render::*;

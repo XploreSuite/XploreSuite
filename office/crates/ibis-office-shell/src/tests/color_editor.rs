@@ -2,7 +2,7 @@
 // Copyright (c) ibis inc.
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 use super::{hsv_to_rgb, rgb_to_hsv};
-use ibis_doc_model::Rgb;
+use xs_doc_model::Rgb;
 
 #[test]
 fn hsv_reference_primary_colors() {

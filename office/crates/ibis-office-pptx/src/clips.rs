@@ -10,7 +10,7 @@
 use std::path::{Path, PathBuf};
 
 use gpui_kit::*;
-use ibis_doc_model::{Clip, ClipOptions, Command, EmuPoint, EmuRect, MediaId, MediaStart, MediaVolume, Shape, ShapeId, ShapeKind, SlideId};
+use xs_doc_model::{Clip, ClipOptions, Command, EmuPoint, EmuRect, MediaId, MediaStart, MediaVolume, Shape, ShapeId, ShapeKind, SlideId};
 
 use crate::media_player::Player;
 use crate::shell::editor::SlideEditor;
@@ -27,7 +27,7 @@ pub(crate) struct Playing {
 
 /// The sound of a transition being played (#224).
 pub(crate) struct TransitionPlaying {
-    /// The embedded audio, or none for one of the shipped sounds (`ibis_formats::transition_sounds`).
+    /// The embedded audio, or none for one of the shipped sounds (`xs_formats::transition_sounds`).
     pub(crate) media: Option<MediaId>,
     /// The sound runs again from its start when it ends (`p:stSnd/@loop`).
     pub(crate) looped: bool,
@@ -52,10 +52,10 @@ const FRAME_MS: u64 = 33;
 /// The WAV file of the shipped transition sound called `name`, written once to the temporary directory.
 #[cfg(not(target_family = "wasm"))]
 fn shipped_sound_file(name: &str) -> Option<PathBuf> {
-    let wav = ibis_formats::transition_sounds::wav(name)?;
+    let wav = xs_formats::transition_sounds::wav(name)?;
     let dir = std::env::temp_dir().join(format!("ibisOffice-clips-{}", std::process::id()));
     std::fs::create_dir_all(&dir).ok()?;
-    let path = dir.join(format!("transition-{}.wav", ibis_formats::transition_sounds::id_of(name)));
+    let path = dir.join(format!("transition-{}.wav", xs_formats::transition_sounds::id_of(name)));
     if std::fs::metadata(&path).map(|f| f.len()).ok() != Some(wav.len() as u64) {
         std::fs::write(&path, &wav).ok()?;
     }
@@ -63,7 +63,7 @@ fn shipped_sound_file(name: &str) -> Option<PathBuf> {
 }
 
 /// The file of clip `media` for the player: written once to the temporary directory.
-fn clip_file(presentation: &ibis_doc_model::Presentation, media: MediaId, link: Option<&str>, base: Option<&Path>) -> Option<PathBuf> {
+fn clip_file(presentation: &xs_doc_model::Presentation, media: MediaId, link: Option<&str>, base: Option<&Path>) -> Option<PathBuf> {
     // A linked file: where the link says (a path, or a `file:` URL), beside the presentation if relative.
     if let Some(link) = link {
         let path = linked_path(link, base);
@@ -125,12 +125,12 @@ fn percent_decode(text: &str) -> String {
     String::from_utf8_lossy(&out).into_owned()
 }
 
-#[ibis_office_macros::editor_ext(Clips)]
+#[xs_office_macros::editor_ext(Clips)]
 impl SlideEditor {
     /// The sound of the transition of the slide just shown (`p:sndAc`): played from its start (the one before stopped), or the one playing stopped (`p:endSnd`); a slide whose
     /// transition has no sound action leaves a playing sound alone, as PowerPoint does. The audio is the wav the file embeds (`Slide::transition_sound`).
     pub(crate) fn play_transition_sound(&mut self, cx: &mut Context<Self>) {
-        use ibis_doc_model::TransitionSound;
+        use xs_doc_model::TransitionSound;
         let Some(sound) = self.slide().transition.as_ref().and_then(|t| t.sound.clone()) else { return };
         match sound {
             TransitionSound::Stop => self.stop_transition_sound(),
@@ -142,7 +142,7 @@ impl SlideEditor {
                 let player = match media {
                     Some(media) => self.presentation().media(media).and_then(|m| m.format.av_type().and_then(|(_, mime)| Player::open_bytes(&m.data, mime, false))),
                     // The sound the page fetched (`web::fetch_transition_sound`: when the sound was chosen), as a WAV.
-                    None => ibis_formats::transition_sounds::wav(&name).and_then(|wav| Player::open_bytes(&wav, "audio/wav", false)),
+                    None => xs_formats::transition_sounds::wav(&name).and_then(|wav| Player::open_bytes(&wav, "audio/wav", false)),
                 };
                 #[cfg(not(target_family = "wasm"))]
                 let player = match media {
@@ -463,7 +463,7 @@ impl SlideEditor {
             let Ok(Some((name, data))) = crate::shell::web::pick_file().await else { return };
             // The browser reads the video's size from its metadata, which takes a moment: the shape is made once it is known, so it has the
             // video's own aspect as on the desktop (`video_aspect`).
-            let format = ibis_doc_model::MediaFormat::from_path(&name);
+            let format = xs_doc_model::MediaFormat::from_path(&name);
             let aspect = match format.av_type() {
                 Some((_, mime)) if !audio && format.is_video() && crate::media_player::can_play(mime) => crate::media_player::video_aspect_of(&data, mime).await,
                 _ => None,
@@ -516,7 +516,7 @@ impl SlideEditor {
 
     /// As `insert_clip_with`; `aspect` the video's width over its height when it is known (else 16:9).
     pub(crate) fn insert_clip_aspect(&mut self, path: &Path, data: Vec<u8>, audio: bool, link: Option<String>, aspect: Option<f64>, cx: &mut Context<Self>) -> Option<ShapeId> {
-        let format = ibis_doc_model::MediaFormat::from_path(&path.to_string_lossy());
+        let format = xs_doc_model::MediaFormat::from_path(&path.to_string_lossy());
         if (audio && !format.is_audio()) || (!audio && !format.is_video()) {
             self.set_status(crate::shell::i18n::text("pptx.clips.file-cannot-inserted").to_string(), cx);
             return None;
@@ -528,7 +528,7 @@ impl SlideEditor {
             return None;
         }
         let aspect = if audio { 1.0 } else { aspect.unwrap_or(16.0 / 9.0) };
-        let (poster, _, _) = ibis_formats::clip_poster(audio, aspect);
+        let (poster, _, _) = xs_formats::clip_poster(audio, aspect);
         let placeholder = if !audio { self.empty_content_placeholder_for("media") } else { None };
         let (replaced, frame) = match placeholder {
             Some((old_id, ph_frame)) => {
@@ -556,11 +556,11 @@ impl SlideEditor {
                 (None, frame)
             }
         };
-        let poster_media = self.document.ids().add_media(ibis_doc_model::MediaFormat::Png, poster.clone());
-        self.resources.add_picture(poster_media, ibis_doc_model::MediaFormat::Png, &poster);
+        let poster_media = self.document.ids().add_media(xs_doc_model::MediaFormat::Png, poster.clone());
+        self.resources.add_picture(poster_media, xs_doc_model::MediaFormat::Png, &poster);
         let clip_media = self.document.ids().add_media(format, data);
         let id = self.document.ids().new_shape_id();
-        let picture = ibis_doc_model::Picture { media: poster_media, crop: Default::default(), stroke: None, corner: 0, duotone: None, clear: None, luminance: None, clip: Some(Clip { link, ..Clip::new(clip_media, audio) }), alt_text: Default::default(), decorative: false, name: String::new(), shadow: None, reflection: None, soft_edge: None, geometry: None, effects: Default::default(), tile: None, fill_rect: None, artistic_effect: None };
+        let picture = xs_doc_model::Picture { media: poster_media, crop: Default::default(), stroke: None, corner: 0, duotone: None, clear: None, luminance: None, clip: Some(Clip { link, ..Clip::new(clip_media, audio) }), alt_text: Default::default(), decorative: false, name: String::new(), shadow: None, reflection: None, soft_edge: None, geometry: None, effects: Default::default(), tile: None, fill_rect: None, artistic_effect: None };
         let shape = Shape::new(id, frame, ShapeKind::Picture(picture));
         let slide = self.current_slide;
         let mut commands = Vec::new();
@@ -575,9 +575,9 @@ impl SlideEditor {
         // Without them the pane lists no row until the file is saved and opened again.
         let mut animations = self.slide().animations.clone();
         animations.retain(|a| replaced.is_none_or(|old| a.shape != old));
-        let command = if audio { ibis_doc_model::MediaCommand::Play } else { ibis_doc_model::MediaCommand::Pause };
-        let mut row = super::animation_ui::effect(id, ibis_doc_model::AnimationClass::Media, ibis_doc_model::AnimationLook::Media(command));
-        row.trigger = ibis_doc_model::AnimationTrigger::OnShapeClick(id);
+        let command = if audio { xs_doc_model::MediaCommand::Play } else { xs_doc_model::MediaCommand::Pause };
+        let mut row = super::animation_ui::effect(id, xs_doc_model::AnimationClass::Media, xs_doc_model::AnimationLook::Media(command));
+        row.trigger = xs_doc_model::AnimationTrigger::OnShapeClick(id);
         animations.push(row);
         commands.push(Command::SetAnimations { slide, animations });
         self.run(commands, cx);
@@ -643,7 +643,7 @@ impl SlideEditor {
 
     /// 選択されているクリップのポスター画像をファイルから設定
     pub(crate) fn set_selected_clip_poster_image(&mut self, path: &Path, data: Vec<u8>, cx: &mut Context<Self>) {
-        let format = ibis_doc_model::MediaFormat::from_path(&path.to_string_lossy());
+        let format = xs_doc_model::MediaFormat::from_path(&path.to_string_lossy());
         if !format.is_image() {
             self.set_status(crate::shell::i18n::text("_pptx.this-file-is-not-a-picture").to_string(), cx);
             return;
@@ -653,7 +653,7 @@ impl SlideEditor {
 
         let slide = self.current_slide;
         let selected = self.selected_ids();
-        let targets: Vec<(ShapeId, ibis_doc_model::Picture)> = selected.iter().filter_map(|&id| {
+        let targets: Vec<(ShapeId, xs_doc_model::Picture)> = selected.iter().filter_map(|&id| {
             let sh = self.slide().shape(id)?;
             if let ShapeKind::Picture(pic) = &sh.kind {
                 if pic.clip.is_some() {
@@ -677,7 +677,7 @@ impl SlideEditor {
     pub(crate) fn reset_selected_clip_poster_image(&mut self, cx: &mut Context<Self>) {
         let slide = self.current_slide;
         let selected = self.selected_ids();
-        let targets: Vec<(ShapeId, ibis_doc_model::Picture, bool, f64)> = selected.iter().filter_map(|&id| {
+        let targets: Vec<(ShapeId, xs_doc_model::Picture, bool, f64)> = selected.iter().filter_map(|&id| {
             let sh = self.slide().shape(id)?;
             if let ShapeKind::Picture(pic) = &sh.kind {
                 let clip = pic.clip.as_ref()?;
@@ -690,9 +690,9 @@ impl SlideEditor {
 
         let mut commands = Vec::new();
         for (id, mut new_pic, audio, aspect) in targets {
-            let (poster, _, _) = ibis_formats::clip_poster(audio, aspect);
-            let poster_media = self.document.ids().add_media(ibis_doc_model::MediaFormat::Png, poster.clone());
-            self.resources.add_picture(poster_media, ibis_doc_model::MediaFormat::Png, &poster);
+            let (poster, _, _) = xs_formats::clip_poster(audio, aspect);
+            let poster_media = self.document.ids().add_media(xs_doc_model::MediaFormat::Png, poster.clone());
+            self.resources.add_picture(poster_media, xs_doc_model::MediaFormat::Png, &poster);
             new_pic.media = poster_media;
             commands.push(Command::SetShapeKind { slide, shape: id, kind: Box::new(ShapeKind::Picture(new_pic)) });
         }
@@ -887,10 +887,10 @@ impl SlideEditor {
         let x = (slide_w - w) / 2;
         let y = (slide_h - h) / 2;
         let shape_id = self.document.ids().new_shape_id();
-        let shape = ibis_doc_model::Shape::text_box(shape_id, ibis_doc_model::EmuRect::new(x, y, w, h), format!("📦 {name}"));
+        let shape = xs_doc_model::Shape::text_box(shape_id, xs_doc_model::EmuRect::new(x, y, w, h), format!("📦 {name}"));
         let slide = self.current_slide;
         let idx = self.slide().shapes.len();
-        self.run(vec![ibis_doc_model::Command::InsertShape { slide, shapes: vec![(idx, shape)] }], cx);
+        self.run(vec![xs_doc_model::Command::InsertShape { slide, shapes: vec![(idx, shape)] }], cx);
     }
 
     /// 挿入 > オブジェクトの挿入…: choose an external file and place it on the slide as an embedded object icon.
@@ -930,10 +930,10 @@ impl SlideEditor {
         let x = (slide_w - w) / 2;
         let y = (slide_h - h) / 2;
         let shape_id = self.document.ids().new_shape_id();
-        let shape = ibis_doc_model::Shape::text_box(shape_id, ibis_doc_model::EmuRect::new(x, y, w, h), format!("📎 {name}"));
+        let shape = xs_doc_model::Shape::text_box(shape_id, xs_doc_model::EmuRect::new(x, y, w, h), format!("📎 {name}"));
         let slide = self.current_slide;
         let idx = self.slide().shapes.len();
-        self.run(vec![ibis_doc_model::Command::InsertShape { slide, shapes: vec![(idx, shape)] }], cx);
+        self.run(vec![xs_doc_model::Command::InsertShape { slide, shapes: vec![(idx, shape)] }], cx);
     }
 }
 

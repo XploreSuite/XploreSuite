@@ -4,7 +4,7 @@
 //! Spatial colour-stop editor. Original UI inspired by the ibisPaint gradient-map guide;
 //! the model here is a shape fill (position 0..100000), not a luminance remapping.
 use super::*;
-use ibis_doc_model::{Color, GradientStop, Rgb};
+use xs_doc_model::{Color, GradientStop, Rgb};
 use std::cell::Cell;
 
 #[derive(Clone, Default)]

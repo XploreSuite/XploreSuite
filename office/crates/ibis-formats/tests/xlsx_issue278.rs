@@ -5,8 +5,8 @@
 //! formulas in `AC3:AV45` after F9, and `BC3:BV45` are Excel's raw values (Microsoft 365, build 16.0 MSO 2608). The attachment is `test/github-issue/278/isTEST2.xlsx` (not in the
 //! repository: the test passes at once without it).
 
-use ibis_doc_model::sheet_calc::sheet_of_slide;
-use ibis_doc_model::{CellValue, Command, Document, SheetCommand};
+use xs_doc_model::sheet_calc::sheet_of_slide;
+use xs_doc_model::{CellValue, Command, Document, SheetCommand};
 
 fn show(v: &CellValue) -> String {
     match v {
@@ -22,7 +22,7 @@ fn show(v: &CellValue) -> String {
 fn is_test2_with_rows_46_47_through_if_is_excels() {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test/github-issue/278/isTEST2.xlsx");
     let Ok(data) = std::fs::read(&path) else { return };
-    let opened = ibis_formats::open(data).unwrap();
+    let opened = xs_formats::open(data).unwrap();
     let mut d = Document::new(opened.presentation);
     d.execute(vec![Command::Sheet(SheetCommand::CalculateNow)]).unwrap();
     let p = d.presentation();

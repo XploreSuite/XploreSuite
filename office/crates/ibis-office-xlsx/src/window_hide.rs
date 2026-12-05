@@ -14,7 +14,7 @@ use std::rc::Rc;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::{ActiveTheme as _, Disableable as _, Sizable as _, v_flex};
 use gpui_kit::*;
-use ibis_doc_model::{Command, SheetCommand};
+use xs_doc_model::{Command, SheetCommand};
 
 use crate::shell::chrome::SidebarPanel;
 use crate::shell::editor::SlideEditor;
@@ -26,7 +26,7 @@ pub(crate) struct UnhideWindowPanel {
     pub(crate) ui: Rc<RefCell<BTreeMap<String, Bounds<Pixels>>>>,
 }
 
-#[ibis_office_macros::editor_ext(WindowHide)]
+#[xs_office_macros::editor_ext(WindowHide)]
 impl SlideEditor {
     pub(crate) fn is_workbook_window_hidden(&self) -> bool {
         self.document.presentation().is_workbook_window_hidden()

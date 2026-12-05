@@ -107,7 +107,7 @@ fn sheet_of(presentation: &Presentation, slide: SlideId) -> Option<&Sheet> {
 /// The sheet (its slide) and the cells a reference such as `$H$2`, `Sheet1!$F$1:$F$4` names. A reference with no
 /// sheet is on `own`.
 pub fn resolve(presentation: &Presentation, own: SlideId, text: &str) -> Option<(SlideId, crate::CellRange)> {
-    use ibis_calc::formula::parser::{Expr, parse};
+    use xs_calc::formula::parser::{Expr, parse};
     let Expr::Ref(r) = parse(text.trim().trim_start_matches('=')).ok()? else { return None };
     let slide = match &r.sheet {
         None => own,
@@ -121,7 +121,7 @@ pub fn resolve(presentation: &Presentation, own: SlideId, text: &str) -> Option<
 
 /// Like [`resolve`], but also resolves hidden and `veryHidden` worksheets (which have no `SlideId`).
 fn resolve_sheet<'a>(presentation: &'a Presentation, own: SlideId, text: &str) -> Option<(&'a Sheet, crate::CellRange)> {
-    use ibis_calc::formula::parser::{Expr, parse};
+    use xs_calc::formula::parser::{Expr, parse};
     let Expr::Ref(r) = parse(text.trim().trim_start_matches('=')).ok()? else { return None };
     let sheet = match &r.sheet {
         None => sheet_of(presentation, own)?,

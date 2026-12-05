@@ -180,7 +180,7 @@ fn e4_three_screens() {
     assert!(with > without + 500, "the slide: {with} against {without}");
     drop(s);
     // The sheet: an emoji typed in a cell of a new sheet.
-    let mut s = Scenario::new_document(ibis_formats::Kind::Workbook);
+    let mut s = Scenario::new_document(xs_formats::Kind::Workbook);
     s.size(1200., 900.);
     s.settle();
     let without = colour_count(&shot(&mut s, "k0066-e4-xlsx-before"));
@@ -198,7 +198,7 @@ fn e5_ime() {
     s.settle();
     // The caret in the first line.
     let (id, _) = s.paragraph(0);
-    s.click_text(ibis_doc_model::FlowPos::new(id, 0));
+    s.click_text(xs_doc_model::FlowPos::new(id, 0));
     let without = colour_count(&shot(&mut s, "k0066-e5-before"));
     s.ime("りんご", "🍎");
     let text = s.paragraph(0).1;
@@ -236,7 +236,7 @@ fn e7_caret() {
         s.size(1200., 900.);
         s.settle();
         let (id, _) = s.paragraph(0);
-        s.click_text(ibis_doc_model::FlowPos::new(id, 0));
+        s.click_text(xs_doc_model::FlowPos::new(id, 0));
         let before = s.paragraph(0).1;
         s.ime("あ", sequence);
         assert_eq!(s.paragraph(0).1, format!("{sequence}{before}"), "the picture is in the text");

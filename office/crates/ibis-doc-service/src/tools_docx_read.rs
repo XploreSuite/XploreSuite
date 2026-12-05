@@ -5,8 +5,8 @@
 //! changes, the shapes and the content controls, and what `docx_get_paragraph` says more (the paragraph's format, its list, links, fields and bookmarks).
 //! Every attribute a later setter changes can be read here first, so the assistant never overwrites a value it has not seen.
 
-use ibis_doc_model::flow::{Block, CellDirection, DocGridType, FlowAlign, FlowDocument, FlowParagraph, FlowRunKind, LineHeight, Link, PartKind, RevisionKind};
-use ibis_doc_model::flow_command;
+use xs_doc_model::flow::{Block, CellDirection, DocGridType, FlowAlign, FlowDocument, FlowParagraph, FlowRunKind, LineHeight, Link, PartKind, RevisionKind};
+use xs_doc_model::flow_command;
 use serde_json::{Value, json};
 
 use crate::catalog::{Access, Tool, document_id, integer, object};
@@ -138,7 +138,7 @@ fn get_page_setup(service: &mut Service, args: &Value) -> Result<Value, ToolErro
 }
 
 /// For each body paragraph, the characters from its start to each run (a non-text run counts for its length).
-fn runs_with_offsets(p: &FlowParagraph) -> impl Iterator<Item = (usize, &ibis_doc_model::flow::FlowRun)> {
+fn runs_with_offsets(p: &FlowParagraph) -> impl Iterator<Item = (usize, &xs_doc_model::flow::FlowRun)> {
     p.runs.iter().scan(0usize, |at, r| {
         let here = *at;
         *at += r.len();
@@ -199,8 +199,8 @@ fn list_revisions(service: &mut Service, args: &Value) -> Result<Value, ToolErro
     Ok(result)
 }
 
-fn kind_label(kind: &ibis_doc_model::ShapeKind) -> &'static str {
-    use ibis_doc_model::ShapeKind::*;
+fn kind_label(kind: &xs_doc_model::ShapeKind) -> &'static str {
+    use xs_doc_model::ShapeKind::*;
     match kind {
         TextBox(_) => "text_box",
         Auto(_) => "shape",
@@ -313,7 +313,7 @@ pub(crate) fn paragraph_details(flow: &FlowDocument, p: &FlowParagraph) -> Value
 }
 
 /// A paragraph style as `docx_list_styles` shows it: its id, name and base, and the format it sets itself (what it does not set it takes from its base).
-pub(crate) fn style_json(id: &str, s: &ibis_doc_model::flow::FlowStyle) -> Value {
+pub(crate) fn style_json(id: &str, s: &xs_doc_model::flow::FlowStyle) -> Value {
     let mut para = serde_json::Map::new();
     let f = &s.para;
     if let Some(a) = f.align {
@@ -352,8 +352,8 @@ pub(crate) fn style_json(id: &str, s: &ibis_doc_model::flow::FlowStyle) -> Value
 }
 
 /// What `docx_get_table` says besides the text: the table's alignment, the grid columns' widths (points), the options of its style, and each cell's span, vertical merge and fill.
-pub(crate) fn table_details(t: &ibis_doc_model::flow::FlowTable) -> Value {
-    use ibis_doc_model::flow::VerticalMerge;
+pub(crate) fn table_details(t: &xs_doc_model::flow::FlowTable) -> Value {
+    use xs_doc_model::flow::VerticalMerge;
     let cells: Vec<Vec<Value>> = t
         .rows
         .iter()
@@ -380,10 +380,10 @@ pub(crate) fn table_details(t: &ibis_doc_model::flow::FlowTable) -> Value {
 }
 
 /// A shape's solid fill as "#RRGGBB" (`None`: no fill, or a gradient or picture fill).
-fn shape_fill(kind: &ibis_doc_model::ShapeKind) -> Option<String> {
+fn shape_fill(kind: &xs_doc_model::ShapeKind) -> Option<String> {
     match kind {
-        ibis_doc_model::ShapeKind::Auto(a) => match &a.fill {
-            ibis_doc_model::drawing::Fill::Solid(c) => Some(format!("#{:06X}", c.rgb.0 & 0xFF_FFFF)),
+        xs_doc_model::ShapeKind::Auto(a) => match &a.fill {
+            xs_doc_model::drawing::Fill::Solid(c) => Some(format!("#{:06X}", c.rgb.0 & 0xFF_FFFF)),
             _ => None,
         },
         _ => None,
@@ -391,17 +391,17 @@ fn shape_fill(kind: &ibis_doc_model::ShapeKind) -> Option<String> {
 }
 
 /// A shape's line: its color and width in points.
-fn shape_line(kind: &ibis_doc_model::ShapeKind) -> Value {
+fn shape_line(kind: &xs_doc_model::ShapeKind) -> Value {
     let stroke = match kind {
-        ibis_doc_model::ShapeKind::Auto(a) => a.stroke.as_ref(),
-        ibis_doc_model::ShapeKind::Line(s) => Some(s),
+        xs_doc_model::ShapeKind::Auto(a) => a.stroke.as_ref(),
+        xs_doc_model::ShapeKind::Line(s) => Some(s),
         _ => None,
     };
     stroke.map_or(Value::Null, |s| json!({ "color": format!("#{:06X}", s.color.rgb.0 & 0xFF_FFFF), "width": pt(s.width) }))
 }
 
 /// How text wraps around a floating shape, by the names `docx_set_picture_wrap` takes.
-fn wrap_name(f: &ibis_doc_model::FloatingAnchor) -> &'static str {
+fn wrap_name(f: &xs_doc_model::FloatingAnchor) -> &'static str {
     match (f.wrap.as_str(), f.behind_doc) {
         (_, true) => "behind_text",
         ("none", false) => "in_front_of_text",

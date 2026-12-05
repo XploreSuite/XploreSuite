@@ -6,8 +6,8 @@
 use std::fmt::Write as _;
 
 use base64::{Engine as _, engine::general_purpose::STANDARD};
-use ibis_pdf::text_layout::{TextLayout, page_text};
-use ibis_pdf::{
+use xs_pdf::text_layout::{TextLayout, page_text};
+use xs_pdf::{
     DisplayCmd, Error, PdfRect, Result,
     scene::{FillRule, PageScene, PathCmd},
 };
@@ -30,13 +30,13 @@ pub fn export(bytes: &[u8]) -> Result<Option<String>> {
 
 /// [`export`] with the page text written as `options` say.
 pub fn export_with(bytes: &[u8], options: ExportOptions) -> Result<Option<String>> {
-    if !bytes.starts_with(b"%PDF-") && !ibis_ofd::is_ofd(bytes) && !ibis_xps::is_xps(bytes) {
+    if !bytes.starts_with(b"%PDF-") && !xs_ofd::is_ofd(bytes) && !xs_xps::is_xps(bytes) {
         return Ok(None);
     }
     let mut markdown = String::new();
     if bytes.starts_with(b"%PDF-") {
-        let mut container = ibis_pdf::PdfContainer::from_bytes(bytes.to_vec())?;
-        ibis_pdf::interpret::visit_export_scenes(&mut container, |scene| {
+        let mut container = xs_pdf::PdfContainer::from_bytes(bytes.to_vec())?;
+        xs_pdf::interpret::visit_export_scenes(&mut container, |scene| {
             write_page(&scene, scene.info.index + 1, options, &mut markdown)
         })?;
         return Ok(Some(markdown));
@@ -304,7 +304,7 @@ fn graphics(scene: &PageScene) -> Result<(Option<String>, usize)> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ibis_pdf::{CharBox, PageInfo, PageTextIndex};
+    use xs_pdf::{CharBox, PageInfo, PageTextIndex};
 
     #[test]
     fn exports_text_and_preserves_vector_and_image_commands() {
@@ -317,7 +317,7 @@ mod tests {
         let scene = PageScene {
             info: PageInfo {
                 index: 0,
-                object_id: ibis_pdf::ObjectId::new(1, 0),
+                object_id: xs_pdf::ObjectId::new(1, 0),
                 media_box: rect,
                 crop_box: rect,
                 rotate: 0,
@@ -428,8 +428,8 @@ mod tests {
     }
 
     fn synthetic_xps() -> Vec<u8> {
-        let mut w = ibis_ooxml::zip::Writer::new();
-        let meta = ibis_ooxml::zip::EntryMeta::default();
+        let mut w = xs_ooxml::zip::Writer::new();
+        let meta = xs_ooxml::zip::EntryMeta::default();
         w.add(
             "FixedDocSeq.fdseq",
             meta,
@@ -463,8 +463,8 @@ mod tests {
     }
 
     fn synthetic_ofd() -> Vec<u8> {
-        let mut w = ibis_ooxml::zip::Writer::new();
-        let meta = ibis_ooxml::zip::EntryMeta::default();
+        let mut w = xs_ooxml::zip::Writer::new();
+        let meta = xs_ooxml::zip::EntryMeta::default();
         w.add(
             "OFD.xml",
             meta,
@@ -529,14 +529,14 @@ mod tests {
     fn exported_markdown_becomes_a_docx_that_keeps_the_figure() {
         for bytes in [synthetic_pdf(), synthetic_xps(), synthetic_ofd()] {
             let markdown = export(&bytes).unwrap().unwrap();
-            let docx = ibis_formats::markdown::import_markdown_to_docx_bytes(markdown.as_bytes()).unwrap();
-            let opened = ibis_formats::open(docx).unwrap();
+            let docx = xs_formats::markdown::import_markdown_to_docx_bytes(markdown.as_bytes()).unwrap();
+            let opened = xs_formats::open(docx).unwrap();
             assert!(
                 opened
                     .presentation
                     .media
                     .iter()
-                    .any(|m| m.format == ibis_doc_model::MediaFormat::Svg),
+                    .any(|m| m.format == xs_doc_model::MediaFormat::Svg),
                 "the page figure is kept as SVG"
             );
         }
@@ -545,7 +545,7 @@ mod tests {
     fn text_scene(chars: Vec<CharBox>) -> PageScene {
         let rect = PdfRect { x0: 0.0, y0: 0.0, x1: 200.0, y1: 100.0 };
         PageScene {
-            info: PageInfo { index: 0, object_id: ibis_pdf::ObjectId::new(1, 0), media_box: rect, crop_box: rect, rotate: 0 },
+            info: PageInfo { index: 0, object_id: xs_pdf::ObjectId::new(1, 0), media_box: rect, crop_box: rect, rotate: 0 },
             text_index: PageTextIndex { chars },
             display_list: Vec::new(),
         }
@@ -554,7 +554,7 @@ mod tests {
     fn row(chars: &mut Vec<CharBox>, text: &str, x: f32, top: f32) {
         let mut x = x;
         for ch in text.chars() {
-            let w = 10.0 * ibis_pdf::scene::estimated_advance_em(ch);
+            let w = 10.0 * xs_pdf::scene::estimated_advance_em(ch);
             let op = chars.len();
             chars.push(CharBox { ch, rect_pt: PdfRect { x0: x, y0: top, x1: x + w, y1: top + 10.0 }, vertical: false, stream_op_index: op });
             x += w;

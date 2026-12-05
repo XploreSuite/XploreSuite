@@ -10,10 +10,10 @@
 
 // The crates below, under the names this crate's code uses (as in ibis-office-app and ibis-office-shell): the shell is a crate of
 // its own (tasks/doc/crate-split-plan.md, 12), and what it took down from the app's root is under the same names here.
-pub(crate) use ibis_office_base::clock;
+pub(crate) use xs_office_base::clock;
 pub(crate) use clock::debug_timing;
-pub(crate) use ibis_office_render as render;
-pub(crate) use ibis_office_shell as shell;
+pub(crate) use xs_office_render as render;
+pub(crate) use xs_office_shell as shell;
 pub(crate) use shell::actions::*;
 #[cfg(feature = "scenarios")]
 pub(crate) use shell::app::*;
@@ -251,7 +251,7 @@ use std::sync::Arc;
 use gpui_kit::component::ActiveTheme as _;
 use gpui_kit::*;
 use crate::shell::palette::rgb;
-use ibis_doc_model::{FlowDocument, FlowPos, InsertFormat, Presentation, SlideId};
+use xs_doc_model::{FlowDocument, FlowPos, InsertFormat, Presentation, SlideId};
 
 use crate::shell::chrome::{Menus, ToolItem};
 use crate::shell::editor::{SlideEditor, WorkspaceContent, zoom_scale};
@@ -263,8 +263,8 @@ use crate::ext::*;
 /// The formatting captured by the format painter brush.
 #[derive(Clone, Debug)]
 pub(crate) struct FormatBrush {
-    pub(crate) run: ibis_doc_model::RunFormat,
-    pub(crate) para: Option<ibis_doc_model::ParaFormat>,
+    pub(crate) run: xs_doc_model::RunFormat,
+    pub(crate) para: Option<xs_doc_model::ParaFormat>,
     pub(crate) persistent: bool,
 }
 
@@ -285,7 +285,7 @@ pub struct State {
     /// 罫線を引いて表を作成: the mode is on, and the box being drawn.
     pub draw_table_mode: bool,
     /// 校閲 > 比較の設定.
-    pub(crate) compare_options: ibis_doc_model::compare::CompareOptions,
+    pub(crate) compare_options: xs_doc_model::compare::CompareOptions,
     pub(crate) draw_box: Option<draw_table::DrawBox>,
     /// 挿入 > 図形: the shape the next drag draws.
     pub draw_shape: Option<draw_table::DrawKind>,
@@ -577,9 +577,9 @@ impl crate::shell::format::GestureView for State {
     }
 }
 
-impl_format_state!(State, ibis_formats::Kind::Document);
+impl_format_state!(State, xs_formats::Kind::Document);
 
-#[ibis_office_macros::editor_ext(Docx)]
+#[xs_office_macros::editor_ext(Docx)]
 impl SlideEditor {
     /// A document's state, when a document is open.
     pub fn doc_state(&self) -> Option<&State> {
@@ -676,7 +676,7 @@ impl FormatEditor for Document {
         editor.doc_state_mut().and_then(|s| s.box_edit.as_mut()).map(|b| &mut b.edit)
     }
 
-    fn box_edit_body(editor: &SlideEditor) -> Option<&ibis_doc_model::TextBody> {
+    fn box_edit_body(editor: &SlideEditor) -> Option<&xs_doc_model::TextBody> {
         let at = editor.doc_state().and_then(|s| s.box_edit.as_ref())?.at;
         editor.shape_text_body_at(at)
     }
@@ -723,7 +723,7 @@ impl FormatEditor for Document {
         editor.apply_docx_theme_panel(window, cx)
     }
 
-    fn theme_palettes() -> Vec<(&'static str, &'static str, Vec<(&'static str, ibis_doc_model::Rgb)>)> {
+    fn theme_palettes() -> Vec<(&'static str, &'static str, Vec<(&'static str, xs_doc_model::Rgb)>)> {
         editing::DOCX_THEME_COLORS_PRESETS.iter().map(|p| (p.id, p.label_key, p.colors.to_vec())).collect()
     }
 
@@ -759,36 +759,36 @@ impl FormatEditor for Document {
 
     /// A document as .odt (OpenDocument) and as a template (.dotx, .dotm).
     #[cfg(not(target_family = "wasm"))]
-    fn bytes_for_path(editor: &SlideEditor, path: &std::path::Path, source: &ibis_formats::Source, copy: bool) -> Option<Result<crate::shell::format::FileBytes, String>> {
+    fn bytes_for_path(editor: &SlideEditor, path: &std::path::Path, source: &xs_formats::Source, copy: bool) -> Option<Result<crate::shell::format::FileBytes, String>> {
         use crate::shell::format::FileBytes;
         let extension = path.extension()?;
         if extension.eq_ignore_ascii_case("odt") {
             // Saved, the file's password encrypts it; a copy is left as it is (as the shell did before the formats were cut apart).
-            return Some(ibis_odf::export_docx_to_odt(editor.presentation()).map(|bytes| FileBytes { bytes, protect: !copy, note: None }).map_err(|e| e.to_string()));
+            return Some(xs_odf::export_docx_to_odt(editor.presentation()).map(|bytes| FileBytes { bytes, protect: !copy, note: None }).map_err(|e| e.to_string()));
         }
         if extension.eq_ignore_ascii_case("md") || extension.eq_ignore_ascii_case("markdown") {
             return Some(
-                ibis_formats::docx_convert::export_docx_format(editor.presentation(), ibis_formats::docx_convert::DocxConvertFormat::Markdown)
+                xs_formats::docx_convert::export_docx_format(editor.presentation(), xs_formats::docx_convert::DocxConvertFormat::Markdown)
                     .map(|bytes| FileBytes { bytes, protect: false, note: None })
                     .map_err(|e| e.to_string()),
             );
         }
         if extension.eq_ignore_ascii_case("xml") {
             return Some(
-                ibis_formats::lawtext::export_presentation_to_law_xml(editor.presentation())
+                xs_formats::lawtext::export_presentation_to_law_xml(editor.presentation())
                     .map(|xml| FileBytes { bytes: xml.into_bytes(), protect: false, note: None })
                     .map_err(|e| e.to_string()),
             );
         }
         if extension.eq_ignore_ascii_case("lawtext") {
             return Some(
-                ibis_formats::lawtext::export_presentation_to_lawtext(editor.presentation())
+                xs_formats::lawtext::export_presentation_to_lawtext(editor.presentation())
                     .map(|lt| FileBytes { bytes: lt.into_bytes(), protect: false, note: None })
                     .map_err(|e| e.to_string()),
             );
         }
         if extension.eq_ignore_ascii_case("dotx") || extension.eq_ignore_ascii_case("dotm") {
-            return Some(source.save_template(editor.presentation(), ibis_formats::SaveOptions::default()).map(|bytes| FileBytes { bytes, protect: true, note: None }).map_err(|e| e.to_string()));
+            return Some(source.save_template(editor.presentation(), xs_formats::SaveOptions::default()).map(|bytes| FileBytes { bytes, protect: true, note: None }).map_err(|e| e.to_string()));
         }
         None
     }
@@ -867,7 +867,7 @@ impl FormatEditor for Document {
         // Setting the interval is not an edit: on an unedited document it does not start an undo history
         // (the document stays unmodified, so the timer has nothing to save).
         if editor.document.can_undo() {
-            editor.run_flow(vec![ibis_doc_model::FlowCommand::SetSaveFrequency(freq)], cx);
+            editor.run_flow(vec![xs_doc_model::FlowCommand::SetSaveFrequency(freq)], cx);
         } else if let Some(flow) = editor.document.ids().flow.as_mut() {
             std::sync::Arc::make_mut(flow).save_frequency = freq;
         }
@@ -974,11 +974,11 @@ impl FormatEditor for Document {
     }
 
     /// A document's chart is in its text: found by its id alone.
-    fn read_chart_data(editor: &SlideEditor, source: &ibis_formats::Source, _slide: ibis_doc_model::SlideId, shape: ibis_doc_model::ShapeId) -> Result<ibis_formats::ChartData, ibis_formats::Error> {
+    fn read_chart_data(editor: &SlideEditor, source: &xs_formats::Source, _slide: xs_doc_model::SlideId, shape: xs_doc_model::ShapeId) -> Result<xs_formats::ChartData, xs_formats::Error> {
         source.doc_chart_data(editor.presentation(), shape)
     }
 
-    fn apply_chart_data(editor: &mut SlideEditor, _slide: ibis_doc_model::SlideId, shape: ibis_doc_model::ShapeId, book: &Presentation, data: ibis_formats::ChartData, cx: &mut Context<SlideEditor>) {
+    fn apply_chart_data(editor: &mut SlideEditor, _slide: xs_doc_model::SlideId, shape: xs_doc_model::ShapeId, book: &Presentation, data: xs_formats::ChartData, cx: &mut Context<SlideEditor>) {
         editor.apply_doc_chart_data(shape, book, data, cx)
     }
 
@@ -1012,7 +1012,7 @@ impl FormatEditor for Document {
 
     /// A document saved in the outline view opens with the navigation pane.
     fn document_loaded(editor: &mut SlideEditor) {
-        if editor.presentation().flow.as_ref().is_some_and(|f| f.view_mode == ibis_doc_model::DocumentViewMode::Outline) {
+        if editor.presentation().flow.as_ref().is_some_and(|f| f.view_mode == xs_doc_model::DocumentViewMode::Outline) {
             editor.outline_open = true;
         }
     }
@@ -1028,10 +1028,10 @@ impl FormatEditor for Document {
         let characters = presentation.flow.as_deref().map_or(0, doc_ui::count_characters);
         // The caret starts at the beginning, as in Word.
         let caret = presentation.flow.as_deref().and_then(|d| {
-            d.body.iter().find_map(|b| if let ibis_doc_model::Block::Paragraph(p) = b { Some(FlowPos::new(p.id, 0)) } else { None })
+            d.body.iter().find_map(|b| if let xs_doc_model::Block::Paragraph(p) = b { Some(FlowPos::new(p.id, 0)) } else { None })
         });
         // A document saved in 閲覧モード opens in it.
-        let read_mode = presentation.flow.as_ref().is_some_and(|f| f.view_mode == ibis_doc_model::DocumentViewMode::Reading);
+        let read_mode = presentation.flow.as_ref().is_some_and(|f| f.view_mode == xs_doc_model::DocumentViewMode::Reading);
         Box::new(State { characters, caret, laid_out: presentation.flow.clone(), read_mode, ..State::default() })
     }
 
@@ -1070,11 +1070,11 @@ impl FormatEditor for Document {
     }
 
     /// トリミング works on the picture at the caret, on its page (`docx/picture_crop.rs`).
-    fn crop_target(editor: &SlideEditor) -> Option<(crate::shell::crop_mode::CropTarget, ibis_doc_model::EmuRect, ibis_doc_model::Crop)> {
+    fn crop_target(editor: &SlideEditor) -> Option<(crate::shell::crop_mode::CropTarget, xs_doc_model::EmuRect, xs_doc_model::Crop)> {
         editor.flow_crop_target()
     }
 
-    fn crop_keep(editor: &mut SlideEditor, target: &crate::shell::crop_mode::CropTarget, full: ibis_doc_model::EmuRect, crop: ibis_doc_model::Crop, cx: &mut Context<SlideEditor>) {
+    fn crop_keep(editor: &mut SlideEditor, target: &crate::shell::crop_mode::CropTarget, full: xs_doc_model::EmuRect, crop: xs_doc_model::Crop, cx: &mut Context<SlideEditor>) {
         editor.keep_flow_crop(target, full, crop, cx);
     }
 
@@ -1083,7 +1083,7 @@ impl FormatEditor for Document {
     }
 
     /// Pasted shapes go into the text at the caret.
-    fn paste_shapes_in_text(editor: &mut SlideEditor, shapes: Vec<ibis_doc_model::Shape>, cx: &mut Context<SlideEditor>) -> bool {
+    fn paste_shapes_in_text(editor: &mut SlideEditor, shapes: Vec<xs_doc_model::Shape>, cx: &mut Context<SlideEditor>) -> bool {
         editor.paste_shapes_at_caret(shapes, cx)
     }
 
@@ -1115,7 +1115,7 @@ impl FormatEditor for Document {
         state.caret_in_table = editor.table_at_caret().is_some();
         state.in_equation = editor.docx_math_at_caret().is_some();
         state.header_footer = editor.is_header_footer_editing();
-        state.outline_view = editor.document_view_mode() == ibis_doc_model::DocumentViewMode::Outline;
+        state.outline_view = editor.document_view_mode() == xs_doc_model::DocumentViewMode::Outline;
         state.objects = editor.selected_document_objects();
     }
 
@@ -1126,7 +1126,7 @@ impl FormatEditor for Document {
             return Some(Target::Table);
         }
         let doc = editor.flow().cloned()?;
-        let in_list = editor.ordered_selection().and_then(|(s, _)| ibis_doc_model::flow_command::paragraph(&doc, s.para)).is_some_and(|p| p.list.is_some());
+        let in_list = editor.ordered_selection().and_then(|(s, _)| xs_doc_model::flow_command::paragraph(&doc, s.para)).is_some_and(|p| p.list.is_some());
         in_list.then_some(Target::List)
     }
 
@@ -1402,19 +1402,19 @@ impl FormatEditor for Document {
                         .map(|(i, (from, to))| {
                             let snippet = flow.and_then(|f| {
                                 for b in &f.body {
-                                    if let ibis_doc_model::Block::Paragraph(p) = b {
+                                    if let xs_doc_model::Block::Paragraph(p) = b {
                                         if p.id == from.para {
                                             let s: String = p.runs.iter().map(|r| match &r.kind {
-                                                ibis_doc_model::FlowRunKind::Text(t) => t.as_str(),
-                                                ibis_doc_model::FlowRunKind::RichText { text, .. }
-                                                | ibis_doc_model::FlowRunKind::PlainText { text, .. }
-                                                | ibis_doc_model::FlowRunKind::BuildingBlockGallery { text, .. }
-                                                | ibis_doc_model::FlowRunKind::Group { text, .. } => text.as_str(),
-                                                ibis_doc_model::FlowRunKind::RepeatingSection { items, selected, .. } => items.get(*selected).map(|s| s.as_str()).unwrap_or(""),
-                                                ibis_doc_model::FlowRunKind::FormField(field) => match &field.kind {
-                                                    ibis_doc_model::FormFieldKind::TextInput { value, .. } => value.as_str(),
-                                                    ibis_doc_model::FormFieldKind::DropDown { items, selected, .. } => items.get(*selected).map(|s| s.as_str()).unwrap_or(""),
-                                                    ibis_doc_model::FormFieldKind::CheckBox { checked, .. } => if *checked { "☒" } else { "☐" },
+                                                xs_doc_model::FlowRunKind::Text(t) => t.as_str(),
+                                                xs_doc_model::FlowRunKind::RichText { text, .. }
+                                                | xs_doc_model::FlowRunKind::PlainText { text, .. }
+                                                | xs_doc_model::FlowRunKind::BuildingBlockGallery { text, .. }
+                                                | xs_doc_model::FlowRunKind::Group { text, .. } => text.as_str(),
+                                                xs_doc_model::FlowRunKind::RepeatingSection { items, selected, .. } => items.get(*selected).map(|s| s.as_str()).unwrap_or(""),
+                                                xs_doc_model::FlowRunKind::FormField(field) => match &field.kind {
+                                                    xs_doc_model::FormFieldKind::TextInput { value, .. } => value.as_str(),
+                                                    xs_doc_model::FormFieldKind::DropDown { items, selected, .. } => items.get(*selected).map(|s| s.as_str()).unwrap_or(""),
+                                                    xs_doc_model::FormFieldKind::CheckBox { checked, .. } => if *checked { "☒" } else { "☐" },
                                                 },
                                                 _ => "",
                                             }).collect();
@@ -1596,7 +1596,7 @@ impl FormatEditor for Document {
 
     /// A picture the screen made (the anonymised medical image) goes in at the caret, as a picture from a file does.
     fn insert_made_picture(editor: &mut SlideEditor, _name: &str, data: Vec<u8>, cx: &mut Context<SlideEditor>) {
-        editor.doc_insert_picture(data, ibis_doc_model::MediaFormat::Png, cx);
+        editor.doc_insert_picture(data, xs_doc_model::MediaFormat::Png, cx);
     }
 
     fn text_vertical(editor: &mut SlideEditor, _window: &mut Window, _cx: &mut Context<SlideEditor>) -> bool {
@@ -1727,20 +1727,20 @@ impl FormatEditor for Document {
             mode,
         ];
         match editor.interaction_mode() {
-            ibis_doc_model::DocumentInteractionMode::Reviewing => {
+            xs_doc_model::DocumentInteractionMode::Reviewing => {
                 items.push(crate::shell::i18n::text("docx.status.interaction-reviewing"));
             }
-            ibis_doc_model::DocumentInteractionMode::Viewing => {
+            xs_doc_model::DocumentInteractionMode::Viewing => {
                 items.push(crate::shell::i18n::text("docx.status.interaction-viewing"));
             }
-            ibis_doc_model::DocumentInteractionMode::Editing => {}
+            xs_doc_model::DocumentInteractionMode::Editing => {}
         }
         match editor.document_view_mode() {
-            ibis_doc_model::DocumentViewMode::Reading => items.push(crate::shell::i18n::text("docx.status.read-mode")),
-            ibis_doc_model::DocumentViewMode::Web => items.push(crate::shell::i18n::text("docx.status.web-layout")),
-            ibis_doc_model::DocumentViewMode::Outline => items.push(crate::shell::i18n::text("docx.status.outline")),
-            ibis_doc_model::DocumentViewMode::Draft => items.push(crate::shell::i18n::text("docx.status.draft")),
-            ibis_doc_model::DocumentViewMode::Print => {}
+            xs_doc_model::DocumentViewMode::Reading => items.push(crate::shell::i18n::text("docx.status.read-mode")),
+            xs_doc_model::DocumentViewMode::Web => items.push(crate::shell::i18n::text("docx.status.web-layout")),
+            xs_doc_model::DocumentViewMode::Outline => items.push(crate::shell::i18n::text("docx.status.outline")),
+            xs_doc_model::DocumentViewMode::Draft => items.push(crate::shell::i18n::text("docx.status.draft")),
+            xs_doc_model::DocumentViewMode::Print => {}
         }
         items
     }
@@ -1762,7 +1762,7 @@ pub fn viewer_toolbar_right(editor: &SlideEditor) -> Vec<ToolItem> {
     toolbar::toolbar_right(editor)
 }
 
-#[ibis_office_macros::editor_ext(Docx2)]
+#[xs_office_macros::editor_ext(Docx2)]
 impl SlideEditor {
     /// Lay the pages out again now (after a change of how they are shown).
     pub(crate) fn relayout_now(&mut self, cx: &mut Context<SlideEditor>) {
@@ -1790,10 +1790,10 @@ impl SlideEditor {
         let characters = doc_ui::count_characters(&flow);
         let valid = |pos: Option<FlowPos>| {
             let pos = pos?;
-            let p = ibis_doc_model::flow_command::paragraph(&flow, pos.para)?;
+            let p = xs_doc_model::flow_command::paragraph(&flow, pos.para)?;
             Some(FlowPos::new(pos.para, pos.offset.min(p.len())))
         };
-        let first = flow.body.iter().find_map(|b| if let ibis_doc_model::Block::Paragraph(p) = b { Some(FlowPos::new(p.id, 0)) } else { None });
+        let first = flow.body.iter().find_map(|b| if let xs_doc_model::Block::Paragraph(p) = b { Some(FlowPos::new(p.id, 0)) } else { None });
         if let Some(state) = self.doc_state_mut() {
             state.laid_out = Some(flow.clone());
             state.characters = characters;

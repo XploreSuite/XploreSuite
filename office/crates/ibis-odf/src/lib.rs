@@ -5,7 +5,7 @@
 //!
 //! A file is read as the OOXML package made from it (`ods` -> `.xlsx`, `odp` -> `.pptx`, `odt` -> `.docx`), which `ibis-formats`
 //! then reads; a workbook, a presentation or a text document is written as OpenDocument. This crate sits above `ibis-formats`:
-//! `ibis_formats::read` and `ibis_formats::open` do not read OpenDocument, [`read`] and [`open`] here do (and read every other
+//! `xs_formats::read` and `xs_formats::open` do not read OpenDocument, [`read`] and [`open`] here do (and read every other
 //! format as `ibis-formats` does).
 
 mod enhanced_geometry;
@@ -24,8 +24,8 @@ mod odt_import;
 
 use std::sync::Arc;
 
-use ibis_doc_model::Presentation;
-use ibis_formats::{CsvProgressiveChunk, Error, Opened, Source};
+use xs_doc_model::Presentation;
+use xs_formats::{CsvProgressiveChunk, Error, Opened, Source};
 
 pub use odp::to_pptx as odp_to_pptx;
 pub use odt::{export_docx_to_odt, export_odt, import_odt, import_odt_to_docx_bytes, is_odt};
@@ -64,24 +64,24 @@ pub fn to_ooxml(data: &[u8]) -> Result<Option<Vec<u8>>, Error> {
     }
 }
 
-/// `ibis_formats::read`, for OpenDocument files too.
+/// `xs_formats::read`, for OpenDocument files too.
 pub fn read(data: &[u8]) -> Result<Presentation, Error> {
     match to_ooxml(data)? {
-        Some(converted) => ibis_formats::read(&converted),
-        None => ibis_formats::read(data),
+        Some(converted) => xs_formats::read(&converted),
+        None => xs_formats::read(data),
     }
 }
 
-/// `ibis_formats::open`, for OpenDocument files too.
+/// `xs_formats::open`, for OpenDocument files too.
 pub fn open(data: impl Into<Arc<[u8]>>) -> Result<Opened, Error> {
     let data: Arc<[u8]> = data.into();
     match to_ooxml(&data)? {
-        Some(converted) => ibis_formats::open(converted),
-        None => ibis_formats::open(data),
+        Some(converted) => xs_formats::open(converted),
+        None => xs_formats::open(data),
     }
 }
 
-/// `ibis_formats::open_progressive`, for OpenDocument files too.
+/// `xs_formats::open_progressive`, for OpenDocument files too.
 pub fn open_progressive(
     data: impl Into<Arc<[u8]>>,
     first_chunk_rows: usize,
@@ -89,15 +89,15 @@ pub fn open_progressive(
     open_progressive_with(data, first_chunk_rows, None)
 }
 
-/// `ibis_formats::open_progressive_with`, for OpenDocument files too.
+/// `xs_formats::open_progressive_with`, for OpenDocument files too.
 pub fn open_progressive_with(
     data: impl Into<Arc<[u8]>>,
     first_chunk_rows: usize,
-    csv_font: Option<&ibis_formats::csv::CsvFont>,
+    csv_font: Option<&xs_formats::csv::CsvFont>,
 ) -> Result<(Opened, Option<std::sync::mpsc::Receiver<CsvProgressiveChunk>>), Error> {
     let data: Arc<[u8]> = data.into();
     match to_ooxml(&data)? {
-        Some(converted) => ibis_formats::open_progressive_with(converted, first_chunk_rows, csv_font),
-        None => ibis_formats::open_progressive_with(data, first_chunk_rows, csv_font),
+        Some(converted) => xs_formats::open_progressive_with(converted, first_chunk_rows, csv_font),
+        None => xs_formats::open_progressive_with(data, first_chunk_rows, csv_font),
     }
 }

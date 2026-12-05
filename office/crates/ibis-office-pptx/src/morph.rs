@@ -9,7 +9,7 @@
 use std::collections::HashMap;
 
 use gpui_kit::*;
-use ibis_doc_model::{Color, EmuRect, Fill, Geometry, Rgb, Shape, ShapeKind, Slide};
+use xs_doc_model::{Color, EmuRect, Fill, Geometry, Rgb, Shape, ShapeKind, Slide};
 
 use crate::render::shape_view::{shape_element, slide_backdrop};
 use crate::shell::editor::SlideEditor;
@@ -197,7 +197,7 @@ pub(crate) fn blend(a: &Shape, b: &Shape, t: f64) -> Option<Shape> {
     Some(out)
 }
 
-#[ibis_office_macros::editor_ext(Morph)]
+#[xs_office_macros::editor_ext(Morph)]
 impl SlideEditor {
     /// The slide `slide` coming in from `before` as a morph, `t` (0 to 1, eased) of the way; `progress` is the same moment not eased (the words move on their own curve).
     pub(crate) fn morph_page(&self, before: &Slide, slide: &Slide, t: f32, progress: f32, scale: f32) -> AnyElement {
@@ -277,7 +277,7 @@ impl SlideEditor {
             return Some(found);
         }
         let text = self.resources.window_text_system();
-        let tokens = |shape: &Shape, body: &ibis_doc_model::TextBody| {
+        let tokens = |shape: &Shape, body: &xs_doc_model::TextBody| {
             let area = shape.frame.width - body.insets.left - body.insets.right;
             let mut boxes = self.resources.char_boxes(body, area as f64, scale * 12_700.0, &text);
             if !body.wrap {
@@ -298,8 +298,8 @@ impl SlideEditor {
                     let Some(&(_, _, left, right)) = lines.iter().find(|l| l.0 == b.paragraph && (l.1 - b.y).abs() < 0.5) else { continue };
                     let room = area_px - (right - left);
                     b.x += match body.paragraphs.get(b.paragraph).and_then(|p| p.align) {
-                        Some(ibis_doc_model::text::TextAlign::Center) => room / 2.0,
-                        Some(ibis_doc_model::text::TextAlign::Right) => room,
+                        Some(xs_doc_model::text::TextAlign::Center) => room / 2.0,
+                        Some(xs_doc_model::text::TextAlign::Right) => room,
                         _ => 0.0,
                     };
                 }
@@ -309,9 +309,9 @@ impl SlideEditor {
             let height = boxes.iter().map(|b| b.y + b.height).fold(0.0f32, f32::max);
             let room = (shape.frame.height - body.insets.top - body.insets.bottom) as f32 * scale - height;
             let down = match body.anchor {
-                ibis_doc_model::VerticalAnchor::Top => 0.0,
-                ibis_doc_model::VerticalAnchor::Middle => room / 2.0,
-                ibis_doc_model::VerticalAnchor::Bottom => room,
+                xs_doc_model::VerticalAnchor::Top => 0.0,
+                xs_doc_model::VerticalAnchor::Middle => room / 2.0,
+                xs_doc_model::VerticalAnchor::Bottom => room,
             };
             for t in &mut tokens {
                 t.x += (shape.frame.x + body.insets.left) as f32 * scale;
@@ -326,13 +326,13 @@ impl SlideEditor {
 }
 
 /// The text of a shape when it is plain enough to be moved word by word: horizontal, in one column, not turned, not warped (wrapping or not).
-fn plain_body(shape: &Shape) -> Option<&ibis_doc_model::TextBody> {
+fn plain_body(shape: &Shape) -> Option<&xs_doc_model::TextBody> {
     let body = match &shape.kind {
         ShapeKind::TextBox(body) => body,
         ShapeKind::Auto(auto) => auto.text.as_ref()?,
         _ => return None,
     };
-    let plain = shape.rotation == 0 && !body.vertical && body.sideways == 0 && body.rotation == 0 && body.columns <= 1 && body.warp.is_none() && body.autofit != ibis_doc_model::TextAutofit::ResizeShape;
+    let plain = shape.rotation == 0 && !body.vertical && body.sideways == 0 && body.rotation == 0 && body.columns <= 1 && body.warp.is_none() && body.autofit != xs_doc_model::TextAutofit::ResizeShape;
     (plain && !body.text().trim().is_empty()).then_some(body)
 }
 
@@ -349,15 +349,15 @@ fn without_text(shape: &Shape) -> Shape {
 
 /// One word or character drawn alone: a text box that does not wrap, with no insets, holding its runs.
 fn token_shape(token: &crate::morph_text::Token, _scale: f32) -> Shape {
-    let mut body = ibis_doc_model::TextBody::default();
-    body.insets = ibis_doc_model::text::Insets { left: 0, top: 0, right: 0, bottom: 0 };
+    let mut body = xs_doc_model::TextBody::default();
+    body.insets = xs_doc_model::text::Insets { left: 0, top: 0, right: 0, bottom: 0 };
     body.wrap = false;
-    let mut paragraph = ibis_doc_model::text::Paragraph::default();
+    let mut paragraph = xs_doc_model::text::Paragraph::default();
     paragraph.runs = token.runs.clone();
     paragraph.space_before = 0;
     paragraph.space_after = 0;
     body.paragraphs = vec![paragraph];
-    Shape::new(ibis_doc_model::ShapeId(0), EmuRect::new(0, 0, 0, 0), ShapeKind::TextBox(body))
+    Shape::new(xs_doc_model::ShapeId(0), EmuRect::new(0, 0, 0, 0), ShapeKind::TextBox(body))
 }
 
 fn token_frame(token: &crate::morph_text::Token, scale: f32) -> EmuRect {
@@ -368,7 +368,7 @@ fn token_frame(token: &crate::morph_text::Token, scale: f32) -> EmuRect {
 #[cfg(test)]
 mod tests {
     use super::{between, blend, pair_shapes, Pairing};
-    use ibis_doc_model::{AutoShape, EmuRect, Fill, Geometry, Shape, ShapeId, ShapeKind, Slide, SlideId, TextBody};
+    use xs_doc_model::{AutoShape, EmuRect, Fill, Geometry, Shape, ShapeId, ShapeKind, Slide, SlideId, TextBody};
 
     fn shape(id: u64, frame: EmuRect, geometry: Geometry, text: &str) -> Shape {
         let mut auto = AutoShape::new(geometry, Fill::None, None);
@@ -404,7 +404,7 @@ mod tests {
 
     #[test]
     fn colours_change_smoothly_between_the_same_figure() {
-        use ibis_doc_model::{Color, Rgb, Stroke};
+        use xs_doc_model::{Color, Rgb, Stroke};
         let f = EmuRect::new(0, 0, 100, 100);
         let paint = |shape: &mut Shape, fill: u32, line: u32, width: i64| {
             if let ShapeKind::Auto(a) = &mut shape.kind {
@@ -444,7 +444,7 @@ mod tests {
 
     #[test]
     fn shapes_are_paired_by_word_and_char_options() {
-        use ibis_doc_model::Transition;
+        use xs_doc_model::Transition;
         let f = EmuRect::new(0, 0, 100, 100);
 
         // Under byObject: different text does not pair

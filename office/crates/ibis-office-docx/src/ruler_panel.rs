@@ -7,7 +7,7 @@ use gpui_kit::component::v_flex;
 use crate::shell::{chrome::{Checkbox, SidebarPanel, radio_button, radio_group}, editor::{RulerUnit, SlideEditor}, i18n::text};
 use crate::ext::*;
 
-#[ibis_office_macros::editor_ext(RulerPanel)]
+#[xs_office_macros::editor_ext(RulerPanel)]
 impl SlideEditor {
     pub fn open_ruler_panel(&mut self, cx: &mut Context<Self>) {
         if let Some(s)=self.doc_state_mut(){s.tab_edit=None;}

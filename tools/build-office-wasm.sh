@@ -49,7 +49,7 @@ for d in crates/*/ forks/*/; do n=$((n + 1)); REMAP="$REMAP --remap-path-prefix=
 RUSTFLAGS="$REMAP" CARGO_TARGET_DIR="$TARGET_DIR" cargo rustc -p ibis-office-app --lib --crate-type cdylib --target wasm32-unknown-unknown ${FLAGS[@]+"${FLAGS[@]}"} -- \
   -C link-arg=-zstack-size=8388608
 
-WASM="$TARGET_DIR/wasm32-unknown-unknown/$PROFILE/ibis_office_app.wasm"
+WASM="$TARGET_DIR/wasm32-unknown-unknown/$PROFILE/xs_office_app.wasm"
 # XploreSuite: no function-name or producers section in the shipped wasm (debug sections are dropped by default: no --keep-debug).
 # The output is named for XploreSuite (pkg/xs_office.js, pkg/xs_office_bg.wasm), not after the upstream crate: a browser
 # sees these names. Each build writes a fresh pkg/; the previous one is moved to build/office-pkg-old/<stamp> (kept, not

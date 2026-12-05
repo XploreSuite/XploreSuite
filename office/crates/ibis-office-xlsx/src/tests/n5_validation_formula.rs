@@ -4,7 +4,7 @@
 //! N5: a typed entry that reads as a formula (`-x`) is checked against the
 //! cell's data validation rule by its result, as a typed value is.
 use super::SheetSteps;
-use ibis_doc_model::{CellRange, Command, SheetCommand, Validation};
+use xs_doc_model::{CellRange, Command, SheetCommand, Validation};
 use crate::ext::*;
 
 pub(super) fn run() {

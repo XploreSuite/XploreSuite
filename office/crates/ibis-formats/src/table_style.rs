@@ -14,7 +14,7 @@
 
 use std::collections::HashMap;
 
-use ibis_doc_model::{Border, BorderLine, CellKind, CellRange, CellStyle, CellValue, Rgb, Sheet, SheetCell};
+use xs_doc_model::{Border, BorderLine, CellKind, CellRange, CellStyle, CellValue, Rgb, Sheet, SheetCell};
 use roxmltree::Node;
 
 use crate::xlsx::{SheetColors, parse_range};
@@ -311,9 +311,9 @@ fn write_formats(sheet: &mut Sheet, formats: HashMap<(u32, u32), ElementFormat>)
 /// cells over its group), subtotal rows and columns, 総計 (`totalRow`,
 /// `lastColumn`), and the report filters; later ones over earlier ones.
 ///
-/// [`PivotTable::line_kinds`]: ibis_doc_model::PivotTable::line_kinds
-pub(crate) fn apply_pivot_style(sheet: &mut Sheet, index: usize, rows: &[ibis_doc_model::pivot::PivotLineKind], columns: &[ibis_doc_model::pivot::PivotLineKind], styles: Option<Node>, colors: &SheetColors) {
-    use ibis_doc_model::pivot::PivotLineKind as K;
+/// [`PivotTable::line_kinds`]: xs_doc_model::PivotTable::line_kinds
+pub(crate) fn apply_pivot_style(sheet: &mut Sheet, index: usize, rows: &[xs_doc_model::pivot::PivotLineKind], columns: &[xs_doc_model::pivot::PivotLineKind], styles: Option<Node>, colors: &SheetColors) {
+    use xs_doc_model::pivot::PivotLineKind as K;
     let Some(pivot) = sheet.pivots.get(index) else { return };
     let Some(info) = pivot.style.clone() else { return };
     let Some(elements) = styles.and_then(|s| custom_style(&info.name, s, colors)).or_else(|| builtin_style(&info.name, colors)) else { return };
@@ -422,8 +422,8 @@ pub(crate) fn apply_pivot_style(sheet: &mut Sheet, index: usize, rows: &[ibis_do
 /// A copy of `sheet` with a table of a built-in style over `range` formatted
 /// as Excel formats it (what each cell lacks filled in), for a table made
 /// or grown in the app. `theme` is the book's colour scheme
-/// ([`ibis_doc_model::Workbook::theme_colors`]).
-pub fn styled_with_table(sheet: &Sheet, table: &ibis_doc_model::SheetTable, theme: &[(String, ibis_doc_model::Rgb)]) -> Sheet {
+/// ([`xs_doc_model::Workbook::theme_colors`]).
+pub fn styled_with_table(sheet: &Sheet, table: &xs_doc_model::SheetTable, theme: &[(String, xs_doc_model::Rgb)]) -> Sheet {
     let mut out = sheet.clone();
     let Some(info) = &table.style else { return out };
     let fallback;
@@ -507,14 +507,14 @@ mod tests {
 
 
 /// What a cell holds, to be put back as it is.
-fn cell_input(cell: Option<&ibis_doc_model::SheetCell>) -> ibis_doc_model::sheet_command::CellInput {
-    use ibis_doc_model::sheet_command::CellInput;
+fn cell_input(cell: Option<&xs_doc_model::SheetCell>) -> xs_doc_model::sheet_command::CellInput {
+    use xs_doc_model::sheet_command::CellInput;
     match cell {
         Some(c) => match &c.formula {
             Some(f) => CellInput::Formula(f.clone()),
             None => CellInput::Value(c.value.clone()),
         },
-        None => CellInput::Value(ibis_doc_model::CellValue::Empty),
+        None => CellInput::Value(xs_doc_model::CellValue::Empty),
     }
 }
 
@@ -522,7 +522,7 @@ fn cell_input(cell: Option<&ibis_doc_model::SheetCell>) -> ibis_doc_model::sheet
 /// range whose format differs from that of `base` (the sheet as it will be,
 /// a grown table's old edge taken off) with the style laid on, or whose
 /// content `contents` gives, with its content.
-pub fn styled_cells(sheet: &Sheet, base: &Sheet, table: &ibis_doc_model::SheetTable, theme: &[(String, ibis_doc_model::Rgb)], contents: &[(u32, u32, ibis_doc_model::sheet_command::CellInput)]) -> Vec<ibis_doc_model::sheet_command::PutCell> {
+pub fn styled_cells(sheet: &Sheet, base: &Sheet, table: &xs_doc_model::SheetTable, theme: &[(String, xs_doc_model::Rgb)], contents: &[(u32, u32, xs_doc_model::sheet_command::CellInput)]) -> Vec<xs_doc_model::sheet_command::PutCell> {
     let styled = styled_with_table(base, table, theme);
     let r = table.range;
     let mut out = Vec::new();
@@ -536,7 +536,7 @@ pub fn styled_cells(sheet: &Sheet, base: &Sheet, table: &ibis_doc_model::SheetTa
             if style_before == style_after && content.is_none() {
                 continue;
             }
-            out.push(ibis_doc_model::sheet_command::PutCell { row, column, input: content.unwrap_or_else(|| cell_input(before)), style: style_after.cloned() });
+            out.push(xs_doc_model::sheet_command::PutCell { row, column, input: content.unwrap_or_else(|| cell_input(before)), style: style_after.cloned() });
         }
     }
     out
@@ -545,7 +545,7 @@ pub fn styled_cells(sheet: &Sheet, base: &Sheet, table: &ibis_doc_model::SheetTa
 
 /// The formats the old style laid on `sheet`'s cells taken off: each of a
 /// cell's fill, borders, bold and colour that is what the style gives it.
-fn without_style(sheet: &Sheet, table: &ibis_doc_model::SheetTable, theme: &[(String, ibis_doc_model::Rgb)]) -> Sheet {
+fn without_style(sheet: &Sheet, table: &xs_doc_model::SheetTable, theme: &[(String, xs_doc_model::Rgb)]) -> Sheet {
     let r = table.range;
     let mut bare = sheet.clone();
     for c in bare.cells.iter_mut().filter(|c| (r.first_row..=r.last_row).contains(&c.row) && (r.first_column..=r.last_column).contains(&c.column)) {
@@ -556,7 +556,7 @@ fn without_style(sheet: &Sheet, table: &ibis_doc_model::SheetTable, theme: &[(St
         st.top = None;
         st.bottom = None;
         st.bold = false;
-        st.color = ibis_doc_model::Rgb::BLACK;
+        st.color = xs_doc_model::Rgb::BLACK;
         bare.styles.push(st);
         c.style = (bare.styles.len() - 1) as u32;
     }
@@ -571,7 +571,7 @@ fn without_style(sheet: &Sheet, table: &ibis_doc_model::SheetTable, theme: &[(St
             if o.fill.is_some() && st.fill == o.fill {
                 st.fill = None;
             }
-            let strip = |side: &mut Option<ibis_doc_model::Border>, given: &Option<ibis_doc_model::Border>| {
+            let strip = |side: &mut Option<xs_doc_model::Border>, given: &Option<xs_doc_model::Border>| {
                 if given.is_some() && side == given {
                     *side = None;
                 }
@@ -583,8 +583,8 @@ fn without_style(sheet: &Sheet, table: &ibis_doc_model::SheetTable, theme: &[(St
             if o.bold && st.bold {
                 st.bold = false;
             }
-            if o.color != ibis_doc_model::Rgb::BLACK && st.color == o.color {
-                st.color = ibis_doc_model::Rgb::BLACK;
+            if o.color != xs_doc_model::Rgb::BLACK && st.color == o.color {
+                st.color = xs_doc_model::Rgb::BLACK;
             }
             if st != before {
                 let id = out.style_index(st);
@@ -601,10 +601,10 @@ fn without_style(sheet: &Sheet, table: &ibis_doc_model::SheetTable, theme: &[(St
 /// The cells to put when `old` became `table` (its style, its options, its range): the cells of both ranges whose look differs from what the new style
 /// gives them (the old style's fills, borders, bold and colour taken off first), or that `contents` puts. A cell that loses its look gets the sheet's
 /// first style.
-pub fn restyled_cells(sheet: &Sheet, old: &ibis_doc_model::SheetTable, table: &ibis_doc_model::SheetTable, theme: &[(String, ibis_doc_model::Rgb)], contents: &[(u32, u32, ibis_doc_model::sheet_command::CellInput)]) -> Vec<ibis_doc_model::sheet_command::PutCell> {
+pub fn restyled_cells(sheet: &Sheet, old: &xs_doc_model::SheetTable, table: &xs_doc_model::SheetTable, theme: &[(String, xs_doc_model::Rgb)], contents: &[(u32, u32, xs_doc_model::sheet_command::CellInput)]) -> Vec<xs_doc_model::sheet_command::PutCell> {
     let mut base = without_style(sheet, old, theme);
         for (row, column, input) in contents {
-            if matches!(input, ibis_doc_model::sheet_command::CellInput::Clear) {
+            if matches!(input, xs_doc_model::sheet_command::CellInput::Clear) {
                 // A row the table leaves (its 集計行, its headings) loses its look.
                 if let Some(c) = base.cells.iter_mut().find(|c| (c.row, c.column) == (*row, *column)) {
                     c.style = 0;
@@ -612,8 +612,8 @@ pub fn restyled_cells(sheet: &Sheet, old: &ibis_doc_model::SheetTable, table: &i
             }
         }
         let styled = styled_with_table(&base, table, theme);
-        let area = |r: ibis_doc_model::CellRange| (r.first_row..=r.last_row).flat_map(move |row| (r.first_column..=r.last_column).map(move |c| (row, c)));
-        let mut cells: Vec<ibis_doc_model::sheet_command::PutCell> = Vec::new();
+        let area = |r: xs_doc_model::CellRange| (r.first_row..=r.last_row).flat_map(move |row| (r.first_column..=r.last_column).map(move |c| (row, c)));
+        let mut cells: Vec<xs_doc_model::sheet_command::PutCell> = Vec::new();
         let mut seen = std::collections::HashSet::new();
         for (row, column) in area(old.range).chain(area(table.range)) {
             if !seen.insert((row, column)) {
@@ -621,20 +621,20 @@ pub fn restyled_cells(sheet: &Sheet, old: &ibis_doc_model::SheetTable, table: &i
             }
             let inside = (table.range.first_row..=table.range.last_row).contains(&row) && (table.range.first_column..=table.range.last_column).contains(&column);
             let style_before = sheet.cell(row, column).map(|c| sheet.styles[c.style as usize].clone());
-            let style_after: Option<ibis_doc_model::CellStyle> = if inside { styled.cell(row, column).map(|c| styled.styles[c.style as usize].clone()) } else { base.cell(row, column).map(|c| base.styles[c.style as usize].clone()) };
+            let style_after: Option<xs_doc_model::CellStyle> = if inside { styled.cell(row, column).map(|c| styled.styles[c.style as usize].clone()) } else { base.cell(row, column).map(|c| base.styles[c.style as usize].clone()) };
             let content = contents.iter().find(|(a, b, _)| (*a, *b) == (row, column)).map(|(_, _, i)| i.clone());
             if style_before == style_after && content.is_none() {
                 continue;
             }
             let input = content.unwrap_or_else(|| match sheet.cell(row, column) {
                 Some(c) => match &c.formula {
-                    Some(f) => ibis_doc_model::sheet_command::CellInput::Formula(f.clone()),
-                    None if c.value.is_empty() => ibis_doc_model::sheet_command::CellInput::Clear,
-                    None => ibis_doc_model::sheet_command::CellInput::Value(c.value.clone()),
+                    Some(f) => xs_doc_model::sheet_command::CellInput::Formula(f.clone()),
+                    None if c.value.is_empty() => xs_doc_model::sheet_command::CellInput::Clear,
+                    None => xs_doc_model::sheet_command::CellInput::Value(c.value.clone()),
                 },
-                None => ibis_doc_model::sheet_command::CellInput::Clear,
+                None => xs_doc_model::sheet_command::CellInput::Clear,
             });
-            cells.push(ibis_doc_model::sheet_command::PutCell { row, column, input, style: Some(style_after.unwrap_or_else(|| sheet.styles.first().cloned().unwrap_or_default())) });
+            cells.push(xs_doc_model::sheet_command::PutCell { row, column, input, style: Some(style_after.unwrap_or_else(|| sheet.styles.first().cloned().unwrap_or_default())) });
         }
     cells
 }

@@ -49,7 +49,7 @@ use crate::xlsx::ext::*;
 /// or the start view without one, and
 /// write a picture of the window after each of `steps`, named `<stem>-ui-NN.png`.
 pub(crate) fn run(
-    document: Option<(ibis_doc_model::Presentation, SharedString)>,
+    document: Option<(xs_doc_model::Presentation, SharedString)>,
     out: &std::path::Path,
     stem: &str,
     steps: &str,
@@ -63,7 +63,7 @@ pub(crate) fn run(
     let window = cx
         .open_window(size(px(1280.), px(800.)), move |window, app| {
             let view = app.new(|cx| {
-                let mut editor = SlideEditor::new(ibis_doc_model::Presentation::new(), window, cx);
+                let mut editor = SlideEditor::new(xs_doc_model::Presentation::new(), window, cx);
                 if let Some((presentation, name)) = document {
                     editor.load(presentation, name, window, cx);
                 }
@@ -120,7 +120,7 @@ pub(crate) fn run(
                 }
             } else if let Some(page) = step.strip_prefix("page:") {
                 editor.update(app, |e, cx| e.show_slide_number(page.parse().unwrap_or(1), window, cx));
-            } else if let Some(kind) = step.strip_prefix("loading:").and_then(ibis_formats::Kind::from_extension) {
+            } else if let Some(kind) = step.strip_prefix("loading:").and_then(xs_formats::Kind::from_extension) {
                 // What a window shows while a file of the kind loads.
                 editor.update(app, |e, cx| {
                     e.has_document = false;

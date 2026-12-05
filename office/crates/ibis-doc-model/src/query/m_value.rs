@@ -5,9 +5,9 @@
 //! value as a `QTable`. Dates, times and durations are serial numbers in a `QTable` (the column's `QType` says which); in M they are
 //! values of their own types, so they are turned into those on the way in and back into serial numbers on the way out.
 use super::{QColumn, QTable, QType, Resolver};
-use ibis_calc::{CellError, CellValue};
-use ibis_m_lang::ast::{Ty, TypeSpec};
-use ibis_m_lang::{CsvOptions, ErrKind, Host, Interp, Table, Value};
+use xs_calc::{CellError, CellValue};
+use xs_m_lang::ast::{Ty, TypeSpec};
+use xs_m_lang::{CsvOptions, ErrKind, Host, Interp, Table, Value};
 use std::rc::Rc;
 
 /// Why an M text did not give a table. The application words these (with the line) in its own language.
@@ -27,7 +27,7 @@ pub enum MEvalError {
 /// 1899-12-30 as days since 0001-01-01: serial `n` of a workbook is that day plus `n` (the serials of 1900-03-01 and later; the
 /// nonexistent 1900-02-29 of Excel's calendar is before them).
 fn epoch() -> i64 {
-    ibis_m_lang::value::days_from_civil(1899, 12, 30)
+    xs_m_lang::value::days_from_civil(1899, 12, 30)
 }
 
 pub fn type_of(t: QType) -> TypeSpec {
@@ -77,7 +77,7 @@ fn cell_to_value(c: &CellValue, ty: QType) -> Value {
         CellValue::Empty => Value::Null,
         CellValue::Text(s) => Value::text(s),
         CellValue::Bool(b) => Value::Logical(*b),
-        CellValue::Error(_) => Value::Failed(Rc::new(ibis_m_lang::MError::expr("An error value of the cell."))),
+        CellValue::Error(_) => Value::Failed(Rc::new(xs_m_lang::MError::expr("An error value of the cell."))),
         CellValue::Number(n) => match ty {
             QType::Date => Value::Date(epoch() + n.floor() as i64),
             QType::DateTime => {
@@ -87,7 +87,7 @@ fn cell_to_value(c: &CellValue, ty: QType) -> Value {
             // A cell has no zone: a datetimezone column is read as local time (the offset of the clock the app gave).
             QType::DateTimeZone => {
                 let day = n.floor();
-                Value::DateTimeZone(epoch() + day as i64, seconds(n - day), ibis_calc::eval::convert::local_utc_offset_minutes().unwrap_or(0))
+                Value::DateTimeZone(epoch() + day as i64, seconds(n - day), xs_calc::eval::convert::local_utc_offset_minutes().unwrap_or(0))
             }
             QType::Time => Value::Time(seconds(n - n.floor())),
             QType::Duration => Value::Duration(seconds(*n)),
@@ -272,10 +272,10 @@ impl Host for QueryHost {
 fn interp() -> Interp {
     let it = Interp::new();
     it.set_host(Rc::new(QueryHost));
-    if let Some(minutes) = ibis_calc::eval::convert::local_utc_offset_minutes() {
+    if let Some(minutes) = xs_calc::eval::convert::local_utc_offset_minutes() {
         it.set_utc_offset(minutes);
     }
-    if let Some(serial) = ibis_calc::eval::convert::now_serial(false) {
+    if let Some(serial) = xs_calc::eval::convert::now_serial(false) {
         let day = serial.floor();
         it.set_now(epoch() + day as i64, seconds(serial - day));
     }

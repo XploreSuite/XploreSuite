@@ -3,7 +3,7 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 use std::collections::HashMap;
 
-use ibis_calc::{CellError, CellValue};
+use xs_calc::{CellError, CellValue};
 
 use crate::Presentation;
 use super::*;
@@ -75,7 +75,7 @@ fn columns_are_chosen_removed_renamed_and_reordered() {
 fn types_are_changed_by_the_culture() {
     let raw = QTable::from_rows(vec!["x".into()], vec![vec![t("1,234.5")], vec![t("abc")], vec![CellValue::Empty]]);
     let out = run(vec![Step::ChangeType { column: "x".into(), ty: QType::Decimal, culture: Culture::EnglishUs, apart: false }], raw.clone());
-    assert_eq!(column(&out, "x"), [n(1234.5), CellValue::Error(ibis_calc::CellError::Value), CellValue::Empty]);
+    assert_eq!(column(&out, "x"), [n(1234.5), CellValue::Error(xs_calc::CellError::Value), CellValue::Empty]);
     let out = run(vec![Step::ChangeType { column: "x".into(), ty: QType::Decimal, culture: Culture::German, apart: false }], QTable::from_rows(vec!["x".into()], vec![vec![t("1.234,5")]]));
     assert_eq!(column(&out, "x"), [n(1234.5)]);
     let out = run(vec![Step::ChangeType { column: "x".into(), ty: QType::Whole, culture: Culture::Invariant, apart: false }], QTable::from_rows(vec!["x".into()], vec![vec![t("2.5")], vec![t("-2.5")]]));
@@ -796,7 +796,7 @@ fn date_filters_are_read_and_worked_out() {
     roundtrip(Step::FilterCondition(Cond::Part { column: s("d"), part: DatePart::Quarter, op: Op::Less, value: s("3") }));
     assert_eq!(steps_of("Table.SelectRows(Source, each [d] >= #date(2024, 4, 1))"), vec![Step::FilterRows { column: s("d"), op: Op::GreaterOrEqual, value: s("#date(2024, 4, 1)") }]);
     // The days of 2024-03-05 (a Tuesday) and the windows around it.
-    let serial = |y, m, d| (ibis_calc::eval::convert::days_from_civil(y, m, d) + 25569) as i64;
+    let serial = |y, m, d| (xs_calc::eval::convert::days_from_civil(y, m, d) + 25569) as i64;
     let today = serial(2024, 3, 5);
     let f = |when, unit, count| DateFilter { when, unit, count };
     let at = |filter: DateFilter, y, m, d| filter.contains(serial(y, m, d) as f64 + 0.75, today);

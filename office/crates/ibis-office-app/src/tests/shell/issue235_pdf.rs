@@ -18,7 +18,7 @@ pub(crate) fn all() -> Vec<(&'static str, fn())> {
 
 fn opens() {
     let mut s = Scenario::open("test/editing/mac-office-shape.pdf");
-    assert_eq!(s.with(|e, _| e.kind()), ibis_formats::Kind::Pdf);
+    assert_eq!(s.with(|e, _| e.kind()), xs_formats::Kind::Pdf);
     let pages = s.with(|e, _| e.presentation().slides.len());
     assert!(pages >= 1, "the file's pages are the screen's pages: {pages}");
     assert!(s.with(|e, _| e.presentation().pdf_bytes.is_some()));
@@ -47,7 +47,7 @@ fn menus() {
     }
     let mut s = Scenario::open("test/editing/mac-office-shape.pdf");
     let (ids, on, all, buttons) = s.with(|e, _| {
-        let ids: Vec<MenuId> = crate::shell::menu_layout::layout(ibis_formats::Kind::Pdf).iter().map(|m| m.id).collect();
+        let ids: Vec<MenuId> = crate::shell::menu_layout::layout(xs_formats::Kind::Pdf).iter().map(|m| m.id).collect();
         let bar = e.menu_bar_menus().menus;
         let (mut on, mut all) = (Vec::new(), 0);
         for (_, entries) in &bar {
@@ -78,7 +78,7 @@ fn menus() {
     assert!(!working.contains(&"formatting-marks"), "the document's buttons are grey: {working:?}");
     eprintln!("enabled buttons: {working:?}");
     use crate::shell::format::FormatEditor;
-    let info = ibis_office_pdf::editor::PdfDocument::INFO;
+    let info = xs_office_pdf::editor::PdfDocument::INFO;
     // The "open in" button exists on macOS and Windows only (`OfficeApp::open_key`).
     #[cfg(any(target_os = "macos", target_os = "windows"))]
     {
@@ -159,28 +159,28 @@ fn clipboard(s: &mut Scenario) -> Option<String> {
 }
 
 fn position(s: &mut Scenario, page: usize, index: usize) -> (f32, f32) {
-    s.with(|e, _| ibis_office_pdf::editor::char_position(e, page, index)).expect("the page was drawn")
+    s.with(|e, _| xs_office_pdf::editor::char_position(e, page, index)).expect("the page was drawn")
 }
 
 /// Pressing on a character and dragging to another picks the text between them; the copy puts it on the clipboard; a click picks nothing.
 fn pick_and_copy() {
     let mut s = open_text_pdf();
-    assert_eq!(s.with(|e, _| e.kind()), ibis_formats::Kind::Pdf);
+    assert_eq!(s.with(|e, _| e.kind()), xs_formats::Kind::Pdf);
     // Nothing is picked: the copy is grey.
     assert_eq!(s.menu_state("edit.copy").map(|m| m.0), Some(false), "nothing picked: copy is grey");
     let (a, b) = (position(&mut s, 0, 0), position(&mut s, 0, 4));
     s.drag(a, b);
-    assert_eq!(s.with(|e, _| ibis_office_pdf::editor::selected_text(e)), "Hello");
+    assert_eq!(s.with(|e, _| xs_office_pdf::editor::selected_text(e)), "Hello");
     s.menu("edit.copy");
     assert_eq!(clipboard(&mut s).as_deref(), Some("Hello"));
     // Dragging down to the second line picks to the end of the first and the start of the second.
     let (a, c) = (position(&mut s, 0, 6), position(&mut s, 0, 18));
     s.drag(a, c);
-    let picked = s.with(|e, _| ibis_office_pdf::editor::selected_text(e));
+    let picked = s.with(|e, _| xs_office_pdf::editor::selected_text(e));
     assert!(picked.starts_with("PDF world\nSear"), "{picked:?}");
     // A click without a drag picks nothing.
     s.click(a);
-    assert_eq!(s.with(|e, _| ibis_office_pdf::editor::selected_text(e)), "");
+    assert_eq!(s.with(|e, _| xs_office_pdf::editor::selected_text(e)), "");
     s.screenshot("pdf-issue235-selection");
 }
 
@@ -200,21 +200,21 @@ fn search() {
     let p = position(&mut s, 0, 3);
     s.click(p);
     s.key("cmd-f");
-    assert_eq!(s.with(|e, _| ibis_office_pdf::editor::find_status(e)), Some((0, None)), "the bar is open");
+    assert_eq!(s.with(|e, _| xs_office_pdf::editor::find_status(e)), Some((0, None)), "the bar is open");
     s.type_text("text");
-    assert_eq!(s.with(|e, _| ibis_office_pdf::editor::find_status(e)), Some((2, None)), "two places, on two pages");
+    assert_eq!(s.with(|e, _| xs_office_pdf::editor::find_status(e)), Some((2, None)), "two places, on two pages");
     s.key("enter");
-    assert_eq!(s.with(|e, _| ibis_office_pdf::editor::find_status(e)), Some((2, Some(0))));
+    assert_eq!(s.with(|e, _| xs_office_pdf::editor::find_status(e)), Some((2, Some(0))));
     s.key("enter");
-    assert_eq!(s.with(|e, _| ibis_office_pdf::editor::find_status(e)), Some((2, Some(1))));
+    assert_eq!(s.with(|e, _| xs_office_pdf::editor::find_status(e)), Some((2, Some(1))));
     assert!(s.status_texts()[0].contains("2 / 2"), "the second place is on the second page: {:?}", s.status_texts());
     s.key("shift-enter");
-    assert_eq!(s.with(|e, _| ibis_office_pdf::editor::find_status(e)), Some((2, Some(0))));
+    assert_eq!(s.with(|e, _| xs_office_pdf::editor::find_status(e)), Some((2, Some(0))));
     assert!(s.status_texts()[0].contains("1 / 2"), "{:?}", s.status_texts());
     s.screenshot("pdf-issue235-search");
     // Nothing found.
     s.type_text("zzz");
-    assert_eq!(s.with(|e, _| ibis_office_pdf::editor::find_status(e)), Some((0, None)));
+    assert_eq!(s.with(|e, _| xs_office_pdf::editor::find_status(e)), Some((0, None)));
 }
 
 /// ジャンプ… takes the number of a page: the page is shown and the status bar says it.

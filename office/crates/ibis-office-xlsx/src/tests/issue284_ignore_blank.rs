@@ -9,7 +9,7 @@
 use super::SheetSteps;
 use crate::ext::*;
 use crate::shell::scenario::Scenario;
-use ibis_doc_model::{CellEdit, CellInput, CellRange, CellValue, Command, SheetCommand, Validation};
+use xs_doc_model::{CellEdit, CellInput, CellRange, CellValue, Command, SheetCommand, Validation};
 
 /// (cell, (column, row) 0-based, ignores blanks, the source is a range).
 const CELLS: [(&str, (u32, u32), bool, bool); 4] = [("B1", (1, 0), true, true), ("B2", (1, 1), false, true), ("C1", (2, 0), true, false), ("C2", (2, 1), false, false)];

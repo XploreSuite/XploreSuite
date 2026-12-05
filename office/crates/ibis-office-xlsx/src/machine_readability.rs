@@ -19,7 +19,7 @@
 //! 表の見つけ方：空白でない最初の行（その前にタイトルだけの行があれば、その次の行）を項目名の行とし、
 //! そこから空白の行が現れるまでをデータ本体とする。
 
-use ibis_doc_model::sheet::{CellKind, CellValue, Sheet, SheetCell};
+use xs_doc_model::sheet::{CellKind, CellValue, Sheet, SheetCell};
 
 /// The version of Harunobu (the Digital Agency's check tool of the rules, https://github.com/digital-go-jp/machine_readability_rule) the check corresponds to: the rules'
 /// text of its v0.2.3 (see the top of this file). The panel says 「Harunobu ver.0.2.3 相当」.
@@ -325,7 +325,7 @@ pub fn cell_ref(row: u32, column: u32) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ibis_doc_model::sheet::{CellRange, SheetCell};
+    use xs_doc_model::sheet::{CellRange, SheetCell};
 
     fn text(r: u32, c: u32, s: &str) -> SheetCell {
         SheetCell { row: r, column: c, value: CellValue::Text(s.into()), text: s.into(), kind: CellKind::Text, formula: None, style: 0, phonetic: None, runs: None }

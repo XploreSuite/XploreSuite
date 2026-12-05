@@ -82,9 +82,9 @@ fn format_catalog(ext: &str) -> (Vec<SharedString>, Vec<Command>) {
 fn menu_commands(ext: &str) -> (Vec<SharedString>, Vec<Command>) {
     use crate::menu_layout::LayoutItem;
     let kind = match ext {
-        "docx" => ibis_formats::Kind::Document,
-        "xlsx" => ibis_formats::Kind::Workbook,
-        _ => ibis_formats::Kind::Presentation,
+        "docx" => xs_formats::Kind::Document,
+        "xlsx" => xs_formats::Kind::Workbook,
+        _ => xs_formats::Kind::Presentation,
     };
     let mut names = Vec::new();
     let mut commands: Vec<Command> = Vec::new();

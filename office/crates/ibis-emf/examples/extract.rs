@@ -9,7 +9,7 @@ fn main() {
     let mut failed = false;
     for path in std::env::args().skip(1) {
         let data = std::fs::read(&path).expect("readable file");
-        match ibis_emf::extract_image(&data) {
+        match xs_emf::extract_image(&data) {
             Some((format, image)) => {
                 let ext = format!("{format:?}").to_lowercase();
                 let out = format!("{path}.{ext}");

@@ -5,9 +5,9 @@
 
 #![cfg(feature = "interpret")]
 
-use ibis_pdf::PdfContainer;
-use ibis_pdf::interpret::interpret_page_scene;
-use ibis_pdf::scene::DisplayCmd;
+use xs_pdf::PdfContainer;
+use xs_pdf::interpret::interpret_page_scene;
+use xs_pdf::scene::DisplayCmd;
 
 /// A page of 400 x 300 whose content is `content`, with /GS1 holding the soft mask `smask` whose group draws `group`.
 fn pdf_with(smask: &str, group: &str, content: &str) -> Vec<u8> {

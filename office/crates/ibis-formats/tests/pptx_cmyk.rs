@@ -3,8 +3,8 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! The CMYK mode of a file (ibisOffice's own): the flag and the profile's name are saved in an extension PowerPoint ignores
 //! and come back when the file is read; the body keeps ordinary sRGB colours; an older extension with colour entries is ignored.
-use ibis_doc_model::{Color, Command, Fill, Rgb};
-use ibis_formats::SaveOptions;
+use xs_doc_model::{Color, Command, Fill, Rgb};
+use xs_formats::SaveOptions;
 
 fn test_file(name: &str) -> std::path::PathBuf {
     std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test").join(name)
@@ -13,7 +13,7 @@ fn test_file(name: &str) -> std::path::PathBuf {
 #[test]
 fn the_cmyk_mode_round_trips_and_the_body_keeps_srgb() {
     let bytes = std::fs::read(test_file("benchmark/earnings-presentation.pptx")).expect("read the benchmark file");
-    let opened = ibis_formats::open(bytes).expect("open");
+    let opened = xs_formats::open(bytes).expect("open");
     assert!(!opened.presentation.cmyk.enabled);
 
     let mut modified = opened.presentation.clone();
@@ -25,7 +25,7 @@ fn the_cmyk_mode_round_trips_and_the_body_keeps_srgb() {
     modified.apply(Command::SetFill { slide, shape, fill: Fill::Solid(Color::opaque(colour)) }).expect("set the fill");
 
     let saved = opened.source.save_presentation(&modified, SaveOptions::default()).expect("save");
-    let pkg = ibis_ooxml::Package::open(saved.clone()).expect("package");
+    let pkg = xs_ooxml::Package::open(saved.clone()).expect("package");
     let xml = String::from_utf8(pkg.read("ppt/presentation.xml").unwrap()).unwrap();
     assert!(xml.contains("1B15C0DE-0003"), "the extension is in presentation.xml");
     assert!(xml.contains("Test &amp; &lt;profile&gt;|abc"), "the profile's name is escaped");
@@ -33,7 +33,7 @@ fn the_cmyk_mode_round_trips_and_the_body_keeps_srgb() {
     assert!(slide_xml.contains(&format!("srgbClr val=\"{:06X}\"", colour.0)), "the body has an ordinary srgbClr");
     assert!(!slide_xml.to_lowercase().contains("cmyk"), "the body does not mention CMYK");
 
-    let reopened = ibis_formats::open(saved).expect("reopen");
+    let reopened = xs_formats::open(saved).expect("reopen");
     assert!(reopened.presentation.cmyk.enabled);
     assert_eq!(reopened.presentation.cmyk.profile.as_deref(), Some("Test & <profile>|abc"));
 
@@ -41,26 +41,26 @@ fn the_cmyk_mode_round_trips_and_the_body_keeps_srgb() {
     let mut off = reopened.presentation.clone();
     off.cmyk = Default::default();
     let cleared = reopened.source.save_presentation(&off, SaveOptions::default()).expect("save cleared");
-    let pkg = ibis_ooxml::Package::open(cleared.clone()).unwrap();
+    let pkg = xs_ooxml::Package::open(cleared.clone()).unwrap();
     assert!(!String::from_utf8(pkg.read("ppt/presentation.xml").unwrap()).unwrap().contains("1B15C0DE-0003"));
-    assert!(!ibis_formats::open(cleared).unwrap().presentation.cmyk.enabled);
+    assert!(!xs_formats::open(cleared).unwrap().presentation.cmyk.enabled);
 }
 
 #[test]
 fn an_older_extension_with_colour_entries_is_read_without_them() {
     let bytes = std::fs::read(test_file("benchmark/earnings-presentation.pptx")).expect("read");
-    let opened = ibis_formats::open(bytes).expect("open");
+    let opened = xs_formats::open(bytes).expect("open");
     let mut m = opened.presentation.clone();
     m.cmyk.enabled = true;
     let saved = opened.source.save_presentation(&m, SaveOptions::default()).expect("save");
     // Make the extension look like the first builds': version 1 with colour children.
-    let mut pkg = ibis_ooxml::Package::open(saved).expect("package");
+    let mut pkg = xs_ooxml::Package::open(saved).expect("package");
     let xml = String::from_utf8(pkg.read("ppt/presentation.xml").unwrap()).unwrap();
     let old = xml.replace("version=\"2\"/>", "version=\"1\"><ibis:color rgb=\"ED1C24\" c=\"0\" m=\"100\" y=\"100\" k=\"0\"/></ibis:cmyk>");
     assert_ne!(old, xml);
     pkg.set_bytes("ppt/presentation.xml", old.into_bytes());
     let bytes = pkg.save(SaveOptions::default()).expect("package bytes");
-    let again = ibis_formats::open(bytes).expect("an old extension does not stop the file opening");
+    let again = xs_formats::open(bytes).expect("an old extension does not stop the file opening");
     assert!(again.presentation.cmyk.enabled);
 }
 
@@ -70,28 +70,28 @@ fn an_older_extension_with_colour_entries_is_read_without_them() {
 fn the_cmyk_mode_round_trips_in_a_document_and_a_workbook() {
     for (file, part, needle) in [("editing/docx-report.docx", "word/settings.xml", "ibis:cmyk"), ("editing/ibis-src.xlsx", "xl/workbook.xml", "1B15C0DE-0003")] {
         let bytes = std::fs::read(test_file(file)).expect("read");
-        let opened = ibis_formats::open(bytes).expect("open");
+        let opened = xs_formats::open(bytes).expect("open");
         assert!(!opened.presentation.cmyk.enabled, "{file}");
         let mut modified = opened.presentation.clone();
         modified.cmyk.enabled = true;
         modified.cmyk.profile = Some("Test & <profile>|abc".into());
         let saved = opened.source.save(&modified, SaveOptions::default()).unwrap_or_else(|e| panic!("{file}: save {e:?}"));
-        let pkg = ibis_ooxml::Package::open(saved.clone()).expect("package");
+        let pkg = xs_ooxml::Package::open(saved.clone()).expect("package");
         let xml = String::from_utf8(pkg.read(part).unwrap()).unwrap();
         assert!(xml.contains(needle), "{file}: the extension is in {part}");
         assert!(xml.contains("Test &amp; &lt;profile"), "{file}: the profile's name is escaped");
         if part.starts_with("word/") {
             assert!(xml.contains("Ignorable") && xml.contains("ibis"), "{file}: ibis is ignorable for Word");
         }
-        let reopened = ibis_formats::open(saved).expect("reopen");
+        let reopened = xs_formats::open(saved).expect("reopen");
         assert!(reopened.presentation.cmyk.enabled, "{file}: still on after saving and opening");
         assert_eq!(reopened.presentation.cmyk.profile.as_deref(), Some("Test & <profile>|abc"), "{file}");
         // Saving the reopened file again, unchanged, keeps it; turning it off takes it away.
         let mut off = reopened.presentation.clone();
         off.cmyk = Default::default();
         let cleared = reopened.source.save(&off, SaveOptions::default()).expect("save cleared");
-        let pkg = ibis_ooxml::Package::open(cleared.clone()).unwrap();
+        let pkg = xs_ooxml::Package::open(cleared.clone()).unwrap();
         assert!(!String::from_utf8(pkg.read(part).unwrap()).unwrap().contains(needle), "{file}: off takes the extension away");
-        assert!(!ibis_formats::open(cleared).unwrap().presentation.cmyk.enabled, "{file}");
+        assert!(!xs_formats::open(cleared).unwrap().presentation.cmyk.enabled, "{file}");
     }
 }

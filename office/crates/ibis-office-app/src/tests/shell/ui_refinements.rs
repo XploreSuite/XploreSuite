@@ -241,7 +241,7 @@ fn tab_underline() {
     let _probe=buttons::Probe::new();
     let mut s=Scenario::open("test/editing/xlsx-sales.xlsx");
     s.size(1200.,800.);
-    let index=s.with(|e,_|e.slide().shapes.iter().position(|shape|matches!(shape.kind,ibis_doc_model::ShapeKind::Chart(_))).unwrap());
+    let index=s.with(|e,_|e.slide().shapes.iter().position(|shape|matches!(shape.kind,xs_doc_model::ShapeKind::Chart(_))).unwrap());
     let at=s.shape_position(index);s.click(at);s.menu("xlsx.chart-format");
     let bounds=|index| {
         let id=buttons::all().into_iter().find(|id|id.contains("chart-format-tab")&&id.ends_with(&format!(", {index})"))).unwrap();

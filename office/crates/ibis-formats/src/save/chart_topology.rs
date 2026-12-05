@@ -4,9 +4,9 @@
 //! Preserve chart XML while splitting/reordering groups and adding secondary axes.
 use super::unsupported;
 use crate::Error;
-use ibis_doc_model::chart::{AxisSourceKind, Side};
-use ibis_doc_model::{Chart, ChartType};
-use ibis_ooxml::{NodeId, XmlDocument};
+use xs_doc_model::chart::{AxisSourceKind, Side};
+use xs_doc_model::{Chart, ChartType};
+use xs_ooxml::{NodeId, XmlDocument};
 
 fn group_name(kind: ChartType, three_d: bool) -> &'static str {
     match kind {
@@ -154,7 +154,7 @@ pub(crate) fn sync_series(
 fn same_ref(a: &str, b: &str) -> bool {
     matches!((ibis_ref(a), ibis_ref(b)), (Some(a), Some(b)) if a == b)
 }
-fn ibis_ref(value: &str) -> Option<(String, ibis_doc_model::CellRange)> {
+fn ibis_ref(value: &str) -> Option<(String, xs_doc_model::CellRange)> {
     super::pptx_chart_data::parse_ref(value).map(|(s, r)| (s.to_lowercase(), r))
 }
 fn sync_impl(

@@ -5,12 +5,12 @@
 
 use gpui_kit::*;
 
-use ibis_doc_model::ShapeKind;
+use xs_doc_model::ShapeKind;
 
 use crate::shell::editor::SlideEditor;
 use crate::ext::*;
 
-#[ibis_office_macros::editor_ext(EventHooks)]
+#[xs_office_macros::editor_ext(EventHooks)]
 impl SlideEditor {
     /// The pointer moved: the workbook's drags (the Draw panel's pen stroke first).
     pub(crate) fn xlsx_pointer_move(&mut self, event: &MouseMoveEvent, window: &mut Window, cx: &mut Context<Self>) -> bool {
@@ -159,7 +159,7 @@ impl SlideEditor {
     }
 
     /// A press on a form control, timeline or slicer.
-    pub(crate) fn xlsx_shape_press(&mut self, shape: ibis_doc_model::ShapeId, event: &MouseDownEvent, window: &mut Window, cx: &mut Context<Self>) -> bool {
+    pub(crate) fn xlsx_shape_press(&mut self, shape: xs_doc_model::ShapeId, event: &MouseDownEvent, window: &mut Window, cx: &mut Context<Self>) -> bool {
         if self.slide().shape(shape).is_some_and(|s| matches!(s.kind, ShapeKind::Control(_))) {
             self.commit_edit(window, cx);
             self.focus_handle.focus(window, cx);
@@ -209,37 +209,37 @@ impl SlideEditor {
     /// The font size (points) chosen in the toolbar, for the cells selected.
     pub(crate) fn xlsx_set_font_size(&mut self, pt: f32, cx: &mut Context<Self>) {
         let hundredths = (pt * 100.0).round().clamp(100.0, 40_900.0) as u32;
-        self.format_cells(ibis_doc_model::StyleChange::FontSize(hundredths), cx);
+        self.format_cells(xs_doc_model::StyleChange::FontSize(hundredths), cx);
     }
 
     /// A workbook as text (.csv, and saved as .tsv: the sheet shown), as .ods (OpenDocument), as .xls (Excel 97-2003) and as a
     /// template (.xltx, .xltm). The file's password encrypts only the template. A copy named .tsv, .tab or .txt is the workbook's
     /// own package and a copy as .xls has no report of what was left out (as the shell did before the formats were cut apart).
     #[cfg(not(target_family = "wasm"))]
-    pub(crate) fn xlsx_bytes_for_path(&self, path: &std::path::Path, source: &ibis_formats::Source, copy: bool) -> Option<Result<crate::shell::format::FileBytes, String>> {
+    pub(crate) fn xlsx_bytes_for_path(&self, path: &std::path::Path, source: &xs_formats::Source, copy: bool) -> Option<Result<crate::shell::format::FileBytes, String>> {
         use crate::shell::format::FileBytes;
         let extension = path.extension()?;
         let is = |names: &[&str]| names.iter().any(|name| extension.eq_ignore_ascii_case(name));
         let plain = |bytes: Vec<u8>| FileBytes { bytes, protect: false, note: None };
         if is(&["csv"]) {
             let index = self.presentation().slide_index(self.current_slide).unwrap_or(0);
-            return Some(Ok(plain(ibis_formats::csv::sheet_to_csv(self.presentation(), index))));
+            return Some(Ok(plain(xs_formats::csv::sheet_to_csv(self.presentation(), index))));
         }
         if !copy && is(&["tsv", "tab", "txt"]) {
             let index = self.presentation().slide_index(self.current_slide).unwrap_or(0);
-            return Some(Ok(plain(ibis_formats::csv::sheet_to_tsv(self.presentation(), index))));
+            return Some(Ok(plain(xs_formats::csv::sheet_to_tsv(self.presentation(), index))));
         }
         if is(&["ods"]) {
-            return Some(ibis_odf::write_ods_with_source(self.presentation(), source).map(plain).map_err(|e| e.to_string()));
+            return Some(xs_odf::write_ods_with_source(self.presentation(), source).map(plain).map_err(|e| e.to_string()));
         }
         if is(&["xls"]) {
             if copy {
-                return Some(ibis_formats::write_xls(self.presentation()).map(plain).map_err(|e| e.to_string()));
+                return Some(xs_formats::write_xls(self.presentation()).map(plain).map_err(|e| e.to_string()));
             }
-            return Some(ibis_formats::write_xls_report(self.presentation()).map(|(bytes, report)| FileBytes { bytes, protect: false, note: Some(crate::shell::xls_note::note(&report)) }).map_err(|e| e.to_string()));
+            return Some(xs_formats::write_xls_report(self.presentation()).map(|(bytes, report)| FileBytes { bytes, protect: false, note: Some(crate::shell::xls_note::note(&report)) }).map_err(|e| e.to_string()));
         }
         if is(&["xltx", "xltm"]) {
-            return Some(source.save_template(self.presentation(), ibis_formats::SaveOptions::default()).map(|bytes| FileBytes { bytes, protect: true, note: None }).map_err(|e| e.to_string()));
+            return Some(source.save_template(self.presentation(), xs_formats::SaveOptions::default()).map(|bytes| FileBytes { bytes, protect: true, note: None }).map_err(|e| e.to_string()));
         }
         None
     }
@@ -258,12 +258,12 @@ impl SlideEditor {
                 (b, None, None)
             }
             crate::PrintWhat::Selection => {
-                let range = self.selected_range().or_else(|| self.current_cell().map(|(c, r)| ibis_doc_model::CellRange { first_row: r, first_column: c, last_row: r, last_column: c }));
+                let range = self.selected_range().or_else(|| self.current_cell().map(|(c, r)| xs_doc_model::CellRange { first_row: r, first_column: c, last_row: r, last_column: c }));
                 let mut p = self.presentation().clone();
                 if let Some(r) = range {
                     if let Some(slide) = p.slide_mut(self.current_slide) {
                         for shape in &mut slide.shapes {
-                            if let ibis_doc_model::ShapeKind::Sheet(sheet) = &mut shape.kind {
+                            if let xs_doc_model::ShapeKind::Sheet(sheet) = &mut shape.kind {
                                 let sheet = std::sync::Arc::make_mut(sheet);
                                 sheet.print_area = Some(r);
                             }
@@ -271,7 +271,7 @@ impl SlideEditor {
                     }
                 }
                 let source = self.source.clone().ok_or(crate::shell::i18n::text("_shell.this-file-cannot-be-saved-yet").to_string())?;
-                let b = source.save(&p, ibis_formats::SaveOptions::default()).map_err(|e| e.to_string())?;
+                let b = source.save(&p, xs_formats::SaveOptions::default()).map_err(|e| e.to_string())?;
                 (b, Some(vec![current_idx + 1]), None)
             }
         };

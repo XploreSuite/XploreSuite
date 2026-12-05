@@ -7,8 +7,8 @@
 //! (挿入 > コメント, ⌥⌘M).
 
 use gpui_kit::*;
-use ibis_doc_model::flow_command;
-use ibis_doc_model::{Block, FlowDocument, FlowPos};
+use xs_doc_model::flow_command;
+use xs_doc_model::{Block, FlowDocument, FlowPos};
 
 use crate::shell::chrome::SidebarPanel;
 use crate::shell::comments::{self, CommentFormat, CommentPanelState, CommentPost, CommentThread};
@@ -97,7 +97,7 @@ impl CommentFormat for DocxComments {
             let pos_b = comment_anchor_position(editor, doc, b.id);
             pos_a.0.cmp(&pos_b.0).then_with(|| pos_a.1.total_cmp(&pos_b.1)).then_with(|| a.id.cmp(&b.id))
         });
-        let post = |c: &ibis_doc_model::flow::Comment| CommentPost {
+        let post = |c: &xs_doc_model::flow::Comment| CommentPost {
             id: c.id.to_string(),
             author: c.author.clone(),
             date: c.date.clone(),
@@ -174,7 +174,7 @@ impl CommentFormat for DocxComments {
     }
 }
 
-#[ibis_office_macros::editor_ext(Comments)]
+#[xs_office_macros::editor_ext(Comments)]
 impl SlideEditor {
     /// 挿入 > コメント: the panel, its field for a comment on the selection.
     pub fn open_comments(&mut self, window: &mut Window, cx: &mut Context<Self>) {

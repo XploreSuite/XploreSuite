@@ -38,7 +38,7 @@ impl SlideEditor {
     fn enable_cmyk_mode(&mut self, cx: &mut Context<Self>) {
         let mut mode = self.presentation().cmyk.clone();
         mode.enabled = true;
-        self.run(vec![ibis_doc_model::Command::SetCmykMode { cmyk: mode }], cx);
+        self.run(vec![xs_doc_model::Command::SetCmykMode { cmyk: mode }], cx);
         self.after_cmyk_enabled(cx);
     }
 }

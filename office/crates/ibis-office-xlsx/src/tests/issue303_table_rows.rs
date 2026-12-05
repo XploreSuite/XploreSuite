@@ -7,7 +7,7 @@
 use super::SheetSteps;
 use crate::ext::*;
 use crate::shell::scenario::Scenario;
-use ibis_doc_model::{CellRange, CellValue};
+use xs_doc_model::{CellRange, CellValue};
 
 pub(super) fn all() -> Vec<(&'static str, fn())> {
     vec![
@@ -44,10 +44,10 @@ fn plain() -> Scenario {
     assert_eq!(s.formula("C4").as_deref(), Some("B4*2"), "the calculated column fills");
     s.update(|e, _, cx| {
         e.run_sheet(
-            vec![ibis_doc_model::Command::Sheet(ibis_doc_model::SheetCommand::SetFormat {
+            vec![xs_doc_model::Command::Sheet(xs_doc_model::SheetCommand::SetFormat {
                 sheet: e.current_slide,
                 ranges: vec![CellRange { first_row: 1, last_row: 3, first_column: 1, last_column: 1 }],
-                change: ibis_doc_model::sheet_command::StyleChange::NumberFormat("0.00".into()),
+                change: xs_doc_model::sheet_command::StyleChange::NumberFormat("0.00".into()),
             })],
             cx,
         );
@@ -206,7 +206,7 @@ fn t10_saved() {
     s.key("tab");
     s.save_as("issue303.xlsx");
     let back = s.reopen();
-    let t = &ibis_doc_model::sheet_calc::sheet_of_slide(back.slides.iter().find(|x| ibis_doc_model::sheet_calc::sheet_of_slide(x).is_some_and(|sh| !sh.tables.is_empty())).unwrap()).unwrap().tables[0];
+    let t = &xs_doc_model::sheet_calc::sheet_of_slide(back.slides.iter().find(|x| xs_doc_model::sheet_calc::sheet_of_slide(x).is_some_and(|sh| !sh.tables.is_empty())).unwrap()).unwrap().tables[0];
     assert_eq!(t.range, CellRange { first_row: 0, last_row: 4, first_column: 0, last_column: 2 });
     assert_eq!(t.columns.len(), 3);
 }

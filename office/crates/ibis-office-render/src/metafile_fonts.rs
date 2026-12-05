@@ -29,7 +29,7 @@ pub fn install(cx: &App) {
     let text_system = cx.text_system().clone();
     let installed = text_system.all_font_names().into_iter().collect();
     if SOURCE.set(Source { text_system, installed }).is_ok() {
-        ibis_emf::set_font_metrics(metrics);
+        xs_emf::set_font_metrics(metrics);
     }
 }
 

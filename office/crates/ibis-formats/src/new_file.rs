@@ -96,9 +96,9 @@ const THEME_COLOURS: [(&str, &str); 10] = [
 ];
 
 /// The new files' colour scheme, by name (for a book read without a theme).
-pub(crate) fn theme_colours() -> Vec<(String, ibis_doc_model::Rgb)> {
-    let mut out = vec![("dk1".to_string(), ibis_doc_model::Rgb(0)), ("lt1".to_string(), ibis_doc_model::Rgb(0xFF_FFFF))];
-    out.extend(THEME_COLOURS.iter().map(|(n, c)| (n.to_string(), ibis_doc_model::Rgb(u32::from_str_radix(c, 16).unwrap_or(0)))));
+pub(crate) fn theme_colours() -> Vec<(String, xs_doc_model::Rgb)> {
+    let mut out = vec![("dk1".to_string(), xs_doc_model::Rgb(0)), ("lt1".to_string(), xs_doc_model::Rgb(0xFF_FFFF))];
+    out.extend(THEME_COLOURS.iter().map(|(n, c)| (n.to_string(), xs_doc_model::Rgb(u32::from_str_radix(c, 16).unwrap_or(0)))));
     out
 }
 
@@ -108,9 +108,9 @@ pub fn theme() -> String {
 }
 
 /// XploreSuite: a new presentation's theme: Office's (Calibri, 游ゴシック) in the Japanese locale (and with nothing set); in
-/// another locale (`ibis_calc::regional`) the same theme with the bundled font for headings and body and no East Asian font.
+/// another locale (`xs_calc::regional`) the same theme with the bundled font for headings and body and no East Asian font.
 fn regional_theme() -> String {
-    let r = ibis_calc::regional::current();
+    let r = xs_calc::regional::current();
     if r.japanese {
         return theme();
     }
@@ -222,12 +222,12 @@ pub fn new_presentation() -> Result<Vec<u8>, Error> {
         ),
     ];
     // XploreSuite: outside the Japanese locale the empty paragraphs are in the locale's language, not Japanese.
-    let r = ibis_calc::regional::current();
+    let r = xs_calc::regional::current();
     let lang = format!(r#"lang="{}""#, r.tag.replace(['"', '<', '&'], ""));
-    let mut writer = ibis_ooxml::zip::Writer::new();
+    let mut writer = xs_ooxml::zip::Writer::new();
     for (name, xml) in parts {
         let xml = if r.japanese { xml } else { xml.replace(r#"kumimoji="1" lang="ja-JP" altLang="en-US""#, &lang) };
-        writer.add(name, ibis_ooxml::zip::EntryMeta::default(), xml.as_bytes()).map_err(|e| Error::new(format!("{e}")))?;
+        writer.add(name, xs_ooxml::zip::EntryMeta::default(), xml.as_bytes()).map_err(|e| Error::new(format!("{e}")))?;
     }
     writer.finish().map_err(|e| Error::new(format!("{e}")))
 }

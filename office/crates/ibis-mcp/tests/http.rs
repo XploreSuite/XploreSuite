@@ -8,8 +8,8 @@ use std::io::{Read, Write};
 use std::net::TcpStream;
 use std::path::{Path, PathBuf};
 
-use ibis_doc_service::{Limits, Service};
-use ibis_mcp::{HttpConfig, HttpServer};
+use xs_doc_service::{Limits, Service};
+use xs_mcp::{HttpConfig, HttpServer};
 use serde_json::{Value, json};
 
 fn sandbox(test: &str, files: &[&str]) -> PathBuf {
@@ -24,7 +24,7 @@ fn sandbox(test: &str, files: &[&str]) -> PathBuf {
 
 struct Running {
     port: u16,
-    stopper: ibis_mcp::Stopper,
+    stopper: xs_mcp::Stopper,
     thread: Option<std::thread::JoinHandle<()>>,
 }
 

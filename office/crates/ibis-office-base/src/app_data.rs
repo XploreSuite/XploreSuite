@@ -34,9 +34,9 @@ pub(crate) fn scenario_dir() -> Option<PathBuf> {
 }
 
 /// The app's own folder under [`base`] (and under the settings' directory): the product name, from brand/brand.json
-/// (`ibis_doc_model::xploresuite_brand::APP_NAME`). XploreSuite: upstream named it after itself; XploreSuite ships the browser
+/// (`xs_doc_model::xploresuite_brand::APP_NAME`). XploreSuite: upstream named it after itself; XploreSuite ships the browser
 /// build only, which keeps nothing in folders (its settings are in localStorage, `settings.rs`), so no desktop folder is moved.
-pub const APP_DIR: &str = ibis_doc_model::xploresuite_brand::APP_NAME;
+pub const APP_DIR: &str = xs_doc_model::xploresuite_brand::APP_NAME;
 
 /// The directory under which the app's own folder ([`APP_DIR`]) lies: where the user's data goes.
 pub fn base() -> Option<PathBuf> {
@@ -52,7 +52,7 @@ pub fn base() -> Option<PathBuf> {
     base
 }
 
-/// Where the fonts downloaded by セットアップ (`ibis_office_shell::font_setup`) are kept: `<APP_DIR>/fonts` under [`base`], one
+/// Where the fonts downloaded by セットアップ (`xs_office_shell::font_setup`) are kept: `<APP_DIR>/fonts` under [`base`], one
 /// folder for each font (`fonts/<id>/<font file>`, with its licence file beside it). Not the operating system's font folder: the
 /// fonts are the app's own (they are removed with the app's data, need no administrator and are not offered to other apps).
 #[cfg(not(target_family = "wasm"))]

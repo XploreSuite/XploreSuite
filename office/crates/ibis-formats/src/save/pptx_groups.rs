@@ -4,8 +4,8 @@
 //! Reuse native nodes when changing the group forest. New groups are neutral
 //! identity containers; removing non-neutral or opaque ancestors is refused.
 use std::collections::{BTreeSet,HashMap,HashSet};
-use ibis_doc_model::{GroupMember,ShapeGroup,ShapeId,Slide};
-use ibis_ooxml::{NodeId,XmlDocument};
+use xs_doc_model::{GroupMember,ShapeGroup,ShapeId,Slide};
+use xs_ooxml::{NodeId,XmlDocument};
 use super::{pptx_new::{self as new,Prefixes},unsupported};
 use crate::Error;
 fn known(doc:&XmlDocument,node:NodeId,ns:&str,name:&str)->bool {doc.is_element(node)&&doc.namespace(node)==Some(ns)&&doc.local_name(node)==name}
@@ -14,7 +14,7 @@ fn child(doc:&XmlDocument,parent:NodeId,ns:&str,name:&str)->Result<NodeId,Error>
 }
 fn meta(doc:&XmlDocument,node:NodeId)->Result<NodeId,Error> {let nv=child(doc,node,new::NS_P,"nvGrpSpPr")?;child(doc,nv,new::NS_P,"cNvPr")}
 fn clean_attrs(doc:&XmlDocument,node:NodeId,allow:&[&str])->bool {doc.attributes(node).iter().all(|a|a.name=="xmlns"||a.name.starts_with("xmlns:")||allow.contains(&a.name.as_str()))}
-fn clean_children(doc:&XmlDocument,node:NodeId,allow:&[NodeId])->bool {doc.children(node).iter().all(|&n|if doc.is_element(n) {allow.contains(&n)} else {doc.kind(n)==ibis_ooxml::xml::NodeKind::Text&&doc.text(n).trim().is_empty()})}
+fn clean_children(doc:&XmlDocument,node:NodeId,allow:&[NodeId])->bool {doc.children(node).iter().all(|&n|if doc.is_element(n) {allow.contains(&n)} else {doc.kind(n)==xs_ooxml::xml::NodeKind::Text&&doc.text(n).trim().is_empty()})}
 /// Only a group with no inherited style, turn, scale or opaque group data can
 /// disappear or enter/leave a node's ancestor chain without materialization.
 fn neutral(doc:&XmlDocument,node:NodeId)->bool {

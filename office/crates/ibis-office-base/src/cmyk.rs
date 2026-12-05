@@ -2,14 +2,14 @@
 // Copyright (c) ibis inc.
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! CMYK colours in the editor (ibisOffice's own; PowerPoint has none): the converter in use, and "what the press prints" for a
-//! colour (`ibis_doc_model::CmykConverter::to_gamut`). In a file with the CMYK mode on, what the colour picker and the palettes
+//! colour (`xs_doc_model::CmykConverter::to_gamut`). In a file with the CMYK mode on, what the colour picker and the palettes
 //! show, and what they save, is the colour passed through CMYK and back, so that what is seen is what prints. The black ink's
 //! share is the converter's own (its black generation); the user does not set it.
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, RwLock};
 
-use ibis_doc_model::{Cmyk, CmykConverter, OpenCmykConverter, Rgb};
+use xs_doc_model::{Cmyk, CmykConverter, OpenCmykConverter, Rgb};
 
 static CONVERTER: RwLock<Option<Arc<dyn CmykConverter>>> = RwLock::new(None);
 /// Converted colours (sRGB to what prints, sRGB to CMYK), kept until the converter changes: a colour wheel asks for hundreds.

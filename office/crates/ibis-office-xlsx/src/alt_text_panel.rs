@@ -7,7 +7,7 @@ use gpui_kit::component::input::InputState;
 use gpui_kit::component::v_flex;
 use gpui_kit::*;
 use crate::shell::palette::rgb;
-use ibis_doc_model::{AltText, Command, ShapeId, SlideId};
+use xs_doc_model::{AltText, Command, ShapeId, SlideId};
 
 use crate::shell::chrome::SidebarPanel;
 use crate::shell::editor::SlideEditor;
@@ -20,7 +20,7 @@ pub struct AltTextPanel {
     pub(crate) initial: AltText,
 }
 
-#[ibis_office_macros::editor_ext(AltTextPanelExt)]
+#[xs_office_macros::editor_ext(AltTextPanelExt)]
 impl SlideEditor {
     /// 書式 > 代替テキスト…: open the Alt Text panel in the sidebar for the selected shape or chart.
     pub fn open_sheet_alt_text_panel(&mut self, window: &mut Window, cx: &mut Context<Self>) {

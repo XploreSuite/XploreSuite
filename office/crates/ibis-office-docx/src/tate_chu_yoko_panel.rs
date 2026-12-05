@@ -9,7 +9,7 @@ use crate::shell::{
     i18n::text,
 };
 use gpui_kit::*;
-use ibis_doc_model::{tate_chu_yoko_fit_scale, CharacterFormat, FlowCommand, FlowPos, FlowRunKind, RunChange, TateChuYoko};
+use xs_doc_model::{tate_chu_yoko_fit_scale, CharacterFormat, FlowCommand, FlowPos, FlowRunKind, RunChange, TateChuYoko};
 use crate::ext::*;
 
 pub(crate) struct TateChuYokoState {
@@ -30,10 +30,10 @@ impl TateChuYokoState {
     }
 }
 
-#[ibis_office_macros::editor_ext(TateChuYokoPanel)]
+#[xs_office_macros::editor_ext(TateChuYokoPanel)]
 impl SlideEditor {
     /// The text of the text box the caret is in.
-    fn active_text_box_body(&self) -> Option<&ibis_doc_model::TextBody> {
+    fn active_text_box_body(&self) -> Option<&xs_doc_model::TextBody> {
         let (at, _, _) = self.active_shape_text_target()?;
         let p = self.paragraph_of(at.para)?;
         let mut offset = 0;
@@ -42,8 +42,8 @@ impl SlideEditor {
                 && let FlowRunKind::Shape(shape) = &run.kind
             {
                 return match &shape.kind {
-                    ibis_doc_model::ShapeKind::Auto(a) => a.text.as_ref(),
-                    ibis_doc_model::ShapeKind::TextBox(b) => Some(b),
+                    xs_doc_model::ShapeKind::Auto(a) => a.text.as_ref(),
+                    xs_doc_model::ShapeKind::TextBox(b) => Some(b),
                     _ => None,
                 };
             }

@@ -8,7 +8,7 @@
 use gpui_kit::component::{Icon, Sizable as _, h_flex, v_flex};
 use gpui_kit::*;
 use crate::shell::palette::rgb;
-use ibis_doc_model::{Block, FlowDocument, FlowPos, FlowRunKind, ShapeKind};
+use xs_doc_model::{Block, FlowDocument, FlowPos, FlowRunKind, ShapeKind};
 use crate::shell::{chrome::SidebarPanel, editor::SlideEditor, icons::Material};
 use crate::ext::*;
 
@@ -36,7 +36,7 @@ pub(crate) fn check_document_accessibility(doc: &FlowDocument) -> Vec<Accessibil
     let mut prev_heading_level = 0u32;
     for b in &doc.body {
         if let Block::Paragraph(p) = b {
-            if let Some(level) = ibis_doc_model::flow_command::heading_level(&doc.styles, p) {
+            if let Some(level) = xs_doc_model::flow_command::heading_level(&doc.styles, p) {
                 if level > prev_heading_level + 1 && prev_heading_level > 0 {
                     let text = p.text();
                     let preview = if text.len() > 20 { format!("{}...", &text[..text.floor_char_boundary(20)]) } else { text };
@@ -155,7 +155,7 @@ pub(crate) fn check_document_accessibility(doc: &FlowDocument) -> Vec<Accessibil
     issues
 }
 
-#[ibis_office_macros::editor_ext(Accessibility)]
+#[xs_office_macros::editor_ext(Accessibility)]
 impl SlideEditor {
     /// Open Accessibility Checker pane.
     pub fn open_accessibility_panel(&mut self, cx: &mut Context<Self>) {
@@ -335,7 +335,7 @@ fn collect_screen_reader_landmarks(doc: &FlowDocument, filter: Option<ScreenRead
                 Block::Paragraph(p) => {
                     let text = p.text();
                     let trimmed = text.trim();
-                    if let Some(level) = ibis_doc_model::flow_command::heading_level(&doc.styles, p) {
+                    if let Some(level) = xs_doc_model::flow_command::heading_level(&doc.styles, p) {
                         if matches_filter(ScreenReaderLandmarkKind::Heading) {
                             out.push(ScreenReaderLandmark {
                                 kind: ScreenReaderLandmarkKind::Heading,
@@ -363,8 +363,8 @@ fn collect_screen_reader_landmarks(doc: &FlowDocument, filter: Option<ScreenRead
                                     _ => "",
                                 };
                                 let link_target = match link {
-                                    ibis_doc_model::Link::Url(u) => u.clone(),
-                                    ibis_doc_model::Link::Anchor(a) => format!("#{a}"), // i18n-ok
+                                    xs_doc_model::Link::Url(u) => u.clone(),
+                                    xs_doc_model::Link::Anchor(a) => format!("#{a}"), // i18n-ok
                                 };
                                 out.push(ScreenReaderLandmark {
                                     kind: ScreenReaderLandmarkKind::Link,
@@ -487,7 +487,7 @@ fn collect_screen_reader_landmarks(doc: &FlowDocument, filter: Option<ScreenRead
     out
 }
 
-#[ibis_office_macros::editor_ext(Accessibility2)]
+#[xs_office_macros::editor_ext(Accessibility2)]
 impl SlideEditor {
     pub fn open_docx_screen_reader_panel(&mut self, cx: &mut Context<Self>) {
         if let Some(s)=self.doc_state_mut(){s.tab_edit=None;}
@@ -562,8 +562,8 @@ impl SlideEditor {
         }
 
         // Find paragraph
-        if let Some(p) = ibis_doc_model::all_paragraphs(flow).into_iter().find(|p| p.id == caret.para) {
-            if let Some(level) = ibis_doc_model::flow_command::heading_level(&flow.styles, p) {
+        if let Some(p) = xs_doc_model::all_paragraphs(flow).into_iter().find(|p| p.id == caret.para) {
+            if let Some(level) = xs_doc_model::flow_command::heading_level(&flow.styles, p) {
                 parts.push(format!("Heading level {level}")); // i18n-ok
             }
             if let Some(list) = &p.list {
@@ -576,8 +576,8 @@ impl SlideEditor {
                 if caret.offset >= off && caret.offset <= off + len {
                     if let Some(link) = &r.link {
                         let link_target = match link {
-                            ibis_doc_model::Link::Url(u) => u.as_str(),
-                            ibis_doc_model::Link::Anchor(a) => a.as_str(),
+                            xs_doc_model::Link::Url(u) => u.as_str(),
+                            xs_doc_model::Link::Anchor(a) => a.as_str(),
                         };
                         parts.push(format!("Link to {link_target}")); // i18n-ok
                     }
@@ -634,7 +634,7 @@ impl SlideEditor {
             return None;
         }
         let caret = self.doc_state().and_then(|s| s.caret);
-        let para_order: Vec<u32> = self.flow().map(|f| ibis_doc_model::all_paragraphs(f).into_iter().map(|p| p.id).collect()).unwrap_or_default();
+        let para_order: Vec<u32> = self.flow().map(|f| xs_doc_model::all_paragraphs(f).into_iter().map(|p| p.id).collect()).unwrap_or_default();
         let rank = |pos: FlowPos| -> (usize, usize) {
             let p_idx = para_order.iter().position(|&id| id == pos.para).unwrap_or(0);
             (p_idx, pos.offset)
@@ -668,7 +668,7 @@ impl SlideEditor {
             return None;
         }
         let caret = self.doc_state().and_then(|s| s.caret);
-        let para_order: Vec<u32> = self.flow().map(|f| ibis_doc_model::all_paragraphs(f).into_iter().map(|p| p.id).collect()).unwrap_or_default();
+        let para_order: Vec<u32> = self.flow().map(|f| xs_doc_model::all_paragraphs(f).into_iter().map(|p| p.id).collect()).unwrap_or_default();
         let rank = |pos: FlowPos| -> (usize, usize) {
             let p_idx = para_order.iter().position(|&id| id == pos.para).unwrap_or(0);
             (p_idx, pos.offset)
@@ -837,7 +837,7 @@ impl Default for DocxReadAloudState {
 
 fn collect_read_aloud_units(doc: &FlowDocument) -> Vec<(u32, usize, String)> {
     let mut units = Vec::new();
-    for p in ibis_doc_model::all_paragraphs(doc) {
+    for p in xs_doc_model::all_paragraphs(doc) {
         let txt = p.text();
         if !txt.trim().is_empty() {
             units.push((p.id, p.len(), txt));
@@ -846,7 +846,7 @@ fn collect_read_aloud_units(doc: &FlowDocument) -> Vec<(u32, usize, String)> {
     units
 }
 
-#[ibis_office_macros::editor_ext(Accessibility3)]
+#[xs_office_macros::editor_ext(Accessibility3)]
 impl SlideEditor {
     pub fn open_docx_read_aloud(&mut self, cx: &mut Context<Self>) {
         if let Some(s)=self.doc_state_mut(){s.tab_edit=None;}
@@ -1115,7 +1115,7 @@ impl Default for DocxToolbarCustomizeState {
     }
 }
 
-#[ibis_office_macros::editor_ext(Accessibility4)]
+#[xs_office_macros::editor_ext(Accessibility4)]
 impl SlideEditor {
     pub fn open_docx_customize_toolbar_panel(&mut self, cx: &mut Context<Self>) {
         if let Some(s)=self.doc_state_mut(){s.tab_edit=None;}

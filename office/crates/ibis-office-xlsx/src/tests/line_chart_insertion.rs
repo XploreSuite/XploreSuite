@@ -7,7 +7,7 @@
 use crate::shell::{chrome::{MenuEntry, MenuId}, scenario::{Scenario, button_probe as buttons}};
 use super::SheetSteps;
 use gpui_kit::*;
-use ibis_doc_model::{CellRange, ShapeKind};
+use xs_doc_model::{CellRange, ShapeKind};
 use crate::ext::*;
 
 fn workbook() -> Scenario {

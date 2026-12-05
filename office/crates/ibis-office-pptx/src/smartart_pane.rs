@@ -7,7 +7,7 @@
 
 use gpui_kit::component::{Sizable as _, h_flex, v_flex};
 use gpui_kit::*;
-use ibis_doc_model::ShapeId;
+use xs_doc_model::ShapeId;
 
 use crate::shell::chrome::SidebarPanel;
 use crate::shell::editor::SlideEditor;
@@ -19,7 +19,7 @@ const SWATCH_SIDE: f32 = 18.;
 const SWATCH_GAP: f32 = 4.;
 const SWATCH_ROW_WIDTH: f32 = SWATCH_SIDE * 5. + SWATCH_GAP * 4.;
 
-#[ibis_office_macros::editor_ext(SmartartPane)]
+#[xs_office_macros::editor_ext(SmartartPane)]
 impl SlideEditor {
     /// テキスト ウィンドウ (PPTX-SMART-009): SmartArt テキスト ウィンドウの表示・非表示を切り替え。
     pub fn toggle_smartart_text_pane(&mut self, cx: &mut Context<Self>) {

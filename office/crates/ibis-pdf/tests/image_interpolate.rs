@@ -7,9 +7,9 @@
 
 #![cfg(feature = "interpret")]
 
-use ibis_pdf::PdfContainer;
-use ibis_pdf::interpret::interpret_page_scene;
-use ibis_pdf::scene::DisplayCmd;
+use xs_pdf::PdfContainer;
+use xs_pdf::interpret::interpret_page_scene;
+use xs_pdf::scene::DisplayCmd;
 use std::io::Write as _;
 
 /// A 2x2 RGB image (red, green / blue, white) drawn 200 pt square.

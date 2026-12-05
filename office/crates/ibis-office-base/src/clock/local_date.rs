@@ -8,7 +8,7 @@ fn timestamp(raw: &str) -> Option<i64> {
     if !raw.is_ascii() {
         return None;
     }
-    let time = ibis_doc_model::date_field::parse_iso8601(raw)?;
+    let time = xs_doc_model::date_field::parse_iso8601(raw)?;
     if !(1..=12).contains(&time.month)
         || !(1..=31).contains(&time.day)
         || time.hour > 23
@@ -169,7 +169,7 @@ fn system_format(seconds: i64) -> Option<String> {
             len: i32,
         ) -> i32;
     }
-    let t = ibis_doc_model::date_field::LocalTime::from_seconds(seconds);
+    let t = xs_doc_model::date_field::LocalTime::from_seconds(seconds);
     let utc = SystemTime {
         year: t.year as u16,
         month: t.month as u16,

@@ -9,16 +9,16 @@ use crate::ext::*;
 
 fn value_of(s: &mut Scenario, row: u32, column: u32) -> Option<f64> {
     s.with(|e, _| {
-        let sheet = ibis_doc_model::sheet_calc::sheet_of_slide(e.slide())?;
+        let sheet = xs_doc_model::sheet_calc::sheet_of_slide(e.slide())?;
         match sheet.cell(row, column)?.value {
-            ibis_doc_model::CellValue::Number(n) => Some(n),
+            xs_doc_model::CellValue::Number(n) => Some(n),
             _ => None,
         }
     })
 }
 
 pub(crate) fn edit_text_of_date_time_percent() {
-    let mut s = Scenario::new_document(ibis_formats::Kind::Workbook);
+    let mut s = Scenario::new_document(xs_formats::Kind::Workbook);
     s.size(1200., 720.);
     let cases = [("A1", "2026/11/14", "2026/11/14"), ("A2", "13:30:00", "13:30:00"), ("A3", "2026/11/14 13:30", "2026/11/14 13:30:00"), ("A4", "12%", "12%")];
     for (at, typed, _) in cases {

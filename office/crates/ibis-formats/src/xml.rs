@@ -44,7 +44,7 @@ pub(crate) fn attr_bool(node: Node, name: &str) -> Option<bool> {
 }
 
 /// The position of `node` from the root element: its index among its
-/// parent's element children, at each level. `ibis_ooxml`'s tree finds the
+/// parent's element children, at each level. `xs_ooxml`'s tree finds the
 /// same element by it (`XmlDocument::by_path`), which is how the writer
 /// finds what a reader read.
 pub(crate) fn element_path(node: Node) -> Vec<u32> {

@@ -14,7 +14,7 @@ use gpui_kit::component::input::InputState;
 use gpui_kit::component::{ActiveTheme as _, Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
-use ibis_doc_model::{Command, ScenarioInputCell, SheetCommand, SheetScenario, SlideId};
+use xs_doc_model::{Command, ScenarioInputCell, SheetCommand, SheetScenario, SlideId};
 
 use super::sheet_ui::{Target, parse_reference};
 use crate::shell::chrome::SidebarPanel;
@@ -55,7 +55,7 @@ fn parse_cells_input(text: &str) -> Vec<String> {
                 Target::Cells(range) => {
                     for row in range.first_row..=range.last_row {
                         for col in range.first_column..=range.last_column {
-                            let name = ibis_doc_model::cell_name(col, row);
+                            let name = xs_doc_model::cell_name(col, row);
                             if !out.contains(&name) {
                                 out.push(name);
                             }
@@ -64,8 +64,8 @@ fn parse_cells_input(text: &str) -> Vec<String> {
                 }
                 _ => {}
             }
-        } else if let Some(cell) = ibis_calc::formula::parser::parse_cell(trimmed) {
-            let name = ibis_doc_model::cell_name(cell.column, cell.row);
+        } else if let Some(cell) = xs_calc::formula::parser::parse_cell(trimmed) {
+            let name = xs_doc_model::cell_name(cell.column, cell.row);
             if !out.contains(&name) {
                 out.push(name);
             }
@@ -74,22 +74,22 @@ fn parse_cells_input(text: &str) -> Vec<String> {
     out
 }
 
-#[ibis_office_macros::editor_ext(ScenarioManager)]
+#[xs_office_macros::editor_ext(ScenarioManager)]
 impl SlideEditor {
     pub(crate) fn current_selection_a1_string(&self) -> String {
         self.selected_range()
             .map(|r| {
                 if r.first_row == r.last_row && r.first_column == r.last_column {
-                    ibis_doc_model::cell_name(r.first_column, r.first_row)
+                    xs_doc_model::cell_name(r.first_column, r.first_row)
                 } else {
                     format!(
                         "{}:{}",
-                        ibis_doc_model::cell_name(r.first_column, r.first_row),
-                        ibis_doc_model::cell_name(r.last_column, r.last_row)
+                        xs_doc_model::cell_name(r.first_column, r.first_row),
+                        xs_doc_model::cell_name(r.last_column, r.last_row)
                     )
                 }
             })
-            .or_else(|| self.current_cell().map(|(c, r)| ibis_doc_model::cell_name(c, r)))
+            .or_else(|| self.current_cell().map(|(c, r)| xs_doc_model::cell_name(c, r)))
             .unwrap_or_default()
     }
 
@@ -105,7 +105,7 @@ impl SlideEditor {
             {
                 for row in range.first_row..=range.last_row {
                     for col in range.first_column..=range.last_column {
-                        let name = ibis_doc_model::cell_name(col, row);
+                        let name = xs_doc_model::cell_name(col, row);
                         if !out.contains(&name) {
                             out.push(name);
                         }
@@ -287,15 +287,15 @@ impl SlideEditor {
         let (_, sheet) = if let Some(s) = self.current_sheet() { s } else { return };
         let mut new_inputs = Vec::new();
         for r_name in cells {
-            let default_val = if let Some(c) = ibis_calc::formula::parser::parse_cell(&r_name) {
+            let default_val = if let Some(c) = xs_calc::formula::parser::parse_cell(&r_name) {
                 sheet
                     .cells
                     .iter()
                     .find(|cell| cell.row == c.row && cell.column == c.column)
                     .map(|cell| match &cell.value {
-                        ibis_doc_model::CellValue::Number(n) => n.to_string(),
-                        ibis_doc_model::CellValue::Text(t) => t.clone(),
-                        ibis_doc_model::CellValue::Bool(b) => b.to_string(),
+                        xs_doc_model::CellValue::Number(n) => n.to_string(),
+                        xs_doc_model::CellValue::Text(t) => t.clone(),
+                        xs_doc_model::CellValue::Bool(b) => b.to_string(),
                         _ => String::new(),
                     })
                     .unwrap_or_default()
@@ -370,12 +370,12 @@ impl SlideEditor {
             .selected_range()
             .map(|r| {
                 if r.first_row == r.last_row && r.first_column == r.last_column {
-                    ibis_doc_model::cell_name(r.first_column, r.first_row)
+                    xs_doc_model::cell_name(r.first_column, r.first_row)
                 } else {
-                    format!("{}:{}", ibis_doc_model::cell_name(r.first_column, r.first_row), ibis_doc_model::cell_name(r.last_column, r.last_row))
+                    format!("{}:{}", xs_doc_model::cell_name(r.first_column, r.first_row), xs_doc_model::cell_name(r.last_column, r.last_row))
                 }
             })
-            .or_else(|| self.current_cell().map(|(c, r)| ibis_doc_model::cell_name(c, r)))
+            .or_else(|| self.current_cell().map(|(c, r)| xs_doc_model::cell_name(c, r)))
             .unwrap_or_default();
 
         if let Some(p) = self.wb_mut().panels.scenario_manager.as_mut() {

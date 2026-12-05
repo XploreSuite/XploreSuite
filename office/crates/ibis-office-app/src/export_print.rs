@@ -130,9 +130,9 @@ pub struct HandoutMarks {
     /// The number of the page, bottom right.
     pub number: bool,
     /// Where they go and how big: the file's handout master (the corners, 10 pt, if `None`).
-    pub layout: Option<ibis_formats::handout_master::HandoutLayout>,
+    pub layout: Option<xs_formats::handout_master::HandoutLayout>,
     /// Where a notes page puts the slide's picture and the notes' text: the file's notes master (the usual places if `None`).
-    pub notes: Option<ibis_formats::handout_master::NotesFrames>,
+    pub notes: Option<xs_formats::handout_master::NotesFrames>,
     /// The handout's slides go down a column before the next (PowerPoint's 縦, `HandoutOrder` vertical); across a row first if not.
     pub vertical_order: bool,
     /// The number each slide of the handout carries under it, in the order of the slides on it (PowerPoint's own output, which no setting turns
@@ -280,7 +280,7 @@ impl PrintColor {
     /// In black and white: fills white (a gradient too), lines and text black, pictures grey as in grey (no dither). In colour: as it is.
     pub fn map_for(self, kind: PaintKind, rgb: (u8, u8, u8)) -> (u8, u8, u8) {
         let luma = || {
-            let v = ibis_doc_model::Rgb::from_rgb(rgb.0, rgb.1, rgb.2).luma();
+            let v = xs_doc_model::Rgb::from_rgb(rgb.0, rgb.1, rgb.2).luma();
             (v, v, v)
         };
         match (self, kind) {
@@ -697,7 +697,7 @@ fn notes_left(flow: &NotesFlow) -> bool {
 /// The header, date, footer and page number of a handout page: where the
 /// handout master puts them, or in the margins' corners.
 fn draw_marks(layer: &mut dyn TextLayer, page: &mut dyn Canvas, marks: &HandoutMarks, number: usize, (page_w, page_h): (f32, f32)) {
-    use ibis_formats::handout_master::Mark;
+    use xs_formats::handout_master::Mark;
     if let Some(layout) = &marks.layout {
         // The master's boxes, scaled from the notes page to this one; the text inside as its box says.
         let (kx, ky) = (page_w * PX_PER_PT / layout.page.0.max(1) as f32, page_h * PX_PER_PT / layout.page.1.max(1) as f32);
@@ -790,7 +790,7 @@ mod tests {
 
     struct NoText;
     impl TextLayer for NoText {
-        fn typeset(&mut self, _: &ibis_doc_model::TextBody, _: u32, _: u32) -> Option<(Picture, Vec<(f32, f32)>)> {
+        fn typeset(&mut self, _: &xs_doc_model::TextBody, _: u32, _: u32) -> Option<(Picture, Vec<(f32, f32)>)> {
             None
         }
     }

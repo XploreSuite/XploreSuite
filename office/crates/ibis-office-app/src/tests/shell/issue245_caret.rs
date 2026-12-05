@@ -6,7 +6,7 @@
 use super::Scenario;
 use crate::docx::ext::*;
 use crate::shell::palette;
-use ibis_doc_model::{Color, Fill, Rgb};
+use xs_doc_model::{Color, Fill, Rgb};
 
 pub(crate) fn all() -> Vec<(&'static str, fn())> {
     vec![
@@ -49,10 +49,10 @@ fn pptx() {
     assert!(s.with(|e, _| e.text_editing().is_some()));
     assert!(is(s.with(|e, _| e.text_caret_color()), 0x000000), "a white slide in dark mode: a black caret");
     let (slide, shape) = s.with(|e, _| (e.slide().clone(), e.text_editing().unwrap().shape));
-    let color = |s: &mut Scenario, slide: &ibis_doc_model::Slide| s.with(|e, _| crate::shell::editor::SlideEditor::caret_color_in(slide, Some(shape), &e.resources));
-    let clear = |slide: &mut ibis_doc_model::Slide| {
+    let color = |s: &mut Scenario, slide: &xs_doc_model::Slide| s.with(|e, _| crate::shell::editor::SlideEditor::caret_color_in(slide, Some(shape), &e.resources));
+    let clear = |slide: &mut xs_doc_model::Slide| {
         for sh in &mut slide.shapes {
-            if let ibis_doc_model::ShapeKind::Auto(a) = &mut sh.kind {
+            if let xs_doc_model::ShapeKind::Auto(a) = &mut sh.kind {
                 a.fill = Fill::None;
             }
         }
@@ -64,7 +64,7 @@ fn pptx() {
     // A white shape on the black slide: its own fill decides.
     let mut filled = black.clone();
     for sh in &mut filled.shapes {
-        if sh.id == shape && let ibis_doc_model::ShapeKind::Auto(a) = &mut sh.kind {
+        if sh.id == shape && let xs_doc_model::ShapeKind::Auto(a) = &mut sh.kind {
             a.fill = Fill::Solid(Color::WHITE);
         }
     }
@@ -75,16 +75,16 @@ fn pptx() {
     let mut inherited = slide.clone();
     clear(&mut inherited);
     inherited.background = Fill::None;
-    let mut cover = ibis_doc_model::Shape::new(ibis_doc_model::ShapeId(9_999_999), ibis_doc_model::EmuRect { x: 0, y: 0, width: 12_192_000, height: 6_858_000 }, ibis_doc_model::ShapeKind::Auto(ibis_doc_model::AutoShape { fill: Fill::Solid(Color::BLACK), ..first_auto(&slide) }));
+    let mut cover = xs_doc_model::Shape::new(xs_doc_model::ShapeId(9_999_999), xs_doc_model::EmuRect { x: 0, y: 0, width: 12_192_000, height: 6_858_000 }, xs_doc_model::ShapeKind::Auto(xs_doc_model::AutoShape { fill: Fill::Solid(Color::BLACK), ..first_auto(&slide) }));
     inherited.backdrop = vec![cover.clone()];
     assert!(is(color(&mut s, &inherited), 0xffffff), "a black rectangle of the layout under a slide with no background: white");
-    cover = ibis_doc_model::Shape { kind: ibis_doc_model::ShapeKind::Auto(ibis_doc_model::AutoShape { fill: Fill::Solid(Color::WHITE), ..first_auto(&slide) }), ..cover };
+    cover = xs_doc_model::Shape { kind: xs_doc_model::ShapeKind::Auto(xs_doc_model::AutoShape { fill: Fill::Solid(Color::WHITE), ..first_auto(&slide) }), ..cover };
     inherited.backdrop = vec![cover];
     assert!(is(color(&mut s, &inherited), 0x000000), "a white one: black");
     inherited.backdrop.clear();
     assert!(is(color(&mut s, &inherited), 0x000000), "nothing: the slide's white");
     // A picture's background: by its average colour.
-    let media = s.with(|e, _| e.presentation().slides.iter().flat_map(|sl| sl.shapes.iter()).find_map(|sh| if let ibis_doc_model::ShapeKind::Picture(p) = &sh.kind { Some(p.media) } else { None }));
+    let media = s.with(|e, _| e.presentation().slides.iter().flat_map(|sl| sl.shapes.iter()).find_map(|sh| if let xs_doc_model::ShapeKind::Picture(p) = &sh.kind { Some(p.media) } else { None }));
     if let Some(media) = media {
         s.settle();
         let mean = s.with(|e, _| e.resources.mean_color(media));
@@ -100,8 +100,8 @@ fn pptx() {
     assert!(is(color(&mut s, &white), 0x000000));
 }
 
-fn first_auto(slide: &ibis_doc_model::Slide) -> ibis_doc_model::AutoShape {
-    slide.shapes.iter().find_map(|s| if let ibis_doc_model::ShapeKind::Auto(a) = &s.kind { Some(a.clone()) } else { None }).expect("an auto shape")
+fn first_auto(slide: &xs_doc_model::Slide) -> xs_doc_model::AutoShape {
+    slide.shapes.iter().find_map(|s| if let xs_doc_model::ShapeKind::Auto(a) = &s.kind { Some(a.clone()) } else { None }).expect("an auto shape")
 }
 
 /// The caret column's darkest and lightest luma in the window picture.
@@ -119,7 +119,7 @@ fn caret_column(s: &mut Scenario) -> (u8, u8) {
     for py in ((top + 2.0) * scale) as u32..((bottom - 2.0) * scale) as u32 {
         for px in ((x - 1.0) * scale) as u32..=((x + 1.0) * scale) as u32 {
             let p = image.get_pixel(px, py);
-            let l = ibis_doc_model::Rgb::from_rgb(p[0], p[1], p[2]).luma();
+            let l = xs_doc_model::Rgb::from_rgb(p[0], p[1], p[2]).luma();
             lo = lo.min(l);
             hi = hi.max(l);
         }
@@ -131,12 +131,12 @@ fn docx() {
     let mut s = Scenario::start_view();
     s.menu("file.new.document");
     dark(&mut s);
-    let first = s.with(|e, _| e.flow().unwrap().body.iter().find_map(|b| if let ibis_doc_model::Block::Paragraph(p) = b { Some(p.id) } else { None }).unwrap());
-    s.update(|e, _, cx| e.set_caret(ibis_doc_model::FlowPos::new(first, 0), false, cx));
+    let first = s.with(|e, _| e.flow().unwrap().body.iter().find_map(|b| if let xs_doc_model::Block::Paragraph(p) = b { Some(p.id) } else { None }).unwrap());
+    s.update(|e, _, cx| e.set_caret(xs_doc_model::FlowPos::new(first, 0), false, cx));
     s.settle();
     let (lo, _) = caret_column(&mut s);
     assert!(lo < 60, "a black caret on the white page in dark mode: darkest {lo}");
-    s.update(|e, _, cx| { e.run_flow(vec![ibis_doc_model::FlowCommand::SetPageColor(Some(Rgb(0x000000)))], cx); });
+    s.update(|e, _, cx| { e.run_flow(vec![xs_doc_model::FlowCommand::SetPageColor(Some(Rgb(0x000000)))], cx); });
     s.settle();
     let color = s.with(|e, _| e.flow().and_then(|d| d.page_color));
     assert_eq!(color, Some(Rgb(0)));

@@ -15,7 +15,7 @@ use gpui_kit::component::input::InputState;
 use gpui_kit::component::{Sizable as _, v_flex};
 use gpui_kit::*;
 use crate::shell::palette::rgb;
-use ibis_doc_model::{Command, ControlKind, EmuRect, FormControl, Shape, ShapeId, ShapeKind, SheetCommand};
+use xs_doc_model::{Command, ControlKind, EmuRect, FormControl, Shape, ShapeId, ShapeKind, SheetCommand};
 
 use crate::shell::chrome::{MenuEntry, MenuItem, SidebarPanel};
 use crate::shell::editor::SlideEditor;
@@ -61,7 +61,7 @@ pub(crate) struct ControlPropertiesPanel {
     pub(crate) ui: Rc<RefCell<BTreeMap<String, Bounds<Pixels>>>>,
 }
 
-#[ibis_office_macros::editor_ext(ControlInsert)]
+#[xs_office_macros::editor_ext(ControlInsert)]
 impl SlideEditor {
     /// The currently selected control, or the first control on the sheet.
     pub(crate) fn selected_control(&self) -> Option<(ShapeId, FormControl)> {
@@ -227,7 +227,7 @@ impl SlideEditor {
         next.text_color = {
             let hex = text_color_val.trim().trim_start_matches('#');
             if hex.len() == 6 {
-                u32::from_str_radix(hex, 16).ok().map(ibis_doc_model::Rgb)
+                u32::from_str_radix(hex, 16).ok().map(xs_doc_model::Rgb)
             } else {
                 None
             }

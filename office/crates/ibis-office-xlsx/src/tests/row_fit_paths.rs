@@ -15,7 +15,7 @@
 
 use super::SheetSteps;
 use crate::shell::scenario::Scenario;
-use ibis_doc_model::{EMU_PER_POINT, StyleChange, sheet_calc::sheet_of_slide};
+use xs_doc_model::{EMU_PER_POINT, StyleChange, sheet_calc::sheet_of_slide};
 use crate::ext::*;
 
 const ISSUES: &str = "test/editing/xlsx-rowfit-issue-triage.xlsx";
@@ -113,7 +113,7 @@ fn paths(file: &str, one: f32) {
     // A column's width: fewer lines, the row follows.
     let before = row_pt(&mut s, 1);
     s.update(|e, _, cx| {
-        e.select_lines(ibis_doc_model::sheet_command::Axis::Columns, 1, 1, cx);
+        e.select_lines(xs_doc_model::sheet_command::Axis::Columns, 1, 1, cx);
         e.set_selected_column_width(100.0, cx);
     });
     assert!(row_pt(&mut s, 1) < before, "{file}: a wider column needs fewer lines: {} < {before}", row_pt(&mut s, 1));
@@ -167,7 +167,7 @@ pub(super) fn agree_scenario() {
     // The autofit command on H31 after it was made larger by hand: back to the measured height; the column's autofit leaves it.
     s.update(|e, _, cx| {
         let slide = e.current_slide;
-        e.run_sheet(vec![ibis_doc_model::Command::Sheet(ibis_doc_model::SheetCommand::SetSize { sheet: slide, axis: ibis_doc_model::sheet_command::Axis::Rows, first: 30, last: 30, size: 200 * EMU_PER_POINT })], cx);
+        e.run_sheet(vec![xs_doc_model::Command::Sheet(xs_doc_model::SheetCommand::SetSize { sheet: slide, axis: xs_doc_model::sheet_command::Axis::Rows, first: 30, last: 30, size: 200 * EMU_PER_POINT })], cx);
     });
     assert!(custom(&mut s, 30));
     s.update(|e, w, cx| e.fit_rows(30, w, cx));
@@ -193,14 +193,14 @@ pub(super) fn open_cost_scenario() {
             let mut p = e.presentation().clone();
             let text = "A line of text that is long enough to be broken into several lines in a column that is sixty characters wide, and then some more text.";
             for shape in &mut p.slides[0].shapes {
-                if let ibis_doc_model::ShapeKind::Sheet(sheet) = &mut shape.kind {
+                if let xs_doc_model::ShapeKind::Sheet(sheet) = &mut shape.kind {
                     let sheet = std::sync::Arc::make_mut(sheet);
                     let style = sheet.cell(1, 1).unwrap().style;
                     sheet.rows = vec![sheet.default_row; rows as usize];
                     sheet.custom_rows.clear();
                     sheet.cells.clear();
                     for r in 0..rows {
-                        sheet.cells.push(ibis_doc_model::SheetCell { row: r, column: 1, value: ibis_doc_model::CellValue::Text(text.into()), text: text.into(), kind: ibis_doc_model::CellKind::Text, formula: None, style, phonetic: None, runs: None });
+                        sheet.cells.push(xs_doc_model::SheetCell { row: r, column: 1, value: xs_doc_model::CellValue::Text(text.into()), text: text.into(), kind: xs_doc_model::CellKind::Text, formula: None, style, phonetic: None, runs: None });
                     }
                     sheet.measured_rows.0 = (0..rows).collect();
                 }
@@ -224,21 +224,21 @@ pub(super) fn open_cost_scenario() {
 pub(super) fn xls_empty_rows_as_saved_scenario() {
     let path = "test/editing/legacy-compat.xls";
     let read = crate::read_file(&crate::shell::scenario::repo_root().join(path)).expect("the xls reads");
-    let raw: Vec<(Vec<ibis_doc_model::Emu>, ibis_doc_model::Emu, Vec<u32>)> = read
+    let raw: Vec<(Vec<xs_doc_model::Emu>, xs_doc_model::Emu, Vec<u32>)> = read
         .presentation
         .slides
         .iter()
-        .filter_map(|slide| slide.shapes.iter().find_map(|sh| if let ibis_doc_model::ShapeKind::Sheet(sheet) = &sh.kind { Some(sheet) } else { None }))
+        .filter_map(|slide| slide.shapes.iter().find_map(|sh| if let xs_doc_model::ShapeKind::Sheet(sheet) = &sh.kind { Some(sheet) } else { None }))
         .map(|sheet| (sheet.rows.clone(), sheet.default_row, (0..sheet.rows.len() as u32).filter(|r| sheet.written_fonts.contains_key(r) || sheet.row_fonts.contains_key(r)).collect()))
         .collect();
     assert!(!raw.is_empty());
     let mut s = Scenario::open(path);
     s.size(1200., 800.);
-    let opened: Vec<(Vec<ibis_doc_model::Emu>, ibis_doc_model::Emu)> = s.with(|e, _| {
+    let opened: Vec<(Vec<xs_doc_model::Emu>, xs_doc_model::Emu)> = s.with(|e, _| {
         e.presentation()
             .slides
             .iter()
-            .filter_map(|slide| slide.shapes.iter().find_map(|sh| if let ibis_doc_model::ShapeKind::Sheet(sheet) = &sh.kind { Some((sheet.rows.clone(), sheet.default_row)) } else { None }))
+            .filter_map(|slide| slide.shapes.iter().find_map(|sh| if let xs_doc_model::ShapeKind::Sheet(sheet) = &sh.kind { Some((sheet.rows.clone(), sheet.default_row)) } else { None }))
             .collect()
     });
     for (i, ((rows, default_row, with_data), (after, after_default))) in raw.iter().zip(&opened).enumerate() {

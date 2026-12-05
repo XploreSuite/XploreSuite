@@ -4,9 +4,9 @@
 
 #![cfg(feature = "interpret")]
 
-use ibis_pdf::PdfContainer;
-use ibis_pdf::interpret::interpret_page_scene;
-use ibis_pdf::scene::{DisplayCmd, FillRule};
+use xs_pdf::PdfContainer;
+use xs_pdf::interpret::interpret_page_scene;
+use xs_pdf::scene::{DisplayCmd, FillRule};
 
 fn build_vector_and_text_pdf() -> Vec<u8> {
     build_helvetica_pdf(b"0.2 0.4 0.8 rg 50 700 200 40 re f 0 0 0 rg BT /F1 18 Tf 72 720 Td (Hello ibisOffice) Tj ET")
@@ -149,7 +149,7 @@ fn decodes_raster_image_xobject_to_rgba() {
 fn export_scenes_keep_vector_drawings_and_do_not_repeat_decoded_text_as_paths() {
     let mut container = PdfContainer::from_bytes(build_vector_and_text_pdf()).unwrap();
     let mut count = 0;
-    ibis_pdf::interpret::visit_export_scenes(&mut container, |scene| {
+    xs_pdf::interpret::visit_export_scenes(&mut container, |scene| {
         count += 1;
         assert_eq!(scene.text_index.plain_text(), "Hello ibisOffice");
         let paths = scene.display_list.iter()
@@ -166,8 +166,8 @@ fn export_scenes_keep_vector_drawings_and_do_not_repeat_decoded_text_as_paths() 
 fn export_text(stream: &[u8]) -> String {
     let mut container = PdfContainer::from_bytes(build_helvetica_pdf(stream)).unwrap();
     let mut text = String::new();
-    ibis_pdf::interpret::visit_export_scenes(&mut container, |scene| {
-        text.push_str(&ibis_pdf::text_layout::page_text(&scene.text_index, ibis_pdf::text_layout::TextLayout::Reading));
+    xs_pdf::interpret::visit_export_scenes(&mut container, |scene| {
+        text.push_str(&xs_pdf::text_layout::page_text(&scene.text_index, xs_pdf::text_layout::TextLayout::Reading));
         Ok(())
     })
     .unwrap();
@@ -199,7 +199,7 @@ fn a_glyph_turned_a_quarter_gets_its_box_on_the_page_and_reads_as_vertical() {
     let stream = b"BT /F1 10 Tf 0 -1 1 0 100 700 Tm (AB) Tj ET";
     let mut container = PdfContainer::from_bytes(build_helvetica_pdf(stream)).unwrap();
     let mut boxes = Vec::new();
-    ibis_pdf::interpret::visit_text_scenes(&mut container, |scene| {
+    xs_pdf::interpret::visit_text_scenes(&mut container, |scene| {
         boxes = scene.text_index.chars.clone();
         Ok(())
     })

@@ -6,7 +6,7 @@
 //! (and is saved so). `test/editing/docx-deleted-paragraph-marks.docx` has the paragraphs A, x1, x2 (their text and marks deleted), B, an
 //! empty one, E, C (its mark deleted, its text kept) and D.
 
-use ibis_doc_model::{Block, FlowDocument, FlowParagraph};
+use xs_doc_model::{Block, FlowDocument, FlowParagraph};
 
 use super::scenarios::DocSteps as _;
 use crate::shell::scenario::Scenario;
@@ -32,7 +32,7 @@ fn visible(p: &FlowParagraph) -> String {
         .iter()
         .filter(|r| !r.revision.as_ref().is_some_and(|v| v.kind.is_delete()))
         .map(|r| match &r.kind {
-            ibis_doc_model::FlowRunKind::Text(t) => t.clone(),
+            xs_doc_model::FlowRunKind::Text(t) => t.clone(),
             _ => String::new(),
         })
         .collect()
@@ -103,7 +103,7 @@ fn deleted_marks_backspace_with_tracking_marks_the_paragraph() {
     assert!(s.document().track_changes, "the file records changes");
     let all = ids(&mut s);
     // C's start: the mark of E goes.
-    s.click_text(ibis_doc_model::FlowPos::new(all[6], 0));
+    s.click_text(xs_doc_model::FlowPos::new(all[6], 0));
     s.key("backspace");
     let doc = s.document();
     assert!(paragraphs(&doc)[5].mark_revision.as_ref().is_some_and(|r| r.kind.is_delete()), "E's mark is marked deleted");

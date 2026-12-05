@@ -5,9 +5,9 @@
 //! reuse the DrawingML reader/writer; no raster conversion is involved.
 use crate::save::pptx_new::{self, Prefixes};
 use crate::{Error, Kind, Opened};
-use ibis_doc_model::{MediaFormat, Presentation, Shape, ShapeKind};
-use ibis_ooxml::zip::{EntryMeta, Writer};
-use ibis_ooxml::{Package, SaveOptions, XmlDocument};
+use xs_doc_model::{MediaFormat, Presentation, Shape, ShapeKind};
+use xs_ooxml::zip::{EntryMeta, Writer};
+use xs_ooxml::{Package, SaveOptions, XmlDocument};
 const A: &str = "http://schemas.openxmlformats.org/drawingml/2006/main";
 const P: &str = "http://schemas.openxmlformats.org/presentationml/2006/main";
 const R: &str = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
@@ -242,7 +242,7 @@ pub fn write_gvml(presentation: &Presentation, shapes: &[Shape]) -> Result<Vec<u
 }
 
 /// Visual bounding rectangle after each shape's rotation, including its stroke.
-pub fn drawing_bounds(shapes: &[Shape]) -> Option<ibis_doc_model::EmuRect> {
+pub fn drawing_bounds(shapes: &[Shape]) -> Option<xs_doc_model::EmuRect> {
     let mut bounds: Option<(f64, f64, f64, f64)> = None;
     for shape in shapes {
         let angle = (shape.rotation as f64 / 60000.).to_radians();
@@ -272,7 +272,7 @@ pub fn drawing_bounds(shapes: &[Shape]) -> Option<ibis_doc_model::EmuRect> {
     bounds.map(|(l, t, r, b)| {
         let x = l.floor() as i64;
         let y = t.floor() as i64;
-        ibis_doc_model::EmuRect::new(
+        xs_doc_model::EmuRect::new(
             x,
             y,
             (r.ceil() as i64 - x).max(1),

@@ -153,7 +153,7 @@ fn docx_chart_columns() {
 }
 
 fn charts_in(s: &mut Scenario) -> usize {
-    s.with(|e, _| e.slide().shapes.iter().filter(|shape| matches!(shape.kind, ibis_doc_model::ShapeKind::Chart(_))).count())
+    s.with(|e, _| e.slide().shapes.iter().filter(|shape| matches!(shape.kind, xs_doc_model::ShapeKind::Chart(_))).count())
 }
 
 fn xlsx_charts() {

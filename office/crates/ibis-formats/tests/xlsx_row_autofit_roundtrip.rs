@@ -4,13 +4,13 @@
 //! A row fitted to its wrapping text is saved as Excel writes it (`ht` without `customHeight`); one sized by hand keeps
 //! `customHeight`; undo gives both the height and the mark back.
 
-use ibis_doc_model::sheet_calc::sheet_of_slide;
-use ibis_doc_model::sheet_command::Axis;
-use ibis_doc_model::{Command, Document, EMU_PER_POINT, SheetCommand};
-use ibis_formats::SaveOptions;
+use xs_doc_model::sheet_calc::sheet_of_slide;
+use xs_doc_model::sheet_command::Axis;
+use xs_doc_model::{Command, Document, EMU_PER_POINT, SheetCommand};
+use xs_formats::SaveOptions;
 
 fn row_tag(bytes: &[u8], row: u32) -> String {
-    let package = ibis_ooxml::Package::open(bytes.to_vec()).unwrap();
+    let package = xs_ooxml::Package::open(bytes.to_vec()).unwrap();
     let names: Vec<String> = package.names().filter(|n| n.starts_with("xl/worksheets/sheet")).map(str::to_string).collect();
     for name in names {
         let xml = String::from_utf8_lossy(&package.read(&name).unwrap()).to_string();
@@ -25,7 +25,7 @@ fn row_tag(bytes: &[u8], row: u32) -> String {
 #[test]
 fn a_fitted_row_has_ht_and_no_custom_height() {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test/editing/xlsx-sales.xlsx");
-    let opened = ibis_formats::open(std::fs::read(path).unwrap()).unwrap();
+    let opened = xs_formats::open(std::fs::read(path).unwrap()).unwrap();
     let slide = opened.presentation.slides.iter().find(|s| s.name.as_deref() == Some("月次売上")).unwrap().id;
     let rows = |d: &Document| sheet_of_slide(d.presentation().slide(slide).unwrap()).unwrap().rows.clone();
     let mut d = Document::new(opened.presentation.clone());

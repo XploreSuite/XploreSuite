@@ -13,7 +13,7 @@ use gpui_kit::component::v_flex;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use crate::shell::palette::rgb;
-use ibis_doc_model::{CharacterFormat, Command, EmuPoint, ShapeId, ShapeKind, SlideId, SlideLink};
+use xs_doc_model::{CharacterFormat, Command, EmuPoint, ShapeId, ShapeKind, SlideId, SlideLink};
 use crate::shell::chrome::SidebarPanel;
 use crate::shell::editor::SlideEditor;
 use crate::ext::*;
@@ -43,7 +43,7 @@ pub struct LinkPanel {
 
 /// The link of `shape` on `slide`: its own, else its text's when the text
 /// has one link only.
-pub fn link_of_shape(slide: &ibis_doc_model::Slide, shape: ShapeId) -> Option<SlideLink> {
+pub fn link_of_shape(slide: &xs_doc_model::Slide, shape: ShapeId) -> Option<SlideLink> {
     if let Some(l) = slide.shape_links.get(&shape) {
         return Some(l.clone());
     }
@@ -60,7 +60,7 @@ pub fn link_of_shape(slide: &ibis_doc_model::Slide, shape: ShapeId) -> Option<Sl
 }
 
 /// The link tooltip of `shape` on `slide`: its own, else its text's when the text has a link tooltip.
-pub(crate) fn link_tooltip_of_shape(slide: &ibis_doc_model::Slide, shape: ShapeId) -> Option<String> {
+pub(crate) fn link_tooltip_of_shape(slide: &xs_doc_model::Slide, shape: ShapeId) -> Option<String> {
     if let Some(t) = slide.shape_link_tooltips.get(&shape) {
         return Some(t.clone());
     }
@@ -73,14 +73,14 @@ pub(crate) fn link_tooltip_of_shape(slide: &ibis_doc_model::Slide, shape: ShapeI
 }
 
 /// The link tooltip of table cell `(row, col)` in `shape` on `slide`.
-pub(crate) fn link_tooltip_of_cell(slide: &ibis_doc_model::Slide, shape: ShapeId, row: usize, col: usize) -> Option<String> {
+pub(crate) fn link_tooltip_of_cell(slide: &xs_doc_model::Slide, shape: ShapeId, row: usize, col: usize) -> Option<String> {
     let sh = slide.shape(shape)?;
     let ShapeKind::Table(t) = &sh.kind else { return None };
     let cell = t.rows.get(row)?.cells.get(col)?;
     cell.text.paragraphs.iter().flat_map(|p| p.runs.iter()).find_map(|r| r.style.link_tooltip.clone())
 }
 
-#[ibis_office_macros::editor_ext(Links)]
+#[xs_office_macros::editor_ext(Links)]
 impl SlideEditor {
     /// ⌘K: the panel for the text selected (while editing) or the shape selected.
     pub fn slide_open_link_panel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -303,7 +303,7 @@ impl SlideEditor {
     }
 
     /// The shape and its link under `p` (slide coordinates) of the slide shown, if any.
-    pub(crate) fn slide_shape_and_link_at(&self, p: EmuPoint) -> Option<(ibis_doc_model::ShapeId, SlideLink)> {
+    pub(crate) fn slide_shape_and_link_at(&self, p: EmuPoint) -> Option<(xs_doc_model::ShapeId, SlideLink)> {
         self.slide_link_target_at(p).map(|(target,link)|{
             let shape=match target{LinkTarget::Shape(id)|LinkTarget::Text{shape:id,..}|LinkTarget::CellText{shape:id,..}=>id};(shape,link)
         })
@@ -586,7 +586,7 @@ impl SlideEditor {
 }
 
 
-#[ibis_office_macros::editor_ext(Links2)]
+#[xs_office_macros::editor_ext(Links2)]
 impl SlideEditor {
     pub(crate) fn slide_hyperlink_context_entry(&self)->crate::shell::chrome::MenuEntry{
         use crate::shell::chrome::MenuItem;
@@ -606,7 +606,7 @@ impl SlideEditor {
 }
 
 /// Character span of the link at a text position; adjacent styled runs retain one target.
-fn text_link_span(body:&ibis_doc_model::TextBody,at:usize)->Option<(usize,usize,SlideLink)>{
+fn text_link_span(body:&xs_doc_model::TextBody,at:usize)->Option<(usize,usize,SlideLink)>{
     let mut offset=0;let mut spans=Vec::new();
     for p in &body.paragraphs{for r in &p.runs{let end=offset+r.text.chars().count();spans.push((offset,end,r.style.link.clone()));offset=end;}offset+=1;}
     let i=spans.iter().position(|(a,b,_)|*a<=at&&at<*b)?;let link=spans[i].2.clone()?;let(mut a,mut b)=(i,i);

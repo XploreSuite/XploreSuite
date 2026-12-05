@@ -14,11 +14,11 @@
 
 use std::collections::{HashMap, HashSet};
 
-use ibis_doc_model::{
+use xs_doc_model::{
     Block, DropCapLocation, FlowAlign, FlowCell, FlowDocument, FlowParagraph, FlowRow, FlowRunKind, FlowTable, LineHeight, MediaId, ParaFormat,
     PartKind, Presentation, Revision, RevisionKind, Rgb, RunFormat, Shape, ShapeKind, VerticalMerge, VerticalPosition, Link,
 };
-use ibis_ooxml::{NodeId, Package, XmlDocument};
+use xs_ooxml::{NodeId, Package, XmlDocument};
 
 use super::unsupported;
 use crate::Error;
@@ -219,7 +219,7 @@ fn same_document(a: &FlowDocument, b: &FlowDocument) -> bool {
 /// A section's settings its `w:sectPr` holds (besides its headers').
 #[derive(Clone, Debug, PartialEq)]
 struct SectView {
-    page: ibis_doc_model::PageSetup,
+    page: xs_doc_model::PageSetup,
     restart: bool,
     format: Option<String>,
     chapter: Option<(u32, String)>,
@@ -230,7 +230,7 @@ fn last_view(d: &FlowDocument) -> SectView {
     SectView { page: d.page, restart: d.restart_numbering, format: d.page_number_format.clone(), chapter: d.page_chapter.clone(), title_page: d.title_page }
 }
 
-fn section_view(s: &ibis_doc_model::SectionSetup) -> SectView {
+fn section_view(s: &xs_doc_model::SectionSetup) -> SectView {
     SectView { page: s.page, restart: s.restart_numbering, format: s.page_number_format.clone(), chapter: s.page_chapter.clone(), title_page: s.title_page }
 }
 
@@ -266,7 +266,7 @@ fn drawing_prefixes() -> crate::save::pptx_new::Prefixes {
 }
 
 /// The text of a shape that is a text box (or any shape with text).
-fn shape_body(shape: &Shape) -> Option<&ibis_doc_model::TextBody> {
+fn shape_body(shape: &Shape) -> Option<&xs_doc_model::TextBody> {
     match &shape.kind {
         ShapeKind::Auto(a) => a.text.as_ref(),
         ShapeKind::TextBox(body) => Some(body),
@@ -277,17 +277,17 @@ fn shape_body(shape: &Shape) -> Option<&ibis_doc_model::TextBody> {
 /// The text of a `w:txbxContent`, paragraphs joined by `\n`.
 /// What a text body's runs look like, paragraph by paragraph: the text of each run of the same look, with its look (bold, italic,
 /// underline, underline kind, size in half points, colour).
-type RunLook = (String, bool, bool, bool, ibis_doc_model::Underline, u32, u32, TextEffectsLook);
+type RunLook = (String, bool, bool, bool, xs_doc_model::Underline, u32, u32, TextEffectsLook);
 /// A run's outline, shadow and glow (the `w14:` text effects a text box's run has).
-type TextEffectsLook = (Option<(ibis_doc_model::Color, i64)>, Option<ibis_doc_model::Shadow>, Option<(ibis_doc_model::Color, i64)>);
-fn text_effects_look(style: &ibis_doc_model::RunStyle) -> TextEffectsLook {
+type TextEffectsLook = (Option<(xs_doc_model::Color, i64)>, Option<xs_doc_model::Shadow>, Option<(xs_doc_model::Color, i64)>);
+fn text_effects_look(style: &xs_doc_model::RunStyle) -> TextEffectsLook {
     (style.outline, style.shadow.clone(), style.glow)
 }
 
 /// The `w14:` text effects of a run as the XML of a new text box's `w:rPr` (each element declares its namespace).
 fn w14_effects_xml(fx: &TextEffectsLook) -> String {
     let ns = format!(r#"xmlns:w14="{W14_NS}""#);
-    let colour = |c: &ibis_doc_model::Color| {
+    let colour = |c: &xs_doc_model::Color| {
         let alpha = if c.alpha < 255 { format!(r#"<w14:alpha w14:val="{}"/>"#, c.alpha as i64 * 100_000 / 255) } else { String::new() };
         format!(r#"<w14:srgbClr w14:val="{:06X}">{alpha}</w14:srgbClr>"#, c.rgb.0 & 0xffffff)
     };
@@ -307,7 +307,7 @@ fn w14_effects_xml(fx: &TextEffectsLook) -> String {
     out
 }
 
-fn run_looks(body: &ibis_doc_model::TextBody) -> Vec<Vec<RunLook>> {
+fn run_looks(body: &xs_doc_model::TextBody) -> Vec<Vec<RunLook>> {
     body.paragraphs
         .iter()
         .map(|p| {
@@ -333,7 +333,7 @@ fn run_looks(body: &ibis_doc_model::TextBody) -> Vec<Vec<RunLook>> {
 }
 
 /// Which characters of a text body are 縦中横 (and how), paragraph by paragraph: (the run's text, its `TateChuYoko`).
-fn tcy_marks(body: &ibis_doc_model::TextBody) -> Vec<Vec<(String, ibis_doc_model::TateChuYoko)>> {
+fn tcy_marks(body: &xs_doc_model::TextBody) -> Vec<Vec<(String, xs_doc_model::TateChuYoko)>> {
     body.paragraphs
         .iter()
         .map(|p| p.runs.iter().filter(|r| !r.text.is_empty()).map(|r| (r.text.clone(), r.style.tate_chu_yoko.unwrap_or_default())).collect())
@@ -341,9 +341,9 @@ fn tcy_marks(body: &ibis_doc_model::TextBody) -> Vec<Vec<(String, ibis_doc_model
 }
 
 /// The paragraphs of a new text box when some of its text is 縦中横 (`w:eastAsianLayout`, after the size in CT_RPr's order), run by run.
-fn tcy_paragraph_xml(body: &ibis_doc_model::TextBody, esc: &dyn Fn(&str) -> String, u_xml: &dyn Fn(bool, ibis_doc_model::Underline) -> String) -> Option<String> {
-    use ibis_doc_model::TateChuYoko;
-    let on = |r: &ibis_doc_model::Run| matches!(r.style.tate_chu_yoko, Some(TateChuYoko::Fit | TateChuYoko::Grow));
+fn tcy_paragraph_xml(body: &xs_doc_model::TextBody, esc: &dyn Fn(&str) -> String, u_xml: &dyn Fn(bool, xs_doc_model::Underline) -> String) -> Option<String> {
+    use xs_doc_model::TateChuYoko;
+    let on = |r: &xs_doc_model::Run| matches!(r.style.tate_chu_yoko, Some(TateChuYoko::Fit | TateChuYoko::Grow));
     if !body.paragraphs.iter().flat_map(|p| &p.runs).any(on) {
         return None;
     }
@@ -369,7 +369,7 @@ fn tcy_paragraph_xml(body: &ibis_doc_model::TextBody, esc: &dyn Fn(&str) -> Stri
                             if r.style.bold.unwrap_or(body.style.bold) { "<w:b/><w:bCs/>" } else { "" },
                             if r.style.italic.unwrap_or(body.style.italic) { "<w:i/><w:iCs/>" } else { "" },
                             u_xml(r.style.underline, r.style.underline_kind),
-                            if color != ibis_doc_model::TextStyle::default().color.0 & 0xffffff { format!("<w:color w:val=\"{color:06X}\"/>") } else { String::new() },
+                            if color != xs_doc_model::TextStyle::default().color.0 & 0xffffff { format!("<w:color w:val=\"{color:06X}\"/>") } else { String::new() },
                         );
                         format!(r#"<w:r><w:rPr>{rpr}</w:rPr><w:t xml:space="preserve">{}</w:t></w:r>"#, esc(&r.text))
                     })
@@ -392,33 +392,33 @@ fn txbx_text(doc: &XmlDocument, content: NodeId) -> String {
 enum AtomKey {
     Char(char),
     Tab,
-    PositionalTab(ibis_doc_model::TabAlign, bool, bool),
+    PositionalTab(xs_doc_model::TabAlign, bool, bool),
     LineBreak,
     PageBreak,
     ColumnBreak,
-    Picture(MediaId, i64, i64, ibis_doc_model::PictureLook),
+    Picture(MediaId, i64, i64, xs_doc_model::PictureLook),
     Shape(Box<Shape>),
     PageNumber(bool),
     FileName(String, bool),
     PageRef(String, String, bool),
     Field(String, String, bool),
-    Ruby(String, String, u32, u32, ibis_doc_model::RubyAlign),
+    Ruby(String, String, u32, u32, xs_doc_model::RubyAlign),
     NoteRef(bool, u32),
     NoteMark,
     CommentStart(u32),
     CommentEnd(u32),
     CommentRef(u32),
-    CheckBox(bool, char, char, Option<Box<ibis_doc_model::ControlInfo>>),
-    DropDownList(Vec<(String, String)>, usize, bool, Option<Box<ibis_doc_model::ControlInfo>>),
-    DatePicker(String, String, String, Option<Box<ibis_doc_model::ControlInfo>>),
-    RichText(String, bool, Option<Box<ibis_doc_model::ControlInfo>>),
-    Math(ibis_doc_model::math::Math, bool),
-    PlainText(String, bool, Option<Box<ibis_doc_model::ControlInfo>>),
-    PictureControl(MediaId, i64, i64, ibis_doc_model::PictureLook, bool, Option<Box<ibis_doc_model::ControlInfo>>),
-    BuildingBlockGallery(String, String, String, bool, Option<Box<ibis_doc_model::ControlInfo>>),
-    RepeatingSection(String, Vec<String>, usize, bool, Option<Box<ibis_doc_model::ControlInfo>>),
-    Group(String, bool, Option<Box<ibis_doc_model::ControlInfo>>),
-    FormField(ibis_doc_model::FormFieldData),
+    CheckBox(bool, char, char, Option<Box<xs_doc_model::ControlInfo>>),
+    DropDownList(Vec<(String, String)>, usize, bool, Option<Box<xs_doc_model::ControlInfo>>),
+    DatePicker(String, String, String, Option<Box<xs_doc_model::ControlInfo>>),
+    RichText(String, bool, Option<Box<xs_doc_model::ControlInfo>>),
+    Math(xs_doc_model::math::Math, bool),
+    PlainText(String, bool, Option<Box<xs_doc_model::ControlInfo>>),
+    PictureControl(MediaId, i64, i64, xs_doc_model::PictureLook, bool, Option<Box<xs_doc_model::ControlInfo>>),
+    BuildingBlockGallery(String, String, String, bool, Option<Box<xs_doc_model::ControlInfo>>),
+    RepeatingSection(String, Vec<String>, usize, bool, Option<Box<xs_doc_model::ControlInfo>>),
+    Group(String, bool, Option<Box<xs_doc_model::ControlInfo>>),
+    FormField(xs_doc_model::FormFieldData),
 }
 
 /// The positions of a paragraph: what each is, its run's formatting and
@@ -540,7 +540,7 @@ fn block_id(b: &Block) -> u32 {
 }
 
 /// Write theme colors, fonts, and effects to the document's theme part (`word/theme/theme1.xml`).
-fn write_theme(package: &mut Package, main: &str, colors: &[(String, ibis_doc_model::Rgb)], fonts: Option<&ibis_doc_model::ThemeFonts>, effects: Option<&str>) -> Result<(), Error> {
+fn write_theme(package: &mut Package, main: &str, colors: &[(String, xs_doc_model::Rgb)], fonts: Option<&xs_doc_model::ThemeFonts>, effects: Option<&str>) -> Result<(), Error> {
     let mut parts = Vec::new();
     if let Ok(rels) = package.relationships(main) {
         for rel in rels.into_iter().filter(|r| !r.external && (r.kind == crate::package::REL_THEME || r.kind.ends_with("/theme"))) {
@@ -564,7 +564,7 @@ fn write_theme(package: &mut Package, main: &str, colors: &[(String, ibis_doc_mo
     Ok(())
 }
 
-pub(crate) fn write_changes(package: &mut Package, map: &SourceMap, baseline: &Presentation, current: &Presentation, new_charts: &HashMap<ibis_doc_model::ShapeId, super::NewChartEntry>, chart_data: &super::pptx_chart_data::ChartDataEdits) -> Result<(), Error> {
+pub(crate) fn write_changes(package: &mut Package, map: &SourceMap, baseline: &Presentation, current: &Presentation, new_charts: &HashMap<xs_doc_model::ShapeId, super::NewChartEntry>, chart_data: &super::pptx_chart_data::ChartDataEdits) -> Result<(), Error> {
     let (base, cur) = match (&baseline.flow, &current.flow) {
         (Some(a), Some(b)) => (a, b),
         (None, None) => return Ok(()),
@@ -596,7 +596,7 @@ pub(crate) fn write_changes(package: &mut Package, map: &SourceMap, baseline: &P
         return Ok(());
     }
     if base.styles != cur.styles {
-        let without = |s: &ibis_doc_model::FlowStyles| ibis_doc_model::FlowStyles { numbering: Default::default(), styles: Default::default(), defaults_run: Default::default(), ..s.clone() };
+        let without = |s: &xs_doc_model::FlowStyles| xs_doc_model::FlowStyles { numbering: Default::default(), styles: Default::default(), defaults_run: Default::default(), ..s.clone() };
         if without(&base.styles) != without(&cur.styles) {
             return Err(unsupported("文書の既定の書式の変更"));
         }
@@ -679,7 +679,7 @@ pub(crate) fn write_changes(package: &mut Package, map: &SourceMap, baseline: &P
     // Each section's references, in order: its own parts' relationships,
     // or none (the previous section's).
     let mut wanted: Vec<(u32, [Option<String>; 6])> = Vec::new();
-    for id in ibis_doc_model::flow_command::section_paragraphs(cur).into_iter().chain([0]) {
+    for id in xs_doc_model::flow_command::section_paragraphs(cur).into_iter().chain([0]) {
         let refs: [Option<String>; 6] = std::array::from_fn(|k| part_of.get(&(id, PartKind::ALL[k])).and_then(|p| rid_of(p)));
         wanted.push((id, refs));
     }
@@ -710,7 +710,7 @@ pub(crate) fn write_changes(package: &mut Package, map: &SourceMap, baseline: &P
             }
             let m = current.media.iter().chain(&baseline.media).find(|m| m.id == *media).ok_or_else(|| unsupported("元の無い画像"))?;
             let rid = add_media(package, &part, m)?;
-            if m.format == ibis_doc_model::MediaFormat::Svg {
+            if m.format == xs_doc_model::MediaFormat::Svg {
                 svg_media.insert(*media);
             }
             added.insert(*media, rid);
@@ -789,7 +789,7 @@ pub(crate) fn write_changes(package: &mut Package, map: &SourceMap, baseline: &P
         }
     }
     // The drawing follows the text area, so it is written again when the page moved.
-    let text_area = |p: &ibis_doc_model::PageSetup| (p.left, p.right, p.top, p.bottom, p.gutter, p.gutter_at_top, p.size, p.direction);
+    let text_area = |p: &xs_doc_model::PageSetup| (p.left, p.right, p.top, p.bottom, p.gutter, p.gutter_at_top, p.size, p.direction);
     if base.genko != cur.genko || (cur.genko.is_some() && text_area(&base.page) != text_area(&cur.page)) {
         let mut parts: Vec<&String> = part_of.iter().filter(|((_, k), _)| !k.is_footer()).map(|(_, p)| p).collect();
         parts.sort();
@@ -809,7 +809,7 @@ pub(crate) fn write_changes(package: &mut Package, map: &SourceMap, baseline: &P
     }
     if base.protection != cur.protection || base.lock_tracking != cur.lock_tracking || base.formatting_protection != cur.formatting_protection {
         write_document_protection(package, map, cur.protection, cur.formatting_protection)?;
-        if cur.protection == ibis_doc_model::DocumentProtection::TrackedChanges && !cur.track_changes {
+        if cur.protection == xs_doc_model::DocumentProtection::TrackedChanges && !cur.track_changes {
             write_setting(package, map, "trackRevisions", true)?;
         }
     }
@@ -817,7 +817,7 @@ pub(crate) fn write_changes(package: &mut Package, map: &SourceMap, baseline: &P
         || base.page.mirror_margins != cur.page.mirror_margins
         || base.page.book_fold_sheets != cur.page.book_fold_sheets
     {
-        use ibis_doc_model::MultiplePages;
+        use xs_doc_model::MultiplePages;
         let mp = if cur.page.multiple_pages != base.page.multiple_pages {
             cur.page.multiple_pages
         } else if cur.page.mirror_margins {
@@ -981,7 +981,7 @@ const W15_NS: &str = "http://schemas.microsoft.com/office/word/2012/wordml";
 
 /// The comments (`comments.xml`, made if missing) and which answers which
 /// and which are resolved (`commentsExtended.xml`, written again).
-fn write_comments(package: &mut Package, map: &SourceMap, old: &[ibis_doc_model::Comment], new: &[ibis_doc_model::Comment], pictures: &HashMap<MediaId, (u32, usize)>) -> Result<(), Error> {
+fn write_comments(package: &mut Package, map: &SourceMap, old: &[xs_doc_model::Comment], new: &[xs_doc_model::Comment], pictures: &HashMap<MediaId, (u32, usize)>) -> Result<(), Error> {
     let dir = map.body_part.rsplit_once('/').map_or("", |(d, _)| d);
     let in_dir = |name: &str| if dir.is_empty() { name.to_string() } else { format!("{dir}/{name}") };
     let part = match &map.comments_part {
@@ -1068,8 +1068,8 @@ fn write_comments(package: &mut Package, map: &SourceMap, old: &[ibis_doc_model:
         }
     }
     // commentsExtended.xml, from the comments now.
-    let ext = |cs: &[ibis_doc_model::Comment], eff: &HashMap<u32, String>| -> Vec<(Option<String>, Option<String>, bool)> {
-        let para = |c: &ibis_doc_model::Comment| eff.get(&c.id).cloned().or_else(|| c.para_id.clone());
+    let ext = |cs: &[xs_doc_model::Comment], eff: &HashMap<u32, String>| -> Vec<(Option<String>, Option<String>, bool)> {
+        let para = |c: &xs_doc_model::Comment| eff.get(&c.id).cloned().or_else(|| c.para_id.clone());
         cs.iter().map(|c| (para(c), c.parent.and_then(|p| cs.iter().find(|x| x.id == p)).and_then(para), c.done)).collect()
     };
     if ext(old, &HashMap::new()) != ext(new, &effective) {
@@ -1176,7 +1176,7 @@ fn new_part(package: &mut Package, map: &SourceMap, footer: bool) -> Result<Stri
 }
 
 /// The file's CMYK mode (ibisOffice's own) in `settings.xml`: `ibis:cmyk`, ignorable for Word (`save/pptx_cmyk.rs`).
-fn write_cmyk_setting(package: &mut Package, map: &SourceMap, mode: &ibis_doc_model::CmykMode) -> Result<(), Error> {
+fn write_cmyk_setting(package: &mut Package, map: &SourceMap, mode: &xs_doc_model::CmykMode) -> Result<(), Error> {
     const SETTINGS_REL: &str = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings";
     let main = map.body_part.clone();
     let part = package.relationships(&main)?.into_iter().find(|r| r.kind == SETTINGS_REL && !r.external).and_then(|r| r.target_part(&main)).ok_or_else(|| unsupported("settings.xml の無い文書の設定の変更"))?;
@@ -1230,7 +1230,7 @@ fn write_zoom(package: &mut Package, map: &SourceMap, percent: Option<u16>) -> R
     let root = doc.root_element().ok_or_else(|| unsupported("空の settings.xml"))?;
     let existing = doc.elements(root).find(|&c| doc.local_name(c) == "zoom");
     // A zoom the user put the window at is `w:percent` (and no `w:val`); the window fitted again is `w:val="bestFit"` (the percent stays).
-    let set = |doc: &mut ibis_ooxml::XmlDocument, e| match percent {
+    let set = |doc: &mut xs_ooxml::XmlDocument, e| match percent {
         Some(p) => {
             doc.set_attr(e, "w:percent", &p.to_string());
             doc.remove_attr(e, "w:val");
@@ -1295,7 +1295,7 @@ fn write_setting_decimal(package: &mut Package, map: &SourceMap, name: &str, val
 
 /// The line above the footnotes (or the endnotes) as `kind` says: the content of the note of the type `separator` (a mark of the short line,
 /// one of the line across the text, or none).
-fn write_note_separator(package: &mut Package, map: &SourceMap, endnote: bool, kind: ibis_doc_model::NoteSeparator) -> Result<(), Error> {
+fn write_note_separator(package: &mut Package, map: &SourceMap, endnote: bool, kind: xs_doc_model::NoteSeparator) -> Result<(), Error> {
     let part = match &map.note_parts[usize::from(endnote)] {
         Some(p) => p.clone(),
         None => new_notes_part(package, map, endnote)?,
@@ -1316,9 +1316,9 @@ fn write_note_separator(package: &mut Package, map: &SourceMap, endnote: bool, k
         }
     }
     let mark = match kind {
-        ibis_doc_model::NoteSeparator::Standard => Some("w:separator"),
-        ibis_doc_model::NoteSeparator::Full => Some("w:continuationSeparator"),
-        ibis_doc_model::NoteSeparator::Hidden => None,
+        xs_doc_model::NoteSeparator::Standard => Some("w:separator"),
+        xs_doc_model::NoteSeparator::Full => Some("w:continuationSeparator"),
+        xs_doc_model::NoteSeparator::Hidden => None,
     };
     if let Some(mark) = mark {
         let r = doc.append_element(paragraph, "w:r");
@@ -1378,7 +1378,7 @@ fn write_mail_merge_type(package: &mut Package, map: &SourceMap, kind: Option<&s
 
 /// Write or remove external data source field mappings in `settings.xml`
 /// (`w:mailMerge/w:odso/w:fieldMapData`, ECMA-376 Part 1 §17.14.15).
-fn write_mail_merge_field_map(package: &mut Package, map: &SourceMap, field_map: &[ibis_doc_model::merge::FieldMapData]) -> Result<(), Error> {
+fn write_mail_merge_field_map(package: &mut Package, map: &SourceMap, field_map: &[xs_doc_model::merge::FieldMapData]) -> Result<(), Error> {
     const SETTINGS_REL: &str = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings";
     let main = map.body_part.clone();
     let part = package.relationships(&main)?.into_iter().find(|r| r.kind == SETTINGS_REL && !r.external).and_then(|r| r.target_part(&main)).ok_or_else(|| unsupported("settings.xml の無い文書の設定の変更"))?;
@@ -1468,7 +1468,7 @@ fn write_kinsoku_setting(package: &mut Package, map: &SourceMap, name: &str, lis
 }
 
 /// Write or remove `w:themeFontLang` in `settings.xml` (ECMA-376 Part 1 §17.15.1.88, DOCX-JA-019).
-fn write_theme_font_lang(package: &mut Package, map: &SourceMap, theme_lang: &Option<ibis_doc_model::ThemeFontLang>) -> Result<(), Error> {
+fn write_theme_font_lang(package: &mut Package, map: &SourceMap, theme_lang: &Option<xs_doc_model::ThemeFontLang>) -> Result<(), Error> {
     const SETTINGS_REL: &str = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings";
     let main = map.body_part.clone();
     let part = package.relationships(&main)?.into_iter().find(|r| r.kind == SETTINGS_REL && !r.external).and_then(|r| r.target_part(&main)).ok_or_else(|| unsupported("settings.xml の無い文書の設定の変更"))?;
@@ -1522,7 +1522,7 @@ fn write_theme_font_lang(package: &mut Package, map: &SourceMap, theme_lang: &Op
 }
 
 /// Set the document view mode (`w:view`) in `settings.xml` (ECMA-376 Part 1 §17.15.1.92).
-fn write_view_setting(package: &mut Package, map: &SourceMap, mode: ibis_doc_model::DocumentViewMode) -> Result<(), Error> {
+fn write_view_setting(package: &mut Package, map: &SourceMap, mode: xs_doc_model::DocumentViewMode) -> Result<(), Error> {
     const SETTINGS_REL: &str = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings";
     let main = map.body_part.clone();
     let part = package.relationships(&main)?.into_iter().find(|r| r.kind == SETTINGS_REL && !r.external).and_then(|r| r.target_part(&main)).ok_or_else(|| unsupported("settings.xml の無い文書の設定の変更"))?;
@@ -1552,7 +1552,7 @@ fn write_view_setting(package: &mut Package, map: &SourceMap, mode: ibis_doc_mod
 fn write_document_protection(
     package: &mut Package,
     map: &SourceMap,
-    protection: ibis_doc_model::DocumentProtection,
+    protection: xs_doc_model::DocumentProtection,
     formatting_protection: bool,
 ) -> Result<(), Error> {
     const SETTINGS_REL: &str = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings";
@@ -1562,7 +1562,7 @@ fn write_document_protection(
     let root = doc.root_element().ok_or_else(|| unsupported("空の settings.xml"))?;
     const BEFORE: &[&str] = &["writeProtection", "readOnlyRecommended", "view", "zoom", "removePersonalInformation", "removeDateAndTime", "doNotDisplayPageBoundaries", "displayBackgroundShape", "printPostScriptOverText", "printFractionalCharacterWidth", "printFormsData", "embedTrueTypeFonts", "embedSystemFonts", "saveSubsetFonts", "saveFormsData", "mirrorMargins", "alignBordersAndEdges", "bordersDoNotSurroundHeader", "bordersDoNotSurroundFooter", "gutterAtTop", "hideSpellingErrors", "hideGrammaticalErrors", "activeWritingStyle", "proofState", "formsDesign", "attachedTemplate", "linkStyles", "stylePaneFormatFilter", "stylePaneSortMethod", "documentType", "mailMerge", "revisionView", "trackRevisions", "doNotTrackMoves", "doNotTrackFormatting"];
     let existing = doc.elements(root).find(|&c| doc.local_name(c) == "documentProtection");
-    let has_protection = protection != ibis_doc_model::DocumentProtection::None;
+    let has_protection = protection != xs_doc_model::DocumentProtection::None;
     if !has_protection && !formatting_protection {
         if let Some(e) = existing {
             doc.detach(e);
@@ -1781,7 +1781,7 @@ fn write_attached_template(package: &mut Package, map: &SourceMap, attached_temp
         }
         (Some((_, None)), None) => None,
         (Some((_, Some(rid))), Some(target)) => {
-            let rels_name = ibis_ooxml::package::relationships_part(&part);
+            let rels_name = xs_ooxml::package::relationships_part(&part);
             if let Ok(rels_doc) = package.xml_mut(&rels_name) {
                 if let Some(r_root) = rels_doc.root_element() {
                     let r_node = rels_doc.children_named(r_root, "Relationship").find(|&r| rels_doc.attr(r, "Id") == Some(&rid));
@@ -1955,8 +1955,8 @@ struct Writer<'a> {
     /// The old shapes of those, by shape id (to see what was changed).
     shape_olds: HashMap<u64, Box<Shape>>,
     /// The group hierarchies (`wpg:wgp`) in the baseline and current documents.
-    old_shape_groups: &'a [ibis_doc_model::ShapeGroup],
-    new_shape_groups: &'a [ibis_doc_model::ShapeGroup],
+    old_shape_groups: &'a [xs_doc_model::ShapeGroup],
+    new_shape_groups: &'a [xs_doc_model::ShapeGroup],
     /// The `w14:paraId` values in use in the part (for the ones new paragraphs get).
     ids: ParaIds,
 }
@@ -2131,7 +2131,7 @@ impl Writer<'_> {
     /// The title, tag and lock of a content control (`sdt`, a copy of the
     /// original or new), in `w:sdtPr`'s order: `w:alias`, `w:tag`, `w:id`,
     /// `w:lock`.
-    fn apply_control(&mut self, sdt: NodeId, control: &Option<Box<ibis_doc_model::ControlInfo>>) {
+    fn apply_control(&mut self, sdt: NodeId, control: &Option<Box<xs_doc_model::ControlInfo>>) {
         let Some(pr) = self.doc.child(sdt, "sdtPr") else { return };
         for name in ["alias", "tag", "lock"] {
             if let Some(old) = self.doc.child(pr, name) {
@@ -2193,7 +2193,7 @@ impl Writer<'_> {
 
     /// Configure a `<w:drawing>`'s inner container as inline (`<wp:inline>`)
     /// or anchored (`<wp:anchor>`) with the specified floating properties.
-    fn configure_drawing_anchor(&mut self, drawing: NodeId, anchor: Option<&ibis_doc_model::FloatingAnchor>) {
+    fn configure_drawing_anchor(&mut self, drawing: NodeId, anchor: Option<&xs_doc_model::FloatingAnchor>) {
         let holder = match self.doc.children(drawing).iter().copied().find(|&n| self.doc.is_element(n) && matches!(self.doc.local_name(n), "inline" | "anchor")) {
             Some(h) => h,
             None => return,
@@ -2383,8 +2383,8 @@ impl Writer<'_> {
         }
     }
 
-    fn append_wrap_polygon(&mut self, wrap_elem: NodeId, polygon: Option<&ibis_doc_model::WrapPolygon>) {
-        let default_poly = ibis_doc_model::WrapPolygon::default_rect_21600();
+    fn append_wrap_polygon(&mut self, wrap_elem: NodeId, polygon: Option<&xs_doc_model::WrapPolygon>) {
+        let default_poly = xs_doc_model::WrapPolygon::default_rect_21600();
         let poly = polygon.unwrap_or(&default_poly);
         let poly_name = self.wp("wrapPolygon");
         let poly_node = self.doc.append_element(wrap_elem, &poly_name);
@@ -2419,9 +2419,9 @@ impl Writer<'_> {
     }
 
     fn shape_group_of(
-        groups: &[ibis_doc_model::ShapeGroup],
-        id: ibis_doc_model::ShapeId,
-    ) -> Option<&ibis_doc_model::ShapeGroup> {
+        groups: &[xs_doc_model::ShapeGroup],
+        id: xs_doc_model::ShapeId,
+    ) -> Option<&xs_doc_model::ShapeGroup> {
         groups.iter().find(|g| g.contains_shape(id))
     }
 
@@ -2632,7 +2632,7 @@ impl Writer<'_> {
     /// each (its page, page numbers, first page) and the references to its
     /// headers and footers (`wanted`, in order: a relationship, or none).
     fn sections(&mut self, base: &FlowDocument, cur: &FlowDocument, wanted: &[(u32, [Option<String>; 6])]) -> Result<(), Error> {
-        let old_sections: HashMap<u32, (ibis_doc_model::SectionBreak, Option<std::sync::Arc<ibis_doc_model::SectionSetup>>)> =
+        let old_sections: HashMap<u32, (xs_doc_model::SectionBreak, Option<std::sync::Arc<xs_doc_model::SectionSetup>>)> =
             base.body.iter().filter_map(|b| if let Block::Paragraph(p) = b { Some((p.id, (p.section_break, p.section.clone()))) } else { None }).collect();
         // The relationship each kind resolves to before each section.
         let mut resolved: [Option<String>; 6] = Default::default();
@@ -2678,7 +2678,7 @@ impl Writer<'_> {
         // The breaks: how each section starts (its w:type) is the break
         // after the section before (the model's, on that one's last
         // paragraph), written where that changed or either is new.
-        let ids = ibis_doc_model::flow_command::sections(cur);
+        let ids = xs_doc_model::flow_command::sections(cur);
         let break_of = |doc: &FlowDocument, id: u32| doc.body.iter().find_map(|b| if let Block::Paragraph(p) = b && p.id == id && p.section.is_some() { Some(p.section_break) } else { None });
         for k in 1..ids.len() {
             let (prev, id) = (ids[k - 1], ids[k]);
@@ -2694,7 +2694,7 @@ impl Writer<'_> {
                 self.written.get(&id).or_else(|| self.nodes.get(&id)).copied().and_then(|node| self.doc.child(node, "pPr")).and_then(|ppr| self.doc.child(ppr, "sectPr"))
             };
             let Some(sect) = sect else { continue };
-            use ibis_doc_model::SectionBreak;
+            use xs_doc_model::SectionBreak;
             let value = match want {
                 SectionBreak::Continuous => Some("continuous"),
                 SectionBreak::OddPage => Some("oddPage"),
@@ -2744,7 +2744,7 @@ impl Writer<'_> {
         const SECT_ORDER: &[&str] = &["headerReference", "footerReference", "footnotePr", "endnotePr", "type", "pgSz", "pgMar", "paperSrc", "pgBorders", "lnNumType", "pgNumType", "cols", "formProt", "vAlign", "noEndnote", "titlePg", "textDirection", "bidi", "rtlGutter", "docGrid", "printerSettings", "sectPrChange"];
         let (a, b) = (&old.page, &new.page);
         // (見開きページ and とじしろの位置 are the settings', written apart.)
-        let same_rest = ibis_doc_model::PageSetup { size: a.size, top: a.top, right: a.right, bottom: a.bottom, left: a.left, header: a.header, footer: a.footer, first_page: a.first_page, gutter: a.gutter, v_align: a.v_align, mirror_margins: a.mirror_margins, gutter_at_top: a.gutter_at_top, multiple_pages: a.multiple_pages, book_fold_sheets: a.book_fold_sheets, footnotes: a.footnotes, endnotes: a.endnotes, direction: a.direction, line_numbers: a.line_numbers, columns: a.columns, borders: a.borders, borders_from_text: a.borders_from_text, line_pitch: a.line_pitch, char_space: a.char_space, doc_grid_type: a.doc_grid_type, ..*b } == *a;
+        let same_rest = xs_doc_model::PageSetup { size: a.size, top: a.top, right: a.right, bottom: a.bottom, left: a.left, header: a.header, footer: a.footer, first_page: a.first_page, gutter: a.gutter, v_align: a.v_align, mirror_margins: a.mirror_margins, gutter_at_top: a.gutter_at_top, multiple_pages: a.multiple_pages, book_fold_sheets: a.book_fold_sheets, footnotes: a.footnotes, endnotes: a.endnotes, direction: a.direction, line_numbers: a.line_numbers, columns: a.columns, borders: a.borders, borders_from_text: a.borders_from_text, line_pitch: a.line_pitch, char_space: a.char_space, doc_grid_type: a.doc_grid_type, ..*b } == *a;
         if !same_rest {
             return Err(unsupported("ページ設定の変更"));
         }
@@ -2812,15 +2812,15 @@ impl Writer<'_> {
                 }
             }
             let pos = match y.position {
-                ibis_doc_model::NotePosition::PageBottom => "pageBottom",
-                ibis_doc_model::NotePosition::BeneathText => "beneathText",
-                ibis_doc_model::NotePosition::SectionEnd => "sectEnd",
-                ibis_doc_model::NotePosition::DocumentEnd => "docEnd",
+                xs_doc_model::NotePosition::PageBottom => "pageBottom",
+                xs_doc_model::NotePosition::BeneathText => "beneathText",
+                xs_doc_model::NotePosition::SectionEnd => "sectEnd",
+                xs_doc_model::NotePosition::DocumentEnd => "docEnd",
             };
             let restart = match y.restart {
-                ibis_doc_model::NoteRestart::Continuous => "continuous",
-                ibis_doc_model::NoteRestart::EachSection => "eachSect",
-                ibis_doc_model::NoteRestart::EachPage => "eachPage",
+                xs_doc_model::NoteRestart::Continuous => "continuous",
+                xs_doc_model::NoteRestart::EachSection => "eachSect",
+                xs_doc_model::NoteRestart::EachPage => "eachPage",
             };
             let values = [("pos", pos.to_string()), ("numFmt", y.format.ooxml().to_string()), ("numStart", y.start.to_string()), ("numRestart", restart.to_string())];
             for (i, (child, value)) in values.iter().enumerate() {
@@ -2830,12 +2830,12 @@ impl Writer<'_> {
         }
         if a.direction != b.direction {
             let value = match b.direction {
-                ibis_doc_model::CellDirection::TbRl => Some("tbRl"),
-                ibis_doc_model::CellDirection::TbRlV => Some("tbRlV"),
-                ibis_doc_model::CellDirection::BtLr => Some("btLr"),
-                ibis_doc_model::CellDirection::TbLrV => Some("tbLrV"),
-                ibis_doc_model::CellDirection::LrTbV => Some("lrTbV"),
-                ibis_doc_model::CellDirection::LrTb => None,
+                xs_doc_model::CellDirection::TbRl => Some("tbRl"),
+                xs_doc_model::CellDirection::TbRlV => Some("tbRlV"),
+                xs_doc_model::CellDirection::BtLr => Some("btLr"),
+                xs_doc_model::CellDirection::TbLrV => Some("tbLrV"),
+                xs_doc_model::CellDirection::LrTbV => Some("lrTbV"),
+                xs_doc_model::CellDirection::LrTb => None,
             };
             match value {
                 Some(v) => {
@@ -2852,10 +2852,10 @@ impl Writer<'_> {
         }
         if a.v_align != b.v_align {
             let value = match b.v_align {
-                ibis_doc_model::PageVAlign::Top => None,
-                ibis_doc_model::PageVAlign::Center => Some("center"),
-                ibis_doc_model::PageVAlign::Bottom => Some("bottom"),
-                ibis_doc_model::PageVAlign::Both => Some("both"),
+                xs_doc_model::PageVAlign::Top => None,
+                xs_doc_model::PageVAlign::Center => Some("center"),
+                xs_doc_model::PageVAlign::Bottom => Some("bottom"),
+                xs_doc_model::PageVAlign::Both => Some("both"),
             };
             match value {
                 Some(v) => {
@@ -2888,13 +2888,13 @@ impl Writer<'_> {
                         self.doc.remove_attr(e, "w:distance");
                     }
                     match ln.restart {
-                        ibis_doc_model::LineNumberRestart::NewSection => {
+                        xs_doc_model::LineNumberRestart::NewSection => {
                             self.doc.set_attr(e, "w:restart", "newSection");
                         }
-                        ibis_doc_model::LineNumberRestart::Continuous => {
+                        xs_doc_model::LineNumberRestart::Continuous => {
                             self.doc.set_attr(e, "w:restart", "continuous");
                         }
-                        ibis_doc_model::LineNumberRestart::NewPage => {
+                        xs_doc_model::LineNumberRestart::NewPage => {
                             self.doc.remove_attr(e, "w:restart");
                         }
                     }
@@ -2931,7 +2931,7 @@ impl Writer<'_> {
             if let Some(widths) = &b.columns.widths {
                 if b.columns.count > 1 {
                     self.doc.set_attr(e, "w:equalWidth", "0");
-                    let n = (b.columns.count as usize).clamp(1, ibis_doc_model::PageColumns::MAX);
+                    let n = (b.columns.count as usize).clamp(1, xs_doc_model::PageColumns::MAX);
                     for (i, &(w, sp)) in widths[..n].iter().enumerate() {
                         let col = self.doc.insert_element(e, i, "w:col");
                         self.doc.set_attr(col, "w:w", &tw(w));
@@ -2987,7 +2987,7 @@ impl Writer<'_> {
             }
         }
         if a.line_pitch != b.line_pitch || a.char_space != b.char_space || a.doc_grid_type != b.doc_grid_type {
-            let is_default = b.doc_grid_type == ibis_doc_model::DocGridType::Default || (b.line_pitch.is_none() && b.char_space.is_none());
+            let is_default = b.doc_grid_type == xs_doc_model::DocGridType::Default || (b.line_pitch.is_none() && b.char_space.is_none());
             if is_default {
                 let found = self.doc.children_named(sect, "docGrid").next();
                 if let Some(e) = found {
@@ -2998,10 +2998,10 @@ impl Writer<'_> {
             } else {
                 let e = self.ensure(sect, "docGrid", SECT_ORDER);
                 let type_str = match b.doc_grid_type {
-                    ibis_doc_model::DocGridType::Lines => "lines",
-                    ibis_doc_model::DocGridType::LinesAndChars => "linesAndChars",
-                    ibis_doc_model::DocGridType::SnapToChars => "snapToChars",
-                    ibis_doc_model::DocGridType::Default => {
+                    xs_doc_model::DocGridType::Lines => "lines",
+                    xs_doc_model::DocGridType::LinesAndChars => "linesAndChars",
+                    xs_doc_model::DocGridType::SnapToChars => "snapToChars",
+                    xs_doc_model::DocGridType::Default => {
                         if b.char_space.is_some() {
                             "linesAndChars"
                         } else {
@@ -3065,8 +3065,8 @@ impl Writer<'_> {
             };
             let jc = self.ensure(pr, "jc", TBL_PR_ORDER);
             let val = match t.align {
-                ibis_doc_model::FlowAlign::Center => "center",
-                ibis_doc_model::FlowAlign::Right => "right",
+                xs_doc_model::FlowAlign::Center => "center",
+                xs_doc_model::FlowAlign::Right => "right",
                 _ => "left",
             };
             self.doc.set_attr(jc, "w:val", val);
@@ -3149,11 +3149,11 @@ impl Writer<'_> {
                 None => self.doc.insert_element(node, 0, &self.w("tblPr")),
             };
             match t.align {
-                ibis_doc_model::FlowAlign::Center => {
+                xs_doc_model::FlowAlign::Center => {
                     let jc = self.ensure(pr, "jc", TBL_PR_ORDER);
                     self.doc.set_attr(jc, "w:val", "center");
                 }
-                ibis_doc_model::FlowAlign::Right => {
+                xs_doc_model::FlowAlign::Right => {
                     let jc = self.ensure(pr, "jc", TBL_PR_ORDER);
                     self.doc.set_attr(jc, "w:val", "right");
                 }
@@ -3358,11 +3358,11 @@ impl Writer<'_> {
         let pr = self.ensure(tr, "trPr", TR_ORDER);
         if was.height != row.height {
             match row.height {
-                ibis_doc_model::RowHeight::Auto => self.remove_child(pr,"trHeight"),
-                ibis_doc_model::RowHeight::AtLeast(height) | ibis_doc_model::RowHeight::Exact(height) => {
+                xs_doc_model::RowHeight::Auto => self.remove_child(pr,"trHeight"),
+                xs_doc_model::RowHeight::AtLeast(height) | xs_doc_model::RowHeight::Exact(height) => {
                     let e=self.ensure(pr,"trHeight",TR_PR_ORDER);
                     self.doc.set_attr(e,"w:val",&(height/635).to_string());
-                    self.doc.set_attr(e,"w:hRule",if matches!(row.height,ibis_doc_model::RowHeight::Exact(_)) {"exact"} else {"atLeast"});
+                    self.doc.set_attr(e,"w:hRule",if matches!(row.height,xs_doc_model::RowHeight::Exact(_)) {"exact"} else {"atLeast"});
                 }
             }
         }
@@ -3424,13 +3424,13 @@ impl Writer<'_> {
         // What the copy must not keep goes before the new paragraph's own
         // marks (bookmarks, a field's start) are written.
         self.clean_copy(node);
-        let template = FlowParagraph { bookmarks: Vec::new(), field_start: None, field_end: false, section_break: ibis_doc_model::SectionBreak::None, section: None, subdoc: None, ..template.clone() };
+        let template = FlowParagraph { bookmarks: Vec::new(), field_start: None, field_end: false, section_break: xs_doc_model::SectionBreak::None, section: None, subdoc: None, ..template.clone() };
         self.paragraph_props(node, &template, new)?;
         Ok(())
     }
 
     /// Update one direct border, keeping unmodeled attributes on that edge.
-    fn border_property(&mut self,parent:NodeId,name:&str,border:Option<Option<ibis_doc_model::FlowBorder>>,order:&[&str]) {
+    fn border_property(&mut self,parent:NodeId,name:&str,border:Option<Option<xs_doc_model::FlowBorder>>,order:&[&str]) {
         let Some(border)=border else {self.remove_child(parent,name);return};
         let e=self.ensure(parent,name,order);
         for attr in ["w:themeColor","w:themeTint","w:themeShade"] {self.doc.remove_attr(e,attr);}
@@ -3509,14 +3509,14 @@ impl Writer<'_> {
         }
         if old.anchor != new.anchor {
             let v = match new.anchor {
-                ibis_doc_model::CellAnchor::Top => None,
-                ibis_doc_model::CellAnchor::Center => Some("center"),
-                ibis_doc_model::CellAnchor::Bottom => Some("bottom"),
+                xs_doc_model::CellAnchor::Top => None,
+                xs_doc_model::CellAnchor::Center => Some("center"),
+                xs_doc_model::CellAnchor::Bottom => Some("bottom"),
             };
             self.val(pr, "vAlign", v, ORDER);
         }
         if old.direction != new.direction {
-            let v = (new.direction != ibis_doc_model::CellDirection::LrTb).then(|| new.direction.name());
+            let v = (new.direction != xs_doc_model::CellDirection::LrTb).then(|| new.direction.name());
             self.val(pr, "textDirection", v, ORDER);
         }
         if old.margins != new.margins {
@@ -3593,10 +3593,10 @@ impl Writer<'_> {
         let width = self.doc.append_element(pr, &w("tblW"));
         self.doc.set_attr(width, "w:w", "0");
         self.doc.set_attr(width, "w:type", "auto");
-        if t.align != ibis_doc_model::FlowAlign::Left {
+        if t.align != xs_doc_model::FlowAlign::Left {
             let val = match t.align {
-                ibis_doc_model::FlowAlign::Center => "center",
-                ibis_doc_model::FlowAlign::Right => "right",
+                xs_doc_model::FlowAlign::Center => "center",
+                xs_doc_model::FlowAlign::Right => "right",
                 _ => "left",
             };
             let jc = self.doc.append_element(pr, &w("jc"));
@@ -3678,7 +3678,7 @@ impl Writer<'_> {
                         self.border_property(borders, name, cell.own_borders[i], EDGES);
                     }
                 }
-                if cell.direction != ibis_doc_model::CellDirection::LrTb {
+                if cell.direction != xs_doc_model::CellDirection::LrTb {
                     let e = self.doc.append_element(tc_pr, &w("textDirection"));
                     self.doc.set_attr(e, "w:val", cell.direction.name());
                 }
@@ -3728,27 +3728,27 @@ impl Writer<'_> {
         Ok(tbl)
     }
 
-    fn apply_table_float(doc: &mut XmlDocument, tblp: NodeId, f: &ibis_doc_model::TableFloat) {
+    fn apply_table_float(doc: &mut XmlDocument, tblp: NodeId, f: &xs_doc_model::TableFloat) {
         let horz = match f.horz_anchor {
-            ibis_doc_model::TableAnchor::Margin => "margin",
-            ibis_doc_model::TableAnchor::Page => "page",
-            ibis_doc_model::TableAnchor::Text => "text",
+            xs_doc_model::TableAnchor::Margin => "margin",
+            xs_doc_model::TableAnchor::Page => "page",
+            xs_doc_model::TableAnchor::Text => "text",
         };
         let vert = match f.vert_anchor {
-            ibis_doc_model::TableAnchor::Margin => "margin",
-            ibis_doc_model::TableAnchor::Page => "page",
-            ibis_doc_model::TableAnchor::Text => "text",
+            xs_doc_model::TableAnchor::Margin => "margin",
+            xs_doc_model::TableAnchor::Page => "page",
+            xs_doc_model::TableAnchor::Text => "text",
         };
         doc.set_attr(tblp, "w:horzAnchor", horz);
         doc.set_attr(tblp, "w:vertAnchor", vert);
 
         if let Some(spec) = f.x_align {
             let val = match spec {
-                ibis_doc_model::TableAlign::Start => "left",
-                ibis_doc_model::TableAlign::Center => "center",
-                ibis_doc_model::TableAlign::End => "right",
-                ibis_doc_model::TableAlign::Inside => "inside",
-                ibis_doc_model::TableAlign::Outside => "outside",
+                xs_doc_model::TableAlign::Start => "left",
+                xs_doc_model::TableAlign::Center => "center",
+                xs_doc_model::TableAlign::End => "right",
+                xs_doc_model::TableAlign::Inside => "inside",
+                xs_doc_model::TableAlign::Outside => "outside",
             };
             doc.set_attr(tblp, "w:tblpXSpec", val);
         } else {
@@ -3757,11 +3757,11 @@ impl Writer<'_> {
 
         if let Some(spec) = f.y_align {
             let val = match spec {
-                ibis_doc_model::TableAlign::Start => "top",
-                ibis_doc_model::TableAlign::Center => "center",
-                ibis_doc_model::TableAlign::End => "bottom",
-                ibis_doc_model::TableAlign::Inside => "inside",
-                ibis_doc_model::TableAlign::Outside => "outside",
+                xs_doc_model::TableAlign::Start => "top",
+                xs_doc_model::TableAlign::Center => "center",
+                xs_doc_model::TableAlign::End => "bottom",
+                xs_doc_model::TableAlign::Inside => "inside",
+                xs_doc_model::TableAlign::Outside => "outside",
             };
             doc.set_attr(tblp, "w:tblpYSpec", val);
         } else {
@@ -3794,7 +3794,7 @@ impl Writer<'_> {
     /// The picture's turn, flips, cut and outline: `a:xfrm`'s rot, flipH and flipV,
     /// `pic:blipFill/a:srcRect` and `pic:spPr/a:ln`, as `look` says (left out when nothing is
     /// changed, as Word writes them). What `look` already says is not touched.
-    fn set_picture_look(&mut self, drawing: NodeId, look: &ibis_doc_model::PictureLook) {
+    fn set_picture_look(&mut self, drawing: NodeId, look: &xs_doc_model::PictureLook) {
         if let Some(doc_pr) = self.doc.descendants(drawing).into_iter().find(|&n| self.doc.is_element(n) && self.doc.local_name(n) == "docPr") {
             const DEC_URI: &str = "{C183D7F6-B498-43B3-948B-1728B52AA6E4}";
             if look.decorative {
@@ -3883,7 +3883,7 @@ impl Writer<'_> {
             let existing = self.doc.child(fill, "srcRect");
             let old = existing.map(|n| {
                 let side = |doc: &XmlDocument, name: &str| doc.attr(n, name).and_then(|v| v.parse::<i32>().ok()).unwrap_or(0);
-                ibis_doc_model::Crop { left: side(&self.doc, "l"), top: side(&self.doc, "t"), right: side(&self.doc, "r"), bottom: side(&self.doc, "b") }
+                xs_doc_model::Crop { left: side(&self.doc, "l"), top: side(&self.doc, "t"), right: side(&self.doc, "r"), bottom: side(&self.doc, "b") }
             });
             if old.unwrap_or_default() != c {
                 let rect = match existing {
@@ -3893,7 +3893,7 @@ impl Writer<'_> {
                         self.doc.insert_element(fill, at, "a:srcRect")
                     }
                 };
-                if c == ibis_doc_model::Crop::default() {
+                if c == xs_doc_model::Crop::default() {
                     self.doc.detach(rect);
                 } else {
                     for (name, v) in [("l", c.left), ("t", c.top), ("r", c.right), ("b", c.bottom)] {
@@ -3928,8 +3928,8 @@ impl Writer<'_> {
                     }
                 }
             }
-            let srgb_pair = |doc: &XmlDocument, e: NodeId| -> Option<(ibis_doc_model::Rgb, ibis_doc_model::Rgb)> {
-                let colors: Vec<ibis_doc_model::Rgb> = doc.children(e).iter().filter(|&&c| doc.is_element(c) && doc.local_name(c) == "srgbClr").filter_map(|&c| doc.attr(c, "val").and_then(|v| u32::from_str_radix(v, 16).ok()).map(ibis_doc_model::Rgb)).collect();
+            let srgb_pair = |doc: &XmlDocument, e: NodeId| -> Option<(xs_doc_model::Rgb, xs_doc_model::Rgb)> {
+                let colors: Vec<xs_doc_model::Rgb> = doc.children(e).iter().filter(|&&c| doc.is_element(c) && doc.local_name(c) == "srgbClr").filter_map(|&c| doc.attr(c, "val").and_then(|v| u32::from_str_radix(v, 16).ok()).map(xs_doc_model::Rgb)).collect();
                 Some((*colors.first()?, *colors.get(1)?))
             };
             let existing = self.doc.child(blip, "duotone");
@@ -4043,7 +4043,7 @@ impl Writer<'_> {
                         }
                     }
                     let existing_dash = self.doc.child(ln, "prstDash");
-                    if stroke.dash == ibis_doc_model::LineDash::Solid {
+                    if stroke.dash == xs_doc_model::LineDash::Solid {
                         if let Some(d) = existing_dash {
                             self.doc.detach(d);
                         }
@@ -4110,7 +4110,7 @@ impl Writer<'_> {
                 Some(av) => av,
                 None => self.doc.append_element(prst_node, "a:avLst"),
             };
-            if let Some(ibis_doc_model::Geometry::RoundRect { radius }) = &look.geometry {
+            if let Some(xs_doc_model::Geometry::RoundRect { radius }) = &look.geometry {
                 let gd = match self.doc.child(av_lst, "gd") {
                     Some(gd) => gd,
                     None => self.doc.append_element(av_lst, "a:gd"),
@@ -4129,8 +4129,8 @@ impl Writer<'_> {
     /// A new text box: an anchored `wps:wsp` in a `w:drawing` (inside
     /// `mc:AlternateContent`, as Word writes it), the frame, fill and line of
     /// `shape` and `body`'s text.
-    fn new_shape(&mut self, shape: &Shape, text: Option<&ibis_doc_model::TextBody>) -> NodeId {
-        let default_body = ibis_doc_model::TextBody::default();
+    fn new_shape(&mut self, shape: &Shape, text: Option<&xs_doc_model::TextBody>) -> NodeId {
+        let default_body = xs_doc_model::TextBody::default();
         let body = text.unwrap_or(&default_body);
         let px = drawing_prefixes();
         let geometry = match &shape.kind {
@@ -4140,7 +4140,7 @@ impl Writer<'_> {
             _ => r#"<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>"#.to_string(),
         };
         let is_ink = text.is_none()
-            && matches!(&shape.kind, ShapeKind::Auto(a) if matches!(&a.geometry, ibis_doc_model::Geometry::Formula(f) if f.preset.is_none()));
+            && matches!(&shape.kind, ShapeKind::Auto(a) if matches!(&a.geometry, xs_doc_model::Geometry::Formula(f) if f.preset.is_none()));
         // A line, or a shape of an elbow or curved connector's geometry, is a connector (`wps:cNvCnPr`, with what it is glued to).
         let is_line = matches!(shape.kind, ShapeKind::Line(_)) || matches!(&shape.kind, ShapeKind::Auto(a) if a.geometry.preset_name().is_some_and(|n| n.contains("Connector")));
         let connector_pr = {
@@ -4173,12 +4173,12 @@ impl Writer<'_> {
         let bold = first.and_then(|r| r.style.bold).unwrap_or(body.style.bold);
         let italic = first.and_then(|r| r.style.italic).unwrap_or(body.style.italic);
         let underline = first.is_some_and(|r| r.style.underline);
-        let underline_kind = first.map_or(ibis_doc_model::Underline::Single, |r| r.style.underline_kind);
+        let underline_kind = first.map_or(xs_doc_model::Underline::Single, |r| r.style.underline_kind);
         let color = first.and_then(|r| r.style.color).unwrap_or(body.style.color);
         let half = first.and_then(|r| r.style.font_size).map_or(half, |v| (v / 50).max(2));
-        let u_xml = |on: bool, kind: ibis_doc_model::Underline| {
+        let u_xml = |on: bool, kind: xs_doc_model::Underline| {
             if on {
-                format!(r#"<w:u w:val="{}"/>"#, ibis_doc_model::UnderlineStyle::from_drawing_underline(kind).name())
+                format!(r#"<w:u w:val="{}"/>"#, xs_doc_model::UnderlineStyle::from_drawing_underline(kind).name())
             } else {
                 String::new()
             }
@@ -4189,7 +4189,7 @@ impl Writer<'_> {
             if bold { "<w:b/><w:bCs/>" } else { "" },
             if italic { "<w:i/><w:iCs/>" } else { "" },
             u_xml(underline, underline_kind),
-            if color != ibis_doc_model::TextStyle::default().color { format!("<w:color w:val=\"{:06X}\"/>", color.0 & 0xffffff) } else { String::new() },
+            if color != xs_doc_model::TextStyle::default().color { format!("<w:color w:val=\"{:06X}\"/>", color.0 & 0xffffff) } else { String::new() },
         ) + &first.map(|r| w14_effects_xml(&text_effects_look(&r.style))).unwrap_or_default();
         if body.paragraphs.iter().flat_map(|p| &p.runs).any(|r| text_effects_look(&r.style) != TextEffectsLook::default()) {
             self.ensure_w14_ignorable();
@@ -4210,7 +4210,7 @@ impl Writer<'_> {
                                 if *b { "<w:b/><w:bCs/>" } else { "" },
                                 if *i { "<w:i/><w:iCs/>" } else { "" },
                                 u_xml(*u, *uk),
-                                if *c != ibis_doc_model::TextStyle::default().color.0 & 0xffffff { format!("<w:color w:val=\"{c:06X}\"/>") } else { String::new() },
+                                if *c != xs_doc_model::TextStyle::default().color.0 & 0xffffff { format!("<w:color w:val=\"{c:06X}\"/>") } else { String::new() },
                                 w14_effects_xml(fx),
                             );
                             format!(r#"<w:r><w:rPr>{rpr}</w:rPr><w:t xml:space="preserve">{}</w:t></w:r>"#, esc(t))
@@ -4223,10 +4223,10 @@ impl Writer<'_> {
             body.text().split('\n').map(|l| format!(r#"<w:p><w:r><w:rPr>{rpr}</w:rPr><w:t xml:space="preserve">{}</w:t></w:r></w:p>"#, esc(l))).collect()
         };
         let i = body.insets;
-        let anchor_val = match text.map(|b| b.anchor).unwrap_or(ibis_doc_model::VerticalAnchor::Top) {
-            ibis_doc_model::VerticalAnchor::Top => "t",
-            ibis_doc_model::VerticalAnchor::Middle => "ctr",
-            ibis_doc_model::VerticalAnchor::Bottom => "b",
+        let anchor_val = match text.map(|b| b.anchor).unwrap_or(xs_doc_model::VerticalAnchor::Top) {
+            xs_doc_model::VerticalAnchor::Top => "t",
+            xs_doc_model::VerticalAnchor::Middle => "ctr",
+            xs_doc_model::VerticalAnchor::Bottom => "b",
         };
         let xml = format!(
             concat!(
@@ -4274,8 +4274,8 @@ impl Writer<'_> {
         node
     }
 
-    fn wsp_xml(&mut self, shape: &Shape, text: Option<&ibis_doc_model::TextBody>, id: u64, off_x: i64, off_y: i64, include_cnvpr: bool) -> String {
-        let default_body = ibis_doc_model::TextBody::default();
+    fn wsp_xml(&mut self, shape: &Shape, text: Option<&xs_doc_model::TextBody>, id: u64, off_x: i64, off_y: i64, include_cnvpr: bool) -> String {
+        let default_body = xs_doc_model::TextBody::default();
         let body = text.unwrap_or(&default_body);
         let px = drawing_prefixes();
         let geometry = match &shape.kind {
@@ -4285,7 +4285,7 @@ impl Writer<'_> {
             _ => r#"<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>"#.to_string(),
         };
         let is_ink = text.is_none()
-            && matches!(&shape.kind, ShapeKind::Auto(a) if matches!(&a.geometry, ibis_doc_model::Geometry::Formula(f) if f.preset.is_none()));
+            && matches!(&shape.kind, ShapeKind::Auto(a) if matches!(&a.geometry, xs_doc_model::Geometry::Formula(f) if f.preset.is_none()));
         let is_line = matches!(shape.kind, ShapeKind::Line(_)) || matches!(&shape.kind, ShapeKind::Auto(a) if a.geometry.preset_name().is_some_and(|n| n.contains("Connector")));
         let connector_pr = {
             let glue = shape.floating.as_ref().map(|f| f.glue).unwrap_or_default();
@@ -4313,12 +4313,12 @@ impl Writer<'_> {
         let bold = first.and_then(|r| r.style.bold).unwrap_or(body.style.bold);
         let italic = first.and_then(|r| r.style.italic).unwrap_or(body.style.italic);
         let underline = first.is_some_and(|r| r.style.underline);
-        let underline_kind = first.map_or(ibis_doc_model::Underline::Single, |r| r.style.underline_kind);
+        let underline_kind = first.map_or(xs_doc_model::Underline::Single, |r| r.style.underline_kind);
         let color = first.and_then(|r| r.style.color).unwrap_or(body.style.color);
         let half = first.and_then(|r| r.style.font_size).map_or(half, |v| (v / 50).max(2));
-        let u_xml = |on: bool, kind: ibis_doc_model::Underline| {
+        let u_xml = |on: bool, kind: xs_doc_model::Underline| {
             if on {
-                format!(r#"<w:u w:val="{}"/>"#, ibis_doc_model::UnderlineStyle::from_drawing_underline(kind).name())
+                format!(r#"<w:u w:val="{}"/>"#, xs_doc_model::UnderlineStyle::from_drawing_underline(kind).name())
             } else {
                 String::new()
             }
@@ -4328,7 +4328,7 @@ impl Writer<'_> {
             if bold { "<w:b/><w:bCs/>" } else { "" },
             if italic { "<w:i/><w:iCs/>" } else { "" },
             u_xml(underline, underline_kind),
-            if color != ibis_doc_model::TextStyle::default().color { format!("<w:color w:val=\"{:06X}\"/>", color.0 & 0xffffff) } else { String::new() },
+            if color != xs_doc_model::TextStyle::default().color { format!("<w:color w:val=\"{:06X}\"/>", color.0 & 0xffffff) } else { String::new() },
         ) + &first.map(|r| w14_effects_xml(&text_effects_look(&r.style))).unwrap_or_default();
         if body.paragraphs.iter().flat_map(|p| &p.runs).any(|r| text_effects_look(&r.style) != TextEffectsLook::default()) {
             self.ensure_w14_ignorable();
@@ -4348,7 +4348,7 @@ impl Writer<'_> {
                                 if *b { "<w:b/><w:bCs/>" } else { "" },
                                 if *i { "<w:i/><w:iCs/>" } else { "" },
                                 u_xml(*u, *uk),
-                                if *c != ibis_doc_model::TextStyle::default().color.0 & 0xffffff { format!("<w:color w:val=\"{c:06X}\"/>") } else { String::new() },
+                                if *c != xs_doc_model::TextStyle::default().color.0 & 0xffffff { format!("<w:color w:val=\"{c:06X}\"/>") } else { String::new() },
                                 w14_effects_xml(fx),
                             );
                             format!(r#"<w:r><w:rPr>{rpr}</w:rPr><w:t xml:space="preserve">{}</w:t></w:r>"#, esc(t))
@@ -4361,10 +4361,10 @@ impl Writer<'_> {
             body.text().split('\n').map(|l| format!(r#"<w:p><w:r><w:rPr>{rpr}</w:rPr><w:t xml:space="preserve">{}</w:t></w:r></w:p>"#, esc(l))).collect()
         };
         let i = body.insets;
-        let anchor_val = match text.map(|b| b.anchor).unwrap_or(ibis_doc_model::VerticalAnchor::Top) {
-            ibis_doc_model::VerticalAnchor::Top => "t",
-            ibis_doc_model::VerticalAnchor::Middle => "ctr",
-            ibis_doc_model::VerticalAnchor::Bottom => "b",
+        let anchor_val = match text.map(|b| b.anchor).unwrap_or(xs_doc_model::VerticalAnchor::Top) {
+            xs_doc_model::VerticalAnchor::Top => "t",
+            xs_doc_model::VerticalAnchor::Middle => "ctr",
+            xs_doc_model::VerticalAnchor::Bottom => "b",
         };
         let name = match (crate::english_names(), text.is_some(), is_line, is_ink) {
             (false, true, _, _) => "テキスト ボックス", // i18n-ok（文書に保存する名前。ibis-formats は表を持たない）
@@ -4398,7 +4398,7 @@ impl Writer<'_> {
     }
 
     /// A new group shape (`<wpg:wgp>` inside `<mc:AlternateContent>`), containing `shapes`.
-    fn new_group_shape(&mut self, group: &ibis_doc_model::ShapeGroup, shapes: &[&Shape]) -> NodeId {
+    fn new_group_shape(&mut self, group: &xs_doc_model::ShapeGroup, shapes: &[&Shape]) -> NodeId {
         let root = self.doc.root_element().unwrap_or(XmlDocument::ROOT);
         let mut used_ids: std::collections::HashSet<u64> = self
             .doc
@@ -4474,13 +4474,13 @@ impl Writer<'_> {
         let mut group_anchor = shapes
             .first()
             .and_then(|s| s.floating.clone())
-            .unwrap_or_else(|| ibis_doc_model::FloatingAnchor {
+            .unwrap_or_else(|| xs_doc_model::FloatingAnchor {
                 relative_h: "column".to_string(),
                 relative_v: "paragraph".to_string(),
                 wrap: "none".to_string(),
                 allow_overlap: true,
                 layout_in_cell: true,
-                relative_height: ibis_doc_model::FloatingAnchor::DEFAULT_RELATIVE_HEIGHT,
+                relative_height: xs_doc_model::FloatingAnchor::DEFAULT_RELATIVE_HEIGHT,
                 ..Default::default()
             });
         group_anchor.offset_x = min_x;
@@ -4501,7 +4501,7 @@ impl Writer<'_> {
     /// An edited text box: `node` (a copy of its old element) gets the size
     /// and anchor of `shape` and the text of `body`, the formatting of its
     /// paragraphs and runs kept as far as they go.
-    fn update_shape(&mut self, node: NodeId, shape: &Shape, body: Option<&ibis_doc_model::TextBody>, old: Option<&Shape>) {
+    fn update_shape(&mut self, node: NodeId, shape: &Shape, body: Option<&xs_doc_model::TextBody>, old: Option<&Shape>) {
         let old_body = old.and_then(shape_body);
         self.update_shape_rotation(node, shape, old);
         self.update_shape_look(node, shape, old);
@@ -4567,7 +4567,7 @@ impl Writer<'_> {
 
     /// The paragraphs of the text box in `node` written run by run as `body` has its runs (the paragraph properties and the first
     /// run's properties of each paragraph are kept). Nothing happens when the paragraphs are not the same in number.
-    fn write_runs_by_look(&mut self, node: NodeId, body: &ibis_doc_model::TextBody) -> bool {
+    fn write_runs_by_look(&mut self, node: NodeId, body: &xs_doc_model::TextBody) -> bool {
         let contents: Vec<NodeId> = self.doc.descendants(node).into_iter().filter(|&n| self.doc.is_element(n) && self.doc.local_name(n) == "txbxContent").collect();
         // A box with a table or a content control among its paragraphs is left to the caller.
         if contents.is_empty() || contents.iter().any(|&c| self.doc.children(c).iter().any(|&b| self.doc.is_element(b) && self.doc.local_name(b) != "p")) {
@@ -4581,8 +4581,8 @@ impl Writer<'_> {
 
     /// The paragraphs of one `w:txbxContent`, written run by run from the model: a model paragraph that continues the line before
     /// (`line_break`) is a `w:br` of the paragraph before it, and a paragraph keeps its properties.
-    fn write_content_from_model(&mut self, content: NodeId, body: &ibis_doc_model::TextBody) {
-        let mut groups: Vec<Vec<&ibis_doc_model::Paragraph>> = Vec::new();
+    fn write_content_from_model(&mut self, content: NodeId, body: &xs_doc_model::TextBody) {
+        let mut groups: Vec<Vec<&xs_doc_model::Paragraph>> = Vec::new();
         for model in &body.paragraphs {
             match groups.last_mut() {
                 Some(group) if model.line_break => group.push(model),
@@ -4621,7 +4621,7 @@ impl Writer<'_> {
         }
     }
 
-    fn write_model_runs(&mut self, p: NodeId, model: &ibis_doc_model::Paragraph, body: &ibis_doc_model::TextBody, template: Option<NodeId>) {
+    fn write_model_runs(&mut self, p: NodeId, model: &xs_doc_model::Paragraph, body: &xs_doc_model::TextBody, template: Option<NodeId>) {
         {
             for run in model.runs.iter().filter(|r| !r.text.is_empty()) {
                 let r = self.doc.append_element(p, &self.w("r"));
@@ -4637,7 +4637,7 @@ impl Writer<'_> {
                 self.toggle(rpr, &["b", "bCs"], Some(run.style.bold.unwrap_or(body.style.bold)), o);
                 self.toggle(rpr, &["i", "iCs"], Some(run.style.italic.unwrap_or(body.style.italic)), o);
                 if run.style.underline {
-                    self.val(rpr, "u", Some(ibis_doc_model::UnderlineStyle::from_drawing_underline(run.style.underline_kind).name()), o);
+                    self.val(rpr, "u", Some(xs_doc_model::UnderlineStyle::from_drawing_underline(run.style.underline_kind).name()), o);
                 } else if self.doc.child(rpr, "u").is_some() {
                     self.val(rpr, "u", Some("none"), o);
                 }
@@ -4645,17 +4645,17 @@ impl Writer<'_> {
                 self.val(rpr, "sz", Some(&half), o);
                 self.val(rpr, "szCs", Some(&half), o);
                 let color = run.style.color.unwrap_or(body.style.color);
-                if color != ibis_doc_model::TextStyle::default().color || self.doc.child(rpr, "color").is_some() {
+                if color != xs_doc_model::TextStyle::default().color || self.doc.child(rpr, "color").is_some() {
                     self.val(rpr, "color", Some(&format!("{:06X}", color.0 & 0xffffff)), o);
                 }
                 // 文字の拡大縮小 (`w:w`): what 縦中横's 行の幅に合わせる shrinks the run by (`w:vertCompress` shrinks nothing of itself).
                 self.val(rpr, "w", run.style.char_scale.filter(|s| *s != 100).map(|s| s.to_string()).as_deref(), o);
                 // 縦中横 (`w:eastAsianLayout`): 行の幅に合わせる is `w:vertCompress`.
                 match run.style.tate_chu_yoko {
-                    Some(mode @ (ibis_doc_model::TateChuYoko::Fit | ibis_doc_model::TateChuYoko::Grow)) => {
+                    Some(mode @ (xs_doc_model::TateChuYoko::Fit | xs_doc_model::TateChuYoko::Grow)) => {
                         let e = self.ensure(rpr, "eastAsianLayout", o);
                         self.doc.set_attr(e, "w:vert", "1");
-                        if mode == ibis_doc_model::TateChuYoko::Fit {
+                        if mode == xs_doc_model::TateChuYoko::Fit {
                             self.doc.set_attr(e, "w:vertCompress", "1");
                         } else {
                             self.doc.remove_attr(e, "w:vertCompress");
@@ -4761,7 +4761,7 @@ impl Writer<'_> {
         }
     }
 
-    fn update_text_box(&mut self, node: NodeId, shape: &Shape, body: &ibis_doc_model::TextBody, old_body: Option<&ibis_doc_model::TextBody>) {
+    fn update_text_box(&mut self, node: NodeId, shape: &Shape, body: &xs_doc_model::TextBody, old_body: Option<&xs_doc_model::TextBody>) {
         let drawing = if self.doc.local_name(node) == "drawing" { Some(node) } else { self.doc.descendants(node).into_iter().find(|&n| self.doc.is_element(n) && self.doc.local_name(n) == "drawing") };
         if let Some(drawing) = drawing {
             self.set_picture_size(drawing, shape.frame.width, shape.frame.height);
@@ -4771,9 +4771,9 @@ impl Writer<'_> {
         }
         if let Some(body_pr) = self.doc.descendants(node).into_iter().find(|&n| self.doc.is_element(n) && self.doc.local_name(n) == "bodyPr") {
             let anchor_val = match body.anchor {
-                ibis_doc_model::VerticalAnchor::Top => "t",
-                ibis_doc_model::VerticalAnchor::Middle => "ctr",
-                ibis_doc_model::VerticalAnchor::Bottom => "b",
+                xs_doc_model::VerticalAnchor::Top => "t",
+                xs_doc_model::VerticalAnchor::Middle => "ctr",
+                xs_doc_model::VerticalAnchor::Bottom => "b",
             };
             self.doc.set_attr(body_pr, "anchor", anchor_val);
         }
@@ -4785,13 +4785,13 @@ impl Writer<'_> {
         // The text's formatting (bold, italic, size, colour) of the first run, from the
         // model and from the old element: a change goes to every run of the box.
         // The values a body's first run is drawn with.
-        let looks = |b: &ibis_doc_model::TextBody| {
+        let looks = |b: &xs_doc_model::TextBody| {
             let first = b.paragraphs.iter().flat_map(|p| &p.runs).find(|r| !r.text.is_empty());
             (
                 first.and_then(|r| r.style.bold).unwrap_or(b.style.bold),
                 first.and_then(|r| r.style.italic).unwrap_or(b.style.italic),
                 first.is_some_and(|r| r.style.underline),
-                first.map_or(ibis_doc_model::Underline::Single, |r| r.style.underline_kind),
+                first.map_or(xs_doc_model::Underline::Single, |r| r.style.underline_kind),
                 (first.and_then(|r| r.style.font_size).unwrap_or(b.style.font_size) + 25) / 50 * 50,
                 first.and_then(|r| r.style.color).unwrap_or(b.style.color),
             )
@@ -4825,7 +4825,7 @@ impl Writer<'_> {
                 }
                 if (old_u, old_uk) != (model_u, model_uk) {
                     let u_val = if model_u {
-                        ibis_doc_model::UnderlineStyle::from_drawing_underline(model_uk).name()
+                        xs_doc_model::UnderlineStyle::from_drawing_underline(model_uk).name()
                     } else {
                         "none"
                     };
@@ -5828,7 +5828,7 @@ impl Writer<'_> {
             let original = kept[j].and_then(|i| node_of[i]);
             match &new_atoms[j].0 {
                 // The model's mark of an optional hyphen is the `w:softHyphen` element in the file, never a character of `w:t`.
-                AtomKey::Char(ibis_doc_model::OPTIONAL_HYPHEN) => {
+                AtomKey::Char(xs_doc_model::OPTIONAL_HYPHEN) => {
                     flush(self, run, &mut text);
                     self.doc.append_element(run, &self.w("softHyphen"));
                 }
@@ -5848,8 +5848,8 @@ impl Writer<'_> {
                         None => {
                             let ptab = self.doc.append_element(run, &self.w("ptab"));
                             self.doc.set_attr(ptab, "w:alignment", match align {
-                                ibis_doc_model::TabAlign::Right => "right",
-                                ibis_doc_model::TabAlign::Center => "center",
+                                xs_doc_model::TabAlign::Right => "right",
+                                xs_doc_model::TabAlign::Center => "center",
                                 _ => "left",
                             });
                             self.doc.set_attr(ptab, "w:relativeTo", if *relative_to_margin { "margin" } else { "indent" });
@@ -6713,7 +6713,7 @@ impl Writer<'_> {
                         let media = &pic.media;
                         let cx = shape.frame.width;
                         let cy = shape.frame.height;
-                        let look = ibis_doc_model::PictureLook {
+                        let look = xs_doc_model::PictureLook {
                             rotation: shape.rotation,
                             flip_h: shape.flip_h,
                             flip_v: shape.flip_v,
@@ -6810,7 +6810,7 @@ impl Writer<'_> {
                         } else {
                             crate::math_xml::write_math_inline(math)
                         };
-                        let temp_doc = ibis_ooxml::XmlDocument::parse(xml.as_bytes()).map_err(|_| unsupported("数式の挿入"))?;
+                        let temp_doc = xs_ooxml::XmlDocument::parse(xml.as_bytes()).map_err(|_| unsupported("数式の挿入"))?;
                         let root = temp_doc.root_element().ok_or_else(|| unsupported("数式の挿入"))?;
                         self.doc.import(&temp_doc, root)
                     };
@@ -6878,12 +6878,12 @@ impl Writer<'_> {
                 AtomKey::FormField(ff) => {
                     flush(self, run, &mut text);
                     let instr = match &ff.kind {
-                        ibis_doc_model::FormFieldKind::TextInput { .. } => " FORMTEXT ".to_string(),
-                        ibis_doc_model::FormFieldKind::CheckBox { .. } => " FORMCHECKBOX ".to_string(),
-                        ibis_doc_model::FormFieldKind::DropDown { .. } => " FORMDROPDOWN ".to_string(),
+                        xs_doc_model::FormFieldKind::TextInput { .. } => " FORMTEXT ".to_string(),
+                        xs_doc_model::FormFieldKind::CheckBox { .. } => " FORMCHECKBOX ".to_string(),
+                        xs_doc_model::FormFieldKind::DropDown { .. } => " FORMDROPDOWN ".to_string(),
                     };
                     let shown = match &ff.kind {
-                        ibis_doc_model::FormFieldKind::TextInput { value, default, .. } => {
+                        xs_doc_model::FormFieldKind::TextInput { value, default, .. } => {
                             if value.is_empty() {
                                 if !default.is_empty() {
                                     default.clone()
@@ -6894,8 +6894,8 @@ impl Writer<'_> {
                                 value.clone()
                             }
                         }
-                        ibis_doc_model::FormFieldKind::CheckBox { .. } => String::new(),
-                        ibis_doc_model::FormFieldKind::DropDown { items, selected, .. } => {
+                        xs_doc_model::FormFieldKind::CheckBox { .. } => String::new(),
+                        xs_doc_model::FormFieldKind::DropDown { items, selected, .. } => {
                             items.get(*selected).cloned().unwrap_or_default()
                         }
                     };
@@ -6921,7 +6921,7 @@ impl Writer<'_> {
                     let calc = self.doc.append_element(ff_data, &self.w("calcOnExit"));
                     self.doc.set_attr(calc, "w:val", if ff.calc_on_exit { "1" } else { "0" });
                     match &ff.kind {
-                        ibis_doc_model::FormFieldKind::TextInput { default, max_length, .. } => {
+                        xs_doc_model::FormFieldKind::TextInput { default, max_length, .. } => {
                             let ti = self.doc.append_element(ff_data, &self.w("textInput"));
                             if !default.is_empty() {
                                 let d = self.doc.append_element(ti, &self.w("default"));
@@ -6932,7 +6932,7 @@ impl Writer<'_> {
                                 self.doc.set_attr(m, "w:val", &max_length.to_string());
                             }
                         }
-                        ibis_doc_model::FormFieldKind::CheckBox { checked, default, size_auto } => {
+                        xs_doc_model::FormFieldKind::CheckBox { checked, default, size_auto } => {
                             let cb = self.doc.append_element(ff_data, &self.w("checkBox"));
                             if *size_auto {
                                 self.doc.append_element(cb, &self.w("sizeAuto"));
@@ -6944,7 +6944,7 @@ impl Writer<'_> {
                                 self.doc.set_attr(chk, "w:val", "1");
                             }
                         }
-                        ibis_doc_model::FormFieldKind::DropDown { items, selected, default } => {
+                        xs_doc_model::FormFieldKind::DropDown { items, selected, default } => {
                             let dd = self.doc.append_element(ff_data, &self.w("ddList"));
                             let res = self.doc.append_element(dd, &self.w("result"));
                             self.doc.set_attr(res, "w:val", &selected.to_string());
@@ -7159,7 +7159,7 @@ impl Writer<'_> {
     /// A run's outline, shadow and glow as Word 2010's text effects (`w14:textOutline`, `w14:shadow`, `w14:glow` of its `w:rPr`, after
     /// the `w:` properties, in the schema's order of the `w14:` ones). The run's old ones are replaced; the others (`w14:textFill`,
     /// ligatures…) stay.
-    fn write_w14_text_effects(&mut self, rpr: NodeId, style: &ibis_doc_model::RunStyle) {
+    fn write_w14_text_effects(&mut self, rpr: NodeId, style: &xs_doc_model::RunStyle) {
         const ORDER: &[&str] = &["glow", "shadow", "reflection", "textOutline", "textFill", "scene3d", "props3d", "ligatures", "numForm", "numSpacing", "stylisticSets", "cntxtAlts"];
         for c in self.doc.children(rpr).to_vec() {
             if self.doc.is_element(c) && self.doc.namespace(c) == Some(W14_NS) && matches!(self.doc.local_name(c), "glow" | "shadow" | "textOutline") {
@@ -7171,7 +7171,7 @@ impl Writer<'_> {
         }
         let w14 = self.w14_prefix();
         self.ensure_w14_ignorable();
-        let colour = |w: &mut Self, parent: NodeId, c: ibis_doc_model::Color| {
+        let colour = |w: &mut Self, parent: NodeId, c: xs_doc_model::Color| {
             let e = w.doc.append_element(parent, &format!("{w14}:srgbClr"));
             w.doc.set_attr(e, &format!("{w14}:val"), &format!("{:06X}", c.rgb.0 & 0xffffff));
             if c.alpha < 255 {
@@ -7393,7 +7393,7 @@ impl Writer<'_> {
             self.val(rpr, "em", f1.emphasis.map(|e| e.name()), o);
         }
         if f0.combine != f1.combine {
-            use ibis_doc_model::Combine;
+            use xs_doc_model::Combine;
             match f1.combine.flatten() {
                 Some(c) => {
                     let e = self.ensure(rpr, "eastAsianLayout", o);
@@ -7709,11 +7709,11 @@ impl Writer<'_> {
         }
         if a.text_alignment != b.text_alignment {
             let v = b.text_alignment.map(|ta| match ta {
-                ibis_doc_model::FontAlign::Top => "top",
-                ibis_doc_model::FontAlign::Center => "center",
-                ibis_doc_model::FontAlign::Bottom => "bottom",
-                ibis_doc_model::FontAlign::Baseline => "baseline",
-                ibis_doc_model::FontAlign::Auto => "auto",
+                xs_doc_model::FontAlign::Top => "top",
+                xs_doc_model::FontAlign::Center => "center",
+                xs_doc_model::FontAlign::Bottom => "bottom",
+                xs_doc_model::FontAlign::Baseline => "baseline",
+                xs_doc_model::FontAlign::Auto => "auto",
             });
             self.val(ppr, "textAlignment", v, o);
         }
@@ -7888,7 +7888,7 @@ impl Writer<'_> {
             }
         }
         if old.section_break != new.section_break {
-            use ibis_doc_model::SectionBreak;
+            use xs_doc_model::SectionBreak;
             match new.section_break {
                 SectionBreak::None => self.remove_child(ppr, "sectPr"),
                 kind => {
@@ -7983,8 +7983,8 @@ const STYLE_ORDER: &[&str] = &["name", "aliases", "basedOn", "next", "link", "au
 
 /// Write the styles that changed (their paragraph and run properties) and
 /// the new ones (after the last style) to `styles.xml`.
-fn write_styles(package: &mut Package, map: &SourceMap, old: &ibis_doc_model::FlowStyles, new: &ibis_doc_model::FlowStyles) -> Result<(), Error> {
-    use ibis_doc_model::StyleKind;
+fn write_styles(package: &mut Package, map: &SourceMap, old: &xs_doc_model::FlowStyles, new: &xs_doc_model::FlowStyles) -> Result<(), Error> {
+    use xs_doc_model::StyleKind;
     if old.styles.keys().any(|id| !new.styles.contains_key(id)) {
         return Err(unsupported("スタイルの削除"));
     }
@@ -8069,7 +8069,7 @@ fn write_styles(package: &mut Package, map: &SourceMap, old: &ibis_doc_model::Fl
                 e
             }
         };
-        let empty = ibis_doc_model::FlowStyle::default();
+        let empty = xs_doc_model::FlowStyle::default();
         let was = was.unwrap_or(&empty);
         if let Some(num_id) = style.num_id {
             let ppr = writer.ensure(node, "pPr", STYLE_ORDER);
@@ -8094,16 +8094,16 @@ fn write_styles(package: &mut Package, map: &SourceMap, old: &ibis_doc_model::Fl
     Ok(())
 }
 
-fn write_numbering(package: &mut Package, map: &SourceMap, old: &ibis_doc_model::Numbering, new: &ibis_doc_model::Numbering, current: &Presentation) -> Result<(), Error> {
+fn write_numbering(package: &mut Package, map: &SourceMap, old: &xs_doc_model::Numbering, new: &xs_doc_model::Numbering, current: &Presentation) -> Result<(), Error> {
     // A list definition changed: only its levels' number format, number
     // text and what follows the number (番号の書式・番号の後) are written
     // into the existing definition; anything else is not saved yet.
-    let only_formats = |a: &ibis_doc_model::AbstractList, b: &ibis_doc_model::AbstractList| {
+    let only_formats = |a: &xs_doc_model::AbstractList, b: &xs_doc_model::AbstractList| {
         a.levels.len() == b.levels.len()
-            && a.levels.iter().zip(&b.levels).all(|(x, y)| ibis_doc_model::ListLevel { format: y.format.clone(), text: y.text.clone(), suffix: y.suffix, run: y.run.clone(), ..x.clone() } == *y)
+            && a.levels.iter().zip(&b.levels).all(|(x, y)| xs_doc_model::ListLevel { format: y.format.clone(), text: y.text.clone(), suffix: y.suffix, run: y.run.clone(), ..x.clone() } == *y)
             && (a.num_style_link == b.num_style_link || a.num_style_link.is_none() || b.num_style_link.is_none())
     };
-    let mut patched: Vec<(u32, &ibis_doc_model::AbstractList, &ibis_doc_model::AbstractList)> = Vec::new();
+    let mut patched: Vec<(u32, &xs_doc_model::AbstractList, &xs_doc_model::AbstractList)> = Vec::new();
     for (id, a) in &old.abstracts {
         match new.abstracts.get(id) {
             Some(b) if b == a => {}
@@ -8131,7 +8131,7 @@ fn write_numbering(package: &mut Package, map: &SourceMap, old: &ibis_doc_model:
         }
     };
     // The pictures of new picture bullets: their media parts, related from the numbering part.
-    let mut new_pictures: Vec<(u32, String, Option<ibis_doc_model::EmuSize>)> = Vec::new();
+    let mut new_pictures: Vec<(u32, String, Option<xs_doc_model::EmuSize>)> = Vec::new();
     for (id, (media_id, size)) in new.pic_bullets.iter().filter(|(id, _)| !old.pic_bullets.contains_key(id)) {
         let media = current.media(*media_id).ok_or_else(|| unsupported("図の箇条書きの画像"))?;
         let rid = add_media(package, &part, media)?;
@@ -8226,15 +8226,15 @@ fn write_numbering(package: &mut Package, map: &SourceMap, old: &ibis_doc_model:
             }
             if x.suffix != y.suffix {
                 let v = match y.suffix {
-                    ibis_doc_model::ListSuffix::Tab => None,
-                    ibis_doc_model::ListSuffix::Space => Some("space"),
-                    ibis_doc_model::ListSuffix::Nothing => Some("nothing"),
+                    xs_doc_model::ListSuffix::Tab => None,
+                    xs_doc_model::ListSuffix::Space => Some("space"),
+                    xs_doc_model::ListSuffix::Nothing => Some("nothing"),
                 };
                 set(doc, "suff", v, &["start", "numFmt", "lvlRestart", "pStyle", "isLgl"]);
             }
             // A bullet of a symbol typeface (Word's bullets: Wingdings' code, U+F0A7 and the like) is written as the code in that typeface;
             // the level's text is the Unicode character that stands in for it where the typeface is missing (#142).
-            let written = |l: &ibis_doc_model::ListLevel| -> (String, Option<String>) {
+            let written = |l: &xs_doc_model::ListLevel| -> (String, Option<String>) {
                 match &l.symbol {
                     Some((face, code)) if l.format == "bullet" => (code.to_string(), Some(face.clone())),
                     _ => (l.text.clone(), l.run.font.clone()),
@@ -8244,8 +8244,8 @@ fn write_numbering(package: &mut Package, map: &SourceMap, old: &ibis_doc_model:
             if x_text != y_text {
                 set(doc, "lvlText", Some(&y_text), &["start", "numFmt", "lvlRestart", "pStyle", "isLgl", "suff"]);
             }
-            let y = &ibis_doc_model::ListLevel { run: ibis_doc_model::RunFormat { font: y_font.clone(), ..y.run.clone() }, ..y.clone() };
-            let x = &ibis_doc_model::ListLevel { run: ibis_doc_model::RunFormat { font: x_font, ..x.run.clone() }, ..x.clone() };
+            let y = &xs_doc_model::ListLevel { run: xs_doc_model::RunFormat { font: y_font.clone(), ..y.run.clone() }, ..y.clone() };
+            let x = &xs_doc_model::ListLevel { run: xs_doc_model::RunFormat { font: x_font, ..x.run.clone() }, ..x.clone() };
             if x.run.font != y.run.font {
                 let existing_rpr = doc.children_named(lvl, "rPr").next();
                 match (&y.run.font, existing_rpr) {
@@ -8305,9 +8305,9 @@ fn write_numbering(package: &mut Package, map: &SourceMap, old: &ibis_doc_model:
                 let e = doc.append_element(lvl, &w(name));
                 doc.set_attr(e, "w:val", &value);
             }
-            if level.suffix != ibis_doc_model::ListSuffix::Tab {
+            if level.suffix != xs_doc_model::ListSuffix::Tab {
                 let e = doc.append_element(lvl, &w("suff"));
-                doc.set_attr(e, "w:val", if level.suffix == ibis_doc_model::ListSuffix::Space { "space" } else { "nothing" });
+                doc.set_attr(e, "w:val", if level.suffix == xs_doc_model::ListSuffix::Space { "space" } else { "nothing" });
             }
             let text = doc.append_element(lvl, &w("lvlText"));
             // A symbol typeface's bullet: its code (see the changed levels above, #142).
@@ -8372,7 +8372,7 @@ thread_local! {
 }
 
 /// The charts (shape ids and charts) in `blocks` (tables' too).
-fn charts_in<'a>(blocks: &'a [Block], out: &mut Vec<(ibis_doc_model::ShapeId, &'a ibis_doc_model::Chart)>) {
+fn charts_in<'a>(blocks: &'a [Block], out: &mut Vec<(xs_doc_model::ShapeId, &'a xs_doc_model::Chart)>) {
     for b in blocks {
         match b {
             Block::Paragraph(p) => {
@@ -8388,8 +8388,8 @@ fn charts_in<'a>(blocks: &'a [Block], out: &mut Vec<(ibis_doc_model::ShapeId, &'
 }
 
 /// The chart part the file's chart `id` (in `old`, the blocks as read) shows: found from the `c:chart` of its drawing.
-fn existing_chart_part(package: &Package, map: &SourceMap, old: &[Block], id: ibis_doc_model::ShapeId) -> Result<String, Error> {
-    fn find(blocks: &[Block], id: ibis_doc_model::ShapeId) -> Option<(u32, usize)> {
+fn existing_chart_part(package: &Package, map: &SourceMap, old: &[Block], id: xs_doc_model::ShapeId) -> Result<String, Error> {
+    fn find(blocks: &[Block], id: xs_doc_model::ShapeId) -> Option<(u32, usize)> {
         for b in blocks {
             match b {
                 Block::Paragraph(p) => {
@@ -8421,7 +8421,7 @@ fn existing_chart_part(package: &Package, map: &SourceMap, old: &[Block], id: ib
 }
 
 /// The chart part of the `ordinal`th chart (in document order) of the document `package` was read as (`flow`).
-pub(crate) fn chart_part_by_ordinal(package: &Package, map: &SourceMap, flow: &ibis_doc_model::FlowDocument, ordinal: usize) -> Result<String, Error> {
+pub(crate) fn chart_part_by_ordinal(package: &Package, map: &SourceMap, flow: &xs_doc_model::FlowDocument, ordinal: usize) -> Result<String, Error> {
     let mut charts = Vec::new();
     charts_in(&flow.body, &mut charts);
     let (id, _) = charts.get(ordinal).ok_or_else(|| unsupported("このグラフの変更"))?;
@@ -8462,8 +8462,8 @@ const IMAGE_REL: &str = "http://schemas.openxmlformats.org/officeDocument/2006/r
 
 /// A new media part (`word/media/imageN.ext`) with `media`'s bytes, related
 /// from `part`; its relationship's id.
-fn add_media(package: &mut Package, part: &str, media: &ibis_doc_model::Media) -> Result<String, Error> {
-    use ibis_doc_model::MediaFormat::*;
+fn add_media(package: &mut Package, part: &str, media: &xs_doc_model::Media) -> Result<String, Error> {
+    use xs_doc_model::MediaFormat::*;
     let (ext, content_type) = match media.format {
         Png => ("png", "image/png"),
         Jpeg => ("jpeg", "image/jpeg"),
@@ -8529,8 +8529,8 @@ fn links_in(blocks: &[Block], out: &mut HashSet<String>) {
     }
 }
 
-fn paragraph_border_name(style: ibis_doc_model::BorderStyle) -> &'static str {
-    use ibis_doc_model::BorderStyle::*;
+fn paragraph_border_name(style: xs_doc_model::BorderStyle) -> &'static str {
+    use xs_doc_model::BorderStyle::*;
     match style {
         Single=>"single",Thick=>"thick",Double=>"double",Triple=>"triple",Dotted=>"dotted",Dashed=>"dashed",
         DotDash=>"dotDash",DotDotDash=>"dotDotDash",DashSmallGap=>"dashSmallGap",DashDotStroked=>"dashDotStroked",
@@ -8548,7 +8548,7 @@ fn xml_escape(s: &str) -> String {
 /// 原稿用紙設定 in header `part`: Word's own (a run with a `Genko:…` drawing) taken out, `genko` (if any) put at the end of the
 /// header's first paragraph as Word writes it (one drawing anchored to the page at the text area's corner: a group of rectangles
 /// and lines, or for 外枠付き a single rectangle).
-fn write_genko(package: &mut Package, part: &str, genko: Option<&ibis_doc_model::GenkoPaper>, page: &ibis_doc_model::PageSetup, index: usize) -> Result<(), Error> {
+fn write_genko(package: &mut Package, part: &str, genko: Option<&xs_doc_model::GenkoPaper>, page: &xs_doc_model::PageSetup, index: usize) -> Result<(), Error> {
     let doc = package.xml_mut(part)?;
     let root = doc.root_element().ok_or_else(|| unsupported("空のヘッダーのパーツ"))?;
     let old: Vec<NodeId> = doc
@@ -8587,9 +8587,9 @@ fn write_genko(package: &mut Package, part: &str, genko: Option<&ibis_doc_model:
 }
 
 /// The run of a 原稿用紙 (see [`write_genko`]); `id` is the first of the numbers the drawing and its parts use.
-fn genko_xml(g: &ibis_doc_model::GenkoPaper, page: &ibis_doc_model::PageSetup, id: u64) -> String {
-    use ibis_doc_model::GenkoPart;
-    let vertical = page.direction == ibis_doc_model::CellDirection::TbRl;
+fn genko_xml(g: &xs_doc_model::GenkoPaper, page: &xs_doc_model::PageSetup, id: u64) -> String {
+    use xs_doc_model::GenkoPart;
+    let vertical = page.direction == xs_doc_model::CellDirection::TbRl;
     let left = page.left + if page.gutter_at_top { 0 } else { page.gutter };
     let top = page.top + if page.gutter_at_top { page.gutter } else { 0 };
     let width = (page.size.width - left - page.right).max(1);
@@ -8607,7 +8607,7 @@ fn genko_xml(g: &ibis_doc_model::GenkoPaper, page: &ibis_doc_model::PageSetup, i
         )
     };
     let parts = g.parts(width, height, vertical);
-    let single = g.style == ibis_doc_model::GenkoStyle::Frame;
+    let single = g.style == xs_doc_model::GenkoStyle::Frame;
     let (requires, uri, content) = if single {
         ("wps", "http://schemas.microsoft.com/office/word/2010/wordprocessingShape", shape(id + 1, &parts[0]))
     } else {
@@ -8630,7 +8630,7 @@ fn genko_xml(g: &ibis_doc_model::GenkoPaper, page: &ibis_doc_model::PageSetup, i
 /// text path, centred on the margins, behind the text). Its type is Word's
 /// own `#_x0000_t136`, which Word draws by its built-in definition (no
 /// `v:shapetype` written; the test owner checked in Word).
-fn write_watermark(package: &mut Package, part: &str, watermark: Option<&ibis_doc_model::Watermark>, area: (f32, f32), index: usize) -> Result<(), Error> {
+fn write_watermark(package: &mut Package, part: &str, watermark: Option<&xs_doc_model::Watermark>, area: (f32, f32), index: usize) -> Result<(), Error> {
     let doc = package.xml_mut(part)?;
     let root = doc.root_element().ok_or_else(|| unsupported("空のヘッダーのパーツ"))?;
     let old: Vec<NodeId> = doc
@@ -8678,7 +8678,7 @@ fn write_watermark(package: &mut Package, part: &str, watermark: Option<&ibis_do
     Ok(())
 }
 
-pub(crate) fn write_core_properties(package: &mut Package, props: &ibis_doc_model::DocProperties) -> Result<(), Error> {
+pub(crate) fn write_core_properties(package: &mut Package, props: &xs_doc_model::DocProperties) -> Result<(), Error> {
     const CORE_REL: &str = "http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties";
     const CORE_TYPE: &str = "application/vnd.openxmlformats-package.core-properties+xml";
     let rels = package.relationships("")?;
@@ -8735,7 +8735,7 @@ pub(crate) fn write_core_properties(package: &mut Package, props: &ibis_doc_mode
     Ok(())
 }
 
-pub(crate) fn write_app_properties(package: &mut Package, props: &ibis_doc_model::DocProperties) -> Result<(), Error> {
+pub(crate) fn write_app_properties(package: &mut Package, props: &xs_doc_model::DocProperties) -> Result<(), Error> {
     const APP_REL: &str = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties";
     const APP_TYPE: &str = "application/vnd.openxmlformats-officedocument.extended-properties+xml";
     let rels = package.relationships("")?;
@@ -8754,7 +8754,7 @@ pub(crate) fn write_app_properties(package: &mut Package, props: &ibis_doc_model
     xml.push('\n');
     xml.push_str(r#"<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties" xmlns:vt="http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes">"#);
     // XploreSuite: the program that saved the file.
-    xml.push_str(&format!("<Application>{}</Application>", xml_escape(ibis_doc_model::xploresuite_brand::APP_NAME)));
+    xml.push_str(&format!("<Application>{}</Application>", xml_escape(xs_doc_model::xploresuite_brand::APP_NAME)));
     if let Some(c) = &props.company {
         xml.push_str(&format!("<Company>{}</Company>", xml_escape(c)));
     }
@@ -8768,7 +8768,7 @@ pub(crate) fn write_app_properties(package: &mut Package, props: &ibis_doc_model
 }
 
 /// XploreSuite: every save that changes the file names the program that saved it, docProps/app.xml's `Application` (the product's name,
-/// `ibis_doc_model::xploresuite_brand::APP_NAME`): an existing part keeps everything else and gets its `Application` replaced (or
+/// `xs_doc_model::xploresuite_brand::APP_NAME`): an existing part keeps everything else and gets its `Application` replaced (or
 /// added first); a package without one gets a minimal part.
 pub(crate) fn stamp_application(package: &mut Package) -> Result<(), Error> {
     // A save that changed nothing gives back the file as it was (byte for byte): nothing to stamp.
@@ -8777,7 +8777,7 @@ pub(crate) fn stamp_application(package: &mut Package) -> Result<(), Error> {
     }
     const APP_REL: &str = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties";
     const APP_TYPE: &str = "application/vnd.openxmlformats-officedocument.extended-properties+xml";
-    let name = xml_escape(ibis_doc_model::xploresuite_brand::APP_NAME);
+    let name = xml_escape(xs_doc_model::xploresuite_brand::APP_NAME);
     let app_part = package.relationships("")?.iter().find(|r| !r.external && r.kind.ends_with("/extended-properties")).map(|r| r.target.trim_start_matches('/').to_string());
     let existing = app_part.as_deref().filter(|p| package.contains(p)).and_then(|p| package.read(p).ok()).and_then(|b| String::from_utf8(b).ok());
     let xml = match existing {
@@ -8811,7 +8811,7 @@ pub(crate) fn stamp_application(package: &mut Package) -> Result<(), Error> {
 
 pub(crate) fn write_custom_properties(
     package: &mut Package,
-    custom_props: &[ibis_doc_model::CustomProperty],
+    custom_props: &[xs_doc_model::CustomProperty],
     mark_as_final: bool,
 ) -> Result<(), Error> {
     const CUSTOM_REL: &str = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/custom-properties";
@@ -8848,22 +8848,22 @@ pub(crate) fn write_custom_properties(
     for prop in custom_props {
         xml.push_str(&format!(r#"<property fmtid="{{D5CDD505-2E9C-101B-9397-08002B2CF9AE}}" pid="{}" name="{}">"#, pid, xml_escape(&prop.name)));
         match &prop.value {
-            ibis_doc_model::CustomPropertyValue::Text(s) => {
+            xs_doc_model::CustomPropertyValue::Text(s) => {
                 xml.push_str("<vt:lpwstr>");
                 xml.push_str(&xml_escape(s));
                 xml.push_str("</vt:lpwstr>");
             }
-            ibis_doc_model::CustomPropertyValue::Number(s) => {
+            xs_doc_model::CustomPropertyValue::Number(s) => {
                 xml.push_str("<vt:r8>");
                 xml.push_str(&xml_escape(s));
                 xml.push_str("</vt:r8>");
             }
-            ibis_doc_model::CustomPropertyValue::Bool(b) => {
+            xs_doc_model::CustomPropertyValue::Bool(b) => {
                 xml.push_str("<vt:bool>");
                 xml.push_str(if *b { "true" } else { "false" });
                 xml.push_str("</vt:bool>");
             }
-            ibis_doc_model::CustomPropertyValue::DateTime(s) => {
+            xs_doc_model::CustomPropertyValue::DateTime(s) => {
                 xml.push_str("<vt:filetime>");
                 xml.push_str(&xml_escape(s));
                 xml.push_str("</vt:filetime>");

@@ -627,12 +627,12 @@ fn extract_jxl_png(
 /// PowerPoint slide (`slide_idx`) as a [`ShapeKind::Picture`] shape, returning
 /// the extracted [`DicomNonDiagnosticAsset`].
 pub fn embed_dicom_into_pptx_slide(
-    presentation: &mut ibis_doc_model::Presentation,
+    presentation: &mut xs_doc_model::Presentation,
     slide_idx: usize,
     dcm_bytes: &[u8],
     profile: &DicomAnonymizationProfile,
 ) -> Result<DicomNonDiagnosticAsset, Error> {
-    use ibis_doc_model::{EMU_PER_POINT, EmuRect, MediaFormat, Picture, Shape, ShapeKind};
+    use xs_doc_model::{EMU_PER_POINT, EmuRect, MediaFormat, Picture, Shape, ShapeKind};
 
     let asset = anonymize_and_extract(dcm_bytes, profile)?;
     let Some(png) = asset.png_bytes.clone() else {
@@ -669,7 +669,7 @@ pub fn embed_dicom_into_pptx_slide(
 /// blocks (disclaimer, anonymized PNG preview, imaging parameter table) into an
 /// existing Word (`FlowDocument`) presentation.
 pub fn embed_dicom_into_docx_flow(
-    presentation: &mut ibis_doc_model::Presentation,
+    presentation: &mut xs_doc_model::Presentation,
     dcm_bytes: &[u8],
     profile: &DicomAnonymizationProfile,
 ) -> Result<DicomNonDiagnosticAsset, Error> {
@@ -983,7 +983,7 @@ mod tests {
         assert_eq!(pptx.presentation.slides[0].shapes.len(), before_shapes + 1);
         assert!(matches!(
             pptx.presentation.slides[0].shapes.last().unwrap().kind,
-            ibis_doc_model::ShapeKind::Picture(_)
+            xs_doc_model::ShapeKind::Picture(_)
         ));
 
         // Embed directly into a blank DOCX flow

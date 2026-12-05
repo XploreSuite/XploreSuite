@@ -6,7 +6,7 @@ use gpui_kit::*;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::component::{h_flex,v_flex};
 use crate::{chrome, editor::SlideEditor, format::with_format, i18n::text};
-use ibis_doc_model::Rgb;
+use xs_doc_model::Rgb;
 
 #[derive(Default)]
 pub struct ThemeColorsUi {

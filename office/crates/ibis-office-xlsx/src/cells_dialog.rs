@@ -7,7 +7,7 @@
 use crate::shell::chrome::SidebarPanel;
 use crate::shell::editor::SlideEditor;
 use gpui_kit::*;
-use ibis_doc_model::sheet_command::Axis;
+use xs_doc_model::sheet_command::Axis;
 use crate::ext::*;
 
 pub(crate) struct CellsDialog {
@@ -21,7 +21,7 @@ pub(crate) struct CellsDialog {
 const INSERT_OPTIONS: [&str; 4] = ["_shell.insert-cells-shift-cells-right", "docx.context-menu.insert-cells-shift-down", "_xlsx.insert-row", "_xlsx.insert-column"];
 const DELETE_OPTIONS: [&str; 4] = ["_shell.delete-cells-shift-cells-left", "docx.context-menu.delete-cells-shift-up", "docx.context-menu.delete-row", "docx.context-menu.delete-column"];
 
-#[ibis_office_macros::editor_ext(CellsDialogExt)]
+#[xs_office_macros::editor_ext(CellsDialogExt)]
 impl SlideEditor {
     /// Whether the selection covers whole rows (either via row header selection,
     /// Shift+Space, or selecting all columns in the sheet).

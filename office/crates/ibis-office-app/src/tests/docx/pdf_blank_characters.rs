@@ -11,7 +11,7 @@ use crate::export::{Format, Options, export};
 fn pdf_text(file: &str) -> String {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let data = std::fs::read(root.join("test/editing").join(file)).expect("the file");
-    let presentation = ibis_formats::read(&data).expect("a document");
+    let presentation = xs_formats::read(&data).expect("a document");
     let out_dir = root.join("target/scenario/pdf_blank_characters");
     std::fs::create_dir_all(&out_dir).unwrap();
     let name = std::path::Path::new(file).file_stem().unwrap().to_string_lossy().into_owned();
@@ -39,7 +39,7 @@ fn pdf_text(file: &str) -> String {
     };
     export(presentation, &options).expect("the PDF");
     let bytes = std::fs::read(out_dir.join(format!("{name}.pdf"))).expect("the PDF");
-    let mut viewer = ibis_office_pdf::PdfViewerState::open(bytes).expect("a PDF");
+    let mut viewer = xs_office_pdf::PdfViewerState::open(bytes).expect("a PDF");
     viewer.select_all();
     viewer.selected_text()
 }

@@ -10,7 +10,7 @@
 use std::collections::HashMap;
 use std::sync::LazyLock;
 
-use ibis_doc_model::BevelPreset;
+use xs_doc_model::BevelPreset;
 
 /// Samples across the width of the bevel.
 pub(crate) const SAMPLES: usize = 16;

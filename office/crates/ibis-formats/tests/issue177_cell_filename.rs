@@ -3,8 +3,8 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! #177 regression: the volatile cells calculated again on open (CELL among them) must know the file, so the common
 //! sheet-name formula keeps showing the sheet name instead of turning into #VALUE!.
-use ibis_doc_model::{CellValue, Presentation, ShapeKind};
-use ibis_ooxml::{Package, SaveOptions};
+use xs_doc_model::{CellValue, Presentation, ShapeKind};
+use xs_ooxml::{Package, SaveOptions};
 
 const FORMULA: &str = r#"MID(CELL("filename",A1),FIND("]",CELL("filename",A1))+1,255)"#;
 
@@ -38,13 +38,13 @@ fn h1(p: &Presentation) -> CellValue {
 fn sheet_name_formula_survives_open_with_a_path() {
     let (data, name) = book();
     let path = "/dir/Book.xlsx".to_string();
-    let opened = ibis_calc::eval::convert::with_opening_file(Some(path), || ibis_formats::open(data)).unwrap();
+    let opened = xs_calc::eval::convert::with_opening_file(Some(path), || xs_formats::open(data)).unwrap();
     assert_eq!(h1(&opened.presentation), CellValue::Text(name));
 }
 
 #[test]
 fn sheet_name_formula_keeps_its_cache_without_a_path() {
     let (data, _) = book();
-    let opened = ibis_calc::eval::convert::with_opening_file(None, || ibis_formats::open(data)).unwrap();
+    let opened = xs_calc::eval::convert::with_opening_file(None, || xs_formats::open(data)).unwrap();
     assert_eq!(h1(&opened.presentation), CellValue::Text("CACHED".into()));
 }

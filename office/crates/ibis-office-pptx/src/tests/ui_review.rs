@@ -4,7 +4,7 @@
 //! Behavioral checks for the live settings and shared table migration.
 use gpui_kit::*;
 use gpui_kit::component::{input::InputEvent, slider::SliderEvent};
-use ibis_doc_model::{AutoShape, Color, EmuRect, Fill, Geometry, Shape, ShapeId, ShapeKind};
+use xs_doc_model::{AutoShape, Color, EmuRect, Fill, Geometry, Shape, ShapeId, ShapeKind};
 use crate::shell::scenario::{Scenario, button_probe as buttons};
 use crate::ext::*;
 
@@ -17,7 +17,7 @@ pub(crate) fn all()->Vec<(&'static str,fn())>{vec![
     ("pptx::ui_review_slide_dimensions_keep_exact_emu",slide_dimensions),
 ]}
 fn fixture()->(Scenario,Vec<ShapeId>){
-    fixture_from(Scenario::new_document(ibis_formats::Kind::Presentation))
+    fixture_from(Scenario::new_document(xs_formats::Kind::Presentation))
 }
 fn fixture_from(mut s:Scenario)->(Scenario,Vec<ShapeId>){
     s.size(1200.,900.);
@@ -45,13 +45,13 @@ fn sidebar_live(){
     assert_eq!(s.with(|e,_|e.slide().shape(id).unwrap().frame.width),original,"one Undo restores the live edit");
     assert!((s.with(|_,cx|field.read(cx).value().trim().parse::<f64>().unwrap()) - original as f64/360_000.).abs() < 0.0001);
     s.update(|e,w,cx|{let f=e.pptx().unwrap().sidebar_settings.as_ref().unwrap().fields[5].clone();f.update(cx,|f,cx|{f.set_value("336699",w,cx);cx.emit(InputEvent::Change);});});
-    assert!(s.with(|e,_|matches!(&e.slide().shape(id).unwrap().kind,ShapeKind::Auto(a)if a.fill==Fill::Solid(Color::opaque(ibis_doc_model::Rgb(0x336699))))));
+    assert!(s.with(|e,_|matches!(&e.slide().shape(id).unwrap().kind,ShapeKind::Auto(a)if a.fill==Fill::Solid(Color::opaque(xs_doc_model::Rgb(0x336699))))));
     let saved_count=s.with(|e,_|e.slide().shapes.len());
-    s.update(|e,_,cx|{let slide=e.current_slide;e.run(vec![ibis_doc_model::Command::SetShapeName {slide,shape:id,name:"UI live sidebar sample".into()}],cx);});
+    s.update(|e,_,cx|{let slide=e.current_slide;e.run(vec![xs_doc_model::Command::SetShapeName {slide,shape:id,name:"UI live sidebar sample".into()}],cx);});
     s.save_as("live-sidebar.pptx");let loaded=s.reopen();
     let (saved_slide,saved_id)=loaded.slides.iter().find_map(|slide|slide.shape_names.iter().find(|(_,name)|name.as_str()=="UI live sidebar sample").map(|(id,_)|(slide,*id))).expect("the added sample survives save/reopen");
     assert_eq!(saved_slide.shapes.len(),saved_count,"pre-existing shapes survive the settings edit");
-    assert!(matches!(&saved_slide.shape(saved_id).unwrap().kind,ShapeKind::Auto(a)if a.fill==Fill::Solid(Color::opaque(ibis_doc_model::Rgb(0x336699)))));
+    assert!(matches!(&saved_slide.shape(saved_id).unwrap().kind,ShapeKind::Auto(a)if a.fill==Fill::Solid(Color::opaque(xs_doc_model::Rgb(0x336699)))));
     s.update(|e,_,cx|{e.set_selection(Vec::new());cx.notify();});
     let slide_field=s.with(|e,_|e.pptx().unwrap().sidebar_settings.as_ref().unwrap().fields[0].clone());
     assert_ne!(slide_field.entity_id(),entity,"selection changes rebuild the settings model");
@@ -120,7 +120,7 @@ fn smartart_drag(){
 
 fn slide_dimensions(){
     let mut s=Scenario::open("test/editing/pptx-plan.pptx");
-    s.update(|e,_,cx|{e.run(vec![ibis_doc_model::Command::SetSlideSize {size:ibis_doc_model::EmuSize::new(12_192_007,6_858_011)}],cx);});
+    s.update(|e,_,cx|{e.run(vec![xs_doc_model::Command::SetSlideSize {size:xs_doc_model::EmuSize::new(12_192_007,6_858_011)}],cx);});
     let exact=s.with(|e,_|e.presentation().slide_size);
     s.update(|e,w,cx|e.open_slide_size_panel(w,cx));
     s.update(|e,w,cx|e.apply_slide_size_panel(w,cx));

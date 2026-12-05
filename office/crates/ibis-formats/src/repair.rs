@@ -10,8 +10,8 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use ibis_doc_model::Presentation;
-use ibis_ooxml::zip::{EntryMeta, Writer};
+use xs_doc_model::Presentation;
+use xs_ooxml::zip::{EntryMeta, Writer};
 
 use crate::{Error, Source};
 
@@ -339,7 +339,7 @@ pub fn repair_workbook(data: &[u8], mode: RepairMode) -> Result<RepairedWorkbook
 
     let clean_bytes = writer.finish().map_err(|e| Error::new(format!("パッケージの再構築に失敗しました: {}", e)))?;
 
-    // 10. Open using standard ibis_formats::open.
+    // 10. Open using standard xs_formats::open.
     let opened = crate::open(clean_bytes.clone()).map_err(|e| {
         Error::new(format!("修復後データの解析に失敗しました: {}", e))
     })?;
@@ -350,7 +350,7 @@ pub fn repair_workbook(data: &[u8], mode: RepairMode) -> Result<RepairedWorkbook
     let mut formulas_recovered = 0;
     for slide in &opened.presentation.slides {
         for shape in &slide.shapes {
-            if let ibis_doc_model::ShapeKind::Sheet(sheet) = &shape.kind {
+            if let xs_doc_model::ShapeKind::Sheet(sheet) = &shape.kind {
                 for cell in &sheet.cells {
                     cells_recovered += 1;
                     if cell.formula.is_some() {
@@ -409,7 +409,7 @@ fn extract_parts(data: &[u8], logs: &mut Vec<RepairLogEntry>) -> HashMap<String,
     let mut parts = HashMap::new();
 
     // First attempt: read via standard Archive.
-    if let Ok(archive) = ibis_ooxml::zip::Archive::new(Arc::from(data)) {
+    if let Ok(archive) = xs_ooxml::zip::Archive::new(Arc::from(data)) {
         for entry in archive.entries() {
             if let Ok(bytes) = archive.read(entry) {
                 parts.insert(entry.name.clone(), bytes);
@@ -830,7 +830,7 @@ pub fn repair_document(data: &[u8], mode: RepairMode) -> Result<RepairedDocument
         parts_reconstructed += 1;
     }
 
-    // 6. Repack into valid ZIP archive using ibis_ooxml::zip::Writer.
+    // 6. Repack into valid ZIP archive using xs_ooxml::zip::Writer.
     let mut writer = Writer::new();
     let mut sorted_parts: Vec<(String, Vec<u8>)> = parts.into_iter().collect();
     sorted_parts.sort_by(|a, b| a.0.cmp(&b.0));
@@ -859,16 +859,16 @@ pub fn repair_document(data: &[u8], mode: RepairMode) -> Result<RepairedDocument
     if let Some(doc) = &opened.presentation.flow {
         for block in &doc.body {
             match block {
-                ibis_doc_model::Block::Paragraph(p) => {
+                xs_doc_model::Block::Paragraph(p) => {
                     paragraphs_recovered += 1;
                     runs_recovered += p.runs.len();
                 }
-                ibis_doc_model::Block::Table(t) => {
+                xs_doc_model::Block::Table(t) => {
                     tables_recovered += 1;
                     for row in &t.rows {
                         for cell in &row.cells {
                             for b in &cell.blocks {
-                                if let ibis_doc_model::Block::Paragraph(p) = b {
+                                if let xs_doc_model::Block::Paragraph(p) = b {
                                     paragraphs_recovered += 1;
                                     runs_recovered += p.runs.len();
                                 }

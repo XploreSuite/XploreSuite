@@ -6,7 +6,7 @@
 //! an SVG picture.
 
 use gpui_kit::*;
-use ibis_doc_model::{
+use xs_doc_model::{
     CellAlign, CellRange, CellValue, Command, EmuRect, Fill, Geometry, Shape, ShapeId, ShapeKind, SlideId, TextBody,
 };
 
@@ -257,7 +257,7 @@ fn glyph_row_bits(ch: char, row: usize) -> u8 {
 pub use crate::shell::dib_picture::rgba_to_png;
 
 /// Calculate the total size in EMU of a cell range on a sheet.
-pub(crate) fn sheet_range_emu_size(sheet: &ibis_doc_model::Sheet, range: CellRange) -> (i64, i64) {
+pub(crate) fn sheet_range_emu_size(sheet: &xs_doc_model::Sheet, range: CellRange) -> (i64, i64) {
     let mut w_emu = 0i64;
     for col in range.first_column..=range.last_column {
         let emu = sheet.columns.get(col as usize).copied().unwrap_or(sheet.default_column);
@@ -272,7 +272,7 @@ pub(crate) fn sheet_range_emu_size(sheet: &ibis_doc_model::Sheet, range: CellRan
 }
 
 /// Render a cell range of a worksheet to an in-memory PNG byte vector.
-pub(crate) fn render_sheet_range_to_png(sheet: &ibis_doc_model::Sheet, range: CellRange) -> Option<Vec<u8>> {
+pub(crate) fn render_sheet_range_to_png(sheet: &xs_doc_model::Sheet, range: CellRange) -> Option<Vec<u8>> {
     let mut col_widths = Vec::new();
     for col in range.first_column..=range.last_column {
         let emu = sheet.columns.get(col as usize).copied().unwrap_or(sheet.default_column);
@@ -368,7 +368,7 @@ pub(crate) fn render_sheet_range_to_png(sheet: &ibis_doc_model::Sheet, range: Ce
 }
 
 /// The size in SVG units (96 dpi pixels) of a cell range, and the offsets of its column and row edges.
-fn range_edges(sheet: &ibis_doc_model::Sheet, range: CellRange) -> (Vec<f64>, Vec<f64>) {
+fn range_edges(sheet: &xs_doc_model::Sheet, range: CellRange) -> (Vec<f64>, Vec<f64>) {
     let mut xs = vec![0.0];
     for col in range.first_column..=range.last_column {
         let emu = sheet.columns.get(col as usize).copied().unwrap_or(sheet.default_column);
@@ -397,14 +397,14 @@ fn xml_escape(text: &str) -> String {
     out
 }
 
-fn svg_color(c: ibis_doc_model::Rgb) -> String {
+fn svg_color(c: xs_doc_model::Rgb) -> String {
     format!("#{:02x}{:02x}{:02x}", c.r(), c.g(), c.b())
 }
 
 /// Stroke width(s) and dash pattern of a cell border line (SpreadsheetML `ST_BorderStyle`: thin 1 px, medium 2 px, thick 3 px,
 /// hair a half pixel; a double border is two thin lines).
-fn border_stroke(line: ibis_doc_model::BorderLine) -> (f64, &'static str) {
-    use ibis_doc_model::BorderLine::*;
+fn border_stroke(line: xs_doc_model::BorderLine) -> (f64, &'static str) {
+    use xs_doc_model::BorderLine::*;
     match line {
         Hair => (0.5, ""),
         Thin | Double => (1.0, ""),
@@ -425,7 +425,7 @@ fn border_stroke(line: ibis_doc_model::BorderLine) -> (f64, &'static str) {
 /// stays sharp at any size and a receiver that reads SVG gets the text). The columns and rows are the widths and heights
 /// the sheet has. The text is placed by the cell's alignment and the font's ascent and descent; a cell's text is clipped to
 /// the cell (a left-aligned text runs on over the empty cells to its right), and is not wrapped to the width.
-pub fn sheet_range_svg(sheet: &ibis_doc_model::Sheet, range: CellRange) -> Option<String> {
+pub fn sheet_range_svg(sheet: &xs_doc_model::Sheet, range: CellRange) -> Option<String> {
     use std::fmt::Write;
     if range.last_column < range.first_column || range.last_row < range.first_row {
         return None;
@@ -519,7 +519,7 @@ pub fn sheet_range_svg(sheet: &ibis_doc_model::Sheet, range: CellRange) -> Optio
                 let Some(border) = border else { continue };
                 let (w, dash) = border_stroke(border.line);
                 let dash = if dash.is_empty() { String::new() } else { format!(r#" stroke-dasharray="{dash}""#) };
-                if border.line == ibis_doc_model::BorderLine::Double {
+                if border.line == xs_doc_model::BorderLine::Double {
                     // Two thin lines a pixel apart, either side of the edge.
                     let (dx, dy) = if ay == by { (0.0, 1.0) } else { (1.0, 0.0) };
                     for sign in [-1.0, 1.0] {
@@ -556,13 +556,13 @@ pub fn sheet_range_svg(sheet: &ibis_doc_model::Sheet, range: CellRange) -> Optio
             let lines: Vec<&str> = cell.text.split('\n').collect();
             let block = size * (ascent + descent) * lines.len() as f64;
             let top = match style.vertical {
-                ibis_doc_model::CellVerticalAlign::Top => y0 + 1.0,
-                ibis_doc_model::CellVerticalAlign::Center | ibis_doc_model::CellVerticalAlign::Justify | ibis_doc_model::CellVerticalAlign::Distributed => (y0 + y1 - block) / 2.0,
-                ibis_doc_model::CellVerticalAlign::Bottom => y1 - 1.0 - block,
+                xs_doc_model::CellVerticalAlign::Top => y0 + 1.0,
+                xs_doc_model::CellVerticalAlign::Center | xs_doc_model::CellVerticalAlign::Justify | xs_doc_model::CellVerticalAlign::Distributed => (y0 + y1 - block) / 2.0,
+                xs_doc_model::CellVerticalAlign::Bottom => y1 - 1.0 - block,
             };
             clip += 1;
             write!(defs, r#"<clipPath id="c{clip}"><rect x="{x0:.2}" y="{y0:.2}" width="{:.2}" height="{:.2}"/></clipPath>"#, clip_x1 - x0, y1 - y0).ok()?;
-            let decoration = match (style.underline != ibis_doc_model::CellUnderline::None, style.strike) {
+            let decoration = match (style.underline != xs_doc_model::CellUnderline::None, style.strike) {
                 (true, true) => " text-decoration=\"underline line-through\"",
                 (true, false) => " text-decoration=\"underline\"",
                 (false, true) => " text-decoration=\"line-through\"",
@@ -593,7 +593,7 @@ fn last_column_of(spans: &std::collections::HashMap<(u32, u32), (u32, u32)>, row
     spans.get(&(row, column)).map_or(default, |&(_, c1)| c1)
 }
 
-#[ibis_office_macros::editor_ext(CopyPicture)]
+#[xs_office_macros::editor_ext(CopyPicture)]
 impl SlideEditor {
     /// Render selected cell range as a PNG image.
     pub(crate) fn render_range_as_picture(&self, range: CellRange) -> Option<Vec<u8>> {
@@ -611,7 +611,7 @@ impl SlideEditor {
         match &shape.kind {
             ShapeKind::Picture(pic) => {
                 if let Some(media) = self.presentation().media(pic.media) {
-                    if media.format == ibis_doc_model::MediaFormat::Png {
+                    if media.format == xs_doc_model::MediaFormat::Png {
                         return Some(media.data.to_vec());
                     }
                 }
@@ -735,7 +735,7 @@ impl SlideEditor {
                     cx.write_to_clipboard(gpui_kit::ClipboardItem::new_image(&image));
                     if let ShapeKind::Picture(pic) = &shape.kind
                         && let Some(media) = self.presentation().media(pic.media)
-                        && media.format == ibis_doc_model::MediaFormat::Svg
+                        && media.format == xs_doc_model::MediaFormat::Svg
                         && let Ok(svg) = std::str::from_utf8(&media.data)
                     {
                         crate::native_shape_clipboard::write_svg(svg);
@@ -869,10 +869,10 @@ impl SlideEditor {
         let frame = EmuRect::new(x, y, w_emu, h_emu);
 
         // 5. Register media and shape
-        let media = self.document.ids().add_media(ibis_doc_model::MediaFormat::Svg, png.clone());
-        self.resources.add_picture(media, ibis_doc_model::MediaFormat::Svg, &png);
+        let media = self.document.ids().add_media(xs_doc_model::MediaFormat::Svg, png.clone());
+        self.resources.add_picture(media, xs_doc_model::MediaFormat::Svg, &png);
         let shape_id = self.document.ids().new_shape_id();
-        let picture = ibis_doc_model::Picture::new(media);
+        let picture = xs_doc_model::Picture::new(media);
         let shape = Shape::new(shape_id, frame, ShapeKind::Picture(picture));
 
         let mut commands = vec![
@@ -888,7 +888,7 @@ impl SlideEditor {
                 format!("{start_name}:{end_name}")
             };
             let formula_str = match (&source_sheet_name, source_slide != slide_id) {
-                (Some(name), true) => format!("={}!{range_ref}", ibis_calc::formula::quote_sheet(name)),
+                (Some(name), true) => format!("={}!{range_ref}", xs_calc::formula::quote_sheet(name)),
                 _ => format!("={range_ref}"),
             };
             commands.push(Command::SetShapeFormula {

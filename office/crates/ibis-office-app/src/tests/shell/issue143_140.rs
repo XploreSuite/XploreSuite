@@ -6,7 +6,7 @@
 use super::Scenario;
 use crate::shell::chrome::MenuEntry;
 use crate::shell::save_location;
-use ibis_doc_model::{Block, FlowPos, LineNumberRestart};
+use xs_doc_model::{Block, FlowPos, LineNumberRestart};
 use crate::docx::ext::*;
 
 pub(crate) fn all() -> Vec<(&'static str, fn())> {
@@ -164,7 +164,7 @@ fn line_numbers() {
     let sections = |s: &mut Scenario| {
         s.with(|e, _| {
             let doc = e.flow().unwrap();
-            let state = ibis_doc_model::flow_command::section_state(doc, &ibis_doc_model::flow_command::section_paragraphs(doc));
+            let state = xs_doc_model::flow_command::section_state(doc, &xs_doc_model::flow_command::section_paragraphs(doc));
             let mut all = vec![state.page.line_numbers];
             all.extend(state.breaks.iter().filter_map(|(_, _, setup)| setup.as_ref().map(|s| s.page.line_numbers)));
             all

@@ -27,7 +27,7 @@ pub(crate) fn all() -> Vec<(&'static str, fn())> {
 fn pdf() -> Option<PathBuf> {
     let root = crate::shell::scenario::repo_root();
     let data = std::fs::read(root.join(FILE)).ok()?;
-    let presentation = ibis_formats::read_xlsx(&data).unwrap();
+    let presentation = xs_formats::read_xlsx(&data).unwrap();
     let out_dir = root.join("target/scenario/issue189");
     std::fs::create_dir_all(&out_dir).unwrap();
     let options = Options {

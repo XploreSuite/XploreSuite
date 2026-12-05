@@ -11,7 +11,7 @@ use gpui_kit::component::{Sizable as _, h_flex, v_flex};
 use gpui_kit::*;
 use gpui_kit::prelude::FluentBuilder as _;
 use crate::shell::palette::rgb;
-use ibis_doc_model::{CellEdit, CellInput, CellValue, Command, Hyperlink, Rgb, SheetCommand, StyleChange};
+use xs_doc_model::{CellEdit, CellInput, CellValue, Command, Hyperlink, Rgb, SheetCommand, StyleChange};
 
 use crate::shell::chrome::SidebarPanel;
 use crate::shell::editor::SlideEditor;
@@ -26,7 +26,7 @@ pub struct LinkPanel {
     pub(crate) tooltip: Entity<InputState>,
 }
 
-#[ibis_office_macros::editor_ext(Links)]
+#[xs_office_macros::editor_ext(Links)]
 impl SlideEditor {
     /// The link of the selected cell.
     pub fn current_link(&self) -> Option<Hyperlink> {
@@ -177,7 +177,7 @@ impl SlideEditor {
         let mut places: Vec<(String, String)> = Vec::new();
         if let Some(w) = self.presentation().workbook.as_ref() {
             for s in w.sheets.iter().filter(|s| s.slide.is_some()) {
-                let ref_str = format!("#{}!A1", ibis_calc::formula::quote_sheet(&s.name));
+                let ref_str = format!("#{}!A1", xs_calc::formula::quote_sheet(&s.name));
                 places.push((s.name.clone(), ref_str));
             }
             for n in w.names.iter().filter(|n| !n.hidden && !n.name.starts_with("_xlnm.")).take(6) {

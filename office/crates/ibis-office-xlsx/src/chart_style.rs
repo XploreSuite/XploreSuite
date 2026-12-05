@@ -2,8 +2,8 @@
 // Copyright (c) ibis inc.
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! ibisOffice visual presets, written as explicit OOXML formatting, not imitations of numbered Office styles.
-use ibis_doc_model::chart::AxisKind;
-use ibis_doc_model::{Chart, Color, EMU_PER_POINT, Fill, Rgb, Stroke};
+use xs_doc_model::chart::AxisKind;
+use xs_doc_model::{Chart, Color, EMU_PER_POINT, Fill, Rgb, Stroke};
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum ChartStylePreset {
     Standard,

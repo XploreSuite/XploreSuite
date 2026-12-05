@@ -3,15 +3,15 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! A column shown again, hidden, or fitted to its contents is saved, and reads back as it was left (N1, N2 of the 0.8.5 review).
 
-use ibis_doc_model::sheet_calc::sheet_of_slide;
-use ibis_doc_model::sheet_command::Axis;
-use ibis_doc_model::{Command, Document, EMU_PER_POINT, Presentation, SheetCommand, SlideId};
-use ibis_formats::SaveOptions;
+use xs_doc_model::sheet_calc::sheet_of_slide;
+use xs_doc_model::sheet_command::Axis;
+use xs_doc_model::{Command, Document, EMU_PER_POINT, Presentation, SheetCommand, SlideId};
+use xs_formats::SaveOptions;
 
-fn open() -> (Vec<u8>, ibis_formats::Opened) {
+fn open() -> (Vec<u8>, xs_formats::Opened) {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test/editing/xlsx-sales.xlsx");
     let data = std::fs::read(path).unwrap();
-    let opened = ibis_formats::open(data.clone()).unwrap();
+    let opened = xs_formats::open(data.clone()).unwrap();
     (data, opened)
 }
 
@@ -24,8 +24,8 @@ fn widths(p: &Presentation) -> Vec<i64> {
     sheet_of_slide(s).unwrap().columns.iter().map(|&w| w as i64).collect()
 }
 
-fn reopen(bytes: Vec<u8>) -> ibis_formats::Opened {
-    ibis_formats::open(bytes).unwrap()
+fn reopen(bytes: Vec<u8>) -> xs_formats::Opened {
+    xs_formats::open(bytes).unwrap()
 }
 
 /// Hidden, saved, opened, shown again, saved, opened: the column is shown.

@@ -10,8 +10,8 @@
 use gpui_kit::component::{ActiveTheme as _, Sizable as _, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
-use ibis_doc_model::sheet_calc::sheet_of_slide;
-use ibis_doc_model::{CfKind, SlideId};
+use xs_doc_model::sheet_calc::sheet_of_slide;
+use xs_doc_model::{CfKind, SlideId};
 
 use crate::shell::chrome::SidebarPanel;
 use crate::shell::editor::SlideEditor;
@@ -71,7 +71,7 @@ fn is_unsupported_function(name: &str) -> bool {
         .trim_start_matches("_XLPM.");
 
     // 1. ibis-calc の関数情報テーブルで prefix が設定されているか（Excel 2007 より新しい関数）
-    if let Some(info) = ibis_calc::functions::table::function_info(stripped) {
+    if let Some(info) = xs_calc::functions::table::function_info(stripped) {
         if !info.prefix.is_empty() {
             return true;
         }
@@ -131,14 +131,14 @@ fn is_unsupported_function(name: &str) -> bool {
 /// 数式文字列から未対応の関数名を抽出する
 fn find_unsupported_functions(formula_text: &str) -> Vec<String> {
     let mut unsupported = Vec::new();
-    let Ok(tokens) = ibis_calc::formula::lexer::tokenize(formula_text) else {
+    let Ok(tokens) = xs_calc::formula::lexer::tokenize(formula_text) else {
         return unsupported;
     };
     for (i, t) in tokens.iter().enumerate() {
-        if let ibis_calc::formula::lexer::Token::Word(w) = &t.token {
+        if let xs_calc::formula::lexer::Token::Word(w) = &t.token {
             let is_call = matches!(
                 tokens.get(i + 1).map(|next| &next.token),
-                Some(ibis_calc::formula::lexer::Token::LParen)
+                Some(xs_calc::formula::lexer::Token::LParen)
             );
             if is_call && is_unsupported_function(w) {
                 let clean_name = w
@@ -156,7 +156,7 @@ fn find_unsupported_functions(formula_text: &str) -> Vec<String> {
 }
 
 /// ワークブック全体をスキャンして Excel 97-2003 との互換性問題を検査する
-pub(crate) fn check_compatibility(p: &ibis_doc_model::Presentation) -> CompatibilityReport {
+pub(crate) fn check_compatibility(p: &xs_doc_model::Presentation) -> CompatibilityReport {
     let mut significant = Vec::new();
     let mut minor = Vec::new();
 
@@ -360,7 +360,7 @@ pub(crate) struct CompatibilityPanel {
     pub(crate) message: String,
 }
 
-#[ibis_office_macros::editor_ext(CompatibilityPanelExt)]
+#[xs_office_macros::editor_ext(CompatibilityPanelExt)]
 impl SlideEditor {
     /// 互換性チェック パネルを開く
     pub fn open_xlsx_compatibility_panel(&mut self, _window: &mut Window, cx: &mut Context<Self>) {

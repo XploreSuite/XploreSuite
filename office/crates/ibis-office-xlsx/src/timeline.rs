@@ -5,10 +5,10 @@
 //! bar scrolled. The pivot tables it is on keep the items within the selection.
 
 use gpui_kit::*;
-use ibis_doc_model::pivot::PivotItem;
-use ibis_doc_model::slicer::locate_pivot;
-use ibis_doc_model::timeline::{Timeline, TimelineHit, first_shown, period_at_x, scroll_at_thumb_x};
-use ibis_doc_model::{CellValue, Command, EmuRect, ShapeId, ShapeKind, SheetCommand, SlideId};
+use xs_doc_model::pivot::PivotItem;
+use xs_doc_model::slicer::locate_pivot;
+use xs_doc_model::timeline::{Timeline, TimelineHit, first_shown, period_at_x, scroll_at_thumb_x};
+use xs_doc_model::{CellValue, Command, EmuRect, ShapeId, ShapeKind, SheetCommand, SlideId};
 
 use crate::shell::editor::SlideEditor;
 use crate::ext::*;
@@ -29,7 +29,7 @@ pub(crate) struct TimelineDrag {
     pub(crate) kind: TimelineDragKind,
 }
 
-#[ibis_office_macros::editor_ext(TimelineExt)]
+#[xs_office_macros::editor_ext(TimelineExt)]
 impl SlideEditor {
     /// A press on a timeline shape (`false`: not on any part of it, the press is for the shape).
     pub(crate) fn timeline_press(&mut self, shape: ShapeId, event: &MouseDownEvent, cx: &mut Context<Self>) -> bool {
@@ -39,13 +39,13 @@ impl SlideEditor {
         let t = (**t).clone();
         let frame = sh.frame;
         let p = layout.to_emu(event.position);
-        let Some(hit) = ibis_doc_model::timeline::hit(&t, frame.width, frame.height, p.x - frame.x, p.y - frame.y) else { return false };
+        let Some(hit) = xs_doc_model::timeline::hit(&t, frame.width, frame.height, p.x - frame.x, p.y - frame.y) else { return false };
         let slide = self.current_slide;
         let mut next = t.clone();
         match hit {
             TimelineHit::Clear => next.selection = None,
             TimelineHit::Level => {
-                next.level = (t.level + 1) % ibis_doc_model::timeline::LEVELS;
+                next.level = (t.level + 1) % xs_doc_model::timeline::LEVELS;
                 next.selection_level = next.level;
             }
             TimelineHit::Period(i) => {

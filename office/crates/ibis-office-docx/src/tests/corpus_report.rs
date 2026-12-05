@@ -1024,7 +1024,7 @@ fn s8_dash_dot_stroked_border_band() {
 /// Word は回り込みの箱の横の段落にある赤い横線も描く（赤い線は2本）。
 fn s9_shape_beside_square_wrap_drawn() {
     let pages = laid_out("shapes-4-square-wrap-hides-shapes.docx");
-    let red = pages.pages.iter().flat_map(|p| &p.items).filter(|i| matches!(i, Item::Shape { shape, .. } if matches!(&shape.kind, ibis_doc_model::ShapeKind::Line(s) if s.color.rgb == ibis_doc_model::Rgb(0xff0000)))).count();
+    let red = pages.pages.iter().flat_map(|p| &p.items).filter(|i| matches!(i, Item::Shape { shape, .. } if matches!(&shape.kind, xs_doc_model::ShapeKind::Line(s) if s.color.rgb == xs_doc_model::Rgb(0xff0000)))).count();
     assert_eq!(red, 2, "red lines drawn; Word: 2 (the one beside the box too)");
 }
 
@@ -1448,7 +1448,7 @@ fn c006_b1_text_box_east_asian_font_as_body() {
         .find_map(|i| if let Item::Shape { shape, .. } = i { shape.text_body() } else { None })
         .and_then(|t| t.paragraphs.iter().flat_map(|p| &p.runs).find(|r| r.text.contains("ダミー部品")).map(|r| r.style.clone()))
         .expect("the text box's run");
-    let boxed = s.with(move |e, _| e.resources.font(&ibis_doc_model::TextStyle::default().with_run(&style)));
+    let boxed = s.with(move |e, _| e.resources.font(&xs_doc_model::TextStyle::default().with_run(&style)));
     assert_eq!(boxed.family, body_font.family, "the text box draws 「ダミー部品」 in {} ({:?}); Word: the same typeface as the body's ({})", boxed.family, boxed.weight, body_font.family);
 }
 
@@ -1649,7 +1649,7 @@ fn c022_b2_textbox_snap_to_grid_off_check(file: &str) {
         if text.trim().is_empty() {
             continue;
         }
-        if let Some(ibis_doc_model::LineSpacing::Points(v)) = p.line_spacing && v as f32 / 100.0 > 14.5 {
+        if let Some(xs_doc_model::LineSpacing::Points(v)) = p.line_spacing && v as f32 / 100.0 > 14.5 {
             failures.push(format!("the box's paragraph {text:?} is set {:.2}pt high; Word: its natural height (about 13pt), not the grid's 16.35pt", v as f32 / 100.0));
         }
     }

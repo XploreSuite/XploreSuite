@@ -19,7 +19,7 @@ pub(crate) fn all() -> Vec<(&'static str, fn())> {
 }
 
 fn presentation(width: f32) -> Scenario {
-    let mut s = Scenario::new_document(ibis_formats::Kind::Presentation);
+    let mut s = Scenario::new_document(xs_formats::Kind::Presentation);
     s.size(width, 800.);
     s.settle();
     s

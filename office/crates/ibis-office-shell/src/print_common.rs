@@ -53,7 +53,7 @@ impl SlideEditor {
         }
         if let Some(origin) = self.print_cmyk_origin.take() {
             if origin != self.presentation().cmyk {
-                self.run(vec![ibis_doc_model::Command::SetCmykMode { cmyk: origin }], cx);
+                self.run(vec![xs_doc_model::Command::SetCmykMode { cmyk: origin }], cx);
             }
         }
         cx.notify();
@@ -64,7 +64,7 @@ impl SlideEditor {
         if self.cmyk_on() {
             let mut mode = self.presentation().cmyk.clone();
             mode.enabled = false;
-            self.run(vec![ibis_doc_model::Command::SetCmykMode { cmyk: mode }], cx);
+            self.run(vec![xs_doc_model::Command::SetCmykMode { cmyk: mode }], cx);
             cx.notify();
         } else {
             self.require_cmyk(std::rc::Rc::new(|_, cx| cx.notify()), cx);

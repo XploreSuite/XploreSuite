@@ -11,7 +11,7 @@ use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::*;
 use crate::chrome::{MenuEntry, MenuItem};
 use crate::palette::rgb;
-use ibis_doc_model::{
+use xs_doc_model::{
     AxisKind, Chart, ChartType, Color, Command, ErrorBarType, ErrorBarValueType, ErrorBars, Fill, Grouping, LabelPosition, Number,
     ShapeId, ShapeKind, SlideId, Stroke, TrendlineType, chart::{Marker, MarkerSymbol},
 };
@@ -139,11 +139,11 @@ impl SlideEditor {
     /// 挿入 > グラフ: a clustered column chart of PowerPoint's sample data
     /// in the middle of the slide (its data then edited in the panel).
     pub fn insert_slide_chart(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.insert_slide_chart_kind(ibis_formats::NewChartKind::ClusteredColumn, window, cx);
+        self.insert_slide_chart_kind(xs_formats::NewChartKind::ClusteredColumn, window, cx);
     }
 
     /// 挿入 > グラフ: insert chart of specified kind.
-    pub fn insert_slide_chart_kind(&mut self, kind: ibis_formats::NewChartKind, window: &mut Window, cx: &mut Context<Self>) {
+    pub fn insert_slide_chart_kind(&mut self, kind: xs_formats::NewChartKind, window: &mut Window, cx: &mut Context<Self>) {
         self.end_text_edit(window, cx);
         let Some(source) = self.source.clone() else { return };
         // As PowerPoint: in the slide's empty content placeholder (which it
@@ -155,7 +155,7 @@ impl SlideEditor {
             None => {
                 let size = self.presentation().size_of(self.slide());
                 let (width, height) = (size.width * 3 / 4, size.height * 3 / 4);
-                ibis_doc_model::EmuRect::new((size.width - width) / 2, (size.height - height) / 2, width, height)
+                xs_doc_model::EmuRect::new((size.width - width) / 2, (size.height - height) / 2, width, height)
             }
         };
         let id = self.document.ids().new_shape_id();
@@ -234,8 +234,8 @@ impl SlideEditor {
         for series in chart.groups.iter_mut().flat_map(|g| g.series.iter_mut()) {
             series.labels = match (position, series.labels.take()) {
                 (None, _) => None,
-                (Some(pos), Some(l)) => Some(ibis_doc_model::DataLabels { position: pos, ..l }),
-                (Some(pos), None) => Some(ibis_doc_model::DataLabels { show_value: true, position: pos, ..Default::default() }),
+                (Some(pos), Some(l)) => Some(xs_doc_model::DataLabels { position: pos, ..l }),
+                (Some(pos), None) => Some(xs_doc_model::DataLabels { show_value: true, position: pos, ..Default::default() }),
             };
         }
         self.set_chart_through_file(slide, shape, chart, cx);
@@ -256,7 +256,7 @@ impl SlideEditor {
     pub fn toggle_chart_label_flag(&mut self, flag: ChartLabelFlag, cx: &mut Context<Self>) {
         let Some((slide, shape, mut chart)) = self.selected_chart() else { return };
         for series in chart.groups.iter_mut().flat_map(|g| g.series.iter_mut()) {
-            let mut labels = series.labels.take().unwrap_or_else(|| ibis_doc_model::DataLabels { ..Default::default() });
+            let mut labels = series.labels.take().unwrap_or_else(|| xs_doc_model::DataLabels { ..Default::default() });
             match flag {
                 ChartLabelFlag::Value => labels.show_value = !labels.show_value,
                 ChartLabelFlag::Category => labels.show_category = !labels.show_category,
@@ -355,7 +355,7 @@ impl SlideEditor {
     }
 
     /// chartEx のグラフ: the chart's `ex_format` changed by `change` (read back through the file, as the new title is).
-    fn change_chart_ex_format(&mut self, change: impl FnOnce(&mut ibis_doc_model::ExFormat), cx: &mut Context<Self>) {
+    fn change_chart_ex_format(&mut self, change: impl FnOnce(&mut xs_doc_model::ExFormat), cx: &mut Context<Self>) {
         let Some((slide, shape, mut chart)) = self.selected_chart() else { return };
         let Some(format) = chart.ex_format.as_mut() else { return };
         change(format);
@@ -363,7 +363,7 @@ impl SlideEditor {
     }
 
     /// データ ラベル (chartEx): none (`None`) or what they show and where.
-    pub fn set_chart_ex_labels(&mut self, labels: Option<ibis_doc_model::ExLabels>, cx: &mut Context<Self>) {
+    pub fn set_chart_ex_labels(&mut self, labels: Option<xs_doc_model::ExLabels>, cx: &mut Context<Self>) {
         self.change_chart_ex_format(|f| f.labels = labels, cx);
     }
 
@@ -386,7 +386,7 @@ impl SlideEditor {
     }
 
     /// 系列の塗りつぶし (chartEx): the fill of series `index` (a waterfall's increase, decrease or total), `None` the chart's own.
-    pub fn set_chart_ex_fill(&mut self, index: usize, fill: Option<ibis_doc_model::Rgb>, cx: &mut Context<Self>) {
+    pub fn set_chart_ex_fill(&mut self, index: usize, fill: Option<xs_doc_model::Rgb>, cx: &mut Context<Self>) {
         self.change_chart_ex_format(
             |f| {
                 if f.fills.len() <= index {
@@ -401,7 +401,7 @@ impl SlideEditor {
     /// グラフタイトル: the selected chart's title shown or hidden. The new
     /// chart is the file's reading of it (its text takes the chart's).
     pub fn set_chart_title(&mut self, show: bool, cx: &mut Context<Self>) {
-        use ibis_doc_model::{ChartText, ChartTitle};
+        use xs_doc_model::{ChartText, ChartTitle};
         let Some((slide, shape, mut chart)) = self.selected_chart() else { return };
         let original = self.source.as_ref().and_then(|s| s.baseline().slide(slide)?.shape(shape).cloned()).and_then(|s| match s.kind {
             ShapeKind::Chart(c) => c.title,
@@ -424,8 +424,8 @@ impl SlideEditor {
 
     /// 凡例: the selected chart's legend hidden (`None`) or on a side. The
     /// new chart is the file's reading of it (its text takes the chart's).
-    pub fn set_chart_legend(&mut self, position: Option<ibis_doc_model::LegendPosition>, cx: &mut Context<Self>) {
-        use ibis_doc_model::{Legend, LegendPosition as P, Side};
+    pub fn set_chart_legend(&mut self, position: Option<xs_doc_model::LegendPosition>, cx: &mut Context<Self>) {
+        use xs_doc_model::{Legend, LegendPosition as P, Side};
         let Some((slide, shape, mut chart)) = self.selected_chart() else { return };
         let side = |p: P| match p {
             P::Bottom => Side::Bottom,
@@ -543,9 +543,9 @@ impl SlideEditor {
     }
 
     /// 軸を取得して更新
-    fn update_chart_axis(&mut self, is_value: bool, cx: &mut Context<Self>, f: impl FnOnce(&mut ibis_doc_model::Axis)) {
+    fn update_chart_axis(&mut self, is_value: bool, cx: &mut Context<Self>, f: impl FnOnce(&mut xs_doc_model::Axis)) {
         let Some((slide, shape, mut chart)) = self.selected_chart() else { return };
-        let kind = if is_value { ibis_doc_model::AxisKind::Value } else { ibis_doc_model::AxisKind::Category };
+        let kind = if is_value { xs_doc_model::AxisKind::Value } else { xs_doc_model::AxisKind::Category };
         if let Some(axis) = chart.axes.iter_mut().find(|a| a.kind == kind) {
             f(axis);
             self.set_chart_through_file(slide, shape, chart, cx);
@@ -586,7 +586,7 @@ impl SlideEditor {
     /// 軸の対数目盛をトグル切り替え
     pub fn toggle_chart_axis_log_scale(&mut self, is_value: bool, cx: &mut Context<Self>) {
         let Some((_, _, chart)) = self.selected_chart() else { return };
-        let kind = if is_value { ibis_doc_model::AxisKind::Value } else { ibis_doc_model::AxisKind::Category };
+        let kind = if is_value { xs_doc_model::AxisKind::Value } else { xs_doc_model::AxisKind::Category };
         let is_log = chart.axes.iter().find(|a| a.kind == kind).is_some_and(|a| a.log_base.is_some());
         let new_base = if is_log { None } else { Some(Number(10.0)) };
         self.set_chart_axis_log_scale(is_value, new_base, cx);
@@ -600,7 +600,7 @@ impl SlideEditor {
     /// 軸の反転をトグル切り替え
     pub fn toggle_chart_axis_reversed(&mut self, is_value: bool, cx: &mut Context<Self>) {
         let Some((_, _, chart)) = self.selected_chart() else { return };
-        let kind = if is_value { ibis_doc_model::AxisKind::Value } else { ibis_doc_model::AxisKind::Category };
+        let kind = if is_value { xs_doc_model::AxisKind::Value } else { xs_doc_model::AxisKind::Category };
         let is_rev = chart.axes.iter().find(|a| a.kind == kind).is_some_and(|a| a.reversed);
         self.set_chart_axis_reversed(is_value, !is_rev, cx);
     }
@@ -765,7 +765,7 @@ impl SlideEditor {
                         source: None,
                         symbol,
                         size: 7,
-                        fill: Fill::Solid(Color::opaque(ibis_doc_model::Rgb(0x4472c4))),
+                        fill: Fill::Solid(Color::opaque(xs_doc_model::Rgb(0x4472c4))),
                         edge: None,
                     });
                 }
@@ -797,7 +797,7 @@ impl SlideEditor {
         let mut i = 0;
         for series in chart.groups.iter_mut().flat_map(|g| g.series.iter_mut()) {
             let hex = colors[i % colors.len()];
-            let color = Color::opaque(ibis_doc_model::Rgb(hex));
+            let color = Color::opaque(xs_doc_model::Rgb(hex));
             series.fill = Fill::Solid(color);
             if let Some(s) = series.stroke.as_mut() {
                 s.color = color;
@@ -934,7 +934,7 @@ impl ChartPreset {
 #[cfg(test)]
 mod tests {
     use super::{shown, typed};
-    use ibis_doc_model::Number;
+    use xs_doc_model::Number;
 
     #[test]
     fn values_are_typed_as_numbers() {
@@ -973,7 +973,7 @@ pub fn chart_with_preset(mut chart: Chart, preset: ChartPreset) -> Result<Chart,
 }
 
 /// グラフの種類 for `chart`: the presets of its family, its own checked; one calls `set`.
-pub fn chart_type_items_for(chart: Option<&ibis_doc_model::Chart>, set: fn(&mut SlideEditor, ChartPreset, &mut Context<SlideEditor>)) -> Vec<MenuEntry> {
+pub fn chart_type_items_for(chart: Option<&xs_doc_model::Chart>, set: fn(&mut SlideEditor, ChartPreset, &mut Context<SlideEditor>)) -> Vec<MenuEntry> {
     use ChartPreset;
     let kind = chart.and_then(|c| c.groups.first().map(|g| g.kind));
     let is_pie = kind.is_some_and(|k| matches!(k, ChartType::Pie { .. } | ChartType::Doughnut { .. }));

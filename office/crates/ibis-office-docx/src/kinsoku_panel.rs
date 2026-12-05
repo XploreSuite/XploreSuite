@@ -6,7 +6,7 @@
 use gpui_kit::component::input::InputState;
 use gpui_kit::component::{ActiveTheme as _, v_flex};
 use gpui_kit::*;
-use ibis_doc_model::FlowCommand;
+use xs_doc_model::FlowCommand;
 
 use super::help_panels::HelpPanels;
 use crate::shell::chrome::SidebarPanel;
@@ -20,7 +20,7 @@ pub(crate) struct KinsokuPanel {
     pub(crate) end: Entity<InputState>,
 }
 
-#[ibis_office_macros::editor_ext(KinsokuPanelExt)]
+#[xs_office_macros::editor_ext(KinsokuPanelExt)]
 impl SlideEditor {
     /// 禁則処理の方式が「厳密」かどうか（`w:strictFirstAndLastChars`）。
     pub fn strict_kinsoku(&self) -> bool {
@@ -190,7 +190,7 @@ impl SlideEditor {
 #[cfg(test)]
 mod tests {
     use super::super::flow_layout::may_break;
-    use ibis_doc_model::FlowDocument;
+    use xs_doc_model::FlowDocument;
 
     #[test]
     fn the_documents_lists_replace_the_standard_ones() {

@@ -45,7 +45,7 @@ export interface ChunkedEnv {
   appVersion: string;
   /** Where the manifest and the parts are looked for (the folder of main.js). */
   base: URL;
-  /** `?chunk=<MiB>` or `ibisOfficeOptions.chunk`: what the person who serves the page says. The manifest is the truth. */
+  /** `?chunk=<MiB>` or `xsOfficeOptions.chunk`: what the person who serves the page says. The manifest is the truth. */
   chunkArg?: number;
   /** Warnings to the console. */
   warn: (message: string) => void;

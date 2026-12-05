@@ -8,8 +8,8 @@
 //! theirs (a line's `c:marker`, a bar's `c:invertIfNegative`, the fill of a
 //! bar or area becoming the line's colour and back), and the axes' places.
 
-use ibis_doc_model::{ChartGroup, ChartType, Grouping};
-use ibis_ooxml::{NodeId, XmlDocument};
+use xs_doc_model::{ChartGroup, ChartType, Grouping};
+use xs_ooxml::{NodeId, XmlDocument};
 
 use crate::Error;
 use crate::save::unsupported;

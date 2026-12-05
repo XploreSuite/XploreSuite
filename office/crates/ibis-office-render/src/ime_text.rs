@@ -7,13 +7,13 @@
 //! attributes (`ATTR_INPUT`, `ATTR_TARGET_CONVERTED`, … on Windows, `NSUnderline` on macOS) as `ImeClause` documents.
 //!
 //! Every surface that shows composing text uses this: text in a line of the page (`paint_line`, `paint_column`), text in a text box, a shape
-//! or a table cell (`ibis_doc_model::Underline` of each clause, `run_underline`), a cell being edited and the formula bar
+//! or a table cell (`xs_doc_model::Underline` of each clause, `run_underline`), a cell being edited and the formula bar
 //! (`paint_line` over the shaped text).
 
 use std::ops::Range;
 
 use gpui_kit::*;
-use ibis_doc_model::UnderlineStyle;
+use xs_doc_model::UnderlineStyle;
 
 /// A run of the composing text (characters, not UTF-16 units) with one underline.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -81,8 +81,8 @@ pub(crate) fn span_at(spans: &[ImeSpan], index: usize) -> Option<&ImeSpan> {
     spans.iter().find(|s| s.range.contains(&index))
 }
 
-/// The underline of a composing run in a text body (`TextBody` runs: a text box, a shape, a cell), for `ibis_doc_model::CharacterFormat`.
-pub fn run_underline(span: &ImeSpan) -> ibis_doc_model::Underline {
+/// The underline of a composing run in a text body (`TextBody` runs: a text box, a shape, a cell), for `xs_doc_model::CharacterFormat`.
+pub fn run_underline(span: &ImeSpan) -> xs_doc_model::Underline {
     span.style().to_drawing_underline()
 }
 

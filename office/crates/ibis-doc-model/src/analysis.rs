@@ -14,7 +14,7 @@
 //! the text of the interface language), so this module has no strings of
 //! its own.
 
-use ibis_calc::{CellError, CellValue, number_to_xml};
+use xs_calc::{CellError, CellValue, number_to_xml};
 
 use crate::model::Presentation;
 use crate::sheet::{CellRange, Sheet};
@@ -58,7 +58,7 @@ impl<'a> Eval<'a> {
 
     /// The value of the formula (no `=`), as a number.
     pub fn call(&self, formula: &str) -> R {
-        match ibis_calc::recalc::evaluate(&self.0, (0, 0, 0), formula).0 {
+        match xs_calc::recalc::evaluate(&self.0, (0, 0, 0), formula).0 {
             CellValue::Number(n) => Ok(n),
             CellValue::Error(e) => Err(e),
             _ => Err(CellError::Value),

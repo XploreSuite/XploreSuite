@@ -4,11 +4,11 @@
 //! Formula reference entry, painted ranges and resizing share the token spans.
 use crate::shell::editor::SlideEditor;
 use gpui_kit::*;
-use ibis_calc::formula::{
+use xs_calc::formula::{
     lexer::{Op, Token, tokenize},
     parser::parse_cell,
 };
-use ibis_doc_model::CellRange;
+use xs_doc_model::CellRange;
 use crate::ext::*;
 pub(crate) const COLORS: [u32; 7] = [
     0x1769E0, 0xD43B36, 0x8D47B5, 0x278D4A, 0xD27B00, 0x0096A6, 0xB33D8F,
@@ -98,7 +98,7 @@ pub(crate) fn close_parentheses(text: &str) -> String {
     format!("{text}{}", ")".repeat(depth))
 }
 
-#[ibis_office_macros::editor_ext(FormulaReference)]
+#[xs_office_macros::editor_ext(FormulaReference)]
 impl SlideEditor {
     pub(crate) fn formula_reference_key(
         &mut self,
@@ -337,7 +337,7 @@ pub(crate) fn at_entry_to_formula(text: &str) -> Option<String> {
     if name.is_empty() || !after.starts_with('(') {
         return None;
     }
-    ibis_calc::functions::table::function_info(&name.to_ascii_uppercase())?;
+    xs_calc::functions::table::function_info(&name.to_ascii_uppercase())?;
     Some(format!("={rest}"))
 }
 

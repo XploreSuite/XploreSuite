@@ -9,7 +9,7 @@ use gpui_kit::component::input::{InputEvent, InputState, TextareaState};
 use gpui_kit::component::{ActiveTheme as _, Sizable as _, h_flex, v_flex};
 use gpui_kit::*;
 use crate::shell::palette::rgb;
-use ibis_doc_model::{FlowCommand, FlowPos, FlowRunKind, Rgb, ShapeKind};
+use xs_doc_model::{FlowCommand, FlowPos, FlowRunKind, Rgb, ShapeKind};
 
 use crate::shell::chrome::{ShownNumber, SidebarPanel, SpinnerSpec, Typed};
 use crate::shell::editor::SlideEditor;
@@ -44,9 +44,9 @@ pub struct TextBoxInfo {
     /// A straight line (it has arrow ends, no fill).
     pub(crate) is_line: bool,
     /// The outline as it is (the line's, or the shape's), for a change to start from.
-    pub(crate) stroke: Option<ibis_doc_model::Stroke>,
+    pub(crate) stroke: Option<xs_doc_model::Stroke>,
     /// The dash pattern of the outline, whether the fill is a gradient, whether the shape has a shadow.
-    pub dash: ibis_doc_model::LineDash,
+    pub dash: xs_doc_model::LineDash,
     pub(crate) gradient: bool,
     pub(crate) shadow: bool,
     /// A glow, soft edges, a reflection.
@@ -54,7 +54,7 @@ pub struct TextBoxInfo {
     pub(crate) soft_edge: bool,
     pub(crate) reflection: bool,
     /// Vertical anchor of the text (top, middle, bottom).
-    pub anchor: ibis_doc_model::VerticalAnchor,
+    pub anchor: xs_doc_model::VerticalAnchor,
     pub effects:super::text_box_effects::EffectModel,
 }
 
@@ -83,7 +83,7 @@ pub struct TextBoxState {
     pub effects:super::text_box_effects::EffectEditor,
     /// Whether the text's outline, shadow and glow are on (the text tab's checkboxes).
     pub text_enabled: [bool; 3],
-    pub(crate) anchor: ibis_doc_model::VerticalAnchor,
+    pub(crate) anchor: xs_doc_model::VerticalAnchor,
     /// What was shown when the panel opened or last applied: the changes are those from it.
     pub(crate) initial: TextBoxInfo,
     /// A field is being typed in: its next change joins the step the last one made (one step of undo per edit, not per key).
@@ -127,12 +127,12 @@ pub(crate) enum DragMode {
 }
 
 /// The wrapping a floating shape's panel offers.
-const WRAPS: [(&str, &str, ibis_doc_model::PictureWrapType); 5] = [
-    ("shape-wrap-square", "docx.picture.wrap.square", ibis_doc_model::PictureWrapType::Square),
-    ("shape-wrap-tight", "docx.picture.wrap.tight", ibis_doc_model::PictureWrapType::Tight),
-    ("shape-wrap-top-bottom", "docx.picture.wrap.top-and-bottom", ibis_doc_model::PictureWrapType::TopAndBottom),
-    ("shape-wrap-behind", "docx.picture.wrap.behind-text", ibis_doc_model::PictureWrapType::BehindText),
-    ("shape-wrap-front", "docx.picture.wrap.in-front-of-text", ibis_doc_model::PictureWrapType::InFrontOfText),
+const WRAPS: [(&str, &str, xs_doc_model::PictureWrapType); 5] = [
+    ("shape-wrap-square", "docx.picture.wrap.square", xs_doc_model::PictureWrapType::Square),
+    ("shape-wrap-tight", "docx.picture.wrap.tight", xs_doc_model::PictureWrapType::Tight),
+    ("shape-wrap-top-bottom", "docx.picture.wrap.top-and-bottom", xs_doc_model::PictureWrapType::TopAndBottom),
+    ("shape-wrap-behind", "docx.picture.wrap.behind-text", xs_doc_model::PictureWrapType::BehindText),
+    ("shape-wrap-front", "docx.picture.wrap.in-front-of-text", xs_doc_model::PictureWrapType::InFrontOfText),
 ];
 
 /// A drag moving or resizing a floating text box or picture.
@@ -211,8 +211,8 @@ impl ShapeDrag {
 
 /// Whether `shape` is how the layout draws the inline picture of `media` that is cut, outlined or recoloured (a shape of its
 /// own, with no id and no anchor).
-fn is_laid_out_inline_picture(shape: &ibis_doc_model::Shape, media: ibis_doc_model::MediaId) -> bool {
-    shape.id == ibis_doc_model::ShapeId(0) && shape.floating.is_none() && matches!(&shape.kind, ShapeKind::Picture(p) if p.media == media)
+fn is_laid_out_inline_picture(shape: &xs_doc_model::Shape, media: xs_doc_model::MediaId) -> bool {
+    shape.id == xs_doc_model::ShapeId(0) && shape.floating.is_none() && matches!(&shape.kind, ShapeKind::Picture(p) if p.media == media)
 }
 
 /// The handles of a selected text box: the corners and the middles of the sides.
@@ -233,7 +233,7 @@ pub(crate) const SHAPE_STYLES: [(&str, &str, &str); 8] = [
     ("000000", "000000", "2.25"),
 ];
 
-#[ibis_office_macros::editor_ext(TextBoxPanel)]
+#[xs_office_macros::editor_ext(TextBoxPanel)]
 impl SlideEditor {
     /// The text box (a shape with text) at the caret, or just before it.
     pub fn text_box_at_caret(&self) -> Option<TextBoxInfo> {
@@ -254,7 +254,7 @@ impl SlideEditor {
                     _ => None,
                 };
                 if matches!(shape.kind, ShapeKind::Auto(_) | ShapeKind::TextBox(_) | ShapeKind::Line(_)) {
-                    let default_body = ibis_doc_model::TextBody::default();
+                    let default_body = xs_doc_model::TextBody::default();
                     let text_body = body.unwrap_or(&default_body);
                     let first = text_body.paragraphs.iter().flat_map(|p| &p.runs).find(|r| !r.text.is_empty());
                     let bold = first.and_then(|r| r.style.bold).unwrap_or(text_body.style.bold);
@@ -265,7 +265,7 @@ impl SlideEditor {
                     let (fill, line, line_width) = match &shape.kind {
                         ShapeKind::Auto(a) => (
                             match &a.fill {
-                                ibis_doc_model::Fill::Solid(c) => format!("{:06X}", c.rgb.0 & 0xffffff),
+                                xs_doc_model::Fill::Solid(c) => format!("{:06X}", c.rgb.0 & 0xffffff),
                                 _ => String::new(),
                             },
                             a.stroke.as_ref().map_or(String::new(), |s| format!("{:06X}", s.color.rgb.0 & 0xffffff)),
@@ -280,10 +280,10 @@ impl SlideEditor {
                         _ => None,
                     };
                     let (gradient, shadow, glow, soft_edge, reflection) = match &shape.kind {
-                        ShapeKind::Auto(a) => (matches!(a.fill, ibis_doc_model::Fill::Linear { .. }), a.shadow.is_some(), a.glow.is_some(), a.soft_edge.is_some(), a.reflection.is_some()),
+                        ShapeKind::Auto(a) => (matches!(a.fill, xs_doc_model::Fill::Linear { .. }), a.shadow.is_some(), a.glow.is_some(), a.soft_edge.is_some(), a.reflection.is_some()),
                         _ => (false, false, false, false, false),
                     };
-                    let dash = stroke.as_ref().map_or(ibis_doc_model::LineDash::Solid, |s| s.dash);
+                    let dash = stroke.as_ref().map_or(xs_doc_model::LineDash::Solid, |s| s.dash);
                     let found = Some(TextBoxInfo {
                         at: FlowPos::new(p.id, offset),
                         text: text_body.text(),
@@ -332,13 +332,13 @@ impl SlideEditor {
         let doc = self.flow()?;
         let laid = super::flow_layout::pages(doc, &self.resources);
         let page = laid.pages.get(page)?;
-        fn find_in_blocks<F>(blocks: &[ibis_doc_model::Block], f: &mut F) -> Option<(FlowPos, (i64, i64))>
+        fn find_in_blocks<F>(blocks: &[xs_doc_model::Block], f: &mut F) -> Option<(FlowPos, (i64, i64))>
         where
-            F: FnMut(u32, usize, &ibis_doc_model::FlowRun) -> Option<(FlowPos, (i64, i64))>,
+            F: FnMut(u32, usize, &xs_doc_model::FlowRun) -> Option<(FlowPos, (i64, i64))>,
         {
             for block in blocks {
                 match block {
-                    ibis_doc_model::Block::Paragraph(p) => {
+                    xs_doc_model::Block::Paragraph(p) => {
                         let mut offset = 0;
                         for run in &p.runs {
                             if let Some(found) = f(p.id, offset, run) {
@@ -347,7 +347,7 @@ impl SlideEditor {
                             offset += run.len();
                         }
                     }
-                    ibis_doc_model::Block::Table(t) => {
+                    xs_doc_model::Block::Table(t) => {
                         for row in &t.rows {
                             for cell in &row.cells {
                                 if let Some(found) = find_in_blocks(&cell.blocks, f) {
@@ -369,7 +369,7 @@ impl SlideEditor {
                     if !selectable || x < *sx - slack || x > sx + w + slack || y < *sy - slack || y > sy + h + slack {
                         continue;
                     }
-                    let mut check = |para_id: u32, offset: usize, run: &ibis_doc_model::FlowRun| {
+                    let mut check = |para_id: u32, offset: usize, run: &xs_doc_model::FlowRun| {
                         if let FlowRunKind::Shape(own) = &run.kind
                             && own.id == shape.id
                         {
@@ -398,7 +398,7 @@ impl SlideEditor {
                     if x < *sx || x > sx + w || y < *sy || y > sy + h {
                         continue;
                     }
-                    let mut check = |para_id: u32, offset: usize, run: &ibis_doc_model::FlowRun| {
+                    let mut check = |para_id: u32, offset: usize, run: &xs_doc_model::FlowRun| {
                         if let FlowRunKind::Picture { media: m, .. } | FlowRunKind::PictureControl { media: m, .. } = &run.kind
                             && m == media
                         {
@@ -425,8 +425,8 @@ impl SlideEditor {
         let paragraph = self.paragraph_of(at.para)?;
         let mut offset = 0;
         enum Target {
-            Shape(ibis_doc_model::ShapeId, (i64, i64)),
-            Picture(ibis_doc_model::MediaId),
+            Shape(xs_doc_model::ShapeId, (i64, i64)),
+            Picture(xs_doc_model::MediaId),
         }
         let mut found = None;
         for run in &paragraph.runs {
@@ -594,8 +594,8 @@ impl SlideEditor {
             let line_w = info.stroke.as_ref().map_or(12_700, |s| s.width);
             if info.is_line {
                 let stroke = line_color.map(|c| {
-                    let mut s = info.stroke.clone().unwrap_or_else(|| ibis_doc_model::Stroke::solid(ibis_doc_model::Color::opaque(c), line_w));
-                    s.color = ibis_doc_model::Color::opaque(c);
+                    let mut s = info.stroke.clone().unwrap_or_else(|| xs_doc_model::Stroke::solid(xs_doc_model::Color::opaque(c), line_w));
+                    s.color = xs_doc_model::Color::opaque(c);
                     s
                 });
                 commands.push(FlowCommand::SetShapeStroke { at: info.at, stroke });
@@ -661,7 +661,7 @@ impl SlideEditor {
         true
     }
 
-    pub(crate) fn shape_at(&self, at: FlowPos) -> Option<&ibis_doc_model::Shape> {
+    pub(crate) fn shape_at(&self, at: FlowPos) -> Option<&xs_doc_model::Shape> {
         let p = self.paragraph_of(at.para)?;
         let mut off = 0;
         for run in &p.runs {
@@ -675,7 +675,7 @@ impl SlideEditor {
         None
     }
 
-    pub fn shape_text_body_at(&self, at: FlowPos) -> Option<&ibis_doc_model::TextBody> {
+    pub fn shape_text_body_at(&self, at: FlowPos) -> Option<&xs_doc_model::TextBody> {
         let shape = self.shape_at(at)?;
         match &shape.kind {
             ShapeKind::Auto(a) => a.text.as_ref(),
@@ -696,7 +696,7 @@ impl SlideEditor {
     }
 
     /// The character formatting at the current selection (or caret) inside `box_edit` (or the selected shape).
-    pub(crate) fn box_edit_current_format(&self) -> Option<(ibis_doc_model::RunFormat, ibis_doc_model::FlowRunStyle)> {
+    pub(crate) fn box_edit_current_format(&self) -> Option<(xs_doc_model::RunFormat, xs_doc_model::FlowRunStyle)> {
         let state = self.doc_state()?;
         let (at, range) = if let Some(edit) = state.box_edit.as_ref() {
             (edit.at, edit.edit.range())
@@ -729,17 +729,17 @@ impl SlideEditor {
         let italic = found_run.and_then(|s| s.italic).unwrap_or(body.style.italic);
         let underline = found_run.is_some_and(|s| s.underline);
         let underline_style = found_run
-            .map(|s| ibis_doc_model::UnderlineStyle::from_drawing_underline(s.underline_kind))
-            .unwrap_or(ibis_doc_model::UnderlineStyle::Single);
+            .map(|s| xs_doc_model::UnderlineStyle::from_drawing_underline(s.underline_kind))
+            .unwrap_or(xs_doc_model::UnderlineStyle::Single);
         let size = found_run.and_then(|s| s.font_size).unwrap_or(body.style.font_size);
         let color = found_run.and_then(|s| s.color).unwrap_or(body.style.color);
         let highlight = found_run.and_then(|s| s.highlight);
-        let strike = found_run.is_some_and(|s| s.strike != ibis_doc_model::Strike::None);
-        let double_strike = found_run.is_some_and(|s| s.strike == ibis_doc_model::Strike::Double);
+        let strike = found_run.is_some_and(|s| s.strike != xs_doc_model::Strike::None);
+        let double_strike = found_run.is_some_and(|s| s.strike == xs_doc_model::Strike::Double);
         let spacing_hundredths = found_run.map_or(0, |s| s.spacing);
         let spacing = spacing_hundredths as i64 * 127;
         let font = found_run.and_then(|s| s.font.clone()).or_else(|| body.style.font.clone());
-        let format = ibis_doc_model::RunFormat {
+        let format = xs_doc_model::RunFormat {
             font: font.clone(),
             size: Some(size),
             bold: Some(bold),
@@ -753,7 +753,7 @@ impl SlideEditor {
             spacing: (spacing != 0).then_some(spacing),
             ..Default::default()
         };
-        let style = ibis_doc_model::FlowRunStyle {
+        let style = xs_doc_model::FlowRunStyle {
             font,
             size,
             bold,
@@ -954,11 +954,11 @@ impl SlideEditor {
     pub(crate) fn toggle_box_edit_characters(&mut self, toggle: crate::shell::text_keys::CharacterToggle, cx: &mut Context<Self>) {
         use crate::shell::text_keys::CharacterToggle;
         let change = match toggle {
-            CharacterToggle::Bold => ibis_doc_model::RunChange::Bold(true),
-            CharacterToggle::Italic => ibis_doc_model::RunChange::Italic(true),
+            CharacterToggle::Bold => xs_doc_model::RunChange::Bold(true),
+            CharacterToggle::Italic => xs_doc_model::RunChange::Italic(true),
             CharacterToggle::Underline => {
                 let cur_u = self.box_edit_current_format().and_then(|(f, _)| f.underline).unwrap_or(false);
-                ibis_doc_model::RunChange::Underline(!cur_u)
+                xs_doc_model::RunChange::Underline(!cur_u)
             }
         };
         self.apply_box_edit_run_change(&change, cx);
@@ -1003,10 +1003,10 @@ impl SlideEditor {
         (target, sync_panel_text)
     }
 
-    pub fn apply_box_edit_run_change(&mut self, change: &ibis_doc_model::RunChange, cx: &mut Context<Self>) -> bool {
+    pub fn apply_box_edit_run_change(&mut self, change: &xs_doc_model::RunChange, cx: &mut Context<Self>) -> bool {
         let (target, sync_panel_text) = self.box_edit_target(cx);
         let Some((at, from, to, is_box_edit)) = target else { return false };
-        if matches!(change, ibis_doc_model::RunChange::Clear) {
+        if matches!(change, xs_doc_model::RunChange::Clear) {
             return self.mutate_active_shape_text(
                 |body, range| {
                     let (s, e) = range.unwrap_or_else(|| (0, body.text().chars().count()));
@@ -1024,7 +1024,7 @@ impl SlideEditor {
                         p.level = 0;
                     }
                     if range.is_none() {
-                        body.style = ibis_doc_model::TextStyle {
+                        body.style = xs_doc_model::TextStyle {
                             font_size: 1050,
                             ..Default::default()
                         };
@@ -1034,36 +1034,36 @@ impl SlideEditor {
             );
         }
         let (cur_bold, cur_italic, _cur_underline) = self.shape_range_bold_italic(at, if from < to { from } else { 0 });
-        let mut format = ibis_doc_model::CharacterFormat::default();
+        let mut format = xs_doc_model::CharacterFormat::default();
         match change {
-            ibis_doc_model::RunChange::Bold(_) => format.bold = Some(!cur_bold),
-            ibis_doc_model::RunChange::Italic(_) => format.italic = Some(!cur_italic),
-            ibis_doc_model::RunChange::Underline(v) => {
+            xs_doc_model::RunChange::Bold(_) => format.bold = Some(!cur_bold),
+            xs_doc_model::RunChange::Italic(_) => format.italic = Some(!cur_italic),
+            xs_doc_model::RunChange::Underline(v) => {
                 format.underline = Some(*v);
                 if *v {
-                    format.underline_kind = Some(ibis_doc_model::Underline::Single);
+                    format.underline_kind = Some(xs_doc_model::Underline::Single);
                 }
             }
-            ibis_doc_model::RunChange::Strikethrough(v) => {
-                format.strike = Some(if *v { ibis_doc_model::Strike::Single } else { ibis_doc_model::Strike::None });
+            xs_doc_model::RunChange::Strikethrough(v) => {
+                format.strike = Some(if *v { xs_doc_model::Strike::Single } else { xs_doc_model::Strike::None });
             }
-            ibis_doc_model::RunChange::DoubleStrikethrough(v) => {
-                format.strike = Some(if *v { ibis_doc_model::Strike::Double } else { ibis_doc_model::Strike::None });
+            xs_doc_model::RunChange::DoubleStrikethrough(v) => {
+                format.strike = Some(if *v { xs_doc_model::Strike::Double } else { xs_doc_model::Strike::None });
             }
-            ibis_doc_model::RunChange::Position(pos) => {
+            xs_doc_model::RunChange::Position(pos) => {
                 format.baseline = Some(match pos {
-                    ibis_doc_model::VerticalPosition::Baseline => 0,
-                    ibis_doc_model::VerticalPosition::Superscript => 30_000,
-                    ibis_doc_model::VerticalPosition::Subscript => -25_000,
+                    xs_doc_model::VerticalPosition::Baseline => 0,
+                    xs_doc_model::VerticalPosition::Superscript => 30_000,
+                    xs_doc_model::VerticalPosition::Subscript => -25_000,
                 });
             }
-            ibis_doc_model::RunChange::Size(s) | ibis_doc_model::RunChange::ComplexScriptSize(s) => format.font_size = Some(*s),
-            ibis_doc_model::RunChange::Color(c) | ibis_doc_model::RunChange::ThemeColor { color: c, .. } => format.color = Some(*c),
-            ibis_doc_model::RunChange::Highlight(c) => format.highlight = Some(*c),
-            ibis_doc_model::RunChange::Font(f) | ibis_doc_model::RunChange::AllFonts(f) | ibis_doc_model::RunChange::EastAsianFont(f) | ibis_doc_model::RunChange::ComplexScriptFont(f) => {
+            xs_doc_model::RunChange::Size(s) | xs_doc_model::RunChange::ComplexScriptSize(s) => format.font_size = Some(*s),
+            xs_doc_model::RunChange::Color(c) | xs_doc_model::RunChange::ThemeColor { color: c, .. } => format.color = Some(*c),
+            xs_doc_model::RunChange::Highlight(c) => format.highlight = Some(*c),
+            xs_doc_model::RunChange::Font(f) | xs_doc_model::RunChange::AllFonts(f) | xs_doc_model::RunChange::EastAsianFont(f) | xs_doc_model::RunChange::ComplexScriptFont(f) => {
                 format.font = Some(Some(f.clone()));
             }
-            ibis_doc_model::RunChange::Spacing(s) => {
+            xs_doc_model::RunChange::Spacing(s) => {
                 format.spacing = Some(s.map_or(0, |emu| (emu as f64 / 127.0).round() as i32));
             }
             _ => return false,
@@ -1072,13 +1072,13 @@ impl SlideEditor {
     }
 
     /// A character format (the text effects of the panel's text tab) given to the box's selected characters, or to its whole text.
-    pub(crate) fn apply_box_edit_character_format(&mut self, format: ibis_doc_model::CharacterFormat, cx: &mut Context<Self>) -> bool {
+    pub(crate) fn apply_box_edit_character_format(&mut self, format: xs_doc_model::CharacterFormat, cx: &mut Context<Self>) -> bool {
         let (target, sync_panel_text) = self.box_edit_target(cx);
         let Some((at, from, to, is_box_edit)) = target else { return false };
         self.run_box_edit_format(at, from, to, is_box_edit, sync_panel_text, format, cx)
     }
 
-    fn run_box_edit_format(&mut self, at: FlowPos, from: usize, to: usize, is_box_edit: bool, sync_panel_text: Option<String>, format: ibis_doc_model::CharacterFormat, cx: &mut Context<Self>) -> bool {
+    fn run_box_edit_format(&mut self, at: FlowPos, from: usize, to: usize, is_box_edit: bool, sync_panel_text: Option<String>, format: xs_doc_model::CharacterFormat, cx: &mut Context<Self>) -> bool {
         let mut commands = Vec::new();
         if let Some(text) = sync_panel_text {
             commands.push(FlowCommand::SetShapeText { at, text });
@@ -1148,22 +1148,22 @@ impl SlideEditor {
         }
     }
 
-    /// Mutates the [`ibis_doc_model::TextBody`] of the active shape (either in `box_edit` or all selected shapes in `shape_selected`)
+    /// Mutates the [`xs_doc_model::TextBody`] of the active shape (either in `box_edit` or all selected shapes in `shape_selected`)
     /// as an undoable `FlowCommand`.
     pub(crate) fn mutate_active_shape_text<F>(&mut self, mut f: F, cx: &mut Context<Self>) -> bool
     where
-        F: FnMut(&mut ibis_doc_model::TextBody, Option<(usize, usize)>),
+        F: FnMut(&mut xs_doc_model::TextBody, Option<(usize, usize)>),
     {
         let Some((at, range, is_box_edit)) = self.active_shape_text_target() else { return false };
         let Some(doc) = self.flow() else { return false };
         let commands: Vec<FlowCommand> = if is_box_edit || range.is_some() {
-            ibis_doc_model::flow_command::mutate_shape_text_body(doc, at, |body| f(body, range)).into_iter().collect()
+            xs_doc_model::flow_command::mutate_shape_text_body(doc, at, |body| f(body, range)).into_iter().collect()
         } else {
             let mut targets = self.selected_shape_positions();
             if !targets.contains(&at) {
                 targets.insert(0, at);
             }
-            ibis_doc_model::flow_command::mutate_shapes_text_bodies(doc, &targets, |body| f(body, None))
+            xs_doc_model::flow_command::mutate_shapes_text_bodies(doc, &targets, |body| f(body, None))
         };
         if commands.is_empty() {
             return false;
@@ -1208,12 +1208,12 @@ impl SlideEditor {
         let mut selected_color = theme.primary;
         selected_color.a = 0.25;
         let box_caret = edit.edit.caret;
-        let caret_color = crate::shell::caret::color_over(self.shape_at(edit_at).and_then(|s| s.text_body().and_then(|b| b.highlight_at(box_caret)).or_else(|| s.backdrop_rgb())).map(|c| crate::page_view::fill_as_drawn(c, self.resources.dark_page)).or_else(|| self.flow().map(|d| crate::caret_backdrop::paper(d.page_color, self.resources.dark_page))), ibis_doc_model::Rgb::WHITE);
+        let caret_color = crate::shell::caret::color_over(self.shape_at(edit_at).and_then(|s| s.text_body().and_then(|b| b.highlight_at(box_caret)).or_else(|| s.backdrop_rgb())).map(|c| crate::page_view::fill_as_drawn(c, self.resources.dark_page)).or_else(|| self.flow().map(|d| crate::caret_backdrop::paper(d.page_color, self.resources.dark_page))), xs_doc_model::Rgb::WHITE);
         let entity = cx.entity();
 
         let blue = rgb(0x1a73e8);
         let edit_handle_fill = rgb(0x80d4ff);
-        let points=ibis_doc_model::ResizeHandle::ALL.map(|handle|{let (ax,ay)=handle.anchor();(handle,point(px(ax as f32*w*k/2.),px(ay as f32*h*k/2.)))});
+        let points=xs_doc_model::ResizeHandle::ALL.map(|handle|{let (ax,ay)=handle.anchor();(handle,point(px(ax as f32*w*k/2.),px(ay as f32*h*k/2.)))});
         let handles:Vec<AnyElement>=crate::shell::selection_handles::group("docx-edit-handles".into(),points,None,Default::default(),blue.into(),edit_handle_fill.into()).into_iter().map(|(handle,element)|{
             let (ax,ay)=handle.unwrap().anchor();let (hx,hy)=(ax as i8-1,ay as i8-1);
             element                    .on_mouse_down(
@@ -1392,7 +1392,7 @@ impl SlideEditor {
         let dx_emu = emu(nx - ox);
         let dy_emu = emu(ny - oy);
         let offset = (drag.offset.0 + dx_emu, drag.offset.1 + dy_emu);
-        let size = (drag.mode != DragMode::Move).then(|| ibis_doc_model::EmuSize::new(emu(nw), emu(nh)));
+        let size = (drag.mode != DragMode::Move).then(|| xs_doc_model::EmuSize::new(emu(nw), emu(nh)));
         let keep = self.text_selection();
         let keep_multi = self.doc_state().map(|s| s.selected_shapes.clone()).unwrap_or_default();
         let mut commands = Vec::new();
@@ -1491,7 +1491,7 @@ impl SlideEditor {
             }
             out.push(crate::shell::selection_handles::outline(Bounds::new(point(px(x*k),px(y*k)),size(px(w*k),px(h*k))),blue.into()).into_any_element());
             out.push(crate::shell::selection_handles::border_region(format!("docx-frame-{x}-{y}"),Bounds::new(point(px(x*k),px(y*k)),size(px(w*k),px(h*k))),0,cx.listener(move|e,event:&MouseDownEvent,w,cx|{if let Some(edit)=e.doc_state_mut().and_then(|s|s.box_edit.as_mut()){edit.edit.is_new=false;}let mut event=event.clone();event.click_count=1;e.on_page_down(index,&event,w,e.doc_split_active(),cx);})).into_any_element());
-            let points=ibis_doc_model::ResizeHandle::ALL.map(|handle|{let (ax,ay)=handle.anchor();(handle,point(px((x+ax as f32*w/2.)*k),px((y+ay as f32*h/2.)*k)))});
+            let points=xs_doc_model::ResizeHandle::ALL.map(|handle|{let (ax,ay)=handle.anchor();(handle,point(px((x+ax as f32*w/2.)*k),px((y+ay as f32*h/2.)*k)))});
             out.extend(crate::shell::selection_handles::group(format!("docx-shape-handles-{x}-{y}").into(),points,None,Default::default(),blue.into(),rgb(0xffffff).into()).into_iter().map(|(_,element)|element.into_any_element()));
         }
         out
@@ -1500,7 +1500,7 @@ impl SlideEditor {
     /// 挿入 > テキスト ボックス: an empty text box at the caret, immediately entering in-place `TextArea` mode.
     pub fn doc_insert_text_box(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some((_, caret)) = self.text_selection() else { return };
-        let size = ibis_doc_model::EmuSize::new(NEW_SIZE.0, NEW_SIZE.1);
+        let size = xs_doc_model::EmuSize::new(NEW_SIZE.0, NEW_SIZE.1);
         if self.run_flow(vec![FlowCommand::InsertTextBox { at: caret, size, text: String::new() }], cx) {
             self.set_caret(FlowPos::new(caret.para, caret.offset + 1), false, cx);
             // The panel is for the box just inserted, not another one next to the caret (#14).
@@ -1513,13 +1513,13 @@ impl SlideEditor {
 
     /// 挿入 > 図形: a floating shape of preset `preset` at the caret (Word's blue with a darker line), selected.
     /// The command that inserts a preset shape (`size` in EMU) at `caret`.
-    pub(crate) fn shape_command(preset: &str, caret: FlowPos, size: ibis_doc_model::EmuSize) -> Option<FlowCommand> {
-        let geometry = ibis_formats::preset_geometry(preset)?;
+    pub(crate) fn shape_command(preset: &str, caret: FlowPos, size: xs_doc_model::EmuSize) -> Option<FlowCommand> {
+        let geometry = xs_formats::preset_geometry(preset)?;
         Some(FlowCommand::InsertShape { at: caret, size, geometry, fill: Some(Rgb(0x4472C4)), line: Some((Rgb(0x2F528F), 12_700)) })
     }
     pub fn doc_insert_shape(&mut self, preset: &str, cx: &mut Context<Self>) {
         let Some((_, caret)) = self.text_selection() else { return };
-        let Some(command) = Self::shape_command(preset, caret, ibis_doc_model::EmuSize::new(1_440_000, 1_080_000)) else { return };
+        let Some(command) = Self::shape_command(preset, caret, xs_doc_model::EmuSize::new(1_440_000, 1_080_000)) else { return };
         if self.run_flow(vec![command], cx) {
             self.set_caret(FlowPos::new(caret.para, caret.offset + 1), false, cx);
             if let Some(state) = self.doc_state_mut() {
@@ -1530,18 +1530,18 @@ impl SlideEditor {
         }
     }
     /// The command that inserts a connector (a line when `geometry` is `None`) at `caret`.
-    pub(crate) fn connector_command(geometry: Option<ibis_doc_model::Geometry>, arrow: bool, caret: FlowPos, size: ibis_doc_model::EmuSize, flip_h: bool, flip_v: bool, glue: ibis_doc_model::Glue) -> FlowCommand {
-        let mut stroke = ibis_doc_model::Stroke::solid(ibis_doc_model::Color::opaque(Rgb(0x2F528F)), 19_050);
+    pub(crate) fn connector_command(geometry: Option<xs_doc_model::Geometry>, arrow: bool, caret: FlowPos, size: xs_doc_model::EmuSize, flip_h: bool, flip_v: bool, glue: xs_doc_model::Glue) -> FlowCommand {
+        let mut stroke = xs_doc_model::Stroke::solid(xs_doc_model::Color::opaque(Rgb(0x2F528F)), 19_050);
         if arrow {
-            stroke.tail = ibis_doc_model::LineEnd::parse(Some("triangle"), None, None);
+            stroke.tail = xs_doc_model::LineEnd::parse(Some("triangle"), None, None);
         }
         FlowCommand::InsertConnector { at: caret, size, stroke, geometry, flip_h, flip_v, glue }
     }
     /// 挿入 > 図形 > 直線・コネクタ clicked on the page: at the usual size, at the caret.
     pub(crate) fn doc_insert_connector(&mut self, preset: Option<&str>, arrow: bool, cx: &mut Context<Self>) {
         let Some((_, caret)) = self.text_selection() else { return };
-        let geometry = preset.and_then(ibis_formats::preset_geometry);
-        let size = if geometry.is_some() { ibis_doc_model::EmuSize::new(2_160_000, 1_080_000) } else { ibis_doc_model::EmuSize::new(2_160_000, 0) };
+        let geometry = preset.and_then(xs_formats::preset_geometry);
+        let size = if geometry.is_some() { xs_doc_model::EmuSize::new(2_160_000, 1_080_000) } else { xs_doc_model::EmuSize::new(2_160_000, 0) };
         let command = Self::connector_command(geometry, arrow, caret, size, false, false, Default::default());
         if self.run_flow(vec![command], cx) {
             self.set_caret(FlowPos::new(caret.para, caret.offset + 1), false, cx);
@@ -1629,8 +1629,8 @@ impl SlideEditor {
                 line_width,
                 bold: info.bold,
                 italic: info.italic,
-                head: info.stroke.as_ref().is_some_and(|s| s.head != ibis_doc_model::LineEnd::None),
-                tail: info.stroke.as_ref().is_some_and(|s| s.tail != ibis_doc_model::LineEnd::None),
+                head: info.stroke.as_ref().is_some_and(|s| s.head != xs_doc_model::LineEnd::None),
+                tail: info.stroke.as_ref().is_some_and(|s| s.tail != xs_doc_model::LineEnd::None),
                 dash_ui: crate::shell::shape_format_pane::DashUi::new(info.dash),
                 gradient: info.gradient,
                 shadow: info.shadow,
@@ -1727,7 +1727,7 @@ impl SlideEditor {
             commands.push(FlowCommand::SetShapeText { at, text: text.clone() });
         }
         let size = (geometry[0] != initial.geometry[0] || geometry[1] != initial.geometry[1])
-            .then(|| emu(&geometry[0]).zip(emu(&geometry[1])).filter(|(w, h)| *w > 0 && *h > 0).map(|(w, h)| ibis_doc_model::EmuSize::new(w, h)))
+            .then(|| emu(&geometry[0]).zip(emu(&geometry[1])).filter(|(w, h)| *w > 0 && *h > 0).map(|(w, h)| xs_doc_model::EmuSize::new(w, h)))
             .flatten();
         let offset = (initial.floating && (geometry[2] != initial.geometry[2] || geometry[3] != initial.geometry[3]))
             .then(|| emu(&geometry[2]).zip(emu(&geometry[3])))
@@ -1751,17 +1751,17 @@ impl SlideEditor {
         let width = emu(&width_now).filter(|w| *w > 0).unwrap_or(12_700);
         let new_line = (line_now != initial.line || width_now != initial.line_width).then(|| if line_now.is_empty() { Some(None) } else { hex(&line_now).map(|c| Some((c, width))) }).flatten();
         let (head_now, tail_now) = (state.head, state.tail);
-        let ends_before = (initial.stroke.as_ref().is_some_and(|s| s.head != ibis_doc_model::LineEnd::None), initial.stroke.as_ref().is_some_and(|s| s.tail != ibis_doc_model::LineEnd::None));
+        let ends_before = (initial.stroke.as_ref().is_some_and(|s| s.head != xs_doc_model::LineEnd::None), initial.stroke.as_ref().is_some_and(|s| s.tail != xs_doc_model::LineEnd::None));
         if initial.is_line {
             // A line: its whole outline, with the colour, width and arrows the panel says.
             if let Some(mut stroke) = initial.stroke.clone() {
                 let changed = line_now != initial.line || width_now != initial.line_width || (head_now, tail_now) != ends_before;
                 if changed {
                     if let Some(c) = hex(&line_now) {
-                        stroke.color = ibis_doc_model::Color::opaque(c);
+                        stroke.color = xs_doc_model::Color::opaque(c);
                     }
                     stroke.width = width;
-                    let arrow = |on: bool, was: ibis_doc_model::LineEnd| if !on { ibis_doc_model::LineEnd::None } else if was != ibis_doc_model::LineEnd::None { was } else { ibis_doc_model::LineEnd::parse(Some("triangle"), None, None) };
+                    let arrow = |on: bool, was: xs_doc_model::LineEnd| if !on { xs_doc_model::LineEnd::None } else if was != xs_doc_model::LineEnd::None { was } else { xs_doc_model::LineEnd::parse(Some("triangle"), None, None) };
                     stroke.head = arrow(head_now, stroke.head);
                     stroke.tail = arrow(tail_now, stroke.tail);
                     commands.push(FlowCommand::SetShapeStroke { at, stroke: Some(stroke) });
@@ -1771,15 +1771,15 @@ impl SlideEditor {
             commands.push(FlowCommand::SetShapeStyle { at, fill: new_fill, line: new_line });
         }
         // The dash pattern of the outline, a gradient fill, a shadow (after the fill and the line, which start them again).
-        if state.dash_ui.dash != initial.dash && let Some(base) = initial.stroke.clone().or_else(|| hex(&line_now).map(|c| ibis_doc_model::Stroke::solid(ibis_doc_model::Color::opaque(c), width))) {
+        if state.dash_ui.dash != initial.dash && let Some(base) = initial.stroke.clone().or_else(|| hex(&line_now).map(|c| xs_doc_model::Stroke::solid(xs_doc_model::Color::opaque(c), width))) {
             let mut stroke = base;
             if let Some(c) = hex(&line_now) {
-                stroke.color = ibis_doc_model::Color::opaque(c);
+                stroke.color = xs_doc_model::Color::opaque(c);
             }
             stroke.width = width;
             commands.push(FlowCommand::SetShapeStroke { at, stroke: Some(stroke.with_dash(state.dash_ui.dash)) });
         }
-        let mut text_effects = ibis_doc_model::CharacterFormat::default();
+        let mut text_effects = xs_doc_model::CharacterFormat::default();
         if !initial.is_line && let Some(effects)=super::text_box_effects::model(state,cx) {
             let (a,b)=(&effects,&initial.effects);
             if (&a.fill,&a.shadow,&a.glow,&a.soft,&a.reflection)!=(&b.fill,&b.shadow,&b.glow,&b.soft,&b.reflection) {commands.push(FlowCommand::SetShapeEffects{at,
@@ -1799,7 +1799,7 @@ impl SlideEditor {
         if state.anchor != initial.anchor {
             commands.push(FlowCommand::SetShapeAnchor { at, anchor: state.anchor });
         }
-        if text_effects != ibis_doc_model::CharacterFormat::default() && self.shape_text_body_at(at).is_some() {
+        if text_effects != xs_doc_model::CharacterFormat::default() && self.shape_text_body_at(at).is_some() {
             let range = self.box_edit_target(cx).0.and_then(|(target, from, to, _)| (target == at && from < to).then_some((from, to)));
             commands.push(FlowCommand::SetShapeCharacterFormat { at, range, format: text_effects });
         }
@@ -1808,7 +1808,7 @@ impl SlideEditor {
         }
         let keep = self.text_selection();
         let done = if amend {
-            let result = self.document.amend_last(commands.into_iter().map(ibis_doc_model::Command::Flow).collect());
+            let result = self.document.amend_last(commands.into_iter().map(xs_doc_model::Command::Flow).collect());
             if result.is_ok() {
                 self.sync_peers(cx);
             }
@@ -1885,7 +1885,7 @@ impl SlideEditor {
     }
 
     /// 文字列の折り返し of the text box or shape at the caret (it floats: not inline).
-    pub(crate) fn set_shape_wrap(&mut self, wrap: ibis_doc_model::PictureWrapType, cx: &mut Context<Self>) {
+    pub(crate) fn set_shape_wrap(&mut self, wrap: xs_doc_model::PictureWrapType, cx: &mut Context<Self>) {
         let Some(info) = self.text_box_at_caret() else { return };
         if self.run_flow(vec![FlowCommand::SetPictureWrap { at: info.at, wrap }], cx) {
             cx.notify();

@@ -12,7 +12,7 @@ use crate::shell::chrome::Checkbox;
 use gpui_kit::component::input::InputState;
 use gpui_kit::component::{ActiveTheme as _, h_flex, v_flex};
 use gpui_kit::*;
-use ibis_doc_model::SlideId;
+use xs_doc_model::SlideId;
 
 use crate::shell::chrome::SidebarPanel;
 use crate::shell::editor::SlideEditor;
@@ -43,7 +43,7 @@ pub(crate) struct PivotOptionsPanel {
     pub(crate) ui: Rc<RefCell<BTreeMap<String, Bounds<Pixels>>>>,
 }
 
-#[ibis_office_macros::editor_ext(PivotOptions)]
+#[xs_office_macros::editor_ext(PivotOptions)]
 impl SlideEditor {
     /// データ > ピボットテーブル オプション…: open the pivot options panel.
     pub fn open_pivot_options(&mut self, window: &mut Window, cx: &mut Context<Self>) {

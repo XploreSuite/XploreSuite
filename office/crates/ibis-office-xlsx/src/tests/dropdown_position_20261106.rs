@@ -5,7 +5,7 @@
 //! left corner on it, so the two left edges line up), not from where the pointer was. The one rule is `dropdown_list::below_button`. Pictures are in
 //! `target/scenario/<name>/`.
 use crate::shell::scenario::Scenario;
-use ibis_doc_model::{ControlKind, ShapeKind};
+use xs_doc_model::{ControlKind, ShapeKind};
 use crate::ext::*;
 
 pub(crate) fn all() -> Vec<(&'static str, fn())> {
@@ -23,7 +23,7 @@ fn form_control_list() {
     s.click_shape(index);
     s.settle();
     let (position, anchor) = s.with(|e, _| e.wb().list_popup.as_ref().map(|p| (p.position, p.anchor))).expect("the list is open");
-    let button = frame.height.min(16 * ibis_doc_model::EMU_PER_POINT);
+    let button = frame.height.min(16 * xs_doc_model::EMU_PER_POINT);
     let want_x = f32::from(origin.x) + (frame.x + frame.width - button) as f32 * scale;
     let want_y = f32::from(origin.y) + (frame.y + frame.height) as f32 * scale;
     assert_eq!(anchor, gpui_kit::Anchor::TopLeft, "the list's upper left corner is the one put at the button");

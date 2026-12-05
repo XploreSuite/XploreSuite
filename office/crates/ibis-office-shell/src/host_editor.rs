@@ -36,7 +36,7 @@ pub enum HostAfter {
     /// The browser's file picker (the page has one editor: the file replaces the document, K0054).
     OpenLocal,
     /// A new file of this kind replaces the document.
-    New(ibis_formats::Kind),
+    New(xs_formats::Kind),
     /// The host is told to close (the close button).
     Close,
 }
@@ -101,7 +101,7 @@ impl SlideEditor {
     pub fn host_load(&mut self, name: String, bytes: Vec<u8>, version: String, folder_id: Option<String>, read_only: bool, message: Option<String>, bound: bool, window: &mut Window, cx: &mut Context<Self>) -> Result<(), String> {
         self.commit_edit(window, cx);
         // An old binary file (.xls, .doc, .ppt) is read by its content, as the desktop's opening does: saving it goes by 名前を付けて保存 (a current format).
-        let is_legacy_binary = ibis_formats::is_legacy_binary(&bytes);
+        let is_legacy_binary = xs_formats::is_legacy_binary(&bytes);
         let mut opened = crate::fixed_layout::open_any(&name, bytes).map_err(|e| format("file.open-failed", &[("name", &name), ("error", &e)]))?;
         opened.presentation.opened_from_legacy = is_legacy_binary;
         self.apply_opened(name.clone().into(), opened, window, cx);
@@ -110,11 +110,11 @@ impl SlideEditor {
         self.host.last_dirty = false;
         self.host.saving = false;
         self.host.after_confirm = None;
-        let kind = match ibis_formats::Kind::of(self.presentation()) {
-            ibis_formats::Kind::Document => "docx",
-            ibis_formats::Kind::Workbook => "xlsx",
-            ibis_formats::Kind::Presentation => "pptx",
-            ibis_formats::Kind::Pdf => "pdf",
+        let kind = match xs_formats::Kind::of(self.presentation()) {
+            xs_formats::Kind::Document => "docx",
+            xs_formats::Kind::Workbook => "xlsx",
+            xs_formats::Kind::Presentation => "pptx",
+            xs_formats::Kind::Pdf => "pdf",
         };
         host::emit(HostEvent::Loaded { name, kind });
         self.host.chrome_sent = None;
@@ -216,7 +216,7 @@ impl SlideEditor {
     /// The text format (`csv` or `tsv`) a workbook is stored in under `name`: .csv, and .tsv or .tab (tab-separated). `None` for any other
     /// name or for a document that is not a workbook (its own package is stored).
     pub(crate) fn host_text_format(&self, name: Option<&str>) -> Option<&'static str> {
-        if ibis_formats::Kind::of(self.presentation()) != ibis_formats::Kind::Workbook {
+        if xs_formats::Kind::of(self.presentation()) != xs_formats::Kind::Workbook {
             return None;
         }
         let extension = name?.rsplit_once('.')?.1;
@@ -238,10 +238,10 @@ impl SlideEditor {
         }
         if let Some(format) = self.host_text_format(name) {
             let index = self.presentation().slide_index(self.current_slide).unwrap_or(0);
-            return Ok(if format == "csv" { ibis_formats::csv::sheet_to_csv(self.presentation(), index) } else { ibis_formats::csv::sheet_to_tsv(self.presentation(), index) });
+            return Ok(if format == "csv" { xs_formats::csv::sheet_to_csv(self.presentation(), index) } else { xs_formats::csv::sheet_to_tsv(self.presentation(), index) });
         }
         let source = self.source.clone().ok_or_else(|| text("_shell.this-file-cannot-be-saved-yet").to_string())?;
-        let bytes = source.save(&self.presentation_for_save(), ibis_formats::SaveOptions::default()).map_err(|e| e.to_string())?;
+        let bytes = source.save(&self.presentation_for_save(), xs_formats::SaveOptions::default()).map_err(|e| e.to_string())?;
         // A signed file that was edited is stored without the signatures; the bar goes with them.
         let (bytes, removed) = self.without_signatures(bytes, false);
         if removed {
@@ -258,7 +258,7 @@ impl SlideEditor {
         }
         let lossy = self.presentation().slides.len() > 1
             || self.presentation().slides.iter().any(|slide| {
-                slide.shapes.iter().any(|shape| matches!(&shape.kind, ibis_doc_model::ShapeKind::Sheet(sheet) if !sheet.merges.is_empty() || sheet.styles.iter().any(|style| text_file_only_style(style) != ibis_doc_model::CellStyle::default())))
+                slide.shapes.iter().any(|shape| matches!(&shape.kind, xs_doc_model::ShapeKind::Sheet(sheet) if !sheet.merges.is_empty() || sheet.styles.iter().any(|style| text_file_only_style(style) != xs_doc_model::CellStyle::default())))
             });
         if lossy {
             self.set_status(text("shell.host.text-save-values-only").to_string(), cx);
@@ -477,8 +477,8 @@ pub(crate) fn watermark_overlay(watermark: &host::Watermark, window: &Window) ->
 /// A cell style as a text file (csv/tsv) opened gives it: the file's own font (#243), the cells at the top (#17), the number format that keeps
 /// a value as typed (a leading zero, a date-like text), the theme's text colour and the format's index are what reading the text file puts there, not formatting
 /// the file lost, so the "only the values are saved" note leaves them out.
-fn text_file_only_style(style: &ibis_doc_model::CellStyle) -> ibis_doc_model::CellStyle {
-    let default = ibis_doc_model::CellStyle::default();
+fn text_file_only_style(style: &xs_doc_model::CellStyle) -> xs_doc_model::CellStyle {
+    let default = xs_doc_model::CellStyle::default();
     let mut style = style.clone();
     style.font = default.font;
     style.font_size = default.font_size;

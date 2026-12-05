@@ -1874,7 +1874,7 @@ stop
         let svg_count = pres
             .media
             .iter()
-            .filter(|m| m.format == ibis_doc_model::MediaFormat::Svg)
+            .filter(|m| m.format == xs_doc_model::MediaFormat::Svg)
             .count();
         assert_eq!(svg_count, 2, "expected 2 rendered PlantUML SVGs");
         let saved = export_presentation_to_markdown(&pres).expect("export_presentation_to_markdown");

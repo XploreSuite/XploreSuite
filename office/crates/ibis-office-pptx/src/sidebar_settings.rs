@@ -5,7 +5,7 @@
 use gpui_kit::*;
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::v_flex;
-use ibis_doc_model::{Color, Command, EmuSize, Fill, Rgb, ShapeId, ShapeKind, SlideId, Stroke};
+use xs_doc_model::{Color, Command, EmuSize, Fill, Rgb, ShapeId, ShapeKind, SlideId, Stroke};
 use crate::shell::chrome::{self, MenuEntry, SidebarPanel, SpinnerSpec};
 use crate::shell::editor::SlideEditor;
 use crate::shell::i18n::text;
@@ -51,8 +51,8 @@ fn text_size(editor: &SlideEditor) -> String {
     number(size as f64/100.)
 }
 /// The dash pattern the first selected shape's outline has.
-fn dash_of(editor: &SlideEditor) -> ibis_doc_model::LineDash {
-    match editor.selected_shapes().into_iter().next().map(|s| &s.kind) {Some(ShapeKind::Auto(a)) => a.stroke.as_ref().map_or(ibis_doc_model::LineDash::Solid, |s| s.dash), _ => ibis_doc_model::LineDash::Solid}
+fn dash_of(editor: &SlideEditor) -> xs_doc_model::LineDash {
+    match editor.selected_shapes().into_iter().next().map(|s| &s.kind) {Some(ShapeKind::Auto(a)) => a.stroke.as_ref().map_or(xs_doc_model::LineDash::Solid, |s| s.dash), _ => xs_doc_model::LineDash::Solid}
 }
 fn number(value: f64) -> String {format!("{value:.4}").trim_end_matches('0').trim_end_matches('.').to_string()}
 fn color(fill: &Fill) -> String {if let Fill::Solid(c) = fill {format!("{:06X}", c.rgb.0)} else {String::new()}}
@@ -75,7 +75,7 @@ fn parsed_color(value: &str) -> Option<Option<Color>> {
     if value.len() != 6 {return None;}
     u32::from_str_radix(value,16).ok().map(|v|Some(Color::opaque(Rgb(v))))
 }
-#[ibis_office_macros::editor_ext(SidebarSettingsExt)]
+#[xs_office_macros::editor_ext(SidebarSettingsExt)]
 impl SlideEditor {
     fn apply_sidebar_setting(&mut self, field: usize, raw: &str, window: &mut Window, cx: &mut Context<Self>) {
         let ids = self.selected_ids();
@@ -96,11 +96,11 @@ impl SlideEditor {
             self.run(commands,cx);
         } else if field == 9 {
             let Some(pt) = crate::shell::editor::parse_font_size(raw) else {return;};
-            self.format_characters(window, cx, ibis_doc_model::CharacterFormat {font_size: Some((pt*100.).round() as u32), ..Default::default()});
+            self.format_characters(window, cx, xs_doc_model::CharacterFormat {font_size: Some((pt*100.).round() as u32), ..Default::default()});
         } else if field == 7 {
             let value = raw.trim().trim_start_matches('#');
             if value.len() == 6 {
-                if let Ok(v) = u32::from_str_radix(value, 16) {self.format_characters(window, cx, ibis_doc_model::CharacterFormat {color: Some(Rgb(v)), ..Default::default()});}
+                if let Ok(v) = u32::from_str_radix(value, 16) {self.format_characters(window, cx, xs_doc_model::CharacterFormat {color: Some(Rgb(v)), ..Default::default()});}
             }
         } else if field >= 5 {
             let Some(color) = parsed_color(raw) else {return;};
@@ -161,7 +161,7 @@ impl SlideEditor {
         }).collect();
         self.apply_pptx_commands_checked(commands,cx);
         let text=model.text_change(&initial);
-        if text!=ibis_doc_model::CharacterFormat::default() {self.format_characters(window,cx,text);}
+        if text!=xs_doc_model::CharacterFormat::default() {self.format_characters(window,cx,text);}
         if let Some(st)=self.pptx_mut().and_then(|s|s.sidebar_settings.as_mut()).and_then(|s|s.effects.as_mut()) {st.initial=model;}
         cx.notify();
     }
@@ -170,7 +170,7 @@ impl SlideEditor {
         self.pptx()?.sidebar_settings.as_ref()?.fields.get(index).cloned()
     }
     /// Choose `dash` in the shared pane's line-style dropdown and apply it.
-    pub fn choose_sidebar_dash(&mut self, dash: ibis_doc_model::LineDash, window: &mut Window, cx: &mut Context<Self>) {
+    pub fn choose_sidebar_dash(&mut self, dash: xs_doc_model::LineDash, window: &mut Window, cx: &mut Context<Self>) {
         if let Some(s)=self.pptx_mut().and_then(|s|s.sidebar_settings.as_mut()) {s.dash.dash=dash;}
         self.apply_sidebar_dash(window,cx);
     }
@@ -241,7 +241,7 @@ pub(crate) fn sidebar(editor:&mut SlideEditor,window:&mut Window,cx:&mut Context
     // 効果のオプション of the slide's transition (its direction…), beside the transition.
     if let Some(t)=editor.slide().transition.as_ref().filter(|t|!super::chrome::transition_directions(&t.effect).is_empty()) {
         let options=super::chrome::transition_directions(&t.effect);
-        let current=options.iter().find(|(token,_)|Some(*token)==ibis_doc_model::transition_catalog::effective_token(&t.effect,t.direction.as_deref())).or(options.first()).map(|(_,key)|text(key)).unwrap_or_default();
+        let current=options.iter().find(|(token,_)|Some(*token)==xs_doc_model::transition_catalog::effective_token(&t.effect,t.direction.as_deref())).or(options.first()).map(|(_,key)|text(key)).unwrap_or_default();
         body=body.child(chrome::dropdown_row(text("pptx.chrome.effect-options"),dropdown("pptx-sidebar-transition-options",current,super::chrome::transition_direction_items(editor),cx)));
     }
     let labels=[text("_shell.width"),text("_shell.height")];

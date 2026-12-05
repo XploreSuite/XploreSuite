@@ -2,20 +2,20 @@
 // Copyright (c) ibis inc.
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //
-// The host side of embedding ibisOffice: the types of the interface between the page that embeds the editor (the "host")
-// and ibisOffice, and the bridge (`attachIframe`) a host uses to connect an iframe that runs ibisOffice.
+// The host side of embedding the editor: the types of the interface between the page that embeds the editor (the "host")
+// and the editor, and the bridge (`attachIframe`) a host uses to connect an iframe that runs the editor.
 // scripts/build-web.sh compiles this file to office-host.js and office-host.d.ts, which ship in the Web archive.
 // The loader inside the iframe (host-loader.ts, main.ts) speaks the other half of the protocol.
 // See publish/docs/web-embedding.md.
 //
-// This file knows nothing of any one host: the host is whatever page implements `IbisOfficeHost`.
+// This file knows nothing of any one host: the host is whatever page implements `XsOfficeHost`.
 
-/** The version of the agreement between the host and ibisOffice. ibisOffice refuses a connection whose version differs. */
+/** The version of the agreement between the host and the editor. the editor refuses a connection whose version differs. */
 export const OFFICE_HOST_PROTOCOL = 1 as const;
 
-// ---------- Options (host -> ibisOffice) ----------
+// ---------- Options (host -> the editor) ----------
 
-export interface IbisOfficeOptions {
+export interface XsOfficeOptions {
   /** The display language. Default 'auto' (the browser's). */
   locale?: 'ja' | 'en' | 'auto';
   /** The colour scheme. Default 'auto' (the OS's). */
@@ -50,11 +50,11 @@ export interface IbisOfficeOptions {
   watermark?: { text: string; opacity?: number /* 0 to 1, default 0.12 */; includeInPrint?: boolean /* default true */ };
   /** The user who works (the author of comments and tracked changes, the status display). */
   user?: { id?: string; name: string };
-  /** Where 'source code (AGPL)...' of the help goes: the source of a modified version that is served (AGPL section 13). Default: the ibisOffice project's page. */
+  /** Where 'source code (AGPL)...' of the help goes: the source of a modified version that is served (AGPL section 13). Default: the the editor project's page. */
   sourceUrl?: string;
   /**
-   * The files ibisOffice fetches when it needs them (the sounds of the slide transitions: `resource-list.txt`; the fonts: `font-list.txt`). Absent: the public repository's lists. The host may serve the lists and
-   * the files itself (a company's own server; ibisWorks).
+   * The files the editor fetches when it needs them (the sounds of the slide transitions: `resource-list.txt`; the fonts: `font-list.txt`). Absent: the public repository's lists. The host may serve the lists and
+   * the files itself (a company's own server; another host).
    */
   resources?: {
     /**
@@ -69,18 +69,18 @@ export interface IbisOfficeOptions {
      */
     fontListUrl?: string;
   };
-  /** The host's start view: a page that runs ibisOffice with no document (its 'Open...' is the host's file window). Kept for compatibility: the menu bar has no logo that opens it (XploreSuite). */
+  /** The host's start view: a page that runs the editor with no document (its 'Open...' is the host's file window). Kept for compatibility: the menu bar has no logo that opens it (XploreSuite). */
   startUrl?: string;
 }
 
-// ---------- The document (host -> ibisOffice) ----------
+// ---------- The document (host -> the editor) ----------
 
 export interface HostDocument {
   /** The file name, with its extension. */
   name: string;
   /** The file's contents. */
   bytes: ArrayBuffer;
-  /** The version of these contents. ibisOffice does not look inside; it hands it back as the next saveFile / renameFile's baseVersion. */
+  /** The version of these contents. the editor does not look inside; it hands it back as the next saveFile / renameFile's baseVersion. */
   version: string;
   /** Open read-only. */
   readOnly?: boolean;
@@ -90,12 +90,12 @@ export interface HostDocument {
   bound?: boolean;
   /**
    * The id of the folder the file is in. Optional: the file window (open, save as, export) starts in that folder (without it, in the folder used
-   * last in this run, else the top). ibisOffice does not look inside; it hands it back as `folderId` of `listFolder`.
+   * last in this run, else the top). the editor does not look inside; it hands it back as `folderId` of `listFolder`.
    */
   folderId?: string;
 }
 
-// ---------- What the host implements (ibisOffice -> host) ----------
+// ---------- What the host implements (the editor -> host) ----------
 
 export type HostErrorReason =
   | 'locked' // somebody else is editing it
@@ -112,7 +112,7 @@ export type HostErrorReason =
 export interface HostFailure {
   ok: false;
   reason: HostErrorReason;
-  /** The text shown to the user (the host decides the language). Absent: ibisOffice's own. */
+  /** The text shown to the user (the host decides the language). Absent: the editor's own. */
   message?: string;
   /** Lead the user to 'save as'. Absent: true for locked/conflict/readOnly/notFound/noPermission. */
   offerSaveAs?: boolean;
@@ -126,7 +126,7 @@ export interface HostFolderRef {
 }
 
 /**
- * The kind of a root (what `listFolder(null)` returns). ibisOffice uses it for the icon only and keeps the order the host gave; what a kind
+ * The kind of a root (what `listFolder(null)` returns). the editor uses it for the icon only and keeps the order the host gave; what a kind
  * means is the host's. 'personal': one's own; 'shared': what all share; 'joined': a container of the places one takes part in (it need not
  * be a real folder); 'pinned': favourites; 'other': anything else (an unknown value is read as 'other').
  */
@@ -169,38 +169,38 @@ export interface HostFolderListing {
   folders: HostFolder[];
   /** The files of this call's page, when include.files. */
   files: HostFileEntry[];
-  /** When there is more: the value for the next page. ibisOffice does not look inside; it passes it as the next cursor. */
+  /** When there is more: the value for the next page. the editor does not look inside; it passes it as the next cursor. */
   nextCursor?: string;
   /**
-   * A continuation that takes the host long to make (a slow calculation). ibisOffice does not use it by itself: it shows 続きの表示 at the
+   * A continuation that takes the host long to make (a slow calculation). the editor does not use it by itself: it shows 続きの表示 at the
    * end of the tree's node and of the list, and asks (the same folderId, cursor = this value) only when the user presses it. The host returns
-   * what is quick first and leaves the rest behind this value. With nextCursor too, ibisOffice takes nextCursor to its end first.
+   * what is quick first and leaves the rest behind this value. With nextCursor too, the editor takes nextCursor to its end first.
    */
   deferredCursor?: string;
 }
 
 /**
- * The functions of a storage SaaS that ibisOffice uses, as a type (K0041). Whatever the SaaS (its web API, its sign-in, its permissions, how
- * its folders are made, what is slow) is the host adapter's business; ibisOffice sees only this. `IbisOfficeHost` is this and the rest.
+ * The functions of a storage SaaS that the editor uses, as a type (K0041). Whatever the SaaS (its web API, its sign-in, its permissions, how
+ * its folders are made, what is slow) is the host adapter's business; the editor sees only this. `XsOfficeHost` is this and the rest.
  *
  * What an adapter keeps to:
  * - listFolder: folderId null is the list of roots (each with rootKind), a root's children are asked with the root's id. ids and cursors are
  *   opaque strings of up to 255 characters. The order is the host's. path starts with the root the folder belongs to. canWrite is true only
  *   where saving is possible. A page is at most `limit` items. deferredCursor is the slow continuation, nextCursor the quick one.
- * - checkSaveTarget (optional): answers without the paged list. Without it, ibisOffice reads the rest of the pages of the folder and looks
+ * - checkSaveTarget (optional): answers without the paged list. Without it, the editor reads the rest of the pages of the folder and looks
  *   for the same name there.
  * - saveFileAs: the host judges conflicts and holds the locks; a failure is a HostFailure with its reason.
- * The smallest one (a SaaS where a folder is chosen and a file saved) is listFolder and saveFileAs. ibisOffice turns on what is given.
+ * The smallest one (a SaaS where a folder is chosen and a file saved) is listFolder and saveFileAs. the editor turns on what is given.
  */
 export type HostStorage = Pick<
-  IbisOfficeHost,
+  XsOfficeHost,
   'listFolder' | 'checkSaveTarget' | 'openFile' | 'saveFile' | 'saveFileAs' | 'renameFile' | 'getFileLocation' | 'listRecentFiles' | 'addRecentFile'
 >;
 
-export interface IbisOfficeHost {
+export interface XsOfficeHost {
   /**
    * One page of the children of a folder (null: the top). Used by the file window (open, save as, export).
-   * There can be hundreds of thousands of folders, so ibisOffice never takes them all: the tree's node, when opened, takes only the
+   * There can be hundreds of thousands of folders, so the editor never takes them all: the tree's node, when opened, takes only the
    * sub folders of that folder; the right list takes only the folder chosen. Taken in pages with cursor and limit.
    * A host without it gets no file window: the local file picker and the download are used as before.
    */
@@ -211,13 +211,13 @@ export interface IbisOfficeHost {
     /** The extensions (lower case, no dot) of the files listed. Absent: all. */
     extensions?: string[];
     cursor?: string;
-    /** The most items of a page (the host may give fewer). ibisOffice passes 200. */
+    /** The most items of a page (the host may give fewer). the editor passes 200. */
     limit: number;
   }): Promise<HostFolderListing | HostFailure>;
 
   /**
    * Before save as / export: whether the folder can be written and whether a file of that name is there. Optional: a host whose list is
-   * paged can answer without it being read to the end. Without it ibisOffice reads the remaining pages of the folder and compares the names.
+   * paged can answer without it being read to the end. Without it the editor reads the remaining pages of the folder and compares the names.
    */
   checkSaveTarget?(req: {
     folderId: string;
@@ -247,11 +247,11 @@ export interface IbisOfficeHost {
   /** Rename (the extension does not change). On success the new name and version. */
   renameFile?(req: { name: string; baseVersion: string }): Promise<{ ok: true; name: string; version: string } | HostFailure>;
 
-  /** 'Get the path': a URL (or a string for the place) the host decides. ibisOffice only copies it to the clipboard. */
+  /** 'Get the path': a URL (or a string for the place) the host decides. the editor only copies it to the clipboard. */
   getFileLocation?(): Promise<{ ok: true; url: string } | HostFailure>;
 
   /**
-   * The files opened lately, newest first (ファイル > 最近使ったファイル; ibisOffice shows at most 20). The host keeps them wherever it decides (ibisWorks: the browser's
+   * The files opened lately, newest first (ファイル > 最近使ったファイル; the editor shows at most 20). The host keeps them wherever it decides (another host: the browser's
    * localStorage). A line opens through the host's `openUrl` with the file's `url`, so the host gives the address of the page that opens the file.
    */
   listRecentFiles?(): Promise<{ ok: true; files: HostRecentFile[] } | HostFailure>;
@@ -264,20 +264,20 @@ export interface IbisOfficeHost {
 
   /**
    * Open an external URL (the help's 'source code (AGPL)', a link in a document). The host opens a new tab.
-   * The check of the scheme and `noopener,noreferrer` are the host's, in one place; ibisOffice does not open it itself.
+   * The check of the scheme and `noopener,noreferrer` are the host's, in one place; the editor does not open it itself.
    * A host without it: opening links is off.
    */
   openUrl?(req: { url: string }): Promise<{ ok: true } | HostFailure>;
 
   /**
-   * Print. ibisOffice makes the PDF and hands it over; the host opens it in a new tab (the browser's PDF viewer prints it).
+   * Print. the editor makes the PDF and hands it over; the host opens it in a new tab (the browser's PDF viewer prints it).
    * tab: the empty tab the bridge opened right after the click on print (so that the pop-up blocker does not stop it while the PDF is made).
    * The host shows the PDF there, or (tab null) opens a tab itself. A host without it: the bridge's default is used.
    */
   printPdf?(req: { name: string; bytes: ArrayBuffer; tab: WindowProxy | null }): Promise<{ ok: true } | HostFailure>;
 }
 
-// ---------- The header's controls (ibisOffice -> host, `chrome`) ----------
+// ---------- The header's controls (the editor -> host, `chrome`) ----------
 
 /** One control the editor's title row had, for the host's header (`ui.titleRow: false`). */
 export interface ChromeControl {
@@ -302,9 +302,9 @@ export interface ChromeState {
   secondary: ChromeControl[];
 }
 
-// ---------- Notices (ibisOffice -> host; no answer) ----------
+// ---------- Notices (the editor -> host; no answer) ----------
 
-export type IbisOfficeEvent =
+export type XsOfficeEvent =
   | { type: 'ready' } // started (load is accepted)
   | { type: 'loaded'; name: string; kind: 'docx' | 'xlsx' | 'pptx' }
   | { type: 'dirty'; dirty: boolean } // whether there are unsaved changes changed
@@ -315,9 +315,9 @@ export type IbisOfficeEvent =
   | { type: 'chrome'; state: ChromeState } // the header's controls changed (after loaded, then on each change; at most once a frame)
   | { type: 'error'; message: string }; // a failure to start or load
 
-// ---------- What ibisOffice offers (host -> ibisOffice) ----------
+// ---------- What the editor offers (host -> the editor) ----------
 
-export interface IbisOfficeHandle {
+export interface XsOfficeHandle {
   /** Open a document (replacing the current one). */
   load(doc: HostDocument): Promise<void>;
   /** Switch read-only on or off. message: the text of the information bar. */
@@ -340,37 +340,37 @@ export interface IbisOfficeHandle {
 /** What the editor offers beyond load/setReadOnly/notify/snapshot/destroy (advertised in hello; the same-origin handle has them). */
 export const EDITOR_CAPABILITIES = ['load', 'setReadOnly', 'notify', 'snapshot', 'destroy', 'command', 'setName', 'theme'] as const;
 
-export interface IbisOfficeMount {
-  options?: IbisOfficeOptions;
-  host?: IbisOfficeHost;
-  onEvent?(event: IbisOfficeEvent): void;
+export interface XsOfficeMount {
+  options?: XsOfficeOptions;
+  host?: XsOfficeHost;
+  onEvent?(event: XsOfficeEvent): void;
 }
 
-/** The functions the bridge hands ibisOffice for printing (same origin form; the cross origin form uses the messages of the same names). */
-export interface IbisOfficeBridgeFunctions {
+/** The functions the bridge hands the editor for printing (same origin form; the cross origin form uses the messages of the same names). */
+export interface XsOfficeBridgeFunctions {
   printBegin(): void;
   printCancel(): void;
 }
 
 /** What the loader inside the iframe publishes as `window.XploreSuiteOffice` (same origin form). */
-export interface IbisOfficeLoader {
+export interface XsOfficeLoader {
   protocol: number;
   /** Resolves when the loader accepts connect (it does not wait for the wasm download). */
   ready: Promise<void>;
   /** Accepts the host's functions once. */
-  connect(init: IbisOfficeMount & { bridge?: IbisOfficeBridgeFunctions }): Promise<IbisOfficeHandle>;
+  connect(init: XsOfficeMount & { bridge?: XsOfficeBridgeFunctions }): Promise<XsOfficeHandle>;
   /** Direct embedding (the loader and the host in the same page). */
-  mount?(container: HTMLElement, init: IbisOfficeMount): Promise<IbisOfficeHandle>;
+  mount?(container: HTMLElement, init: XsOfficeMount): Promise<XsOfficeHandle>;
 }
 
 declare global {
   interface Window {
-    XploreSuiteOffice?: IbisOfficeLoader;
+    XploreSuiteOffice?: XsOfficeLoader;
   }
 }
 
 /** Direct embedding: the loader (main.js) is in this very page. The editor fills the page; `container` is the element it is for. */
-export function mount(container: HTMLElement, init: IbisOfficeMount): Promise<IbisOfficeHandle> {
+export function mount(container: HTMLElement, init: XsOfficeMount): Promise<XsOfficeHandle> {
   const loader = window.XploreSuiteOffice;
   if (!loader?.mount) {
     return Promise.reject(new Error('office: the loader (main.js, with ?host=1) is not in this page'));
@@ -380,16 +380,16 @@ export function mount(container: HTMLElement, init: IbisOfficeMount): Promise<Ib
 
 // ---------- The bridge: attachIframe ----------
 
-/** The names of the functions of `IbisOfficeHost`. */
+/** The names of the functions of `XsOfficeHost`. */
 export const HOST_METHODS = ['listFolder', 'checkSaveTarget', 'openFile', 'saveFile', 'saveFileAs', 'renameFile', 'getFileLocation', 'openUrl', 'printPdf', 'listRecentFiles', 'addRecentFile'] as const;
 export type HostMethod = (typeof HOST_METHODS)[number];
 
 const PRINT_TAB_URL_LIFETIME_MS = 10 * 60 * 1000;
 
-export type AttachIframeInit = IbisOfficeMount & {
+export type AttachIframeInit = XsOfficeMount & {
   /**
    * The origin the iframe is served from. Absent, or the host's own: the same origin form (direct calls of functions).
-   * Another origin: the postMessage form, used for targetOrigin and for checking what is received (e.g. 'https://ibisoffice.example.com').
+   * Another origin: the postMessage form, used for targetOrigin and for checking what is received (e.g. 'https://office.example.com').
    */
   officeOrigin?: string;
   /** Seconds to wait for the loader (same origin form) or for hello (cross origin form). Default 10. */
@@ -449,12 +449,12 @@ class PrintTab {
   }
 }
 
-/** The host as ibisOffice sees it: the host's functions, with a default printPdf unless the host gave one or printing is off. */
-function prepareHost(host: IbisOfficeHost | undefined, options: IbisOfficeOptions | undefined): { host: IbisOfficeHost; print: PrintTab } {
+/** The host as the editor sees it: the host's functions, with a default printPdf unless the host gave one or printing is off. */
+function prepareHost(host: XsOfficeHost | undefined, options: XsOfficeOptions | undefined): { host: XsOfficeHost; print: PrintTab } {
   const print = new PrintTab();
   // The host may be a class instance: its methods are on the prototype, which a spread would drop. Each name is read (own or inherited)
   // and bound to the host, so `this` works.
-  const wrapped: IbisOfficeHost = {};
+  const wrapped: XsOfficeHost = {};
   if (host) {
     for (const name of HOST_METHODS) {
       const fn = (host as unknown as Record<string, unknown>)[name];
@@ -496,15 +496,15 @@ export type ConnectErrorReason =
   | 'loaderTimeout'    // the loader (index.html?host=1) did not publish window.XploreSuiteOffice, or did not become ready, in time
   | 'helloTimeout'     // another origin: no hello from the iframe in time
   | 'connectTimeout'   // another origin: the iframe did not answer connect in time
-  | 'protocolMismatch' // the host and ibisOffice speak different versions of the interface
-  | 'refused';         // ibisOffice refused the connection (its message is the error's message)
+  | 'protocolMismatch' // the host and the editor speak different versions of the interface
+  | 'refused';         // the editor refused the connection (its message is the error's message)
 
 /** What `attachIframe` rejects with when it cannot connect: tell the cause by `reason`, not by the message. */
-export class IbisOfficeConnectError extends Error {
+export class XsOfficeConnectError extends Error {
   readonly reason: ConnectErrorReason;
   constructor(reason: ConnectErrorReason, message: string) {
     super(message);
-    this.name = 'IbisOfficeConnectError';
+    this.name = 'XsOfficeConnectError';
     this.reason = reason;
   }
 }
@@ -518,10 +518,10 @@ function timeoutPromise<T>(ms: number, error: Error): { promise: Promise<T>; can
 }
 
 /**
- * Connect an iframe that serves ibisOffice. Same origin as the host (or no officeOrigin): the host's functions are handed over as
+ * Connect an iframe that serves the editor. Same origin as the host (or no officeOrigin): the host's functions are handed over as
  * they are and nothing is posted. Another origin: one MessageChannel port after hello / connect.
  */
-export async function attachIframe(iframe: HTMLIFrameElement, init: AttachIframeInit): Promise<IbisOfficeHandle> {
+export async function attachIframe(iframe: HTMLIFrameElement, init: AttachIframeInit): Promise<XsOfficeHandle> {
   const timeoutMs = (init.connectTimeoutSeconds ?? 10) * 1000;
   const officeOrigin = init.officeOrigin;
   if (officeOrigin === undefined || officeOrigin === location.origin) {
@@ -530,9 +530,9 @@ export async function attachIframe(iframe: HTMLIFrameElement, init: AttachIframe
   return attachCrossOrigin(iframe, init, officeOrigin, timeoutMs);
 }
 
-async function attachSameOrigin(iframe: HTMLIFrameElement, init: AttachIframeInit, timeoutMs: number): Promise<IbisOfficeHandle> {
+async function attachSameOrigin(iframe: HTMLIFrameElement, init: AttachIframeInit, timeoutMs: number): Promise<XsOfficeHandle> {
   const deadline = Date.now() + timeoutMs;
-  let loader: IbisOfficeLoader | undefined;
+  let loader: XsOfficeLoader | undefined;
   // The loader publishes window.XploreSuiteOffice before it waits for anything, so it is looked for until it is there (the iframe's 'load'
   // may have fired before this call, or be later than the script).
   for (;;) {
@@ -550,7 +550,7 @@ async function attachSameOrigin(iframe: HTMLIFrameElement, init: AttachIframeIni
       }
       if (!blank) {
         if (!sameOrigin) {
-          throw new IbisOfficeConnectError('originMismatch', 'office: the iframe is not of the same origin as the host');
+          throw new XsOfficeConnectError('originMismatch', 'office: the iframe is not of the same origin as the host');
         }
         loader = (win as Window).XploreSuiteOffice;
         if (loader) {
@@ -559,14 +559,14 @@ async function attachSameOrigin(iframe: HTMLIFrameElement, init: AttachIframeIni
       }
     }
     if (Date.now() > deadline) {
-      throw new IbisOfficeConnectError('loaderTimeout', 'office: the loader did not start in time');
+      throw new XsOfficeConnectError('loaderTimeout', 'office: the loader did not start in time');
     }
     await new Promise((resolve) => setTimeout(resolve, 25));
   }
   if (loader.protocol !== OFFICE_HOST_PROTOCOL) {
-    throw new IbisOfficeConnectError('protocolMismatch', `office: the protocol differs (host ${OFFICE_HOST_PROTOCOL}, editor ${loader.protocol})`);
+    throw new XsOfficeConnectError('protocolMismatch', `office: the protocol differs (host ${OFFICE_HOST_PROTOCOL}, editor ${loader.protocol})`);
   }
-  const wait = timeoutPromise<never>(Math.max(1, deadline - Date.now()), new IbisOfficeConnectError('loaderTimeout', 'office: the loader did not become ready in time'));
+  const wait = timeoutPromise<never>(Math.max(1, deadline - Date.now()), new XsOfficeConnectError('loaderTimeout', 'office: the loader did not become ready in time'));
   try {
     await Promise.race([loader.ready, wait.promise]);
   } finally {
@@ -693,7 +693,7 @@ interface PortResponse {
   error?: { message: string };
 }
 
-async function attachCrossOrigin(iframe: HTMLIFrameElement, init: AttachIframeInit, officeOrigin: string, timeoutMs: number): Promise<IbisOfficeHandle> {
+async function attachCrossOrigin(iframe: HTMLIFrameElement, init: AttachIframeInit, officeOrigin: string, timeoutMs: number): Promise<XsOfficeHandle> {
   const { host, print } = prepareHost(init.host, init.options);
   const capabilities = HOST_METHODS.filter((name) => typeof host[name] === 'function');
   let editorCapabilities: string[] = [];
@@ -702,7 +702,7 @@ async function attachCrossOrigin(iframe: HTMLIFrameElement, init: AttachIframeIn
   await new Promise<void>((resolve, reject) => {
     const timer = setTimeout(() => {
       window.removeEventListener('message', onHello);
-      reject(new IbisOfficeConnectError('helloTimeout', 'office: no hello from the iframe in time'));
+      reject(new XsOfficeConnectError('helloTimeout', 'office: no hello from the iframe in time'));
     }, timeoutMs);
     function onHello(event: MessageEvent): void {
       const data = event.data as { source?: string; type?: string; protocol?: number; capabilities?: unknown } | null;
@@ -713,7 +713,7 @@ async function attachCrossOrigin(iframe: HTMLIFrameElement, init: AttachIframeIn
       window.removeEventListener('message', onHello);
       editorCapabilities = Array.isArray(data.capabilities) ? data.capabilities.filter((c): c is string => typeof c === 'string') : [];
       if (data.protocol !== OFFICE_HOST_PROTOCOL) {
-        reject(new IbisOfficeConnectError('protocolMismatch', `office: the protocol differs (host ${OFFICE_HOST_PROTOCOL}, editor ${String(data.protocol)})`));
+        reject(new XsOfficeConnectError('protocolMismatch', `office: the protocol differs (host ${OFFICE_HOST_PROTOCOL}, editor ${String(data.protocol)})`));
       } else {
         resolve();
       }
@@ -730,7 +730,7 @@ async function attachCrossOrigin(iframe: HTMLIFrameElement, init: AttachIframeIn
   let onEvent = init.onEvent;
 
   const ready = new Promise<void>((resolve, reject) => {
-    const timer = setTimeout(() => reject(new IbisOfficeConnectError('connectTimeout', 'office: the iframe did not answer connect in time')), timeoutMs);
+    const timer = setTimeout(() => reject(new XsOfficeConnectError('connectTimeout', 'office: the iframe did not answer connect in time')), timeoutMs);
     const first = (event: MessageEvent): void => {
       const data = event.data as { type?: string; message?: string } | null;
       if (data?.type === 'ready') {
@@ -738,7 +738,7 @@ async function attachCrossOrigin(iframe: HTMLIFrameElement, init: AttachIframeIn
         resolve();
       } else if (data?.type === 'error') {
         clearTimeout(timer);
-        reject(new IbisOfficeConnectError('refused', data.message ?? 'office: refused'));
+        reject(new XsOfficeConnectError('refused', data.message ?? 'office: refused'));
       }
     };
     port.addEventListener('message', first);
@@ -758,7 +758,7 @@ async function attachCrossOrigin(iframe: HTMLIFrameElement, init: AttachIframeIn
   };
 
   port.addEventListener('message', (event: MessageEvent) => {
-    const data = event.data as (Partial<PortRequest> & Partial<PortResponse> & { event?: IbisOfficeEvent }) | null;
+    const data = event.data as (Partial<PortRequest> & Partial<PortResponse> & { event?: XsOfficeEvent }) | null;
     if (!data || typeof data !== 'object') {
       return;
     }
@@ -771,7 +771,7 @@ async function attachCrossOrigin(iframe: HTMLIFrameElement, init: AttachIframeIn
       return;
     }
     if (typeof data.method === 'string' && typeof data.id === 'number') {
-      // A request from ibisOffice to the host's function.
+      // A request from the editor to the host's function.
       const id = data.id;
       const method = data.method as HostMethod;
       if (method === 'printBegin' as string) {

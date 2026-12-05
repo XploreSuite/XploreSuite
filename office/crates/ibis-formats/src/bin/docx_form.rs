@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) ibis inc. and masanork (contributed under the ibisOffice CLA, https://github.com/ibisjp/ibis-office/issues/270)
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
-use ibis_formats::{form_data, form_template};
+use xs_formats::{form_data, form_template};
 use std::{error::Error, fs, io::Write, path::Path};
 
 fn read_structured(path: &std::ffi::OsStr) -> Result<serde_json::Value, Box<dyn Error>> {

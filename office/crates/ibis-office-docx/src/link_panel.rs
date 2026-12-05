@@ -8,7 +8,7 @@ use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::v_flex;
 use gpui_kit::*;
 use gpui_kit::prelude::FluentBuilder as _;
-use ibis_doc_model::{FlowCommand, Link};
+use xs_doc_model::{FlowCommand, Link};
 
 use crate::shell::chrome::SidebarPanel;
 use crate::shell::editor::SlideEditor;
@@ -17,28 +17,28 @@ use crate::ext::*;
 /// The panel's address field.
 pub struct LinkState {
     pub address: Entity<InputState>,
-    pub(crate) target: (ibis_doc_model::FlowPos, ibis_doc_model::FlowPos),
+    pub(crate) target: (xs_doc_model::FlowPos, xs_doc_model::FlowPos),
     _subscription: Subscription,
 }
 
-#[ibis_office_macros::editor_ext(LinkPanel)]
+#[xs_office_macros::editor_ext(LinkPanel)]
 impl SlideEditor {
     /// The link of the selection's first character.
     pub(crate) fn link_at_selection(&self) -> Option<Link> {
         let (start,end)=self.ordered_selection()?;
-        self.doc_link_range(start).or_else(||(start==end).then(||start.offset.checked_sub(1).and_then(|offset|self.doc_link_range(ibis_doc_model::FlowPos::new(start.para,offset)))).flatten()).map(|(_,_,l)|l)
+        self.doc_link_range(start).or_else(||(start==end).then(||start.offset.checked_sub(1).and_then(|offset|self.doc_link_range(xs_doc_model::FlowPos::new(start.para,offset)))).flatten()).map(|(_,_,l)|l)
     }
 
     /// Map a document hit once at the workspace boundary. Child render layers
     /// (selection marks, page canvases) must not swallow hyperlink gestures.
-    pub(crate) fn doc_link_under_pointer(&self,p:Point<Pixels>)->Option<ibis_doc_model::FlowPos>{
+    pub(crate) fn doc_link_under_pointer(&self,p:Point<Pixels>)->Option<xs_doc_model::FlowPos>{
         if !self.is_document()||self.dialog_is_modal(){return None;}
         let ws=self.workspace_bounds?;if !ws.contains(&p){return None;}
         let top=self.doc_split().is_some_and(|ratio|p.y<ws.origin.y+(ws.size.height-px(6.))*ratio);
         let sizes=self.page_sizes();
         for(page,size)in sizes.iter().enumerate(){
             let(origin,k)=self.page_origin_pane(page,top)?;
-            let bounds=Bounds::new(origin,gpui::size(px(size.width as f32*k/ibis_doc_model::EMU_PER_POINT as f32),px(size.height as f32*k/ibis_doc_model::EMU_PER_POINT as f32)));
+            let bounds=Bounds::new(origin,gpui::size(px(size.width as f32*k/xs_doc_model::EMU_PER_POINT as f32),px(size.height as f32*k/xs_doc_model::EMU_PER_POINT as f32)));
             if !bounds.contains(&p){continue;}
             let(x,y)=self.page_point_pane(page,p,top)?;
             if self.floating_text_box_at(page,x,y).is_some(){return None;}
@@ -55,26 +55,26 @@ impl SlideEditor {
     }
 
     /// The complete linked span, including adjacent runs with the same target.
-    pub fn doc_link_range(&self, pos: ibis_doc_model::FlowPos) -> Option<(ibis_doc_model::FlowPos,ibis_doc_model::FlowPos,Link)> {
-        let p=ibis_doc_model::flow_command::paragraph(self.flow()?,pos.para)?;
+    pub fn doc_link_range(&self, pos: xs_doc_model::FlowPos) -> Option<(xs_doc_model::FlowPos,xs_doc_model::FlowPos,Link)> {
+        let p=xs_doc_model::flow_command::paragraph(self.flow()?,pos.para)?;
         let mut at=0;let mut spans=Vec::new();
         for r in &p.runs {spans.push((at,at+r.len(),r.link.clone()));at+=r.len();}
         let index=spans.iter().position(|(a,b,l)|*a<=pos.offset&&pos.offset<*b&&l.is_some())?;
         let link=spans[index].2.clone()?;let mut left=index;let mut right=index;
         while left>0&&spans[left-1].2.as_ref()==Some(&link){left-=1;}
         while right+1<spans.len()&&spans[right+1].2.as_ref()==Some(&link){right+=1;}
-        Some((ibis_doc_model::FlowPos::new(pos.para,spans[left].0),ibis_doc_model::FlowPos::new(pos.para,spans[right].1),link))
+        Some((xs_doc_model::FlowPos::new(pos.para,spans[left].0),xs_doc_model::FlowPos::new(pos.para,spans[right].1),link))
     }
 
     /// Hit-test actual laid-out character intervals, including the last character and vertical text.
-    pub(crate) fn doc_link_position_at_point(&self,page:usize,x:f32,y:f32)->Option<ibis_doc_model::FlowPos>{
+    pub(crate) fn doc_link_position_at_point(&self,page:usize,x:f32,y:f32)->Option<xs_doc_model::FlowPos>{
         let lines=self.flow_lines_arc();
         for line in lines.iter().filter(|l|l.page==page){
             let axis=if line.vertical {if x<line.x||x>=line.x+line.h{continue;}y-line.y}
                 else {if y<line.y||y>=line.y+line.h{continue;}x-line.x};
             for pair in line.stops.windows(2){
                 let (a,ax)=pair[0];let (b,bx)=pair[1];
-                if axis>=ax.min(bx)&&axis<ax.max(bx){let pos=ibis_doc_model::FlowPos::new(line.para,a.min(b));if self.doc_link_range(pos).is_some(){return Some(pos);}}
+                if axis>=ax.min(bx)&&axis<ax.max(bx){let pos=xs_doc_model::FlowPos::new(line.para,a.min(b));if self.doc_link_range(pos).is_some(){return Some(pos);}}
             }
         }None
     }
@@ -90,7 +90,7 @@ impl SlideEditor {
         let address = address.trim();
         let mut insertion=None;
         if start==end {
-            let at=self.doc_link_range(start).or_else(||start.offset.checked_sub(1).and_then(|offset|self.doc_link_range(ibis_doc_model::FlowPos::new(start.para,offset))));
+            let at=self.doc_link_range(start).or_else(||start.offset.checked_sub(1).and_then(|offset|self.doc_link_range(xs_doc_model::FlowPos::new(start.para,offset))));
             if let Some((a,b,_))=at {start=a;end=b;}
             else if !address.is_empty(){insertion=Some(FlowCommand::InsertText{at:start,text:address.to_string(),format:None});end.offset+=address.chars().count();}
             else {return false;}
@@ -113,19 +113,19 @@ impl SlideEditor {
                     .styles
                     .styles
                     .iter()
-                    .find(|(_, s)| s.kind == ibis_doc_model::StyleKind::Character && s.name.eq_ignore_ascii_case("hyperlink"))
+                    .find(|(_, s)| s.kind == xs_doc_model::StyleKind::Character && s.name.eq_ignore_ascii_case("hyperlink"))
                     .map(|(id, _)| id.clone())
                     .or_else(|| doc.styles.styles.get("Hyperlink").map(|_| "Hyperlink".to_string()))
                     .unwrap_or_else(|| {
                         let id = "Hyperlink".to_string();
-                        let style = ibis_doc_model::FlowStyle {
-                            kind: ibis_doc_model::StyleKind::Character,
+                        let style = xs_doc_model::FlowStyle {
+                            kind: xs_doc_model::StyleKind::Character,
                             name: "Hyperlink".to_string(),
                             based_on: Some("DefaultParagraphFont".to_string()),
-                            run: ibis_doc_model::RunFormat {
-                                color: Some(ibis_doc_model::Rgb(0x0563C1)),
+                            run: xs_doc_model::RunFormat {
+                                color: Some(xs_doc_model::Rgb(0x0563C1)),
                                 underline: Some(true),
-                                underline_style: Some(ibis_doc_model::UnderlineStyle::Single),
+                                underline_style: Some(xs_doc_model::UnderlineStyle::Single),
                                 ..Default::default()
                             },
                             ..Default::default()
@@ -139,7 +139,7 @@ impl SlideEditor {
             None => {
                 commands.push(FlowCommand::SetLink { from: start, to: end, link: None });
                 // If the selection had a Hyperlink character style, remove it.
-                if let Some(p) = ibis_doc_model::flow_command::paragraph(doc, start.para) {
+                if let Some(p) = xs_doc_model::flow_command::paragraph(doc, start.para) {
                     let mut at = 0;
                     let mut has_hyperlink = false;
                     for run in &p.runs {
@@ -165,9 +165,9 @@ impl SlideEditor {
             let order=super::editing::order(doc);
             let (Some(a),Some(b))=(order.iter().position(|p|*p==start.para),order.iter().position(|p|*p==end.para))else{return false;};
             let ranges=order[a..=b].iter().filter_map(|id|{
-                let p=ibis_doc_model::flow_command::paragraph(doc,*id)?;
-                let from=ibis_doc_model::FlowPos::new(*id,if *id==start.para{start.offset}else{0});
-                let to=ibis_doc_model::FlowPos::new(*id,if *id==end.para{end.offset}else{p.len()});
+                let p=xs_doc_model::flow_command::paragraph(doc,*id)?;
+                let from=xs_doc_model::FlowPos::new(*id,if *id==start.para{start.offset}else{0});
+                let to=xs_doc_model::FlowPos::new(*id,if *id==end.para{end.offset}else{p.len()});
                 (from!=to).then_some((from,to))
             }).collect::<Vec<_>>();
             commands=commands.into_iter().flat_map(|c|match c{
@@ -190,7 +190,7 @@ impl SlideEditor {
         if let Some(s)=self.doc_state_mut(){s.tab_edit=None;}
         let Some(mut target)=self.ordered_selection() else{return;};
         if target.0==target.1 {
-            if let Some((a,b,_))=self.doc_link_range(target.0).or_else(||target.0.offset.checked_sub(1).and_then(|offset|self.doc_link_range(ibis_doc_model::FlowPos::new(target.0.para,offset)))) {target=(a,b);}
+            if let Some((a,b,_))=self.doc_link_range(target.0).or_else(||target.0.offset.checked_sub(1).and_then(|offset|self.doc_link_range(xs_doc_model::FlowPos::new(target.0.para,offset)))) {target=(a,b);}
         }
         let current = match self.link_at_selection() {
             Some(Link::Url(u)) => u,
@@ -249,7 +249,7 @@ impl SlideEditor {
     }
 }
 
-#[ibis_office_macros::editor_ext(LinkPanel2)]
+#[xs_office_macros::editor_ext(LinkPanel2)]
 impl SlideEditor {
     pub fn doc_hyperlink_menu(&self)->Vec<crate::shell::chrome::MenuEntry>{
         use crate::shell::chrome::{MenuItem,Submenu};

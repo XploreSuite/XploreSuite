@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) ibis inc.
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
-//! 校閲 > 個人情報の消し忘れの検査… (GitHub issue #246): the door of `ibis_formats::pii_preflight` for the three screens. The document is looked at on this machine (nothing is sent):
+//! 校閲 > 個人情報の消し忘れの検査… (GitHub issue #246): the door of `xs_formats::pii_preflight` for the three screens. The document is looked at on this machine (nothing is sent):
 //! hidden slides and sheets, notes, comments, and numbers that look like an Individual Number (マイナンバー) or a patient ID. What is found is listed in a message box; the
 //! document is not changed (taking the things out is done with the screen's own tools, which can be undone).
 
@@ -21,7 +21,7 @@ pub fn pii_check_item() -> MenuItem {
 impl SlideEditor {
     /// The words of the message box for what the check found (`None` findings: the document is clean).
     pub fn pii_check_message(&self) -> (String, usize) {
-        let report = ibis_formats::pii_preflight::inspect_presentation_pii(self.presentation());
+        let report = xs_formats::pii_preflight::inspect_presentation_pii(self.presentation());
         if report.is_clean() {
             return (text("pii.clean").to_string(), 0);
         }
@@ -38,7 +38,7 @@ impl SlideEditor {
     pub fn pii_check(&mut self, cx: &mut Context<Self>) {
         let (message, _) = self.pii_check_message();
         let title: SharedString = text("review.pii-check").trim_end_matches('…').to_string().into();
-        let (commands, summary) = ibis_formats::pii_preflight::plan_pii_sanitize(self.presentation());
+        let (commands, summary) = xs_formats::pii_preflight::plan_pii_sanitize(self.presentation());
         if commands.is_empty() {
             self.show_alert(title, message.into(), cx);
             return;
@@ -59,7 +59,7 @@ impl SlideEditor {
 
     /// Take out what the check found (hidden slides and sheets, notes, comments) as one undoable step.
     pub fn pii_remove(&mut self, cx: &mut Context<Self>) {
-        let (commands, _) = ibis_formats::pii_preflight::plan_pii_sanitize(self.presentation());
+        let (commands, _) = xs_formats::pii_preflight::plan_pii_sanitize(self.presentation());
         if !commands.is_empty() {
             self.execute(commands, cx);
         }

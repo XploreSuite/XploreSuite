@@ -7,7 +7,7 @@
 
 use std::sync::Arc;
 use gpui_kit::*;
-use ibis_doc_model::{
+use xs_doc_model::{
     Color, EmuSize, FlowCommand, FlowPos, FlowRunKind, Rgb, Shadow,
 };
 
@@ -24,7 +24,7 @@ pub(crate) const DOCX_WORDART_STYLES: &[(&'static str, &'static str, &'static st
     ("docx.wordart.style6", "docx.insert.wordart.style6", "docx.text.wordart.style6"),
 ];
 
-#[ibis_office_macros::editor_ext(InsertObjects)]
+#[xs_office_macros::editor_ext(InsertObjects)]
 impl SlideEditor {
     /// 挿入 > アイコン…: insert a bundled Material icon as an SVG picture at the caret.
     pub(crate) fn doc_insert_icon(&mut self, icon_name: &str, cx: &mut Context<Self>) -> bool {
@@ -34,7 +34,7 @@ impl SlideEditor {
             .or_else(|| crate::shell::icons::icon_svg_bytes("description"));
         let Some(raw) = bytes else { return false };
         let data = raw.to_vec();
-        let format = ibis_doc_model::MediaFormat::Svg;
+        let format = xs_doc_model::MediaFormat::Svg;
         let media = self.document.ids().add_media(format, data.clone());
         self.resources.images.insert(media, Arc::new(Image::from_bytes(ImageFormat::Svg, data)));
         // Default size: 1 inch square (914_400 EMU = 72 pt)
@@ -174,7 +174,7 @@ impl SlideEditor {
                 sy: 100_000,
                 kx: 0,
                 ky: 0,
-                align: ibis_doc_model::TileAlign::TopLeft,
+                align: xs_doc_model::TileAlign::TopLeft,
                 rot_with_shape: true,
             };
             commands.push(FlowCommand::SetShapeEffects {

@@ -13,12 +13,12 @@
 
 use std::sync::Arc;
 
-use ibis_doc_model::{
+use xs_doc_model::{
     Block, Command, Document, FlowAlign, FlowCommand, FlowDocument, FlowParagraph, FlowPos, FlowRunKind, LineHeight, ParaChange, Presentation,
     Rgb, RunChange,
 };
-use ibis_ooxml::canon::diff_packages;
-use ibis_formats::SaveOptions;
+use xs_ooxml::canon::diff_packages;
+use xs_formats::SaveOptions;
 
 fn path(name: &str) -> std::path::PathBuf {
     std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test").join(name)
@@ -36,7 +36,7 @@ fn normalized(doc: &FlowDocument) -> FlowDocument {
                     // A comment's marker draws nothing and has no run properties in the file: the style a command gives it from the text beside it
                     // (its `w:hint`, of no use to a mark) is not kept.
                     for run in &mut p.runs {
-                        if matches!(run.kind, ibis_doc_model::FlowRunKind::CommentStart(_) | ibis_doc_model::FlowRunKind::CommentEnd(_) | ibis_doc_model::FlowRunKind::CommentRef(_)) {
+                        if matches!(run.kind, xs_doc_model::FlowRunKind::CommentStart(_) | xs_doc_model::FlowRunKind::CommentEnd(_) | xs_doc_model::FlowRunKind::CommentRef(_)) {
                             run.style.east_asia_hint = false;
                             run.format.east_asia_hint = None;
                         }
@@ -138,7 +138,7 @@ fn scenario(file: &str, parts: &[&str], commands: impl FnOnce(&FlowDocument) -> 
 
 /// [`scenario`] on a file's bytes (`file` names it in messages).
 fn scenario_data(file: &str, data: Vec<u8>, parts: &[&str], commands: impl FnOnce(&FlowDocument) -> Vec<FlowCommand>) -> Outcome {
-    let opened = ibis_formats::open(data.clone()).unwrap();
+    let opened = xs_formats::open(data.clone()).unwrap();
     let mut document = Document::new(opened.presentation.clone());
     let commands = commands(flow(document.presentation()));
     document.execute(commands.into_iter().map(Command::Flow).collect()).unwrap();
@@ -157,7 +157,7 @@ fn scenario_data(file: &str, data: Vec<u8>, parts: &[&str], commands: impl FnOnc
     for (part, _) in &report.differences {
         assert!(parts.contains(&"*") || parts.contains(&part.as_str()), "{file}: {part} changed: {}", report.to_json());
     }
-    let reread = ibis_formats::read(&saved).unwrap();
+    let reread = xs_formats::read(&saved).unwrap();
     let (a, b) = (normalized(flow(&reread)), normalized(flow(&edited)));
     if a != b {
         let (pa, pb) = (paragraphs(&a), paragraphs(&b));
@@ -196,7 +196,7 @@ const BODY: &[&str] = &["word/document.xml"];
 fn every_paragraph_has_its_positions_mapped() {
     for file in [REPORT, STATEMENT] {
         let data = std::fs::read(path(file)).unwrap();
-        let opened = ibis_formats::open(data).unwrap();
+        let opened = xs_formats::open(data).unwrap();
         // Typing one character into every paragraph saves (each paragraph's
         // positions are all found).
         let doc = flow(&opened.presentation);
@@ -205,7 +205,7 @@ fn every_paragraph_has_its_positions_mapped() {
         let commands = ids.iter().map(|&(id, len)| Command::Flow(FlowCommand::InsertText { at: FlowPos::new(id, len / 2), text: "Ж".into(), format: None })).collect();
         document.execute(commands).unwrap();
         let saved = opened.source.save(document.presentation(), SaveOptions::default()).unwrap_or_else(|e| panic!("{file}: {e}"));
-        let reread = ibis_formats::read(&saved).unwrap();
+        let reread = xs_formats::read(&saved).unwrap();
         assert!(normalized(flow(&reread)) == normalized(flow(document.presentation())), "{file}");
     }
 }
@@ -297,7 +297,7 @@ fn character_formatting() {
         RunChange::Color(Rgb(0xc00000)),
         RunChange::Highlight(Some(Rgb(0xffff00))),
         RunChange::Highlight(Some(Rgb(0x123456))),
-        RunChange::Position(ibis_doc_model::VerticalPosition::Superscript),
+        RunChange::Position(xs_doc_model::VerticalPosition::Superscript),
         RunChange::Spacing(Some(12_700)),
         RunChange::Spacing(Some(-6_350)),
         RunChange::Scale(Some(150)),
@@ -343,8 +343,8 @@ fn bold_across_paragraphs_then_typing() {
             FlowCommand::InsertText { at: FlowPos::new(ps[i].id, 1), text: "太".into(), format: None },
         ]
     });
-    let reread = ibis_formats::read(&out.saved).unwrap();
-    let bold = paragraphs(flow(&reread)).iter().flat_map(|p| p.runs.iter()).any(|r| r.style.bold && matches!(&r.kind, ibis_doc_model::FlowRunKind::Text(t) if t.contains('太')));
+    let reread = xs_formats::read(&out.saved).unwrap();
+    let bold = paragraphs(flow(&reread)).iter().flat_map(|p| p.runs.iter()).any(|r| r.style.bold && matches!(&r.kind, xs_doc_model::FlowRunKind::Text(t) if t.contains('太')));
     assert!(bold);
     let _ = out.edited;
 }
@@ -388,14 +388,14 @@ fn paragraph_formatting() {
 fn applying_a_heading_style() {
     for file in [REPORT, STATEMENT] {
         let data = std::fs::read(path(file)).unwrap();
-        let opened = ibis_formats::open(data).unwrap();
+        let opened = xs_formats::open(data).unwrap();
         let styles = flow(&opened.presentation).styles.clone();
         let Some(heading) = styles.paragraph_style_named("heading 1").map(str::to_string) else { continue };
         let out = scenario(file, BODY, |doc| {
             let p = text_paragraph(doc, 3);
             vec![FlowCommand::SetParagraphFormat { first: p.id, last: p.id, change: ParaChange::Style(Some(heading.clone())) }]
         });
-        let reread = ibis_formats::read(&out.saved).unwrap();
+        let reread = xs_formats::read(&out.saved).unwrap();
         assert!(paragraphs(flow(&reread)).iter().any(|p| p.style.as_deref() == Some(heading.as_str())));
     }
 }
@@ -404,7 +404,7 @@ fn applying_a_heading_style() {
 #[test]
 fn editing_the_header() {
     let data = std::fs::read(path(REPORT)).unwrap();
-    let opened = ibis_formats::open(data).unwrap();
+    let opened = xs_formats::open(data).unwrap();
     if flow(&opened.presentation).header.is_empty() {
         return;
     }
@@ -424,7 +424,7 @@ fn splitting_keeps_floating_shapes_single() {
         vec![FlowCommand::InsertText { at: FlowPos::new(p.id, 1), text: "\n".into(), format: None }]
     });
     let count = |data: &[u8]| {
-        let package = ibis_ooxml::Package::open(data.to_vec()).unwrap();
+        let package = xs_ooxml::Package::open(data.to_vec()).unwrap();
         let xml = String::from_utf8(package.read("word/document.xml").unwrap()).unwrap();
         (xml.matches("<wp:anchor").count(), xml.matches("<w:bookmarkStart").count(), xml.matches("w14:paraId=").count())
     };
@@ -438,7 +438,7 @@ fn splitting_keeps_floating_shapes_single() {
 
 /// The (`w14:paraId`, `w14:textId`) of each paragraph and row of `word/document.xml` that has a paraId, in order.
 fn para_and_text_ids(data: &[u8]) -> Vec<(String, Option<String>)> {
-    let package = ibis_ooxml::Package::open(data.to_vec()).unwrap();
+    let package = xs_ooxml::Package::open(data.to_vec()).unwrap();
     let xml = String::from_utf8(package.read("word/document.xml").unwrap()).unwrap();
     let attr = |tag: &str, name: &str| tag.split(&format!("{name}=\"")).nth(1).map(|r| r[..r.find('"').unwrap()].to_string());
     let mut out = Vec::new();
@@ -579,7 +579,7 @@ fn para_ids_after_a_join() {
 #[test]
 fn list_items() {
     let data = std::fs::read(path(REPORT)).unwrap();
-    let opened = ibis_formats::open(data).unwrap();
+    let opened = xs_formats::open(data).unwrap();
     let numbering = flow(&opened.presentation).styles.numbering.clone();
     let bullets = numbering.find(true).expect("a list of bullets");
     let numbers = numbering.find(false).expect("a numbered list");
@@ -596,7 +596,7 @@ fn list_items() {
             FlowCommand::SetParagraphFormat { first: items[1].id, last: items[1].id, change: ParaChange::Level(1) },
         ]
     });
-    let reread = ibis_formats::read(&out.saved).unwrap();
+    let reread = xs_formats::read(&out.saved).unwrap();
     // (The file's lists have one level, so the item is drawn without a number.)
     assert!(body_paragraphs(flow(&reread)).iter().any(|p| p.direct.level == Some(1)));
 }
@@ -614,17 +614,17 @@ fn a_new_list() {
                 FlowCommand::SetParagraphFormat { first: ps[2].id, last: ps[4].id, change: ParaChange::List(Some(id)) },
             ]
         });
-        let reread = ibis_formats::read(&out.saved).unwrap();
+        let reread = xs_formats::read(&out.saved).unwrap();
         assert!(body_paragraphs(flow(&reread)).iter().filter(|p| p.list.is_some()).count() >= 3, "{file}");
     }
 }
 
 /// The first table of the body with at least `rows` rows and `cols` cells in each.
-fn first_table(doc: &FlowDocument, rows: usize, cols: usize) -> &ibis_doc_model::FlowTable {
+fn first_table(doc: &FlowDocument, rows: usize, cols: usize) -> &xs_doc_model::FlowTable {
     doc.body
         .iter()
         .find_map(|b| match b {
-            Block::Table(t) if t.rows.len() >= rows && t.rows.iter().all(|r| r.cells.len() >= cols && r.cells.iter().all(|c| c.span == 1 && c.merge == ibis_doc_model::VerticalMerge::None)) => Some(t),
+            Block::Table(t) if t.rows.len() >= rows && t.rows.iter().all(|r| r.cells.len() >= cols && r.cells.iter().all(|c| c.span == 1 && c.merge == xs_doc_model::VerticalMerge::None)) => Some(t),
             _ => None,
         })
         .expect("a table")
@@ -637,7 +637,7 @@ fn para_ids_of_a_new_table_row_are_new() {
     let before = para_and_text_ids(&std::fs::read(path(REPORT)).unwrap());
     let out = scenario(REPORT, BODY, |doc| {
         let t = first_table(doc, 1, 1);
-        vec![FlowCommand::EditTable { table: t.id, edit: ibis_doc_model::TableEdit::InsertRow { row: 0, below: true } }]
+        vec![FlowCommand::EditTable { table: t.id, edit: xs_doc_model::TableEdit::InsertRow { row: 0, below: true } }]
     });
     let after = para_and_text_ids(&out.saved);
     let added: Vec<&(String, Option<String>)> = after.iter().filter(|a| !before.contains(a)).collect();
@@ -654,7 +654,7 @@ fn para_ids_of_a_new_table_row_are_new() {
 // B3: rows and columns inserted and deleted.
 #[test]
 fn table_rows_and_columns() {
-    use ibis_doc_model::TableEdit;
+    use xs_doc_model::TableEdit;
     let edits = [
         TableEdit::InsertRow { row: 0, below: true },
         TableEdit::InsertRow { row: 0, below: false },
@@ -677,9 +677,9 @@ fn table_rows_and_columns() {
 // B3 + T1: a row added and typed into.
 #[test]
 fn typing_in_a_new_row() {
-    use ibis_doc_model::TableEdit;
+    use xs_doc_model::TableEdit;
     let data = std::fs::read(path(REPORT)).unwrap();
-    let opened = ibis_formats::open(data).unwrap();
+    let opened = xs_formats::open(data).unwrap();
     let t = first_table(flow(&opened.presentation), 2, 2).clone();
     let mut document = Document::new(opened.presentation.clone());
     document.execute(vec![Command::Flow(FlowCommand::EditTable { table: t.id, edit: TableEdit::InsertRow { row: t.rows.len() - 1, below: true } })]).unwrap();
@@ -697,7 +697,7 @@ fn typing_in_a_new_row() {
         .collect();
     document.execute(commands).unwrap();
     let saved = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let reread = ibis_formats::read(&saved).unwrap();
+    let reread = xs_formats::read(&saved).unwrap();
     assert!(normalized(flow(&reread)) == normalized(flow(document.presentation())));
     let texts: Vec<String> = paragraphs(flow(&reread)).iter().map(|p| p.text()).collect();
     assert!(texts.iter().any(|t| t == "新しい行 0"));
@@ -706,7 +706,7 @@ fn typing_in_a_new_row() {
 // B7, B8, B5: cell shading, alignment, column width.
 #[test]
 fn table_cell_formatting() {
-    use ibis_doc_model::{CellAnchor, TableEdit};
+    use xs_doc_model::{CellAnchor, TableEdit};
     let edits = [
         TableEdit::Shading { cells: vec![(0, 0), (0, 1)], color: Some(Rgb(0xdeeaf6)) },
         TableEdit::Anchor { cells: vec![(1, 0)], anchor: CellAnchor::Bottom },
@@ -731,7 +731,7 @@ fn inserting_and_deleting_tables() {
             let p = text_paragraph(doc, 4);
             vec![FlowCommand::InsertTable { at: FlowPos::new(p.id, p.len()), rows: 3, columns: 2, width: 4 * 914_400 }]
         });
-        let reread = ibis_formats::read(&out.saved).unwrap();
+        let reread = xs_formats::read(&out.saved).unwrap();
         assert!(flow(&reread).body.iter().any(|b| matches!(b, Block::Table(t) if t.rows.len() == 3 && t.columns.len() == 2)));
         scenario(file, BODY, |doc| {
             let t = first_table(doc, 1, 1);
@@ -748,7 +748,7 @@ fn inserting_and_deleting_tables() {
 /// A picture of the report (its bytes), as a file to insert.
 fn a_png() -> Vec<u8> {
     let data = std::fs::read(path(REPORT)).unwrap();
-    let package = ibis_ooxml::Package::open(data).unwrap();
+    let package = xs_ooxml::Package::open(data).unwrap();
     let name = package.names().find(|n| n.ends_with(".png")).expect("a picture in the report").to_string();
     package.read(&name).unwrap()
 }
@@ -759,19 +759,19 @@ fn pictures() {
     let parts = ["word/document.xml", "word/_rels/document.xml.rels", "[Content_Types].xml"];
     for file in [REPORT, STATEMENT] {
         let data = std::fs::read(path(file)).unwrap();
-        let opened = ibis_formats::open(data.clone()).unwrap();
+        let opened = xs_formats::open(data.clone()).unwrap();
         let mut document = Document::new(opened.presentation.clone());
-        let media = document.ids().add_media(ibis_doc_model::MediaFormat::Png, a_png());
+        let media = document.ids().add_media(xs_doc_model::MediaFormat::Png, a_png());
         let p = text_paragraph(flow(document.presentation()), 4).clone();
-        let size = ibis_doc_model::EmuSize::new(914_400, 685_800);
+        let size = xs_doc_model::EmuSize::new(914_400, 685_800);
         document.execute(vec![Command::Flow(FlowCommand::InsertPicture { at: FlowPos::new(p.id, 2), media, size })]).unwrap();
         let saved = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
         let report = diff_packages(&data, &saved, &[]).unwrap();
         for (part, _) in &report.differences {
             assert!(parts.contains(&part.as_str()) || part.starts_with("word/media/"), "{file}: {part}");
         }
-        let reread = ibis_formats::read(&saved).unwrap();
-        let q = paragraphs(flow(&reread)).into_iter().find(|q| q.text().starts_with(&p.text().chars().take(2).collect::<String>()) && q.runs.iter().any(|r| matches!(r.kind, ibis_doc_model::FlowRunKind::Picture { size: s, .. } if s == size))).expect("the picture read back").clone();
+        let reread = xs_formats::read(&saved).unwrap();
+        let q = paragraphs(flow(&reread)).into_iter().find(|q| q.text().starts_with(&p.text().chars().take(2).collect::<String>()) && q.runs.iter().any(|r| matches!(r.kind, xs_doc_model::FlowRunKind::Picture { size: s, .. } if s == size))).expect("the picture read back").clone();
         let _ = q;
         // Undone: the original file.
         assert!(document.undo());
@@ -786,7 +786,7 @@ fn pictures() {
         paragraphs(doc).iter().find_map(|p| {
             let mut at = 0;
             for r in &p.runs {
-                if matches!(r.kind, ibis_doc_model::FlowRunKind::Picture { .. }) {
+                if matches!(r.kind, xs_doc_model::FlowRunKind::Picture { .. }) {
                     return Some(FlowPos::new(p.id, at));
                 }
                 at += r.len();
@@ -794,7 +794,7 @@ fn pictures() {
             None
         }).expect("a picture")
     };
-    scenario(REPORT, BODY, |doc| vec![FlowCommand::SetPictureSize { at: find(doc), size: ibis_doc_model::EmuSize::new(1_828_800, 1_371_600) }]);
+    scenario(REPORT, BODY, |doc| vec![FlowCommand::SetPictureSize { at: find(doc), size: xs_doc_model::EmuSize::new(1_828_800, 1_371_600) }]);
     scenario(REPORT, BODY, |doc| {
         let at = find(doc);
         vec![FlowCommand::Delete { from: at, to: FlowPos::new(at.para, at.offset + 1) }]
@@ -804,50 +804,50 @@ fn pictures() {
 #[test]
 fn picture_wrapping() {
     let data = std::fs::read(path(REPORT)).unwrap();
-    let opened = ibis_formats::open(data.clone()).unwrap();
+    let opened = xs_formats::open(data.clone()).unwrap();
     let mut document = Document::new(opened.presentation.clone());
-    let media = document.ids().add_media(ibis_doc_model::MediaFormat::Png, a_png());
+    let media = document.ids().add_media(xs_doc_model::MediaFormat::Png, a_png());
     let p = text_paragraph(flow(document.presentation()), 4).clone();
-    let size = ibis_doc_model::EmuSize::new(914_400, 685_800);
+    let size = xs_doc_model::EmuSize::new(914_400, 685_800);
     let at = FlowPos::new(p.id, 2);
 
     // 1. Insert an inline picture
     document.execute(vec![Command::Flow(FlowCommand::InsertPicture { at, media, size })]).unwrap();
     let saved_inline = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let reread_inline = ibis_formats::read(&saved_inline).unwrap();
+    let reread_inline = xs_formats::read(&saved_inline).unwrap();
     let q = paragraphs(flow(&reread_inline)).into_iter().find(|q| q.id == p.id).unwrap();
-    assert!(q.runs.iter().any(|r| matches!(r.kind, ibis_doc_model::FlowRunKind::Picture { .. })));
+    assert!(q.runs.iter().any(|r| matches!(r.kind, xs_doc_model::FlowRunKind::Picture { .. })));
 
     // 2. Set wrap to Square (wp:anchor + wp:wrapSquare)
-    document.execute(vec![Command::Flow(FlowCommand::SetPictureWrap { at, wrap: ibis_doc_model::PictureWrapType::Square })]).unwrap();
+    document.execute(vec![Command::Flow(FlowCommand::SetPictureWrap { at, wrap: xs_doc_model::PictureWrapType::Square })]).unwrap();
     let saved_square = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let reread_square = ibis_formats::read(&saved_square).unwrap();
+    let reread_square = xs_formats::read(&saved_square).unwrap();
     let q_square = paragraphs(flow(&reread_square)).into_iter().find(|q| q.id == p.id).unwrap();
     let shape_square = q_square.runs.iter().find_map(|r| match &r.kind {
-        ibis_doc_model::FlowRunKind::Shape(s) => Some(s),
+        xs_doc_model::FlowRunKind::Shape(s) => Some(s),
         _ => None,
     }).expect("expected shape with floating anchor");
     assert_eq!(shape_square.floating.as_ref().unwrap().wrap, "square");
     assert!(!shape_square.floating.as_ref().unwrap().behind_doc);
 
     // 3. Set wrap to TopAndBottom (wp:anchor + wp:wrapTopAndBottom)
-    document.execute(vec![Command::Flow(FlowCommand::SetPictureWrap { at, wrap: ibis_doc_model::PictureWrapType::TopAndBottom })]).unwrap();
+    document.execute(vec![Command::Flow(FlowCommand::SetPictureWrap { at, wrap: xs_doc_model::PictureWrapType::TopAndBottom })]).unwrap();
     let saved_tb = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let reread_tb = ibis_formats::read(&saved_tb).unwrap();
+    let reread_tb = xs_formats::read(&saved_tb).unwrap();
     let q_tb = paragraphs(flow(&reread_tb)).into_iter().find(|q| q.id == p.id).unwrap();
     let shape_tb = q_tb.runs.iter().find_map(|r| match &r.kind {
-        ibis_doc_model::FlowRunKind::Shape(s) => Some(s),
+        xs_doc_model::FlowRunKind::Shape(s) => Some(s),
         _ => None,
     }).expect("expected shape with floating anchor");
     assert_eq!(shape_tb.floating.as_ref().unwrap().wrap, "topAndBottom");
 
     // 4. Set wrap to BehindText (wp:anchor + behindDoc="1")
-    document.execute(vec![Command::Flow(FlowCommand::SetPictureWrap { at, wrap: ibis_doc_model::PictureWrapType::BehindText })]).unwrap();
+    document.execute(vec![Command::Flow(FlowCommand::SetPictureWrap { at, wrap: xs_doc_model::PictureWrapType::BehindText })]).unwrap();
     let saved_behind = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let reread_behind = ibis_formats::read(&saved_behind).unwrap();
+    let reread_behind = xs_formats::read(&saved_behind).unwrap();
     let q_behind = paragraphs(flow(&reread_behind)).into_iter().find(|q| q.id == p.id).unwrap();
     let shape_behind = q_behind.runs.iter().find_map(|r| match &r.kind {
-        ibis_doc_model::FlowRunKind::Shape(s) => Some(s),
+        xs_doc_model::FlowRunKind::Shape(s) => Some(s),
         _ => None,
     }).expect("expected shape with floating anchor");
     assert!(shape_behind.floating.as_ref().unwrap().behind_doc);
@@ -862,10 +862,10 @@ fn picture_wrapping() {
     custom_anchor.relative_height = 300_000_000;
     document.execute(vec![Command::Flow(FlowCommand::SetPictureFloating { at, anchor: Some(custom_anchor) })]).unwrap();
     let saved_page = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let reread_page = ibis_formats::read(&saved_page).unwrap();
+    let reread_page = xs_formats::read(&saved_page).unwrap();
     let q_page = paragraphs(flow(&reread_page)).into_iter().find(|q| q.id == p.id).unwrap();
     let shape_page = q_page.runs.iter().find_map(|r| match &r.kind {
-        ibis_doc_model::FlowRunKind::Shape(s) => Some(s),
+        xs_doc_model::FlowRunKind::Shape(s) => Some(s),
         _ => None,
     }).expect("expected shape with floating anchor");
     assert_eq!(shape_page.floating.as_ref().unwrap().relative_v, "page");
@@ -876,11 +876,11 @@ fn picture_wrapping() {
     assert_eq!(shape_page.floating.as_ref().unwrap().relative_height, 300_000_000);
 
     // 5. Convert back to Inline
-    document.execute(vec![Command::Flow(FlowCommand::SetPictureWrap { at, wrap: ibis_doc_model::PictureWrapType::Inline })]).unwrap();
+    document.execute(vec![Command::Flow(FlowCommand::SetPictureWrap { at, wrap: xs_doc_model::PictureWrapType::Inline })]).unwrap();
     let saved_back = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let reread_back = ibis_formats::read(&saved_back).unwrap();
+    let reread_back = xs_formats::read(&saved_back).unwrap();
     let q_back = paragraphs(flow(&reread_back)).into_iter().find(|q| q.id == p.id).unwrap();
-    assert!(q_back.runs.iter().any(|r| matches!(r.kind, ibis_doc_model::FlowRunKind::Picture { .. })));
+    assert!(q_back.runs.iter().any(|r| matches!(r.kind, xs_doc_model::FlowRunKind::Picture { .. })));
 
     // 6. Undo all and check pristine
     while document.can_undo() {
@@ -895,11 +895,11 @@ fn page_setup() {
     for file in [REPORT, STATEMENT] {
         let landscape = |doc: &FlowDocument| {
             let mut page = doc.page;
-            page.size = ibis_doc_model::EmuSize::new(page.size.height, page.size.width);
+            page.size = xs_doc_model::EmuSize::new(page.size.height, page.size.width);
             vec![FlowCommand::SetPage { page }]
         };
         let out = scenario(file, BODY, landscape);
-        let reread = ibis_formats::read(&out.saved).unwrap();
+        let reread = xs_formats::read(&out.saved).unwrap();
         assert!(flow(&reread).page.size.width > flow(&reread).page.size.height);
         scenario(file, BODY, |doc| {
             let mut page = doc.page;
@@ -910,7 +910,7 @@ fn page_setup() {
         });
         scenario(file, BODY, |doc| {
             let mut page = doc.page;
-            page.size = ibis_doc_model::EmuSize::new(10_320 * 635, 14_568 * 635); // B5
+            page.size = xs_doc_model::EmuSize::new(10_320 * 635, 14_568 * 635); // B5
             vec![FlowCommand::SetPage { page }]
         });
     }
@@ -919,20 +919,20 @@ fn page_setup() {
 // S4: a section break (next page, continuous) after a paragraph, and removed.
 #[test]
 fn section_breaks() {
-    use ibis_doc_model::SectionBreak;
+    use xs_doc_model::SectionBreak;
     for file in [REPORT, STATEMENT] {
         for kind in [SectionBreak::NextPage, SectionBreak::Continuous, SectionBreak::OddPage] {
             let out = scenario(file, BODY, |doc| {
                 let p = text_paragraph(doc, 6);
                 vec![FlowCommand::SetParagraphFormat { first: p.id, last: p.id, change: ParaChange::SectionBreak(kind) }]
             });
-            let reread = ibis_formats::read(&out.saved).unwrap();
+            let reread = xs_formats::read(&out.saved).unwrap();
             assert!(paragraphs(flow(&reread)).iter().any(|p| p.section_break == kind));
         }
     }
     // The report's own section breaks: none; the statement's: remove one if any.
     let data = std::fs::read(path(STATEMENT)).unwrap();
-    let opened = ibis_formats::open(data).unwrap();
+    let opened = xs_formats::open(data).unwrap();
     if paragraphs(flow(&opened.presentation)).iter().any(|p| p.section_break != SectionBreak::None) {
         scenario(STATEMENT, BODY, |doc| {
             let p = paragraphs(doc).into_iter().find(|p| p.section_break != SectionBreak::None).unwrap();
@@ -948,7 +948,7 @@ fn headers_and_page_numbers() {
     // The statement without its header and footer references (a document
     // that has none).
     let bare = {
-        let mut package = ibis_ooxml::Package::open(std::fs::read(path(STATEMENT)).unwrap()).unwrap();
+        let mut package = xs_ooxml::Package::open(std::fs::read(path(STATEMENT)).unwrap()).unwrap();
         let doc = package.xml_mut("word/document.xml").unwrap();
         let refs: Vec<_> = doc.descendants(doc.root_element().unwrap()).into_iter().filter(|&n| doc.is_element(n) && matches!(doc.local_name(n), "headerReference" | "footerReference")).collect();
         for r in refs {
@@ -958,7 +958,7 @@ fn headers_and_page_numbers() {
     };
     for file in [REPORT, STATEMENT, "bare"] {
         let data = if file == "bare" { bare.clone() } else { std::fs::read(path(file)).unwrap() };
-        let opened = ibis_formats::open(data.clone()).unwrap();
+        let opened = xs_formats::open(data.clone()).unwrap();
         let doc = flow(&opened.presentation);
         if file == "bare" {
             assert!(doc.header.is_empty() && doc.footer.is_empty());
@@ -971,7 +971,7 @@ fn headers_and_page_numbers() {
             let Block::Paragraph(p) = &list[0] else { panic!() };
             document.execute(vec![Command::Flow(FlowCommand::InsertText { at: FlowPos::new(p.id, 0), text: "ページ ".into(), format: None }), Command::Flow(FlowCommand::InsertPageNumber { at: FlowPos::new(p.id, 4) })]).unwrap();
             let saved = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-            let reread = ibis_formats::read(&saved).unwrap();
+            let reread = xs_formats::read(&saved).unwrap();
             assert!(normalized(flow(&reread)) == normalized(flow(document.presentation())), "{file}");
             while document.undo() {}
             assert!(opened.source.save(document.presentation(), SaveOptions::default()).unwrap() == data);
@@ -995,7 +995,7 @@ fn headers_and_page_numbers() {
 // removed.
 #[test]
 fn links() {
-    use ibis_doc_model::Link;
+    use xs_doc_model::Link;
     let rels = ["word/document.xml", "word/_rels/document.xml.rels"];
     for file in [REPORT, STATEMENT] {
         let out = scenario(file, &rels, |doc| {
@@ -1005,8 +1005,8 @@ fn links() {
                 FlowCommand::InsertText { at: FlowPos::new(p.id, 3), text: "リンク".into(), format: None },
             ]
         });
-        let reread = ibis_formats::read(&out.saved).unwrap();
-        let linked: String = paragraphs(flow(&reread)).iter().flat_map(|p| p.runs.iter()).filter(|r| r.link.is_some()).filter_map(|r| if let ibis_doc_model::FlowRunKind::Text(t) = &r.kind { Some(t.clone()) } else { None }).collect();
+        let reread = xs_formats::read(&out.saved).unwrap();
+        let linked: String = paragraphs(flow(&reread)).iter().flat_map(|p| p.runs.iter()).filter(|r| r.link.is_some()).filter_map(|r| if let xs_doc_model::FlowRunKind::Text(t) = &r.kind { Some(t.clone()) } else { None }).collect();
         assert!(linked.contains("リンク"), "typed inside the link: {linked}");
         scenario(file, BODY, |doc| {
             let p = text_paragraph(doc, 8);
@@ -1015,7 +1015,7 @@ fn links() {
     }
     // Links read from the file and removed: the statement's, if it has any.
     let data = std::fs::read(path(STATEMENT)).unwrap();
-    let opened = ibis_formats::open(data).unwrap();
+    let opened = xs_formats::open(data).unwrap();
     let has = paragraphs(flow(&opened.presentation)).iter().any(|p| p.runs.iter().any(|r| r.link.is_some()));
     if has {
         scenario(STATEMENT, BODY, |doc| {
@@ -1027,7 +1027,7 @@ fn links() {
 
 #[test]
 fn a_table_of_contents_defines_its_styles() {
-    use ibis_doc_model::flow_command::{missing_toc_styles, toc_entries};
+    use xs_doc_model::flow_command::{missing_toc_styles, toc_entries};
     for file in [REPORT, STATEMENT] {
         let out = scenario(file, &["word/document.xml", "word/styles.xml"], |doc| {
             let missing = missing_toc_styles(&doc.styles, 1, 3);
@@ -1042,7 +1042,7 @@ fn a_table_of_contents_defines_its_styles() {
             commands.push(FlowCommand::SetTableOfContents { before: first, replace: false, entries, bookmarks });
             commands
         });
-        let reread = ibis_formats::read(&out.saved).unwrap();
+        let reread = xs_formats::read(&out.saved).unwrap();
         let styles = &flow(&reread).styles;
         for level in 1..=3 {
             assert!(styles.paragraph_style_named(&format!("toc {level}")).is_some(), "{file}: toc {level}");
@@ -1052,8 +1052,8 @@ fn a_table_of_contents_defines_its_styles() {
 
 #[test]
 fn a_table_of_contents_with_custom_styles() {
-    use ibis_doc_model::flow::{FlowStyle, StyleKind};
-    use ibis_doc_model::flow_command::{missing_toc_styles_for_levels, toc_entries_with_instruction, ParaChange, TocInstruction};
+    use xs_doc_model::flow::{FlowStyle, StyleKind};
+    use xs_doc_model::flow_command::{missing_toc_styles_for_levels, toc_entries_with_instruction, ParaChange, TocInstruction};
     let file = STATEMENT;
     let out = scenario(file, &["word/document.xml", "word/styles.xml"], |doc| {
         let mut styled = doc.clone();
@@ -1100,7 +1100,7 @@ fn a_table_of_contents_with_custom_styles() {
         commands
     });
 
-    let reread = ibis_formats::read(&out.saved).unwrap();
+    let reread = xs_formats::read(&out.saved).unwrap();
     let doc = flow(&reread);
     let ps = body_paragraphs(doc);
     let toc_start = ps.iter().find(|p| p.field_start.is_some()).expect("TOC exists");
@@ -1128,20 +1128,20 @@ fn changing_a_style() {
 
 #[test]
 fn restarting_and_continuing_numbering() {
-    use ibis_doc_model::flow_command::{Renumber, renumber};
+    use xs_doc_model::flow_command::{Renumber, renumber};
     let parts = ["word/document.xml", "word/numbering.xml"];
     let mut ran = 0;
     for file in [REPORT, STATEMENT] {
         let data = std::fs::read(path(file)).unwrap();
-        let opened = ibis_formats::open(data).unwrap();
+        let opened = xs_formats::open(data).unwrap();
         let doc = flow(&opened.presentation);
         let numbered = |p: &&FlowParagraph| p.list.and_then(|l| doc.styles.numbering.level(l.num_id, l.level)).is_some_and(|l| l.format != "bullet");
         let Some(item) = paragraphs(doc).into_iter().filter(numbered).nth(1) else { continue };
         let id = item.id;
         ran += 1;
         let out = scenario(file, &parts, |doc| renumber(doc, id, Renumber::StartAt(5)).unwrap());
-        let reread = ibis_formats::read(&out.saved).unwrap();
-        let labels = ibis_doc_model::list_labels(flow(&reread));
+        let reread = xs_formats::read(&out.saved).unwrap();
+        let labels = xs_doc_model::list_labels(flow(&reread));
         assert!(labels.get(&id).is_some_and(|l| l.contains('5')), "{file}: {:?}", labels.get(&id));
         // Back to going on from the list before it, in the edited file.
         let edited = flow(&out.edited).clone();
@@ -1154,10 +1154,10 @@ fn restarting_and_continuing_numbering() {
 
 #[test]
 fn header_rows_and_rows_kept_whole() {
-    use ibis_doc_model::TableEdit;
+    use xs_doc_model::TableEdit;
     for file in [REPORT, STATEMENT] {
         let data = std::fs::read(path(file)).unwrap();
-        let opened = ibis_formats::open(data).unwrap();
+        let opened = xs_formats::open(data).unwrap();
         let Some(t) = flow(&opened.presentation).body.iter().find_map(|b| if let Block::Table(t) = b && t.rows.len() >= 3 { Some(t.clone()) } else { None }) else { continue };
         let id = t.id;
         let on = !t.rows[0].header;
@@ -1168,7 +1168,7 @@ fn header_rows_and_rows_kept_whole() {
                 FlowCommand::EditTable { table: id, edit: TableEdit::InsertRow { row: 0, below: true } },
             ]
         });
-        let reread = ibis_formats::read(&out.saved).unwrap();
+        let reread = xs_formats::read(&out.saved).unwrap();
         let t2 = flow(&reread).body.iter().find_map(|b| if let Block::Table(x) = b && x.rows.len() == t.rows.len() + 1 { Some(x.clone()) } else { None }).unwrap();
         assert_eq!(t2.rows[0].header, on, "{file}");
         assert!(!t2.rows[1].header, "{file}: the row added below the header row is not one");
@@ -1177,7 +1177,7 @@ fn header_rows_and_rows_kept_whole() {
 
 #[test]
 fn captions_and_cross_references() {
-    use ibis_doc_model::flow_command::{cross_reference, insert_caption, updated_fields};
+    use xs_doc_model::flow_command::{cross_reference, insert_caption, updated_fields};
     for file in [REPORT, STATEMENT] {
         let out = scenario(file, &["word/document.xml", "word/styles.xml"], |doc| {
             let p = text_paragraph(doc, 8);
@@ -1195,14 +1195,14 @@ fn captions_and_cross_references() {
             commands.extend(update);
             commands
         });
-        let reread = ibis_formats::read(&out.saved).unwrap();
-        let shown: Vec<String> = paragraphs(flow(&reread)).iter().flat_map(|p| p.runs.iter()).filter_map(|r| if let ibis_doc_model::FlowRunKind::Field { instruction, shown } = &r.kind { instruction.starts_with("REF").then(|| shown.clone()) } else { None }).collect();
+        let reread = xs_formats::read(&out.saved).unwrap();
+        let shown: Vec<String> = paragraphs(flow(&reread)).iter().flat_map(|p| p.runs.iter()).filter_map(|r| if let xs_doc_model::FlowRunKind::Field { instruction, shown } = &r.kind { instruction.starts_with("REF").then(|| shown.clone()) } else { None }).collect();
         assert!(shown.iter().any(|s| s.starts_with("表 ")), "{file}: {shown:?}");
     }
 }
 
 fn report_with_complex_paragraph() -> Vec<u8> {
-    ibis_formats::test_files::docx_with_complex_paragraph(&std::fs::read(path(REPORT)).unwrap())
+    xs_formats::test_files::docx_with_complex_paragraph(&std::fs::read(path(REPORT)).unwrap())
 }
 
 // H12: typing, deleting and splitting around a comment, tracked changes,
@@ -1212,7 +1212,7 @@ fn editing_around_complex_elements() {
     let data = report_with_complex_paragraph();
     let count = |xml: &str, tag: &str| xml.matches(tag).count();
     let tags = ["<w:commentRangeStart", "<w:commentRangeEnd", "<w:commentReference", "<w:ins ", "<w:del ", "<w:delText", "<w:footnoteReference", "<w:fldSimple"];
-    let original = String::from_utf8(ibis_ooxml::Package::open(data.clone()).unwrap().read("word/document.xml").unwrap()).unwrap();
+    let original = String::from_utf8(xs_ooxml::Package::open(data.clone()).unwrap().read("word/document.xml").unwrap()).unwrap();
     let edits: Vec<(&str, Box<dyn Fn(&FlowParagraph) -> Vec<FlowCommand>>)> = vec![
         ("typing at the start and the end", Box::new(|p: &FlowParagraph| vec![FlowCommand::InsertText { at: FlowPos::new(p.id, p.len()), text: "（末尾）".into(), format: None }, FlowCommand::InsertText { at: FlowPos::new(p.id, 0), text: "（先頭）".into(), format: None }])),
         ("deleting next to the comment", Box::new(|p: &FlowParagraph| vec![FlowCommand::Delete { from: FlowPos::new(p.id, 1), to: FlowPos::new(p.id, 3) }])),
@@ -1230,7 +1230,7 @@ fn editing_around_complex_elements() {
             let p = paragraphs(doc).into_iter().rev().find(|p| p.text().starts_with("前の文")).expect("the paragraph");
             edit(p)
         });
-        let saved = String::from_utf8(ibis_ooxml::Package::open(out.saved).unwrap().read("word/document.xml").unwrap()).unwrap();
+        let saved = String::from_utf8(xs_ooxml::Package::open(out.saved).unwrap().read("word/document.xml").unwrap()).unwrap();
         for tag in tags {
             assert_eq!(count(&saved, tag), count(&original, tag), "{name}: {tag}");
         }
@@ -1257,8 +1257,8 @@ fn chained(doc: &FlowDocument, steps: Vec<Box<dyn Fn(&FlowDocument) -> Vec<FlowC
 // first numbered i, ii.
 #[test]
 fn sections_with_their_own_headers_and_numbers() {
-    use ibis_doc_model::flow_command::{link_part, sections, set_even_and_odd, set_section};
-    use ibis_doc_model::{PartKind, SectionBreak};
+    use xs_doc_model::flow_command::{link_part, sections, set_even_and_odd, set_section};
+    use xs_doc_model::{PartKind, SectionBreak};
     for file in [REPORT, STATEMENT] {
         let out = scenario(file, &["*"], |doc| {
             let p = text_paragraph(doc, 6).id;
@@ -1268,7 +1268,7 @@ fn sections_with_their_own_headers_and_numbers() {
                     Box::new(move |_| vec![FlowCommand::SetParagraphFormat { first: p, last: p, change: ParaChange::SectionBreak(SectionBreak::NextPage) }]),
                     Box::new(|d| {
                         vec![set_section(d, 0, |s| {
-                            s.page.size = ibis_doc_model::EmuSize::new(s.page.size.height, s.page.size.width);
+                            s.page.size = xs_doc_model::EmuSize::new(s.page.size.height, s.page.size.width);
                             s.restart_numbering = true;
                             s.page.first_page = 1;
                         })
@@ -1296,7 +1296,7 @@ fn sections_with_their_own_headers_and_numbers() {
                 ],
             )
         });
-        let reread = ibis_formats::read(&out.saved).unwrap();
+        let reread = xs_formats::read(&out.saved).unwrap();
         let d = flow(&reread);
         assert!(d.page.size.width > d.page.size.height, "{file}: the last section is landscape");
         assert!(d.restart_numbering && d.even_and_odd && !d.linked[0] && !d.linked[PartKind::HeaderEven.index()], "{file}: {} {} {:?}", d.restart_numbering, d.even_and_odd, d.linked);
@@ -1312,7 +1312,7 @@ fn sections_with_their_own_headers_and_numbers() {
 // one removed, all made endnotes.
 #[test]
 fn footnotes_and_endnotes() {
-    use ibis_doc_model::flow_command::{convert_notes, insert_note};
+    use xs_doc_model::flow_command::{convert_notes, insert_note};
     let complex = report_with_complex_paragraph();
     let files: Vec<(&str, Vec<u8>)> = vec![(REPORT, std::fs::read(path(REPORT)).unwrap()), (STATEMENT, std::fs::read(path(STATEMENT)).unwrap()), ("complex", complex)];
     for (file, data) in files {
@@ -1333,23 +1333,23 @@ fn footnotes_and_endnotes() {
                 ],
             )
         });
-        let reread = ibis_formats::read(&out.saved).unwrap();
+        let reread = xs_formats::read(&out.saved).unwrap();
         let d = flow(&reread);
         assert!(d.footnotes.len() >= 2, "{file}: {}", d.footnotes.len());
         assert!(d.footnotes.iter().any(|n| n.blocks.iter().any(|b| matches!(b, Block::Paragraph(p) if p.text().contains("注の文")))), "{file}");
         // All made endnotes.
         let out2 = scenario_data(file, out.saved.clone(), &["*"], |doc| vec![convert_notes(doc, true).unwrap()]);
-        let reread = ibis_formats::read(&out2.saved).unwrap();
+        let reread = xs_formats::read(&out2.saved).unwrap();
         let d = flow(&reread);
         assert!(d.footnotes.is_empty() && d.endnotes.len() >= 2, "{file}");
-        assert!(paragraphs(d).iter().any(|p| p.runs.iter().any(|r| matches!(r.kind, ibis_doc_model::FlowRunKind::NoteRef { endnote: true, .. }))));
+        assert!(paragraphs(d).iter().any(|p| p.runs.iter().any(|r| matches!(r.kind, xs_doc_model::FlowRunKind::NoteRef { endnote: true, .. }))));
     }
 }
 
 // H10: a comment on a word, an answer, resolved; then removed.
 #[test]
 fn comments_answers_and_resolving() {
-    use ibis_doc_model::flow_command::{CommentAuthor, add_comment, delete_comment, reply_comment, resolve_comment};
+    use xs_doc_model::flow_command::{CommentAuthor, add_comment, delete_comment, reply_comment, resolve_comment};
     let who = CommentAuthor { author: "Test".into(), initials: "T".into(), date: "2026-10-01T00:00:00Z".into() };
     let complex = report_with_complex_paragraph();
     for (file, data) in [(REPORT, std::fs::read(path(REPORT)).unwrap()), ("complex", complex)] {
@@ -1373,7 +1373,7 @@ fn comments_answers_and_resolving() {
                 ],
             )
         });
-        let reread = ibis_formats::read(&out.saved).unwrap();
+        let reread = xs_formats::read(&out.saved).unwrap();
         let d = flow(&reread);
         let parent = d.comments.iter().find(|c| c.blocks.iter().any(|b| matches!(b, Block::Paragraph(p) if p.text() == "確認してください"))).expect("the comment");
         let reply = d.comments.iter().find(|c| c.parent == Some(parent.id)).expect("the answer");
@@ -1388,8 +1388,8 @@ fn comments_answers_and_resolving() {
 // saved as w:ins, w:del and w:rPrChange; then accepted, or rejected.
 #[test]
 fn tracked_changes() {
-    use ibis_doc_model::flow_command::resolve_revisions;
-    use ibis_doc_model::{Revision, RevisionKind};
+    use xs_doc_model::flow_command::resolve_revisions;
+    use xs_doc_model::{Revision, RevisionKind};
     let complex = report_with_complex_paragraph();
     for (file, data) in [(REPORT, std::fs::read(path(REPORT)).unwrap()), (STATEMENT, std::fs::read(path(STATEMENT)).unwrap()), ("complex", complex)] {
         let (author, date) = ("Test".to_string(), "2026-10-01T00:00:00Z".to_string());
@@ -1405,15 +1405,15 @@ fn tracked_changes() {
                 FlowCommand::SetRunFormat { from: FlowPos::new(p, 9), to: FlowPos::new(p, 11), change: RunChange::Bold(true) },
             ]
         });
-        let xml = String::from_utf8(ibis_ooxml::Package::open(out.saved.clone()).unwrap().read("word/document.xml").unwrap()).unwrap();
+        let xml = String::from_utf8(xs_ooxml::Package::open(out.saved.clone()).unwrap().read("word/document.xml").unwrap()).unwrap();
         assert!(xml.contains("<w:ins ") && xml.contains("<w:delText") && xml.contains("<w:rPrChange"), "{file}");
-        let reread = ibis_formats::read(&out.saved).unwrap();
+        let reread = xs_formats::read(&out.saved).unwrap();
         assert!(flow(&reread).track_changes);
         // All accepted; all rejected.
         for accept in [true, false] {
             let o = scenario_data(file, out.saved.clone(), &["*"], move |doc| resolve_revisions(doc, None, accept));
-            let d = ibis_formats::read(&o.saved).unwrap();
-            let p = paragraphs(flow(&d)).into_iter().find(|p| p.runs.iter().any(|r| matches!(&r.kind, ibis_doc_model::FlowRunKind::Text(t) if t.contains("追加")))).map(|p| p.id);
+            let d = xs_formats::read(&o.saved).unwrap();
+            let p = paragraphs(flow(&d)).into_iter().find(|p| p.runs.iter().any(|r| matches!(&r.kind, xs_doc_model::FlowRunKind::Text(t) if t.contains("追加")))).map(|p| p.id);
             assert_eq!(p.is_some(), accept, "{file}: the insertion stays when accepted");
             assert!(paragraphs(flow(&d)).iter().all(|p| p.runs.iter().all(|r| r.revision.is_none() || file == "complex")), "{file}");
         }
@@ -1423,25 +1423,25 @@ fn tracked_changes() {
 // P9: changed shading/edges save without disturbing between/bar or other pPr.
 #[test]
 fn paragraph_decorations_preserve_unedited_properties() {
-    let mut package=ibis_ooxml::Package::open(std::fs::read(path(REPORT)).unwrap()).unwrap();
+    let mut package=xs_ooxml::Package::open(std::fs::read(path(REPORT)).unwrap()).unwrap();
     let xml=String::from_utf8(package.read("word/document.xml").unwrap()).unwrap();
     let between=r#"<w:between w:val="dashed" w:sz="17" w:space="7" w:color="123456"/>"#;
     let bar=r#"<w:bar w:val="double" w:sz="9" w:space="3" w:color="654321"/>"#;
     let paragraph=format!(r#"<w:p><w:pPr><w:keepNext/><w:pBdr><w:top w:val="single" w:sz="6" w:space="2" w:color="112233" w:shadow="1"/>{between}{bar}</w:pBdr><w:shd w:val="pct20" w:color="FF0000" w:fill="FFFFFF"/></w:pPr><w:r><w:t>P9 preservation target</w:t></w:r></w:p>"#);
     let at=xml.rfind("<w:sectPr").unwrap();
     package.set_bytes("word/document.xml",format!("{}{}{}",&xml[..at],paragraph,&xml[at..]).into_bytes());
-    let data=package.save(ibis_ooxml::SaveOptions::default()).unwrap();
+    let data=package.save(xs_ooxml::SaveOptions::default()).unwrap();
     for remove in [false,true] {
         let outcome=scenario_data("p9-preservation",data.clone(),BODY,|doc| {
             let p=body_paragraphs(doc).into_iter().find(|p|p.text()=="P9 preservation target").unwrap();
-            let (container,index)=ibis_doc_model::flow_command::locate(doc,p.id).unwrap();
+            let (container,index)=xs_doc_model::flow_command::locate(doc,p.id).unwrap();
             let mut new=p.clone();
             new.direct.shading=Some(if remove {None}else{Some(Rgb(0xe2efd9))});
-            new.direct.borders[0]=Some(if remove {None}else{Some(ibis_doc_model::FlowBorder {style:ibis_doc_model::BorderStyle::Double,width:12700,color:Rgb(0x00ff00),space:25400,art:None})});
+            new.direct.borders[0]=Some(if remove {None}else{Some(xs_doc_model::FlowBorder {style:xs_doc_model::BorderStyle::Double,width:12700,color:Rgb(0x00ff00),space:25400,art:None})});
             new.resolve(&doc.styles);
             vec![FlowCommand::ReplaceBlockRange {container,index,remove:1,blocks:vec![Block::Paragraph(new)]}]
         });
-        let xml=String::from_utf8(ibis_ooxml::Package::open(outcome.saved).unwrap().read("word/document.xml").unwrap()).unwrap();
+        let xml=String::from_utf8(xs_ooxml::Package::open(outcome.saved).unwrap().read("word/document.xml").unwrap()).unwrap();
         assert!(xml.contains(between),"between edge changed");
         assert!(xml.contains(bar),"bar edge changed");
         assert!(xml.contains("w:shadow=\"1\""),"unmodeled edge property changed");
@@ -1451,7 +1451,7 @@ fn paragraph_decorations_preserve_unedited_properties() {
 
 #[test]
 fn table_row_height_and_column_width() {
-    for height in [ibis_doc_model::RowHeight::AtLeast(30*12700),ibis_doc_model::RowHeight::Exact(24*12700),ibis_doc_model::RowHeight::Auto] {
+    for height in [xs_doc_model::RowHeight::AtLeast(30*12700),xs_doc_model::RowHeight::Exact(24*12700),xs_doc_model::RowHeight::Auto] {
         scenario(REPORT,BODY,|doc| {
             let (index,table)=doc.body.iter().enumerate().find_map(|(i,b)|if let Block::Table(t)=b {Some((i,t))}else{None}).unwrap();
             let mut t=table.clone();
@@ -1459,15 +1459,15 @@ fn table_row_height_and_column_width() {
             t.rows[0].header=true;
             t.rows[0].cant_split=true;
             t.columns[0]=40*12700;
-            vec![FlowCommand::ReplaceBlockRange {container:ibis_doc_model::flow_command::Container::Body,index,remove:1,blocks:vec![Block::Table(t)]}]
+            vec![FlowCommand::ReplaceBlockRange {container:xs_doc_model::flow_command::Container::Body,index,remove:1,blocks:vec![Block::Table(t)]}]
         });
     }
 }
 
 #[test]
 fn cell_borders_and_diagonals() {
-    let mut package=ibis_ooxml::Package::open(std::fs::read(path(REPORT)).unwrap()).unwrap();
-    let mut xml=ibis_ooxml::XmlDocument::parse(&package.read("word/document.xml").unwrap()).unwrap();
+    let mut package=xs_ooxml::Package::open(std::fs::read(path(REPORT)).unwrap()).unwrap();
+    let mut xml=xs_ooxml::XmlDocument::parse(&package.read("word/document.xml").unwrap()).unwrap();
     let body=xml.child(xml.root_element().unwrap(),"body").unwrap();
     let tbl=xml.child(body,"tbl").unwrap();let tr=xml.child(tbl,"tr").unwrap();let tc=xml.child(tr,"tc").unwrap();
     let pr=xml.child(tc,"tcPr").unwrap();
@@ -1481,17 +1481,17 @@ fn cell_borders_and_diagonals() {
         let e=xml.append_element(edges,&format!("w:{name}"));
         for (k,v) in [("w:val","dotted"),("w:sz","7"),("w:color","123456")] {xml.set_attr(e,k,v);}
     }
-    package.set_xml("word/document.xml",xml);let data=package.save(ibis_ooxml::SaveOptions::default()).unwrap();
-    for border in [Some(ibis_doc_model::FlowBorder {width:19050,color:Rgb(0x0070c0),style:ibis_doc_model::BorderStyle::Double,space:0,art:None}),None] {
+    package.set_xml("word/document.xml",xml);let data=package.save(xs_ooxml::SaveOptions::default()).unwrap();
+    for border in [Some(xs_doc_model::FlowBorder {width:19050,color:Rgb(0x0070c0),style:xs_doc_model::BorderStyle::Double,space:0,art:None}),None] {
         let outcome=scenario_data("b6-preservation",data.clone(),BODY,|doc| {
             let (index,table)=doc.body.iter().enumerate().find_map(|(i,b)|if let Block::Table(t)=b {Some((i,t))}else{None}).unwrap();
             let mut t=table.clone();
             t.rows[0].cells[0].own_borders=[Some(border);4];
             t.rows[0].cells[0].diagonals=[border;2];
             t.resolve_borders();
-            vec![FlowCommand::ReplaceBlockRange {container:ibis_doc_model::flow_command::Container::Body,index,remove:1,blocks:vec![Block::Table(t)]}]
+            vec![FlowCommand::ReplaceBlockRange {container:xs_doc_model::flow_command::Container::Body,index,remove:1,blocks:vec![Block::Table(t)]}]
         });
-        let xml=String::from_utf8(ibis_ooxml::Package::open(outcome.saved).unwrap().read("word/document.xml").unwrap()).unwrap();
+        let xml=String::from_utf8(xs_ooxml::Package::open(outcome.saved).unwrap().read("word/document.xml").unwrap()).unwrap();
         assert!(xml.contains("w:shadow=\"1\""));
         assert!(xml.contains("<w:insideH w:val=\"dotted\" w:sz=\"7\" w:color=\"123456\""));
         assert!(xml.contains("<w:insideV w:val=\"dotted\" w:sz=\"7\" w:color=\"123456\""));
@@ -1500,23 +1500,23 @@ fn cell_borders_and_diagonals() {
 
 #[test]
 fn horizontal_cell_merge_keeps_paragraph_xml() {
-    let mut package=ibis_ooxml::Package::open(std::fs::read(path(REPORT)).unwrap()).unwrap();
-    let mut xml=ibis_ooxml::XmlDocument::parse(&package.read("word/document.xml").unwrap()).unwrap();
+    let mut package=xs_ooxml::Package::open(std::fs::read(path(REPORT)).unwrap()).unwrap();
+    let mut xml=xs_ooxml::XmlDocument::parse(&package.read("word/document.xml").unwrap()).unwrap();
     let body=xml.child(xml.root_element().unwrap(),"body").unwrap();let tbl=xml.child(body,"tbl").unwrap();let tr=xml.child(tbl,"tr").unwrap();
     let cells:Vec<_>=xml.children_named(tr,"tc").collect();let p=xml.child(cells[1],"p").unwrap();
     let pr=if let Some(pr)=xml.child(p,"pPr") {pr}else{xml.insert_element(p,0,"w:pPr")};
     let e=xml.append_element(pr,"w:textAlignment");xml.set_attr(e,"w:val","bottom");
     let before=xml.to_bytes();
-    package.set_xml("word/document.xml",xml);let data=package.save(ibis_ooxml::SaveOptions::default()).unwrap();
+    package.set_xml("word/document.xml",xml);let data=package.save(xs_ooxml::SaveOptions::default()).unwrap();
     let outcome=scenario_data("b4-horizontal-merge",data,BODY,|doc| {
         let (index,t)=doc.body.iter().enumerate().find_map(|(i,b)|if let Block::Table(t)=b {Some((i,t))}else{None}).unwrap();
         let mut t=t.clone();let right=t.rows[0].cells.remove(1);
         t.rows[0].cells[0].span=t.rows[0].cells[0].span.max(1)+right.span.max(1);
         t.rows[0].cells[0].blocks.extend(right.blocks);
         t.resolve_borders();
-        vec![FlowCommand::ReplaceBlockRange {container:ibis_doc_model::flow_command::Container::Body,index,remove:1,blocks:vec![Block::Table(t)]}]
+        vec![FlowCommand::ReplaceBlockRange {container:xs_doc_model::flow_command::Container::Body,index,remove:1,blocks:vec![Block::Table(t)]}]
     });
-    let after=ibis_ooxml::Package::open(outcome.saved).unwrap().read("word/document.xml").unwrap();
+    let after=xs_ooxml::Package::open(outcome.saved).unwrap().read("word/document.xml").unwrap();
     let count=|data:&[u8]|String::from_utf8_lossy(data).matches("<w:textAlignment").count();
     assert_eq!(count(&after),count(&before),"unmodeled paragraph property lost during cell merge");
 }
@@ -1530,9 +1530,9 @@ fn merge_then_split_writes_new_cell_grid_width() {
         let Block::Paragraph(p)=cell.blocks[0].clone() else{panic!()};
         let mut blank=FlowParagraph {id:cell.id+1,style:p.style.clone(),table_style:p.table_style.clone(),direct:p.direct.clone(),mark_format:p.mark_format.clone(),..Default::default()};blank.resolve(&doc.styles);
         cell.blocks=vec![Block::Paragraph(blank)];t.rows[0].cells.insert(1,cell);t.resolve_borders();
-        vec![FlowCommand::ReplaceBlockRange {container:ibis_doc_model::flow_command::Container::Body,index,remove:1,blocks:vec![Block::Table(t)]}]
+        vec![FlowCommand::ReplaceBlockRange {container:xs_doc_model::flow_command::Container::Body,index,remove:1,blocks:vec![Block::Table(t)]}]
     });
-    let xml=ibis_ooxml::XmlDocument::parse(&ibis_ooxml::Package::open(out.saved).unwrap().read("word/document.xml").unwrap()).unwrap();
+    let xml=xs_ooxml::XmlDocument::parse(&xs_ooxml::Package::open(out.saved).unwrap().read("word/document.xml").unwrap()).unwrap();
     let body=xml.child(xml.root_element().unwrap(),"body").unwrap();let tbl=xml.child(body,"tbl").unwrap();let tr=xml.child(tbl,"tr").unwrap();
     let t=flow(&out.edited).body.iter().find_map(|b|if let Block::Table(t)=b {Some(t)}else{None}).unwrap();
     for (cell,width) in xml.children_named(tr,"tc").zip(&t.columns) {
@@ -1544,9 +1544,9 @@ fn merge_then_split_writes_new_cell_grid_width() {
 // Start from an actual ZIP containing old history, not a runtime-only revision.
 #[test]
 fn tracked_replacement_preserves_original_deletion_xml() {
-    use ibis_doc_model::{Revision, RevisionKind};
-    let history = ibis_formats::test_files::ORIGINAL_DELETION_XML;
-    let data = ibis_formats::test_files::docx_with_original_deletion_history(&std::fs::read(path(REPORT)).unwrap());
+    use xs_doc_model::{Revision, RevisionKind};
+    let history = xs_formats::test_files::ORIGINAL_DELETION_XML;
+    let data = xs_formats::test_files::docx_with_original_deletion_history(&std::fs::read(path(REPORT)).unwrap());
     let outcome = scenario_data("original-deletion-history", data, &["*"], |doc| {
         let p = body_paragraphs(doc).into_iter().find(|p| p.text() == "abX Ycd").unwrap().id;
         vec![
@@ -1556,9 +1556,9 @@ fn tracked_replacement_preserves_original_deletion_xml() {
             FlowCommand::MarkRevision { from: FlowPos::new(p, 6), to: FlowPos::new(p, 7), revision: Some(Revision { kind: RevisionKind::Insert, author: "Test".into(), date: "2026-10-01T00:00:00Z".into() }) },
         ]
     });
-    let xml = String::from_utf8(ibis_ooxml::Package::open(outcome.saved).unwrap().read("word/document.xml").unwrap()).unwrap();
+    let xml = String::from_utf8(xs_ooxml::Package::open(outcome.saved).unwrap().read("word/document.xml").unwrap()).unwrap();
     assert!(xml.contains(history), "original deletion container/attributes/children changed");
-    let parsed = ibis_ooxml::XmlDocument::parse(xml.as_bytes()).unwrap();
+    let parsed = xs_ooxml::XmlDocument::parse(xml.as_bytes()).unwrap();
     let ids: Vec<_> = parsed.descendants(parsed.root_element().unwrap()).into_iter()
         .filter(|&n| matches!(parsed.local_name(n), "ins" | "del"))
         .filter_map(|n| parsed.attr_local(n, "id")).collect();
@@ -1568,24 +1568,24 @@ fn tracked_replacement_preserves_original_deletion_xml() {
 
 #[test]
 fn hidden_boundary_replacement_keeps_text_outside_old_deletion() {
-    let data=ibis_formats::test_files::docx_with_search_history_edges(&std::fs::read(path(REPORT)).unwrap());
+    let data=xs_formats::test_files::docx_with_search_history_edges(&std::fs::read(path(REPORT)).unwrap());
     for (text,from,to) in [("X Ypq",3,5),("rsX Y",0,2)] {
         let out=scenario_data("hidden-history-boundary",data.clone(),BODY,|doc| {
             let p=body_paragraphs(doc).into_iter().find(|p|p.text()==text).unwrap().id;
             vec![FlowCommand::Delete {from:FlowPos::new(p,from),to:FlowPos::new(p,to)},FlowCommand::InsertText {at:FlowPos::new(p,from),text:"UV".into(),format:None}]
         });
-        let xml=ibis_formats::test_files::part_text(&out.saved,"word/document.xml").unwrap();
-        for id in ["841","842","843","844","845"] {assert!(xml.contains(&ibis_formats::test_files::ORIGINAL_DELETION_XML.replace("841",id)),"original history {id} changed");}
+        let xml=xs_formats::test_files::part_text(&out.saved,"word/document.xml").unwrap();
+        for id in ["841","842","843","844","845"] {assert!(xml.contains(&xs_formats::test_files::ORIGINAL_DELETION_XML.replace("841",id)),"original history {id} changed");}
     }
 }
 
 #[test]
 fn original_history_adjacent_field_preserved() {
-    let data=ibis_formats::test_files::docx_with_history_adjacent_field(&std::fs::read(path(REPORT)).unwrap());
+    let data=xs_formats::test_files::docx_with_history_adjacent_field(&std::fs::read(path(REPORT)).unwrap());
     for operation in ["insert","format","delete"] {
         let out=scenario_data("history-adjacent-field",data.clone(),BODY,|doc| {
             let paragraph=body_paragraphs(doc).into_iter().find(|p|p.text().starts_with("abX Ycd")).unwrap();
-            assert_eq!(paragraph.len(),8);assert!(matches!(paragraph.runs.last().unwrap().kind,ibis_doc_model::FlowRunKind::PageNumber));
+            assert_eq!(paragraph.len(),8);assert!(matches!(paragraph.runs.last().unwrap().kind,xs_doc_model::FlowRunKind::PageNumber));
             let p=paragraph.id;
             match operation {
                 "insert"=>vec![FlowCommand::InsertText {at:FlowPos::new(p,0),text:"N".into(),format:None}],
@@ -1593,41 +1593,41 @@ fn original_history_adjacent_field_preserved() {
                 _=>vec![FlowCommand::Delete {from:FlowPos::new(p,7),to:FlowPos::new(p,8)}],
             }
         });
-        let xml=ibis_formats::test_files::part_text(&out.saved,"word/document.xml").unwrap();
-        assert!(xml.contains(ibis_formats::test_files::ORIGINAL_DELETION_XML));
-        if operation=="insert" {assert!(xml.contains(ibis_formats::test_files::HISTORY_ADJACENT_FIELD_XML));}
-        if operation=="delete" {assert!(!xml.contains(ibis_formats::test_files::HISTORY_ADJACENT_FIELD_XML));}
+        let xml=xs_formats::test_files::part_text(&out.saved,"word/document.xml").unwrap();
+        assert!(xml.contains(xs_formats::test_files::ORIGINAL_DELETION_XML));
+        if operation=="insert" {assert!(xml.contains(xs_formats::test_files::HISTORY_ADJACENT_FIELD_XML));}
+        if operation=="delete" {assert!(!xml.contains(xs_formats::test_files::HISTORY_ADJACENT_FIELD_XML));}
     }
 }
 
 // Settings/comment-only changes must not be discarded by the unchanged-body fast path.
 #[test]
 fn source_only_settings_and_comments() {
-    use ibis_doc_model::flow_command::{CommentAuthor,add_comment,resolve_comment};
+    use xs_doc_model::flow_command::{CommentAuthor,add_comment,resolve_comment};
     let data=std::fs::read(path(REPORT)).unwrap();
     let tracked=scenario_data("track-only",data.clone(),&["word/settings.xml","word/_rels/document.xml.rels","[Content_Types].xml"],|d|vec![FlowCommand::SetTrackChanges(!d.track_changes)]);
-    assert!(flow(&ibis_formats::read(&tracked.saved).unwrap()).track_changes);
+    assert!(flow(&xs_formats::read(&tracked.saved).unwrap()).track_changes);
     let who=CommentAuthor{author:"Test".into(),initials:"T".into(),date:"2026-10-01T00:00:00Z".into()};
     let seed=scenario_data("comment-only-base",data,&["*"],|d|{let id=text_paragraph(d,8).id;add_comment(d,FlowPos::new(id,1),FlowPos::new(id,4),&who,"CommentSeed").unwrap()});
-    let source=ibis_formats::read(&seed.saved).unwrap();let id=flow(&source).comments[0].id;
+    let source=xs_formats::read(&seed.saved).unwrap();let id=flow(&source).comments[0].id;
     let resolved=scenario_data("comment-only-resolved",seed.saved.clone(),&["word/comments.xml","word/commentsExtended.xml","word/_rels/document.xml.rels","[Content_Types].xml"],|_|vec![resolve_comment(flow(&source),id,true)]);
-    assert!(flow(&ibis_formats::read(&resolved.saved).unwrap()).comments.iter().find(|c|c.id==id).unwrap().done);
+    assert!(flow(&xs_formats::read(&resolved.saved).unwrap()).comments.iter().find(|c|c.id==id).unwrap().done);
     let text=scenario_data("comment-only-text",seed.saved,&["word/comments.xml"],|d|{let p=match &d.comments[0].blocks[0]{Block::Paragraph(p)=>p,_=>panic!("comment paragraph")};vec![FlowCommand::InsertText{at:FlowPos::new(p.id,0),text:"OnlyEdit".into(),format:None}]});
-    assert!(flow(&ibis_formats::read(&text.saved).unwrap()).comments[0].blocks.iter().any(|b|matches!(b,Block::Paragraph(p) if p.text()=="OnlyEditCommentSeed")));
+    assert!(flow(&xs_formats::read(&text.saved).unwrap()).comments[0].blocks.iter().any(|b|matches!(b,Block::Paragraph(p) if p.text()=="OnlyEditCommentSeed")));
 }
 
 // #221: a comment's paragraph split in two: commentsExtended.xml names the last paragraph's own id, and no id of the comments
 // part is repeated.
 #[test]
 fn comment_para_ids_after_a_split() {
-    use ibis_doc_model::flow_command::{add_comment, CommentAuthor};
+    use xs_doc_model::flow_command::{add_comment, CommentAuthor};
     let data = std::fs::read(path(REPORT)).unwrap();
     let who = CommentAuthor { author: "Test".into(), initials: "T".into(), date: "2026-10-01T00:00:00Z".into() };
     let seed = scenario_data("comment-ids-base", data, &["*"], |d| {
         let id = text_paragraph(d, 8).id;
         add_comment(d, FlowPos::new(id, 1), FlowPos::new(id, 4), &who, "CommentSeed").unwrap()
     });
-    let seed_comments = ibis_formats::test_files::part_text(&seed.saved, "word/comments.xml").unwrap();
+    let seed_comments = xs_formats::test_files::part_text(&seed.saved, "word/comments.xml").unwrap();
     let seed_id = seed_comments.split("w14:paraId=\"").nth(1).map(|r| r[..r.find('"').unwrap()].to_string()).unwrap();
     let split = scenario_data("comment-ids-split", seed.saved, &["*"], |d| {
         let p = match &d.comments[0].blocks[0] {
@@ -1636,8 +1636,8 @@ fn comment_para_ids_after_a_split() {
         };
         vec![FlowCommand::InsertText { at: FlowPos::new(p, 7), text: "\n".into(), format: None }]
     });
-    let comments = ibis_formats::test_files::part_text(&split.saved, "word/comments.xml").unwrap();
-    let ex = ibis_formats::test_files::part_text(&split.saved, "word/commentsExtended.xml").unwrap();
+    let comments = xs_formats::test_files::part_text(&split.saved, "word/comments.xml").unwrap();
+    let ex = xs_formats::test_files::part_text(&split.saved, "word/commentsExtended.xml").unwrap();
     let ids: Vec<String> = comments.split("w14:paraId=\"").skip(1).map(|r| r[..r.find('"').unwrap()].to_string()).collect();
     assert_eq!(ids.len(), 2, "{comments}");
     assert_ne!(ids[0], ids[1]);
@@ -1650,23 +1650,23 @@ fn comment_para_ids_after_a_split() {
     // Cut in the middle: the second (last) part keeps the comment's paraId (Word's rule), so the reference is the same as before.
     assert_eq!(ids[1], seed_id, "the last part keeps the paraId commentsExtended named");
     assert_ne!(ids[0], seed_id);
-    assert_eq!(flow(&ibis_formats::read(&split.saved).unwrap()).comments.len(), 1);
+    assert_eq!(flow(&xs_formats::read(&split.saved).unwrap()).comments.len(), 1);
 }
 
 #[test]
 fn note_part_links() {
-    use ibis_doc_model::{Link,FlowRunKind};use ibis_doc_model::flow_command::insert_note;
+    use xs_doc_model::{Link,FlowRunKind};use xs_doc_model::flow_command::insert_note;
     let seed=scenario_data("note-link-base",std::fs::read(path(REPORT)).unwrap(),&["*"],|d|{let id=text_paragraph(d,12).id;chained(d,vec![Box::new(move|d|insert_note(d,FlowPos::new(id,3),false).unwrap().0),Box::new(|d|{let p=match &d.footnotes[0].blocks[0]{Block::Paragraph(p)=>p,_=>panic!("note paragraph")};vec![FlowCommand::InsertText{at:FlowPos::new(p.id,p.len()),text:"NoteLinkA".into(),format:None}]}),Box::new(move|d|insert_note(d,FlowPos::new(id,8),true).unwrap().0),Box::new(|d|{let p=match &d.endnotes[0].blocks[0]{Block::Paragraph(p)=>p,_=>panic!("note paragraph")};vec![FlowCommand::InsertText{at:FlowPos::new(p.id,p.len()),text:"NoteLinkB".into(),format:None}]})])});
     let linked=scenario_data("note-link-added",seed.saved,&["word/footnotes.xml","word/endnotes.xml","word/_rels/footnotes.xml.rels","word/_rels/endnotes.xml.rels"],|d|{[(&d.footnotes,"https://example.com/foot"),(&d.endnotes,"https://example.com/end")].into_iter().map(|(notes,url)|{let p=match &notes[0].blocks[0]{Block::Paragraph(p)=>p,_=>panic!("note paragraph")};FlowCommand::SetLink{from:FlowPos::new(p.id,2),to:FlowPos::new(p.id,11),link:Some(Link::Url(url.into()))}}).collect()});
     let changed=scenario_data("note-link-changed",linked.saved.clone(),&["word/footnotes.xml","word/_rels/footnotes.xml.rels"],|d|{let p=match &d.footnotes[0].blocks[0]{Block::Paragraph(p)=>p,_=>panic!("note paragraph")};vec![FlowCommand::SetLink{from:FlowPos::new(p.id,2),to:FlowPos::new(p.id,11),link:Some(Link::Url("https://example.com/foot-changed".into()))}]});
     scenario_data("note-link-removed",changed.saved,&["word/footnotes.xml"],|d|{let p=match &d.footnotes[0].blocks[0]{Block::Paragraph(p)=>p,_=>panic!("note paragraph")};vec![FlowCommand::SetLink{from:FlowPos::new(p.id,2),to:FlowPos::new(p.id,11),link:None}]});
-    let reread=ibis_formats::read(&linked.saved).unwrap();for (notes,url) in [(&flow(&reread).footnotes,"https://example.com/foot"),(&flow(&reread).endnotes,"https://example.com/end")]{let linked:Vec<_>=notes[0].blocks.iter().flat_map(|b|match b{Block::Paragraph(p)=>p.runs.iter().collect::<Vec<_>>(),_=>Vec::new()}).filter(|r|matches!(&r.kind,FlowRunKind::Text(_))&&r.link==Some(Link::Url(url.into()))).collect();assert!(!linked.is_empty());}
+    let reread=xs_formats::read(&linked.saved).unwrap();for (notes,url) in [(&flow(&reread).footnotes,"https://example.com/foot"),(&flow(&reread).endnotes,"https://example.com/end")]{let linked:Vec<_>=notes[0].blocks.iter().flat_map(|b|match b{Block::Paragraph(p)=>p.runs.iter().collect::<Vec<_>>(),_=>Vec::new()}).filter(|r|matches!(&r.kind,FlowRunKind::Text(_))&&r.link==Some(Link::Url(url.into()))).collect();assert!(!linked.is_empty());}
 }
 
 #[test]
 fn wordprocessing_shapes() {
     let data = std::fs::read(path(REPORT)).unwrap();
-    let opened = ibis_formats::open(data.clone()).unwrap();
+    let opened = xs_formats::open(data.clone()).unwrap();
     let doc = flow(&opened.presentation);
 
     // 1. Verify that the shape in REPORT is read as FlowRunKind::Shape
@@ -1677,7 +1677,7 @@ fn wordprocessing_shapes() {
                     for b in &cell.blocks {
                         if let Block::Paragraph(p) = b {
                             for r in &p.runs {
-                                if let ibis_doc_model::FlowRunKind::Shape(s) = &r.kind {
+                                if let xs_doc_model::FlowRunKind::Shape(s) = &r.kind {
                                     return Some((p.id, s.clone()));
                                 }
                             }
@@ -1692,7 +1692,7 @@ fn wordprocessing_shapes() {
     let (para_id, shape) = shape_run;
     assert_eq!(shape.frame.width, 1905000);
     assert_eq!(shape.frame.height, 762000);
-    if let ibis_doc_model::ShapeKind::Auto(auto) = &shape.kind {
+    if let xs_doc_model::ShapeKind::Auto(auto) = &shape.kind {
         let text = auto.text.as_ref().expect("shape has text body");
         assert_eq!(text.paragraphs[0].runs[0].text, "注記：数値は架空です");
     } else {
@@ -1720,7 +1720,7 @@ fn wordprocessing_shapes() {
 #[test]
 fn caps_and_small_caps() {
     let data = std::fs::read(path(REPORT)).unwrap();
-    let opened = ibis_formats::open(data).unwrap();
+    let opened = xs_formats::open(data).unwrap();
     let doc = flow(&opened.presentation);
     let para_id = doc.body.iter().find_map(|b| if let Block::Paragraph(p) = b { Some(p.id) } else { None }).unwrap();
 
@@ -1732,7 +1732,7 @@ fn caps_and_small_caps() {
             change: RunChange::AllCaps(true),
         }]
     });
-    let xml1 = ibis_formats::test_files::part_text(&outcome1.saved, "word/document.xml").unwrap();
+    let xml1 = xs_formats::test_files::part_text(&outcome1.saved, "word/document.xml").unwrap();
     assert!(xml1.contains("<w:caps/>") || xml1.contains("<w:caps "));
 
     // 2. SmallCaps: apply, save, check XML, reopen, undo byte-exact
@@ -1743,7 +1743,7 @@ fn caps_and_small_caps() {
             change: RunChange::SmallCaps(true),
         }]
     });
-    let xml2 = ibis_formats::test_files::part_text(&outcome2.saved, "word/document.xml").unwrap();
+    let xml2 = xs_formats::test_files::part_text(&outcome2.saved, "word/document.xml").unwrap();
     assert!(xml2.contains("<w:smallCaps/>") || xml2.contains("<w:smallCaps "));
 
     // 3. Mutual exclusion: Caps then SmallCaps
@@ -1761,7 +1761,7 @@ fn caps_and_small_caps() {
             },
         ]
     });
-    let xml3 = ibis_formats::test_files::part_text(&outcome3.saved, "word/document.xml").unwrap();
+    let xml3 = xs_formats::test_files::part_text(&outcome3.saved, "word/document.xml").unwrap();
     assert!(xml3.contains("<w:smallCaps/>") || xml3.contains("<w:smallCaps "));
     assert!(!xml3.contains("<w:caps/>") && !xml3.contains("<w:caps>"));
 }
@@ -1769,7 +1769,7 @@ fn caps_and_small_caps() {
 #[test]
 fn hidden_text_formatting() {
     let data = std::fs::read(path(REPORT)).unwrap();
-    let opened = ibis_formats::open(data).unwrap();
+    let opened = xs_formats::open(data).unwrap();
     let doc = flow(&opened.presentation);
     let p = text_paragraph(doc, 6);
     let para_id = p.id;
@@ -1785,11 +1785,11 @@ fn hidden_text_formatting() {
         ]
     });
     // Verify OOXML contains <w:vanish/>
-    let xml = ibis_formats::test_files::part_text(&outcome.saved, "word/document.xml").unwrap();
+    let xml = xs_formats::test_files::part_text(&outcome.saved, "word/document.xml").unwrap();
     assert!(xml.contains("<w:vanish/>") || xml.contains("<w:vanish "), "OOXML must contain w:vanish");
 
     // Verify reread flow model has hidden: true
-    let reread = ibis_formats::read(&outcome.saved).unwrap();
+    let reread = xs_formats::read(&outcome.saved).unwrap();
     let has_hidden = paragraphs(flow(&reread))
         .iter()
         .flat_map(|p| p.runs.iter())
@@ -1800,7 +1800,7 @@ fn hidden_text_formatting() {
 #[test]
 fn floating_pictures_and_theme_shading() {
     let data = std::fs::read(path(REPORT)).unwrap();
-    let opened = ibis_formats::open(data).unwrap();
+    let opened = xs_formats::open(data).unwrap();
     let doc = flow(&opened.presentation);
 
     // Verify wordprocessing shape has floating anchor with new fields
@@ -1808,7 +1808,7 @@ fn floating_pictures_and_theme_shading() {
         .body
         .iter()
         .flat_map(|b| if let Block::Table(t) = b { t.rows.iter().flat_map(|r| &r.cells).flat_map(|c| &c.blocks).collect() } else { vec![b] })
-        .find_map(|b| if let Block::Paragraph(p) = b { p.runs.iter().find_map(|r| if let ibis_doc_model::FlowRunKind::Shape(s) = &r.kind { Some(s) } else { None }) } else { None })
+        .find_map(|b| if let Block::Paragraph(p) = b { p.runs.iter().find_map(|r| if let xs_doc_model::FlowRunKind::Shape(s) = &r.kind { Some(s) } else { None }) } else { None })
         .expect("wordprocessing shape");
 
     let floating = shape.floating.as_ref().expect("floating anchor");
@@ -1821,16 +1821,16 @@ fn floating_pictures_and_theme_shading() {
 
 #[test]
 fn two_color_shading_patterns() {
-    let mut package = ibis_ooxml::Package::open(std::fs::read(path(REPORT)).unwrap()).unwrap();
+    let mut package = xs_ooxml::Package::open(std::fs::read(path(REPORT)).unwrap()).unwrap();
     let xml = String::from_utf8(package.read("word/document.xml").unwrap()).unwrap();
     let pattern_paragraph = r#"<w:p><w:pPr><w:shd w:val="horzStripe" w:color="FF0000" w:fill="0000FF"/></w:pPr><w:r><w:t>TwoColorPattern</w:t></w:r></w:p>"#;
     let at = xml.rfind("<w:sectPr").unwrap();
     package.set_bytes("word/document.xml", format!("{}{}{}", &xml[..at], pattern_paragraph, &xml[at..]).into_bytes());
-    let data = package.save(ibis_ooxml::SaveOptions::default()).unwrap();
+    let data = package.save(xs_ooxml::SaveOptions::default()).unwrap();
 
     let outcome = scenario_data("two-color-shading", data.clone(), BODY, |doc| {
         let p = body_paragraphs(doc).into_iter().find(|p| p.text() == "TwoColorPattern").expect("pattern paragraph");
-        assert_eq!(p.shading_pattern, Some(ibis_doc_model::ShadingPattern::HorzStripe));
+        assert_eq!(p.shading_pattern, Some(xs_doc_model::ShadingPattern::HorzStripe));
         assert_eq!(p.shading_color, Some(Rgb(0xff0000)));
         assert_eq!(p.shading_fill, Some(Rgb(0x0000ff)));
         // Mixed color: 50% red (FF0000) + 50% blue (0000FF) = Rgb(0x800080)
@@ -1841,9 +1841,9 @@ fn two_color_shading_patterns() {
         vec![FlowCommand::InsertText { at: FlowPos::new(target.id, 2), text: "stripe test ".into(), format: None }]
     });
 
-    let reread = ibis_formats::read(&outcome.saved).unwrap();
+    let reread = xs_formats::read(&outcome.saved).unwrap();
     let p_reread = body_paragraphs(flow(&reread)).into_iter().find(|p| p.text() == "TwoColorPattern").expect("pattern paragraph in reread");
-    assert_eq!(p_reread.shading_pattern, Some(ibis_doc_model::ShadingPattern::HorzStripe));
+    assert_eq!(p_reread.shading_pattern, Some(xs_doc_model::ShadingPattern::HorzStripe));
     assert_eq!(p_reread.shading_color, Some(Rgb(0xff0000)));
     assert_eq!(p_reread.shading_fill, Some(Rgb(0x0000ff)));
 }
@@ -1853,17 +1853,17 @@ fn two_color_shading_patterns() {
 #[test]
 fn kerning_is_read_and_kept() {
     let data = std::fs::read(path(REPORT)).unwrap();
-    let mut package = ibis_ooxml::Package::open(data).unwrap();
+    let mut package = xs_ooxml::Package::open(data).unwrap();
     let main = "word/document.xml";
     let xml = String::from_utf8(package.read(main).unwrap()).unwrap();
     let paragraph = r#"<w:p><w:r><w:rPr><w:kern w:val="28"/></w:rPr><w:t>KernedRunText</w:t></w:r></w:p>"#;
     let at = xml.rfind("<w:sectPr").unwrap();
     package.set_bytes(main, format!("{}{}{}", &xml[..at], paragraph, &xml[at..]).into_bytes());
-    let data = package.save(ibis_ooxml::SaveOptions::default()).unwrap();
-    let styles = ibis_formats::test_files::part_text(&data, "word/styles.xml").unwrap();
+    let data = package.save(xs_ooxml::SaveOptions::default()).unwrap();
+    let styles = xs_formats::test_files::part_text(&data, "word/styles.xml").unwrap();
     assert!(styles.contains(r#"<w:rPrDefault><w:rPr>"#) && styles.contains(r#"<w:kern w:val="2"/>"#), "the report's defaults kern from 1 pt");
 
-    let opened = ibis_formats::open(data.clone()).unwrap();
+    let opened = xs_formats::open(data.clone()).unwrap();
     let doc = flow(&opened.presentation);
     let p = paragraphs(doc).into_iter().find(|p| p.text() == "KernedRunText").unwrap();
     assert_eq!(p.runs[0].style.kern, Some(28));
@@ -1878,31 +1878,31 @@ fn kerning_is_read_and_kept() {
             FlowCommand::InsertText { at: FlowPos::new(p.id, 1), text: "x".into(), format: None },
         ]
     });
-    let saved = ibis_formats::test_files::part_text(&outcome.saved, main).unwrap();
+    let saved = xs_formats::test_files::part_text(&outcome.saved, main).unwrap();
     let start = saved.find("KernedRunText").map_or_else(|| saved.find(">K").unwrap(), |i| i);
     let tail = &saved[saved[..start].rfind("<w:p>").or_else(|| saved[..start].rfind("<w:p ")).unwrap()..];
     let tail = &tail[..tail.find("</w:p>").unwrap()];
     assert_eq!(tail.matches("<w:r>").count() + tail.matches("<w:r ").count(), tail.matches(r#"<w:kern w:val="28"/>"#).count(), "every run keeps its w:kern: {tail}");
     assert!(tail.matches(r#"<w:kern w:val="28"/>"#).count() >= 3, "{tail}");
-    assert_eq!(ibis_formats::test_files::part_text(&outcome.saved, "word/styles.xml").unwrap(), styles);
+    assert_eq!(xs_formats::test_files::part_text(&outcome.saved, "word/styles.xml").unwrap(), styles);
 }
 
 #[test]
 fn art_page_borders_preserved_on_save() {
-    let mut package = ibis_ooxml::Package::open(std::fs::read(path(REPORT)).unwrap()).unwrap();
+    let mut package = xs_ooxml::Package::open(std::fs::read(path(REPORT)).unwrap()).unwrap();
     let xml = String::from_utf8(package.read("word/document.xml").unwrap()).unwrap();
     let borders_tag = r#"<w:pgBorders w:offsetFrom="text"><w:top w:val="apples" w:sz="24" w:space="15" w:color="C00000"/><w:right w:val="apples" w:sz="24" w:space="15" w:color="C00000"/><w:bottom w:val="apples" w:sz="24" w:space="15" w:color="C00000"/><w:left w:val="apples" w:sz="24" w:space="15" w:color="C00000"/></w:pgBorders>"#;
     let sect_end = xml.rfind("</w:sectPr>").expect("sectPr closing tag");
     let injected = format!("{}{}{}", &xml[..sect_end], borders_tag, &xml[sect_end..]);
     package.set_bytes("word/document.xml", injected.into_bytes());
-    let data = package.save(ibis_ooxml::SaveOptions::default()).unwrap();
+    let data = package.save(xs_ooxml::SaveOptions::default()).unwrap();
 
-    let doc = ibis_formats::read(&data).unwrap();
+    let doc = xs_formats::read(&data).unwrap();
     let flow_doc = flow(&doc);
     assert!(flow_doc.page.borders_from_text);
     for i in 0..4 {
         let b = flow_doc.page.borders[i].as_ref().expect("border exists");
-        assert_eq!(b.art, Some(ibis_doc_model::ArtBorder::Apples));
+        assert_eq!(b.art, Some(xs_doc_model::ArtBorder::Apples));
         assert_eq!(b.width, 24 * 12_700);
         assert_eq!(b.space, 15 * 12_700);
         assert_eq!(b.color, Rgb(0xc00000));
@@ -1917,7 +1917,7 @@ fn art_page_borders_preserved_on_save() {
         }]
     });
 
-    let saved_package = ibis_ooxml::Package::open(outcome.saved.clone()).unwrap();
+    let saved_package = xs_ooxml::Package::open(outcome.saved.clone()).unwrap();
     let saved_xml = String::from_utf8(saved_package.read("word/document.xml").unwrap()).unwrap();
     assert!(saved_xml.contains(r#"w:val="apples""#), "art border name preserved");
     assert!(saved_xml.contains(r#"w:sz="24""#), "art border sz preserved as point value 24");
@@ -1926,12 +1926,12 @@ fn art_page_borders_preserved_on_save() {
     assert!(saved_xml.contains(r#"w:color="C00000""#), "art border color preserved");
     assert!(saved_xml.contains(r#"w:offsetFrom="text""#), "art border offsetFrom preserved");
 
-    let reread = ibis_formats::read(&outcome.saved).unwrap();
+    let reread = xs_formats::read(&outcome.saved).unwrap();
     let reread_flow = flow(&reread);
     assert!(reread_flow.page.borders_from_text);
     for i in 0..4 {
         let b = reread_flow.page.borders[i].as_ref().expect("border exists in reread");
-        assert_eq!(b.art, Some(ibis_doc_model::ArtBorder::Apples));
+        assert_eq!(b.art, Some(xs_doc_model::ArtBorder::Apples));
         assert_eq!(b.width, 24 * 12_700);
         assert_eq!(b.space, 15 * 12_700);
         assert_eq!(b.color, Rgb(0xc00000));
@@ -1941,17 +1941,17 @@ fn art_page_borders_preserved_on_save() {
 #[test]
 fn page_borders_edit_and_save_reopen() {
     let data = std::fs::read(path(REPORT)).unwrap();
-    let opened = ibis_formats::open(data.clone()).unwrap();
+    let opened = xs_formats::open(data.clone()).unwrap();
     let mut document = Document::new(opened.presentation.clone());
 
     // 1. Initial page has no borders
     assert!(!flow(document.presentation()).page.borders.iter().any(Option::is_some));
 
     // 2. Set box borders (1 pt single, black, 24 pt space, from page)
-    let border = ibis_doc_model::FlowBorder {
+    let border = xs_doc_model::FlowBorder {
         width: 12_700,
         color: Rgb(0x000000),
-        style: ibis_doc_model::BorderStyle::Single,
+        style: xs_doc_model::BorderStyle::Single,
         space: 24 * 12_700,
         art: None,
     };
@@ -1961,12 +1961,12 @@ fn page_borders_edit_and_save_reopen() {
     document.execute(vec![Command::Flow(FlowCommand::SetPage { page: new_page })]).unwrap();
 
     let saved = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let reread = ibis_formats::read(&saved).unwrap();
+    let reread = xs_formats::read(&saved).unwrap();
     let reread_flow = flow(&reread);
     assert!(!reread_flow.page.borders_from_text);
     for i in 0..4 {
         let b = reread_flow.page.borders[i].as_ref().expect("border exists");
-        assert_eq!(b.style, ibis_doc_model::BorderStyle::Single);
+        assert_eq!(b.style, xs_doc_model::BorderStyle::Single);
         assert_eq!(b.width, 12_700);
         assert_eq!(b.color, Rgb(0x000000));
         assert_eq!(b.space, 24 * 12_700);
@@ -1974,10 +1974,10 @@ fn page_borders_edit_and_save_reopen() {
     }
 
     // 3. Change to double border, from text
-    let double_border = ibis_doc_model::FlowBorder {
+    let double_border = xs_doc_model::FlowBorder {
         width: 19_050,
         color: Rgb(0x1F497D),
-        style: ibis_doc_model::BorderStyle::Double,
+        style: xs_doc_model::BorderStyle::Double,
         space: 12_700,
         art: None,
     };
@@ -1987,12 +1987,12 @@ fn page_borders_edit_and_save_reopen() {
     document.execute(vec![Command::Flow(FlowCommand::SetPage { page: text_page })]).unwrap();
 
     let saved_text = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let reread_text = ibis_formats::read(&saved_text).unwrap();
+    let reread_text = xs_formats::read(&saved_text).unwrap();
     let flow_text = flow(&reread_text);
     assert!(flow_text.page.borders_from_text);
     for i in 0..4 {
         let b = flow_text.page.borders[i].as_ref().expect("double border exists");
-        assert_eq!(b.style, ibis_doc_model::BorderStyle::Double);
+        assert_eq!(b.style, xs_doc_model::BorderStyle::Double);
         assert_eq!(b.color, Rgb(0x1F497D));
         assert_eq!(b.space, 12_700);
     }
@@ -2003,7 +2003,7 @@ fn page_borders_edit_and_save_reopen() {
     document.execute(vec![Command::Flow(FlowCommand::SetPage { page: no_borders_page })]).unwrap();
 
     let saved_none = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let reread_none = ibis_formats::read(&saved_none).unwrap();
+    let reread_none = xs_formats::read(&saved_none).unwrap();
     assert!(!flow(&reread_none).page.borders.iter().any(Option::is_some));
 
     // 5. Undo all
@@ -2016,7 +2016,7 @@ fn page_borders_edit_and_save_reopen() {
 #[test]
 fn overflow_punct_edit_and_save_reopen() {
     let data = std::fs::read(path(REPORT)).unwrap();
-    let opened = ibis_formats::open(data.clone()).unwrap();
+    let opened = xs_formats::open(data.clone()).unwrap();
     let mut document = Document::new(opened.presentation.clone());
 
     let ps = body_paragraphs(flow(document.presentation()));
@@ -2039,7 +2039,7 @@ fn overflow_punct_edit_and_save_reopen() {
         .unwrap();
 
     let saved = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let reread = ibis_formats::read(&saved).unwrap();
+    let reread = xs_formats::read(&saved).unwrap();
     let reread_flow = flow(&reread);
     let target_p = reread_flow
         .body
@@ -2062,7 +2062,7 @@ fn overflow_punct_edit_and_save_reopen() {
         .unwrap();
 
     let saved_true = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let reread_true = ibis_formats::read(&saved_true).unwrap();
+    let reread_true = xs_formats::read(&saved_true).unwrap();
     let target_p_true = flow(&reread_true)
         .body
         .iter()
@@ -2084,7 +2084,7 @@ fn overflow_punct_edit_and_save_reopen() {
 #[test]
 fn auto_space_edit_and_save_reopen() {
     let data = std::fs::read(path(REPORT)).unwrap();
-    let opened = ibis_formats::open(data.clone()).unwrap();
+    let opened = xs_formats::open(data.clone()).unwrap();
     let mut document = Document::new(opened.presentation.clone());
 
     let ps = body_paragraphs(flow(document.presentation()));
@@ -2116,7 +2116,7 @@ fn auto_space_edit_and_save_reopen() {
         .unwrap();
 
     let saved = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let reread = ibis_formats::read(&saved).unwrap();
+    let reread = xs_formats::read(&saved).unwrap();
     let reread_flow = flow(&reread);
     let target_p = reread_flow
         .body
@@ -2148,7 +2148,7 @@ fn auto_space_edit_and_save_reopen() {
         .unwrap();
 
     let saved_true = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let reread_true = ibis_formats::read(&saved_true).unwrap();
+    let reread_true = xs_formats::read(&saved_true).unwrap();
     let target_p_true = flow(&reread_true)
         .body
         .iter()
@@ -2172,7 +2172,7 @@ fn auto_space_edit_and_save_reopen() {
 #[test]
 fn kinsoku_and_word_wrap_edit_and_save_reopen() {
     let data = std::fs::read(path(REPORT)).unwrap();
-    let opened = ibis_formats::open(data.clone()).unwrap();
+    let opened = xs_formats::open(data.clone()).unwrap();
     let mut document = Document::new(opened.presentation.clone());
 
     let ps = body_paragraphs(flow(document.presentation()));
@@ -2204,7 +2204,7 @@ fn kinsoku_and_word_wrap_edit_and_save_reopen() {
         .unwrap();
 
     let saved = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let reread = ibis_formats::read(&saved).unwrap();
+    let reread = xs_formats::read(&saved).unwrap();
     let reread_flow = flow(&reread);
     let target_p = reread_flow
         .body
@@ -2236,7 +2236,7 @@ fn kinsoku_and_word_wrap_edit_and_save_reopen() {
         .unwrap();
 
     let saved_true = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let reread_true = ibis_formats::read(&saved_true).unwrap();
+    let reread_true = xs_formats::read(&saved_true).unwrap();
     let target_p_true = flow(&reread_true)
         .body
         .iter()
@@ -2260,7 +2260,7 @@ fn kinsoku_and_word_wrap_edit_and_save_reopen() {
 #[test]
 fn suppress_auto_hyphens_edit_and_save_reopen() {
     let data = std::fs::read(path(REPORT)).unwrap();
-    let opened = ibis_formats::open(data.clone()).unwrap();
+    let opened = xs_formats::open(data.clone()).unwrap();
     let mut document = Document::new(opened.presentation.clone());
 
     let ps = body_paragraphs(flow(document.presentation()));
@@ -2287,7 +2287,7 @@ fn suppress_auto_hyphens_edit_and_save_reopen() {
         .unwrap();
 
     let saved = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let reread = ibis_formats::read(&saved).unwrap();
+    let reread = xs_formats::read(&saved).unwrap();
     let reread_flow = flow(&reread);
     let target_p = reread_flow
         .body
@@ -2312,7 +2312,7 @@ fn suppress_auto_hyphens_edit_and_save_reopen() {
         .unwrap();
 
     let saved_false = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let reread_false = ibis_formats::read(&saved_false).unwrap();
+    let reread_false = xs_formats::read(&saved_false).unwrap();
     let target_p_false = flow(&reread_false)
         .body
         .iter()
@@ -2334,7 +2334,7 @@ fn suppress_auto_hyphens_edit_and_save_reopen() {
 #[test]
 fn bidi_edit_and_save_reopen() {
     let data = std::fs::read(path(REPORT)).unwrap();
-    let opened = ibis_formats::open(data.clone()).unwrap();
+    let opened = xs_formats::open(data.clone()).unwrap();
     let mut document = Document::new(opened.presentation.clone());
 
     let ps = body_paragraphs(flow(document.presentation()));
@@ -2361,7 +2361,7 @@ fn bidi_edit_and_save_reopen() {
         .unwrap();
 
     let saved = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let reread = ibis_formats::read(&saved).unwrap();
+    let reread = xs_formats::read(&saved).unwrap();
     let reread_flow = flow(&reread);
     let target_p = reread_flow
         .body
@@ -2386,7 +2386,7 @@ fn bidi_edit_and_save_reopen() {
         .unwrap();
 
     let saved_false = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let reread_false = ibis_formats::read(&saved_false).unwrap();
+    let reread_false = xs_formats::read(&saved_false).unwrap();
     let target_p_false = flow(&reread_false)
         .body
         .iter()
@@ -2408,7 +2408,7 @@ fn bidi_edit_and_save_reopen() {
 #[test]
 fn snap_to_grid_edit_and_save_reopen() {
     let data = std::fs::read(path(REPORT)).unwrap();
-    let opened = ibis_formats::open(data.clone()).unwrap();
+    let opened = xs_formats::open(data.clone()).unwrap();
     let mut document = Document::new(opened.presentation.clone());
 
     let ps = body_paragraphs(flow(document.presentation()));
@@ -2435,7 +2435,7 @@ fn snap_to_grid_edit_and_save_reopen() {
         .unwrap();
 
     let saved = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let reread = ibis_formats::read(&saved).unwrap();
+    let reread = xs_formats::read(&saved).unwrap();
     let reread_flow = flow(&reread);
     let target_p = reread_flow
         .body
@@ -2460,7 +2460,7 @@ fn snap_to_grid_edit_and_save_reopen() {
         .unwrap();
 
     let saved_true = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let reread_true = ibis_formats::read(&saved_true).unwrap();
+    let reread_true = xs_formats::read(&saved_true).unwrap();
     let target_p_true = flow(&reread_true)
         .body
         .iter()
@@ -2481,10 +2481,10 @@ fn snap_to_grid_edit_and_save_reopen() {
 
 #[test]
 fn test_doc_properties_and_document_fields() {
-    use ibis_doc_model::{DocProperties, FlowPos, FlowRunKind};
+    use xs_doc_model::{DocProperties, FlowPos, FlowRunKind};
 
     let data = std::fs::read(path(REPORT)).unwrap();
-    let opened = ibis_formats::open(data.clone()).unwrap();
+    let opened = xs_formats::open(data.clone()).unwrap();
     let mut document = Document::new(opened.presentation.clone());
 
     let mut props = DocProperties::default();
@@ -2502,27 +2502,27 @@ fn test_doc_properties_and_document_fields() {
 
     // 2. 各フィールドの評価値検証
     let doc_ref = flow(document.presentation());
-    assert_eq!(ibis_doc_model::flow_command::evaluate_field_instruction("AUTHOR", doc_ref, FlowPos::new(0, 0)), "Docx Specialist");
-    assert_eq!(ibis_doc_model::flow_command::evaluate_field_instruction("TITLE", doc_ref, FlowPos::new(0, 0)), "Quarterly Report");
-    assert_eq!(ibis_doc_model::flow_command::evaluate_field_instruction("SUBJECT", doc_ref, FlowPos::new(0, 0)), "Finance");
-    assert_eq!(ibis_doc_model::flow_command::evaluate_field_instruction("COMMENTS", doc_ref, FlowPos::new(0, 0)), "Financial Review 2026");
-    assert_eq!(ibis_doc_model::flow_command::evaluate_field_instruction(r#"DOCPROPERTY "Title""#, doc_ref, FlowPos::new(0, 0)), "Quarterly Report");
-    assert_eq!(ibis_doc_model::flow_command::evaluate_field_instruction(r#"DOCPROPERTY "Author""#, doc_ref, FlowPos::new(0, 0)), "Docx Specialist");
-    assert_eq!(ibis_doc_model::flow_command::evaluate_field_instruction(r#"CREATEDATE \@ "yyyy/MM/dd""#, doc_ref, FlowPos::new(0, 0)), "2026/10/01");
-    assert_eq!(ibis_doc_model::flow_command::evaluate_field_instruction(r#"SAVEDATE \@ "yyyy/MM/dd""#, doc_ref, FlowPos::new(0, 0)), "2026/10/08");
+    assert_eq!(xs_doc_model::flow_command::evaluate_field_instruction("AUTHOR", doc_ref, FlowPos::new(0, 0)), "Docx Specialist");
+    assert_eq!(xs_doc_model::flow_command::evaluate_field_instruction("TITLE", doc_ref, FlowPos::new(0, 0)), "Quarterly Report");
+    assert_eq!(xs_doc_model::flow_command::evaluate_field_instruction("SUBJECT", doc_ref, FlowPos::new(0, 0)), "Finance");
+    assert_eq!(xs_doc_model::flow_command::evaluate_field_instruction("COMMENTS", doc_ref, FlowPos::new(0, 0)), "Financial Review 2026");
+    assert_eq!(xs_doc_model::flow_command::evaluate_field_instruction(r#"DOCPROPERTY "Title""#, doc_ref, FlowPos::new(0, 0)), "Quarterly Report");
+    assert_eq!(xs_doc_model::flow_command::evaluate_field_instruction(r#"DOCPROPERTY "Author""#, doc_ref, FlowPos::new(0, 0)), "Docx Specialist");
+    assert_eq!(xs_doc_model::flow_command::evaluate_field_instruction(r#"CREATEDATE \@ "yyyy/MM/dd""#, doc_ref, FlowPos::new(0, 0)), "2026/10/01");
+    assert_eq!(xs_doc_model::flow_command::evaluate_field_instruction(r#"SAVEDATE \@ "yyyy/MM/dd""#, doc_ref, FlowPos::new(0, 0)), "2026/10/08");
 
     // 3. フィールドの挿入
     let p_id = flow(document.presentation()).body.iter().find_map(|b| match b {
-        ibis_doc_model::Block::Paragraph(p) => Some(p.id),
+        xs_doc_model::Block::Paragraph(p) => Some(p.id),
         _ => None,
     }).unwrap();
     let at = FlowPos::new(p_id, 0);
-    let (cmds, _) = ibis_doc_model::flow_command::insert_field_at_range(doc_ref, Some((at, at)), "AUTHOR", false).unwrap();
+    let (cmds, _) = xs_doc_model::flow_command::insert_field_at_range(doc_ref, Some((at, at)), "AUTHOR", false).unwrap();
     document.execute(cmds.into_iter().map(Command::Flow).collect()).unwrap();
 
     // 4. 保存と再読込でのプロパティおよびフィールドの保持検証
     let saved = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let reread = ibis_formats::read(&saved).unwrap();
+    let reread = xs_formats::read(&saved).unwrap();
     let reread_flow = flow(&reread);
     assert_eq!(reread_flow.properties.title.as_deref(), Some("Quarterly Report"));
     assert_eq!(reread_flow.properties.creator.as_deref(), Some("Docx Specialist"));
@@ -2532,7 +2532,7 @@ fn test_doc_properties_and_document_fields() {
     assert_eq!(reread_flow.properties.modified.as_deref(), Some("2026-10-08T15:30:00Z"));
 
     let p_reread = reread_flow.body.iter().find_map(|b| match b {
-        ibis_doc_model::Block::Paragraph(p) if p.id == p_id => Some(p),
+        xs_doc_model::Block::Paragraph(p) if p.id == p_id => Some(p),
         _ => None,
     }).unwrap();
     assert!(p_reread.runs.iter().any(|r| matches!(&r.kind, FlowRunKind::Field { instruction, shown } if instruction == "AUTHOR" && shown == "Docx Specialist")));
@@ -2546,15 +2546,15 @@ fn test_doc_properties_and_document_fields() {
 
 #[test]
 fn test_noteref_field() {
-    use ibis_doc_model::{FlowPos, FlowRunKind};
+    use xs_doc_model::{FlowPos, FlowRunKind};
 
     let data = std::fs::read(path(REPORT)).unwrap();
-    let opened = ibis_formats::open(data.clone()).unwrap();
+    let opened = xs_formats::open(data.clone()).unwrap();
     let mut document = Document::new(opened.presentation.clone());
 
     // 1. 脚注の作成・設定の確認
     let p_id = flow(document.presentation()).body.iter().find_map(|b| match b {
-        ibis_doc_model::Block::Paragraph(p) => Some(p.id),
+        xs_doc_model::Block::Paragraph(p) => Some(p.id),
         _ => None,
     }).unwrap();
 
@@ -2562,19 +2562,19 @@ fn test_noteref_field() {
     let doc_ref = flow(document.presentation());
     assert_eq!(doc_ref.noteref_text(r#"NOTEREF _Ref100000000 \f"#), Some("1".to_string()));
     assert_eq!(doc_ref.noteref_text(r#"NOTEREF _Ref100000000 \p"#), Some("上".to_string()));
-    assert_eq!(ibis_doc_model::flow_command::evaluate_field_instruction(r#"NOTEREF _Ref100000000 \f"#, doc_ref, FlowPos::new(0, 0)), "1");
+    assert_eq!(xs_doc_model::flow_command::evaluate_field_instruction(r#"NOTEREF _Ref100000000 \f"#, doc_ref, FlowPos::new(0, 0)), "1");
 
     // 3. フィールドの挿入
     let at = FlowPos::new(p_id, 0);
-    let (cmds, _) = ibis_doc_model::flow_command::insert_field_at_range(doc_ref, Some((at, at)), "NOTEREF _Ref100000000 \\f", false).unwrap();
+    let (cmds, _) = xs_doc_model::flow_command::insert_field_at_range(doc_ref, Some((at, at)), "NOTEREF _Ref100000000 \\f", false).unwrap();
     document.execute(cmds.into_iter().map(Command::Flow).collect()).unwrap();
 
     // 4. 保存と再読込での NOTEREF フィールド保持検証
     let saved = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let reread = ibis_formats::read(&saved).unwrap();
+    let reread = xs_formats::read(&saved).unwrap();
     let reread_flow = flow(&reread);
     let p_reread = reread_flow.body.iter().find_map(|b| match b {
-        ibis_doc_model::Block::Paragraph(p) if p.id == p_id => Some(p),
+        xs_doc_model::Block::Paragraph(p) if p.id == p_id => Some(p),
         _ => None,
     }).unwrap();
     assert!(p_reread.runs.iter().any(|r| matches!(&r.kind, FlowRunKind::Field { instruction, shown } if instruction.contains("NOTEREF") && shown == "1")));
@@ -2588,62 +2588,62 @@ fn test_noteref_field() {
 
 #[test]
 fn test_cross_reference_targets_and_insertion() {
-    use ibis_doc_model::{CrossReferenceKind, CrossReferenceType, FlowPos, FlowRunKind};
+    use xs_doc_model::{CrossReferenceKind, CrossReferenceType, FlowPos, FlowRunKind};
 
     let data = std::fs::read(path(REPORT)).unwrap();
-    let opened = ibis_formats::open(data.clone()).unwrap();
+    let opened = xs_formats::open(data.clone()).unwrap();
     let mut document = Document::new(opened.presentation.clone());
     let doc = flow(document.presentation());
 
     // 1. 各種ターゲットの抽出検証
-    let headings = ibis_doc_model::cross_reference_targets(doc, CrossReferenceType::Heading);
+    let headings = xs_doc_model::cross_reference_targets(doc, CrossReferenceType::Heading);
     assert!(!headings.is_empty(), "headings should exist in REPORT");
     let target_heading = headings[0].clone();
 
-    let _captions = ibis_doc_model::cross_reference_targets(doc, CrossReferenceType::Caption);
+    let _captions = xs_doc_model::cross_reference_targets(doc, CrossReferenceType::Caption);
     // Even if captions is empty initially, Heading is present
 
     // 2. ブックマークの追加と抽出検証
     let p_id = target_heading.id;
     let bm_name = "test_target_bookmark".to_string();
-    let add_bm_cmd = vec![ibis_doc_model::FlowCommand::SetParagraphFormat {
+    let add_bm_cmd = vec![xs_doc_model::FlowCommand::SetParagraphFormat {
         first: p_id,
         last: p_id,
-        change: ibis_doc_model::ParaChange::AddBookmark(bm_name.clone()),
+        change: xs_doc_model::ParaChange::AddBookmark(bm_name.clone()),
     }];
     document.execute(add_bm_cmd.into_iter().map(Command::Flow).collect()).unwrap();
 
     let doc = flow(document.presentation());
-    let bookmarks = ibis_doc_model::cross_reference_targets(doc, CrossReferenceType::Bookmark);
+    let bookmarks = xs_doc_model::cross_reference_targets(doc, CrossReferenceType::Bookmark);
     let target_bm = bookmarks.iter().find(|b| b.bookmark == bm_name).cloned().expect("bookmark target");
 
     // 3. 相互参照の挿入検証: 見出しテキスト (REF \h)
     let at1 = FlowPos::new(p_id, 0);
-    let cmds1 = ibis_doc_model::insert_cross_reference_target(doc, at1, &target_heading, CrossReferenceType::Heading, CrossReferenceKind::Text, true).unwrap();
+    let cmds1 = xs_doc_model::insert_cross_reference_target(doc, at1, &target_heading, CrossReferenceType::Heading, CrossReferenceKind::Text, true).unwrap();
     document.execute(cmds1.into_iter().map(Command::Flow).collect()).unwrap();
 
     // 4. 相互参照の挿入検証: ページ番号 (PAGEREF \h)
     let doc = flow(document.presentation());
     let at2 = FlowPos::new(p_id, 1);
-    let cmds2 = ibis_doc_model::insert_cross_reference_target(doc, at2, &target_bm, CrossReferenceType::Bookmark, CrossReferenceKind::PageNumber, true).unwrap();
+    let cmds2 = xs_doc_model::insert_cross_reference_target(doc, at2, &target_bm, CrossReferenceType::Bookmark, CrossReferenceKind::PageNumber, true).unwrap();
     document.execute(cmds2.into_iter().map(Command::Flow).collect()).unwrap();
 
     // 5. 相互参照の挿入検証: 脚注番号 (NOTEREF \h)
     let doc = flow(document.presentation());
-    let footnotes = ibis_doc_model::cross_reference_targets(doc, CrossReferenceType::Footnote);
+    let footnotes = xs_doc_model::cross_reference_targets(doc, CrossReferenceType::Footnote);
     if !footnotes.is_empty() {
         let target_fn = &footnotes[0];
         let at3 = FlowPos::new(p_id, 2);
-        let cmds3 = ibis_doc_model::insert_cross_reference_target(doc, at3, target_fn, CrossReferenceType::Footnote, CrossReferenceKind::NoteNumber, true).unwrap();
+        let cmds3 = xs_doc_model::insert_cross_reference_target(doc, at3, target_fn, CrossReferenceType::Footnote, CrossReferenceKind::NoteNumber, true).unwrap();
         document.execute(cmds3.into_iter().map(Command::Flow).collect()).unwrap();
     }
 
     // 6. 保存と再読込での REF / PAGEREF / NOTEREF フィールド保持検証
     let saved = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let reread = ibis_formats::read(&saved).unwrap();
+    let reread = xs_formats::read(&saved).unwrap();
     let reread_flow = flow(&reread);
     let p_reread = reread_flow.body.iter().find_map(|b| match b {
-        ibis_doc_model::Block::Paragraph(p) if p.id == p_id => Some(p),
+        xs_doc_model::Block::Paragraph(p) if p.id == p_id => Some(p),
         _ => None,
     }).unwrap();
 
@@ -2659,16 +2659,16 @@ fn test_cross_reference_targets_and_insertion() {
 
 #[test]
 fn test_styleref_field() {
-    use ibis_doc_model::{FlowPos, FlowRunKind};
+    use xs_doc_model::{FlowPos, FlowRunKind};
 
     let data = std::fs::read(path(REPORT)).unwrap();
-    let opened = ibis_formats::open(data.clone()).unwrap();
+    let opened = xs_formats::open(data.clone()).unwrap();
     let mut document = Document::new(opened.presentation.clone());
     let doc = flow(document.presentation());
 
     // 1. REPORT 内の見出し段落の存在確認と styleref_text 評価
     let (target_p_id, expected_text, style_id, mut modified_heading) = doc.body.iter().find_map(|b| match b {
-        ibis_doc_model::Block::Paragraph(p) if ibis_doc_model::flow_command::heading_level(&doc.styles, p).is_some() => {
+        xs_doc_model::Block::Paragraph(p) if xs_doc_model::flow_command::heading_level(&doc.styles, p).is_some() => {
             Some((p.id, p.text(), p.style.as_ref().unwrap().clone(), p.clone()))
         }
         _ => None,
@@ -2686,16 +2686,16 @@ fn test_styleref_field() {
 
     // 3. フィールド挿入（STYLEREF "Heading 1"）
     let first_p_id = match &doc.body[0] {
-        ibis_doc_model::Block::Paragraph(p) => p.id,
+        xs_doc_model::Block::Paragraph(p) => p.id,
         _ => panic!("first block is paragraph"),
     };
     let at = FlowPos::new(first_p_id, 0);
-    let (insert_cmds, _) = ibis_doc_model::insert_field_at_range(doc, Some((at, at)), "STYLEREF \"Heading 1\"", false).unwrap();
+    let (insert_cmds, _) = xs_doc_model::insert_field_at_range(doc, Some((at, at)), "STYLEREF \"Heading 1\"", false).unwrap();
     document.execute(insert_cmds.into_iter().map(Command::Flow).collect()).unwrap();
 
     let doc = flow(document.presentation());
     let first_p = match &doc.body[0] {
-        ibis_doc_model::Block::Paragraph(p) => p,
+        xs_doc_model::Block::Paragraph(p) => p,
         _ => panic!("first block is paragraph"),
     };
     let field_run = first_p.runs.iter().find(|r| matches!(&r.kind, FlowRunKind::Field { instruction, .. } if instruction.contains("STYLEREF"))).expect("STYLEREF run");
@@ -2705,34 +2705,34 @@ fn test_styleref_field() {
 
     // 4. 見出し段落のテキスト変更後の updated_fields_in_range（F9 更新）の検証
     let new_heading_text = "更新された見出しタイトル".to_string();
-    modified_heading.runs = vec![ibis_doc_model::FlowRun {
+    modified_heading.runs = vec![xs_doc_model::FlowRun {
         kind: FlowRunKind::Text(new_heading_text.clone()),
-        style: ibis_doc_model::FlowRunStyle::default(),
-        format: ibis_doc_model::RunFormat::default(),
+        style: xs_doc_model::FlowRunStyle::default(),
+        format: xs_doc_model::RunFormat::default(),
         char_style: None,
         link: None,
         revision: None,
         show_field_code: false,
         field_locked: false, control: None,
     }];
-    let (container, idx) = ibis_doc_model::flow_command::locate(doc, target_p_id).unwrap();
-    let change_heading_cmd = ibis_doc_model::FlowCommand::ReplaceBlockRange {
+    let (container, idx) = xs_doc_model::flow_command::locate(doc, target_p_id).unwrap();
+    let change_heading_cmd = xs_doc_model::FlowCommand::ReplaceBlockRange {
         container,
         index: idx,
         remove: 1,
-        blocks: vec![ibis_doc_model::Block::Paragraph(modified_heading)],
+        blocks: vec![xs_doc_model::Block::Paragraph(modified_heading)],
     };
     document.execute(vec![Command::Flow(change_heading_cmd)]).unwrap();
 
     // F9 フィールド更新を実行
     let doc = flow(document.presentation());
-    let update_cmds = ibis_doc_model::updated_fields_in_range(doc, None, None);
+    let update_cmds = xs_doc_model::updated_fields_in_range(doc, None, None);
     assert!(!update_cmds.is_empty(), "update_fields should produce update commands when heading changed");
     document.execute(update_cmds.into_iter().map(Command::Flow).collect()).unwrap();
 
     let doc = flow(document.presentation());
     let first_p = match &doc.body[0] {
-        ibis_doc_model::Block::Paragraph(p) => p,
+        xs_doc_model::Block::Paragraph(p) => p,
         _ => panic!("first block is paragraph"),
     };
     let updated_run = first_p.runs.iter().find(|r| matches!(&r.kind, FlowRunKind::Field { instruction, .. } if instruction.contains("STYLEREF"))).expect("STYLEREF run");
@@ -2742,10 +2742,10 @@ fn test_styleref_field() {
 
     // 5. 保存と再読込による永続化検証
     let saved = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let reread = ibis_formats::read(&saved).unwrap();
+    let reread = xs_formats::read(&saved).unwrap();
     let reread_flow = flow(&reread);
     let p_reread = match &reread_flow.body[0] {
-        ibis_doc_model::Block::Paragraph(p) => p,
+        xs_doc_model::Block::Paragraph(p) => p,
         _ => panic!("first block is paragraph"),
     };
     assert!(p_reread.runs.iter().any(|r| matches!(&r.kind, FlowRunKind::Field { instruction, .. } if instruction.contains("STYLEREF"))));
@@ -2760,11 +2760,11 @@ fn test_styleref_field() {
 #[test]
 fn test_picture_alt_text() {
     let data = std::fs::read(path(REPORT)).unwrap();
-    let opened = ibis_formats::open(data.clone()).unwrap();
+    let opened = xs_formats::open(data.clone()).unwrap();
     let mut document = Document::new(opened.presentation.clone());
-    let media = document.ids().add_media(ibis_doc_model::MediaFormat::Png, a_png());
+    let media = document.ids().add_media(xs_doc_model::MediaFormat::Png, a_png());
     let p = text_paragraph(flow(document.presentation()), 4).clone();
-    let size = ibis_doc_model::EmuSize::new(914_400, 685_800);
+    let size = xs_doc_model::EmuSize::new(914_400, 685_800);
     let at = FlowPos::new(p.id, 2);
 
     // 1. 画像を挿入
@@ -2772,7 +2772,7 @@ fn test_picture_alt_text() {
 
     // 2. 初期状態の代替テキストが空であることを確認
     let doc = flow(document.presentation());
-    let run = doc.body.iter().find_map(|b| if let ibis_doc_model::Block::Paragraph(p) = b {
+    let run = doc.body.iter().find_map(|b| if let xs_doc_model::Block::Paragraph(p) = b {
         if p.id == at.para { p.runs.iter().find(|r| matches!(&r.kind, FlowRunKind::Picture { .. })) } else { None }
     } else { None }).expect("inserted picture run");
     if let FlowRunKind::Picture { look, .. } = &run.kind {
@@ -2783,19 +2783,19 @@ fn test_picture_alt_text() {
     }
 
     // 3. 代替テキスト（タイトル・詳細説明）を設定
-    let alt1 = ibis_doc_model::AltText {
+    let alt1 = xs_doc_model::AltText {
         title: "四半期業績チャート".to_string(),
         description: "売上高と営業利益の四半期ごとの推移を示す棒グラフと折れ線グラフ。".to_string(),
     };
-    let mut look1 = ibis_doc_model::PictureLook::default();
+    let mut look1 = xs_doc_model::PictureLook::default();
     look1.alt_text = alt1.clone();
     document.execute(vec![Command::Flow(FlowCommand::SetPictureLook { at, look: look1 })]).unwrap();
 
     // 4. 保存して再読込し、wp:docPr の descr と title が保持されていることを確認
     let saved1 = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let reread1 = ibis_formats::read(&saved1).unwrap();
+    let reread1 = xs_formats::read(&saved1).unwrap();
     let reread1_doc = flow(&reread1);
-    let run1 = reread1_doc.body.iter().find_map(|b| if let ibis_doc_model::Block::Paragraph(p) = b {
+    let run1 = reread1_doc.body.iter().find_map(|b| if let xs_doc_model::Block::Paragraph(p) = b {
         if p.id == at.para { p.runs.iter().find(|r| matches!(&r.kind, FlowRunKind::Picture { .. })) } else { None }
     } else { None }).expect("picture in reread1");
     if let FlowRunKind::Picture { look, .. } = &run1.kind {
@@ -2806,14 +2806,14 @@ fn test_picture_alt_text() {
     }
 
     // 5. 代替テキストを空に更新して保存・再読込
-    let empty_alt = ibis_doc_model::AltText::default();
-    let mut look_empty = ibis_doc_model::PictureLook::default();
+    let empty_alt = xs_doc_model::AltText::default();
+    let mut look_empty = xs_doc_model::PictureLook::default();
     look_empty.alt_text = empty_alt;
     document.execute(vec![Command::Flow(FlowCommand::SetPictureLook { at, look: look_empty })]).unwrap();
     let saved_empty = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let reread_empty = ibis_formats::read(&saved_empty).unwrap();
+    let reread_empty = xs_formats::read(&saved_empty).unwrap();
     let reread_empty_doc = flow(&reread_empty);
-    let run_empty = reread_empty_doc.body.iter().find_map(|b| if let ibis_doc_model::Block::Paragraph(p) = b {
+    let run_empty = reread_empty_doc.body.iter().find_map(|b| if let xs_doc_model::Block::Paragraph(p) = b {
         if p.id == at.para { p.runs.iter().find(|r| matches!(&r.kind, FlowRunKind::Picture { .. })) } else { None }
     } else { None }).expect("picture in reread_empty");
     if let FlowRunKind::Picture { look, .. } = &run_empty.kind {
@@ -2825,7 +2825,7 @@ fn test_picture_alt_text() {
     // 空への更新を Undo -> alt1 に戻る
     assert!(document.undo());
     let doc_after_undo = flow(document.presentation());
-    let run_undo = doc_after_undo.body.iter().find_map(|b| if let ibis_doc_model::Block::Paragraph(p) = b {
+    let run_undo = doc_after_undo.body.iter().find_map(|b| if let xs_doc_model::Block::Paragraph(p) = b {
         if p.id == at.para { p.runs.iter().find(|r| matches!(&r.kind, FlowRunKind::Picture { .. })) } else { None }
     } else { None }).expect("picture after undo");
     if let FlowRunKind::Picture { look, .. } = &run_undo.kind {
@@ -2835,7 +2835,7 @@ fn test_picture_alt_text() {
     // Redo -> 空に戻る
     assert!(document.redo());
     let doc_after_redo = flow(document.presentation());
-    let run_redo = doc_after_redo.body.iter().find_map(|b| if let ibis_doc_model::Block::Paragraph(p) = b {
+    let run_redo = doc_after_redo.body.iter().find_map(|b| if let xs_doc_model::Block::Paragraph(p) = b {
         if p.id == at.para { p.runs.iter().find(|r| matches!(&r.kind, FlowRunKind::Picture { .. })) } else { None }
     } else { None }).expect("picture after redo");
     if let FlowRunKind::Picture { look, .. } = &run_redo.kind {
@@ -2844,18 +2844,18 @@ fn test_picture_alt_text() {
     }
 
     // 7. フローティング画像（ShapeKind::Picture）における代替テキストの保持
-    let mut look2 = ibis_doc_model::PictureLook::default();
+    let mut look2 = xs_doc_model::PictureLook::default();
     look2.alt_text = alt1.clone();
     document.execute(vec![Command::Flow(FlowCommand::SetPictureLook { at, look: look2 })]).unwrap();
-    document.execute(vec![Command::Flow(FlowCommand::SetPictureWrap { at, wrap: ibis_doc_model::PictureWrapType::Square })]).unwrap();
+    document.execute(vec![Command::Flow(FlowCommand::SetPictureWrap { at, wrap: xs_doc_model::PictureWrapType::Square })]).unwrap();
     let saved_floating = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let reread_floating = ibis_formats::read(&saved_floating).unwrap();
+    let reread_floating = xs_formats::read(&saved_floating).unwrap();
     let reread_fl_doc = flow(&reread_floating);
-    let run_fl = reread_fl_doc.body.iter().find_map(|b| if let ibis_doc_model::Block::Paragraph(p) = b {
+    let run_fl = reread_fl_doc.body.iter().find_map(|b| if let xs_doc_model::Block::Paragraph(p) = b {
         if p.id == at.para { p.runs.iter().find(|r| matches!(&r.kind, FlowRunKind::Shape(_))) } else { None }
     } else { None }).expect("floating shape run in reread_fl");
     if let FlowRunKind::Shape(shape) = &run_fl.kind {
-        if let ibis_doc_model::ShapeKind::Picture(pic) = &shape.kind {
+        if let xs_doc_model::ShapeKind::Picture(pic) = &shape.kind {
             assert_eq!(pic.alt_text.title, "四半期業績チャート");
             assert_eq!(pic.alt_text.description, "売上高と営業利益の四半期ごとの推移を示す棒グラフと折れ線グラフ。");
         } else {
@@ -2874,62 +2874,62 @@ fn test_picture_alt_text() {
 
 #[test]
 fn test_cross_reference_relative_position_and_caption_text() {
-    use ibis_doc_model::{CrossReferenceKind, CrossReferenceType, FlowPos, FlowRunKind};
+    use xs_doc_model::{CrossReferenceKind, CrossReferenceType, FlowPos, FlowRunKind};
 
     let data = std::fs::read(path(REPORT)).unwrap();
-    let opened = ibis_formats::open(data.clone()).unwrap();
+    let opened = xs_formats::open(data.clone()).unwrap();
     let mut document = Document::new(opened.presentation.clone());
     let doc = flow(document.presentation());
 
     // 1. 図表番号（Caption）を挿入: "図 1: システム概要"
     let p_first = doc.body.first().and_then(|b| match b {
-        ibis_doc_model::Block::Paragraph(p) => Some(p.id),
+        xs_doc_model::Block::Paragraph(p) => Some(p.id),
         _ => None,
     }).unwrap();
-    let (caption_cmds, caption_bm) = ibis_doc_model::insert_caption_detailed(
+    let (caption_cmds, caption_bm) = xs_doc_model::insert_caption_detailed(
         doc,
         p_first,
         "図",
         ": システム概要",
-        ibis_doc_model::CaptionNumberFormat::Arabic,
+        xs_doc_model::CaptionNumberFormat::Arabic,
         false,
     ).unwrap();
     document.execute(caption_cmds.into_iter().map(Command::Flow).collect()).unwrap();
 
     let doc = flow(document.presentation());
-    let captions = ibis_doc_model::cross_reference_targets(doc, CrossReferenceType::Caption);
+    let captions = xs_doc_model::cross_reference_targets(doc, CrossReferenceType::Caption);
     assert!(!captions.is_empty(), "captions should exist");
     let target_cap = captions.iter().find(|c| c.bookmark == caption_bm).cloned().expect("target caption");
 
     // 2. 図表番号より後の段落から相互参照を挿入（下から上を参照 -> "上"）
     let p_after = doc.body.last().and_then(|b| match b {
-        ibis_doc_model::Block::Paragraph(p) => Some(p.id),
+        xs_doc_model::Block::Paragraph(p) => Some(p.id),
         _ => None,
     }).unwrap();
     let at_after = FlowPos::new(p_after, 0);
 
     // 2a. ラベルと番号のみ
-    let cmds_ln = ibis_doc_model::insert_cross_reference_target(doc, at_after, &target_cap, CrossReferenceType::Caption, CrossReferenceKind::LabelAndNumber, true).unwrap();
+    let cmds_ln = xs_doc_model::insert_cross_reference_target(doc, at_after, &target_cap, CrossReferenceType::Caption, CrossReferenceKind::LabelAndNumber, true).unwrap();
     assert!(cmds_ln.iter().any(|c| match c {
-        ibis_doc_model::FlowCommand::InsertField { kind: FlowRunKind::Field { instruction, shown }, .. } => {
+        xs_doc_model::FlowCommand::InsertField { kind: FlowRunKind::Field { instruction, shown }, .. } => {
             instruction.contains(&caption_bm) && shown == "図 1"
         }
         _ => false,
     }));
 
     // 2b. 説明文のみ
-    let cmds_desc = ibis_doc_model::insert_cross_reference_target(doc, at_after, &target_cap, CrossReferenceType::Caption, CrossReferenceKind::CaptionText, true).unwrap();
+    let cmds_desc = xs_doc_model::insert_cross_reference_target(doc, at_after, &target_cap, CrossReferenceType::Caption, CrossReferenceKind::CaptionText, true).unwrap();
     assert!(cmds_desc.iter().any(|c| match c {
-        ibis_doc_model::FlowCommand::InsertField { kind: FlowRunKind::Field { instruction, shown }, .. } => {
+        xs_doc_model::FlowCommand::InsertField { kind: FlowRunKind::Field { instruction, shown }, .. } => {
             instruction.contains(&caption_bm) && shown == "システム概要"
         }
         _ => false,
     }));
 
     // 2c. 相対位置（参照先が上にあるため "上"）
-    let cmds_rel_up = ibis_doc_model::insert_cross_reference_target(doc, at_after, &target_cap, CrossReferenceType::Caption, CrossReferenceKind::RelativePosition, true).unwrap();
+    let cmds_rel_up = xs_doc_model::insert_cross_reference_target(doc, at_after, &target_cap, CrossReferenceType::Caption, CrossReferenceKind::RelativePosition, true).unwrap();
     assert!(cmds_rel_up.iter().any(|c| match c {
-        ibis_doc_model::FlowCommand::InsertField { kind: FlowRunKind::Field { instruction, shown }, .. } => {
+        xs_doc_model::FlowCommand::InsertField { kind: FlowRunKind::Field { instruction, shown }, .. } => {
             instruction.contains(r#"\p"#) && shown == "上"
         }
         _ => false,
@@ -2939,9 +2939,9 @@ fn test_cross_reference_relative_position_and_caption_text() {
     // 3. 図表番号より前の段落から相互参照を挿入（上から下を参照 -> "下"）
     let doc = flow(document.presentation());
     let at_before = FlowPos::new(p_first, 0);
-    let cmds_rel_down = ibis_doc_model::insert_cross_reference_target(doc, at_before, &target_cap, CrossReferenceType::Caption, CrossReferenceKind::RelativePosition, true).unwrap();
+    let cmds_rel_down = xs_doc_model::insert_cross_reference_target(doc, at_before, &target_cap, CrossReferenceType::Caption, CrossReferenceKind::RelativePosition, true).unwrap();
     assert!(cmds_rel_down.iter().any(|c| match c {
-        ibis_doc_model::FlowCommand::InsertField { kind: FlowRunKind::Field { instruction, shown }, .. } => {
+        xs_doc_model::FlowCommand::InsertField { kind: FlowRunKind::Field { instruction, shown }, .. } => {
             instruction.contains(r#"\p"#) && shown == "下"
         }
         _ => false,
@@ -2950,18 +2950,18 @@ fn test_cross_reference_relative_position_and_caption_text() {
 
     // 4. evaluate_field_instruction の位置別評価検証
     let doc = flow(document.presentation());
-    let eval_down = ibis_doc_model::flow_command::evaluate_field_instruction(&format!("REF {caption_bm} \\p"), doc, at_before);
+    let eval_down = xs_doc_model::flow_command::evaluate_field_instruction(&format!("REF {caption_bm} \\p"), doc, at_before);
     assert_eq!(eval_down, "下");
-    let eval_up = ibis_doc_model::flow_command::evaluate_field_instruction(&format!("REF {caption_bm} \\p"), doc, at_after);
+    let eval_up = xs_doc_model::flow_command::evaluate_field_instruction(&format!("REF {caption_bm} \\p"), doc, at_after);
     assert_eq!(eval_up, "上");
 
     // 5. 保存と再読込での \p スイッチ付き REF フィールド保持検証
     let saved = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let reread = ibis_formats::read(&saved).unwrap();
+    let reread = xs_formats::read(&saved).unwrap();
     let reread_flow = flow(&reread);
     let mut ref_p_count = 0;
     for b in &reread_flow.body {
-        if let ibis_doc_model::Block::Paragraph(p) = b {
+        if let xs_doc_model::Block::Paragraph(p) = b {
             for r in &p.runs {
                 if let FlowRunKind::Field { instruction, .. } = &r.kind {
                     if instruction.contains("REF") && instruction.contains(r#"\p"#) {
@@ -2983,11 +2983,11 @@ fn test_cross_reference_relative_position_and_caption_text() {
 #[test]
 fn test_picture_decorative() {
     let data = std::fs::read(path(REPORT)).unwrap();
-    let opened = ibis_formats::open(data.clone()).unwrap();
+    let opened = xs_formats::open(data.clone()).unwrap();
     let mut document = Document::new(opened.presentation.clone());
-    let media = document.ids().add_media(ibis_doc_model::MediaFormat::Png, a_png());
+    let media = document.ids().add_media(xs_doc_model::MediaFormat::Png, a_png());
     let p = text_paragraph(flow(document.presentation()), 4).clone();
-    let size = ibis_doc_model::EmuSize::new(914_400, 685_800);
+    let size = xs_doc_model::EmuSize::new(914_400, 685_800);
     let at = FlowPos::new(p.id, 2);
 
     // 1. 画像を挿入
@@ -2995,7 +2995,7 @@ fn test_picture_decorative() {
 
     // 2. 初期状態の decorative が false であることを確認
     let doc = flow(document.presentation());
-    let run = doc.body.iter().find_map(|b| if let ibis_doc_model::Block::Paragraph(p) = b {
+    let run = doc.body.iter().find_map(|b| if let xs_doc_model::Block::Paragraph(p) = b {
         if p.id == at.para { p.runs.iter().find(|r| matches!(&r.kind, FlowRunKind::Picture { .. })) } else { None }
     } else { None }).expect("inserted picture run");
     if let FlowRunKind::Picture { look, .. } = &run.kind {
@@ -3005,20 +3005,20 @@ fn test_picture_decorative() {
     }
 
     // 3. 装飾画像としてマーク（look.decorative = true）
-    let mut look_dec = ibis_doc_model::PictureLook::default();
+    let mut look_dec = xs_doc_model::PictureLook::default();
     look_dec.decorative = true;
     document.execute(vec![Command::Flow(FlowCommand::SetPictureLook { at, look: look_dec })]).unwrap();
 
     // 4. 保存して再読込し、look.decorative が true として保持されていること、XML に a1611:decorative が含まれることを確認
     let saved_dec = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let xml = ibis_ooxml::XmlDocument::parse(&ibis_ooxml::Package::open(saved_dec.clone()).unwrap().read("word/document.xml").unwrap()).unwrap();
+    let xml = xs_ooxml::XmlDocument::parse(&xs_ooxml::Package::open(saved_dec.clone()).unwrap().read("word/document.xml").unwrap()).unwrap();
     let root = xml.root_element().unwrap();
     let has_dec_elem = xml.descendants(root).into_iter().any(|n| xml.is_element(n) && xml.local_name(n) == "decorative");
     assert!(has_dec_elem, "document.xml should contain decorative element");
 
-    let reread_dec = ibis_formats::read(&saved_dec).unwrap();
+    let reread_dec = xs_formats::read(&saved_dec).unwrap();
     let reread_dec_doc = flow(&reread_dec);
-    let run_dec = reread_dec_doc.body.iter().find_map(|b| if let ibis_doc_model::Block::Paragraph(p) = b {
+    let run_dec = reread_dec_doc.body.iter().find_map(|b| if let xs_doc_model::Block::Paragraph(p) = b {
         if p.id == at.para { p.runs.iter().find(|r| matches!(&r.kind, FlowRunKind::Picture { .. })) } else { None }
     } else { None }).expect("picture in reread_dec");
     if let FlowRunKind::Picture { look, .. } = &run_dec.kind {
@@ -3030,23 +3030,23 @@ fn test_picture_decorative() {
     }
 
     // 5. 装飾画像マークを解除し、代替テキストを設定して保存・再読込
-    let mut look_undec = ibis_doc_model::PictureLook::default();
+    let mut look_undec = xs_doc_model::PictureLook::default();
     look_undec.decorative = false;
-    look_undec.alt_text = ibis_doc_model::AltText {
+    look_undec.alt_text = xs_doc_model::AltText {
         title: "タイトル".to_string(),
         description: "説明文".to_string(),
     };
     document.execute(vec![Command::Flow(FlowCommand::SetPictureLook { at, look: look_undec })]).unwrap();
 
     let saved_undec = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let xml_undec = ibis_ooxml::XmlDocument::parse(&ibis_ooxml::Package::open(saved_undec.clone()).unwrap().read("word/document.xml").unwrap()).unwrap();
+    let xml_undec = xs_ooxml::XmlDocument::parse(&xs_ooxml::Package::open(saved_undec.clone()).unwrap().read("word/document.xml").unwrap()).unwrap();
     let root_undec = xml_undec.root_element().unwrap();
     let has_dec_elem_undec = xml_undec.descendants(root_undec).into_iter().any(|n| xml_undec.is_element(n) && xml_undec.local_name(n) == "decorative");
     assert!(!has_dec_elem_undec, "document.xml should no longer contain decorative element");
 
-    let reread_undec = ibis_formats::read(&saved_undec).unwrap();
+    let reread_undec = xs_formats::read(&saved_undec).unwrap();
     let reread_undec_doc = flow(&reread_undec);
-    let run_undec = reread_undec_doc.body.iter().find_map(|b| if let ibis_doc_model::Block::Paragraph(p) = b {
+    let run_undec = reread_undec_doc.body.iter().find_map(|b| if let xs_doc_model::Block::Paragraph(p) = b {
         if p.id == at.para { p.runs.iter().find(|r| matches!(&r.kind, FlowRunKind::Picture { .. })) } else { None }
     } else { None }).expect("picture in reread_undec");
     if let FlowRunKind::Picture { look, .. } = &run_undec.kind {
@@ -3061,7 +3061,7 @@ fn test_picture_decorative() {
     // Undo -> decorative = true に戻る
     assert!(document.undo());
     let doc_after_undo = flow(document.presentation());
-    let run_undo = doc_after_undo.body.iter().find_map(|b| if let ibis_doc_model::Block::Paragraph(p) = b {
+    let run_undo = doc_after_undo.body.iter().find_map(|b| if let xs_doc_model::Block::Paragraph(p) = b {
         if p.id == at.para { p.runs.iter().find(|r| matches!(&r.kind, FlowRunKind::Picture { .. })) } else { None }
     } else { None }).expect("picture after undo");
     if let FlowRunKind::Picture { look, .. } = &run_undo.kind {
@@ -3071,7 +3071,7 @@ fn test_picture_decorative() {
     // Redo -> decorative = false, 代替テキストありに戻る
     assert!(document.redo());
     let doc_after_redo = flow(document.presentation());
-    let run_redo = doc_after_redo.body.iter().find_map(|b| if let ibis_doc_model::Block::Paragraph(p) = b {
+    let run_redo = doc_after_redo.body.iter().find_map(|b| if let xs_doc_model::Block::Paragraph(p) = b {
         if p.id == at.para { p.runs.iter().find(|r| matches!(&r.kind, FlowRunKind::Picture { .. })) } else { None }
     } else { None }).expect("picture after redo");
     if let FlowRunKind::Picture { look, .. } = &run_redo.kind {
@@ -3080,19 +3080,19 @@ fn test_picture_decorative() {
     }
 
     // 7. フローティング画像（ShapeKind::Picture）における decorative の保持
-    let mut look_fl = ibis_doc_model::PictureLook::default();
+    let mut look_fl = xs_doc_model::PictureLook::default();
     look_fl.decorative = true;
     document.execute(vec![Command::Flow(FlowCommand::SetPictureLook { at, look: look_fl })]).unwrap();
-    document.execute(vec![Command::Flow(FlowCommand::SetPictureWrap { at, wrap: ibis_doc_model::PictureWrapType::Square })]).unwrap();
+    document.execute(vec![Command::Flow(FlowCommand::SetPictureWrap { at, wrap: xs_doc_model::PictureWrapType::Square })]).unwrap();
 
     let saved_floating = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let reread_floating = ibis_formats::read(&saved_floating).unwrap();
+    let reread_floating = xs_formats::read(&saved_floating).unwrap();
     let reread_fl_doc = flow(&reread_floating);
-    let run_fl = reread_fl_doc.body.iter().find_map(|b| if let ibis_doc_model::Block::Paragraph(p) = b {
+    let run_fl = reread_fl_doc.body.iter().find_map(|b| if let xs_doc_model::Block::Paragraph(p) = b {
         if p.id == at.para { p.runs.iter().find(|r| matches!(&r.kind, FlowRunKind::Shape(_))) } else { None }
     } else { None }).expect("floating shape run in reread_fl");
     if let FlowRunKind::Shape(shape) = &run_fl.kind {
-        if let ibis_doc_model::ShapeKind::Picture(pic) = &shape.kind {
+        if let xs_doc_model::ShapeKind::Picture(pic) = &shape.kind {
             assert!(pic.decorative, "floating picture should be decorative");
         } else {
             panic!("expected ShapeKind::Picture");
@@ -3109,33 +3109,33 @@ fn test_picture_decorative() {
 #[test]
 fn test_picture_name() {
     let data = std::fs::read(path(REPORT)).unwrap();
-    let opened = ibis_formats::open(data.clone()).unwrap();
+    let opened = xs_formats::open(data.clone()).unwrap();
     let mut document = Document::new(opened.presentation.clone());
-    let media = document.ids().add_media(ibis_doc_model::MediaFormat::Png, a_png());
+    let media = document.ids().add_media(xs_doc_model::MediaFormat::Png, a_png());
     let p = text_paragraph(flow(document.presentation()), 4).clone();
-    let size = ibis_doc_model::EmuSize::new(914_400, 685_800);
+    let size = xs_doc_model::EmuSize::new(914_400, 685_800);
     let at = FlowPos::new(p.id, 2);
 
     // 1. 画像を挿入
     document.execute(vec![Command::Flow(FlowCommand::InsertPicture { at, media, size })]).unwrap();
 
     // 2. 名前を設定（look.name = "図 1: サンプル画像"）
-    let mut look = ibis_doc_model::PictureLook::default();
+    let mut look = xs_doc_model::PictureLook::default();
     look.name = "図 1: サンプル画像".to_string();
     document.execute(vec![Command::Flow(FlowCommand::SetPictureLook { at, look: look.clone() })]).unwrap();
 
     // 3. 保存して再読込し、look.name が保持されていること、XML の wp:docPr に name="図 1: サンプル画像" が含まれることを確認
     let saved = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let xml = ibis_ooxml::XmlDocument::parse(&ibis_ooxml::Package::open(saved.clone()).unwrap().read("word/document.xml").unwrap()).unwrap();
+    let xml = xs_ooxml::XmlDocument::parse(&xs_ooxml::Package::open(saved.clone()).unwrap().read("word/document.xml").unwrap()).unwrap();
     let root = xml.root_element().unwrap();
     let has_name_attr = xml.descendants(root).into_iter().any(|n| {
         xml.is_element(n) && xml.local_name(n) == "docPr" && xml.attr_local(n, "name").as_deref() == Some("図 1: サンプル画像")
     });
     assert!(has_name_attr, "wp:docPr should contain name attribute with '図 1: サンプル画像'");
 
-    let reread = ibis_formats::read(&saved).unwrap();
+    let reread = xs_formats::read(&saved).unwrap();
     let reread_doc = flow(&reread);
-    let run = reread_doc.body.iter().find_map(|b| if let ibis_doc_model::Block::Paragraph(p) = b {
+    let run = reread_doc.body.iter().find_map(|b| if let xs_doc_model::Block::Paragraph(p) = b {
         if p.id == at.para { p.runs.iter().find(|r| matches!(&r.kind, FlowRunKind::Picture { .. })) } else { None }
     } else { None }).expect("picture in reread");
     if let FlowRunKind::Picture { look, .. } = &run.kind {
@@ -3145,15 +3145,15 @@ fn test_picture_name() {
     }
 
     // 4. フローティング画像（ShapeKind::Picture）における name の保持
-    document.execute(vec![Command::Flow(FlowCommand::SetPictureWrap { at, wrap: ibis_doc_model::PictureWrapType::Square })]).unwrap();
+    document.execute(vec![Command::Flow(FlowCommand::SetPictureWrap { at, wrap: xs_doc_model::PictureWrapType::Square })]).unwrap();
     let saved_floating = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let reread_floating = ibis_formats::read(&saved_floating).unwrap();
+    let reread_floating = xs_formats::read(&saved_floating).unwrap();
     let reread_fl_doc = flow(&reread_floating);
-    let run_fl = reread_fl_doc.body.iter().find_map(|b| if let ibis_doc_model::Block::Paragraph(p) = b {
+    let run_fl = reread_fl_doc.body.iter().find_map(|b| if let xs_doc_model::Block::Paragraph(p) = b {
         if p.id == at.para { p.runs.iter().find(|r| matches!(&r.kind, FlowRunKind::Shape(_))) } else { None }
     } else { None }).expect("floating shape run in reread_fl");
     if let FlowRunKind::Shape(shape) = &run_fl.kind {
-        if let ibis_doc_model::ShapeKind::Picture(pic) = &shape.kind {
+        if let xs_doc_model::ShapeKind::Picture(pic) = &shape.kind {
             assert_eq!(pic.name, "図 1: サンプル画像", "floating picture should retain name");
         } else {
             panic!("expected ShapeKind::Picture");
@@ -3161,15 +3161,15 @@ fn test_picture_name() {
     }
 
     // 5. 名前の変更
-    let mut look2 = ibis_doc_model::PictureLook::default();
+    let mut look2 = xs_doc_model::PictureLook::default();
     look2.name = "ロゴ画像".to_string();
     document.execute(vec![Command::Flow(FlowCommand::SetPictureLook { at, look: look2 })]).unwrap();
     let doc_mut = flow(document.presentation());
-    let run_renamed = doc_mut.body.iter().find_map(|b| if let ibis_doc_model::Block::Paragraph(p) = b {
+    let run_renamed = doc_mut.body.iter().find_map(|b| if let xs_doc_model::Block::Paragraph(p) = b {
         if p.id == at.para { p.runs.iter().find(|r| matches!(&r.kind, FlowRunKind::Shape(_))) } else { None }
     } else { None }).expect("renamed floating shape run");
     if let FlowRunKind::Shape(shape) = &run_renamed.kind {
-        if let ibis_doc_model::ShapeKind::Picture(pic) = &shape.kind {
+        if let xs_doc_model::ShapeKind::Picture(pic) = &shape.kind {
             assert_eq!(pic.name, "ロゴ画像");
         }
     }
@@ -3177,22 +3177,22 @@ fn test_picture_name() {
     // 6. Undo/Redo の検証
     assert!(document.undo());
     let doc_undo = flow(document.presentation());
-    let run_undo = doc_undo.body.iter().find_map(|b| if let ibis_doc_model::Block::Paragraph(p) = b {
+    let run_undo = doc_undo.body.iter().find_map(|b| if let xs_doc_model::Block::Paragraph(p) = b {
         if p.id == at.para { p.runs.iter().find(|r| matches!(&r.kind, FlowRunKind::Shape(_))) } else { None }
     } else { None }).expect("floating shape run after undo");
     if let FlowRunKind::Shape(shape) = &run_undo.kind {
-        if let ibis_doc_model::ShapeKind::Picture(pic) = &shape.kind {
+        if let xs_doc_model::ShapeKind::Picture(pic) = &shape.kind {
             assert_eq!(pic.name, "図 1: サンプル画像");
         }
     }
 
     assert!(document.redo());
     let doc_redo = flow(document.presentation());
-    let run_redo = doc_redo.body.iter().find_map(|b| if let ibis_doc_model::Block::Paragraph(p) = b {
+    let run_redo = doc_redo.body.iter().find_map(|b| if let xs_doc_model::Block::Paragraph(p) = b {
         if p.id == at.para { p.runs.iter().find(|r| matches!(&r.kind, FlowRunKind::Shape(_))) } else { None }
     } else { None }).expect("floating shape run after redo");
     if let FlowRunKind::Shape(shape) = &run_redo.kind {
-        if let ibis_doc_model::ShapeKind::Picture(pic) = &shape.kind {
+        if let xs_doc_model::ShapeKind::Picture(pic) = &shape.kind {
             assert_eq!(pic.name, "ロゴ画像");
         }
     }
@@ -3207,7 +3207,7 @@ fn test_picture_name() {
 #[test]
 fn test_mark_as_final_and_read_only() {
     let data = std::fs::read(path(REPORT)).unwrap();
-    let opened = ibis_formats::open(data.clone()).unwrap();
+    let opened = xs_formats::open(data.clone()).unwrap();
     let mut document = Document::new(opened.presentation);
 
     // 1. 初期状態
@@ -3225,13 +3225,13 @@ fn test_mark_as_final_and_read_only() {
 
     // 3. 保存して再読込
     let saved = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let reopened = ibis_formats::open(saved.clone()).unwrap();
+    let reopened = xs_formats::open(saved.clone()).unwrap();
     let doc_reopened = flow(&reopened.presentation);
     assert!(doc_reopened.mark_as_final);
     assert!(doc_reopened.read_only_recommended);
 
     // package 内の XML 内容を検証
-    let pkg = ibis_ooxml::Package::open(saved).unwrap();
+    let pkg = xs_ooxml::Package::open(saved).unwrap();
     let custom_xml = pkg.read("docProps/custom.xml").unwrap();
     let custom_str = String::from_utf8_lossy(&custom_xml);
     assert!(custom_str.contains("_MarkAsFinal"));
@@ -3250,7 +3250,7 @@ fn test_mark_as_final_and_read_only() {
     assert!(!cleared.read_only_recommended);
 
     let saved_cleared = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let reopened_cleared = ibis_formats::open(saved_cleared.clone()).unwrap();
+    let reopened_cleared = xs_formats::open(saved_cleared.clone()).unwrap();
     let doc_reopened_cleared = flow(&reopened_cleared.presentation);
     assert!(!doc_reopened_cleared.mark_as_final);
     assert!(!doc_reopened_cleared.read_only_recommended);
@@ -3289,31 +3289,31 @@ fn test_mark_as_final_and_read_only() {
 #[test]
 fn test_doc_grid_and_line_pitch() {
     let data = std::fs::read(path(REPORT)).unwrap();
-    let opened = ibis_formats::open(data.clone()).unwrap();
+    let opened = xs_formats::open(data.clone()).unwrap();
     let mut document = Document::new(opened.presentation);
 
     let initial = flow(document.presentation());
     let mut page = initial.page;
 
     // 1. 行グリッドと行送りを設定（720 twips = 457_200 EMU = 36 pt）
-    page.doc_grid_type = ibis_doc_model::DocGridType::Lines;
+    page.doc_grid_type = xs_doc_model::DocGridType::Lines;
     page.line_pitch = Some(457_200);
     page.char_space = None;
     document.execute(vec![Command::Flow(FlowCommand::SetPage { page })]).unwrap();
 
     let modified = flow(document.presentation());
-    assert_eq!(modified.page.doc_grid_type, ibis_doc_model::DocGridType::Lines);
+    assert_eq!(modified.page.doc_grid_type, xs_doc_model::DocGridType::Lines);
     assert_eq!(modified.page.line_pitch, Some(457_200));
 
     // 保存して再読込
     let saved = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let reopened = ibis_formats::open(saved.clone()).unwrap();
+    let reopened = xs_formats::open(saved.clone()).unwrap();
     let doc_reopened = flow(&reopened.presentation);
-    assert_eq!(doc_reopened.page.doc_grid_type, ibis_doc_model::DocGridType::Lines);
+    assert_eq!(doc_reopened.page.doc_grid_type, xs_doc_model::DocGridType::Lines);
     assert_eq!(doc_reopened.page.line_pitch, Some(457_200));
 
     // XML 内の検証
-    let pkg = ibis_ooxml::Package::open(saved).unwrap();
+    let pkg = xs_ooxml::Package::open(saved).unwrap();
     let doc_xml = pkg.read("word/document.xml").unwrap();
     let doc_str = String::from_utf8_lossy(&doc_xml);
     assert!(doc_str.contains("docGrid"));
@@ -3322,19 +3322,19 @@ fn test_doc_grid_and_line_pitch() {
 
     // 2. 文字数と行数を指定（linesAndChars, charSpace = 10 pt = 40960 (1/4096 pt) = 127_000 EMU）
     let mut page2 = doc_reopened.page;
-    page2.doc_grid_type = ibis_doc_model::DocGridType::LinesAndChars;
+    page2.doc_grid_type = xs_doc_model::DocGridType::LinesAndChars;
     page2.line_pitch = Some(457_200);
     page2.char_space = Some(127_000);
     document.execute(vec![Command::Flow(FlowCommand::SetPage { page: page2 })]).unwrap();
 
     let saved2 = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let reopened2 = ibis_formats::open(saved2.clone()).unwrap();
+    let reopened2 = xs_formats::open(saved2.clone()).unwrap();
     let doc_reopened2 = flow(&reopened2.presentation);
-    assert_eq!(doc_reopened2.page.doc_grid_type, ibis_doc_model::DocGridType::LinesAndChars);
+    assert_eq!(doc_reopened2.page.doc_grid_type, xs_doc_model::DocGridType::LinesAndChars);
     assert_eq!(doc_reopened2.page.line_pitch, Some(457_200));
     assert_eq!(doc_reopened2.page.char_space, Some(127_000));
 
-    let pkg2 = ibis_ooxml::Package::open(saved2).unwrap();
+    let pkg2 = xs_ooxml::Package::open(saved2).unwrap();
     let doc_xml2 = pkg2.read("word/document.xml").unwrap();
     let doc_str2 = String::from_utf8_lossy(&doc_xml2);
     assert!(doc_str2.contains("type=\"linesAndChars\""));
@@ -3343,18 +3343,18 @@ fn test_doc_grid_and_line_pitch() {
 
     // 3. グリッドなし（type="default"）
     let mut page3 = doc_reopened2.page;
-    page3.doc_grid_type = ibis_doc_model::DocGridType::Default;
+    page3.doc_grid_type = xs_doc_model::DocGridType::Default;
     page3.line_pitch = None;
     page3.char_space = None;
     document.execute(vec![Command::Flow(FlowCommand::SetPage { page: page3 })]).unwrap();
 
     let saved3 = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let reopened3 = ibis_formats::open(saved3.clone()).unwrap();
+    let reopened3 = xs_formats::open(saved3.clone()).unwrap();
     let doc_reopened3 = flow(&reopened3.presentation);
-    assert_eq!(doc_reopened3.page.doc_grid_type, ibis_doc_model::DocGridType::Default);
+    assert_eq!(doc_reopened3.page.doc_grid_type, xs_doc_model::DocGridType::Default);
     assert_eq!(doc_reopened3.page.line_pitch, None);
 
-    let pkg3 = ibis_ooxml::Package::open(saved3).unwrap();
+    let pkg3 = xs_ooxml::Package::open(saved3).unwrap();
     let doc_xml3 = pkg3.read("word/document.xml").unwrap();
     let doc_str3 = String::from_utf8_lossy(&doc_xml3);
     assert!(doc_str3.contains("type=\"default\""));
@@ -3368,10 +3368,10 @@ fn test_doc_grid_and_line_pitch() {
 
 #[test]
 fn test_char_unit_indents() {
-    use ibis_doc_model::ParaChange;
+    use xs_doc_model::ParaChange;
 
     let data = std::fs::read(path(REPORT)).unwrap();
-    let opened = ibis_formats::open(data.clone()).unwrap();
+    let opened = xs_formats::open(data.clone()).unwrap();
     let mut document = Document::new(opened.presentation.clone());
     let p_id = text_paragraph(flow(document.presentation()), 0).id;
 
@@ -3410,14 +3410,14 @@ fn test_char_unit_indents() {
     ]).unwrap();
 
     let saved = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let pkg = ibis_ooxml::Package::open(saved.clone()).unwrap();
+    let pkg = xs_ooxml::Package::open(saved.clone()).unwrap();
     let doc_xml = pkg.read("word/document.xml").unwrap();
     let doc_str = String::from_utf8_lossy(&doc_xml);
     assert!(doc_str.contains("w:leftChars=\"200\""), "leftChars not found in: {}", doc_str);
     assert!(doc_str.contains("w:rightChars=\"100\""), "rightChars not found in: {}", doc_str);
     assert!(doc_str.contains("w:firstLineChars=\"100\""), "firstLineChars not found in: {}", doc_str);
 
-    let reopened = ibis_formats::open(saved).unwrap();
+    let reopened = xs_formats::open(saved).unwrap();
     let doc_reopened = flow(&reopened.presentation);
     let p_reopened = paragraphs(doc_reopened).into_iter().find(|p| p.id == p_id).unwrap();
     assert_eq!(p_reopened.left_chars, Some(200));
@@ -3439,13 +3439,13 @@ fn test_char_unit_indents() {
     ]).unwrap();
 
     let saved2 = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let pkg2 = ibis_ooxml::Package::open(saved2.clone()).unwrap();
+    let pkg2 = xs_ooxml::Package::open(saved2.clone()).unwrap();
     let doc_xml2 = pkg2.read("word/document.xml").unwrap();
     let doc_str2 = String::from_utf8_lossy(&doc_xml2);
     assert!(doc_str2.contains("w:hangingChars=\"200\""), "hangingChars not found in: {}", doc_str2);
     assert!(!doc_str2.contains("w:firstLineChars"), "unexpected firstLineChars in: {}", doc_str2);
 
-    let reopened2 = ibis_formats::open(saved2).unwrap();
+    let reopened2 = xs_formats::open(saved2).unwrap();
     let doc_reopened2 = flow(&reopened2.presentation);
     let p_reopened2 = paragraphs(doc_reopened2).into_iter().find(|p| p.id == p_id).unwrap();
     assert_eq!(p_reopened2.first_line_chars, Some(-200));
@@ -3460,13 +3460,13 @@ fn test_char_unit_indents() {
 #[test]
 fn test_insert_svg_picture() {
     let data = std::fs::read(path(REPORT)).unwrap();
-    let opened = ibis_formats::open(data.clone()).unwrap();
+    let opened = xs_formats::open(data.clone()).unwrap();
     let mut document = Document::new(opened.presentation.clone());
 
     let svg_bytes = br##"<svg xmlns="http://www.w3.org/2000/svg" width="200" height="150" viewBox="0 0 200 150"><rect width="200" height="150" fill="#ff0000"/><circle cx="100" cy="75" r="50" fill="#00ff00"/></svg>"##.to_vec();
-    let media = document.ids().add_media(ibis_doc_model::MediaFormat::Svg, svg_bytes.clone());
+    let media = document.ids().add_media(xs_doc_model::MediaFormat::Svg, svg_bytes.clone());
     let p = text_paragraph(flow(document.presentation()), 4).clone();
-    let size = ibis_doc_model::EmuSize::new(914_400, 685_800);
+    let size = xs_doc_model::EmuSize::new(914_400, 685_800);
     let at = FlowPos::new(p.id, 2);
 
     // 1. SVG 画像を挿入
@@ -3474,7 +3474,7 @@ fn test_insert_svg_picture() {
 
     // 2. 保存してパッケージ内検証
     let saved = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let pkg = ibis_ooxml::Package::open(saved.clone()).unwrap();
+    let pkg = xs_ooxml::Package::open(saved.clone()).unwrap();
 
     // (a) word/media/ に .svg ファイルが保存されていること
     let svg_part = pkg.names().find(|n| n.starts_with("word/media/") && n.ends_with(".svg")).expect("saved SVG part in word/media/");
@@ -3491,13 +3491,13 @@ fn test_insert_svg_picture() {
     assert!(doc_xml.contains("http://schemas.microsoft.com/office/drawing/2016/SVG/main"), "SVG namespace in document.xml");
 
     // 3. 再読込検証: MediaFormat::Svg として復元され、データも一致
-    let reread = ibis_formats::read(&saved).unwrap();
+    let reread = xs_formats::read(&saved).unwrap();
     let reread_flow = flow(&reread);
     let q = paragraphs(reread_flow).into_iter().find(|q| q.id == p.id).expect("paragraph preserved");
-    let pic_run = q.runs.iter().find(|r| matches!(r.kind, ibis_doc_model::FlowRunKind::Picture { size: s, .. } if s == size)).expect("picture run read back");
+    let pic_run = q.runs.iter().find(|r| matches!(r.kind, xs_doc_model::FlowRunKind::Picture { size: s, .. } if s == size)).expect("picture run read back");
     let FlowRunKind::Picture { media: reread_media, .. } = pic_run.kind else { panic!("expected picture run") };
     let m = reread.media.iter().find(|m| m.id == reread_media).expect("reread media exists");
-    assert_eq!(m.format, ibis_doc_model::MediaFormat::Svg, "MediaFormat is Svg");
+    assert_eq!(m.format, xs_doc_model::MediaFormat::Svg, "MediaFormat is Svg");
     assert_eq!(m.data.as_ref(), svg_bytes.as_slice(), "Media data matches inserted SVG");
 
     // 4. Undo / Redo 検証
@@ -3512,20 +3512,20 @@ fn test_insert_svg_picture() {
     assert!(p_redo.runs.iter().any(|r| matches!(r.kind, FlowRunKind::Picture { .. })), "picture restored after redo");
 
     // 5. SVG 画像を含む文書の再オープン・再保存（ラウンドトリップ・永続化保持）
-    let opened2 = ibis_formats::open(saved).unwrap();
+    let opened2 = xs_formats::open(saved).unwrap();
     let mut document2 = Document::new(opened2.presentation.clone());
     // 別の操作（テキスト追記等）を行っても SVG が維持される
     let p2 = text_paragraph(flow(document2.presentation()), 1).clone();
     document2.execute(vec![Command::Flow(FlowCommand::InsertText { at: FlowPos::new(p2.id, 0), text: "Test ".to_string(), format: None })]).unwrap();
     let saved2 = opened2.source.save(document2.presentation(), SaveOptions::default()).unwrap();
-    let pkg2 = ibis_ooxml::Package::open(saved2).unwrap();
+    let pkg2 = xs_ooxml::Package::open(saved2).unwrap();
     assert!(pkg2.names().any(|n| n.starts_with("word/media/") && n.ends_with(".svg")), "SVG preserved after secondary edit");
 }
 
 #[test]
 fn test_theme_color_text_formatting() {
     let data = std::fs::read(path(REPORT)).unwrap();
-    let opened = ibis_formats::open(data.clone()).unwrap();
+    let opened = xs_formats::open(data.clone()).unwrap();
     let mut document = Document::new(opened.presentation.clone());
 
     let p = text_paragraph(flow(document.presentation()), 1).clone();
@@ -3533,7 +3533,7 @@ fn test_theme_color_text_formatting() {
     let to = FlowPos::new(p.id, 5);
 
     // 1. テーマ色 (accent1) を適用
-    let theme_tc = ibis_doc_model::FlowThemeColor::new("accent1", None::<String>, None::<String>);
+    let theme_tc = xs_doc_model::FlowThemeColor::new("accent1", None::<String>, None::<String>);
     document.execute(vec![Command::Flow(FlowCommand::SetRunFormat {
         from,
         to,
@@ -3552,13 +3552,13 @@ fn test_theme_color_text_formatting() {
 
     // 2. 保存して document.xml 内の w:themeColor を確認
     let saved = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let pkg = ibis_ooxml::Package::open(saved.clone()).unwrap();
+    let pkg = xs_ooxml::Package::open(saved.clone()).unwrap();
     let doc_xml = String::from_utf8_lossy(&pkg.read("word/document.xml").unwrap()).to_string();
     assert!(doc_xml.contains("w:themeColor=\"accent1\""), "w:themeColor=\"accent1\" in document.xml: {}", doc_xml);
     assert!(doc_xml.contains("w:val=\"4472C4\""), "w:val=\"4472C4\" in document.xml");
 
     // 3. 再読込検証: FlowThemeColor が復元されること
-    let reread = ibis_formats::read(&saved).unwrap();
+    let reread = xs_formats::read(&saved).unwrap();
     let reread_flow = flow(&reread);
     let q = paragraphs(reread_flow).into_iter().find(|q| q.id == p.id).unwrap();
     let r_run0 = &q.runs[0];
@@ -3573,7 +3573,7 @@ fn test_theme_color_text_formatting() {
     })]).unwrap();
 
     let saved2 = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let pkg2 = ibis_ooxml::Package::open(saved2).unwrap();
+    let pkg2 = xs_ooxml::Package::open(saved2).unwrap();
     let doc_xml2 = String::from_utf8_lossy(&pkg2.read("word/document.xml").unwrap()).to_string();
     assert!(doc_xml2.contains("w:val=\"FF0000\""), "w:val=\"FF0000\" in document.xml: {}", doc_xml2);
 
@@ -3587,26 +3587,26 @@ fn test_theme_color_text_formatting() {
 #[test]
 fn test_if_and_compare_fields() {
     let data = std::fs::read(path(REPORT)).unwrap();
-    let opened = ibis_formats::open(data.clone()).unwrap();
+    let opened = xs_formats::open(data.clone()).unwrap();
     let mut document = Document::new(opened.presentation.clone());
     let doc_ref = flow(document.presentation());
 
     // 1. evaluate_field_instruction 単体評価検証
-    assert_eq!(ibis_doc_model::flow_command::evaluate_field_instruction("IF 10 > 2 \"Yes\" \"No\"", doc_ref, FlowPos::new(0, 0)), "Yes");
-    assert_eq!(ibis_doc_model::flow_command::evaluate_field_instruction("IF 10 < 2 \"Yes\" \"No\"", doc_ref, FlowPos::new(0, 0)), "No");
-    assert_eq!(ibis_doc_model::flow_command::evaluate_field_instruction("IF \"apple\" = \"APPLE\" \"Match\" \"Mismatch\"", doc_ref, FlowPos::new(0, 0)), "Match");
-    assert_eq!(ibis_doc_model::flow_command::evaluate_field_instruction("IF \"a\" <> \"b\" \"Diff\" \"Same\"", doc_ref, FlowPos::new(0, 0)), "Diff");
-    assert_eq!(ibis_doc_model::flow_command::evaluate_field_instruction("COMPARE 5 >= 5", doc_ref, FlowPos::new(0, 0)), "1");
-    assert_eq!(ibis_doc_model::flow_command::evaluate_field_instruction("COMPARE 2 > 10", doc_ref, FlowPos::new(0, 0)), "0");
+    assert_eq!(xs_doc_model::flow_command::evaluate_field_instruction("IF 10 > 2 \"Yes\" \"No\"", doc_ref, FlowPos::new(0, 0)), "Yes");
+    assert_eq!(xs_doc_model::flow_command::evaluate_field_instruction("IF 10 < 2 \"Yes\" \"No\"", doc_ref, FlowPos::new(0, 0)), "No");
+    assert_eq!(xs_doc_model::flow_command::evaluate_field_instruction("IF \"apple\" = \"APPLE\" \"Match\" \"Mismatch\"", doc_ref, FlowPos::new(0, 0)), "Match");
+    assert_eq!(xs_doc_model::flow_command::evaluate_field_instruction("IF \"a\" <> \"b\" \"Diff\" \"Same\"", doc_ref, FlowPos::new(0, 0)), "Diff");
+    assert_eq!(xs_doc_model::flow_command::evaluate_field_instruction("COMPARE 5 >= 5", doc_ref, FlowPos::new(0, 0)), "1");
+    assert_eq!(xs_doc_model::flow_command::evaluate_field_instruction("COMPARE 2 > 10", doc_ref, FlowPos::new(0, 0)), "0");
 
     // 2. フィールド挿入 (IF 1 = 1 "合格" "不合格")
     let p = text_paragraph(doc_ref, 0).clone();
     let at = FlowPos::new(p.id, 2);
     let find_field = |d: &FlowDocument, prefix: &str| -> Option<(String, String)> {
         for b in &d.body {
-            if let ibis_doc_model::Block::Paragraph(p) = b {
+            if let xs_doc_model::Block::Paragraph(p) = b {
                 for r in &p.runs {
-                    if let ibis_doc_model::FlowRunKind::Field { instruction, shown } = &r.kind {
+                    if let xs_doc_model::FlowRunKind::Field { instruction, shown } = &r.kind {
                         if instruction.starts_with(prefix) {
                             return Some((instruction.clone(), shown.clone()));
                         }
@@ -3617,7 +3617,7 @@ fn test_if_and_compare_fields() {
         None
     };
 
-    let (cmds, _) = ibis_doc_model::flow_command::insert_field_at_range(doc_ref, Some((at, at)), "IF 1 = 1 \"合格\" \"不合格\"", false).expect("insert field commands");
+    let (cmds, _) = xs_doc_model::flow_command::insert_field_at_range(doc_ref, Some((at, at)), "IF 1 = 1 \"合格\" \"不合格\"", false).expect("insert field commands");
     for cmd in cmds {
         document.execute(vec![Command::Flow(cmd)]).unwrap();
     }
@@ -3630,24 +3630,24 @@ fn test_if_and_compare_fields() {
 
     // 3. OOXML 保存・再オープン検証
     let saved1 = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let pkg1 = ibis_ooxml::Package::open(saved1.clone()).unwrap();
+    let pkg1 = xs_ooxml::Package::open(saved1.clone()).unwrap();
     let doc_xml1 = String::from_utf8_lossy(&pkg1.read("word/document.xml").unwrap()).to_string();
     assert!(doc_xml1.contains("IF 1 = 1"), "document.xml contains IF field instruction");
     assert!(doc_xml1.contains("合格"), "document.xml contains field cached result");
 
-    let reread1 = ibis_formats::read(&saved1).unwrap();
+    let reread1 = xs_formats::read(&saved1).unwrap();
     let reread_flow1 = flow(&reread1);
     let (r_instr, r_shown) = find_field(reread_flow1, "IF 1 = 1").expect("reread field exists");
     assert_eq!(r_instr, "IF 1 = 1 \"合格\" \"不合格\"");
     assert_eq!(r_shown, "合格");
 
     // 4. フィールドコードを IF 1 = 2 に編集 & F9 更新 (updated_fields_in_range)
-    let edit_cmds = ibis_doc_model::flow_command::edit_field_at(doc1, at, "IF 1 = 2 \"合格\" \"不合格\"").expect("edit field commands");
+    let edit_cmds = xs_doc_model::flow_command::edit_field_at(doc1, at, "IF 1 = 2 \"合格\" \"不合格\"").expect("edit field commands");
     for cmd in edit_cmds {
         document.execute(vec![Command::Flow(cmd)]).unwrap();
     }
     let doc2 = flow(document.presentation());
-    let update_cmds = ibis_doc_model::updated_fields_in_range(doc2, None, None);
+    let update_cmds = xs_doc_model::updated_fields_in_range(doc2, None, None);
     for cmd in update_cmds {
         document.execute(vec![Command::Flow(cmd)]).unwrap();
     }
@@ -3659,7 +3659,7 @@ fn test_if_and_compare_fields() {
 
     // 5. COMPARE フィールドの挿入と更新検証
     let at_cmp = FlowPos::new(p.id, 0);
-    let (cmp_cmds, _) = ibis_doc_model::flow_command::insert_field_at_range(doc3, Some((at_cmp, at_cmp)), "COMPARE 10 > 5", false).expect("insert compare commands");
+    let (cmp_cmds, _) = xs_doc_model::flow_command::insert_field_at_range(doc3, Some((at_cmp, at_cmp)), "COMPARE 10 > 5", false).expect("insert compare commands");
     for cmd in cmp_cmds {
         document.execute(vec![Command::Flow(cmd)]).unwrap();
     }
@@ -3677,7 +3677,7 @@ fn test_if_and_compare_fields() {
 
 #[test]
 fn test_footnote_restart_each_page_settings() {
-    use ibis_doc_model::NoteRestart;
+    use xs_doc_model::NoteRestart;
     let file = STATEMENT;
     let out = scenario(file, &["word/document.xml"], |doc| {
         let mut new_page = doc.page;
@@ -3685,13 +3685,13 @@ fn test_footnote_restart_each_page_settings() {
         vec![FlowCommand::SetPage { page: new_page }]
     });
 
-    let reread = ibis_formats::read(&out.saved).unwrap();
+    let reread = xs_formats::read(&out.saved).unwrap();
     let doc = flow(&reread);
     assert_eq!(doc.page.footnotes.restart, NoteRestart::EachPage, "footnote restart setting eachPage should be preserved");
 }
 #[test]
 fn test_note_position_settings() {
-    use ibis_doc_model::NotePosition;
+    use xs_doc_model::NotePosition;
     let file = STATEMENT;
     let out = scenario(file, &["word/document.xml"], |doc| {
         let mut new_page = doc.page;
@@ -3700,7 +3700,7 @@ fn test_note_position_settings() {
         vec![FlowCommand::SetPage { page: new_page }]
     });
 
-    let reread = ibis_formats::read(&out.saved).unwrap();
+    let reread = xs_formats::read(&out.saved).unwrap();
     let doc = flow(&reread);
     assert_eq!(doc.page.footnotes.position, NotePosition::BeneathText, "footnote position beneathText should be preserved");
     assert_eq!(doc.page.endnotes.position, NotePosition::SectionEnd, "endnote position sectEnd should be preserved");
@@ -3708,28 +3708,28 @@ fn test_note_position_settings() {
 
 #[test]
 fn test_field_text_format_switches_update() {
-    use ibis_doc_model::{Block, FlowParagraph, FlowPos, FlowRunKind};
+    use xs_doc_model::{Block, FlowParagraph, FlowPos, FlowRunKind};
 
-    let mut doc = ibis_doc_model::FlowDocument::default();
+    let mut doc = xs_doc_model::FlowDocument::default();
     doc.body.push(Block::Paragraph(FlowParagraph { id: 1, ..FlowParagraph::default() }));
     doc.properties.title = Some("quarterly progress report".to_string());
     doc.properties.creator = Some("john doe".to_string());
 
-    let (cmds1, _) = ibis_doc_model::flow_command::insert_field_at_range(&doc, None, r#"TITLE \* Caps"#, false).unwrap();
+    let (cmds1, _) = xs_doc_model::flow_command::insert_field_at_range(&doc, None, r#"TITLE \* Caps"#, false).unwrap();
     for cmd in cmds1 {
-        ibis_doc_model::flow_command::apply_to(&mut doc, cmd).unwrap();
+        xs_doc_model::flow_command::apply_to(&mut doc, cmd).unwrap();
     }
     let p_id = match &doc.body[0] {
         Block::Paragraph(p) => p.id,
         _ => unreachable!(),
     };
-    let (cmds2, _) = ibis_doc_model::flow_command::insert_field_at_range(&doc, Some((FlowPos::new(p_id, 1), FlowPos::new(p_id, 1))), r#"AUTHOR \* Upper"#, false).unwrap();
+    let (cmds2, _) = xs_doc_model::flow_command::insert_field_at_range(&doc, Some((FlowPos::new(p_id, 1), FlowPos::new(p_id, 1))), r#"AUTHOR \* Upper"#, false).unwrap();
     for cmd in cmds2 {
-        ibis_doc_model::flow_command::apply_to(&mut doc, cmd).unwrap();
+        xs_doc_model::flow_command::apply_to(&mut doc, cmd).unwrap();
     }
-    let (cmds3, _) = ibis_doc_model::flow_command::insert_field_at_range(&doc, Some((FlowPos::new(p_id, 2), FlowPos::new(p_id, 2))), r#"TITLE \* FirstCap"#, false).unwrap();
+    let (cmds3, _) = xs_doc_model::flow_command::insert_field_at_range(&doc, Some((FlowPos::new(p_id, 2), FlowPos::new(p_id, 2))), r#"TITLE \* FirstCap"#, false).unwrap();
     for cmd in cmds3 {
-        ibis_doc_model::flow_command::apply_to(&mut doc, cmd).unwrap();
+        xs_doc_model::flow_command::apply_to(&mut doc, cmd).unwrap();
     }
 
     let p = match &doc.body[0] {
@@ -3743,9 +3743,9 @@ fn test_field_text_format_switches_update() {
 
     // プロパティを変更して F9 更新
     doc.properties.title = Some("annual financial statement".to_string());
-    let update_cmds = ibis_doc_model::updated_fields_in_range(&doc, None, None);
+    let update_cmds = xs_doc_model::updated_fields_in_range(&doc, None, None);
     for cmd in update_cmds {
-        ibis_doc_model::flow_command::apply_to(&mut doc, cmd).unwrap();
+        xs_doc_model::flow_command::apply_to(&mut doc, cmd).unwrap();
     }
 
     let p_updated = match &doc.body[0] {
@@ -3759,42 +3759,42 @@ fn test_field_text_format_switches_update() {
 
 #[test]
 fn test_autonum_and_filesize_fields_update() {
-    use ibis_doc_model::{Block, FlowParagraph, FlowPos, FlowRunKind};
+    use xs_doc_model::{Block, FlowParagraph, FlowPos, FlowRunKind};
 
-    let mut doc = ibis_doc_model::FlowDocument::default();
+    let mut doc = xs_doc_model::FlowDocument::default();
     doc.body.push(Block::Paragraph(FlowParagraph { id: 1, ..FlowParagraph::default() }));
     doc.body.push(Block::Paragraph(FlowParagraph { id: 2, ..FlowParagraph::default() }));
     doc.body.push(Block::Paragraph(FlowParagraph { id: 3, ..FlowParagraph::default() }));
     doc.file_size = Some(1048576); // 1 MB (1024 KB)
 
     // 段落 1 に AUTONUM を挿入
-    let (cmds1, _) = ibis_doc_model::flow_command::insert_field_at_range(&doc, Some((FlowPos::new(1, 0), FlowPos::new(1, 0))), "AUTONUM", false).unwrap();
+    let (cmds1, _) = xs_doc_model::flow_command::insert_field_at_range(&doc, Some((FlowPos::new(1, 0), FlowPos::new(1, 0))), "AUTONUM", false).unwrap();
     for cmd in cmds1 {
-        ibis_doc_model::flow_command::apply_to(&mut doc, cmd).unwrap();
+        xs_doc_model::flow_command::apply_to(&mut doc, cmd).unwrap();
     }
 
     // 段落 2 に AUTONUM を挿入
-    let (cmds2, _) = ibis_doc_model::flow_command::insert_field_at_range(&doc, Some((FlowPos::new(2, 0), FlowPos::new(2, 0))), "AUTONUM", false).unwrap();
+    let (cmds2, _) = xs_doc_model::flow_command::insert_field_at_range(&doc, Some((FlowPos::new(2, 0), FlowPos::new(2, 0))), "AUTONUM", false).unwrap();
     for cmd in cmds2 {
-        ibis_doc_model::flow_command::apply_to(&mut doc, cmd).unwrap();
+        xs_doc_model::flow_command::apply_to(&mut doc, cmd).unwrap();
     }
 
     // 段落 3 に AUTONUMOUT を挿入
-    let (cmds3, _) = ibis_doc_model::flow_command::insert_field_at_range(&doc, Some((FlowPos::new(3, 0), FlowPos::new(3, 0))), "AUTONUMOUT", false).unwrap();
+    let (cmds3, _) = xs_doc_model::flow_command::insert_field_at_range(&doc, Some((FlowPos::new(3, 0), FlowPos::new(3, 0))), "AUTONUMOUT", false).unwrap();
     for cmd in cmds3 {
-        ibis_doc_model::flow_command::apply_to(&mut doc, cmd).unwrap();
+        xs_doc_model::flow_command::apply_to(&mut doc, cmd).unwrap();
     }
 
     // 段落 3 の末尾に FILESIZE \k を挿入
-    let (cmds4, _) = ibis_doc_model::flow_command::insert_field_at_range(&doc, Some((FlowPos::new(3, 1), FlowPos::new(3, 1))), "FILESIZE \\k", false).unwrap();
+    let (cmds4, _) = xs_doc_model::flow_command::insert_field_at_range(&doc, Some((FlowPos::new(3, 1), FlowPos::new(3, 1))), "FILESIZE \\k", false).unwrap();
     for cmd in cmds4 {
-        ibis_doc_model::flow_command::apply_to(&mut doc, cmd).unwrap();
+        xs_doc_model::flow_command::apply_to(&mut doc, cmd).unwrap();
     }
 
     // F9 更新を実行
-    let update_cmds = ibis_doc_model::updated_fields_in_range(&doc, None, None);
+    let update_cmds = xs_doc_model::updated_fields_in_range(&doc, None, None);
     for cmd in update_cmds {
-        ibis_doc_model::flow_command::apply_to(&mut doc, cmd).unwrap();
+        xs_doc_model::flow_command::apply_to(&mut doc, cmd).unwrap();
     }
 
     let p1 = match &doc.body[0] { Block::Paragraph(p) => p, _ => unreachable!() };
@@ -3812,9 +3812,9 @@ fn test_autonum_and_filesize_fields_update() {
 
 #[test]
 fn test_doc_variable_and_user_fields_update() {
-    use ibis_doc_model::{Block, FlowParagraph, FlowPos, FlowRunKind};
+    use xs_doc_model::{Block, FlowParagraph, FlowPos, FlowRunKind};
 
-    let mut doc = ibis_doc_model::FlowDocument::default();
+    let mut doc = xs_doc_model::FlowDocument::default();
     doc.body.push(Block::Paragraph(FlowParagraph { id: 1, ..FlowParagraph::default() }));
     doc.body.push(Block::Paragraph(FlowParagraph { id: 2, ..FlowParagraph::default() }));
     doc.properties.creator = Some("John Doe".to_string());
@@ -3822,35 +3822,35 @@ fn test_doc_variable_and_user_fields_update() {
     doc.doc_variables.insert("Project".to_string(), "ibisOffice suite".to_string());
 
     // 段落 1 に DOCVARIABLE BuildNumber を挿入
-    let (cmds1, _) = ibis_doc_model::flow_command::insert_field_at_range(&doc, Some((FlowPos::new(1, 0), FlowPos::new(1, 0))), "DOCVARIABLE BuildNumber", false).unwrap();
+    let (cmds1, _) = xs_doc_model::flow_command::insert_field_at_range(&doc, Some((FlowPos::new(1, 0), FlowPos::new(1, 0))), "DOCVARIABLE BuildNumber", false).unwrap();
     for cmd in cmds1 {
-        ibis_doc_model::flow_command::apply_to(&mut doc, cmd).unwrap();
+        xs_doc_model::flow_command::apply_to(&mut doc, cmd).unwrap();
     }
 
     // 段落 1 に DOCVARIABLE Project \* Caps を挿入
-    let (cmds2, _) = ibis_doc_model::flow_command::insert_field_at_range(&doc, Some((FlowPos::new(1, 1), FlowPos::new(1, 1))), "DOCVARIABLE Project \\* Caps", false).unwrap();
+    let (cmds2, _) = xs_doc_model::flow_command::insert_field_at_range(&doc, Some((FlowPos::new(1, 1), FlowPos::new(1, 1))), "DOCVARIABLE Project \\* Caps", false).unwrap();
     for cmd in cmds2 {
-        ibis_doc_model::flow_command::apply_to(&mut doc, cmd).unwrap();
+        xs_doc_model::flow_command::apply_to(&mut doc, cmd).unwrap();
     }
 
     // 段落 2 に USERNAME, USERINITIALS, USERADDRESS を挿入
-    let (cmds3, _) = ibis_doc_model::flow_command::insert_field_at_range(&doc, Some((FlowPos::new(2, 0), FlowPos::new(2, 0))), "USERNAME", false).unwrap();
+    let (cmds3, _) = xs_doc_model::flow_command::insert_field_at_range(&doc, Some((FlowPos::new(2, 0), FlowPos::new(2, 0))), "USERNAME", false).unwrap();
     for cmd in cmds3 {
-        ibis_doc_model::flow_command::apply_to(&mut doc, cmd).unwrap();
+        xs_doc_model::flow_command::apply_to(&mut doc, cmd).unwrap();
     }
-    let (cmds4, _) = ibis_doc_model::flow_command::insert_field_at_range(&doc, Some((FlowPos::new(2, 1), FlowPos::new(2, 1))), "USERINITIALS", false).unwrap();
+    let (cmds4, _) = xs_doc_model::flow_command::insert_field_at_range(&doc, Some((FlowPos::new(2, 1), FlowPos::new(2, 1))), "USERINITIALS", false).unwrap();
     for cmd in cmds4 {
-        ibis_doc_model::flow_command::apply_to(&mut doc, cmd).unwrap();
+        xs_doc_model::flow_command::apply_to(&mut doc, cmd).unwrap();
     }
-    let (cmds5, _) = ibis_doc_model::flow_command::insert_field_at_range(&doc, Some((FlowPos::new(2, 2), FlowPos::new(2, 2))), "USERADDRESS", false).unwrap();
+    let (cmds5, _) = xs_doc_model::flow_command::insert_field_at_range(&doc, Some((FlowPos::new(2, 2), FlowPos::new(2, 2))), "USERADDRESS", false).unwrap();
     for cmd in cmds5 {
-        ibis_doc_model::flow_command::apply_to(&mut doc, cmd).unwrap();
+        xs_doc_model::flow_command::apply_to(&mut doc, cmd).unwrap();
     }
 
     // F9 更新を実行
-    let update_cmds = ibis_doc_model::updated_fields_in_range(&doc, None, None);
+    let update_cmds = xs_doc_model::updated_fields_in_range(&doc, None, None);
     for cmd in update_cmds {
-        ibis_doc_model::flow_command::apply_to(&mut doc, cmd).unwrap();
+        xs_doc_model::flow_command::apply_to(&mut doc, cmd).unwrap();
     }
 
     let p1 = match &doc.body[0] { Block::Paragraph(p) => p, _ => unreachable!() };
@@ -3864,9 +3864,9 @@ fn test_doc_variable_and_user_fields_update() {
 
     // 変数を更新して F9 で再計算
     doc.doc_variables.insert("BuildNumber".to_string(), "2000".to_string());
-    let update_cmds2 = ibis_doc_model::updated_fields_in_range(&doc, None, None);
+    let update_cmds2 = xs_doc_model::updated_fields_in_range(&doc, None, None);
     for cmd in update_cmds2 {
-        ibis_doc_model::flow_command::apply_to(&mut doc, cmd).unwrap();
+        xs_doc_model::flow_command::apply_to(&mut doc, cmd).unwrap();
     }
     let p1_after = match &doc.body[0] { Block::Paragraph(p) => p, _ => unreachable!() };
     let p1_after_shown: Vec<&str> = p1_after.runs.iter().filter_map(|r| if let FlowRunKind::Field { shown, .. } = &r.kind { Some(shown.as_str()) } else { None }).collect();
@@ -3875,9 +3875,9 @@ fn test_doc_variable_and_user_fields_update() {
 
 #[test]
 fn test_table_formula_field_calculation_and_update() {
-    use ibis_doc_model::{Block, FlowCell, FlowParagraph, FlowRow, FlowRun, FlowRunKind, FlowTable};
+    use xs_doc_model::{Block, FlowCell, FlowParagraph, FlowRow, FlowRun, FlowRunKind, FlowTable};
 
-    let mut doc = ibis_doc_model::FlowDocument::default();
+    let mut doc = xs_doc_model::FlowDocument::default();
     let mut next_id = 1u32;
     let make_cell = |text: &str, next_id: &mut u32| -> FlowCell {
         let p_id = *next_id;
@@ -3922,7 +3922,7 @@ fn test_table_formula_field_calculation_and_update() {
         },
         _ => unreachable!(),
     };
-    let (cmds1, _) = ibis_doc_model::flow_command::insert_field_at_range(
+    let (cmds1, _) = xs_doc_model::flow_command::insert_field_at_range(
         flow(document.presentation()),
         Some((FlowPos::new(cell_2_0_p_id, 0), FlowPos::new(cell_2_0_p_id, 0))),
         "=SUM(ABOVE) \\# \"#,##0\"",
@@ -3956,7 +3956,7 @@ fn test_table_formula_field_calculation_and_update() {
         },
         _ => unreachable!(),
     };
-    let (cmds2, _) = ibis_doc_model::flow_command::insert_field_at_range(
+    let (cmds2, _) = xs_doc_model::flow_command::insert_field_at_range(
         flow(document.presentation()),
         Some((FlowPos::new(cell_2_1_p_id, 0), FlowPos::new(cell_2_1_p_id, 0))),
         "=AVERAGE(ABOVE)",
@@ -3988,7 +3988,7 @@ fn test_table_formula_field_calculation_and_update() {
         },
         _ => unreachable!(),
     };
-    let (cmds3, _) = ibis_doc_model::flow_command::insert_field_at_range(
+    let (cmds3, _) = xs_doc_model::flow_command::insert_field_at_range(
         flow(document.presentation()),
         Some((FlowPos::new(cell_2_2_p_id, 0), FlowPos::new(cell_2_2_p_id, 0))),
         "=A1 + B2",
@@ -4032,7 +4032,7 @@ fn test_table_formula_field_calculation_and_update() {
         }),
     ]).unwrap();
 
-    let update_cmds = ibis_doc_model::updated_fields_in_range(flow(document.presentation()), None, None);
+    let update_cmds = xs_doc_model::updated_fields_in_range(flow(document.presentation()), None, None);
     assert!(!update_cmds.is_empty(), "update commands should be generated");
     for cmd in update_cmds {
         document.execute(vec![Command::Flow(cmd)]).unwrap();
@@ -4072,7 +4072,7 @@ fn test_table_formula_field_calculation_and_update() {
 #[test]
 fn test_listnum_field_numbering_and_levels() {
     let file = "editing/docx-report.docx";
-    let opened = ibis_formats::open(std::fs::read(path(file)).unwrap()).unwrap();
+    let opened = xs_formats::open(std::fs::read(path(file)).unwrap()).unwrap();
     let mut document = Document::new(opened.presentation.clone());
 
     let (p0_id, p1_id) = {
@@ -4082,7 +4082,7 @@ fn test_listnum_field_numbering_and_levels() {
     };
 
     // 1. 段落0に LISTNUM \l 1 (レベル1) を挿入 -> "1)"
-    let (cmds1, _) = ibis_doc_model::flow_command::insert_field_at_range(
+    let (cmds1, _) = xs_doc_model::flow_command::insert_field_at_range(
         flow(document.presentation()),
         Some((FlowPos::new(p0_id, 0), FlowPos::new(p0_id, 0))),
         "LISTNUM \\l 1",
@@ -4093,7 +4093,7 @@ fn test_listnum_field_numbering_and_levels() {
     }
 
     // 2. 段落0に続けて LISTNUM \l 2 (レベル2) を挿入 -> "a)"
-    let (cmds2, _) = ibis_doc_model::flow_command::insert_field_at_range(
+    let (cmds2, _) = xs_doc_model::flow_command::insert_field_at_range(
         flow(document.presentation()),
         Some((FlowPos::new(p0_id, 1), FlowPos::new(p0_id, 1))),
         "LISTNUM \\l 2",
@@ -4104,7 +4104,7 @@ fn test_listnum_field_numbering_and_levels() {
     }
 
     // 3. 段落1に LISTNUM \l 2 (レベル2 2回目) を挿入 -> "b)"
-    let (cmds3, _) = ibis_doc_model::flow_command::insert_field_at_range(
+    let (cmds3, _) = xs_doc_model::flow_command::insert_field_at_range(
         flow(document.presentation()),
         Some((FlowPos::new(p1_id, 0), FlowPos::new(p1_id, 0))),
         "LISTNUM \\l 2",
@@ -4115,7 +4115,7 @@ fn test_listnum_field_numbering_and_levels() {
     }
 
     // 4. 段落1に LISTNUM \l 1 (レベル1 2回目) を挿入 -> "2)"
-    let (cmds4, _) = ibis_doc_model::flow_command::insert_field_at_range(
+    let (cmds4, _) = xs_doc_model::flow_command::insert_field_at_range(
         flow(document.presentation()),
         Some((FlowPos::new(p1_id, 1), FlowPos::new(p1_id, 1))),
         "LISTNUM \\l 1",
@@ -4126,7 +4126,7 @@ fn test_listnum_field_numbering_and_levels() {
     }
 
     // 5. 段落1に レベル1の後に LISTNUM \l 2 を挿入 -> 上位レベル出現によりレベル2がリセットされて "a)" になることを検証
-    let (cmds5, _) = ibis_doc_model::flow_command::insert_field_at_range(
+    let (cmds5, _) = xs_doc_model::flow_command::insert_field_at_range(
         flow(document.presentation()),
         Some((FlowPos::new(p1_id, 2), FlowPos::new(p1_id, 2))),
         "LISTNUM \\l 2",
@@ -4137,7 +4137,7 @@ fn test_listnum_field_numbering_and_levels() {
     }
 
     // 6. F9 (updated_fields_in_range) で全 LISTNUM フィールドの連番を更新
-    let update_cmds = ibis_doc_model::updated_fields_in_range(flow(document.presentation()), None, None);
+    let update_cmds = xs_doc_model::updated_fields_in_range(flow(document.presentation()), None, None);
     assert!(!update_cmds.is_empty(), "update commands should be generated");
     for cmd in update_cmds {
         document.execute(vec![Command::Flow(cmd)]).unwrap();
@@ -4156,7 +4156,7 @@ fn test_listnum_field_numbering_and_levels() {
 
     // 7. 保存と再オープン検証
     let saved = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let reread = ibis_formats::read(&saved).unwrap();
+    let reread = xs_formats::read(&saved).unwrap();
     let reread_flow = flow(&reread);
     let (r_p0, r_p1) = {
         let mut paras = reread_flow.body.iter().filter_map(|b| if let Block::Paragraph(p) = b { Some(p) } else { None });
@@ -4172,7 +4172,7 @@ fn test_listnum_field_numbering_and_levels() {
 #[test]
 fn test_quote_symbol_and_set_fields_update() {
     let file = "editing/docx-report.docx";
-    let opened = ibis_formats::open(std::fs::read(path(file)).unwrap()).unwrap();
+    let opened = xs_formats::open(std::fs::read(path(file)).unwrap()).unwrap();
     let mut document = Document::new(opened.presentation.clone());
 
     let doc = flow(document.presentation());
@@ -4180,7 +4180,7 @@ fn test_quote_symbol_and_set_fields_update() {
     let p_id = p_target.id;
 
     // 1. QUOTE フィールドを挿入
-    let (cmds1, _) = ibis_doc_model::flow_command::insert_field_at_range(
+    let (cmds1, _) = xs_doc_model::flow_command::insert_field_at_range(
         flow(document.presentation()),
         Some((FlowPos::new(p_id, 0), FlowPos::new(p_id, 0))),
         "QUOTE \"Sample Literal Text\"",
@@ -4191,7 +4191,7 @@ fn test_quote_symbol_and_set_fields_update() {
     }
 
     // 2. QUOTE \* Caps フィールドを挿入
-    let (cmds2, _) = ibis_doc_model::flow_command::insert_field_at_range(
+    let (cmds2, _) = xs_doc_model::flow_command::insert_field_at_range(
         flow(document.presentation()),
         Some((FlowPos::new(p_id, 1), FlowPos::new(p_id, 1))),
         "QUOTE \"hello world\" \\* Caps",
@@ -4202,7 +4202,7 @@ fn test_quote_symbol_and_set_fields_update() {
     }
 
     // 3. QUOTE 文字コード列 (65 66 67 -> "ABC") を挿入
-    let (cmds3, _) = ibis_doc_model::flow_command::insert_field_at_range(
+    let (cmds3, _) = xs_doc_model::flow_command::insert_field_at_range(
         flow(document.presentation()),
         Some((FlowPos::new(p_id, 2), FlowPos::new(p_id, 2))),
         "QUOTE 65 66 67",
@@ -4213,7 +4213,7 @@ fn test_quote_symbol_and_set_fields_update() {
     }
 
     // 4. SYMBOL 65 ("A") を挿入
-    let (cmds4, _) = ibis_doc_model::flow_command::insert_field_at_range(
+    let (cmds4, _) = xs_doc_model::flow_command::insert_field_at_range(
         flow(document.presentation()),
         Some((FlowPos::new(p_id, 3), FlowPos::new(p_id, 3))),
         "SYMBOL 65",
@@ -4224,7 +4224,7 @@ fn test_quote_symbol_and_set_fields_update() {
     }
 
     // 5. SYMBOL 0x00A9 ("©") を挿入
-    let (cmds5, _) = ibis_doc_model::flow_command::insert_field_at_range(
+    let (cmds5, _) = xs_doc_model::flow_command::insert_field_at_range(
         flow(document.presentation()),
         Some((FlowPos::new(p_id, 4), FlowPos::new(p_id, 4))),
         "SYMBOL 0x00A9",
@@ -4235,7 +4235,7 @@ fn test_quote_symbol_and_set_fields_update() {
     }
 
     // 6. SET TitleVar "Ibis Dynamic Title" を挿入 (表示値は空)
-    let (cmds6, _) = ibis_doc_model::flow_command::insert_field_at_range(
+    let (cmds6, _) = xs_doc_model::flow_command::insert_field_at_range(
         flow(document.presentation()),
         Some((FlowPos::new(p_id, 5), FlowPos::new(p_id, 5))),
         "SET TitleVar \"Ibis Dynamic Title\"",
@@ -4246,7 +4246,7 @@ fn test_quote_symbol_and_set_fields_update() {
     }
 
     // 7. REF TitleVar を挿入 (SET の値を解決)
-    let (cmds7, _) = ibis_doc_model::flow_command::insert_field_at_range(
+    let (cmds7, _) = xs_doc_model::flow_command::insert_field_at_range(
         flow(document.presentation()),
         Some((FlowPos::new(p_id, 6), FlowPos::new(p_id, 6))),
         "REF TitleVar",
@@ -4273,7 +4273,7 @@ fn test_quote_symbol_and_set_fields_update() {
     }
 
     // 8. F9 (updated_fields_in_range) で更新
-    let update_cmds = ibis_doc_model::updated_fields_in_range(flow(document.presentation()), None, None);
+    let update_cmds = xs_doc_model::updated_fields_in_range(flow(document.presentation()), None, None);
     for cmd in update_cmds {
         document.execute(vec![Command::Flow(cmd)]).unwrap();
     }
@@ -4296,7 +4296,7 @@ fn test_quote_symbol_and_set_fields_update() {
 
     // 9. 保存と再オープン検証
     let saved = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let reread = ibis_formats::read(&saved).unwrap();
+    let reread = xs_formats::read(&saved).unwrap();
     let reread_flow = flow(&reread);
     let r_p = reread_flow.body.iter().find_map(|b| if let Block::Paragraph(p) = b { if p.id == p_id { Some(p) } else { None } } else { None }).unwrap();
     let r_field_vals: Vec<&str> = r_p.runs.iter().filter_map(|r| if let FlowRunKind::Field { shown, .. } = &r.kind { Some(shown.as_str()) } else { None }).collect();
@@ -4314,7 +4314,7 @@ fn test_quote_symbol_and_set_fields_update() {
 #[test]
 fn test_hyperlink_template_advance_fields_update() {
     let file = "editing/docx-report.docx";
-    let opened = ibis_formats::open(std::fs::read(path(file)).unwrap()).unwrap();
+    let opened = xs_formats::open(std::fs::read(path(file)).unwrap()).unwrap();
     let mut document = Document::new(opened.presentation.clone());
 
     let doc = flow(document.presentation());
@@ -4322,7 +4322,7 @@ fn test_hyperlink_template_advance_fields_update() {
     let p_id = p_target.id;
 
     // 1. HYPERLINK "https://www.example.com" \o "Example Tip" を挿入
-    let (cmds1, _) = ibis_doc_model::flow_command::insert_field_at_range(
+    let (cmds1, _) = xs_doc_model::flow_command::insert_field_at_range(
         flow(document.presentation()),
         Some((FlowPos::new(p_id, 0), FlowPos::new(p_id, 0))),
         "HYPERLINK \"https://www.example.com\" \\o \"Example Tip\"",
@@ -4333,7 +4333,7 @@ fn test_hyperlink_template_advance_fields_update() {
     }
 
     // 2. HYPERLINK "https://ibis.inc" \* Upper を挿入
-    let (cmds2, _) = ibis_doc_model::flow_command::insert_field_at_range(
+    let (cmds2, _) = xs_doc_model::flow_command::insert_field_at_range(
         flow(document.presentation()),
         Some((FlowPos::new(p_id, 1), FlowPos::new(p_id, 1))),
         "HYPERLINK \"https://ibis.inc\" \\* Upper",
@@ -4344,7 +4344,7 @@ fn test_hyperlink_template_advance_fields_update() {
     }
 
     // 3. TEMPLATE を挿入
-    let (cmds3, _) = ibis_doc_model::flow_command::insert_field_at_range(
+    let (cmds3, _) = xs_doc_model::flow_command::insert_field_at_range(
         flow(document.presentation()),
         Some((FlowPos::new(p_id, 2), FlowPos::new(p_id, 2))),
         "TEMPLATE",
@@ -4355,7 +4355,7 @@ fn test_hyperlink_template_advance_fields_update() {
     }
 
     // 4. TEMPLATE \* Upper を挿入
-    let (cmds4, _) = ibis_doc_model::flow_command::insert_field_at_range(
+    let (cmds4, _) = xs_doc_model::flow_command::insert_field_at_range(
         flow(document.presentation()),
         Some((FlowPos::new(p_id, 3), FlowPos::new(p_id, 3))),
         "TEMPLATE \\* Upper",
@@ -4366,7 +4366,7 @@ fn test_hyperlink_template_advance_fields_update() {
     }
 
     // 5. ADVANCE \d 6 を挿入
-    let (cmds5, _) = ibis_doc_model::flow_command::insert_field_at_range(
+    let (cmds5, _) = xs_doc_model::flow_command::insert_field_at_range(
         flow(document.presentation()),
         Some((FlowPos::new(p_id, 4), FlowPos::new(p_id, 4))),
         "ADVANCE \\d 6",
@@ -4391,7 +4391,7 @@ fn test_hyperlink_template_advance_fields_update() {
     }
 
     // 6. F9 (updated_fields_in_range) で更新
-    let update_cmds = ibis_doc_model::updated_fields_in_range(flow(document.presentation()), None, None);
+    let update_cmds = xs_doc_model::updated_fields_in_range(flow(document.presentation()), None, None);
     for cmd in update_cmds {
         document.execute(vec![Command::Flow(cmd)]).unwrap();
     }
@@ -4412,7 +4412,7 @@ fn test_hyperlink_template_advance_fields_update() {
 
     // 7. 保存と再オープン検証
     let saved = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let reread = ibis_formats::read(&saved).unwrap();
+    let reread = xs_formats::read(&saved).unwrap();
     let reread_flow = flow(&reread);
     let r_p = reread_flow.body.iter().find_map(|b| if let Block::Paragraph(p) = b { if p.id == p_id { Some(p) } else { None } } else { None }).unwrap();
     let r_field_vals: Vec<&str> = r_p.runs.iter().filter_map(|r| if let FlowRunKind::Field { shown, .. } = &r.kind { Some(shown.as_str()) } else { None }).collect();
@@ -4426,13 +4426,13 @@ fn test_hyperlink_template_advance_fields_update() {
 
     // 8. HYPERLINK フィールドの link 属性が正しく復元されていることの検証
     let first_field_run = r_p.runs.iter().find(|r| matches!(&r.kind, FlowRunKind::Field { instruction, .. } if instruction.contains("example.com"))).unwrap();
-    assert_eq!(first_field_run.link, Some(ibis_doc_model::Link::Url("https://www.example.com".to_string())));
+    assert_eq!(first_field_run.link, Some(xs_doc_model::Link::Url("https://www.example.com".to_string())));
 }
 
 #[test]
 fn test_nested_fields_and_info_update() {
     let file = "editing/docx-report.docx";
-    let opened = ibis_formats::open(std::fs::read(path(file)).unwrap()).unwrap();
+    let opened = xs_formats::open(std::fs::read(path(file)).unwrap()).unwrap();
     let mut document = Document::new(opened.presentation.clone());
 
     let p_id = flow(document.presentation()).body.iter().find_map(|b| if let Block::Paragraph(p) = b { Some(p.id) } else { None }).unwrap();
@@ -4445,7 +4445,7 @@ fn test_nested_fields_and_info_update() {
     document.execute(vec![Command::Flow(FlowCommand::SetDocumentProperties(props))]).unwrap();
 
     // 1. = { PAGE } + 10 を挿入
-    let (cmds1, _) = ibis_doc_model::flow_command::insert_field_at_range(
+    let (cmds1, _) = xs_doc_model::flow_command::insert_field_at_range(
         flow(document.presentation()),
         Some((FlowPos::new(p_id, 0), FlowPos::new(p_id, 0))),
         "= { PAGE } + 10",
@@ -4456,7 +4456,7 @@ fn test_nested_fields_and_info_update() {
     }
 
     // 2. IF { PAGE } = 1 "First" "Other" を挿入
-    let (cmds2, _) = ibis_doc_model::flow_command::insert_field_at_range(
+    let (cmds2, _) = xs_doc_model::flow_command::insert_field_at_range(
         flow(document.presentation()),
         Some((FlowPos::new(p_id, 1), FlowPos::new(p_id, 1))),
         "IF { PAGE } = 1 \"First\" \"Other\"",
@@ -4467,7 +4467,7 @@ fn test_nested_fields_and_info_update() {
     }
 
     // 3. IF { = { PAGE } + 1 } = 2 "Two" "NotTwo" を挿入
-    let (cmds3, _) = ibis_doc_model::flow_command::insert_field_at_range(
+    let (cmds3, _) = xs_doc_model::flow_command::insert_field_at_range(
         flow(document.presentation()),
         Some((FlowPos::new(p_id, 2), FlowPos::new(p_id, 2))),
         "IF { = { PAGE } + 1 } = 2 \"Two\" \"NotTwo\"",
@@ -4478,7 +4478,7 @@ fn test_nested_fields_and_info_update() {
     }
 
     // 4. INFO Author を挿入
-    let (cmds4, _) = ibis_doc_model::flow_command::insert_field_at_range(
+    let (cmds4, _) = xs_doc_model::flow_command::insert_field_at_range(
         flow(document.presentation()),
         Some((FlowPos::new(p_id, 3), FlowPos::new(p_id, 3))),
         "INFO Author",
@@ -4489,7 +4489,7 @@ fn test_nested_fields_and_info_update() {
     }
 
     // 5. INFO Title を挿入
-    let (cmds5, _) = ibis_doc_model::flow_command::insert_field_at_range(
+    let (cmds5, _) = xs_doc_model::flow_command::insert_field_at_range(
         flow(document.presentation()),
         Some((FlowPos::new(p_id, 4), FlowPos::new(p_id, 4))),
         "INFO Title",
@@ -4500,7 +4500,7 @@ fn test_nested_fields_and_info_update() {
     }
 
     // 6. INFO "Author" \* Upper を挿入
-    let (cmds6, _) = ibis_doc_model::flow_command::insert_field_at_range(
+    let (cmds6, _) = xs_doc_model::flow_command::insert_field_at_range(
         flow(document.presentation()),
         Some((FlowPos::new(p_id, 5), FlowPos::new(p_id, 5))),
         "INFO \"Author\" \\* Upper",
@@ -4526,7 +4526,7 @@ fn test_nested_fields_and_info_update() {
     }
 
     // F9 更新 (updated_fields_in_range)
-    let update_cmds = ibis_doc_model::updated_fields_in_range(flow(document.presentation()), None, None);
+    let update_cmds = xs_doc_model::updated_fields_in_range(flow(document.presentation()), None, None);
     for cmd in update_cmds {
         document.execute(vec![Command::Flow(cmd)]).unwrap();
     }
@@ -4548,7 +4548,7 @@ fn test_nested_fields_and_info_update() {
 
     // 保存と再オープン検証
     let saved = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let reread = ibis_formats::read(&saved).unwrap();
+    let reread = xs_formats::read(&saved).unwrap();
     let reread_flow = flow(&reread);
     let r_p = reread_flow.body.iter().find_map(|b| if let Block::Paragraph(p) = b { if p.id == p_id { Some(p) } else { None } } else { None }).unwrap();
     let r_field_vals: Vec<&str> = r_p.runs.iter().filter_map(|r| if let FlowRunKind::Field { shown, .. } = &r.kind { Some(shown.as_str()) } else { None }).collect();
@@ -4565,13 +4565,13 @@ fn test_nested_fields_and_info_update() {
 #[test]
 fn test_ask_and_fillin_fields_update() {
     let file = "editing/docx-report.docx";
-    let opened = ibis_formats::open(std::fs::read(path(file)).unwrap()).unwrap();
+    let opened = xs_formats::open(std::fs::read(path(file)).unwrap()).unwrap();
     let mut document = Document::new(opened.presentation.clone());
 
     let p_id = flow(document.presentation()).body.iter().find_map(|b| if let Block::Paragraph(p) = b { Some(p.id) } else { None }).unwrap();
 
     // 1. ASK を挿入
-    let (cmds1, _) = ibis_doc_model::flow_command::insert_field_at_range(
+    let (cmds1, _) = xs_doc_model::flow_command::insert_field_at_range(
         flow(document.presentation()),
         Some((FlowPos::new(p_id, 0), FlowPos::new(p_id, 0))),
         "ASK UserRole \"Enter role:\" \\d \"Lead Architect\"",
@@ -4582,7 +4582,7 @@ fn test_ask_and_fillin_fields_update() {
     }
 
     // 2. REF を挿入
-    let (cmds2, _) = ibis_doc_model::flow_command::insert_field_at_range(
+    let (cmds2, _) = xs_doc_model::flow_command::insert_field_at_range(
         flow(document.presentation()),
         Some((FlowPos::new(p_id, 1), FlowPos::new(p_id, 1))),
         "REF UserRole",
@@ -4593,7 +4593,7 @@ fn test_ask_and_fillin_fields_update() {
     }
 
     // 3. FILLIN を挿入
-    let (cmds3, _) = ibis_doc_model::flow_command::insert_field_at_range(
+    let (cmds3, _) = xs_doc_model::flow_command::insert_field_at_range(
         flow(document.presentation()),
         Some((FlowPos::new(p_id, 2), FlowPos::new(p_id, 2))),
         "FILLIN \"Enter department:\" \\d \"Engineering\" \\* Upper",
@@ -4604,7 +4604,7 @@ fn test_ask_and_fillin_fields_update() {
     }
 
     // 4. FILL-IN を挿入
-    let (cmds4, _) = ibis_doc_model::flow_command::insert_field_at_range(
+    let (cmds4, _) = xs_doc_model::flow_command::insert_field_at_range(
         flow(document.presentation()),
         Some((FlowPos::new(p_id, 3), FlowPos::new(p_id, 3))),
         "FILL-IN \\d \"tokyo office\" \\* Caps",
@@ -4628,7 +4628,7 @@ fn test_ask_and_fillin_fields_update() {
     }
 
     // F9 更新 (updated_fields_in_range)
-    let update_cmds = ibis_doc_model::updated_fields_in_range(flow(document.presentation()), None, None);
+    let update_cmds = xs_doc_model::updated_fields_in_range(flow(document.presentation()), None, None);
     for cmd in update_cmds {
         document.execute(vec![Command::Flow(cmd)]).unwrap();
     }
@@ -4648,7 +4648,7 @@ fn test_ask_and_fillin_fields_update() {
 
     // 保存と再オープン検証
     let saved = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let reread = ibis_formats::read(&saved).unwrap();
+    let reread = xs_formats::read(&saved).unwrap();
     let reread_flow = flow(&reread);
     let r_p = reread_flow.body.iter().find_map(|b| if let Block::Paragraph(p) = b { if p.id == p_id { Some(p) } else { None } } else { None }).unwrap();
     let r_field_vals: Vec<&str> = r_p.runs.iter().filter_map(|r| if let FlowRunKind::Field { shown, .. } = &r.kind { Some(shown.as_str()) } else { None }).collect();
@@ -4663,13 +4663,13 @@ fn test_ask_and_fillin_fields_update() {
 #[test]
 fn test_autotext_and_citation_fields_update() {
     let data = std::fs::read(path(REPORT)).unwrap();
-    let opened = ibis_formats::open(data).unwrap();
-    let mut document = ibis_doc_model::Document::new(opened.presentation.clone());
+    let opened = xs_formats::open(data).unwrap();
+    let mut document = xs_doc_model::Document::new(opened.presentation.clone());
 
     let p_id = flow(document.presentation()).body.iter().find_map(|b| if let Block::Paragraph(p) = b { Some(p.id) } else { None }).unwrap();
 
     // 2. AUTOTEXT "ReportHeader" \* Upper を挿入
-    let (cmds1, _) = ibis_doc_model::flow_command::insert_field_at_range(
+    let (cmds1, _) = xs_doc_model::flow_command::insert_field_at_range(
         flow(document.presentation()),
         Some((FlowPos::new(p_id, 0), FlowPos::new(p_id, 0))),
         "AUTOTEXT \"ReportHeader\" \\* Upper",
@@ -4680,7 +4680,7 @@ fn test_autotext_and_citation_fields_update() {
     }
 
     // 3. AUTOTEXTLIST "Draft Version" \s "Normal" を挿入
-    let (cmds2, _) = ibis_doc_model::flow_command::insert_field_at_range(
+    let (cmds2, _) = xs_doc_model::flow_command::insert_field_at_range(
         flow(document.presentation()),
         Some((FlowPos::new(p_id, 1), FlowPos::new(p_id, 1))),
         "AUTOTEXTLIST \"Draft Version\" \\s \"Normal\"",
@@ -4691,7 +4691,7 @@ fn test_autotext_and_citation_fields_update() {
     }
 
     // 4. CITATION Knuth1984 \l 1041 を挿入
-    let (cmds3, _) = ibis_doc_model::flow_command::insert_field_at_range(
+    let (cmds3, _) = xs_doc_model::flow_command::insert_field_at_range(
         flow(document.presentation()),
         Some((FlowPos::new(p_id, 2), FlowPos::new(p_id, 2))),
         "CITATION Knuth1984 \\l 1041",
@@ -4714,7 +4714,7 @@ fn test_autotext_and_citation_fields_update() {
     }
 
     // F9 更新 (updated_fields_in_range)
-    let update_cmds = ibis_doc_model::updated_fields_in_range(flow(document.presentation()), None, None);
+    let update_cmds = xs_doc_model::updated_fields_in_range(flow(document.presentation()), None, None);
     for cmd in update_cmds {
         document.execute(vec![Command::Flow(cmd)]).unwrap();
     }
@@ -4733,7 +4733,7 @@ fn test_autotext_and_citation_fields_update() {
 
     // 保存と再オープン検証 (OOXML computed_field roundtrip)
     let saved = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let reread = ibis_formats::read(&saved).unwrap();
+    let reread = xs_formats::read(&saved).unwrap();
     let reread_flow = flow(&reread);
     let r_p = reread_flow.body.iter().find_map(|b| if let Block::Paragraph(p) = b { if p.id == p_id { Some(p) } else { None } } else { None }).unwrap();
     let r_field_vals: Vec<&str> = r_p.runs.iter().filter_map(|r| if let FlowRunKind::Field { shown, .. } = &r.kind { Some(shown.as_str()) } else { None }).collect();
@@ -4747,7 +4747,7 @@ fn test_autotext_and_citation_fields_update() {
 #[test]
 fn test_checkbox_control_load_toggle_save() {
     let data = std::fs::read(path(REPORT)).unwrap();
-    let opened = ibis_formats::open(data).unwrap();
+    let opened = xs_formats::open(data).unwrap();
     let mut document = Document::new(opened.presentation.clone());
 
     let p_id = flow(document.presentation()).body.iter().find_map(|b| if let Block::Paragraph(p) = b { Some(p.id) } else { None }).unwrap();
@@ -4798,26 +4798,26 @@ fn test_checkbox_control_load_toggle_save() {
 
     // 5. 保存と XML 検証
     let saved = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let xml = ibis_formats::test_files::part_text(&saved, "word/document.xml").unwrap();
+    let xml = xs_formats::test_files::part_text(&saved, "word/document.xml").unwrap();
     assert!(xml.contains("checkbox"), "contains checkbox tag in XML: {xml}");
     assert!(xml.contains("☑"), "contains checked symbol in XML: {xml}");
 
     // 6. 再オープン検証（保持・復元）
-    let reread = ibis_formats::read(&saved).unwrap();
+    let reread = xs_formats::read(&saved).unwrap();
     let reread_flow = flow(&reread);
     let r_p = reread_flow.body.iter().find_map(|b| if let Block::Paragraph(p) = b { if p.id == p_id { Some(p) } else { None } } else { None }).unwrap();
     assert_eq!(r_p.runs[0].kind, FlowRunKind::CheckBox { checked: true, checked_char: '☑', unchecked_char: '☐' });
 
     // 7. 再オープン後のトグル（true -> false）と再保存検証
-    let opened2 = ibis_formats::open(saved).unwrap();
+    let opened2 = xs_formats::open(saved).unwrap();
     let mut document2 = Document::new(opened2.presentation.clone());
     let at0 = FlowPos::new(p_id, 0);
     document2.execute(vec![Command::Flow(FlowCommand::ToggleCheckBox { at: at0 })]).unwrap();
     let saved2 = opened2.source.save(document2.presentation(), SaveOptions::default()).unwrap();
-    let xml2 = ibis_formats::test_files::part_text(&saved2, "word/document.xml").unwrap();
+    let xml2 = xs_formats::test_files::part_text(&saved2, "word/document.xml").unwrap();
     assert!(xml2.contains("☐"), "contains unchecked symbol in XML: {xml2}");
 
-    let reread2 = ibis_formats::read(&saved2).unwrap();
+    let reread2 = xs_formats::read(&saved2).unwrap();
     let r_p2 = flow(&reread2).body.iter().find_map(|b| if let Block::Paragraph(p) = b { if p.id == p_id { Some(p) } else { None } } else { None }).unwrap();
     assert_eq!(r_p2.runs[0].kind, FlowRunKind::CheckBox { checked: false, checked_char: '☑', unchecked_char: '☐' });
 }
@@ -4825,7 +4825,7 @@ fn test_checkbox_control_load_toggle_save() {
 #[test]
 fn test_dropdown_list_control_load_select_save() {
     let data = std::fs::read(path(REPORT)).unwrap();
-    let opened = ibis_formats::open(data).unwrap();
+    let opened = xs_formats::open(data).unwrap();
     let mut document = Document::new(opened.presentation.clone());
 
     let p_id = flow(document.presentation()).body.iter().find_map(|b| if let Block::Paragraph(p) = b { Some(p.id) } else { None }).unwrap();
@@ -4915,13 +4915,13 @@ fn test_dropdown_list_control_load_select_save() {
 
     // 5. 保存と XML 検証
     let saved = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let xml = ibis_formats::test_files::part_text(&saved, "word/document.xml").unwrap();
+    let xml = xs_formats::test_files::part_text(&saved, "word/document.xml").unwrap();
     assert!(xml.contains("dropDownList"), "contains dropDownList tag in XML: {xml}");
     assert!(xml.contains("w:displayText=\"開発部\""), "contains listItem with displayText: {xml}");
     assert!(xml.contains("<w:t>開発部</w:t>"), "contains selected text run: {xml}");
 
     // 6. 再オープン検証（保持・復元）
-    let reread = ibis_formats::read(&saved).unwrap();
+    let reread = xs_formats::read(&saved).unwrap();
     let reread_flow = flow(&reread);
     let r_p = reread_flow.body.iter().find_map(|b| if let Block::Paragraph(p) = b { if p.id == p_id { Some(p) } else { None } } else { None }).unwrap();
     assert_eq!(
@@ -4934,15 +4934,15 @@ fn test_dropdown_list_control_load_select_save() {
     );
 
     // 7. 再オープン後の選択変更（1 -> 2: 営業部）と再保存検証
-    let opened2 = ibis_formats::open(saved).unwrap();
+    let opened2 = xs_formats::open(saved).unwrap();
     let mut document2 = Document::new(opened2.presentation.clone());
     let at0 = FlowPos::new(p_id, 0);
     document2.execute(vec![Command::Flow(FlowCommand::SelectDropDownItem { at: at0, index: 2 })]).unwrap();
     let saved2 = opened2.source.save(document2.presentation(), SaveOptions::default()).unwrap();
-    let xml2 = ibis_formats::test_files::part_text(&saved2, "word/document.xml").unwrap();
+    let xml2 = xs_formats::test_files::part_text(&saved2, "word/document.xml").unwrap();
     assert!(xml2.contains("<w:t>営業部</w:t>"), "contains updated text run: {xml2}");
 
-    let reread2 = ibis_formats::read(&saved2).unwrap();
+    let reread2 = xs_formats::read(&saved2).unwrap();
     let r_p2 = flow(&reread2).body.iter().find_map(|b| if let Block::Paragraph(p) = b { if p.id == p_id { Some(p) } else { None } } else { None }).unwrap();
     assert_eq!(
         r_p2.runs[0].kind,
@@ -4954,7 +4954,7 @@ fn test_dropdown_list_control_load_select_save() {
     );
 
     // 8. コンボ ボックスの挿入・保存・再オープン検証
-    let opened3 = ibis_formats::open(saved2).unwrap();
+    let opened3 = xs_formats::open(saved2).unwrap();
     let mut document3 = Document::new(opened3.presentation.clone());
     let p_id2 = flow(document3.presentation()).body.iter().filter_map(|b| if let Block::Paragraph(p) = b { Some(p.id) } else { None }).nth(1).unwrap();
     let at_p2 = FlowPos::new(p_id2, 0);
@@ -4968,9 +4968,9 @@ fn test_dropdown_list_control_load_select_save() {
     };
     document3.execute(vec![Command::Flow(cmd_combo)]).unwrap();
     let saved_combo = opened3.source.save(document3.presentation(), SaveOptions::default()).unwrap();
-    let xml_combo = ibis_formats::test_files::part_text(&saved_combo, "word/document.xml").unwrap();
+    let xml_combo = xs_formats::test_files::part_text(&saved_combo, "word/document.xml").unwrap();
     assert!(xml_combo.contains("comboBox"), "contains comboBox tag in XML: {xml_combo}");
-    let reread_combo = ibis_formats::read(&saved_combo).unwrap();
+    let reread_combo = xs_formats::read(&saved_combo).unwrap();
     let r_p_combo = flow(&reread_combo).body.iter().find_map(|b| if let Block::Paragraph(p) = b { if p.id == p_id2 { Some(p) } else { None } } else { None }).unwrap();
     assert_eq!(
         r_p_combo.runs[0].kind,
@@ -4985,7 +4985,7 @@ fn test_dropdown_list_control_load_select_save() {
 #[test]
 fn test_combo_box_control_load_select_save() {
     let data = std::fs::read(path(REPORT)).unwrap();
-    let opened = ibis_formats::open(data).unwrap();
+    let opened = xs_formats::open(data).unwrap();
     let mut document = Document::new(opened.presentation.clone());
 
     let p_id = flow(document.presentation()).body.iter().find_map(|b| if let Block::Paragraph(p) = b { Some(p.id) } else { None }).unwrap();
@@ -5075,13 +5075,13 @@ fn test_combo_box_control_load_select_save() {
 
     // 5. 保存と XML 検証
     let saved = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let xml = ibis_formats::test_files::part_text(&saved, "word/document.xml").unwrap();
+    let xml = xs_formats::test_files::part_text(&saved, "word/document.xml").unwrap();
     assert!(xml.contains("comboBox"), "contains comboBox tag in XML: {xml}");
     assert!(xml.contains("w:displayText=\"開発部\""), "contains listItem with displayText: {xml}");
     assert!(xml.contains("<w:t>開発部</w:t>"), "contains selected text run: {xml}");
 
     // 6. 再オープン検証（保持・復元）
-    let reread = ibis_formats::read(&saved).unwrap();
+    let reread = xs_formats::read(&saved).unwrap();
     let reread_flow = flow(&reread);
     let r_p = reread_flow.body.iter().find_map(|b| if let Block::Paragraph(p) = b { if p.id == p_id { Some(p) } else { None } } else { None }).unwrap();
     assert_eq!(
@@ -5094,15 +5094,15 @@ fn test_combo_box_control_load_select_save() {
     );
 
     // 7. 再オープン後の選択変更（1 -> 2: 営業部）と再保存検証
-    let opened2 = ibis_formats::open(saved).unwrap();
+    let opened2 = xs_formats::open(saved).unwrap();
     let mut document2 = Document::new(opened2.presentation.clone());
     let at0 = FlowPos::new(p_id, 0);
     document2.execute(vec![Command::Flow(FlowCommand::SelectDropDownItem { at: at0, index: 2 })]).unwrap();
     let saved2 = opened2.source.save(document2.presentation(), SaveOptions::default()).unwrap();
-    let xml2 = ibis_formats::test_files::part_text(&saved2, "word/document.xml").unwrap();
+    let xml2 = xs_formats::test_files::part_text(&saved2, "word/document.xml").unwrap();
     assert!(xml2.contains("<w:t>営業部</w:t>"), "contains updated text run: {xml2}");
 
-    let reread2 = ibis_formats::read(&saved2).unwrap();
+    let reread2 = xs_formats::read(&saved2).unwrap();
     let r_p2 = flow(&reread2).body.iter().find_map(|b| if let Block::Paragraph(p) = b { if p.id == p_id { Some(p) } else { None } } else { None }).unwrap();
     assert_eq!(
         r_p2.runs[0].kind,
@@ -5117,7 +5117,7 @@ fn test_combo_box_control_load_select_save() {
 #[test]
 fn test_date_picker_control_load_step_save() {
     let data = std::fs::read(path(REPORT)).unwrap();
-    let opened = ibis_formats::open(data).unwrap();
+    let opened = xs_formats::open(data).unwrap();
     let mut document = Document::new(opened.presentation.clone());
 
     let p_id = flow(document.presentation()).body.iter().find_map(|b| if let Block::Paragraph(p) = b { Some(p.id) } else { None }).unwrap();
@@ -5210,14 +5210,14 @@ fn test_date_picker_control_load_step_save() {
 
     // 5. 保存と XML 検証
     let saved = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let xml = ibis_formats::test_files::part_text(&saved, "word/document.xml").unwrap();
+    let xml = xs_formats::test_files::part_text(&saved, "word/document.xml").unwrap();
     assert!(xml.contains("w:date"), "contains w:date tag in XML: {xml}");
     assert!(xml.contains("w:fullDate=\"2026-10-10T00:00:00Z\""), "contains w:fullDate in XML: {xml}");
     assert!(xml.contains("<w:dateFormat w:val=\"yyyy/M/d\"/>"), "contains w:dateFormat in XML: {xml}");
     assert!(xml.contains("<w:t>2026/10/10</w:t>"), "contains date text run: {xml}");
 
     // 6. 再オープン検証（保持・復元）
-    let reread = ibis_formats::read(&saved).unwrap();
+    let reread = xs_formats::read(&saved).unwrap();
     let reread_flow = flow(&reread);
     let r_p = reread_flow.body.iter().find_map(|b| if let Block::Paragraph(p) = b { if p.id == p_id { Some(p) } else { None } } else { None }).unwrap();
     assert_eq!(
@@ -5230,7 +5230,7 @@ fn test_date_picker_control_load_step_save() {
     );
 
     // 7. 再オープン後の日付変更（2026-10-10 -> 2026-10-11）と再保存検証
-    let opened2 = ibis_formats::open(saved).unwrap();
+    let opened2 = xs_formats::open(saved).unwrap();
     let mut document2 = Document::new(opened2.presentation.clone());
     let at0 = FlowPos::new(p_id, 0);
     let date3 = "2026-10-11T00:00:00Z".to_string();
@@ -5241,11 +5241,11 @@ fn test_date_picker_control_load_step_save() {
         text: text3.clone(),
     })]).unwrap();
     let saved2 = opened2.source.save(document2.presentation(), SaveOptions::default()).unwrap();
-    let xml2 = ibis_formats::test_files::part_text(&saved2, "word/document.xml").unwrap();
+    let xml2 = xs_formats::test_files::part_text(&saved2, "word/document.xml").unwrap();
     assert!(xml2.contains("<w:t>2026/10/11</w:t>"), "contains updated date text run: {xml2}");
     assert!(xml2.contains("w:fullDate=\"2026-10-11T00:00:00Z\""), "contains updated fullDate: {xml2}");
 
-    let reread2 = ibis_formats::read(&saved2).unwrap();
+    let reread2 = xs_formats::read(&saved2).unwrap();
     let r_p2 = flow(&reread2).body.iter().find_map(|b| if let Block::Paragraph(p) = b { if p.id == p_id { Some(p) } else { None } } else { None }).unwrap();
     assert_eq!(
         r_p2.runs[0].kind,
@@ -5260,7 +5260,7 @@ fn test_date_picker_control_load_step_save() {
 #[test]
 fn test_rich_text_control_load_edit_save() {
     let bytes = std::fs::read(path(REPORT)).unwrap();
-    let opened = ibis_formats::open(bytes).unwrap();
+    let opened = xs_formats::open(bytes).unwrap();
     let mut document = Document::new(opened.presentation.clone());
 
     let p_id = flow(document.presentation()).body.iter().find_map(|b| if let Block::Paragraph(p) = b { Some(p.id) } else { None }).unwrap();
@@ -5324,13 +5324,13 @@ fn test_rich_text_control_load_edit_save() {
 
     // 4. 保存と XML 検証
     let saved = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let xml = ibis_formats::test_files::part_text(&saved, "word/document.xml").unwrap();
+    let xml = xs_formats::test_files::part_text(&saved, "word/document.xml").unwrap();
     assert!(xml.contains("<w:sdt>"), "contains w:sdt in XML: {xml}");
     assert!(xml.contains("<w:placeholder>"), "contains w:placeholder in XML: {xml}");
     assert!(xml.contains("<w:t>リッチテキスト更新値</w:t>"), "contains rich text run: {xml}");
 
     // 5. 再オープン検証
-    let reread = ibis_formats::read(&saved).unwrap();
+    let reread = xs_formats::read(&saved).unwrap();
     let reread_flow = flow(&reread);
     let r_p = reread_flow.body.iter().find_map(|b| if let Block::Paragraph(p) = b { if p.id == p_id { Some(p) } else { None } } else { None }).unwrap();
     assert_eq!(
@@ -5344,7 +5344,7 @@ fn test_rich_text_control_load_edit_save() {
 #[test]
 fn test_plain_text_control_load_edit_save() {
     let bytes = std::fs::read(path(REPORT)).unwrap();
-    let opened = ibis_formats::open(bytes).unwrap();
+    let opened = xs_formats::open(bytes).unwrap();
     let mut document = Document::new(opened.presentation.clone());
 
     let p_id = flow(document.presentation()).body.iter().find_map(|b| if let Block::Paragraph(p) = b { Some(p.id) } else { None }).unwrap();
@@ -5408,13 +5408,13 @@ fn test_plain_text_control_load_edit_save() {
 
     // 4. 保存と XML 検証
     let saved = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let xml = ibis_formats::test_files::part_text(&saved, "word/document.xml").unwrap();
+    let xml = xs_formats::test_files::part_text(&saved, "word/document.xml").unwrap();
     assert!(xml.contains("<w:sdt>"), "contains w:sdt in XML: {xml}");
     assert!(xml.contains("<w:text/>"), "contains w:text in XML: {xml}");
     assert!(xml.contains("<w:t>プレーンテキスト更新値</w:t>"), "contains plain text run: {xml}");
 
     // 5. 再オープン検証
-    let reread = ibis_formats::read(&saved).unwrap();
+    let reread = xs_formats::read(&saved).unwrap();
     let reread_flow = flow(&reread);
     let r_p = reread_flow.body.iter().find_map(|b| if let Block::Paragraph(p) = b { if p.id == p_id { Some(p) } else { None } } else { None }).unwrap();
     assert_eq!(
@@ -5428,15 +5428,15 @@ fn test_plain_text_control_load_edit_save() {
 #[test]
 fn test_picture_content_control_roundtrip() {
     let bytes = std::fs::read(path(REPORT)).unwrap();
-    let opened = ibis_formats::open(bytes).unwrap();
+    let opened = xs_formats::open(bytes).unwrap();
     let mut document = Document::new(opened.presentation.clone());
 
     let p_id = flow(document.presentation()).body.iter().find_map(|b| if let Block::Paragraph(p) = b { Some(p.id) } else { None }).unwrap();
     let at = FlowPos::new(p_id, 0);
 
     // 1. 画像コントロール（DOCX-FORM-003）の挿入
-    let media = document.ids().add_media(ibis_doc_model::MediaFormat::Png, ibis_doc_model::DEFAULT_PICTURE_CONTROL_PLACEHOLDER_PNG.to_vec());
-    let size = ibis_doc_model::EmuSize::new(ibis_doc_model::DEFAULT_PICTURE_CONTROL_WIDTH_EMU, ibis_doc_model::DEFAULT_PICTURE_CONTROL_HEIGHT_EMU);
+    let media = document.ids().add_media(xs_doc_model::MediaFormat::Png, xs_doc_model::DEFAULT_PICTURE_CONTROL_PLACEHOLDER_PNG.to_vec());
+    let size = xs_doc_model::EmuSize::new(xs_doc_model::DEFAULT_PICTURE_CONTROL_WIDTH_EMU, xs_doc_model::DEFAULT_PICTURE_CONTROL_HEIGHT_EMU);
     let cmd = FlowCommand::InsertPictureControl {
         at,
         media,
@@ -5446,10 +5446,10 @@ fn test_picture_content_control_roundtrip() {
     document.execute(vec![Command::Flow(cmd)]).unwrap();
 
     // 2. プロパティ（タイトル・タグ・ロック）の設定
-    let info = ibis_doc_model::ControlInfo {
+    let info = xs_doc_model::ControlInfo {
         title: "ProfilePicture".to_string(),
         tag: "TAG_PIC_01".to_string(),
-        lock: ibis_doc_model::ControlLock::None,
+        lock: xs_doc_model::ControlLock::None,
     };
     document.execute(vec![Command::Flow(FlowCommand::SetControlInfo { at, info: Some(Box::new(info)) })]).unwrap();
 
@@ -5461,7 +5461,7 @@ fn test_picture_content_control_roundtrip() {
         0x05, 0x00, 0x01, 0x0d, 0x0a, 0x2d, 0xb4, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae,
         0x42, 0x60, 0x82,
     ];
-    let new_media = document.ids().add_media(ibis_doc_model::MediaFormat::Png, new_png);
+    let new_media = document.ids().add_media(xs_doc_model::MediaFormat::Png, new_png);
     document.execute(vec![Command::Flow(FlowCommand::ReplacePicture { at, media: new_media, size: None })]).unwrap();
 
     {
@@ -5488,14 +5488,14 @@ fn test_picture_content_control_roundtrip() {
 
     // 5. 保存と XML 検証
     let saved = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let xml = ibis_formats::test_files::part_text(&saved, "word/document.xml").unwrap();
+    let xml = xs_formats::test_files::part_text(&saved, "word/document.xml").unwrap();
     assert!(xml.contains("<w:sdt>"), "contains w:sdt in XML: {xml}");
     assert!(xml.contains("picture"), "contains picture in XML: {xml}");
     assert!(xml.contains("ProfilePicture"), "contains alias in XML: {xml}");
     assert!(xml.contains("TAG_PIC_01"), "contains tag in XML: {xml}");
 
     // 6. 再オープン検証
-    let reread = ibis_formats::read(&saved).unwrap();
+    let reread = xs_formats::read(&saved).unwrap();
     let reread_flow = flow(&reread);
     let r_p = reread_flow.body.iter().find_map(|b| if let Block::Paragraph(p) = b { if p.id == p_id { Some(p) } else { None } } else { None }).unwrap();
     assert!(matches!(r_p.runs[0].kind, FlowRunKind::PictureControl { placeholder: false, .. }));
@@ -5506,7 +5506,7 @@ fn test_picture_content_control_roundtrip() {
 #[test]
 fn test_building_block_gallery_content_control_roundtrip() {
     let bytes = std::fs::read(path(REPORT)).unwrap();
-    let opened = ibis_formats::open(bytes).unwrap();
+    let opened = xs_formats::open(bytes).unwrap();
     let mut document = Document::new(opened.presentation.clone());
 
     let p_id = flow(document.presentation()).body.iter().find_map(|b| if let Block::Paragraph(p) = b { Some(p.id) } else { None }).unwrap();
@@ -5518,17 +5518,17 @@ fn test_building_block_gallery_content_control_roundtrip() {
         kind: FlowRunKind::BuildingBlockGallery {
             gallery: "Custom".to_string(),
             category: "General".to_string(),
-            text: ibis_doc_model::DEFAULT_BUILDING_BLOCK_GALLERY_PROMPT.to_string(),
+            text: xs_doc_model::DEFAULT_BUILDING_BLOCK_GALLERY_PROMPT.to_string(),
             placeholder: true,
         },
     };
     document.execute(vec![Command::Flow(cmd)]).unwrap();
 
     // 2. プロパティ（タイトル・タグ）の設定
-    let info = ibis_doc_model::ControlInfo {
+    let info = xs_doc_model::ControlInfo {
         title: "MyGallery".to_string(),
         tag: "TAG_BBG_01".to_string(),
-        lock: ibis_doc_model::ControlLock::None,
+        lock: xs_doc_model::ControlLock::None,
     };
     document.execute(vec![Command::Flow(FlowCommand::SetControlInfo { at, info: Some(Box::new(info)) })]).unwrap();
 
@@ -5562,7 +5562,7 @@ fn test_building_block_gallery_content_control_roundtrip() {
         let doc = flow(document.presentation());
         let p = doc.body.iter().find_map(|b| if let Block::Paragraph(p) = b { if p.id == p_id { Some(p) } else { None } } else { None }).unwrap();
         assert!(matches!(&p.runs[0].kind, FlowRunKind::BuildingBlockGallery { text, placeholder, .. }
-            if text == ibis_doc_model::DEFAULT_BUILDING_BLOCK_GALLERY_PROMPT && *placeholder));
+            if text == xs_doc_model::DEFAULT_BUILDING_BLOCK_GALLERY_PROMPT && *placeholder));
     }
     assert!(document.redo());
     {
@@ -5574,7 +5574,7 @@ fn test_building_block_gallery_content_control_roundtrip() {
 
     // 6. 保存と XML 検証
     let saved = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let xml = ibis_formats::test_files::part_text(&saved, "word/document.xml").unwrap();
+    let xml = xs_formats::test_files::part_text(&saved, "word/document.xml").unwrap();
     assert!(xml.contains("<w:sdt>"), "contains w:sdt in XML: {xml}");
     assert!(xml.contains("docPartList"), "contains docPartList in XML: {xml}");
     assert!(xml.contains("Quick Parts"), "contains Quick Parts in XML: {xml}");
@@ -5584,7 +5584,7 @@ fn test_building_block_gallery_content_control_roundtrip() {
     assert!(xml.contains("SelectedBuildingBlockText"), "contains text in XML: {xml}");
 
     // 7. 再オープン検証
-    let reread = ibis_formats::read(&saved).unwrap();
+    let reread = xs_formats::read(&saved).unwrap();
     let reread_flow = flow(&reread);
     let r_p = reread_flow.body.iter().find_map(|b| if let Block::Paragraph(p) = b { if p.id == p_id { Some(p) } else { None } } else { None }).unwrap();
     assert!(matches!(&r_p.runs[0].kind, FlowRunKind::BuildingBlockGallery { gallery, category, text, placeholder }
@@ -5596,7 +5596,7 @@ fn test_building_block_gallery_content_control_roundtrip() {
 #[test]
 fn test_repeating_section_content_control_roundtrip() {
     let bytes = std::fs::read(path(REPORT)).unwrap();
-    let opened = ibis_formats::open(bytes).unwrap();
+    let opened = xs_formats::open(bytes).unwrap();
     let mut document = Document::new(opened.presentation.clone());
 
     let p_id = flow(document.presentation()).body.iter().find_map(|b| if let Block::Paragraph(p) = b { Some(p.id) } else { None }).unwrap();
@@ -5606,7 +5606,7 @@ fn test_repeating_section_content_control_roundtrip() {
     let cmd = FlowCommand::InsertField {
         at,
         kind: FlowRunKind::RepeatingSection {
-            section_title: ibis_doc_model::DEFAULT_REPEATING_SECTION_TITLE.to_string(),
+            section_title: xs_doc_model::DEFAULT_REPEATING_SECTION_TITLE.to_string(),
             items: vec!["Section 1".to_string()],
             selected: 0,
             do_not_allow_insert_delete: false,
@@ -5615,10 +5615,10 @@ fn test_repeating_section_content_control_roundtrip() {
     document.execute(vec![Command::Flow(cmd)]).unwrap();
 
     // 2. プロパティ（タイトル・タグ）の設定
-    let info = ibis_doc_model::ControlInfo {
+    let info = xs_doc_model::ControlInfo {
         title: "InvoiceItems".to_string(),
         tag: "TAG_REP_01".to_string(),
-        lock: ibis_doc_model::ControlLock::None,
+        lock: xs_doc_model::ControlLock::None,
     };
     document.execute(vec![Command::Flow(FlowCommand::SetControlInfo { at, info: Some(Box::new(info)) })]).unwrap();
 
@@ -5664,7 +5664,7 @@ fn test_repeating_section_content_control_roundtrip() {
 
     // 6. 保存と XML 検証
     let saved = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let xml = ibis_formats::test_files::part_text(&saved, "word/document.xml").unwrap();
+    let xml = xs_formats::test_files::part_text(&saved, "word/document.xml").unwrap();
     assert!(xml.contains("<w:sdt>"), "contains w:sdt in XML: {xml}");
     assert!(xml.contains("repeatingSection"), "contains repeatingSection in XML: {xml}");
     assert!(xml.contains("sectionTitle"), "contains sectionTitle in XML: {xml}");
@@ -5676,7 +5676,7 @@ fn test_repeating_section_content_control_roundtrip() {
     assert!(xml.contains("Section 2"), "contains Section 2 in XML: {xml}");
 
     // 7. 再オープン検証
-    let reread = ibis_formats::read(&saved).unwrap();
+    let reread = xs_formats::read(&saved).unwrap();
     let reread_flow = flow(&reread);
     let r_p = reread_flow.body.iter().find_map(|b| if let Block::Paragraph(p) = b { if p.id == p_id { Some(p) } else { None } } else { None }).unwrap();
     assert!(matches!(&r_p.runs[0].kind, FlowRunKind::RepeatingSection { section_title, items, .. }
@@ -5688,7 +5688,7 @@ fn test_repeating_section_content_control_roundtrip() {
 #[test]
 fn test_group_content_control_roundtrip() {
     let bytes = std::fs::read(path(REPORT)).unwrap();
-    let opened = ibis_formats::open(bytes).unwrap();
+    let opened = xs_formats::open(bytes).unwrap();
     let mut document = Document::new(opened.presentation.clone());
 
     let p_id = flow(document.presentation()).body.iter().find_map(|b| if let Block::Paragraph(p) = b { Some(p.id) } else { None }).unwrap();
@@ -5704,10 +5704,10 @@ fn test_group_content_control_roundtrip() {
     document.execute(vec![Command::Flow(cmd)]).unwrap();
 
     // 2. プロパティ（タイトル・タグ）の設定
-    let info = ibis_doc_model::ControlInfo {
+    let info = xs_doc_model::ControlInfo {
         title: "SectionGroup".to_string(),
         tag: "TAG_GRP_01".to_string(),
-        lock: ibis_doc_model::ControlLock::None,
+        lock: xs_doc_model::ControlLock::None,
     };
     document.execute(vec![Command::Flow(FlowCommand::SetControlInfo { at, info: Some(Box::new(info)) })]).unwrap();
 
@@ -5738,7 +5738,7 @@ fn test_group_content_control_roundtrip() {
 
     // 4. 保存と XML 検証
     let saved = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let xml = ibis_formats::test_files::part_text(&saved, "word/document.xml").unwrap();
+    let xml = xs_formats::test_files::part_text(&saved, "word/document.xml").unwrap();
     assert!(xml.contains("<w:sdt>"), "contains w:sdt in XML: {xml}");
     assert!(xml.contains("<w:group/>"), "contains <w:group/> in XML: {xml}");
     assert!(xml.contains("SectionGroup"), "contains SectionGroup in XML: {xml}");
@@ -5746,7 +5746,7 @@ fn test_group_content_control_roundtrip() {
     assert!(xml.contains("Grouped Section Text"), "contains Grouped Section Text in XML: {xml}");
 
     // 5. 再オープン検証
-    let reread = ibis_formats::read(&saved).unwrap();
+    let reread = xs_formats::read(&saved).unwrap();
     let reread_flow = flow(&reread);
     let r_p = reread_flow.body.iter().find_map(|b| if let Block::Paragraph(p) = b { if p.id == p_id { Some(p) } else { None } } else { None }).unwrap();
     assert!(matches!(&r_p.runs[0].kind, FlowRunKind::Group { text, placeholder }
@@ -5777,95 +5777,95 @@ fn test_group_content_control_roundtrip() {
 #[test]
 fn test_document_view_mode_settings_save_and_reload() {
     let data = std::fs::read(path(REPORT)).unwrap();
-    let opened = ibis_formats::open(data.clone()).unwrap();
+    let opened = xs_formats::open(data.clone()).unwrap();
     let mut document = Document::new(opened.presentation);
 
     // 1. 初期状態は Print
-    assert_eq!(flow(document.presentation()).view_mode, ibis_doc_model::DocumentViewMode::Print);
+    assert_eq!(flow(document.presentation()).view_mode, xs_doc_model::DocumentViewMode::Print);
 
     // 2. 閲覧モード (Reading) へ変更
-    document.execute(vec![Command::Flow(FlowCommand::SetViewMode(ibis_doc_model::DocumentViewMode::Reading))]).unwrap();
-    assert_eq!(flow(document.presentation()).view_mode, ibis_doc_model::DocumentViewMode::Reading);
+    document.execute(vec![Command::Flow(FlowCommand::SetViewMode(xs_doc_model::DocumentViewMode::Reading))]).unwrap();
+    assert_eq!(flow(document.presentation()).view_mode, xs_doc_model::DocumentViewMode::Reading);
 
     // 3. 保存して settings.xml を検証
     let saved = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let pkg = ibis_ooxml::Package::open(saved.clone()).unwrap();
+    let pkg = xs_ooxml::Package::open(saved.clone()).unwrap();
     let settings_xml = pkg.read("word/settings.xml").unwrap();
     let settings_str = String::from_utf8_lossy(&settings_xml);
     assert!(settings_str.contains("view"), "settings.xml must contain view: {settings_str}");
     assert!(settings_str.contains("reading"), "settings.xml must contain reading: {settings_str}");
 
     // 4. 再オープン検証
-    let reread = ibis_formats::open(saved).unwrap();
-    assert_eq!(flow(&reread.presentation).view_mode, ibis_doc_model::DocumentViewMode::Reading);
+    let reread = xs_formats::open(saved).unwrap();
+    assert_eq!(flow(&reread.presentation).view_mode, xs_doc_model::DocumentViewMode::Reading);
 
     // 5. 1手 Undo で Print に戻る
     assert!(document.undo());
-    assert_eq!(flow(document.presentation()).view_mode, ibis_doc_model::DocumentViewMode::Print);
+    assert_eq!(flow(document.presentation()).view_mode, xs_doc_model::DocumentViewMode::Print);
 
     // 6. Redo で Reading に戻る
     assert!(document.redo());
-    assert_eq!(flow(document.presentation()).view_mode, ibis_doc_model::DocumentViewMode::Reading);
+    assert_eq!(flow(document.presentation()).view_mode, xs_doc_model::DocumentViewMode::Reading);
 
     // 7. Web レイアウト (Web) へ変更・保存・再オープン
-    document.execute(vec![Command::Flow(FlowCommand::SetViewMode(ibis_doc_model::DocumentViewMode::Web))]).unwrap();
-    assert_eq!(flow(document.presentation()).view_mode, ibis_doc_model::DocumentViewMode::Web);
+    document.execute(vec![Command::Flow(FlowCommand::SetViewMode(xs_doc_model::DocumentViewMode::Web))]).unwrap();
+    assert_eq!(flow(document.presentation()).view_mode, xs_doc_model::DocumentViewMode::Web);
     let saved_web = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let pkg_web = ibis_ooxml::Package::open(saved_web.clone()).unwrap();
+    let pkg_web = xs_ooxml::Package::open(saved_web.clone()).unwrap();
     let settings_web = String::from_utf8_lossy(&pkg_web.read("word/settings.xml").unwrap()).to_string();
     assert!(settings_web.contains("web"), "settings.xml must contain web: {settings_web}");
-    let reread_web = ibis_formats::open(saved_web).unwrap();
-    assert_eq!(flow(&reread_web.presentation).view_mode, ibis_doc_model::DocumentViewMode::Web);
+    let reread_web = xs_formats::open(saved_web).unwrap();
+    assert_eq!(flow(&reread_web.presentation).view_mode, xs_doc_model::DocumentViewMode::Web);
 
     // 8. 下書き (Draft / normal) へ変更・保存・再オープン
-    document.execute(vec![Command::Flow(FlowCommand::SetViewMode(ibis_doc_model::DocumentViewMode::Draft))]).unwrap();
-    assert_eq!(flow(document.presentation()).view_mode, ibis_doc_model::DocumentViewMode::Draft);
+    document.execute(vec![Command::Flow(FlowCommand::SetViewMode(xs_doc_model::DocumentViewMode::Draft))]).unwrap();
+    assert_eq!(flow(document.presentation()).view_mode, xs_doc_model::DocumentViewMode::Draft);
     let saved_draft = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let pkg_draft = ibis_ooxml::Package::open(saved_draft.clone()).unwrap();
+    let pkg_draft = xs_ooxml::Package::open(saved_draft.clone()).unwrap();
     let settings_draft = String::from_utf8_lossy(&pkg_draft.read("word/settings.xml").unwrap()).to_string();
     assert!(settings_draft.contains("normal"), "settings.xml must contain normal for draft: {settings_draft}");
-    let reread_draft = ibis_formats::open(saved_draft).unwrap();
-    assert_eq!(flow(&reread_draft.presentation).view_mode, ibis_doc_model::DocumentViewMode::Draft);
+    let reread_draft = xs_formats::open(saved_draft).unwrap();
+    assert_eq!(flow(&reread_draft.presentation).view_mode, xs_doc_model::DocumentViewMode::Draft);
 
     // 9. アウトライン (Outline) へ変更・保存・再オープン
-    document.execute(vec![Command::Flow(FlowCommand::SetViewMode(ibis_doc_model::DocumentViewMode::Outline))]).unwrap();
-    assert_eq!(flow(document.presentation()).view_mode, ibis_doc_model::DocumentViewMode::Outline);
+    document.execute(vec![Command::Flow(FlowCommand::SetViewMode(xs_doc_model::DocumentViewMode::Outline))]).unwrap();
+    assert_eq!(flow(document.presentation()).view_mode, xs_doc_model::DocumentViewMode::Outline);
     let saved_outline = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let pkg_outline = ibis_ooxml::Package::open(saved_outline.clone()).unwrap();
+    let pkg_outline = xs_ooxml::Package::open(saved_outline.clone()).unwrap();
     let settings_outline = String::from_utf8_lossy(&pkg_outline.read("word/settings.xml").unwrap()).to_string();
     assert!(settings_outline.contains("outline"), "settings.xml must contain outline: {settings_outline}");
-    let reread_outline = ibis_formats::open(saved_outline.clone()).unwrap();
-    assert_eq!(flow(&reread_outline.presentation).view_mode, ibis_doc_model::DocumentViewMode::Outline);
+    let reread_outline = xs_formats::open(saved_outline.clone()).unwrap();
+    assert_eq!(flow(&reread_outline.presentation).view_mode, xs_doc_model::DocumentViewMode::Outline);
 
     // 10. 印刷レイアウト (Print) へ復帰・保存・再オープン
-    let reread_outline_doc = ibis_formats::open(saved_outline).unwrap();
+    let reread_outline_doc = xs_formats::open(saved_outline).unwrap();
     let mut doc_from_outline = Document::new(reread_outline_doc.presentation);
-    doc_from_outline.execute(vec![Command::Flow(FlowCommand::SetViewMode(ibis_doc_model::DocumentViewMode::Print))]).unwrap();
-    assert_eq!(flow(doc_from_outline.presentation()).view_mode, ibis_doc_model::DocumentViewMode::Print);
+    doc_from_outline.execute(vec![Command::Flow(FlowCommand::SetViewMode(xs_doc_model::DocumentViewMode::Print))]).unwrap();
+    assert_eq!(flow(doc_from_outline.presentation()).view_mode, xs_doc_model::DocumentViewMode::Print);
     let saved_print = reread_outline_doc.source.save(doc_from_outline.presentation(), SaveOptions::default()).unwrap();
-    let pkg_print = ibis_ooxml::Package::open(saved_print.clone()).unwrap();
+    let pkg_print = xs_ooxml::Package::open(saved_print.clone()).unwrap();
     let settings_print = String::from_utf8_lossy(&pkg_print.read("word/settings.xml").unwrap()).to_string();
     assert!(settings_print.contains("print"), "settings.xml must contain print: {settings_print}");
-    let reread_print = ibis_formats::open(saved_print).unwrap();
-    assert_eq!(flow(&reread_print.presentation).view_mode, ibis_doc_model::DocumentViewMode::Print);
+    let reread_print = xs_formats::open(saved_print).unwrap();
+    assert_eq!(flow(&reread_print.presentation).view_mode, xs_doc_model::DocumentViewMode::Print);
 }
 
 #[test]
 fn test_document_protection_settings_save_and_reload() {
     let data = std::fs::read(path(REPORT)).unwrap();
-    let opened = ibis_formats::open(data.clone()).unwrap();
+    let opened = xs_formats::open(data.clone()).unwrap();
     let mut document = Document::new(opened.presentation);
 
     // 1. 初期状態は None
-    assert_eq!(flow(document.presentation()).protection, ibis_doc_model::DocumentProtection::None);
+    assert_eq!(flow(document.presentation()).protection, xs_doc_model::DocumentProtection::None);
 
     // 2. 読み取り専用 (ReadOnly) 保護へ変更
-    document.execute(vec![Command::Flow(FlowCommand::SetDocumentProtection(ibis_doc_model::DocumentProtection::ReadOnly))]).unwrap();
-    assert_eq!(flow(document.presentation()).protection, ibis_doc_model::DocumentProtection::ReadOnly);
+    document.execute(vec![Command::Flow(FlowCommand::SetDocumentProtection(xs_doc_model::DocumentProtection::ReadOnly))]).unwrap();
+    assert_eq!(flow(document.presentation()).protection, xs_doc_model::DocumentProtection::ReadOnly);
 
     // 3. 保存して settings.xml を検証
     let saved = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let pkg = ibis_ooxml::Package::open(saved.clone()).unwrap();
+    let pkg = xs_ooxml::Package::open(saved.clone()).unwrap();
     let settings_xml = pkg.read("word/settings.xml").unwrap();
     let settings_str = String::from_utf8_lossy(&settings_xml);
     assert!(settings_str.contains("documentProtection"), "settings.xml must contain documentProtection: {settings_str}");
@@ -5873,61 +5873,61 @@ fn test_document_protection_settings_save_and_reload() {
     assert!(settings_str.contains(r#"w:enforcement="1""#), "settings.xml must contain enforcement=\"1\": {settings_str}");
 
     // 4. 再オープン検証 (ReadOnly)
-    let reread = ibis_formats::open(saved).unwrap();
-    assert_eq!(flow(&reread.presentation).protection, ibis_doc_model::DocumentProtection::ReadOnly);
+    let reread = xs_formats::open(saved).unwrap();
+    assert_eq!(flow(&reread.presentation).protection, xs_doc_model::DocumentProtection::ReadOnly);
 
     // 5. フォーム入力保護 (Forms) へ変更
     let mut document2 = Document::new(reread.presentation);
-    document2.execute(vec![Command::Flow(FlowCommand::SetDocumentProtection(ibis_doc_model::DocumentProtection::Forms))]).unwrap();
-    assert_eq!(flow(document2.presentation()).protection, ibis_doc_model::DocumentProtection::Forms);
+    document2.execute(vec![Command::Flow(FlowCommand::SetDocumentProtection(xs_doc_model::DocumentProtection::Forms))]).unwrap();
+    assert_eq!(flow(document2.presentation()).protection, xs_doc_model::DocumentProtection::Forms);
     let saved2 = reread.source.save(document2.presentation(), SaveOptions::default()).unwrap();
-    let pkg2 = ibis_ooxml::Package::open(saved2.clone()).unwrap();
+    let pkg2 = xs_ooxml::Package::open(saved2.clone()).unwrap();
     let settings_xml2 = pkg2.read("word/settings.xml").unwrap();
     let settings_str2 = String::from_utf8_lossy(&settings_xml2);
     assert!(settings_str2.contains(r#"w:edit="forms""#), "settings.xml must contain edit=\"forms\": {settings_str2}");
 
     // 6. 再オープン検証 (Forms)
-    let reread2 = ibis_formats::open(saved2).unwrap();
-    assert_eq!(flow(&reread2.presentation).protection, ibis_doc_model::DocumentProtection::Forms);
+    let reread2 = xs_formats::open(saved2).unwrap();
+    assert_eq!(flow(&reread2.presentation).protection, xs_doc_model::DocumentProtection::Forms);
 
     // 7. 保護解除 (None)
     let mut document3 = Document::new(reread2.presentation);
-    document3.execute(vec![Command::Flow(FlowCommand::SetDocumentProtection(ibis_doc_model::DocumentProtection::None))]).unwrap();
-    assert_eq!(flow(document3.presentation()).protection, ibis_doc_model::DocumentProtection::None);
+    document3.execute(vec![Command::Flow(FlowCommand::SetDocumentProtection(xs_doc_model::DocumentProtection::None))]).unwrap();
+    assert_eq!(flow(document3.presentation()).protection, xs_doc_model::DocumentProtection::None);
     let saved3 = reread2.source.save(document3.presentation(), SaveOptions::default()).unwrap();
-    let pkg3 = ibis_ooxml::Package::open(saved3.clone()).unwrap();
+    let pkg3 = xs_ooxml::Package::open(saved3.clone()).unwrap();
     let settings_xml3 = pkg3.read("word/settings.xml").unwrap();
     let settings_str3 = String::from_utf8_lossy(&settings_xml3);
     assert!(!settings_str3.contains("documentProtection"), "settings.xml must not contain documentProtection: {settings_str3}");
 
-    let reread3 = ibis_formats::open(saved3).unwrap();
-    assert_eq!(flow(&reread3.presentation).protection, ibis_doc_model::DocumentProtection::None);
+    let reread3 = xs_formats::open(saved3).unwrap();
+    assert_eq!(flow(&reread3.presentation).protection, xs_doc_model::DocumentProtection::None);
 
     // 8. Undo/Redo 検証
     assert!(document.undo());
-    assert_eq!(flow(document.presentation()).protection, ibis_doc_model::DocumentProtection::None);
+    assert_eq!(flow(document.presentation()).protection, xs_doc_model::DocumentProtection::None);
     assert!(document.redo());
-    assert_eq!(flow(document.presentation()).protection, ibis_doc_model::DocumentProtection::ReadOnly);
+    assert_eq!(flow(document.presentation()).protection, xs_doc_model::DocumentProtection::ReadOnly);
 }
 
 #[test]
 fn test_formatting_and_comments_protection_save_and_reload() {
     let data = std::fs::read(path(REPORT)).unwrap();
-    let opened = ibis_formats::open(data.clone()).unwrap();
+    let opened = xs_formats::open(data.clone()).unwrap();
     let mut document = Document::new(opened.presentation);
 
     // 1. 初期状態は formatting_protection == false, protection == None
     assert!(!flow(document.presentation()).formatting_protection);
-    assert_eq!(flow(document.presentation()).protection, ibis_doc_model::DocumentProtection::None);
+    assert_eq!(flow(document.presentation()).protection, xs_doc_model::DocumentProtection::None);
 
     // 2. 書式変更の制限 (formatting_protection = true)
     document.execute(vec![Command::Flow(FlowCommand::SetFormattingProtection(true))]).unwrap();
     assert!(flow(document.presentation()).formatting_protection);
-    assert_eq!(flow(document.presentation()).protection, ibis_doc_model::DocumentProtection::None);
+    assert_eq!(flow(document.presentation()).protection, xs_doc_model::DocumentProtection::None);
 
     // 3. 保存して settings.xml を検証 (w:formatting="1", w:enforcement="1", edit 属性なし)
     let saved = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let pkg = ibis_ooxml::Package::open(saved.clone()).unwrap();
+    let pkg = xs_ooxml::Package::open(saved.clone()).unwrap();
     let settings_xml = pkg.read("word/settings.xml").unwrap();
     let settings_str = String::from_utf8_lossy(&settings_xml);
     assert!(settings_str.contains("documentProtection"), "settings.xml must contain documentProtection: {settings_str}");
@@ -5936,46 +5936,46 @@ fn test_formatting_and_comments_protection_save_and_reload() {
     assert!(!settings_str.contains(r#"w:edit="#), "settings.xml must not contain edit attribute: {settings_str}");
 
     // 4. 再オープン検証 (formatting_protection == true)
-    let reread = ibis_formats::open(saved).unwrap();
+    let reread = xs_formats::open(saved).unwrap();
     assert!(flow(&reread.presentation).formatting_protection);
-    assert_eq!(flow(&reread.presentation).protection, ibis_doc_model::DocumentProtection::None);
+    assert_eq!(flow(&reread.presentation).protection, xs_doc_model::DocumentProtection::None);
 
     // 5. コメント保護 (Comments) を同時に設定
     let mut document2 = Document::new(reread.presentation);
-    document2.execute(vec![Command::Flow(FlowCommand::SetDocumentProtection(ibis_doc_model::DocumentProtection::Comments))]).unwrap();
+    document2.execute(vec![Command::Flow(FlowCommand::SetDocumentProtection(xs_doc_model::DocumentProtection::Comments))]).unwrap();
     assert!(flow(document2.presentation()).formatting_protection);
-    assert_eq!(flow(document2.presentation()).protection, ibis_doc_model::DocumentProtection::Comments);
+    assert_eq!(flow(document2.presentation()).protection, xs_doc_model::DocumentProtection::Comments);
 
     let saved2 = reread.source.save(document2.presentation(), SaveOptions::default()).unwrap();
-    let pkg2 = ibis_ooxml::Package::open(saved2.clone()).unwrap();
+    let pkg2 = xs_ooxml::Package::open(saved2.clone()).unwrap();
     let settings_xml2 = pkg2.read("word/settings.xml").unwrap();
     let settings_str2 = String::from_utf8_lossy(&settings_xml2);
     assert!(settings_str2.contains(r#"w:formatting="1""#), "settings.xml must contain formatting=\"1\": {settings_str2}");
     assert!(settings_str2.contains(r#"w:edit="comments""#), "settings.xml must contain edit=\"comments\": {settings_str2}");
 
     // 6. 再オープン検証 (formatting_protection == true && protection == Comments)
-    let reread2 = ibis_formats::open(saved2).unwrap();
+    let reread2 = xs_formats::open(saved2).unwrap();
     assert!(flow(&reread2.presentation).formatting_protection);
-    assert_eq!(flow(&reread2.presentation).protection, ibis_doc_model::DocumentProtection::Comments);
+    assert_eq!(flow(&reread2.presentation).protection, xs_doc_model::DocumentProtection::Comments);
 
     // 7. 保護全解除 (formatting_protection = false && protection = None)
     let mut document3 = Document::new(reread2.presentation);
     document3.execute(vec![
-        Command::Flow(FlowCommand::SetDocumentProtection(ibis_doc_model::DocumentProtection::None)),
+        Command::Flow(FlowCommand::SetDocumentProtection(xs_doc_model::DocumentProtection::None)),
         Command::Flow(FlowCommand::SetFormattingProtection(false)),
     ]).unwrap();
     assert!(!flow(document3.presentation()).formatting_protection);
-    assert_eq!(flow(document3.presentation()).protection, ibis_doc_model::DocumentProtection::None);
+    assert_eq!(flow(document3.presentation()).protection, xs_doc_model::DocumentProtection::None);
 
     let saved3 = reread2.source.save(document3.presentation(), SaveOptions::default()).unwrap();
-    let pkg3 = ibis_ooxml::Package::open(saved3.clone()).unwrap();
+    let pkg3 = xs_ooxml::Package::open(saved3.clone()).unwrap();
     let settings_xml3 = pkg3.read("word/settings.xml").unwrap();
     let settings_str3 = String::from_utf8_lossy(&settings_xml3);
     assert!(!settings_str3.contains("documentProtection"), "settings.xml must not contain documentProtection: {settings_str3}");
 
-    let reread3 = ibis_formats::open(saved3).unwrap();
+    let reread3 = xs_formats::open(saved3).unwrap();
     assert!(!flow(&reread3.presentation).formatting_protection);
-    assert_eq!(flow(&reread3.presentation).protection, ibis_doc_model::DocumentProtection::None);
+    assert_eq!(flow(&reread3.presentation).protection, xs_doc_model::DocumentProtection::None);
 
     // 8. Undo/Redo 検証
     assert!(document.undo());
@@ -5987,49 +5987,49 @@ fn test_formatting_and_comments_protection_save_and_reload() {
 #[test]
 fn test_interaction_modes_and_persistence() {
     let data = std::fs::read(path(REPORT)).unwrap();
-    let opened = ibis_formats::open(data.clone()).unwrap();
+    let opened = xs_formats::open(data.clone()).unwrap();
     let mut document = Document::new(opened.presentation.clone());
 
     // 1. 初期状態: Editing モード
-    assert_eq!(flow(document.presentation()).interaction_mode, ibis_doc_model::DocumentInteractionMode::Editing);
+    assert_eq!(flow(document.presentation()).interaction_mode, xs_doc_model::DocumentInteractionMode::Editing);
 
     // 2. Reviewing モードへ切替 -> track_changes が true になる
-    document.execute(vec![Command::Flow(FlowCommand::SetInteractionMode(ibis_doc_model::DocumentInteractionMode::Reviewing))]).unwrap();
-    assert_eq!(flow(document.presentation()).interaction_mode, ibis_doc_model::DocumentInteractionMode::Reviewing);
+    document.execute(vec![Command::Flow(FlowCommand::SetInteractionMode(xs_doc_model::DocumentInteractionMode::Reviewing))]).unwrap();
+    assert_eq!(flow(document.presentation()).interaction_mode, xs_doc_model::DocumentInteractionMode::Reviewing);
     assert!(flow(document.presentation()).track_changes, "track_changes must be turned on in Reviewing mode");
 
     // 3. 保存と再読込
     let saved = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let reread = ibis_formats::open(saved.clone()).unwrap();
-    assert_eq!(flow(&reread.presentation).interaction_mode, ibis_doc_model::DocumentInteractionMode::Reviewing);
+    let reread = xs_formats::open(saved.clone()).unwrap();
+    assert_eq!(flow(&reread.presentation).interaction_mode, xs_doc_model::DocumentInteractionMode::Reviewing);
     assert!(flow(&reread.presentation).track_changes);
 
     // 4. Viewing モードへ切替
     let mut document2 = Document::new(reread.presentation);
-    document2.execute(vec![Command::Flow(FlowCommand::SetInteractionMode(ibis_doc_model::DocumentInteractionMode::Viewing))]).unwrap();
-    assert_eq!(flow(document2.presentation()).interaction_mode, ibis_doc_model::DocumentInteractionMode::Viewing);
+    document2.execute(vec![Command::Flow(FlowCommand::SetInteractionMode(xs_doc_model::DocumentInteractionMode::Viewing))]).unwrap();
+    assert_eq!(flow(document2.presentation()).interaction_mode, xs_doc_model::DocumentInteractionMode::Viewing);
 
     // 5. Editing モードへ切替 -> track_changes が false に戻る
-    document2.execute(vec![Command::Flow(FlowCommand::SetInteractionMode(ibis_doc_model::DocumentInteractionMode::Editing))]).unwrap();
-    assert_eq!(flow(document2.presentation()).interaction_mode, ibis_doc_model::DocumentInteractionMode::Editing);
+    document2.execute(vec![Command::Flow(FlowCommand::SetInteractionMode(xs_doc_model::DocumentInteractionMode::Editing))]).unwrap();
+    assert_eq!(flow(document2.presentation()).interaction_mode, xs_doc_model::DocumentInteractionMode::Editing);
     assert!(!flow(document2.presentation()).track_changes, "track_changes should be turned off when switching to Editing");
 
     // 6. Undo/Redo 検証
     assert!(document2.undo());
-    assert_eq!(flow(document2.presentation()).interaction_mode, ibis_doc_model::DocumentInteractionMode::Viewing);
+    assert_eq!(flow(document2.presentation()).interaction_mode, xs_doc_model::DocumentInteractionMode::Viewing);
     assert!(document2.undo());
-    assert_eq!(flow(document2.presentation()).interaction_mode, ibis_doc_model::DocumentInteractionMode::Reviewing);
+    assert_eq!(flow(document2.presentation()).interaction_mode, xs_doc_model::DocumentInteractionMode::Reviewing);
     assert!(flow(document2.presentation()).track_changes);
     assert!(document2.redo());
-    assert_eq!(flow(document2.presentation()).interaction_mode, ibis_doc_model::DocumentInteractionMode::Viewing);
+    assert_eq!(flow(document2.presentation()).interaction_mode, xs_doc_model::DocumentInteractionMode::Viewing);
     assert!(document2.redo());
-    assert_eq!(flow(document2.presentation()).interaction_mode, ibis_doc_model::DocumentInteractionMode::Editing);
+    assert_eq!(flow(document2.presentation()).interaction_mode, xs_doc_model::DocumentInteractionMode::Editing);
 }
 
 #[test]
 fn test_complex_script_font_formatting_and_roundtrip() {
     let data = std::fs::read(path(REPORT)).unwrap();
-    let opened = ibis_formats::open(data.clone()).unwrap();
+    let opened = xs_formats::open(data.clone()).unwrap();
     let mut document = Document::new(opened.presentation.clone());
 
     let p = text_paragraph(flow(document.presentation()), 1).clone();
@@ -6062,14 +6062,14 @@ fn test_complex_script_font_formatting_and_roundtrip() {
 
     // 2. OOXML 保存・XML 検証
     let saved = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let pkg = ibis_ooxml::Package::open(saved.clone()).unwrap();
+    let pkg = xs_ooxml::Package::open(saved.clone()).unwrap();
     let doc_xml = String::from_utf8_lossy(&pkg.read("word/document.xml").unwrap()).to_string();
     assert!(doc_xml.contains("w:cs=\"Traditional Arabic\""), "w:cs attribute preserved in document.xml: {}", doc_xml);
     assert!(doc_xml.contains("w:ascii=\"Calibri\""));
     assert!(doc_xml.contains("w:eastAsia=\"MS Mincho\""));
 
     // 3. 再読込検証
-    let reread = ibis_formats::read(&saved).unwrap();
+    let reread = xs_formats::read(&saved).unwrap();
     let reread_flow = flow(&reread);
     let q = paragraphs(reread_flow).into_iter().find(|q| q.id == p.id).unwrap();
     let qr0 = &q.runs[0];
@@ -6091,7 +6091,7 @@ fn test_complex_script_font_formatting_and_roundtrip() {
 #[test]
 fn test_complex_script_size_and_roundtrip() {
     let data = std::fs::read(path(REPORT)).unwrap();
-    let opened = ibis_formats::open(data.clone()).unwrap();
+    let opened = xs_formats::open(data.clone()).unwrap();
     let mut document = Document::new(opened.presentation.clone());
 
     let p = text_paragraph(flow(document.presentation()), 1).clone();
@@ -6121,13 +6121,13 @@ fn test_complex_script_size_and_roundtrip() {
 
     // 2. OOXML 保存・XML 検証 (w:sz="21" かつ w:szCs="28")
     let saved = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let pkg = ibis_ooxml::Package::open(saved.clone()).unwrap();
+    let pkg = xs_ooxml::Package::open(saved.clone()).unwrap();
     let doc_xml = String::from_utf8_lossy(&pkg.read("word/document.xml").unwrap()).to_string();
     assert!(doc_xml.contains("<w:sz w:val=\"21\"/>"), "w:sz element preserved: {}", doc_xml);
     assert!(doc_xml.contains("<w:szCs w:val=\"28\"/>"), "w:szCs element preserved: {}", doc_xml);
 
     // 3. 再読込検証 (szCs が cs_size に復元されること)
-    let reread = ibis_formats::read(&saved).unwrap();
+    let reread = xs_formats::read(&saved).unwrap();
     let reread_flow = flow(&reread);
     let q = paragraphs(reread_flow).into_iter().find(|q| q.id == p.id).unwrap();
     let qr0 = &q.runs[0];
@@ -6151,7 +6151,7 @@ fn test_complex_script_size_and_roundtrip() {
 #[test]
 fn test_font_effects_outline_shadow_emboss_imprint_roundtrip() {
     let data = std::fs::read(path(REPORT)).unwrap();
-    let opened = ibis_formats::open(data.clone()).unwrap();
+    let opened = xs_formats::open(data.clone()).unwrap();
     let mut document = Document::new(opened.presentation.clone());
 
     let p = text_paragraph(flow(document.presentation()), 1).clone();
@@ -6176,13 +6176,13 @@ fn test_font_effects_outline_shadow_emboss_imprint_roundtrip() {
 
     // 2. OOXML 保存・XML 検証 (<w:outline/>, <w:shadow/>)
     let saved = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let pkg = ibis_ooxml::Package::open(saved.clone()).unwrap();
+    let pkg = xs_ooxml::Package::open(saved.clone()).unwrap();
     let doc_xml = String::from_utf8_lossy(&pkg.read("word/document.xml").unwrap()).to_string();
     assert!(doc_xml.contains("<w:outline/>") || doc_xml.contains("<w:outline "), "w:outline in doc_xml: {}", doc_xml);
     assert!(doc_xml.contains("<w:shadow/>") || doc_xml.contains("<w:shadow "), "w:shadow in doc_xml: {}", doc_xml);
 
     // 3. 再読込検証 (outline, shadow が復元されること)
-    let reread = ibis_formats::read(&saved).unwrap();
+    let reread = xs_formats::read(&saved).unwrap();
     let reread_flow = flow(&reread);
     let q = paragraphs(reread_flow).into_iter().find(|q| q.id == p.id).unwrap();
     let qr0 = &q.runs[0];
@@ -6205,7 +6205,7 @@ fn test_font_effects_outline_shadow_emboss_imprint_roundtrip() {
     assert!(!r0_emboss.style.shadow);
 
     let saved2 = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let pkg2 = ibis_ooxml::Package::open(saved2.clone()).unwrap();
+    let pkg2 = xs_ooxml::Package::open(saved2.clone()).unwrap();
     let doc_xml2 = String::from_utf8_lossy(&pkg2.read("word/document.xml").unwrap()).to_string();
     assert!(doc_xml2.contains("<w:emboss/>") || doc_xml2.contains("<w:emboss "), "w:emboss in doc_xml2");
 
@@ -6240,15 +6240,15 @@ fn test_font_effects_outline_shadow_emboss_imprint_roundtrip() {
 
 
 /// The text of the text box in paragraph `para` of `doc`, with its position.
-fn text_box_of(doc: &FlowDocument, para: u32) -> Option<(usize, String, ibis_doc_model::EmuSize)> {
+fn text_box_of(doc: &FlowDocument, para: u32) -> Option<(usize, String, xs_doc_model::EmuSize)> {
     let p = paragraphs(doc).into_iter().find(|p| p.id == para)?;
     let mut at = 0;
     for r in &p.runs {
-        if let ibis_doc_model::FlowRunKind::Shape(s) = &r.kind
-            && let ibis_doc_model::ShapeKind::Auto(a) = &s.kind
+        if let xs_doc_model::FlowRunKind::Shape(s) = &r.kind
+            && let xs_doc_model::ShapeKind::Auto(a) = &s.kind
             && let Some(body) = &a.text
         {
-            return Some((at, body.text(), ibis_doc_model::EmuSize::new(s.frame.width, s.frame.height)));
+            return Some((at, body.text(), xs_doc_model::EmuSize::new(s.frame.width, s.frame.height)));
         }
         at += r.len();
     }
@@ -6258,10 +6258,10 @@ fn text_box_of(doc: &FlowDocument, para: u32) -> Option<(usize, String, ibis_doc
 #[test]
 fn text_box_insert_and_edit() {
     let data = std::fs::read(path(REPORT)).unwrap();
-    let opened = ibis_formats::open(data.clone()).unwrap();
+    let opened = xs_formats::open(data.clone()).unwrap();
     let mut document = Document::new(opened.presentation.clone());
     let p = text_paragraph(flow(document.presentation()), 4).clone();
-    let size = ibis_doc_model::EmuSize::new(1_828_800, 914_400);
+    let size = xs_doc_model::EmuSize::new(1_828_800, 914_400);
 
     // Insert: saved as a floating text box, read back with its text.
     let at = FlowPos::new(p.id, 2);
@@ -6271,11 +6271,11 @@ fn text_box_insert_and_edit() {
     for (part, _) in &report.differences {
         assert_eq!(part, "word/document.xml", "{}", report.to_json());
     }
-    let reread = ibis_formats::read(&saved).unwrap();
+    let reread = xs_formats::read(&saved).unwrap();
     let (offset, text, got) = text_box_of(flow(&reread), p.id).expect("the text box is saved");
     assert_eq!((offset, text.as_str(), got), (2, "一行目\n二行目 & <三>", size));
     let shape = paragraphs(flow(&reread)).into_iter().find(|q| q.id == p.id).unwrap().runs.iter().find_map(|r| match &r.kind {
-        ibis_doc_model::FlowRunKind::Shape(s) => Some(s.clone()),
+        xs_doc_model::FlowRunKind::Shape(s) => Some(s.clone()),
         _ => None,
     }).unwrap();
     assert_eq!(shape.floating.as_ref().map(|f| f.wrap.as_str()), Some("square"));
@@ -6283,16 +6283,16 @@ fn text_box_insert_and_edit() {
     // Edit the text of the text box (in the model, then the file).
     document.execute(vec![Command::Flow(FlowCommand::SetShapeText { at: FlowPos::new(p.id, 2), text: "書き換え".into() })]).unwrap();
     let saved2 = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let reread2 = ibis_formats::read(&saved2).unwrap();
+    let reread2 = xs_formats::read(&saved2).unwrap();
     assert_eq!(text_box_of(flow(&reread2), p.id).map(|t| t.1).as_deref(), Some("書き換え"));
 
     // A text box read from the file is edited in its own element: the saved
     // copy of the file with the box, edited again.
-    let reopened = ibis_formats::open(saved2.clone()).unwrap();
+    let reopened = xs_formats::open(saved2.clone()).unwrap();
     let mut second = Document::new(reopened.presentation.clone());
     second.execute(vec![Command::Flow(FlowCommand::SetShapeText { at: FlowPos::new(p.id, 2), text: "三度目\n別の行".into() })]).unwrap();
     let saved3 = reopened.source.save(second.presentation(), SaveOptions::default()).unwrap();
-    let reread3 = ibis_formats::read(&saved3).unwrap();
+    let reread3 = xs_formats::read(&saved3).unwrap();
     assert_eq!(text_box_of(flow(&reread3), p.id).map(|t| t.1).as_deref(), Some("三度目\n別の行"));
     // Unedited, it is saved as it was.
     let again = reopened.source.save(&reopened.presentation, SaveOptions::default()).unwrap();
@@ -6313,22 +6313,22 @@ fn text_language_is_written_and_kept() {
             FlowCommand::SetRunFormat { from: FlowPos::new(p.id, 2), to: FlowPos::new(p.id, 6), change: RunChange::Language { lang: Some("fr-FR".into()), east_asia: Some("ko-KR".into()), bidi: None } },
         ]
     });
-    let xml = ibis_formats::test_files::part_text(&out.saved, "word/document.xml").unwrap();
+    let xml = xs_formats::test_files::part_text(&out.saved, "word/document.xml").unwrap();
     assert!(xml.contains("w:val=\"fr-FR\"") && xml.contains("w:eastAsia=\"ko-KR\""), "w:lang is written");
-    let reread = ibis_formats::read(&out.saved).unwrap();
+    let reread = xs_formats::read(&out.saved).unwrap();
     let langs: Vec<(Option<String>, Option<String>)> = paragraphs(flow(&reread)).into_iter().flat_map(|p| p.runs.iter().map(|r| (r.format.lang.clone(), r.format.lang_east_asia.clone())).collect::<Vec<_>>()).collect();
     assert!(langs.contains(&(Some("fr-FR".into()), Some("ko-KR".into()))));
 }
 
 #[test]
 fn picture_bullets_are_read_and_kept() {
-    let data = ibis_formats::test_files::docx_with_picture_bullet(&std::fs::read(path(REPORT)).unwrap());
-    let opened = ibis_formats::open(data.clone()).unwrap();
+    let data = xs_formats::test_files::docx_with_picture_bullet(&std::fs::read(path(REPORT)).unwrap());
+    let opened = xs_formats::open(data.clone()).unwrap();
     let doc = flow(&opened.presentation);
     let level = doc.styles.numbering.level(90, 0).expect("the list");
     assert_eq!(level.pic_bullet, Some(0));
     let &(media, size) = doc.styles.numbering.pic_bullets.get(&0).expect("the bullet's picture");
-    assert_eq!(size, Some(ibis_doc_model::EmuSize::new(9 * 12700, 9 * 12700)));
+    assert_eq!(size, Some(xs_doc_model::EmuSize::new(9 * 12700, 9 * 12700)));
     assert!(!opened.presentation.media(media).map_or(true, |m| m.data.is_empty()), "the picture is in the media");
     // Unchanged, saved as it was; an edit of the text keeps the list.
     assert!(opened.source.save(&opened.presentation, SaveOptions::default()).unwrap() == data);
@@ -6336,7 +6336,7 @@ fn picture_bullets_are_read_and_kept() {
         let p = body_paragraphs(doc).into_iter().rev().find(|p| p.list.is_some_and(|l| l.num_id == 90)).expect("an item");
         vec![FlowCommand::InsertText { at: FlowPos::new(p.id, 2), text: "★".into(), format: None }]
     });
-    let reread = ibis_formats::read(&out.saved).unwrap();
+    let reread = xs_formats::read(&out.saved).unwrap();
     assert_eq!(flow(&reread).styles.numbering.level(90, 0).and_then(|l| l.pic_bullet), Some(0));
 }
 
@@ -6344,65 +6344,65 @@ fn picture_bullets_are_read_and_kept() {
 #[test]
 fn shape_rotation_is_saved_in_the_xfrm() {
     let data = std::fs::read(path(REPORT)).unwrap();
-    let opened = ibis_formats::open(data.clone()).unwrap();
+    let opened = xs_formats::open(data.clone()).unwrap();
     let mut document = Document::new(opened.presentation.clone());
     let p = text_paragraph(flow(document.presentation()), 4).clone();
     let at = FlowPos::new(p.id, 2);
     let rotation_of = |presentation: &Presentation| -> i32 {
         paragraphs(flow(presentation)).into_iter().find(|q| q.id == p.id).unwrap().runs.iter().find_map(|r| match &r.kind {
-            ibis_doc_model::FlowRunKind::Shape(s) => Some(s.rotation),
+            xs_doc_model::FlowRunKind::Shape(s) => Some(s.rotation),
             _ => None,
         }).expect("the text box")
     };
-    document.execute(vec![Command::Flow(FlowCommand::InsertTextBox { at, size: ibis_doc_model::EmuSize::new(1_828_800, 914_400), text: "枠".into() })]).unwrap();
+    document.execute(vec![Command::Flow(FlowCommand::InsertTextBox { at, size: xs_doc_model::EmuSize::new(1_828_800, 914_400), text: "枠".into() })]).unwrap();
     document.execute(vec![Command::Flow(FlowCommand::SetShapeRotation { at, rotation: 30 * 60_000 })]).unwrap();
     let saved = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    assert_eq!(rotation_of(&ibis_formats::read(&saved).unwrap()), 30 * 60_000, "a new box with its turn");
-    let reopened = ibis_formats::open(saved).unwrap();
+    assert_eq!(rotation_of(&xs_formats::read(&saved).unwrap()), 30 * 60_000, "a new box with its turn");
+    let reopened = xs_formats::open(saved).unwrap();
     let mut second = Document::new(reopened.presentation.clone());
     second.execute(vec![Command::Flow(FlowCommand::SetShapeRotation { at, rotation: 75 * 60_000 })]).unwrap();
     let saved2 = reopened.source.save(second.presentation(), SaveOptions::default()).unwrap();
-    assert_eq!(rotation_of(&ibis_formats::read(&saved2).unwrap()), 75 * 60_000, "a box read from the file, turned");
+    assert_eq!(rotation_of(&xs_formats::read(&saved2).unwrap()), 75 * 60_000, "a box read from the file, turned");
     second.execute(vec![Command::Flow(FlowCommand::SetShapeRotation { at, rotation: 0 })]).unwrap();
     let saved3 = reopened.source.save(second.presentation(), SaveOptions::default()).unwrap();
-    assert_eq!(rotation_of(&ibis_formats::read(&saved3).unwrap()), 0, "turned back");
+    assert_eq!(rotation_of(&xs_formats::read(&saved3).unwrap()), 0, "turned back");
 }
 
 #[test]
 fn text_box_geometry_and_text_format() {
     let data = std::fs::read(path(REPORT)).unwrap();
-    let opened = ibis_formats::open(data.clone()).unwrap();
+    let opened = xs_formats::open(data.clone()).unwrap();
     let mut document = Document::new(opened.presentation.clone());
     let p = text_paragraph(flow(document.presentation()), 4).clone();
     let at = FlowPos::new(p.id, 2);
-    let shape_of = |presentation: &Presentation| -> ibis_doc_model::Shape {
+    let shape_of = |presentation: &Presentation| -> xs_doc_model::Shape {
         paragraphs(flow(presentation)).into_iter().find(|q| q.id == p.id).unwrap().runs.iter().find_map(|r| match &r.kind {
-            ibis_doc_model::FlowRunKind::Shape(s) => Some((**s).clone()),
+            xs_doc_model::FlowRunKind::Shape(s) => Some((**s).clone()),
             _ => None,
         }).expect("the text box")
     };
-    document.execute(vec![Command::Flow(FlowCommand::InsertTextBox { at, size: ibis_doc_model::EmuSize::new(1_828_800, 914_400), text: "枠".into() })]).unwrap();
+    document.execute(vec![Command::Flow(FlowCommand::InsertTextBox { at, size: xs_doc_model::EmuSize::new(1_828_800, 914_400), text: "枠".into() })]).unwrap();
     // Moved, resized, bold 14 pt in red.
     document.execute(vec![
-        Command::Flow(FlowCommand::SetShapeGeometry { at, size: Some(ibis_doc_model::EmuSize::new(2_540_000, 1_270_000)), offset: Some((635_000, 317_500)) }),
+        Command::Flow(FlowCommand::SetShapeGeometry { at, size: Some(xs_doc_model::EmuSize::new(2_540_000, 1_270_000)), offset: Some((635_000, 317_500)) }),
         Command::Flow(FlowCommand::SetShapeTextBasicFormat { at, bold: Some(true), italic: None, size: Some(1400), color: Some(Rgb(0xc00000)) }),
     ]).unwrap();
     let saved = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let reread = ibis_formats::read(&saved).unwrap();
+    let reread = xs_formats::read(&saved).unwrap();
     let shape = shape_of(&reread);
     assert_eq!((shape.frame.width, shape.frame.height), (2_540_000, 1_270_000));
     let f = shape.floating.as_ref().expect("floating");
     assert_eq!((f.offset_x, f.offset_y), (635_000, 317_500));
-    let ibis_doc_model::ShapeKind::Auto(a) = &shape.kind else { panic!("an auto shape") };
+    let xs_doc_model::ShapeKind::Auto(a) = &shape.kind else { panic!("an auto shape") };
     let run = &a.text.as_ref().unwrap().paragraphs[0].runs[0];
     assert_eq!((run.style.bold, run.style.font_size, run.style.color), (Some(true), Some(1400), Some(Rgb(0xc00000))));
     // The read box, edited by text only, keeps its formatting; moved only, as well.
-    let reopened = ibis_formats::open(saved.clone()).unwrap();
+    let reopened = xs_formats::open(saved.clone()).unwrap();
     let mut second = Document::new(reopened.presentation.clone());
     second.execute(vec![Command::Flow(FlowCommand::SetShapeGeometry { at, size: None, offset: Some((0, 0)) })]).unwrap();
     let saved2 = reopened.source.save(second.presentation(), SaveOptions::default()).unwrap();
-    let shape2 = shape_of(&ibis_formats::read(&saved2).unwrap());
-    let ibis_doc_model::ShapeKind::Auto(a2) = &shape2.kind else { panic!() };
+    let shape2 = shape_of(&xs_formats::read(&saved2).unwrap());
+    let xs_doc_model::ShapeKind::Auto(a2) = &shape2.kind else { panic!() };
     let run2 = &a2.text.as_ref().unwrap().paragraphs[0].runs[0];
     assert_eq!((run2.style.bold, run2.style.font_size, run2.style.color), (Some(true), Some(1400), Some(Rgb(0xc00000))));
     assert_eq!(shape2.floating.as_ref().map(|f| (f.offset_x, f.offset_y)), Some((0, 0)));
@@ -6415,19 +6415,19 @@ fn text_box_geometry_and_text_format() {
 
 #[test]
 fn text_box_text_effects_are_saved_as_w14_and_read_again() {
-    use ibis_doc_model::{CharacterFormat, Color, Shadow};
+    use xs_doc_model::{CharacterFormat, Color, Shadow};
     let data = std::fs::read(path(REPORT)).unwrap();
-    let opened = ibis_formats::open(data.clone()).unwrap();
+    let opened = xs_formats::open(data.clone()).unwrap();
     let mut document = Document::new(opened.presentation.clone());
     let p = text_paragraph(flow(document.presentation()), 4).clone();
     let at = FlowPos::new(p.id, 2);
-    let shape_of = |presentation: &Presentation| -> ibis_doc_model::Shape {
+    let shape_of = |presentation: &Presentation| -> xs_doc_model::Shape {
         paragraphs(flow(presentation)).into_iter().find(|q| q.id == p.id).unwrap().runs.iter().find_map(|r| match &r.kind {
-            ibis_doc_model::FlowRunKind::Shape(s) => Some((**s).clone()),
+            xs_doc_model::FlowRunKind::Shape(s) => Some((**s).clone()),
             _ => None,
         }).expect("the text box")
     };
-    document.execute(vec![Command::Flow(FlowCommand::InsertTextBox { at, size: ibis_doc_model::EmuSize::new(1_828_800, 914_400), text: "abcdef".into() })]).unwrap();
+    document.execute(vec![Command::Flow(FlowCommand::InsertTextBox { at, size: xs_doc_model::EmuSize::new(1_828_800, 914_400), text: "abcdef".into() })]).unwrap();
     let outline = (Color::opaque(Rgb(0x112233)), 25_400);
     let glow = (Color { rgb: Rgb(0x4472c4), alpha: 102, theme: None }, 63_500);
     let shadow = Shadow::simple(Color { rgb: Rgb(0), alpha: 102, theme: None }, 50_800, 38_100, 2_700_000);
@@ -6438,7 +6438,7 @@ fn text_box_text_effects_are_saved_as_w14_and_read_again() {
         format: CharacterFormat { outline: Some(Some(outline)), glow: Some(Some(glow)), shadow: Some(Some(shadow.clone())), ..Default::default() },
     })]).unwrap();
     let saved = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let xml = String::from_utf8(ibis_ooxml::Package::open(saved.clone()).unwrap().xml("word/document.xml").unwrap().to_bytes()).unwrap();
+    let xml = String::from_utf8(xs_ooxml::Package::open(saved.clone()).unwrap().xml("word/document.xml").unwrap().to_bytes()).unwrap();
     for needle in ["w14:glow", "w14:shadow", "w14:textOutline", "w14:val=\"112233\""] {
         assert!(xml.contains(needle), "{needle} is written");
     }
@@ -6447,8 +6447,8 @@ fn text_box_text_effects_are_saved_as_w14_and_read_again() {
     assert!(root_tag.contains("xmlns:w14="), "w14 is declared");
     let ignorable = root_tag.split("Ignorable=\"").nth(1).and_then(|r| r.split('"').next()).unwrap_or("");
     assert!(ignorable.split_whitespace().any(|p| p == "w14"), "w14 is ignorable: {ignorable}");
-    let reread = ibis_formats::read(&saved).unwrap();
-    let ibis_doc_model::ShapeKind::Auto(a) = &shape_of(&reread).kind else { panic!("an auto shape") };
+    let reread = xs_formats::read(&saved).unwrap();
+    let xs_doc_model::ShapeKind::Auto(a) = &shape_of(&reread).kind else { panic!("an auto shape") };
     let runs = &a.text.as_ref().unwrap().paragraphs[0].runs;
     assert_eq!(runs[0].text, "abc");
     assert_eq!((runs[0].style.outline, runs[0].style.glow), (Some(outline), Some(glow)));
@@ -6456,29 +6456,29 @@ fn text_box_text_effects_are_saved_as_w14_and_read_again() {
     assert_eq!((read_shadow.blur, read_shadow.distance, read_shadow.direction, read_shadow.color), (50_800, 38_100, 2_700_000, shadow.color));
     assert_eq!((runs[1].style.outline, runs[1].style.glow, runs[1].style.shadow.clone()), (None, None, None));
     // Cleared again, they are gone from the file.
-    let mut second = Document::new(ibis_formats::open(saved.clone()).unwrap().presentation);
+    let mut second = Document::new(xs_formats::open(saved.clone()).unwrap().presentation);
     second.execute(vec![Command::Flow(FlowCommand::SetShapeCharacterFormat {
         at,
         range: None,
         format: CharacterFormat { outline: Some(None), glow: Some(None), shadow: Some(None), ..Default::default() },
     })]).unwrap();
-    let reopened = ibis_formats::open(saved).unwrap();
+    let reopened = xs_formats::open(saved).unwrap();
     let saved2 = reopened.source.save(second.presentation(), SaveOptions::default()).unwrap();
-    let xml2 = String::from_utf8(ibis_ooxml::Package::open(saved2).unwrap().xml("word/document.xml").unwrap().to_bytes()).unwrap();
+    let xml2 = String::from_utf8(xs_ooxml::Package::open(saved2).unwrap().xml("word/document.xml").unwrap().to_bytes()).unwrap();
     assert!(!xml2.contains("w14:textOutline") && !xml2.contains("w14:glow"));
 }
 
 #[test]
 fn blocks_moved_are_saved_in_their_new_order() {
-    let data = ibis_formats::test_files::docx_with_outline(&std::fs::read(path(REPORT)).unwrap());
+    let data = xs_formats::test_files::docx_with_outline(&std::fs::read(path(REPORT)).unwrap());
     // 章B (with its text) before 章A (with what is under it), as the outline's move does.
     let out = scenario_data("outline.docx", data, BODY, |doc| {
         let a = doc.body.iter().position(|x| matches!(x, Block::Paragraph(p) if p.text() == "章A")).unwrap();
         let mut blocks: Vec<Block> = doc.body[a + 4..a + 6].to_vec();
         blocks.extend(doc.body[a..a + 4].iter().cloned());
-        vec![FlowCommand::ReplaceBlockRange { container: ibis_doc_model::flow_command::Container::Body, index: a, remove: 6, blocks }]
+        vec![FlowCommand::ReplaceBlockRange { container: xs_doc_model::flow_command::Container::Body, index: a, remove: 6, blocks }]
     });
-    let reread = ibis_formats::read(&out.saved).unwrap();
+    let reread = xs_formats::read(&out.saved).unwrap();
     let all = body_paragraphs(flow(&reread));
     let texts: Vec<String> = all[all.len() - 6..].iter().map(|p| p.text()).collect();
     assert_eq!(texts, vec!["章B", "B本文", "章A", "A本文", "節A-1", "A-1本文"]);
@@ -6487,45 +6487,45 @@ fn blocks_moved_are_saved_in_their_new_order() {
 #[test]
 fn drawn_shape_insert_and_style() {
     let data = std::fs::read(path(REPORT)).unwrap();
-    let opened = ibis_formats::open(data.clone()).unwrap();
+    let opened = xs_formats::open(data.clone()).unwrap();
     let mut document = Document::new(opened.presentation.clone());
     let p = text_paragraph(flow(document.presentation()), 4).clone();
     let at = FlowPos::new(p.id, 2);
-    let shape_of = |presentation: &Presentation| -> ibis_doc_model::Shape {
+    let shape_of = |presentation: &Presentation| -> xs_doc_model::Shape {
         paragraphs(flow(presentation)).into_iter().find(|q| q.id == p.id).unwrap().runs.iter().find_map(|r| match &r.kind {
-            ibis_doc_model::FlowRunKind::Shape(s) => Some((**s).clone()),
+            xs_doc_model::FlowRunKind::Shape(s) => Some((**s).clone()),
             _ => None,
         }).expect("the shape")
     };
-    let size = ibis_doc_model::EmuSize::new(1_270_000, 635_000);
+    let size = xs_doc_model::EmuSize::new(1_270_000, 635_000);
     for (preset, name) in [("rightArrow", "rightArrow"), ("roundRect", "roundRect"), ("ellipse", "ellipse"), ("star5", "star5")] {
-        let geometry = ibis_formats::preset_geometry(preset).unwrap();
+        let geometry = xs_formats::preset_geometry(preset).unwrap();
         document.execute(vec![Command::Flow(FlowCommand::InsertShape { at, size, geometry, fill: Some(Rgb(0x4472C4)), line: Some((Rgb(0x2F528F), 12_700)) })]).unwrap();
         let saved = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-        let shape = shape_of(&ibis_formats::read(&saved).unwrap());
+        let shape = shape_of(&xs_formats::read(&saved).unwrap());
         assert_eq!((shape.frame.width, shape.frame.height), (1_270_000, 635_000), "{preset}");
-        let ibis_doc_model::ShapeKind::Auto(a) = &shape.kind else { panic!("an auto shape: {preset}") };
+        let xs_doc_model::ShapeKind::Auto(a) = &shape.kind else { panic!("an auto shape: {preset}") };
         assert_eq!(a.geometry.preset_name(), Some(name));
-        assert!(matches!(&a.fill, ibis_doc_model::Fill::Solid(c) if c.rgb == Rgb(0x4472C4)), "{preset}: {:?}", a.fill);
+        assert!(matches!(&a.fill, xs_doc_model::Fill::Solid(c) if c.rgb == Rgb(0x4472C4)), "{preset}: {:?}", a.fill);
         assert_eq!(a.stroke.as_ref().map(|s| (s.color.rgb, s.width)), Some((Rgb(0x2F528F), 12_700)));
         assert!(a.text.as_ref().is_some_and(|body|body.text().is_empty()),"new shapes retain their editable empty text body");
         document.undo();
     }
     // Insert, then restyle: a filled red shape without a line; saved, read, restyled again (the old element).
-    document.execute(vec![Command::Flow(FlowCommand::InsertShape { at, size, geometry: ibis_formats::preset_geometry("triangle").unwrap(), fill: Some(Rgb(0x4472C4)), line: Some((Rgb(0x2F528F), 12_700)) })]).unwrap();
+    document.execute(vec![Command::Flow(FlowCommand::InsertShape { at, size, geometry: xs_formats::preset_geometry("triangle").unwrap(), fill: Some(Rgb(0x4472C4)), line: Some((Rgb(0x2F528F), 12_700)) })]).unwrap();
     document.execute(vec![Command::Flow(FlowCommand::SetShapeStyle { at, fill: Some(Some(Rgb(0xC00000))), line: Some(None) })]).unwrap();
     let saved = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let shape = shape_of(&ibis_formats::read(&saved).unwrap());
-    let ibis_doc_model::ShapeKind::Auto(a) = &shape.kind else { panic!() };
-    assert!(matches!(&a.fill, ibis_doc_model::Fill::Solid(c) if c.rgb == Rgb(0xC00000)));
+    let shape = shape_of(&xs_formats::read(&saved).unwrap());
+    let xs_doc_model::ShapeKind::Auto(a) = &shape.kind else { panic!() };
+    assert!(matches!(&a.fill, xs_doc_model::Fill::Solid(c) if c.rgb == Rgb(0xC00000)));
     assert!(a.stroke.is_none());
-    let reopened = ibis_formats::open(saved.clone()).unwrap();
+    let reopened = xs_formats::open(saved.clone()).unwrap();
     let mut second = Document::new(reopened.presentation.clone());
-    second.execute(vec![Command::Flow(FlowCommand::SetShapeStyle { at, fill: Some(None), line: Some(Some((Rgb(0x00B050), 25_400))) }), Command::Flow(FlowCommand::SetShapeGeometry { at, size: Some(ibis_doc_model::EmuSize::new(2_000_000, 1_000_000)), offset: Some((100_000, 200_000)) })]).unwrap();
+    second.execute(vec![Command::Flow(FlowCommand::SetShapeStyle { at, fill: Some(None), line: Some(Some((Rgb(0x00B050), 25_400))) }), Command::Flow(FlowCommand::SetShapeGeometry { at, size: Some(xs_doc_model::EmuSize::new(2_000_000, 1_000_000)), offset: Some((100_000, 200_000)) })]).unwrap();
     let saved2 = reopened.source.save(second.presentation(), SaveOptions::default()).unwrap();
-    let shape2 = shape_of(&ibis_formats::read(&saved2).unwrap());
-    let ibis_doc_model::ShapeKind::Auto(a2) = &shape2.kind else { panic!() };
-    assert!(matches!(a2.fill, ibis_doc_model::Fill::None));
+    let shape2 = shape_of(&xs_formats::read(&saved2).unwrap());
+    let xs_doc_model::ShapeKind::Auto(a2) = &shape2.kind else { panic!() };
+    assert!(matches!(a2.fill, xs_doc_model::Fill::None));
     assert_eq!(a2.stroke.as_ref().map(|s| (s.color.rgb, s.width)), Some((Rgb(0x00B050), 25_400)));
     assert_eq!((shape2.frame.width, shape2.frame.height), (2_000_000, 1_000_000));
     assert_eq!(a2.geometry.preset_name(), Some("triangle"));
@@ -6539,32 +6539,32 @@ fn drawn_shape_insert_and_style() {
 #[test]
 fn connector_with_glue_is_written_read_and_released() {
     let data = std::fs::read(path(REPORT)).unwrap();
-    let opened = ibis_formats::open(data.clone()).unwrap();
+    let opened = xs_formats::open(data.clone()).unwrap();
     let mut document = Document::new(opened.presentation.clone());
     let p = text_paragraph(flow(document.presentation()), 4).clone();
     let at = FlowPos::new(p.id, 2);
-    let connector_of = |presentation: &Presentation| -> ibis_doc_model::Shape {
+    let connector_of = |presentation: &Presentation| -> xs_doc_model::Shape {
         paragraphs(flow(presentation)).into_iter().find(|q| q.id == p.id).unwrap().runs.iter().find_map(|r| match &r.kind {
-            ibis_doc_model::FlowRunKind::Shape(s) => Some((**s).clone()),
+            xs_doc_model::FlowRunKind::Shape(s) => Some((**s).clone()),
             _ => None,
         }).expect("the connector")
     };
-    let mut stroke = ibis_doc_model::Stroke::solid(ibis_doc_model::Color::opaque(Rgb(0x2F528F)), 19_050);
-    stroke.tail = ibis_doc_model::LineEnd::parse(Some("triangle"), None, None);
-    let glue = ibis_doc_model::Glue { start: Some((7, 3)), end: Some((9, 1)) };
-    let geometry = ibis_formats::preset_geometry("curvedConnector3");
-    document.execute(vec![Command::Flow(FlowCommand::InsertConnector { at, size: ibis_doc_model::EmuSize::new(1_905_000, 952_500), stroke, geometry, flip_h: true, flip_v: false, glue })]).unwrap();
+    let mut stroke = xs_doc_model::Stroke::solid(xs_doc_model::Color::opaque(Rgb(0x2F528F)), 19_050);
+    stroke.tail = xs_doc_model::LineEnd::parse(Some("triangle"), None, None);
+    let glue = xs_doc_model::Glue { start: Some((7, 3)), end: Some((9, 1)) };
+    let geometry = xs_formats::preset_geometry("curvedConnector3");
+    document.execute(vec![Command::Flow(FlowCommand::InsertConnector { at, size: xs_doc_model::EmuSize::new(1_905_000, 952_500), stroke, geometry, flip_h: true, flip_v: false, glue })]).unwrap();
     let saved = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let xml = ibis_formats::test_files::part_text(&saved, "word/document.xml").unwrap();
+    let xml = xs_formats::test_files::part_text(&saved, "word/document.xml").unwrap();
     assert!(xml.contains("<wps:cNvCnPr><a:stCxn id=\"7\" idx=\"3\"/><a:endCxn id=\"9\" idx=\"1\"/></wps:cNvCnPr>"), "the glue is written");
     assert!(xml.contains("flipH=\"1\"") && xml.contains("prst=\"curvedConnector3\""));
-    let read = connector_of(&ibis_formats::read(&saved).unwrap());
+    let read = connector_of(&xs_formats::read(&saved).unwrap());
     assert_eq!(read.floating.as_ref().unwrap().glue, glue);
     assert!(read.flip_h && !read.flip_v);
-    let ibis_doc_model::ShapeKind::Auto(auto) = &read.kind else { panic!("a connector's geometry: {:?}", read.kind) };
+    let xs_doc_model::ShapeKind::Auto(auto) = &read.kind else { panic!("a connector's geometry: {:?}", read.kind) };
     assert_eq!(auto.geometry.preset_name(), Some("curvedConnector3"));
     // A connector Word wrote is a `wps:cxnSp` (no text body): it is read too.
-    let mut package = ibis_ooxml::Package::open(saved.clone()).unwrap();
+    let mut package = xs_ooxml::Package::open(saved.clone()).unwrap();
     let start = xml.find("<wps:wsp><wps:cNvCnPr>").expect("the connector's element");
     let end = start + xml[start..].find("</wps:wsp>").unwrap() + "</wps:wsp>".len();
     let element = &xml[start..end];
@@ -6572,17 +6572,17 @@ fn connector_with_glue_is_written_read_and_released() {
     let body_end = body_pr + element[body_pr..].find("</wps:bodyPr>").unwrap() + "</wps:bodyPr>".len();
     let word = format!("<wps:cxnSp>{}</wps:cxnSp>", &element["<wps:wsp>".len()..body_pr]) + &element[body_end..element.len() - "</wps:wsp>".len()];
     package.set_bytes("word/document.xml", format!("{}{}{}", &xml[..start], word, &xml[end..]).into_bytes());
-    let word_file = package.save(ibis_ooxml::SaveOptions::default()).unwrap();
-    let from_word = connector_of(&ibis_formats::read(&word_file).unwrap());
+    let word_file = package.save(xs_ooxml::SaveOptions::default()).unwrap();
+    let from_word = connector_of(&xs_formats::read(&word_file).unwrap());
     assert_eq!(from_word.floating.as_ref().unwrap().glue, glue, "a cxnSp is read, with its glue");
     // Put by hand, the connector is released: the glue leaves the file.
-    let reopened = ibis_formats::open(saved.clone()).unwrap();
+    let reopened = xs_formats::open(saved.clone()).unwrap();
     let mut second = Document::new(reopened.presentation.clone());
     second.execute(vec![Command::Flow(FlowCommand::SetShapeGeometry { at, size: None, offset: Some((635_000, 635_000)) })]).unwrap();
     let saved2 = reopened.source.save(second.presentation(), SaveOptions::default()).unwrap();
-    let xml2 = ibis_formats::test_files::part_text(&saved2, "word/document.xml").unwrap();
+    let xml2 = xs_formats::test_files::part_text(&saved2, "word/document.xml").unwrap();
     assert!(!xml2.contains("<a:stCxn") && !xml2.contains("<a:endCxn"), "released");
-    assert_eq!(connector_of(&ibis_formats::read(&saved2).unwrap()).floating.unwrap().glue, ibis_doc_model::Glue::default());
+    assert_eq!(connector_of(&xs_formats::read(&saved2).unwrap()).floating.unwrap().glue, xs_doc_model::Glue::default());
     while document.can_undo() {
         document.undo();
     }
@@ -6592,29 +6592,29 @@ fn connector_with_glue_is_written_read_and_released() {
 #[test]
 fn text_box_characters_formatted_in_part() {
     let data = std::fs::read(path(REPORT)).unwrap();
-    let opened = ibis_formats::open(data.clone()).unwrap();
+    let opened = xs_formats::open(data.clone()).unwrap();
     let mut document = Document::new(opened.presentation.clone());
     let p = text_paragraph(flow(document.presentation()), 4).clone();
     let at = FlowPos::new(p.id, 2);
-    document.execute(vec![Command::Flow(FlowCommand::InsertTextBox { at, size: ibis_doc_model::EmuSize::new(1_828_800, 914_400), text: "alpha beta\ngamma".into() })]).unwrap();
+    document.execute(vec![Command::Flow(FlowCommand::InsertTextBox { at, size: xs_doc_model::EmuSize::new(1_828_800, 914_400), text: "alpha beta\ngamma".into() })]).unwrap();
     let saved = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
     // The text box is read from the file; its characters 6..10 ("beta") become bold, red, 18 pt, in the file's own element.
-    let reopened = ibis_formats::open(saved.clone()).unwrap();
+    let reopened = xs_formats::open(saved.clone()).unwrap();
     let mut second = Document::new(reopened.presentation.clone());
     second.execute(vec![Command::Flow(FlowCommand::SetShapeTextRangeBasicFormat { at, from: 6, to: 10, bold: Some(true), italic: None, size: Some(1800), color: Some(Rgb(0xC00000)) })]).unwrap();
     let saved2 = reopened.source.save(second.presentation(), SaveOptions::default()).unwrap();
-    let xml = ibis_formats::test_files::part_text(&saved2, "word/document.xml").unwrap();
+    let xml = xs_formats::test_files::part_text(&saved2, "word/document.xml").unwrap();
     let start = xml.find("<w:txbxContent>").unwrap();
     let content = &xml[start..xml[start..].find("</w:txbxContent>").unwrap() + start];
     assert_eq!(content.matches("<w:b/>").count(), 1, "only one run is bold: {content}");
     assert!(content.contains(">alpha </w:t>") && content.contains(">beta</w:t>") && content.contains(">gamma</w:t>"));
     assert!(content.contains("C00000") && content.contains("w:val=\"36\""));
-    let reread = ibis_formats::read(&saved2).unwrap();
+    let reread = xs_formats::read(&saved2).unwrap();
     let shape = paragraphs(flow(&reread)).into_iter().find(|q| q.id == p.id).unwrap().runs.iter().find_map(|r| match &r.kind {
-        ibis_doc_model::FlowRunKind::Shape(s) => Some((**s).clone()),
+        xs_doc_model::FlowRunKind::Shape(s) => Some((**s).clone()),
         _ => None,
     }).unwrap();
-    let ibis_doc_model::ShapeKind::Auto(auto) = &shape.kind else { panic!("a text box") };
+    let xs_doc_model::ShapeKind::Auto(auto) = &shape.kind else { panic!("a text box") };
     let body = auto.text.as_ref().unwrap();
     let bold: Vec<(&str, bool)> = body.paragraphs.iter().flat_map(|p| p.runs.iter()).map(|r| (r.text.as_str(), r.style.bold.unwrap_or(body.style.bold))).collect();
     assert_eq!(bold, [("alpha ", false), ("beta", true), ("gamma", false)]);
@@ -6627,18 +6627,18 @@ fn text_box_runs_are_japanese_for_the_line_start_rules_unless_marked_otherwise()
     // Word's 禁則 applies to East Asian text whatever language it is marked as; the shape text engine follows the run's language (a text box's 。 started a column
     // in `ibisOffice-087-tatechuyoko.docx`, whose runs have no `w:lang`).
     let data = std::fs::read(path(REPORT)).unwrap();
-    let opened = ibis_formats::open(data).unwrap();
+    let opened = xs_formats::open(data).unwrap();
     let mut document = Document::new(opened.presentation.clone());
     let p = text_paragraph(flow(document.presentation()), 4).clone();
     let at = FlowPos::new(p.id, 2);
-    document.execute(vec![Command::Flow(FlowCommand::InsertTextBox { at, size: ibis_doc_model::EmuSize::new(1_828_800, 914_400), text: "alpha".into() })]).unwrap();
+    document.execute(vec![Command::Flow(FlowCommand::InsertTextBox { at, size: xs_doc_model::EmuSize::new(1_828_800, 914_400), text: "alpha".into() })]).unwrap();
     let saved = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let reread = ibis_formats::read(&saved).unwrap();
+    let reread = xs_formats::read(&saved).unwrap();
     let shape = paragraphs(flow(&reread)).into_iter().find(|q| q.id == p.id).unwrap().runs.iter().find_map(|r| match &r.kind {
-        ibis_doc_model::FlowRunKind::Shape(s) => Some((**s).clone()),
+        xs_doc_model::FlowRunKind::Shape(s) => Some((**s).clone()),
         _ => None,
     }).unwrap();
-    let ibis_doc_model::ShapeKind::Auto(auto) = &shape.kind else { panic!("a text box") };
+    let xs_doc_model::ShapeKind::Auto(auto) = &shape.kind else { panic!("a text box") };
     let langs: Vec<Option<&str>> = auto.text.as_ref().unwrap().paragraphs.iter().flat_map(|p| p.runs.iter()).map(|r| r.style.lang.as_deref()).collect();
     assert!(!langs.is_empty() && langs.iter().all(|l| *l == Some("ja-JP")), "{langs:?}");
 }
@@ -6646,37 +6646,37 @@ fn text_box_runs_are_japanese_for_the_line_start_rules_unless_marked_otherwise()
 #[test]
 fn drawn_line_insert_and_stroke() {
     let data = std::fs::read(path(REPORT)).unwrap();
-    let opened = ibis_formats::open(data.clone()).unwrap();
+    let opened = xs_formats::open(data.clone()).unwrap();
     let mut document = Document::new(opened.presentation.clone());
     let p = text_paragraph(flow(document.presentation()), 4).clone();
     let at = FlowPos::new(p.id, 2);
-    let shape_of = |presentation: &Presentation| -> ibis_doc_model::Shape {
+    let shape_of = |presentation: &Presentation| -> xs_doc_model::Shape {
         paragraphs(flow(presentation)).into_iter().find(|q| q.id == p.id).unwrap().runs.iter().find_map(|r| match &r.kind {
-            ibis_doc_model::FlowRunKind::Shape(s) => Some((**s).clone()),
+            xs_doc_model::FlowRunKind::Shape(s) => Some((**s).clone()),
             _ => None,
         }).expect("the line")
     };
-    let mut stroke = ibis_doc_model::Stroke::solid(ibis_doc_model::Color::opaque(Rgb(0x2F528F)), 19_050);
-    stroke.tail = ibis_doc_model::LineEnd::parse(Some("triangle"), None, None);
-    document.execute(vec![Command::Flow(FlowCommand::InsertLine { at, size: ibis_doc_model::EmuSize::new(1_905_000, 0), stroke: stroke.clone() })]).unwrap();
+    let mut stroke = xs_doc_model::Stroke::solid(xs_doc_model::Color::opaque(Rgb(0x2F528F)), 19_050);
+    stroke.tail = xs_doc_model::LineEnd::parse(Some("triangle"), None, None);
+    document.execute(vec![Command::Flow(FlowCommand::InsertLine { at, size: xs_doc_model::EmuSize::new(1_905_000, 0), stroke: stroke.clone() })]).unwrap();
     let saved = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let shape = shape_of(&ibis_formats::read(&saved).unwrap());
-    let ibis_doc_model::ShapeKind::Line(read) = &shape.kind else { panic!("a line: {:?}", shape.kind) };
+    let shape = shape_of(&xs_formats::read(&saved).unwrap());
+    let xs_doc_model::ShapeKind::Line(read) = &shape.kind else { panic!("a line: {:?}", shape.kind) };
     assert_eq!((read.color.rgb, read.width), (Rgb(0x2F528F), 19_050));
     assert_eq!(read.tail, stroke.tail);
-    assert_eq!(read.head, ibis_doc_model::LineEnd::None);
+    assert_eq!(read.head, xs_doc_model::LineEnd::None);
     assert_eq!((shape.frame.width, shape.frame.height), (1_905_000, 0));
     // Restroked (colour, width, arrow at both ends), saved from the read file's element.
-    let reopened = ibis_formats::open(saved.clone()).unwrap();
+    let reopened = xs_formats::open(saved.clone()).unwrap();
     let mut second = Document::new(reopened.presentation.clone());
     let mut changed = read.clone();
-    changed.color = ibis_doc_model::Color::opaque(Rgb(0xC00000));
+    changed.color = xs_doc_model::Color::opaque(Rgb(0xC00000));
     changed.width = 38_100;
-    changed.head = ibis_doc_model::LineEnd::parse(Some("triangle"), None, None);
+    changed.head = xs_doc_model::LineEnd::parse(Some("triangle"), None, None);
     second.execute(vec![Command::Flow(FlowCommand::SetShapeStroke { at, stroke: Some(changed.clone()) })]).unwrap();
     let saved2 = reopened.source.save(second.presentation(), SaveOptions::default()).unwrap();
-    let shape2 = shape_of(&ibis_formats::read(&saved2).unwrap());
-    let ibis_doc_model::ShapeKind::Line(read2) = &shape2.kind else { panic!() };
+    let shape2 = shape_of(&xs_formats::read(&saved2).unwrap());
+    let xs_doc_model::ShapeKind::Line(read2) = &shape2.kind else { panic!() };
     assert_eq!((read2.color.rgb, read2.width, read2.head, read2.tail), (Rgb(0xC00000), 38_100, changed.head, changed.tail));
     while document.can_undo() {
         document.undo();
@@ -6687,42 +6687,42 @@ fn drawn_line_insert_and_stroke() {
 #[test]
 fn picture_corrections_brightness_contrast_recolor() {
     let data = std::fs::read(path(REPORT)).unwrap();
-    let opened = ibis_formats::open(data.clone()).unwrap();
+    let opened = xs_formats::open(data.clone()).unwrap();
     let mut document = Document::new(opened.presentation.clone());
-    let media = document.ids().add_media(ibis_doc_model::MediaFormat::Png, a_png());
+    let media = document.ids().add_media(xs_doc_model::MediaFormat::Png, a_png());
     let p = text_paragraph(flow(document.presentation()), 4).clone();
     let at = FlowPos::new(p.id, 2);
-    let look_of = |presentation: &Presentation| -> ibis_doc_model::PictureLook {
+    let look_of = |presentation: &Presentation| -> xs_doc_model::PictureLook {
         paragraphs(flow(presentation)).into_iter().find(|q| q.id == p.id).unwrap().runs.iter().find_map(|r| match &r.kind {
             FlowRunKind::Picture { look, .. } => Some(look.clone()),
             FlowRunKind::Shape(s) => match &s.kind {
-                ibis_doc_model::ShapeKind::Picture(pic) => Some(ibis_doc_model::PictureLook { luminance: pic.luminance, duotone: pic.duotone, effects: pic.effects, soft_edge: pic.soft_edge, ..Default::default() }),
+                xs_doc_model::ShapeKind::Picture(pic) => Some(xs_doc_model::PictureLook { luminance: pic.luminance, duotone: pic.duotone, effects: pic.effects, soft_edge: pic.soft_edge, ..Default::default() }),
                 _ => None,
             },
             _ => None,
         }).expect("the picture")
     };
-    document.execute(vec![Command::Flow(FlowCommand::InsertPicture { at, media, size: ibis_doc_model::EmuSize::new(914_400, 685_800) })]).unwrap();
+    document.execute(vec![Command::Flow(FlowCommand::InsertPicture { at, media, size: xs_doc_model::EmuSize::new(914_400, 685_800) })]).unwrap();
     // Brighter and more contrasty, in grayscale.
-    let mut look = ibis_doc_model::PictureLook::default();
+    let mut look = xs_doc_model::PictureLook::default();
     look.luminance = Some((20_000, -10_000));
     look.duotone = Some((Rgb(0x000000), Rgb(0xFFFFFF)));
     document.execute(vec![Command::Flow(FlowCommand::SetPictureLook { at, look: look.clone() })]).unwrap();
     let saved = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let read = look_of(&ibis_formats::read(&saved).unwrap());
+    let read = look_of(&xs_formats::read(&saved).unwrap());
     assert_eq!((read.luminance, read.duotone), (look.luminance, look.duotone));
-    let xml = ibis_formats::test_files::part_text(&saved, "word/document.xml").unwrap();
+    let xml = xs_formats::test_files::part_text(&saved, "word/document.xml").unwrap();
     assert!(xml.contains("<a:lum bright=\"20000\" contrast=\"-10000\"/>") && xml.contains("<a:duotone>"), "the blip has them");
     // A floating picture keeps them too.
-    document.execute(vec![Command::Flow(FlowCommand::SetPictureWrap { at, wrap: ibis_doc_model::PictureWrapType::Square })]).unwrap();
-    let floating = look_of(&ibis_formats::read(&opened.source.save(document.presentation(), SaveOptions::default()).unwrap()).unwrap());
+    document.execute(vec![Command::Flow(FlowCommand::SetPictureWrap { at, wrap: xs_doc_model::PictureWrapType::Square })]).unwrap();
+    let floating = look_of(&xs_formats::read(&opened.source.save(document.presentation(), SaveOptions::default()).unwrap()).unwrap());
     assert_eq!((floating.luminance, floating.duotone), (look.luminance, look.duotone));
     // Changed, then taken away.
     let mut sepia = look.clone();
     sepia.luminance = None;
     sepia.duotone = Some((Rgb(0x3F2300), Rgb(0xFFF3D6)));
     document.execute(vec![Command::Flow(FlowCommand::SetPictureLook { at, look: sepia.clone() })]).unwrap();
-    let again = look_of(&ibis_formats::read(&opened.source.save(document.presentation(), SaveOptions::default()).unwrap()).unwrap());
+    let again = look_of(&xs_formats::read(&opened.source.save(document.presentation(), SaveOptions::default()).unwrap()).unwrap());
     assert_eq!((again.luminance, again.duotone), (None, sepia.duotone));
     while document.can_undo() {
         document.undo();
@@ -6733,16 +6733,16 @@ fn picture_corrections_brightness_contrast_recolor() {
 #[test]
 fn picture_corrections_extended_effects_save_and_reopen() {
     let data = std::fs::read(path(REPORT)).unwrap();
-    let opened = ibis_formats::open(data.clone()).unwrap();
+    let opened = xs_formats::open(data.clone()).unwrap();
     let mut document = Document::new(opened.presentation.clone());
-    let media = document.ids().add_media(ibis_doc_model::MediaFormat::Png, a_png());
+    let media = document.ids().add_media(xs_doc_model::MediaFormat::Png, a_png());
     let p = text_paragraph(flow(document.presentation()), 4).clone();
     let at = FlowPos::new(p.id, 2);
-    let look_of = |presentation: &Presentation| -> ibis_doc_model::PictureLook {
+    let look_of = |presentation: &Presentation| -> xs_doc_model::PictureLook {
         paragraphs(flow(presentation)).into_iter().find(|q| q.id == p.id).unwrap().runs.iter().find_map(|r| match &r.kind {
             FlowRunKind::Picture { look, .. } => Some(look.clone()),
             FlowRunKind::Shape(s) => match &s.kind {
-                ibis_doc_model::ShapeKind::Picture(pic) => Some(ibis_doc_model::PictureLook {
+                xs_doc_model::ShapeKind::Picture(pic) => Some(xs_doc_model::PictureLook {
                     luminance: pic.luminance,
                     duotone: pic.duotone,
                     effects: pic.effects,
@@ -6754,8 +6754,8 @@ fn picture_corrections_extended_effects_save_and_reopen() {
             _ => None,
         }).expect("the picture")
     };
-    document.execute(vec![Command::Flow(FlowCommand::InsertPicture { at, media, size: ibis_doc_model::EmuSize::new(914_400, 685_800) })]).unwrap();
-    let mut look = ibis_doc_model::PictureLook::default();
+    document.execute(vec![Command::Flow(FlowCommand::InsertPicture { at, media, size: xs_doc_model::EmuSize::new(914_400, 685_800) })]).unwrap();
+    let mut look = xs_doc_model::PictureLook::default();
     look.effects.opacity = Some(75_000);
     look.effects.saturation = Some(200_000);
     look.effects.bilevel = Some(50_000);
@@ -6763,27 +6763,27 @@ fn picture_corrections_extended_effects_save_and_reopen() {
     document.execute(vec![Command::Flow(FlowCommand::SetPictureLook { at, look: look.clone() })]).unwrap();
 
     let saved = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let read = look_of(&ibis_formats::read(&saved).unwrap());
+    let read = look_of(&xs_formats::read(&saved).unwrap());
     assert_eq!(read.effects.opacity, Some(75_000));
     assert_eq!(read.effects.saturation, Some(200_000));
     assert_eq!(read.effects.bilevel, Some(50_000));
     assert_eq!(read.soft_edge, Some(31_750));
-    let xml = ibis_formats::test_files::part_text(&saved, "word/document.xml").unwrap();
+    let xml = xs_formats::test_files::part_text(&saved, "word/document.xml").unwrap();
     assert!(xml.contains(r#"<a:alphaModFix amt="75000"/>"#), "has alphaModFix");
     assert!(xml.contains(r#"<a:satMod amt="200000"/>"#), "has satMod");
     assert!(xml.contains(r#"<a:biLevel thresh="50000"/>"#), "has biLevel");
     assert!(xml.contains(r#"<a:softEdge rad="31750"/>"#), "has softEdge");
 
     // Clear effects
-    let clean = ibis_doc_model::PictureLook::default();
+    let clean = xs_doc_model::PictureLook::default();
     document.execute(vec![Command::Flow(FlowCommand::SetPictureLook { at, look: clean })]).unwrap();
     let saved_clean = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let read_clean = look_of(&ibis_formats::read(&saved_clean).unwrap());
+    let read_clean = look_of(&xs_formats::read(&saved_clean).unwrap());
     assert_eq!(read_clean.effects.opacity, None);
     assert_eq!(read_clean.effects.saturation, None);
     assert_eq!(read_clean.effects.bilevel, None);
     assert_eq!(read_clean.soft_edge, None);
-    let xml_clean = ibis_formats::test_files::part_text(&saved_clean, "word/document.xml").unwrap();
+    let xml_clean = xs_formats::test_files::part_text(&saved_clean, "word/document.xml").unwrap();
     assert!(!xml_clean.contains("alphaModFix"), "cleared alphaModFix");
     assert!(!xml_clean.contains("satMod"), "cleared satMod");
     assert!(!xml_clean.contains("biLevel"), "cleared biLevel");
@@ -6815,7 +6815,7 @@ fn unedited_save_keeps_every_part_of_every_test_docx() {
     let (mut checked, mut unreadable, mut changed) = (0, Vec::new(), Vec::new());
     for file in &files {
         let data = std::fs::read(file).unwrap();
-        let Ok(opened) = ibis_formats::open(data.clone()) else {
+        let Ok(opened) = xs_formats::open(data.clone()) else {
             unreadable.push(file.display().to_string());
             continue;
         };
@@ -6847,14 +6847,14 @@ fn font_embedding_and_compatibility_save_and_reopen() {
             },
         ]
     });
-    let xml = ibis_formats::test_files::part_text(&outcome.saved, "word/settings.xml").unwrap();
+    let xml = xs_formats::test_files::part_text(&outcome.saved, "word/settings.xml").unwrap();
     assert!(xml.contains("<w:embedTrueTypeFonts/>") || xml.contains("<w:embedTrueTypeFonts "), "embedTrueTypeFonts missing: {xml}");
     assert!(xml.contains("<w:embedSystemFonts/>") || xml.contains("<w:embedSystemFonts "), "embedSystemFonts missing: {xml}");
     assert!(xml.contains("<w:saveSubsetFonts/>") || xml.contains("<w:saveSubsetFonts "), "saveSubsetFonts missing: {xml}");
     assert!(xml.contains("compatibilityMode") && xml.contains("val=\"15\""), "compatibilityMode missing: {xml}");
 
     // Reopen and check FlowDocument
-    let reopened = ibis_formats::open(outcome.saved).unwrap();
+    let reopened = xs_formats::open(outcome.saved).unwrap();
     let doc = flow(&reopened.presentation);
     assert!(doc.embed_true_type_fonts);
     assert!(doc.embed_system_fonts);
@@ -6866,7 +6866,7 @@ fn font_embedding_and_compatibility_save_and_reopen() {
 
 #[test]
 fn multiple_pages_and_book_fold_save_and_reopen() {
-    use ibis_doc_model::MultiplePages;
+    use xs_doc_model::MultiplePages;
 
     // 1. Book Fold with 16 sheets
     let outcome = scenario(REPORT, &["word/settings.xml"], |doc| {
@@ -6876,12 +6876,12 @@ fn multiple_pages_and_book_fold_save_and_reopen() {
         page.mirror_margins = true;
         vec![FlowCommand::SetPage { page }]
     });
-    let xml = ibis_formats::test_files::part_text(&outcome.saved, "word/settings.xml").unwrap();
+    let xml = xs_formats::test_files::part_text(&outcome.saved, "word/settings.xml").unwrap();
     assert!(xml.contains("<w:bookFoldPrinting"), "bookFoldPrinting missing: {xml}");
     assert!(xml.contains("<w:bookFoldPrintingSheets w:val=\"16\"/>"), "bookFoldPrintingSheets missing: {xml}");
     assert!(!xml.contains("<w:mirrorMargins"), "mirrorMargins should not be written when bookFoldPrinting is active: {xml}");
 
-    let reopened = ibis_formats::open(outcome.saved).unwrap();
+    let reopened = xs_formats::open(outcome.saved).unwrap();
     let doc = flow(&reopened.presentation);
     assert_eq!(doc.page.multiple_pages, MultiplePages::BookFold);
     assert_eq!(doc.page.book_fold_sheets, Some(16));
@@ -6896,11 +6896,11 @@ fn multiple_pages_and_book_fold_save_and_reopen() {
         page.mirror_margins = true;
         vec![FlowCommand::SetPage { page }]
     });
-    let xml2 = ibis_formats::test_files::part_text(&outcome2.saved, "word/settings.xml").unwrap();
+    let xml2 = xs_formats::test_files::part_text(&outcome2.saved, "word/settings.xml").unwrap();
     assert!(xml2.contains("<w:bookFoldRevPrinting"), "bookFoldRevPrinting missing: {xml2}");
     assert!(!xml2.contains("<w:bookFoldPrintingSheets"), "bookFoldPrintingSheets should be absent for all sheets: {xml2}");
 
-    let reopened2 = ibis_formats::open(outcome2.saved).unwrap();
+    let reopened2 = xs_formats::open(outcome2.saved).unwrap();
     let doc2 = flow(&reopened2.presentation);
     assert_eq!(doc2.page.multiple_pages, MultiplePages::ReverseBookFold);
     assert_eq!(doc2.page.book_fold_sheets, None);
@@ -6913,11 +6913,11 @@ fn multiple_pages_and_book_fold_save_and_reopen() {
         page.mirror_margins = false;
         vec![FlowCommand::SetPage { page }]
     });
-    let xml3 = ibis_formats::test_files::part_text(&outcome3.saved, "word/settings.xml").unwrap();
+    let xml3 = xs_formats::test_files::part_text(&outcome3.saved, "word/settings.xml").unwrap();
     assert!(xml3.contains("<w:printTwoOnOne"), "printTwoOnOne missing: {xml3}");
     assert!(!xml3.contains("<w:bookFoldPrinting"), "bookFoldPrinting should be absent: {xml3}");
 
-    let reopened3 = ibis_formats::open(outcome3.saved).unwrap();
+    let reopened3 = xs_formats::open(outcome3.saved).unwrap();
     let doc3 = flow(&reopened3.presentation);
     assert_eq!(doc3.page.multiple_pages, MultiplePages::TwoOnOne);
     assert!(!doc3.page.is_mirrored());
@@ -6926,16 +6926,16 @@ fn multiple_pages_and_book_fold_save_and_reopen() {
 #[test]
 fn crop_picture_to_shape_save_and_reopen() {
     let data = std::fs::read(path(REPORT)).unwrap();
-    let opened = ibis_formats::open(data.clone()).unwrap();
+    let opened = xs_formats::open(data.clone()).unwrap();
     let mut document = Document::new(opened.presentation.clone());
-    let media = document.ids().add_media(ibis_doc_model::MediaFormat::Png, a_png());
+    let media = document.ids().add_media(xs_doc_model::MediaFormat::Png, a_png());
     let p = text_paragraph(flow(document.presentation()), 4).clone();
     let at = FlowPos::new(p.id, 2);
-    let look_of = |presentation: &Presentation| -> ibis_doc_model::PictureLook {
+    let look_of = |presentation: &Presentation| -> xs_doc_model::PictureLook {
         paragraphs(flow(presentation)).into_iter().find(|q| q.id == p.id).unwrap().runs.iter().find_map(|r| match &r.kind {
             FlowRunKind::Picture { look, .. } => Some(look.clone()),
             FlowRunKind::Shape(s) => match &s.kind {
-                ibis_doc_model::ShapeKind::Picture(pic) => Some(ibis_doc_model::PictureLook {
+                xs_doc_model::ShapeKind::Picture(pic) => Some(xs_doc_model::PictureLook {
                     luminance: pic.luminance,
                     duotone: pic.duotone,
                     effects: pic.effects,
@@ -6948,54 +6948,54 @@ fn crop_picture_to_shape_save_and_reopen() {
             _ => None,
         }).expect("the picture")
     };
-    document.execute(vec![Command::Flow(FlowCommand::InsertPicture { at, media, size: ibis_doc_model::EmuSize::new(914_400, 685_800) })]).unwrap();
+    document.execute(vec![Command::Flow(FlowCommand::InsertPicture { at, media, size: xs_doc_model::EmuSize::new(914_400, 685_800) })]).unwrap();
 
     // 1. Crop to Ellipse
-    let mut look = ibis_doc_model::PictureLook::default();
-    look.geometry = ibis_formats::preset_geometry("ellipse");
+    let mut look = xs_doc_model::PictureLook::default();
+    look.geometry = xs_formats::preset_geometry("ellipse");
     document.execute(vec![Command::Flow(FlowCommand::SetPictureLook { at, look: look.clone() })]).unwrap();
 
     let saved = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let read = look_of(&ibis_formats::read(&saved).unwrap());
+    let read = look_of(&xs_formats::read(&saved).unwrap());
     assert_eq!(read.geometry.as_ref().and_then(|g| g.preset_name()), Some("ellipse"));
-    let xml = ibis_formats::test_files::part_text(&saved, "word/document.xml").unwrap();
+    let xml = xs_formats::test_files::part_text(&saved, "word/document.xml").unwrap();
     assert!(xml.contains(r#"<a:prstGeom prst="ellipse">"#), "has ellipse prstGeom: {xml}");
 
     // 2. Crop to RoundRect with custom radius
-    let mut look_rr = ibis_doc_model::PictureLook::default();
-    look_rr.geometry = Some(ibis_doc_model::Geometry::RoundRect { radius: 25_000 });
+    let mut look_rr = xs_doc_model::PictureLook::default();
+    look_rr.geometry = Some(xs_doc_model::Geometry::RoundRect { radius: 25_000 });
     document.execute(vec![Command::Flow(FlowCommand::SetPictureLook { at, look: look_rr })]).unwrap();
     let saved_rr = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let read_rr = look_of(&ibis_formats::read(&saved_rr).unwrap());
-    assert_eq!(read_rr.geometry, Some(ibis_doc_model::Geometry::RoundRect { radius: 25_000 }));
-    let xml_rr = ibis_formats::test_files::part_text(&saved_rr, "word/document.xml").unwrap();
+    let read_rr = look_of(&xs_formats::read(&saved_rr).unwrap());
+    assert_eq!(read_rr.geometry, Some(xs_doc_model::Geometry::RoundRect { radius: 25_000 }));
+    let xml_rr = xs_formats::test_files::part_text(&saved_rr, "word/document.xml").unwrap();
     assert!(xml_rr.contains(r#"<a:prstGeom prst="roundRect">"#), "has roundRect prstGeom: {xml_rr}");
     assert!(xml_rr.contains(r#"fmla="val 25000""#), "has adj 25000: {xml_rr}");
 
     // 3. Crop to Heart
-    let mut look_heart = ibis_doc_model::PictureLook::default();
-    look_heart.geometry = ibis_formats::preset_geometry("heart");
+    let mut look_heart = xs_doc_model::PictureLook::default();
+    look_heart.geometry = xs_formats::preset_geometry("heart");
     document.execute(vec![Command::Flow(FlowCommand::SetPictureLook { at, look: look_heart })]).unwrap();
     let saved_heart = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let read_heart = look_of(&ibis_formats::read(&saved_heart).unwrap());
+    let read_heart = look_of(&xs_formats::read(&saved_heart).unwrap());
     assert_eq!(read_heart.geometry.as_ref().and_then(|g| g.preset_name()), Some("heart"));
-    let xml_heart = ibis_formats::test_files::part_text(&saved_heart, "word/document.xml").unwrap();
+    let xml_heart = xs_formats::test_files::part_text(&saved_heart, "word/document.xml").unwrap();
     assert!(xml_heart.contains(r#"<a:prstGeom prst="heart">"#), "has heart prstGeom: {xml_heart}");
 
     // 4. Reset to Rectangle (None)
-    let clean = ibis_doc_model::PictureLook::default();
+    let clean = xs_doc_model::PictureLook::default();
     document.execute(vec![Command::Flow(FlowCommand::SetPictureLook { at, look: clean })]).unwrap();
     let saved_clean = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let read_clean = look_of(&ibis_formats::read(&saved_clean).unwrap());
+    let read_clean = look_of(&xs_formats::read(&saved_clean).unwrap());
     assert_eq!(read_clean.geometry, None);
-    let xml_clean = ibis_formats::test_files::part_text(&saved_clean, "word/document.xml").unwrap();
+    let xml_clean = xs_formats::test_files::part_text(&saved_clean, "word/document.xml").unwrap();
     assert!(xml_clean.contains(r#"<a:prstGeom prst="rect">"#), "has rect prstGeom: {xml_clean}");
 }
 
 #[test]
 fn mail_merge_field_map_data_save_and_reopen() {
     let data = std::fs::read(path(REPORT)).unwrap();
-    let opened = ibis_formats::open(data.clone()).unwrap();
+    let opened = xs_formats::open(data.clone()).unwrap();
     let mut document = Document::new(opened.presentation);
 
     // Initial: empty field map
@@ -7004,17 +7004,17 @@ fn mail_merge_field_map_data_save_and_reopen() {
 
     // 1. Set field map data
     let mappings = vec![
-        ibis_doc_model::merge::FieldMapData {
+        xs_doc_model::merge::FieldMapData {
             name: "ZipCode".into(),
             mapped_name: "Postal Code".into(),
             column: 0,
         },
-        ibis_doc_model::merge::FieldMapData {
+        xs_doc_model::merge::FieldMapData {
             name: "FullAddress".into(),
             mapped_name: "Address 1".into(),
             column: 1,
         },
-        ibis_doc_model::merge::FieldMapData {
+        xs_doc_model::merge::FieldMapData {
             name: "CustomerName".into(),
             mapped_name: "Last Name".into(),
             column: 2,
@@ -7025,12 +7025,12 @@ fn mail_merge_field_map_data_save_and_reopen() {
 
     // 2. Save and reopen
     let saved = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let reopened = ibis_formats::open(saved.clone()).unwrap();
+    let reopened = xs_formats::open(saved.clone()).unwrap();
     let doc_reopened = flow(&reopened.presentation);
     assert_eq!(doc_reopened.mail_merge_field_map, mappings);
 
     // Verify settings.xml has w:fieldMapData, w:mappedName, w:name, w:column
-    let pkg = ibis_ooxml::Package::open(saved).unwrap();
+    let pkg = xs_ooxml::Package::open(saved).unwrap();
     let settings_xml = pkg.read("word/settings.xml").unwrap();
     let settings_str = String::from_utf8_lossy(&settings_xml);
     assert!(settings_str.contains("<w:fieldMapData>"), "settings has fieldMapData: {settings_str}");
@@ -7042,9 +7042,9 @@ fn mail_merge_field_map_data_save_and_reopen() {
     document.execute(vec![Command::Flow(FlowCommand::SetMailMergeFieldMap(Vec::new()))]).unwrap();
     assert!(flow(document.presentation()).mail_merge_field_map.is_empty());
     let saved_cleared = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let reopened_cleared = ibis_formats::open(saved_cleared.clone()).unwrap();
+    let reopened_cleared = xs_formats::open(saved_cleared.clone()).unwrap();
     assert!(flow(&reopened_cleared.presentation).mail_merge_field_map.is_empty());
-    let pkg_cleared = ibis_ooxml::Package::open(saved_cleared).unwrap();
+    let pkg_cleared = xs_ooxml::Package::open(saved_cleared).unwrap();
     let settings_cleared = pkg_cleared.read("word/settings.xml").unwrap();
     let settings_cleared_str = String::from_utf8_lossy(&settings_cleared);
     assert!(!settings_cleared_str.contains("<w:fieldMapData>"));
@@ -7052,10 +7052,10 @@ fn mail_merge_field_map_data_save_and_reopen() {
 
 #[test]
 fn test_opentype_features_roundtrip() {
-    use ibis_doc_model::{Ligatures, NumberForm, NumberSpacing};
+    use xs_doc_model::{Ligatures, NumberForm, NumberSpacing};
 
     let data = std::fs::read(path(REPORT)).unwrap();
-    let opened = ibis_formats::open(data.clone()).unwrap();
+    let opened = xs_formats::open(data.clone()).unwrap();
     let mut document = Document::new(opened.presentation.clone());
 
     let p = text_paragraph(flow(document.presentation()), 1).clone();
@@ -7084,7 +7084,7 @@ fn test_opentype_features_roundtrip() {
 
     // 2. OOXML 保存と XML 要素の検証
     let saved = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let pkg = ibis_ooxml::Package::open(saved.clone()).unwrap();
+    let pkg = xs_ooxml::Package::open(saved.clone()).unwrap();
     let doc_xml = String::from_utf8_lossy(&pkg.read("word/document.xml").unwrap()).to_string();
     assert!(doc_xml.contains("ligatures"), "ligatures in doc_xml: {doc_xml}");
     assert!(doc_xml.contains("standardContextual"), "standardContextual in doc_xml: {doc_xml}");
@@ -7095,7 +7095,7 @@ fn test_opentype_features_roundtrip() {
     assert!(doc_xml.contains("cntxtAlts"), "cntxtAlts in doc_xml: {doc_xml}");
 
     // 3. 再読込検証: 各 OpenType 設定が忠実に復元されること
-    let reread = ibis_formats::read(&saved).unwrap();
+    let reread = xs_formats::read(&saved).unwrap();
     let reread_flow = flow(&reread);
     let q = paragraphs(reread_flow).into_iter().find(|q| q.id == p.id).unwrap();
     let qr0 = &q.runs[0];
@@ -7124,10 +7124,10 @@ fn test_opentype_features_roundtrip() {
 
 #[test]
 fn test_legacy_form_fields_roundtrip_and_commands() {
-    use ibis_doc_model::{FormFieldData, FormFieldKind};
+    use xs_doc_model::{FormFieldData, FormFieldKind};
 
     let data = std::fs::read(path(REPORT)).unwrap();
-    let opened = ibis_formats::open(data).unwrap();
+    let opened = xs_formats::open(data).unwrap();
     let mut document = Document::new(opened.presentation.clone());
     let p = text_paragraph(flow(document.presentation()), 2).clone();
     let at0 = FlowPos::new(p.id, 0);
@@ -7227,7 +7227,7 @@ fn test_legacy_form_fields_roundtrip_and_commands() {
 
     // 3. Save to OOXML and reread
     let saved = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let reread = ibis_formats::read(&saved).unwrap();
+    let reread = xs_formats::read(&saved).unwrap();
     let p_reread = paragraphs(flow(&reread)).into_iter().find(|q| q.id == p.id).unwrap();
 
     let r_text = p_reread.runs.iter().filter_map(|r| r.form_field()).find(|f| f.name == "Txt1").expect("reread Txt1");
@@ -7282,7 +7282,7 @@ fn test_legacy_form_fields_roundtrip_and_commands() {
 #[test]
 fn attached_template_and_link_styles_save_and_reopen() {
     let data = std::fs::read(path(REPORT)).unwrap();
-    let opened = ibis_formats::open(data).unwrap();
+    let opened = xs_formats::open(data).unwrap();
     let mut document = Document::new(opened.presentation.clone());
 
     // Initially none/false
@@ -7296,19 +7296,19 @@ fn attached_template_and_link_styles_save_and_reopen() {
     })]).unwrap();
 
     let saved = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let reopened = ibis_formats::read(&saved).unwrap();
+    let reopened = xs_formats::read(&saved).unwrap();
     assert_eq!(flow(&reopened).attached_template.as_deref(), Some("CompanyTemplate.dotx"));
     assert!(flow(&reopened).link_styles);
 
-    let settings_xml = ibis_formats::test_files::part_text(&saved, "word/settings.xml").unwrap();
+    let settings_xml = xs_formats::test_files::part_text(&saved, "word/settings.xml").unwrap();
     assert!(settings_xml.contains("<w:attachedTemplate"), "settings.xml has attachedTemplate");
     assert!(settings_xml.contains("<w:linkStyles"), "settings.xml has linkStyles");
 
-    let rels_xml = ibis_formats::test_files::part_text(&saved, "word/_rels/settings.xml.rels").unwrap();
+    let rels_xml = xs_formats::test_files::part_text(&saved, "word/_rels/settings.xml.rels").unwrap();
     assert!(rels_xml.contains("CompanyTemplate.dotx"), "settings.xml.rels has CompanyTemplate.dotx");
 
     // Detach template and link_styles
-    let opened2 = ibis_formats::open(saved).unwrap();
+    let opened2 = xs_formats::open(saved).unwrap();
     let mut document2 = Document::new(opened2.presentation.clone());
     document2.execute(vec![Command::Flow(FlowCommand::AttachTemplate {
         template: None,
@@ -7316,19 +7316,19 @@ fn attached_template_and_link_styles_save_and_reopen() {
     })]).unwrap();
 
     let saved2 = opened2.source.save(document2.presentation(), SaveOptions::default()).unwrap();
-    let reopened2 = ibis_formats::read(&saved2).unwrap();
+    let reopened2 = xs_formats::read(&saved2).unwrap();
     assert_eq!(flow(&reopened2).attached_template, None);
     assert!(!flow(&reopened2).link_styles);
 
-    let settings_xml2 = ibis_formats::test_files::part_text(&saved2, "word/settings.xml").unwrap();
+    let settings_xml2 = xs_formats::test_files::part_text(&saved2, "word/settings.xml").unwrap();
     assert!(!settings_xml2.contains("<w:attachedTemplate"), "attachedTemplate removed from settings.xml");
     assert!(!settings_xml2.contains("<w:linkStyles"), "linkStyles removed from settings.xml");
 }
 
 #[test]
 fn strict_first_and_last_chars_save_and_reopen() {
-    let blank = ibis_formats::blank_file(ibis_formats::Kind::Document).unwrap();
-    let opened = ibis_formats::open(blank).unwrap();
+    let blank = xs_formats::blank_file(xs_formats::Kind::Document).unwrap();
+    let opened = xs_formats::open(blank).unwrap();
     let mut document = Document::new(opened.presentation.clone());
     assert!(flow(document.presentation()).strict_first_and_last_chars);
 
@@ -7337,30 +7337,30 @@ fn strict_first_and_last_chars_save_and_reopen() {
     assert!(!flow(document.presentation()).strict_first_and_last_chars);
 
     let saved = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let reopened = ibis_formats::read(&saved).unwrap();
+    let reopened = xs_formats::read(&saved).unwrap();
     assert!(!flow(&reopened).strict_first_and_last_chars);
 
-    let settings_xml = ibis_formats::test_files::part_text(&saved, "word/settings.xml").unwrap();
+    let settings_xml = xs_formats::test_files::part_text(&saved, "word/settings.xml").unwrap();
     assert!(!settings_xml.contains("<w:strictFirstAndLastChars"), "strictFirstAndLastChars removed when false");
 
     // Set back to true (strict rules)
-    let opened2 = ibis_formats::open(saved).unwrap();
+    let opened2 = xs_formats::open(saved).unwrap();
     let mut document2 = Document::new(opened2.presentation.clone());
     document2.execute(vec![Command::Flow(FlowCommand::SetStrictFirstAndLastChars(true))]).unwrap();
     assert!(flow(document2.presentation()).strict_first_and_last_chars);
 
     let saved2 = opened2.source.save(document2.presentation(), SaveOptions::default()).unwrap();
-    let reopened2 = ibis_formats::read(&saved2).unwrap();
+    let reopened2 = xs_formats::read(&saved2).unwrap();
     assert!(flow(&reopened2).strict_first_and_last_chars);
 
-    let settings_xml2 = ibis_formats::test_files::part_text(&saved2, "word/settings.xml").unwrap();
+    let settings_xml2 = xs_formats::test_files::part_text(&saved2, "word/settings.xml").unwrap();
     assert!(settings_xml2.contains("<w:strictFirstAndLastChars"), "strictFirstAndLastChars added when true");
 }
 
 #[test]
 fn theme_font_lang_and_bidi_save_and_reopen() {
-    let blank = ibis_formats::blank_file(ibis_formats::Kind::Document).unwrap();
-    let opened = ibis_formats::open(blank).unwrap();
+    let blank = xs_formats::blank_file(xs_formats::Kind::Document).unwrap();
+    let opened = xs_formats::open(blank).unwrap();
     let mut document = Document::new(opened.presentation.clone());
 
     // 1. Check default themeFontLang from blank template
@@ -7394,10 +7394,10 @@ fn theme_font_lang_and_bidi_save_and_reopen() {
         .unwrap();
 
     let saved = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let doc_xml = ibis_formats::test_files::part_text(&saved, "word/document.xml").unwrap();
+    let doc_xml = xs_formats::test_files::part_text(&saved, "word/document.xml").unwrap();
     assert!(doc_xml.contains(r#"w:bidi="ar-SA""#), "bidi attribute saved in document.xml: {doc_xml}");
 
-    let reopened = ibis_formats::read(&saved).unwrap();
+    let reopened = xs_formats::read(&saved).unwrap();
     let fdoc = flow(&reopened);
     let run = match &fdoc.body[0] {
         Block::Paragraph(p) => &p.runs[0],
@@ -7408,7 +7408,7 @@ fn theme_font_lang_and_bidi_save_and_reopen() {
     assert_eq!(run.format.lang_east_asia.as_deref(), Some("ja-JP"));
 
     // 3. Change themeFontLang (e.g. Set as Default language)
-    let new_tfl = ibis_doc_model::ThemeFontLang {
+    let new_tfl = xs_doc_model::ThemeFontLang {
         val: Some("fr-FR".into()),
         east_asia: Some("zh-CN".into()),
         bidi: Some("he-IL".into()),
@@ -7418,13 +7418,13 @@ fn theme_font_lang_and_bidi_save_and_reopen() {
         .unwrap();
 
     let saved2 = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let settings_xml2 = ibis_formats::test_files::part_text(&saved2, "word/settings.xml").unwrap();
+    let settings_xml2 = xs_formats::test_files::part_text(&saved2, "word/settings.xml").unwrap();
     assert!(
         settings_xml2.contains(r#"<w:themeFontLang w:val="fr-FR" w:eastAsia="zh-CN" w:bidi="he-IL"/>"#),
         "themeFontLang updated in settings.xml: {settings_xml2}"
     );
 
-    let reopened2 = ibis_formats::read(&saved2).unwrap();
+    let reopened2 = xs_formats::read(&saved2).unwrap();
     assert_eq!(flow(&reopened2).theme_font_lang.as_ref(), Some(&new_tfl));
 
     // 4. Clear themeFontLang (None)
@@ -7433,13 +7433,13 @@ fn theme_font_lang_and_bidi_save_and_reopen() {
         .unwrap();
 
     let saved3 = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let settings_xml3 = ibis_formats::test_files::part_text(&saved3, "word/settings.xml").unwrap();
+    let settings_xml3 = xs_formats::test_files::part_text(&saved3, "word/settings.xml").unwrap();
     assert!(
         !settings_xml3.contains("<w:themeFontLang"),
         "themeFontLang removed from settings.xml: {settings_xml3}"
     );
 
-    let reopened3 = ibis_formats::read(&saved3).unwrap();
+    let reopened3 = xs_formats::read(&saved3).unwrap();
     assert!(flow(&reopened3).theme_font_lang.is_none());
 
     // 5. Test Undo / Redo
@@ -7455,8 +7455,8 @@ fn theme_font_lang_and_bidi_save_and_reopen() {
 
 #[test]
 fn collapsed_heading_save_and_reopen() {
-    let blank = ibis_formats::blank_file(ibis_formats::Kind::Document).unwrap();
-    let opened = ibis_formats::open(blank).unwrap();
+    let blank = xs_formats::blank_file(xs_formats::Kind::Document).unwrap();
+    let opened = xs_formats::open(blank).unwrap();
     let mut document = Document::new(opened.presentation.clone());
 
     let p_id = match &flow(document.presentation()).body[0] {
@@ -7484,18 +7484,18 @@ fn collapsed_heading_save_and_reopen() {
 
     // 2. Save and check document.xml contains collapsed
     let saved = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let doc_xml = ibis_formats::test_files::part_text(&saved, "word/document.xml").unwrap();
+    let doc_xml = xs_formats::test_files::part_text(&saved, "word/document.xml").unwrap();
     assert!(doc_xml.contains("collapsed"), "collapsed element saved in document.xml: {doc_xml}");
 
     // 3. Reopen and verify collapsed = true
-    let reopened = ibis_formats::read(&saved).unwrap();
+    let reopened = xs_formats::read(&saved).unwrap();
     assert!(match &flow(&reopened).body[0] {
         Block::Paragraph(p) => p.collapsed,
         _ => panic!("expected paragraph"),
     });
 
     // 4. Expand the paragraph (collapsed = false)
-    let opened2 = ibis_formats::open(saved).unwrap();
+    let opened2 = xs_formats::open(saved).unwrap();
     let mut document2 = Document::new(opened2.presentation.clone());
     document2
         .execute(vec![Command::Flow(FlowCommand::SetParagraphFormat {
@@ -7506,10 +7506,10 @@ fn collapsed_heading_save_and_reopen() {
         .unwrap();
 
     let saved2 = opened2.source.save(document2.presentation(), SaveOptions::default()).unwrap();
-    let doc_xml2 = ibis_formats::test_files::part_text(&saved2, "word/document.xml").unwrap();
+    let doc_xml2 = xs_formats::test_files::part_text(&saved2, "word/document.xml").unwrap();
     assert!(!doc_xml2.contains("collapsed"), "collapsed element removed from document.xml: {doc_xml2}");
 
-    let reopened2 = ibis_formats::read(&saved2).unwrap();
+    let reopened2 = xs_formats::read(&saved2).unwrap();
     assert!(!match &flow(&reopened2).body[0] {
         Block::Paragraph(p) => p.collapsed,
         _ => panic!("expected paragraph"),
@@ -7531,7 +7531,7 @@ fn collapsed_heading_save_and_reopen() {
 #[test]
 fn test_list_style_num_style_link_save_and_reopen() {
     let data = std::fs::read(path(REPORT)).unwrap();
-    let opened = ibis_formats::open(data.clone()).unwrap();
+    let opened = xs_formats::open(data.clone()).unwrap();
     let mut document = Document::new(opened.presentation.clone());
     let doc = flow(document.presentation());
 
@@ -7544,18 +7544,18 @@ fn test_list_style_num_style_link_save_and_reopen() {
         if let Some(lvl0) = abs.levels.get_mut(0) {
             lvl0.format = "decimal".into();
             lvl0.text = "第%1条".into();
-            lvl0.suffix = ibis_doc_model::ListSuffix::Space;
+            lvl0.suffix = xs_doc_model::ListSuffix::Space;
         }
     }
 
     let mut styles = (*doc.styles).clone();
     styles.numbering = numbering.clone();
-    let list_style = ibis_doc_model::FlowStyle {
-        kind: ibis_doc_model::StyleKind::Numbering,
+    let list_style = xs_doc_model::FlowStyle {
+        kind: xs_doc_model::StyleKind::Numbering,
         name: "契約書条項リスト".into(),
         num_id: Some(num_id),
         quick: true,
-        ..ibis_doc_model::FlowStyle::default()
+        ..xs_doc_model::FlowStyle::default()
     };
     styles.styles.insert(style_id.to_string(), list_style.clone());
 
@@ -7578,20 +7578,20 @@ fn test_list_style_num_style_link_save_and_reopen() {
 
     // 3. 保存と XML 検証
     let saved = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let styles_xml = ibis_formats::test_files::part_text(&saved, "word/styles.xml").unwrap();
+    let styles_xml = xs_formats::test_files::part_text(&saved, "word/styles.xml").unwrap();
     assert!(styles_xml.contains(r#"w:type="numbering""#), "styles.xml contains numbering type: {styles_xml}");
     assert!(styles_xml.contains(r#"w:styleId="LegalClauseList""#), "styles.xml contains styleId: {styles_xml}");
     assert!(styles_xml.contains(&format!(r#"<w:numId w:val="{num_id}"/>"#)), "styles.xml contains numId: {styles_xml}");
 
-    let numbering_xml = ibis_formats::test_files::part_text(&saved, "word/numbering.xml").unwrap();
+    let numbering_xml = xs_formats::test_files::part_text(&saved, "word/numbering.xml").unwrap();
     assert!(numbering_xml.contains(r#"<w:numStyleLink w:val="LegalClauseList"/>"#), "numbering.xml contains numStyleLink: {numbering_xml}");
     assert!(numbering_xml.contains("第%1条"), "numbering.xml contains custom text: {numbering_xml}");
 
     // 4. 再オープンと復元検証
-    let reopened = ibis_formats::read(&saved).unwrap();
+    let reopened = xs_formats::read(&saved).unwrap();
     let reopened_doc = flow(&reopened);
     let reopened_style = reopened_doc.styles.styles.get(style_id).expect("reopened style exists");
-    assert_eq!(reopened_style.kind, ibis_doc_model::StyleKind::Numbering);
+    assert_eq!(reopened_style.kind, xs_doc_model::StyleKind::Numbering);
     assert_eq!(reopened_style.num_id, Some(num_id));
     assert_eq!(reopened_style.name, "契約書条項リスト");
 
@@ -7624,7 +7624,7 @@ fn test_list_style_num_style_link_save_and_reopen() {
 #[test]
 fn test_docx_theme_colors_and_retheme_roundtrip() {
     let bytes = std::fs::read(path(REPORT)).unwrap();
-    let opened = ibis_formats::open(bytes).unwrap();
+    let opened = xs_formats::open(bytes).unwrap();
     let mut document = Document::new(opened.presentation);
 
     let p_id = match &flow(document.presentation()).body[0] {
@@ -7633,7 +7633,7 @@ fn test_docx_theme_colors_and_retheme_roundtrip() {
     };
 
     // 1. Set run color to themeColor="accent1"
-    let tc = ibis_doc_model::FlowThemeColor::new("accent1", None::<String>, None::<String>);
+    let tc = xs_doc_model::FlowThemeColor::new("accent1", None::<String>, None::<String>);
     document
         .execute(vec![Command::Flow(FlowCommand::SetRunFormat {
             from: FlowPos::new(p_id, 0),
@@ -7660,13 +7660,13 @@ fn test_docx_theme_colors_and_retheme_roundtrip() {
         ("hlink".to_string(), Rgb(0xd86a14)),
         ("folHlink".to_string(), Rgb(0x745a45)),
     ];
-    let new_fonts = ibis_doc_model::ThemeFonts {
-        major: ibis_doc_model::FontSet {
+    let new_fonts = xs_doc_model::ThemeFonts {
+        major: xs_doc_model::FontSet {
             latin: Some("Century Gothic".to_string()),
             east_asian: Some("Yu Gothic".to_string()),
             complex: None,
         },
-        minor: ibis_doc_model::FontSet {
+        minor: xs_doc_model::FontSet {
             latin: Some("Century Gothic".to_string()),
             east_asian: Some("Yu Gothic".to_string()),
             complex: None,
@@ -7709,7 +7709,7 @@ fn test_docx_theme_colors_and_retheme_roundtrip() {
 
     // 4. Save and reopen OOXML roundtrip
     let saved = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let reopened = ibis_formats::read(&saved).unwrap();
+    let reopened = xs_formats::read(&saved).unwrap();
     assert!(reopened.theme_colors.iter().any(|(k, c)| k == "accent1" && *c == Rgb(0xf0a22e)));
     assert_eq!(
         reopened.theme_fonts.as_ref().and_then(|f| f.major.latin.as_deref()),
@@ -7726,7 +7726,7 @@ fn test_docx_theme_colors_and_retheme_roundtrip() {
 #[test]
 fn test_docx_compatibility_mode_detection_and_convert() {
     let bytes = std::fs::read(path(REPORT)).unwrap();
-    let opened = ibis_formats::open(bytes).unwrap();
+    let opened = xs_formats::open(bytes).unwrap();
     let mut document = Document::new(opened.presentation);
 
     // 1. Set compatibility mode to Word 2007 (12)
@@ -7762,7 +7762,7 @@ fn test_docx_compatibility_mode_detection_and_convert() {
 
     // 4. Save and reopen
     let saved = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let reopened = ibis_formats::read(&saved).unwrap();
+    let reopened = xs_formats::read(&saved).unwrap();
     assert!(!flow(&reopened).is_compatibility_mode());
     assert_eq!(flow(&reopened).compatibility_mode, Some(15));
 }
@@ -7770,7 +7770,7 @@ fn test_docx_compatibility_mode_detection_and_convert() {
 #[test]
 fn test_docx_wrap_polygon_roundtrip() {
     let bytes = std::fs::read(path(REPORT)).unwrap();
-    let opened = ibis_formats::open(bytes).unwrap();
+    let opened = xs_formats::open(bytes).unwrap();
     let mut pres = opened.presentation;
     let p_id = match &flow(&pres).body[0] {
         Block::Paragraph(p) => p.id,
@@ -7783,18 +7783,18 @@ fn test_docx_wrap_polygon_roundtrip() {
         0x00, 0x03, 0x01, 0x01, 0x00, 0x18, 0xDD, 0x8D, 0xB0, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4E,
         0x44, 0xAE, 0x42, 0x60, 0x82,
     ];
-    let media_id = pres.add_media(ibis_doc_model::MediaFormat::Png, png_bytes);
+    let media_id = pres.add_media(xs_doc_model::MediaFormat::Png, png_bytes);
     let mut document = Document::new(pres);
     document
         .execute(vec![
             Command::Flow(FlowCommand::InsertPicture {
                 at: FlowPos::new(p_id, 0),
                 media: media_id,
-                size: ibis_doc_model::EmuSize::new(914_400, 914_400),
+                size: xs_doc_model::EmuSize::new(914_400, 914_400),
             }),
             Command::Flow(FlowCommand::SetPictureWrap {
                 at: FlowPos::new(p_id, 0),
-                wrap: ibis_doc_model::PictureWrapType::Tight,
+                wrap: xs_doc_model::PictureWrapType::Tight,
             }),
         ])
         .unwrap();
@@ -7807,11 +7807,11 @@ fn test_docx_wrap_polygon_roundtrip() {
         _ => None,
     }
     .expect("wrap_polygon initialized on Tight wrap");
-    assert_eq!(initial_poly.start, ibis_doc_model::WrapPoint::new(0, 0));
+    assert_eq!(initial_poly.start, xs_doc_model::WrapPoint::new(0, 0));
     assert_eq!(initial_poly.line_to.len(), 4);
 
-    let diamond = ibis_doc_model::WrapPolygon::diamond_21600();
-    let mut anchor = ibis_doc_model::FloatingAnchor::default();
+    let diamond = xs_doc_model::WrapPolygon::diamond_21600();
+    let mut anchor = xs_doc_model::FloatingAnchor::default();
     anchor.wrap = "tight".to_string();
     anchor.wrap_polygon = Some(diamond.clone());
     document
@@ -7826,7 +7826,7 @@ fn test_docx_wrap_polygon_roundtrip() {
     assert!((mid_span.1 - mid_span.0) > (top_span.1 - top_span.0));
 
     let saved = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let reopened = ibis_formats::read(&saved).unwrap();
+    let reopened = xs_formats::read(&saved).unwrap();
     let reopened_poly = match &flow(&reopened).body[0] {
         Block::Paragraph(p) => match &p.runs[0].kind {
             FlowRunKind::Shape(s) => s.floating.as_ref().and_then(|f| f.wrap_polygon.clone()),
@@ -7836,14 +7836,14 @@ fn test_docx_wrap_polygon_roundtrip() {
     }
     .expect("reopened wrap_polygon");
     assert!(reopened_poly.edited);
-    assert_eq!(reopened_poly.start, ibis_doc_model::WrapPoint::new(10_800, 0));
+    assert_eq!(reopened_poly.start, xs_doc_model::WrapPoint::new(10_800, 0));
     assert_eq!(reopened_poly.line_to, diamond.line_to);
 }
 
 #[test]
 fn test_docx_master_and_subdocument_roundtrip() {
     let bytes = std::fs::read(path(REPORT)).unwrap();
-    let opened = ibis_formats::open(bytes).unwrap();
+    let opened = xs_formats::open(bytes).unwrap();
     let mut document = Document::new(opened.presentation);
 
     let p_id = match &flow(document.presentation()).body[0] {
@@ -7851,7 +7851,7 @@ fn test_docx_master_and_subdocument_roundtrip() {
         _ => panic!("expected paragraph"),
     };
 
-    let subdoc = ibis_doc_model::SubdocumentInfo {
+    let subdoc = xs_doc_model::SubdocumentInfo {
         target: "chapters/chapter1.docx".to_string(),
         title: "第1章 概要".to_string(),
         expanded: false,
@@ -7872,7 +7872,7 @@ fn test_docx_master_and_subdocument_roundtrip() {
             format: None,
         })])
         .unwrap_err();
-    assert_eq!(err, ibis_doc_model::EditError::ControlLocked);
+    assert_eq!(err, xs_doc_model::EditError::ControlLocked);
 
     assert!(document.undo());
     let p_undone = match &flow(document.presentation()).body[0] {
@@ -7889,7 +7889,7 @@ fn test_docx_master_and_subdocument_roundtrip() {
     assert_eq!(p_redone.subdoc.as_ref(), Some(&subdoc));
 
     let saved = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let reopened = ibis_formats::read(&saved).unwrap();
+    let reopened = xs_formats::read(&saved).unwrap();
     let p_reopened = match &flow(&reopened).body[0] {
         Block::Paragraph(p) => p,
         _ => panic!("expected paragraph"),
@@ -7904,12 +7904,12 @@ fn test_docx_master_and_subdocument_roundtrip() {
 
 #[test]
 fn test_docx_ink_stroke_and_effects_roundtrip() {
-    use ibis_doc_model::{
+    use xs_doc_model::{
         Color, EmuSize, Fill, FormulaGeometry, Geometry, GeometryDef, GeometryPath, Glue,
         GradientStop, LineCap, LineJoin, PathFill, PathOp, Rgb, ShapeKind, Stroke,
     };
     let bytes = std::fs::read(path(REPORT)).unwrap();
-    let opened = ibis_formats::open(bytes).unwrap();
+    let opened = xs_formats::open(bytes).unwrap();
     let mut document = Document::new(opened.presentation);
 
     let p_id = match &flow(document.presentation()).body[0] {
@@ -7978,12 +7978,12 @@ fn test_docx_ink_stroke_and_effects_roundtrip() {
         Block::Paragraph(p) => p,
         _ => panic!("expected paragraph"),
     };
-    assert!(!p_undone.runs.iter().any(|r| matches!(r.kind, ibis_doc_model::FlowRunKind::Shape(_))));
+    assert!(!p_undone.runs.iter().any(|r| matches!(r.kind, xs_doc_model::FlowRunKind::Shape(_))));
 
     assert!(document.redo());
 
     let saved = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let reopened = ibis_formats::read(&saved).unwrap();
+    let reopened = xs_formats::read(&saved).unwrap();
     let p_reopened = match &flow(&reopened).body[0] {
         Block::Paragraph(p) => p,
         _ => panic!("expected paragraph"),
@@ -7992,7 +7992,7 @@ fn test_docx_ink_stroke_and_effects_roundtrip() {
         .runs
         .iter()
         .find_map(|r| match &r.kind {
-            ibis_doc_model::FlowRunKind::Shape(s) => Some(s),
+            xs_doc_model::FlowRunKind::Shape(s) => Some(s),
             _ => None,
         })
         .expect("reopened ink shape");
@@ -8015,9 +8015,9 @@ fn test_docx_ink_stroke_and_effects_roundtrip() {
 
 #[test]
 fn test_docx_math_skewed_linear_frac_roundtrip() {
-    use ibis_doc_model::math::{FracKind, Math};
+    use xs_doc_model::math::{FracKind, Math};
     let bytes = std::fs::read(path(REPORT)).unwrap();
-    let opened = ibis_formats::open(bytes).unwrap();
+    let opened = xs_formats::open(bytes).unwrap();
     let mut document = Document::new(opened.presentation);
 
     let p_id = match &flow(document.presentation()).body[0] {
@@ -8027,13 +8027,13 @@ fn test_docx_math_skewed_linear_frac_roundtrip() {
     let at = FlowPos::new(p_id, 0);
 
     let latex_str = r"\sfrac{a}{b}+\lfrac{c}{d}+\nobarfrac{e}{f}";
-    let parsed = ibis_doc_model::latex::parse_latex(latex_str);
+    let parsed = xs_doc_model::latex::parse_latex(latex_str);
     assert_eq!(parsed.to_latex(), r"\sfrac{a}{b}+\lfrac{c}{d}+\nobarfrac{e}{f}");
 
     document
         .execute(vec![Command::Flow(FlowCommand::InsertField {
             at,
-            kind: ibis_doc_model::FlowRunKind::Math {
+            kind: xs_doc_model::FlowRunKind::Math {
                 math: parsed.clone(),
                 display: true,
             },
@@ -8042,7 +8042,7 @@ fn test_docx_math_skewed_linear_frac_roundtrip() {
 
     // Save and reopen OOXML roundtrip
     let saved = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let reopened = ibis_formats::read(&saved).unwrap();
+    let reopened = xs_formats::read(&saved).unwrap();
     let p_reopened = match &flow(&reopened).body[0] {
         Block::Paragraph(p) => p,
         _ => panic!("expected paragraph"),
@@ -8051,7 +8051,7 @@ fn test_docx_math_skewed_linear_frac_roundtrip() {
         .runs
         .iter()
         .find_map(|r| match &r.kind {
-            ibis_doc_model::FlowRunKind::Math { math, display } => Some((math, *display)),
+            xs_doc_model::FlowRunKind::Math { math, display } => Some((math, *display)),
             _ => None,
         })
         .expect("reopened math run");
@@ -8072,9 +8072,9 @@ fn test_docx_math_skewed_linear_frac_roundtrip() {
 
 #[test]
 fn test_docx_wpg_group_and_ungroup_roundtrip() {
-    use ibis_doc_model::{EmuSize, Geometry, Rgb, ShapeGroup};
+    use xs_doc_model::{EmuSize, Geometry, Rgb, ShapeGroup};
     let bytes = std::fs::read(path(REPORT)).unwrap();
-    let opened = ibis_formats::open(bytes).unwrap();
+    let opened = xs_formats::open(bytes).unwrap();
     let mut document = Document::new(opened.presentation);
 
     let p_id = match &flow(document.presentation()).body[0] {
@@ -8116,12 +8116,12 @@ fn test_docx_wpg_group_and_ungroup_roundtrip() {
         ])
         .unwrap();
 
-    let shape_ids: Vec<ibis_doc_model::ShapeId> = match &flow(document.presentation()).body[0] {
+    let shape_ids: Vec<xs_doc_model::ShapeId> = match &flow(document.presentation()).body[0] {
         Block::Paragraph(p) => p
             .runs
             .iter()
             .filter_map(|r| match &r.kind {
-                ibis_doc_model::FlowRunKind::Shape(s) => Some(s.id),
+                xs_doc_model::FlowRunKind::Shape(s) => Some(s.id),
                 _ => None,
             })
             .collect(),
@@ -8144,18 +8144,18 @@ fn test_docx_wpg_group_and_ungroup_roundtrip() {
 
     // Save and reopen: verify <wpg:wgp> was written and parsed back into shape_groups
     let saved = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let reopened = ibis_formats::read(&saved).unwrap();
+    let reopened = xs_formats::read(&saved).unwrap();
     let re_flow = flow(&reopened);
     assert_eq!(re_flow.shape_groups.len(), 1);
     assert_eq!(re_flow.shape_groups[0].leaf_shape_ids().len(), 2);
 
     // Verify both child shapes' geometries and relative bounds were preserved across <wpg:wgp>
-    let re_shapes: Vec<&ibis_doc_model::Shape> = match &re_flow.body[0] {
+    let re_shapes: Vec<&xs_doc_model::Shape> = match &re_flow.body[0] {
         Block::Paragraph(p) => p
             .runs
             .iter()
             .filter_map(|r| match &r.kind {
-                ibis_doc_model::FlowRunKind::Shape(s) => Some(s.as_ref()),
+                xs_doc_model::FlowRunKind::Shape(s) => Some(s.as_ref()),
                 _ => None,
             })
             .collect(),
@@ -8174,7 +8174,7 @@ fn test_docx_wpg_group_and_ungroup_roundtrip() {
 
 #[test]
 fn test_docx_format_conversions_txt_rtf_doc_html_odt_pdf() {
-    use ibis_formats::docx_convert::{
+    use xs_formats::docx_convert::{
         export_docx_format, import_docx_format, DocxConvertFormat,
     };
 
@@ -8211,7 +8211,7 @@ fn test_docx_format_conversions_txt_rtf_doc_html_odt_pdf() {
     }
     match &rtf_flow.body[1] {
         Block::Paragraph(p) => {
-            assert_eq!(p.align, ibis_doc_model::FlowAlign::Center);
+            assert_eq!(p.align, xs_doc_model::FlowAlign::Center);
             assert!(p.text().contains("日本語とEnglishの本文"));
             assert!(p.runs[0].style.bold);
             assert!(p.runs[0].style.italic);
@@ -8222,7 +8222,7 @@ fn test_docx_format_conversions_txt_rtf_doc_html_odt_pdf() {
 
     // 3. Legacy Word 97-2003 (.doc) roundtrip (DOCX-FILE-010, DOCX-SEC-019)
     let doc_bytes = export_docx_format(&opened.presentation, DocxConvertFormat::Doc).unwrap();
-    assert!(ibis_ooxml::cfb::is_cfb(&doc_bytes));
+    assert!(xs_ooxml::cfb::is_cfb(&doc_bytes));
     let from_doc = import_docx_format(&doc_bytes, DocxConvertFormat::Doc).unwrap();
     let doc_flow = flow(&from_doc.presentation);
     assert!(doc_flow.body.len() >= 2);
@@ -8232,8 +8232,8 @@ fn test_docx_format_conversions_txt_rtf_doc_html_odt_pdf() {
     }
 
     // Also test raw MS-DOC WordDocument FIB + UTF-16LE without IbisDocRtf stream
-    let wd_stream = ibis_ooxml::cfb::stream(&doc_bytes, "WordDocument").unwrap();
-    let raw_cfb = ibis_ooxml::cfb::write(&[ibis_ooxml::cfb::Item::stream("WordDocument", wd_stream)]);
+    let wd_stream = xs_ooxml::cfb::stream(&doc_bytes, "WordDocument").unwrap();
+    let raw_cfb = xs_ooxml::cfb::write(&[xs_ooxml::cfb::Item::stream("WordDocument", wd_stream)]);
     let from_raw_doc = import_docx_format(&raw_cfb, DocxConvertFormat::Doc).unwrap();
     let raw_doc_flow = flow(&from_raw_doc.presentation);
     match &raw_doc_flow.body[0] {
@@ -8266,8 +8266,8 @@ fn test_docx_format_conversions_txt_rtf_doc_html_odt_pdf() {
     }
 
     // 5. OpenDocument Text (.odt) roundtrip (DOCX-FILE-012)
-    let odt_bytes = ibis_odf::export_docx_to_odt(&opened.presentation).unwrap();
-    let from_odt = ibis_odf::import_odt(&odt_bytes).unwrap();
+    let odt_bytes = xs_odf::export_docx_to_odt(&opened.presentation).unwrap();
+    let from_odt = xs_odf::import_odt(&odt_bytes).unwrap();
     let odt_flow = flow(&from_odt.presentation);
     assert_eq!(odt_flow.body.len(), 3);
     match &odt_flow.body[0] {
@@ -8279,7 +8279,7 @@ fn test_docx_format_conversions_txt_rtf_doc_html_odt_pdf() {
     }
     match &odt_flow.body[1] {
         Block::Paragraph(p) => {
-            assert_eq!(p.align, ibis_doc_model::FlowAlign::Center);
+            assert_eq!(p.align, xs_doc_model::FlowAlign::Center);
             assert!(p.text().contains("日本語とEnglishの本文"));
             assert!(p.runs[0].style.bold);
             assert!(p.runs[0].style.italic);
@@ -8322,13 +8322,13 @@ fn test_docx_format_conversions_txt_rtf_doc_html_odt_pdf() {
 fn typed_spaces_are_saved_with_xml_space_preserve() {
     for (text, at_end, marker) in [(" lead", false, "> lead"), ("trail ", true, "trail <"), ("in  side", false, ">in  side")] {
         let data = std::fs::read(path(REPORT)).unwrap();
-        let opened = ibis_formats::open(data).unwrap();
+        let opened = xs_formats::open(data).unwrap();
         let first = paragraphs(flow(&opened.presentation))[0];
         let (id, offset) = (first.id, if at_end { first.len() } else { 0 });
         let mut document = Document::new(opened.presentation.clone());
         document.execute(vec![Command::Flow(FlowCommand::InsertText { at: FlowPos::new(id, offset), text: text.into(), format: None })]).unwrap();
         let saved = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-        let xml = ibis_formats::test_files::part_text(&saved, "word/document.xml").unwrap();
+        let xml = xs_formats::test_files::part_text(&saved, "word/document.xml").unwrap();
         let at = xml.find(marker).unwrap_or_else(|| panic!("{text:?} in the XML"));
         let open_tag = &xml[xml[..at].rfind("<w:t").unwrap()..at];
         assert!(open_tag.contains(r#"xml:space="preserve""#), "{text:?}: {open_tag}");
@@ -8339,7 +8339,7 @@ fn typed_spaces_are_saved_with_xml_space_preserve() {
 #[test]
 fn font_change_sets_h_ansi_and_roundtrips() {
     let data = std::fs::read(path(REPORT)).unwrap();
-    let opened = ibis_formats::open(data).unwrap();
+    let opened = xs_formats::open(data).unwrap();
     let mut document = Document::new(opened.presentation.clone());
     let p = text_paragraph(flow(document.presentation()), 1).clone();
     let (from, to) = (FlowPos::new(p.id, 0), FlowPos::new(p.id, 5));
@@ -8353,7 +8353,7 @@ fn font_change_sets_h_ansi_and_roundtrips() {
     assert_eq!(after.h_ansi_font.as_deref(), Some("Arial"));
 
     let saved = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
-    let reread = ibis_formats::read(&saved).unwrap();
+    let reread = xs_formats::read(&saved).unwrap();
     let q = paragraphs(flow(&reread)).into_iter().find(|q| q.id == p.id).unwrap();
     assert_eq!(q.runs[0].style, after);
 
@@ -8368,7 +8368,7 @@ fn font_change_sets_h_ansi_and_roundtrips() {
 // again it is the same, and the saved run still writes no hAnsi.
 #[test]
 fn run_with_ascii_only_keeps_the_styles_h_ansi() {
-    let mut package = ibis_ooxml::Package::open(std::fs::read(path(REPORT)).unwrap()).unwrap();
+    let mut package = xs_ooxml::Package::open(std::fs::read(path(REPORT)).unwrap()).unwrap();
     let styles = String::from_utf8(package.read("word/styles.xml").unwrap()).unwrap();
     let from = styles.find("<w:rPrDefault><w:rPr><w:rFonts ").unwrap() + "<w:rPrDefault><w:rPr>".len();
     let to = from + styles[from..].find("/>").unwrap() + 2;
@@ -8379,7 +8379,7 @@ fn run_with_ascii_only_keeps_the_styles_h_ansi() {
     let paragraph = r#"<w:p><w:r><w:rPr><w:rFonts w:ascii="Arial"/></w:rPr><w:t>M75 ascii only</w:t></w:r><w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial"/></w:rPr><w:t>M75 both</w:t></w:r></w:p>"#;
     package.set_bytes("word/document.xml", format!("{}{}{}", &xml[..at], paragraph, &xml[at..]).into_bytes());
     let data = package.save(SaveOptions::default()).unwrap();
-    let opened = ibis_formats::open(data).unwrap();
+    let opened = xs_formats::open(data).unwrap();
     let find = |p: &Presentation| paragraphs(flow(p)).into_iter().find(|q| q.text() == "M75 ascii onlyM75 both").unwrap().clone();
     let q = find(&opened.presentation);
     assert_eq!(q.runs[0].style.font.as_deref(), Some("Arial"));
@@ -8387,23 +8387,23 @@ fn run_with_ascii_only_keeps_the_styles_h_ansi() {
     assert_eq!(q.runs[1].style.h_ansi_font.as_deref(), Some("Arial"));
     // Saved unchanged and read again.
     let saved = opened.source.save(&opened.presentation, SaveOptions::default()).unwrap();
-    let reread = ibis_formats::read(&saved).unwrap();
+    let reread = xs_formats::read(&saved).unwrap();
     assert_eq!(find(&reread).runs.iter().map(|r| r.style.clone()).collect::<Vec<_>>(), q.runs.iter().map(|r| r.style.clone()).collect::<Vec<_>>());
     // The saved ascii-only run still writes no hAnsi.
-    let doc_xml = String::from_utf8(ibis_ooxml::Package::open(saved).unwrap().read("word/document.xml").unwrap()).unwrap();
+    let doc_xml = String::from_utf8(xs_ooxml::Package::open(saved).unwrap().read("word/document.xml").unwrap()).unwrap();
     assert!(doc_xml.contains(r#"<w:rFonts w:ascii="Arial"/>"#));
 }
 
 // `w:hint="eastAsia"` is read into the run's style, kept when the run is edited, and written back: the saved file has it and reads back the same.
 #[test]
 fn rfonts_hint_is_read_kept_and_written() {
-    let mut package = ibis_ooxml::Package::open(std::fs::read(path(REPORT)).unwrap()).unwrap();
+    let mut package = xs_ooxml::Package::open(std::fs::read(path(REPORT)).unwrap()).unwrap();
     let xml = String::from_utf8(package.read("word/document.xml").unwrap()).unwrap();
     let at = xml.rfind("<w:sectPr").unwrap();
     let paragraph = r#"<w:p><w:r><w:rPr><w:rFonts w:hint="eastAsia"/></w:rPr><w:t>HINT ■é</w:t></w:r><w:r><w:t> plain ■</w:t></w:r></w:p>"#;
     package.set_bytes("word/document.xml", format!("{}{}{}", &xml[..at], paragraph, &xml[at..]).into_bytes());
     let data = package.save(SaveOptions::default()).unwrap();
-    let opened = ibis_formats::open(data.clone()).unwrap();
+    let opened = xs_formats::open(data.clone()).unwrap();
     let find = |p: &Presentation| paragraphs(flow(p)).into_iter().find(|q| q.text() == "HINT ■é plain ■").unwrap().clone();
     let q = find(&opened.presentation);
     assert!(q.runs[0].style.east_asia_hint && !q.runs[1].style.east_asia_hint);
@@ -8411,7 +8411,7 @@ fn rfonts_hint_is_read_kept_and_written() {
         let p = body_paragraphs(doc).into_iter().find(|p| p.text() == "HINT ■é plain ■").unwrap();
         vec![FlowCommand::SetRunFormat { from: FlowPos::new(p.id, 0), to: FlowPos::new(p.id, 6), change: RunChange::Bold(true) }]
     });
-    let saved = String::from_utf8(ibis_ooxml::Package::open(out.saved).unwrap().read("word/document.xml").unwrap()).unwrap();
+    let saved = String::from_utf8(xs_ooxml::Package::open(out.saved).unwrap().read("word/document.xml").unwrap()).unwrap();
     assert!(saved.contains(r#"w:hint="eastAsia""#));
     let reread = find(&out.edited);
     assert!(reread.runs[0].style.east_asia_hint);
@@ -8421,28 +8421,28 @@ fn rfonts_hint_is_read_kept_and_written() {
 // `w:softHyphen` is its own mark in the model and stays the element in the file, never a character of `w:t`.
 #[test]
 fn literal_soft_hyphen_and_softhyphen_element_survive_an_edit_and_save() {
-    let mut package = ibis_ooxml::Package::open(std::fs::read(path(REPORT)).unwrap()).unwrap();
+    let mut package = xs_ooxml::Package::open(std::fs::read(path(REPORT)).unwrap()).unwrap();
     let xml = String::from_utf8(package.read("word/document.xml").unwrap()).unwrap();
     let paragraph = "<w:p><w:r><w:t>a\u{ad}b</w:t><w:softHyphen/><w:t>c</w:t></w:r></w:p>";
     let at = xml.rfind("<w:sectPr").unwrap();
     package.set_bytes("word/document.xml", format!("{}{}{}", &xml[..at], paragraph, &xml[at..]).into_bytes());
-    let data = package.save(ibis_ooxml::SaveOptions::default()).unwrap();
+    let data = package.save(xs_ooxml::SaveOptions::default()).unwrap();
     let outcome = scenario_data("soft-hyphen", data, BODY, |doc| {
         let p = body_paragraphs(doc).into_iter().find(|p| p.text() == "a\u{ad}b\u{ad}c").expect("the paragraph reads with both as U+00AD in its text");
         // The model tells them apart: the literal one is U+00AD, the element's is the optional hyphen's mark.
         let chars: Vec<char> = p.runs.iter().filter_map(|r| if let FlowRunKind::Text(t) = &r.kind { Some(t.chars()) } else { None }).flatten().collect();
-        assert_eq!(chars, ['a', '\u{ad}', 'b', ibis_doc_model::OPTIONAL_HYPHEN, 'c']);
+        assert_eq!(chars, ['a', '\u{ad}', 'b', xs_doc_model::OPTIONAL_HYPHEN, 'c']);
         vec![FlowCommand::InsertText { at: FlowPos::new(p.id, 0), text: "x".into(), format: None }]
     });
-    let saved = String::from_utf8(ibis_ooxml::Package::open(outcome.saved).unwrap().read("word/document.xml").unwrap()).unwrap();
+    let saved = String::from_utf8(xs_ooxml::Package::open(outcome.saved).unwrap().read("word/document.xml").unwrap()).unwrap();
     assert!(saved.contains("a\u{ad}b"), "the literal U+00AD is still in w:t");
     assert!(saved.contains("<w:softHyphen/>"), "the optional hyphen is still the element: {}", saved.split("<w:p>").last().unwrap_or(""));
-    assert!(!saved.contains(ibis_doc_model::OPTIONAL_HYPHEN), "the model's mark is never written");
+    assert!(!saved.contains(xs_doc_model::OPTIONAL_HYPHEN), "the model's mark is never written");
 }
 
 /// A table of `rows` x `columns` empty cells for a test (ids from `first`).
-fn built_table(first: u32, rows: usize, columns: usize, set: impl Fn(usize, usize, &mut ibis_doc_model::FlowCell)) -> ibis_doc_model::FlowTable {
-    use ibis_doc_model::{FlowCell, FlowRow, FlowTable};
+fn built_table(first: u32, rows: usize, columns: usize, set: impl Fn(usize, usize, &mut xs_doc_model::FlowCell)) -> xs_doc_model::FlowTable {
+    use xs_doc_model::{FlowCell, FlowRow, FlowTable};
     let mut next = first + 1;
     let mut id = || {
         next += 1;
@@ -8462,11 +8462,11 @@ fn built_table(first: u32, rows: usize, columns: usize, set: impl Fn(usize, usiz
 }
 
 /// `REPORT` with `table` put first, saved (only the body's part changes): the saved bytes.
-fn saved_with_built_table(table: ibis_doc_model::FlowTable) -> Vec<u8> {
+fn saved_with_built_table(table: xs_doc_model::FlowTable) -> Vec<u8> {
     let data = std::fs::read(path(REPORT)).unwrap();
-    let opened = ibis_formats::open(data.clone()).unwrap();
+    let opened = xs_formats::open(data.clone()).unwrap();
     let mut document = Document::new(opened.presentation.clone());
-    let command = FlowCommand::ReplaceBlockRange { container: ibis_doc_model::flow_command::Container::Body, index: 0, remove: 0, blocks: vec![Block::Table(table)] };
+    let command = FlowCommand::ReplaceBlockRange { container: xs_doc_model::flow_command::Container::Body, index: 0, remove: 0, blocks: vec![Block::Table(table)] };
     document.execute(vec![Command::Flow(command)]).unwrap();
     let saved = opened.source.save(document.presentation(), SaveOptions::default()).unwrap();
     let report = diff_packages(&data, &saved, &[]).unwrap();
@@ -8479,7 +8479,7 @@ fn saved_with_built_table(table: ibis_doc_model::FlowTable) -> Vec<u8> {
 // #222: a new table keeps its vertical merge: the cell that starts has `w:vMerge w:val="restart"`, the one that continues `w:vMerge`.
 #[test]
 fn a_new_tables_vertical_merge_is_written() {
-    use ibis_doc_model::VerticalMerge as M;
+    use xs_doc_model::VerticalMerge as M;
     let saved = saved_with_built_table(built_table(900_000, 3, 2, |r, c, cell| {
         if c == 0 {
             cell.merge = match r {
@@ -8489,12 +8489,12 @@ fn a_new_tables_vertical_merge_is_written() {
             };
         }
     }));
-    let xml = String::from_utf8(ibis_ooxml::Package::open(saved.clone()).unwrap().read("word/document.xml").unwrap()).unwrap();
+    let xml = String::from_utf8(xs_ooxml::Package::open(saved.clone()).unwrap().read("word/document.xml").unwrap()).unwrap();
     let first_table = &xml[xml.find("<w:tbl>").unwrap()..];
     let table_xml = &first_table[..first_table.find("</w:tbl>").unwrap()];
     assert_eq!(table_xml.matches(r#"<w:vMerge w:val="restart"/>"#).count(), 1, "{table_xml}");
     assert_eq!(table_xml.matches("<w:vMerge/>").count(), 1, "{table_xml}");
-    let reread = ibis_formats::read(&saved).unwrap();
+    let reread = xs_formats::read(&saved).unwrap();
     let Block::Table(t) = &flow(&reread).body[0] else { panic!("the table is first") };
     let merges: Vec<(M, M)> = t.rows.iter().map(|r| (r.cells[0].merge, r.cells[1].merge)).collect();
     assert_eq!(merges, vec![(M::Start, M::None), (M::Continue, M::None), (M::None, M::None)]);
@@ -8503,14 +8503,14 @@ fn a_new_tables_vertical_merge_is_written() {
 // #222: the six directions of a cell (`lrTbV`, `tbRl`, `tbRlV`, `btLr`, `tbLrV`; `lrTb` is the default) are told apart and written as they were read.
 #[test]
 fn a_new_tables_cell_directions_are_kept() {
-    use ibis_doc_model::CellDirection as D;
+    use xs_doc_model::CellDirection as D;
     let all = [D::LrTb, D::TbRl, D::TbRlV, D::BtLr, D::LrTbV, D::TbLrV];
     let saved = saved_with_built_table(built_table(900_000, 1, 6, |_, c, cell| cell.direction = all[c]));
-    let reread = ibis_formats::read(&saved).unwrap();
+    let reread = xs_formats::read(&saved).unwrap();
     let Block::Table(t) = &flow(&reread).body[0] else { panic!("the table is first") };
     let got: Vec<D> = t.rows[0].cells.iter().map(|c| c.direction).collect();
     assert_eq!(got, all);
-    let xml = String::from_utf8(ibis_ooxml::Package::open(saved.clone()).unwrap().read("word/document.xml").unwrap()).unwrap();
+    let xml = String::from_utf8(xs_ooxml::Package::open(saved.clone()).unwrap().read("word/document.xml").unwrap()).unwrap();
     for name in ["tbRl", "tbRlV", "btLr", "lrTbV", "tbLrV"] {
         assert!(xml.contains(&format!(r#"<w:textDirection w:val="{name}"/>"#)), "{name}");
     }
@@ -8519,7 +8519,7 @@ fn a_new_tables_cell_directions_are_kept() {
 // #222: the names, Transitional ones too; a section's `tbRlV` is as `tbRl`.
 #[test]
 fn text_direction_names() {
-    use ibis_doc_model::CellDirection as D;
+    use xs_doc_model::CellDirection as D;
     for (name, d) in [("lrTb", D::LrTb), ("tbRl", D::TbRl), ("tbRlV", D::TbRlV), ("btLr", D::BtLr), ("lrTbV", D::LrTbV), ("tbLrV", D::TbLrV), ("rl", D::TbRl), ("rlV", D::TbRlV), ("lr", D::BtLr), ("lrV", D::TbLrV), ("tbV", D::LrTbV)] {
         assert_eq!(D::from_name(name), d, "{name}");
     }
@@ -8533,7 +8533,7 @@ fn text_direction_names() {
 
 /// The XML of a part of a saved file.
 fn part_xml(data: &[u8], name: &str) -> String {
-    String::from_utf8(ibis_ooxml::Package::open(data.to_vec()).unwrap().read(name).unwrap()).unwrap()
+    String::from_utf8(xs_ooxml::Package::open(data.to_vec()).unwrap().read(name).unwrap()).unwrap()
 }
 
 /// The (x, y, cx, cy) of each `wps:wsp` of Word's drawing, in order.
@@ -8554,7 +8554,7 @@ fn genko_parts(header: &str) -> Vec<(i64, i64, i64, i64)> {
 
 #[test]
 fn genko_word_samples_are_read_and_kept() {
-    use ibis_doc_model::{GenkoStyle, Rgb};
+    use xs_doc_model::{GenkoStyle, Rgb};
     // (file, style, chars, lines, colour)
     for (file, style, chars, lines, color) in [
         ("k0063/genkou-grid-a4-20x20.docx", GenkoStyle::Grid, 20, 20, 0x009300),
@@ -8564,7 +8564,7 @@ fn genko_word_samples_are_read_and_kept() {
         ("k0063/genkou-grid-a4-20x20-portrait-horizontal.docx", GenkoStyle::Grid, 20, 20, 0x009300),
     ] {
         let data = std::fs::read(path(file)).unwrap();
-        let opened = ibis_formats::open(data.clone()).unwrap();
+        let opened = xs_formats::open(data.clone()).unwrap();
         let doc = flow(&opened.presentation);
         let g = doc.genko.as_ref().unwrap_or_else(|| panic!("{file}: no genko"));
         assert_eq!((g.style, g.chars, g.lines, g.color), (style, chars, lines, Rgb(color)), "{file}");
@@ -8575,7 +8575,7 @@ fn genko_word_samples_are_read_and_kept() {
         assert!(opened.source.save(&opened.presentation, SaveOptions::default()).unwrap() == data, "{file}: not the same file");
     }
     // A document without it has none.
-    let opened = ibis_formats::open(std::fs::read(path("k0063/page-vertical-landscape.docx")).unwrap()).unwrap();
+    let opened = xs_formats::open(std::fs::read(path("k0063/page-vertical-landscape.docx")).unwrap()).unwrap();
     assert!(flow(&opened.presentation).genko.is_none());
 }
 
@@ -8585,18 +8585,18 @@ fn genko_parts_are_those_of_words_drawing() {
     // positions to a grid of its own: a part of a point).
     for file in ["k0063/genkou-grid-a4-20x20.docx", "k0063/genkou-underline-a4-20x10.docx", "k0063/genkou-frame-a4-20x20.docx", "k0063/genkou-grid-a4-20x20-portrait-horizontal.docx"] {
         let data = std::fs::read(path(file)).unwrap();
-        let opened = ibis_formats::open(data.clone()).unwrap();
+        let opened = xs_formats::open(data.clone()).unwrap();
         let doc = flow(&opened.presentation);
         let word = genko_parts(&part_xml(&data, "word/header1.xml"));
-        let vertical = doc.page.direction == ibis_doc_model::CellDirection::TbRl;
+        let vertical = doc.page.direction == xs_doc_model::CellDirection::TbRl;
         let width = doc.page.size.width - doc.page.left - doc.page.right;
         let height = doc.page.size.height - doc.page.top - doc.page.bottom;
         let ours = doc.genko.as_ref().unwrap().parts(width, height, vertical);
         assert_eq!(ours.len(), word.len(), "{file}: the number of parts");
         for (i, (part, w)) in ours.iter().zip(&word).enumerate() {
             let (x, y, cx, cy) = match *part {
-                ibis_doc_model::GenkoPart::Rect { x, y, w, h, .. } => (x, y, w, h),
-                ibis_doc_model::GenkoPart::Line { x, y, w, h } => (x, y, w, h),
+                xs_doc_model::GenkoPart::Rect { x, y, w, h, .. } => (x, y, w, h),
+                xs_doc_model::GenkoPart::Line { x, y, w, h } => (x, y, w, h),
             };
             for (a, b, what) in [(x, w.0, "x"), (y, w.1, "y"), (cx, w.2, "cx"), (cy, w.3, "cy")] {
                 // The drawing's own extent is a twip or two beyond the text area, and the lines of the underlined paper are placed from the
@@ -8609,28 +8609,28 @@ fn genko_parts_are_those_of_words_drawing() {
 
 #[test]
 fn genko_changed_and_removed_in_the_header() {
-    use ibis_doc_model::{GenkoPaper, GenkoStyle, Rgb};
+    use xs_doc_model::{GenkoPaper, GenkoStyle, Rgb};
     let paper = GenkoPaper { style: GenkoStyle::Underline, chars: 20, lines: 10, color: Rgb(0xFF0000), paper: "A4".into() };
     let out = scenario("k0063/genkou-grid-a4-20x20.docx", &["word/header1.xml"], |_| vec![FlowCommand::SetGenko { genko: Some(paper.clone()) }]);
     let header = part_xml(&out.saved, "word/header1.xml");
     assert_eq!(header.matches("Genko:").count(), 1);
     assert!(header.contains("Genko:A4:20:10:L:1::") && header.contains("FF0000") && !header.contains("009300"), "{header}");
-    assert_eq!(flow(&ibis_formats::read(&out.saved).unwrap()).genko.as_ref(), Some(&paper));
+    assert_eq!(flow(&xs_formats::read(&out.saved).unwrap()).genko.as_ref(), Some(&paper));
     // Gone.
     let out = scenario("k0063/genkou-grid-a4-20x20.docx", &["word/header1.xml"], |_| vec![FlowCommand::SetGenko { genko: None }]);
     assert!(!part_xml(&out.saved, "word/header1.xml").contains("Genko:"));
-    assert!(flow(&ibis_formats::read(&out.saved).unwrap()).genko.is_none());
+    assert!(flow(&xs_formats::read(&out.saved).unwrap()).genko.is_none());
 }
 
 #[test]
 fn genko_in_a_document_without_a_header() {
-    use ibis_doc_model::{GenkoPaper, GenkoStyle, Rgb};
+    use xs_doc_model::{GenkoPaper, GenkoStyle, Rgb};
     let paper = GenkoPaper { style: GenkoStyle::Grid, chars: 20, lines: 20, color: GenkoPaper::DEFAULT_COLOR, paper: "A4".into() };
     let out = scenario("editing/docx-index-basic.docx", &["*"], |d| {
         assert!(d.header.is_empty());
         vec![FlowCommand::AddHeader { footer: false }, FlowCommand::SetGenko { genko: Some(paper.clone()) }]
     });
-    let reread = ibis_formats::read(&out.saved).unwrap();
+    let reread = xs_formats::read(&out.saved).unwrap();
     assert_eq!(flow(&reread).genko.as_ref(), Some(&paper));
     let _ = Rgb(0);
 }

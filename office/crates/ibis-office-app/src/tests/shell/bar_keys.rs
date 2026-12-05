@@ -97,7 +97,7 @@ fn alt_j_cycles() {
     assert!(open_index(&mut s).is_none(), "no coloured menu: Alt+J does nothing");
     // A table (2 x 2) inserted at the caret makes its menus appear.
     let (id, _) = s.paragraph(2);
-    s.click_text(ibis_doc_model::FlowPos::new(id, 0));
+    s.click_text(xs_doc_model::FlowPos::new(id, 0));
     s.update(|e, _, cx| e.insert_table(2, 2, cx));
     s.settle();
     let contexts: Vec<usize> = s.with(|e, _| e.bar_items().iter().enumerate().filter(|(_, (m, _))| matches!(m, BarMenu::Context(_))).map(|(ix, _)| ix).collect());

@@ -26,8 +26,8 @@ fn ui_review_shared_equation_editor() {
         s.size(1200., 900.);
         if document {
             let doc = s.document();
-            let id = doc.body.iter().find_map(|b| if let ibis_doc_model::Block::Paragraph(p) = b && !p.text().contains('\u{fffc}') && p.list.is_none() { Some(p.id) } else { None }).expect("a paragraph of text");
-            s.click_text(ibis_doc_model::FlowPos::new(id, 0));
+            let id = doc.body.iter().find_map(|b| if let xs_doc_model::Block::Paragraph(p) = b && !p.text().contains('\u{fffc}') && p.list.is_none() { Some(p.id) } else { None }).expect("a paragraph of text");
+            s.click_text(xs_doc_model::FlowPos::new(id, 0));
             s.update(|e, w, cx| e.open_docx_math_panel(w, cx));
         } else {
             s.update(|e, w, cx| e.open_pptx_math_panel(w, cx));

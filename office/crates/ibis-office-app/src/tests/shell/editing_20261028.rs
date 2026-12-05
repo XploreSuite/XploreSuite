@@ -5,7 +5,7 @@
 use super::{Scenario, button_probe as buttons};
 use crate::{docx::scenarios::DocSteps, xlsx::scenarios::SheetSteps};
 use gpui_kit::*;
-use ibis_doc_model::{CellValue, Command, EmuRect, FlowPos, FlowRunKind, Shape};
+use xs_doc_model::{CellValue, Command, EmuRect, FlowPos, FlowRunKind, Shape};
 use crate::docx::ext::*;
 use crate::xlsx::ext::*;
 pub(crate) fn all() -> Vec<(&'static str, fn())> {
@@ -31,7 +31,7 @@ pub(crate) fn all() -> Vec<(&'static str, fn())> {
 }
 fn workbook() -> Scenario {
     let mut s = Scenario::start_view();
-    s.update(|e, w, cx| e.new_file(ibis_formats::Kind::Workbook, w, cx));
+    s.update(|e, w, cx| e.new_file(xs_formats::Kind::Workbook, w, cx));
     s
 }
 fn empty_bar() {
@@ -74,17 +74,17 @@ fn empty_bar() {
 fn ruby() {
     let _probe = buttons::Probe::new();
     let mut s = Scenario::start_view();
-    s.update(|e, w, cx| e.new_file(ibis_formats::Kind::Document, w, cx));
+    s.update(|e, w, cx| e.new_file(xs_formats::Kind::Document, w, cx));
     s.type_text("Ruby");
     s.key("cmd-a");
     s.menu("docx.text.ruby");
     s.type_text("Reading");
     buttons::click(&mut s, "ruby-apply");
-    assert!(s.document().body.iter().filter_map(|b|if let ibis_doc_model::Block::Paragraph(p)=b{Some(p)}else{None}).flat_map(|p|&p.runs).any(|r|matches!(&r.kind,FlowRunKind::Ruby{base,text,..}if base=="Ruby"&&text=="Reading")));
+    assert!(s.document().body.iter().filter_map(|b|if let xs_doc_model::Block::Paragraph(p)=b{Some(p)}else{None}).flat_map(|p|&p.runs).any(|r|matches!(&r.kind,FlowRunKind::Ruby{base,text,..}if base=="Ruby"&&text=="Reading")));
     s.screenshot("ruby-applied");
 }
 fn shape_click() {
-    for kind in [ibis_formats::Kind::Workbook, ibis_formats::Kind::Presentation] {
+    for kind in [xs_formats::Kind::Workbook, xs_formats::Kind::Presentation] {
         let mut s = Scenario::start_view();
         s.update(|e, w, cx| {
             e.new_file(kind, w, cx);
@@ -105,7 +105,7 @@ fn shape_click() {
         let indices = s.with(|e, _| (e.slide().shapes.len() - 2, e.slide().shapes.len() - 1));
         s.click_shape(indices.0);
         assert!(
-            s.with(|e, _| if kind == ibis_formats::Kind::Workbook {
+            s.with(|e, _| if kind == xs_formats::Kind::Workbook {
                 e.editing.is_some()
             } else {
                 e.text_editing().is_some()
@@ -154,7 +154,7 @@ fn shape_click() {
 }
 fn docx_click() {
     let mut s = Scenario::start_view();
-    s.update(|e, w, cx| e.new_file(ibis_formats::Kind::Document, w, cx));
+    s.update(|e, w, cx| e.new_file(xs_formats::Kind::Document, w, cx));
     let (p, _) = s.paragraph(0);
     s.update(|e, _, cx| {
         let commands = [1000000, 4000000]
@@ -166,7 +166,7 @@ fn docx_click() {
                     EmuRect::new(0, 0, 2000000, 1000000),
                     "Text",
                 );
-                shape.floating = Some(ibis_doc_model::FloatingAnchor {
+                shape.floating = Some(xs_doc_model::FloatingAnchor {
                     offset_x: x,
                     offset_y: 2000000,
                     relative_h: "page".into(),
@@ -175,7 +175,7 @@ fn docx_click() {
                     allow_overlap: true,
                     ..Default::default()
                 });
-                ibis_doc_model::FlowCommand::InsertField {
+                xs_doc_model::FlowCommand::InsertField {
                     at: FlowPos::new(p, i),
                     kind: FlowRunKind::Shape(Box::new(shape)),
                 }
@@ -244,7 +244,7 @@ fn custom_colors() {
     buttons::click(&mut s, "color-picker-ok");
     assert_eq!(
         s.with(|e, _| e.current_style().color),
-        ibis_doc_model::Rgb(0x123abc)
+        xs_doc_model::Rgb(0x123abc)
     );
     s.screenshot("arbitrary-color");
 }
@@ -275,7 +275,7 @@ fn recent() {
 }
 fn cursors() {
     use crate::shell::selection_handles::rotated_cursor;
-    use ibis_doc_model::ResizeHandle;
+    use xs_doc_model::ResizeHandle;
     assert_eq!(
         rotated_cursor(ResizeHandle::Top, 0),
         CursorStyle::ResizeUpDown
@@ -311,15 +311,15 @@ fn headers() {
     s.update(|e, w, cx| e.go_to_reference("A1:C3", w, cx));
     let (by, refs) = s.with(|e, _| {
         let sheet = e.slide().name.as_ref().unwrap();
-        let r = ibis_doc_model::CellRange {
+        let r = xs_doc_model::CellRange {
             first_row: 0,
             first_column: 0,
             last_row: 2,
             last_column: 2,
         };
         (
-            ibis_formats::preferred_series_columns(e.presentation(), sheet, r),
-            ibis_formats::refs_for_range(e.presentation(), sheet, r, true).unwrap(),
+            xs_formats::preferred_series_columns(e.presentation(), sheet, r),
+            xs_formats::refs_for_range(e.presentation(), sheet, r, true).unwrap(),
         )
     });
     assert!(by);
@@ -352,10 +352,10 @@ fn workspace_crop(s: &mut Scenario, path: std::path::PathBuf) -> image::RgbImage
     .to_image()
 }
 fn blink() {
-    for kind in [ibis_formats::Kind::Document, ibis_formats::Kind::Workbook] {
+    for kind in [xs_formats::Kind::Document, xs_formats::Kind::Workbook] {
         let mut s = Scenario::start_view();
         s.update(|e, w, cx| e.new_file(kind, w, cx));
-        if kind == ibis_formats::Kind::Workbook {
+        if kind == xs_formats::Kind::Workbook {
             s.click_cell("A1");
         }
         s.type_text("Blink");
@@ -445,7 +445,7 @@ fn segment_motion() {
 fn insert_text() {
     let mut s = Scenario::start_view();
     s.update(|e, w, cx| {
-        e.new_file(ibis_formats::Kind::Document, w, cx);
+        e.new_file(xs_formats::Kind::Document, w, cx);
         e.doc_insert_text_box(w, cx);
     });
     assert!(s.with(|e, _| e.doc_state().unwrap().box_edit.is_some()));
@@ -456,21 +456,21 @@ fn insert_text() {
             .is_some_and(|b| b.text().contains("Inserted"))
     }));
     drop(s);
-    for kind in [ibis_formats::Kind::Workbook, ibis_formats::Kind::Presentation] {
+    for kind in [xs_formats::Kind::Workbook, xs_formats::Kind::Presentation] {
         let mut s = Scenario::start_view();
         s.update(|e, w, cx| {
             e.new_file(kind, w, cx);
         });
         s.menu("insert.text-box");
         // The insert mode (K0035 on the sheet): the drag on the page makes the box.
-        let at = if kind == ibis_formats::Kind::Presentation {
+        let at = if kind == xs_formats::Kind::Presentation {
             s.with(|e,_|{let layout=e.slide_layout().unwrap();(f32::from(layout.origin.x)+150.,f32::from(layout.origin.y)+150.)})
         } else {
             (500., 400.)
         };
         s.drag(at,(at.0+140.,at.1+70.));
         assert!(
-            s.with(|e, _| if kind == ibis_formats::Kind::Workbook {
+            s.with(|e, _| if kind == xs_formats::Kind::Workbook {
                 e.editing.is_some()
             } else {
                 e.text_editing().is_some()
@@ -520,7 +520,7 @@ fn live_handles() {
     let _probe = buttons::Probe::new();
     let mut s = Scenario::start_view();
     s.update(|e, w, cx| {
-        e.new_file(ibis_formats::Kind::Presentation, w, cx);
+        e.new_file(xs_formats::Kind::Presentation, w, cx);
         e.zoom=Some(1.);
         let first = e.slide().shapes.len();
         let commands = [1000000, 3500000]
@@ -572,7 +572,7 @@ fn live_handles() {
 /// K0015: while a shape's text is edited, the hand cursor and the press share one test (`selection_handles::on_border`).
 /// A press within its band (1 to 2.5 px outside the frame) drags the shape; a press well outside does not move it.
 fn frame_band_press() {
-    for kind in [ibis_formats::Kind::Workbook, ibis_formats::Kind::Presentation] {
+    for kind in [xs_formats::Kind::Workbook, xs_formats::Kind::Presentation] {
         let mut s = Scenario::start_view();
         let index = s.update(|e, w, cx| {
             e.new_file(kind, w, cx);
@@ -606,11 +606,11 @@ fn frame_band_press() {
 /// K0015, document screen: a floating text box that is selected (its handles shown) is dragged by a press 1 to 2.5 px outside its frame.
 fn docx_frame_band_press() {
     let mut s = Scenario::start_view();
-    s.update(|e, w, cx| e.new_file(ibis_formats::Kind::Document, w, cx));
+    s.update(|e, w, cx| e.new_file(xs_formats::Kind::Document, w, cx));
     let (p, _) = s.paragraph(0);
     s.update(|e, _, cx| {
         let mut shape = Shape::text_box(e.document.ids().new_shape_id(), EmuRect::new(0, 0, 2000000, 1000000), "Text");
-        shape.floating = Some(ibis_doc_model::FloatingAnchor {
+        shape.floating = Some(xs_doc_model::FloatingAnchor {
             offset_x: 1000000,
             offset_y: 2000000,
             relative_h: "page".into(),
@@ -619,7 +619,7 @@ fn docx_frame_band_press() {
             allow_overlap: true,
             ..Default::default()
         });
-        e.run_flow(vec![ibis_doc_model::FlowCommand::InsertField { at: FlowPos::new(p, 0), kind: FlowRunKind::Shape(Box::new(shape)) }], cx);
+        e.run_flow(vec![xs_doc_model::FlowCommand::InsertField { at: FlowPos::new(p, 0), kind: FlowRunKind::Shape(Box::new(shape)) }], cx);
     });
     let frame = |s: &mut Scenario| s.with(|e, _| {
         let (page, (x, y, w, h), _) = e.floating_text_box_frame_of(FlowPos::new(p, 0)).unwrap();
@@ -645,7 +645,7 @@ fn docx_frame_band_press() {
 /// rectangle) opens the shape's menu: the shape stays selected (it is not given up for the sheet or slide menu) and an edited
 /// text is left (it is not the text's menu).
 fn frame_band_right_click() {
-    for kind in [ibis_formats::Kind::Workbook, ibis_formats::Kind::Presentation] {
+    for kind in [xs_formats::Kind::Workbook, xs_formats::Kind::Presentation] {
         let mut s = Scenario::start_view();
         let index = s.update(|e, w, cx| {
             e.new_file(kind, w, cx);

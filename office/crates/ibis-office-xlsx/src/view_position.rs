@@ -11,7 +11,7 @@
 use std::borrow::Cow;
 
 use gpui_kit::*;
-use ibis_doc_model::{CellRange, Presentation, Sheet, SheetViewPosition, SlideId};
+use xs_doc_model::{CellRange, Presentation, Sheet, SheetViewPosition, SlideId};
 
 use crate::shell::editor::SlideEditor;
 use crate::ext::*;
@@ -22,11 +22,11 @@ struct Geometry {
     frame: (i64, i64),
 }
 
-#[ibis_office_macros::editor_ext(ViewPosition)]
+#[xs_office_macros::editor_ext(ViewPosition)]
 impl SlideEditor {
     fn view_geometry(&self, sheet: &Sheet, frame: (i64, i64)) -> Geometry {
         let zoom = sheet.zoom.map_or(1.0, |z| z as f32 / 100.0);
-        Geometry { scale: zoom * self.px_per_inch_at_100() / ibis_doc_model::EMU_PER_INCH as f32, frame }
+        Geometry { scale: zoom * self.px_per_inch_at_100() / xs_doc_model::EMU_PER_INCH as f32, frame }
     }
 
     /// The sheets' positions as the file gives them are put in force: the selected cell and range of each, and the scroll of each
@@ -157,7 +157,7 @@ impl SlideEditor {
             std::sync::Arc::make_mut(wb).active_tab = i;
         }
         for (slide, view) in views {
-            if let Ok(sheet) = ibis_doc_model::sheet_command::sheet_mut(&mut copy, slide) {
+            if let Ok(sheet) = xs_doc_model::sheet_command::sheet_mut(&mut copy, slide) {
                 sheet.view = view;
             }
         }
@@ -174,8 +174,8 @@ fn axis_line(frozen: u32, offsets: &[i64], default: i64, frame: i64) -> i64 {
 /// The sizes of a column and a row the sheet has no entry for, as the grid is laid out with (`workspace_content`).
 fn defaults(sheet: &Sheet) -> (i64, i64) {
     (
-        if sheet.default_column > 0 { sheet.default_column } else { 54 * ibis_doc_model::EMU_PER_POINT },
-        if sheet.default_row > 0 { sheet.default_row } else { 20 * ibis_doc_model::EMU_PER_POINT },
+        if sheet.default_column > 0 { sheet.default_column } else { 54 * xs_doc_model::EMU_PER_POINT },
+        if sheet.default_row > 0 { sheet.default_row } else { 20 * xs_doc_model::EMU_PER_POINT },
     )
 }
 

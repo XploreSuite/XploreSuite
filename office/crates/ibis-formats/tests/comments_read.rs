@@ -5,13 +5,13 @@
 //! pptx-comments-modern.pptx: threaded comments; -legacy.pptx: the older
 //! ones), with their authors, answers, resolved state and shape.
 
-fn read(name: &str) -> ibis_doc_model::Presentation {
+fn read(name: &str) -> xs_doc_model::Presentation {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test/editing").join(name);
-    ibis_formats::read(&std::fs::read(path).unwrap()).unwrap()
+    xs_formats::read(&std::fs::read(path).unwrap()).unwrap()
 }
 
 /// (author, text, resolved, answers as (author, text)) of a slide's comments.
-fn summary(slide: &ibis_doc_model::Slide) -> Vec<(String, String, bool, Vec<(String, String)>)> {
+fn summary(slide: &xs_doc_model::Slide) -> Vec<(String, String, bool, Vec<(String, String)>)> {
     slide.comments.iter().map(|c| (c.author.name.clone(), c.text.clone(), c.resolved, c.replies.iter().map(|r| (r.author.name.clone(), r.text.clone())).collect())).collect()
 }
 
@@ -54,8 +54,8 @@ fn comments_stay_when_saved_untouched() {
     for name in ["pptx-comments-modern.pptx", "pptx-comments-legacy.pptx"] {
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test/editing").join(name);
         let data = std::fs::read(path).unwrap();
-        let opened = ibis_formats::open(data.clone()).unwrap();
-        let saved = opened.source.save(&opened.presentation, ibis_formats::SaveOptions::default()).unwrap();
+        let opened = xs_formats::open(data.clone()).unwrap();
+        let saved = opened.source.save(&opened.presentation, xs_formats::SaveOptions::default()).unwrap();
         assert_eq!(saved, data, "{name}: untouched, the same file");
     }
 }

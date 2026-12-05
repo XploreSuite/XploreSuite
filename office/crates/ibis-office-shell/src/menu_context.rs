@@ -9,7 +9,7 @@
 //! spec can be tested without a window. [`SlideEditor::context_state`] reads the selection of the open screen into
 //! the state; the lines of each menu are the tables of `menu_layout_data.rs` (`layout_context`).
 use gpui_kit::SharedString;
-use ibis_formats::Kind;
+use xs_formats::Kind;
 
 use crate::editor::SlideEditor;
 
@@ -188,8 +188,8 @@ pub fn format_color(kind: Kind) -> u32 {
 impl ObjectKind {
     /// What a shape of a slide or a sheet is, by its kind alone. What only a format can tell of it (a picture that is a
     /// clip, a shape of a SmartArt) the format adds (`FormatEditor::selection_context`).
-    pub fn of(shape: &ibis_doc_model::Shape) -> ObjectKind {
-        use ibis_doc_model::ShapeKind;
+    pub fn of(shape: &xs_doc_model::Shape) -> ObjectKind {
+        use xs_doc_model::ShapeKind;
         match &shape.kind {
             ShapeKind::Chart(_) => ObjectKind::Chart,
             ShapeKind::Table(_) => ObjectKind::Table,

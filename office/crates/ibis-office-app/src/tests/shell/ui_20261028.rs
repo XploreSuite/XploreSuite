@@ -19,7 +19,7 @@ use gpui_kit::{
     },
     *,
 };
-use ibis_doc_model::{Command, EmuRect, FlowPos, Run, RunStyle, Shape};
+use xs_doc_model::{Command, EmuRect, FlowPos, Run, RunStyle, Shape};
 use crate::docx::ext::*;
 use crate::xlsx::ext::*;
 #[derive(Clone, Copy)]
@@ -102,7 +102,7 @@ fn fixture(
 fn form(config: Form) -> Scenario {
     let mut s = Scenario::start_view();
     s.update(|e, w, cx| {
-        e.new_file(ibis_formats::Kind::Document, w, cx);
+        e.new_file(xs_formats::Kind::Document, w, cx);
         e.document_memory.set("ui.form", config);
         let area = cx.new(|cx| TextareaState::new(w, cx));
         e.document_memory.set("ui.area", area);
@@ -230,21 +230,21 @@ fn focus() {
 fn font_sizes() {
     let _probe = buttons::Probe::new();
     for kind in [
-        ibis_formats::Kind::Document,
-        ibis_formats::Kind::Workbook,
-        ibis_formats::Kind::Presentation,
+        xs_formats::Kind::Document,
+        xs_formats::Kind::Workbook,
+        xs_formats::Kind::Presentation,
     ] {
         let mut s = Scenario::start_view();
         s.update(|e, w, cx| e.new_file(kind, w, cx));
         s.size(1400., 850.);
-        if kind == ibis_formats::Kind::Document {
+        if kind == xs_formats::Kind::Document {
             s.type_text("AB");
             let (p, _) = s.paragraph(0);
             s.update(|e, _, cx| {
                 e.set_caret(FlowPos::new(p, 0), false, cx);
                 e.set_caret(FlowPos::new(p, 1), true, cx);
                 e.apply_text_properties(
-                    ibis_doc_model::RunFormat {
+                    xs_doc_model::RunFormat {
                         size: Some(1000),
                         ..Default::default()
                     },
@@ -253,7 +253,7 @@ fn font_sizes() {
                 e.set_caret(FlowPos::new(p, 1), false, cx);
                 e.set_caret(FlowPos::new(p, 2), true, cx);
                 e.apply_text_properties(
-                    ibis_doc_model::RunFormat {
+                    xs_doc_model::RunFormat {
                         size: Some(2000),
                         ..Default::default()
                     },
@@ -262,11 +262,11 @@ fn font_sizes() {
                 e.set_caret(FlowPos::new(p, 0), false, cx);
                 e.set_caret(FlowPos::new(p, 2), true, cx);
             });
-        } else if kind == ibis_formats::Kind::Workbook {
+        } else if kind == xs_formats::Kind::Workbook {
             s.update(|e, w, cx| {
                 for (cell, size) in [("A1", 1000), ("A2", 2000)] {
                     e.go_to_reference(cell, w, cx);
-                    e.format_cells(ibis_doc_model::StyleChange::FontSize(size), cx);
+                    e.format_cells(xs_doc_model::StyleChange::FontSize(size), cx);
                 }
                 e.go_to_reference("A1:A2", w, cx);
             });
@@ -336,7 +336,7 @@ fn font_sizes() {
 }
 fn chart() -> Scenario {
     let mut s = Scenario::start_view();
-    s.update(|e, w, cx| e.new_file(ibis_formats::Kind::Workbook, w, cx));
+    s.update(|e, w, cx| e.new_file(xs_formats::Kind::Workbook, w, cx));
     for (cell, value) in [
         ("A1", "x"),
         ("B1", "y"),
@@ -402,7 +402,7 @@ fn charts() {
             .get::<usize>("xlsx.chart-format.tab")
             .is_none()
     }));
-    s.update(|e, w, cx| e.new_file(ibis_formats::Kind::Workbook, w, cx));
+    s.update(|e, w, cx| e.new_file(xs_formats::Kind::Workbook, w, cx));
     assert!(s.with(|e, _| {
         e.document_memory
             .get::<usize>("xlsx.chart-format.tab")
@@ -412,7 +412,7 @@ fn charts() {
 fn paste() {
     let _reset = Reset;
     let mut s = Scenario::start_view();
-    s.update(|e, w, cx| e.new_file(ibis_formats::Kind::Workbook, w, cx));
+    s.update(|e, w, cx| e.new_file(xs_formats::Kind::Workbook, w, cx));
     s.click_cell("D5");
     let bytes = s.with(|e, _| {
         let mut p = e.presentation().clone();
@@ -426,14 +426,14 @@ fn paste() {
             EmuRect::new(500000, 600000, 200000, 300000),
             "B",
         );
-        ibis_formats::shape_clipboard::write_gvml(&p, &[a, b]).unwrap()
+        xs_formats::shape_clipboard::write_gvml(&p, &[a, b]).unwrap()
     });
     crate::native_shape_clipboard::simulate(Some(bytes));
     let origin = s.with(|e, _| e.sheet_insertion_origin());
     for n in 0..3 {
         assert!(s.update(|e, _, cx| e.paste_office_shapes(cx)));
         let bounds = s.with(|e, _| {
-            ibis_formats::shape_clipboard::drawing_bounds(
+            xs_formats::shape_clipboard::drawing_bounds(
                 &e.selected_shapes().into_iter().cloned().collect::<Vec<_>>(),
             )
             .unwrap()
@@ -505,7 +505,7 @@ fn tabs() {
     let _probe = buttons::Probe::new();
     let mut s = Scenario::start_view();
     s.update(|e, w, cx| {
-        e.new_file(ibis_formats::Kind::Document, w, cx);
+        e.new_file(xs_formats::Kind::Document, w, cx);
         e.sidebar_open = true;
     });
     chrome::FORCED_SIDEBAR
@@ -525,7 +525,7 @@ fn tabs() {
 fn colors() {
     let _probe = buttons::Probe::new();
     let mut s = Scenario::start_view();
-    s.update(|e, w, cx| e.new_file(ibis_formats::Kind::Document, w, cx));
+    s.update(|e, w, cx| e.new_file(xs_formats::Kind::Document, w, cx));
     s.type_text("Colors");
     s.size(1300., 850.);
     let id = buttons::all()
@@ -549,7 +549,7 @@ fn colors() {
 }
 fn additive_selection() {
     let _probe = buttons::Probe::new();
-    for kind in [ibis_formats::Kind::Workbook, ibis_formats::Kind::Presentation] {
+    for kind in [xs_formats::Kind::Workbook, xs_formats::Kind::Presentation] {
         let mut s = Scenario::start_view();
         s.update(|e, w, cx| {
             e.new_file(kind, w, cx);
@@ -602,7 +602,7 @@ fn additive_selection() {
 }
 fn docx_selection() {
     let mut s = Scenario::start_view();
-    s.update(|e, w, cx| e.new_file(ibis_formats::Kind::Document, w, cx));
+    s.update(|e, w, cx| e.new_file(xs_formats::Kind::Document, w, cx));
     let (p, _) = s.paragraph(0);
     s.update(|e, _, cx| {
         let mut commands = Vec::new();
@@ -612,7 +612,7 @@ fn docx_selection() {
                 EmuRect::new(0, 0, 2000000, 1000000),
                 "Selection",
             );
-            shape.floating = Some(ibis_doc_model::FloatingAnchor {
+            shape.floating = Some(xs_doc_model::FloatingAnchor {
                 offset_x: x,
                 offset_y: 2000000,
                 relative_h: "page".into(),
@@ -621,9 +621,9 @@ fn docx_selection() {
                 allow_overlap: true,
                 ..Default::default()
             });
-            commands.push(ibis_doc_model::FlowCommand::InsertField {
+            commands.push(xs_doc_model::FlowCommand::InsertField {
                 at: FlowPos::new(p, i),
-                kind: ibis_doc_model::FlowRunKind::Shape(Box::new(shape)),
+                kind: xs_doc_model::FlowRunKind::Shape(Box::new(shape)),
             });
         }
         e.run_flow(commands, cx);
@@ -667,10 +667,10 @@ fn raster_paste() {
     let _reset = Reset;
     crate::native_shape_clipboard::simulate(None);
     let mut s = Scenario::start_view();
-    s.update(|e, w, cx| e.new_file(ibis_formats::Kind::Workbook, w, cx));
+    s.update(|e, w, cx| e.new_file(xs_formats::Kind::Workbook, w, cx));
     s.click_cell("C4");
     let origin = s.with(|e, _| e.sheet_insertion_origin());
-    let (data, _, _) = ibis_formats::screenshot_snapshot(120, 80);
+    let (data, _, _) = xs_formats::screenshot_snapshot(120, 80);
     s.update(|_, _, cx| {
         cx.write_to_clipboard(ClipboardItem::new_image(&Image::from_bytes(
             ImageFormat::Png,
@@ -700,7 +700,7 @@ fn field_colors_fixture(
     }
     let current = u32::from_str_radix(input.read(cx).value().as_ref(), 16)
         .ok()
-        .map(ibis_doc_model::Rgb);
+        .map(xs_doc_model::Rgb);
     let pick_input = input.clone();
     let pick: crate::shell::color_palette::PickColor = std::rc::Rc::new(move |_, color, w, cx| {
         pick_input.update(cx, |i, cx| {
@@ -734,7 +734,7 @@ fn field_colors() {
     let _reset = Reset;
     let mut s = Scenario::start_view();
     s.update(|e, w, cx| {
-        e.new_file(ibis_formats::Kind::Document, w, cx);
+        e.new_file(xs_formats::Kind::Document, w, cx);
         e.sidebar_open = true;
     });
     chrome::FORCED_SIDEBAR.with(|x| {

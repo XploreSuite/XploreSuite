@@ -11,7 +11,7 @@ use gpui_kit::component::{h_flex, v_flex, ActiveTheme as _, Icon};
 use crate::shell::icons::Material;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
-use ibis_doc_model::{Command, SlideId};
+use xs_doc_model::{Command, SlideId};
 
 use crate::shell::editor::SlideEditor;
 use crate::ext::*;
@@ -65,8 +65,8 @@ pub(crate) struct NotesTouched {
 impl NotesTouched {
     /// What is written to `normalViewPr`, None when the pane was not touched. `hidden`: the pane is hidden now; `share`: the slide pane's share
     /// in 1/1000 %.
-    pub(crate) fn to_save(self, hidden: bool, share: Option<u32>) -> Option<ibis_doc_model::NotesPaneSave> {
-        use ibis_doc_model::NotesPaneSave;
+    pub(crate) fn to_save(self, hidden: bool, share: Option<u32>) -> Option<xs_doc_model::NotesPaneSave> {
+        use xs_doc_model::NotesPaneSave;
         if !(self.moved || self.toggled) {
             return None;
         }
@@ -105,7 +105,7 @@ pub(crate) enum PaneDrag {
     Notes { y0: f32, h0: f32, max: f32, touched0: NotesTouched },
 }
 
-#[ibis_office_macros::editor_ext(NotesExt)]
+#[xs_office_macros::editor_ext(NotesExt)]
 impl SlideEditor {
     /// Whether the notes pane shows (it does unless hidden from the menu).
     pub(crate) fn notes_shown(&self) -> bool {
@@ -537,7 +537,7 @@ impl SlideEditor {
             match kind {
                 "hdr" => marks.header.clone(),
                 "dt" => marks.date.as_ref().map(|d| match d {
-                    ibis_doc_model::NotesDate::Auto(t) | ibis_doc_model::NotesDate::Fixed(t) => t.clone(),
+                    xs_doc_model::NotesDate::Auto(t) | xs_doc_model::NotesDate::Fixed(t) => t.clone(),
                 }),
                 "ftr" => marks.footer.clone(),
                 _ => marks.number.then(|| number.to_string()),

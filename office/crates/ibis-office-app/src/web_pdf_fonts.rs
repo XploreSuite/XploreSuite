@@ -110,13 +110,13 @@ pub(crate) async fn give_fonts(writer: &mut PdfWriter) {
     });
 }
 
-/// The fallback font for text asked in `families` (see `ibis_office_shell::web::pdf_fallback_font`), loaded once; `None` when it cannot be had.
+/// The fallback font for text asked in `families` (see `xs_office_shell::web::pdf_fallback_font`), loaded once; `None` when it cannot be had.
 async fn fallback_face(families: &[String], fallback: &mut HashMap<&'static str, Option<Rc<Face>>>, next_id: &mut usize, writer: &mut PdfWriter) -> Option<Rc<Face>> {
-    let id = ibis_office_shell::font_setup::pdf_fallback_for(families).0;
+    let id = xs_office_shell::font_setup::pdf_fallback_for(families).0;
     if let Some(known) = fallback.get(id) {
         return known.clone();
     }
-    let face = match ibis_office_shell::web::pdf_fallback_font(families).await {
+    let face = match xs_office_shell::web::pdf_fallback_font(families).await {
         Some((_, bytes)) => {
             let data = Arc::new(bytes);
             let font_id = FontId(GIVEN_FONT_BIT | *next_id);
@@ -132,7 +132,7 @@ async fn fallback_face(families: &[String], fallback: &mut HashMap<&'static str,
 
 /// The viewer's font file for `family` at `weight` and `italic`, and the face's index in it (a collection holds several).
 async fn load_face(family: &str, weight: u32, italic: bool) -> Option<(Arc<Vec<u8>>, u32)> {
-    let (bytes, postscript_name) = ibis_office_shell::web::local_font_face(family, weight as f32, italic).await?;
+    let (bytes, postscript_name) = xs_office_shell::web::local_font_face(family, weight as f32, italic).await?;
     let index = collection_index(&bytes, &postscript_name);
     Some((Arc::new(bytes), index))
 }

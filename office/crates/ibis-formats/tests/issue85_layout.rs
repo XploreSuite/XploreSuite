@@ -3,7 +3,7 @@
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 //! Issue 85: a layout applied to a slide gives it the placeholders the layout defines, also after "blank" took the
 //! empty ones away, and for layouts with more than two.
-use ibis_doc_model::{Layout, LayoutId, LayoutPlaceholder, Presentation, SlideId};
+use xs_doc_model::{Layout, LayoutId, LayoutPlaceholder, Presentation, SlideId};
 
 fn defined(layout: &Layout) -> usize {
     layout.placeholders.iter().filter(|p| !matches!(p.placeholder.kind.as_deref(), Some("dt" | "ftr" | "sldNum" | "hdr"))).count()
@@ -40,7 +40,7 @@ fn counts(p: &Presentation, slide: SlideId) -> (usize, usize) {
 /// 白紙 then another layout, in the model: the title and the bodies come back (empty).
 #[test]
 fn a_layout_after_blank_brings_the_placeholders_back() {
-    let mut p = ibis_formats::read(&ibis_formats::blank_file(ibis_formats::Kind::Presentation).unwrap()).unwrap();
+    let mut p = xs_formats::read(&xs_formats::blank_file(xs_formats::Kind::Presentation).unwrap()).unwrap();
     let blank = blank_layout(&p);
     let many = with_many(&mut p, 2);
     let slide = p.slides[0].id;
@@ -64,7 +64,7 @@ fn a_layout_after_blank_brings_the_placeholders_back() {
 /// Through the file: written, read back with the layout's formats and kept by saving and reopening.
 #[test]
 fn blank_then_a_layout_with_many_placeholders_through_the_file() {
-    let opened = ibis_formats::open(ibis_formats::blank_file(ibis_formats::Kind::Presentation).unwrap()).unwrap();
+    let opened = xs_formats::open(xs_formats::blank_file(xs_formats::Kind::Presentation).unwrap()).unwrap();
     let mut model = opened.presentation.clone();
     let blank = blank_layout(&model);
     let slide = model.slides[0].id;
@@ -79,15 +79,15 @@ fn blank_then_a_layout_with_many_placeholders_through_the_file() {
         assert_eq!(counts(&m, slide), (0, 0));
         let mut new_id = || {
             next += 1;
-            ibis_doc_model::ShapeId(next)
+            xs_doc_model::ShapeId(next)
         };
         let applied = opened.source.with_layout_ids(&m, slide, layout, &mut new_id).unwrap();
         let want = defined(m.layout(layout).unwrap());
         assert_eq!(applied.placeholders.len(), want, "layout {:?}", m.layout(layout).unwrap().name);
         assert_eq!(applied.shapes.len(), want);
         m.slides[0] = applied;
-        let bytes = opened.source.save(&m, ibis_formats::SaveOptions::default()).unwrap();
-        let again = ibis_formats::read(&bytes).unwrap();
+        let bytes = opened.source.save(&m, xs_formats::SaveOptions::default()).unwrap();
+        let again = xs_formats::read(&bytes).unwrap();
         assert_eq!(again.slides[0].placeholders.len(), want, "saved and read back: {:?}", m.layout(layout).unwrap().name);
         assert_eq!(again.slides[0].shapes.len(), want);
     }

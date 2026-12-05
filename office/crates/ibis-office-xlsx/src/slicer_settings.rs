@@ -13,8 +13,8 @@ use std::rc::Rc;
 use gpui_kit::component::input::InputState;
 use gpui_kit::component::v_flex;
 use gpui_kit::*;
-use ibis_doc_model::slicer::{Slicer, SlicerSource};
-use ibis_doc_model::{Command, ShapeId, ShapeKind, SheetCommand};
+use xs_doc_model::slicer::{Slicer, SlicerSource};
+use xs_doc_model::{Command, ShapeId, ShapeKind, SheetCommand};
 
 use crate::shell::chrome::SidebarPanel;
 use crate::shell::editor::SlideEditor;
@@ -55,10 +55,10 @@ const SLICER_STYLES: &[(&str, &str)] = &[
 ];
 
 fn points(emu: i64) -> String {
-    ibis_calc::number_to_xml((emu as f64 / ibis_doc_model::EMU_PER_POINT as f64 * 100.0).round() / 100.0)
+    xs_calc::number_to_xml((emu as f64 / xs_doc_model::EMU_PER_POINT as f64 * 100.0).round() / 100.0)
 }
 
-#[ibis_office_macros::editor_ext(SlicerSettings)]
+#[xs_office_macros::editor_ext(SlicerSettings)]
 impl SlideEditor {
     fn selected_slicer(&self) -> Option<(ShapeId, Slicer)> {
         let id = self.selection?;
@@ -73,11 +73,11 @@ impl SlideEditor {
         if let SlicerSource::Pivot { field, pivots: connected } = &slicer.source {
             let first = connected
                 .first()
-                .and_then(|name| ibis_doc_model::slicer::find_pivot(self.presentation(), name).map(|(sheet, i)| &sheet.pivots[i]));
+                .and_then(|name| xs_doc_model::slicer::find_pivot(self.presentation(), name).map(|(sheet, i)| &sheet.pivots[i]));
             let cache = first.and_then(|p| p.cache_part.clone());
             let source = first.map(|p| p.source.clone());
             for slide in &self.presentation().slides {
-                if let Some(sheet) = ibis_doc_model::sheet_calc::sheet_of_slide(slide) {
+                if let Some(sheet) = xs_doc_model::sheet_calc::sheet_of_slide(slide) {
                     for p in &sheet.pivots {
                         let same_cache = cache.is_some() && p.cache_part == cache;
                         let same_source = source.as_ref().is_some_and(|src| &p.source == src) && p.fields.iter().any(|f| f.name == *field);
@@ -180,7 +180,7 @@ impl SlideEditor {
         slicer.descending = p.descending;
         slicer.style = style;
         slicer.columns = columns;
-        slicer.row_height = (height * ibis_doc_model::EMU_PER_POINT as f64).round() as i64;
+        slicer.row_height = (height * xs_doc_model::EMU_PER_POINT as f64).round() as i64;
         if let SlicerSource::Pivot { pivots, .. } = &mut slicer.source {
             *pivots = connected;
         }

@@ -13,13 +13,13 @@
 //! editor (format.rs).
 
 // The crates below the shell, under the names the shell's code uses (as in ibis-office-app).
-pub(crate) use ibis_office_base::clock;
-pub(crate) use ibis_office_render as render;
+pub(crate) use xs_office_base::clock;
+pub(crate) use xs_office_render as render;
 
 /// The version the app shows (version.txt, given by build.rs for the platform built for).
 pub const VERSION: &str = env!("IBIS_VERSION");
 
-pub use ibis_office_base::app_data;
+pub use xs_office_base::app_data;
 pub mod actions;
 pub mod external;
 pub mod app_hooks;
@@ -143,7 +143,7 @@ pub mod rename_file;
 pub mod crop_units;
 pub mod crop_mode;
 pub(crate) mod font_preview;
-pub use ibis_office_base::i18n;
+pub use xs_office_base::i18n;
 pub mod settings;
 pub mod settings_dialog;
 pub mod qat;
@@ -179,7 +179,7 @@ pub mod safe_area;
 pub mod narrow_layout;
 pub mod touch_scroll;
 pub(crate) mod input;
-pub use ibis_office_base::plain_path;
+pub use xs_office_base::plain_path;
 pub mod recent_files;
 pub(crate) mod status_bar;
 pub mod spell_panel;
