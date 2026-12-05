@@ -17,8 +17,9 @@
 //   row       the new file's row is in Files ("Creating…")
 //   jmap      the server made the file (one JMAP request)
 //   editor    the warm editor is ready for the document
-//   loaded    the document is shown in the editor, the header names it
-//   editable  a typed character landed (the editor reports unsaved changes)
+//   loaded    the document is shown in the editor and its text box has the focus
+//   editable  a character typed right then landed (the editor reported the change: xs-office:dirty)
+//   header    the header shows the file ready (named, Save offered): React's commit, after editable
 // plus the requests and bytes over the network from the click to editable. Targets: cold < 5 s,
 // warm < 2 s (click -> editable). Exit 0 only if every run is under its target; 2 = SKIP.
 // The build server has no GPU: the editor draws with SwiftShader (software WebGL2), which is in
@@ -222,20 +223,15 @@ async function createOnce(page, net, ext, mode) {
   await button.waitFor({ state: 'visible', timeout: 60000 });
   await button.click();
   const limit = 120000;
-  await waitFor(page, () => document.querySelector('[data-testid=xs-office-editor]')?.getAttribute('data-phase') === 'ready'
-    || document.querySelector('[data-testid=xs-office-editor]')?.getAttribute('data-phase') === 'failed', null, limit, 'editor ready');
+  // Typed as soon as the document is shown with the focus in it (the app's "loaded" mark), as a person
+  // would, not when the header turns ready.
+  await waitFor(page, () => performance.getEntriesByName('xs-office:loaded').length > 0
+    || document.querySelector('[data-testid=xs-office-editor]')?.getAttribute('data-phase') === 'failed', null, limit, 'document shown');
   const step = (name) => page.evaluate((n) => { window.__xsSteps[n] ??= performance.now(); }, name).catch(() => {});
-  await step('testSawReady');
+  await step('testSawLoaded');
   if ((await editorEl(page).getAttribute('data-phase')) === 'failed') {
     throw new Error('create failed: ' + (await page.locator('[data-testid=xs-office-failed]').innerText().catch(() => '?')));
   }
-  // The header names the new file.
-  const header = page.locator('[data-testid=xs-office-header]');
-  const input = header.locator('[data-testid=xs-office-name-input]');
-  const shownName = (await input.count()) ? await input.inputValue() : await header.locator('[data-testid=xs-office-name]').innerText();
-  if (!/untitled/i.test(shownName || '')) throw new Error(`the header shows "${shownName}"`);
-  await step('headerChecked');
-  // A typed character lands: the editor reports unsaved changes.
   const frame = page.locator('iframe[data-testid=xs-office-frame][data-shown="1"]');
   if (ext === 'pptx') {
     const box = await frame.boundingBox();
@@ -254,7 +250,18 @@ async function createOnce(page, net, ext, mode) {
   });
   await page.keyboard.type('x');
   if (ext === 'xlsx') await page.keyboard.press('Enter');
-  await waitFor(page, () => document.querySelector('[data-testid=xs-office-editor]')?.getAttribute('data-save') === 'dirty', null, 30000, 'typed character');
+  // Landed: the editor reported the change (its own event, before React shows it).
+  await waitFor(page, () => performance.getEntriesByName('xs-office:dirty').length > 0, null, 30000, 'typed character');
+  // Then the header: ready, naming the new file, the change shown as unsaved.
+  await waitFor(page, () => {
+    const el = document.querySelector('[data-testid=xs-office-editor]');
+    return el?.getAttribute('data-phase') === 'ready' && el?.getAttribute('data-save') === 'dirty';
+  }, null, 30000, 'header ready');
+  const header = page.locator('[data-testid=xs-office-header]');
+  const input = header.locator('[data-testid=xs-office-name-input]');
+  const shownName = (await input.count()) ? await input.inputValue() : await header.locator('[data-testid=xs-office-name]').innerText();
+  if (!/untitled/i.test(shownName || '')) throw new Error(`the header shows "${shownName}"`);
+  await step('headerChecked');
   const t = await page.evaluate(() => {
     const click = window.__xsClick;
     if (typeof click !== 'number') return { reloaded: true, origin: performance.timeOrigin };
@@ -266,7 +273,8 @@ async function createOnce(page, net, ext, mode) {
     return {
       origin: performance.timeOrigin, row: at('row'), jmap: at('created'), editor: at('editor-ready'), loaded: at('loaded'),
       typed: typeof window.__xsTyped === 'number' ? Math.round(window.__xsTyped - click) : null,
-      editable: Math.round(now - click),
+      editable: at('dirty'),
+      header: typeof window.__xsSteps.phaseReady === 'number' ? Math.round(Math.max(window.__xsSteps.phaseReady, performance.getEntriesByName('xs-office:dirty').pop()?.startTime ?? 0) - click) : null,
       busy: Math.round(late.reduce((sum, [, d]) => sum + d, 0)), longest: Math.round(Math.max(0, ...late.map(([, d]) => d))),
       steps: Object.fromEntries(Object.entries(window.__xsSteps).map(([k, v]) => [k, Math.round(v - click)])),
       key: window.__xsKey ? { at: Math.round(window.__xsKey.handledEpoch - performance.timeOrigin - click), queuedMs: window.__xsKey.queuedMs, target: window.__xsKey.target } : null,
@@ -284,7 +292,7 @@ async function createOnce(page, net, ext, mode) {
   const lateRequests = net.log.filter((r) => r.at > t.loadedEpoch && r.at <= t.endEpoch)
     .map((r) => `+${Math.round(r.at - clickEpoch)}ms ${r.type || ''} ${r.url.replace(/^https?:\/\/[^/]+/, '').slice(0, 100)} ${r.bytes ?? '?'}B ${r.ms ?? '?'}ms`);
   delete t.loadedEpoch; delete t.endEpoch;
-  return { ext, mode, ...t, lateRequests, requests: net.requests - n0.requests, bytes: net.bytes - n0.bytes, ok: t.editable < TARGET[mode] };
+  return { ext, mode, ...t, lateRequests, requests: net.requests - n0.requests, bytes: net.bytes - n0.bytes, ok: typeof t.editable === 'number' && t.editable < TARGET[mode] };
 }
 
 /** One file out of a zip (central directory; stored or deflated), or null. */
@@ -432,10 +440,10 @@ async function saveAndBack(page) {
 
   const ms = (v) => (v === null || v === undefined ? '-' : String(v));
   console.log(`\noffice-timing: click "New -> ${Object.values(LABEL).join('/')}" -> editable, ${LATENCY} ms latency, ${process.platform === 'darwin' ? 'GPU' : 'SwiftShader (no GPU)'}`);
-  console.log('kind  mode  row ms  jmap ms  editor ms  loaded ms  editable ms  target   requests  bytes      result');
+  console.log('kind  mode  row ms  jmap ms  editor ms  loaded ms  editable ms  header ms  target   requests  bytes      result');
   for (const r of rows) {
     if (r.error) { console.log(`${r.ext}  ${r.mode.padEnd(4)}  ERROR ${r.error}`); continue; }
-    console.log(`${r.ext}  ${r.mode.padEnd(4)}  ${ms(r.row).padStart(6)}  ${ms(r.jmap).padStart(7)}  ${ms(r.editor).padStart(9)}  ${ms(r.loaded).padStart(9)}  ${ms(r.editable).padStart(11)}  <${String(TARGET[r.mode]).padEnd(6)}  ${String(r.requests).padStart(8)}  ${String(r.bytes).padStart(9)}  ${r.ok ? 'PASS' : 'FAIL'}`);
+    console.log(`${r.ext}  ${r.mode.padEnd(4)}  ${ms(r.row).padStart(6)}  ${ms(r.jmap).padStart(7)}  ${ms(r.editor).padStart(9)}  ${ms(r.loaded).padStart(9)}  ${ms(r.editable).padStart(11)}  ${ms(r.header).padStart(9)}  <${String(TARGET[r.mode]).padEnd(6)}  ${String(r.requests).padStart(8)}  ${String(r.bytes).padStart(9)}  ${r.ok ? 'PASS' : 'FAIL'}`);
   }
   fs.writeFileSync(path.join(OUT, 'results.json'), JSON.stringify({ latencyMs: LATENCY, targets: TARGET, rows, paper, paperA4 }, null, 2));
   console.log('after the document was shown, until the typed character landed:');
