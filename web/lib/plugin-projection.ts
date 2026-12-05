@@ -15,6 +15,7 @@ import { isServerSetKeyword } from '@/lib/jmap/server-keywords';
 import { fileNodeKind } from '@/lib/jmap/filenode-kind';
 import { attachmentExtras, cidAltTexts } from '@/lib/plugin-sandbox/assistant/b.projection';
 import { htmlToPlainText } from '@/lib/html-to-text';
+import { LEGACY_PLUGIN_UID_SUFFIX } from '@/lib/legacy-data-names';
 
 // Resolve a message's plain-text body from its JMAP body parts. Plugins that
 // translate or scan content need the real body, not just the short `preview`
@@ -102,11 +103,25 @@ export function emailSummary(email: Email, accountId = email.sourceAccountId): E
   };
 }
 
+/** The ending of the uid of an event a plugin made with its own uid: `<uid>@<pluginId><suffix>`. */
+export const PLUGIN_UID_SUFFIX = '.plugin.xploresuite';
+
+/**
+ * The uid a plugin sees: an event it made before the rename (stored with
+ * LEGACY_PLUGIN_UID_SUFFIX) shows the current ending, so the plugin finds it
+ * by the uid it would give it today and doesn't make it a second time.
+ */
+export function pluginVisibleUid(uid: string): string {
+  return uid.endsWith(LEGACY_PLUGIN_UID_SUFFIX) && uid.includes('@')
+    ? `${uid.slice(0, -LEGACY_PLUGIN_UID_SUFFIX.length)}${PLUGIN_UID_SUFFIX}`
+    : uid;
+}
+
 export function eventToView(event: CalendarEvent): CalendarEventView {
   const location = Object.values(event.locations || {})[0]?.name || '';
   return {
     id: event.id,
-    uid: event.uid,
+    uid: event.uid ? pluginVisibleUid(event.uid) : event.uid,
     calendarId: trueKeys(event.calendarIds)[0] || '',
     title: event.title || '',
     description: event.description || '',

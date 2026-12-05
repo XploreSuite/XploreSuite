@@ -29,7 +29,7 @@ import {
 import { getEffectiveLocale } from '@/i18n/detect-locale';
 import { messagesFor } from './host-api-app';
 import { pluginHasPermission } from './permissions';
-import { eventToView, taskToView } from '../plugin-projection';
+import { PLUGIN_UID_SUFFIX, eventToView, taskToView } from '../plugin-projection';
 import { expandRecurringEvents } from '../recurrence-expansion';
 import { buildParticipantMap } from '../calendar-participants';
 import { locationsWithName, parseDurationSeconds } from '../calendar-event-normalization';
@@ -407,7 +407,7 @@ const FREQUENCIES = ['daily', 'weekly', 'monthly', 'yearly'] as const;
  * plugin finds its events again by uid (CalendarEventView.uid).
  */
 export function pluginEventUid(pluginId: string, uid: string): string {
-  return `${uid}@${pluginId}.plugin.bulwark`;
+  return `${uid}@${pluginId}${PLUGIN_UID_SUFFIX}`;
 }
 
 /** `repeat: { frequency, interval?, count?, until? }` → JSCalendar rules; null removes them. */

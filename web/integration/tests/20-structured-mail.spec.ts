@@ -11,7 +11,7 @@
  *
  * Runs against a throwaway account (IT_ACCOUNT_USERS=sm-a,...): it deletes
  * its own mails (subject prefix "sm-e2e") and calendar events (uid prefix
- * "bulwark-sm-") but never calls reset().
+ * "xploresuite-sm-") but never calls reset().
  */
 import { test, expect, type Browser, type Page } from '@playwright/test';
 import { ACCOUNTS, JMAP_URL, WEBMAIL_URL } from './helpers/config';
@@ -40,7 +40,7 @@ async function bookingEvents(client: JmapClient): Promise<StoredEvent[]> {
       properties: ['uid', 'title', 'start', 'timeZone', 'duration', 'locations'],
     }, 'g'],
   ], [CORE, CALENDARS]);
-  return (r.methodResponses[1][1].list as StoredEvent[]).filter((e) => e.uid?.startsWith('bulwark-sm-'));
+  return (r.methodResponses[1][1].list as StoredEvent[]).filter((e) => e.uid?.startsWith('xploresuite-sm-'));
 }
 
 async function cleanUp(client: JmapClient): Promise<void> {
@@ -141,7 +141,7 @@ for (const phone of [false, true]) {
       await expect(card(page, 'flight')).toContainText('Added to your calendar', { timeout: 30000 });
       await expect.poll(async () => (await bookingEvents(client)).length, { timeout: 20000 }).toBe(1);
       const [event] = await bookingEvents(client);
-      expect(event.uid).toMatch(/^bulwark-sm-flight-[0-9a-f]{16}@structured\.bulwark$/);
+      expect(event.uid).toMatch(/^xploresuite-sm-flight-[0-9a-f]{16}@structured\.xploresuite$/);
       expect(event.start).toBe(`${flight.dep.date}T10:15:00`);
       expect(event.timeZone).toBe('Europe/Berlin');
       expect(event.duration).toBe('PT8H50M');

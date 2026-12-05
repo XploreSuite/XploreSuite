@@ -12,7 +12,9 @@ import {
   bookingEndsAt,
   bookingEventPatch,
   bookingEventSlots,
+  bookingUidFilter,
   eventNeedsUpdate,
+  isBookingUid,
   senderDomainOf,
   type BookingEventLabels,
   type BookingEventSlot,
@@ -187,13 +189,15 @@ export function useBookingCalendar(
     let current = true;
     const uids = uidKey.split(' ');
     // Without targetAccountId this searches only the primary calendar
-    // account, the only one the picker offers.
-    Promise.all(uids.map((uid) => client.queryCalendarEvents({ uid })))
+    // account, the only one the picker offers. An event added before the
+    // rename has the old uid: found too, the current one first.
+    Promise.all(uids.map((uid) => client.queryCalendarEvents(bookingUidFilter(uid))))
       .then((results) => {
         if (!current) return;
         const events: Record<string, CalendarEvent | null> = {};
         uids.forEach((uid, i) => {
-          events[uid] = results[i].find((e) => e.uid === uid && !e.recurrenceId) ?? null;
+          const masters = results[i].filter((e) => !e.recurrenceId);
+          events[uid] = masters.find((e) => e.uid === uid) ?? masters.find((e) => isBookingUid(e.uid, uid)) ?? null;
           if (events[uid]) removedUids.delete(uid);
         });
         setLookup({ key: uidKey, failed: false, events });
@@ -226,7 +230,7 @@ export function useBookingCalendar(
     // The store's copy of the same event is fresher after a change elsewhere.
     if (stored) return storeEvents.find((e) => e.id === stored.id) ?? stored;
     // Added since the lookup, maybe by another card for the same booking.
-    return storeEvents.find((e) => e.uid === uid && !e.recurrenceId && !e.isShared
+    return storeEvents.find((e) => isBookingUid(e.uid, uid) && !e.recurrenceId && !e.isShared
       && (!e.localAccountId || e.localAccountId === activeAccountId)) ?? null;
   }, [known, storeEvents, activeAccountId]);
 

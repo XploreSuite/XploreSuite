@@ -67,9 +67,11 @@ function setCalendarGate(on: boolean) {
   usePolicyStore.setState((s) => ({ policy: { ...s.policy, features: { ...s.policy.features, calendarEnabled: on } } }));
 }
 
-/** The calendar holds these events, found by uid. */
+/** The calendar holds these events, found by uid (one, or an OR of several). */
 function calendarHolds(events: CalendarEvent[]) {
-  client.queryCalendarEvents.mockImplementation(async (filter: { uid: string }) => events.filter((e) => e.uid === filter.uid));
+  type UidFilter = { uid?: string; operator?: string; conditions?: Array<{ uid: string }> };
+  const uids = (filter: UidFilter) => (filter.operator === 'OR' ? filter.conditions!.map((c) => c.uid) : [filter.uid]);
+  client.queryCalendarEvents.mockImplementation(async (filter: UidFilter) => events.filter((e) => uids(filter).includes(e.uid)));
 }
 
 beforeEach(() => {
@@ -182,6 +184,20 @@ describe('useBookingCalendar', () => {
     const { result } = await settled(booking);
     expect(result.current.status).toBe('in-calendar');
     expect(useCalendarStore.getState().events.map((e) => e.id).sort()).toEqual(['e1', 'e2']);
+  });
+
+  it('finds events added before the rename by their old uid, and adds none a second time', async () => {
+    const booking = await bookingFrom([OUT, BACK]);
+    const [a, b] = bookingToEvents(booking, { senderDomain: 'lufthansa.com' });
+    expect(a.uid).toMatch(/^xploresuite-sm-flight-[0-9a-f]{16}@structured\.xploresuite$/);
+    const old = (event: Partial<CalendarEvent>) => ({
+      ...event, uid: event.uid!.replace(/^xploresuite-sm-/, 'bulwark-sm-').replace(/@structured\.xploresuite$/, '@structured.bulwark'),
+    });
+    calendarHolds([stored(old(a), 'e1'), stored(old(b), 'e2')]);
+    const { result } = await settled(booking);
+    expect(result.current.status).toBe('in-calendar');
+    await act(() => result.current.add('cal-default'));
+    expect(createEvent).not.toHaveBeenCalled();
   });
 
   it('updates the found event after a schedule change and never creates a second one', async () => {

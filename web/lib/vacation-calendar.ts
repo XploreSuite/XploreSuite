@@ -3,7 +3,7 @@
  *
  * While an out-of-office reply with a start and an end is on, Bulwark keeps
  * one busy event for it in the account's default calendar. The event is
- * found again by a fixed UID per account (`bulwark-ooo-<accountId>`; 0.16
+ * found again by a fixed UID per account (`xploresuite-ooo-<accountId>`; 0.16
  * rejects vendor properties, a UID survives every CalDAV client). It is
  * timed, or all-day when both ends are midnight in the user's time zone;
  * busy, public, without participants, and never sends invitations.
@@ -38,15 +38,34 @@ import { supportsInclude } from '@/lib/filters/account-filters';
 import { useSettingsStore } from '@/stores/settings-store';
 import { usePolicyStore } from '@/stores/policy-store';
 import { debug } from '@/lib/debug';
+import { LEGACY_OOO_KEYWORD, LEGACY_OOO_UID_PREFIX } from '@/lib/legacy-data-names';
 
-export const OOO_UID_PREFIX = 'bulwark-ooo-';
+export const OOO_UID_PREFIX = 'xploresuite-ooo-';
 export const SYNC_DEBOUNCE_MS = 1500;
 
 /** The keyword (iCalendar CATEGORIES) on the busy event. */
-export const OOO_KEYWORD = 'bulwark-out-of-office';
+export const OOO_KEYWORD = 'xploresuite-out-of-office';
 
 export function oooUid(accountId: string): string {
   return `${OOO_UID_PREFIX}${accountId}`;
+}
+
+/**
+ * The account's event, found by its UID or by the UID (and keyword) it was
+ * given before the rename (LEGACY_OOO_UID_PREFIX): an existing event is
+ * updated or removed, never doubled. The current UID wins if both exist.
+ */
+async function findBlockEvent(client: SyncClient, account: string, target: string | undefined): Promise<CalendarEvent | null> {
+  const uid = oooUid(account);
+  const legacy = `${LEGACY_OOO_UID_PREFIX}${account}`;
+  const found = await client.queryCalendarEvents({ operator: 'OR', conditions: [{ uid }, { uid: legacy }] }, undefined, 2, target);
+  // The server answers only these two; prefer the current one when both exist.
+  return found.find((e) => e.uid === uid) ?? found[0] ?? null;
+}
+
+/** Whether the event carries the mark, under either name. */
+function isMarked(event: CalendarEvent | null): boolean {
+  return !!(event?.keywords?.[OOO_KEYWORD] || event?.keywords?.[LEGACY_OOO_KEYWORD]);
 }
 
 /** What the vacation response says, as far as the block cares. */
@@ -244,10 +263,10 @@ export async function syncVacationBlock(
   const target = account === primary ? undefined : account;
   const zone = getEffectiveTimeZone();
   try {
-    const [found] = await client.queryCalendarEvents({ uid: oooUid(account) }, undefined, 1, target);
+    const found = await findBlockEvent(client, account, target);
     const span = found ? eventSpan(found, zone) : null;
     const last = writtenBlocks()[account] ?? null;
-    const marked = !!found?.keywords?.[OOO_KEYWORD];
+    const marked = isMarked(found);
     const decision = decideBlock({ block: effectiveBlockSetting(), reply, event: span, last, previous, marked, now, trigger });
     switch (decision.action) {
       case 'none':

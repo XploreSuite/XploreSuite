@@ -39,6 +39,13 @@ describe('plugin projections', () => {
     expect(emailSummary({ ...row, sourceAccountId: undefined })).not.toHaveProperty('accountId');
   });
 
+  it('shows an event a plugin made before the rename under the uid it would get today', () => {
+    const view = (uid: string) => eventToView({ id: 'e', uid, calendarIds: { c: true } } as unknown as CalendarEvent).uid;
+    expect(view('contact-42@birthdays.plugin.bulwark')).toBe('contact-42@birthdays.plugin.xploresuite');
+    expect(view('contact-42@birthdays.plugin.xploresuite')).toBe('contact-42@birthdays.plugin.xploresuite');
+    expect(view('u')).toBe('u');
+  });
+
   it('marks recurring events and completed tasks', () => {
     expect(eventToView({ id: 'e', uid: 'u', calendarIds: { c: true }, recurrenceRules: [{ frequency: 'yearly' }] } as unknown as CalendarEvent).isRecurring).toBe(true);
     expect(taskToView({ id: 't', uid: 'u', calendarIds: {}, progress: 'completed' } as unknown as CalendarTask).isComplete).toBe(true);

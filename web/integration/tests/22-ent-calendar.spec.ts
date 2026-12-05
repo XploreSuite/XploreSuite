@@ -475,7 +475,7 @@ test('the answer bars fit a phone', async ({ browser }) => {
 // ── 8. Out-of-office blocks the calendar ─────────────────────────────
 
 async function oooEvent(alice: J) {
-  const id = await findByUid(alice, `bulwark-ooo-${alice.accountId}`);
+  const id = await findByUid(alice, `xploresuite-ooo-${alice.accountId}`);
   return id ? getEvent(alice, id) : null;
 }
 
@@ -486,7 +486,7 @@ test('the out-of-office busy event appears, moves with the dates and goes away w
   const alice = await jmapAs(ENT.alice);
   const resetReply = () => call(alice, [['VacationResponse/set', { accountId: alice.accountId, update: { singleton: { isEnabled: false, fromDate: null, toDate: null } } }, '0']], [CORE, VAC]);
   await resetReply();
-  const leftover = await findByUid(alice, `bulwark-ooo-${alice.accountId}`);
+  const leftover = await findByUid(alice, `xploresuite-ooo-${alice.accountId}`);
   await destroyEvents(alice, [leftover]);
   const from = new Date(); from.setDate(from.getDate() + 10); from.setHours(9, 0, 0, 0);
   const to = new Date(); to.setDate(to.getDate() + 12); to.setHours(17, 0, 0, 0);
@@ -529,7 +529,7 @@ test('the out-of-office busy event appears, moves with the dates and goes away w
   } finally {
     await closePage(page);
     await resetReply().catch(() => {});
-    const left = await findByUid(alice, `bulwark-ooo-${alice.accountId}`).catch(() => null);
+    const left = await findByUid(alice, `xploresuite-ooo-${alice.accountId}`).catch(() => null);
     await destroyEvents(alice, [left]);
   }
 });
@@ -566,7 +566,7 @@ test('an organisation lock that never blocks the calendar shows locked and creat
   const from = new Date(); from.setDate(from.getDate() + 15); from.setHours(9, 0, 0, 0);
   const to = new Date(from); to.setDate(to.getDate() + 2);
   const resetReply = () => call(alice, [['VacationResponse/set', { accountId: alice.accountId, update: { singleton: { isEnabled: false, fromDate: null, toDate: null } } }, '0']], [CORE, VAC]);
-  await destroyEvents(alice, [await findByUid(alice, `bulwark-ooo-${alice.accountId}`)]);
+  await destroyEvents(alice, [await findByUid(alice, `xploresuite-ooo-${alice.accountId}`)]);
   await call(alice, [['VacationResponse/set', { accountId: alice.accountId, update: { singleton: {
     isEnabled: false, fromDate: from.toISOString().replace(/\.\d+Z$/, 'Z'), toDate: to.toISOString().replace(/\.\d+Z$/, 'Z'),
   } } }, '0']], [CORE, VAC]);
@@ -583,7 +583,7 @@ test('an organisation lock that never blocks the calendar shows locked and creat
         await expect.poll(async () => (await call(alice, [['VacationResponse/get', { accountId: alice.accountId, ids: ['singleton'] }, '0']], [CORE, VAC]))[0][1].list[0].isEnabled, { timeout: 30_000 }).toBe(true);
         // Well past the sync's pause: still no busy event.
         await page.waitForTimeout(6000);
-        expect(await findByUid(alice, `bulwark-ooo-${alice.accountId}`)).toBeNull();
+        expect(await findByUid(alice, `xploresuite-ooo-${alice.accountId}`)).toBeNull();
         await shot(page, 'b-ooo-locked');
       } finally {
         await closePage(page);
@@ -592,7 +592,7 @@ test('an organisation lock that never blocks the calendar shows locked and creat
   } finally {
     await admin.close();
     await resetReply().catch(() => {});
-    await destroyEvents(alice, [await findByUid(alice, `bulwark-ooo-${alice.accountId}`).catch(() => null)]);
+    await destroyEvents(alice, [await findByUid(alice, `xploresuite-ooo-${alice.accountId}`).catch(() => null)]);
   }
 });
 

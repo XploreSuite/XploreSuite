@@ -12,7 +12,7 @@
  * later mail about the same booking finds it again and a mail from another
  * domain never can.
  */
-import type { CalendarEvent, CalendarLocation } from '@/lib/jmap/types';
+import type { CalendarEvent, CalendarEventFilter, CalendarLocation } from '@/lib/jmap/types';
 import { normalizeCalendarEventLike, sanitizeOutgoingCalendarEventData } from '@/lib/calendar-event-normalization';
 import { fixedOffsetZone, wallClockAt } from './time-zones';
 import type {
@@ -24,9 +24,11 @@ import type {
   TransportBooking,
   TransportLeg,
 } from './types';
+import { LEGACY_BOOKING_UID_DOMAIN, LEGACY_BOOKING_UID_PREFIX } from '@/lib/legacy-data-names';
 
 const DAY = 86_400_000;
-const UID_DOMAIN = 'structured.bulwark';
+const UID_PREFIX = 'xploresuite-sm-';
+const UID_DOMAIN = 'structured.xploresuite';
 
 // ---------------------------------------------------------------------------
 // uid
@@ -103,7 +105,29 @@ export function fnv1a64(text: string): string {
 const norm = (value: string | undefined) => (value ?? '').toLowerCase().replace(/\s+/g, ' ').trim();
 
 function uidFrom(kind: Booking['kind'], parts: (string | undefined)[]): string {
-  return `bulwark-sm-${kind}-${fnv1a64(parts.map(norm).join('|'))}@${UID_DOMAIN}`;
+  return `${UID_PREFIX}${kind}-${fnv1a64(parts.map(norm).join('|'))}@${UID_DOMAIN}`;
+}
+
+/**
+ * The uid the same booking's event had before the rename
+ * (LEGACY_BOOKING_UID_PREFIX, LEGACY_BOOKING_UID_DOMAIN): an event added then
+ * is found by it, so it is updated or removed, never added a second time.
+ * Null for a uid that isn't one of bookingEventUid's.
+ */
+export function legacyBookingEventUid(uid: string): string | null {
+  if (!uid.startsWith(UID_PREFIX) || !uid.endsWith(`@${UID_DOMAIN}`)) return null;
+  return `${LEGACY_BOOKING_UID_PREFIX}${uid.slice(UID_PREFIX.length, -(UID_DOMAIN.length + 1))}@${LEGACY_BOOKING_UID_DOMAIN}`;
+}
+
+/** Whether `eventUid` is the booking event `uid`, or its uid from before the rename. */
+export function isBookingUid(eventUid: string | undefined, uid: string): boolean {
+  return !!eventUid && (eventUid === uid || eventUid === legacyBookingEventUid(uid));
+}
+
+/** The CalendarEvent/query filter for a booking event: its uid, or its uid from before the rename. */
+export function bookingUidFilter(uid: string): CalendarEventFilter {
+  const legacy = legacyBookingEventUid(uid);
+  return legacy ? { operator: 'OR', conditions: [{ uid }, { uid: legacy }] } : { uid };
 }
 
 /**
@@ -141,7 +165,7 @@ function legParts(booking: TransportBooking, leg: TransportLeg): (string | undef
 /**
  * The uid of the event for a booking (or, for flights, trains and buses, for
  * one of its legs; the first leg when none is given):
- * `bulwark-sm-<kind>-<16 hex>@structured.bulwark`, hashed over a key that
+ * `xploresuite-sm-<kind>-<16 hex>@structured.xploresuite`, hashed over a key that
  * starts with the sender's organisational domain.
  */
 export function bookingEventUid(booking: Booking, senderDomain: string, leg?: TransportLeg): string {

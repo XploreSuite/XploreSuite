@@ -162,7 +162,7 @@ describe('api.calendar', () => {
     });
 
     const sent = client.createCalendarEvent.mock.calls[0][0];
-    expect(sent.uid).toMatch(/^contact-42@.+\.plugin\.bulwark$/);
+    expect(sent.uid).toMatch(/^contact-42@.+\.plugin\.xploresuite$/);
     expect(sent.recurrenceRules).toEqual([expect.objectContaining({ '@type': 'RecurrenceRule', frequency: 'yearly', interval: 1, count: null, until: null })]);
   });
 

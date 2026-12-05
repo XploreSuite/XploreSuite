@@ -94,10 +94,6 @@ ALLOW = [
                            "capability under its old name too, next to urn:xploresuite:jmap, for clients written "
                            "before the rename (server/crates/jmap-proto/src/request/capability.rs "
                            "LEGACY_XS_JMAP_CAPABILITY). No bundle carries it: web/lib/protocol-names.ts turns it at run time"),
-    (r"[\w.$-]*@notes\.bulwark\.invalid", "sender address of team notes stored in messages already on servers"),
-    (r"bulwark-(?:ooo-|out-of-office|sm-)[\w${}<>-]*(?:@structured\.bulwark)?|@structured\.bulwark|[\w$<>{}.-]*\.plugin\.bulwark",
-     "calendar event UIDs and keywords stored on servers (out-of-office event, events from structured mail, "
-     "plugin events): found again by these exact values, so renaming them would orphan existing events"),
     (r"bulwarkmobile://auth/callback", "redirect URI registered by the separate mobile app (not ours to rename)"),
     (r"/bulwark-desktop\\?/callback", "loopback redirect URI registered by the separate desktop app (not ours to rename)"),
     (r"\(\?:Stalwart\|", "regex: also recognises Received lines written by the upstream server before "

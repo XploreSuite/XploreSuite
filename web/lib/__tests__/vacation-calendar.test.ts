@@ -129,7 +129,9 @@ describe('syncVacationBlock', () => {
       { id: 'bob:c', isDefault: true, isShared: true, accountId: 'bob' },
     ]);
     expect(await syncVacationBlock(client, undefined, reply(), 'save', NOW)).toBe('create');
-    expect(client.queryCalendarEvents).toHaveBeenCalledWith({ uid: 'bulwark-ooo-alice' }, undefined, 1, undefined);
+    // Found by its UID, or by the one it had before the rename.
+    expect(client.queryCalendarEvents).toHaveBeenCalledWith(
+      { operator: 'OR', conditions: [{ uid: 'xploresuite-ooo-alice' }, { uid: 'bulwark-ooo-alice' }] }, undefined, 2, undefined);
     const [event, send, account] = client.createCalendarEvent.mock.calls[0] as unknown as [Partial<CalendarEvent>, boolean, string | undefined];
     expect(event).toMatchObject({
       uid: oooUid('alice'), title: 'Away', calendarIds: { b: true }, freeBusyStatus: 'busy', privacy: 'public',
@@ -145,7 +147,7 @@ describe('syncVacationBlock', () => {
     const shared = { id: 'boss:b', originalId: 'b', isDefault: true, isShared: true, accountId: 'boss', myRights: { mayWriteAll: false, mayWriteOwn: true } as Calendar['myRights'] };
     const client = fakeClient(null, [{ id: 'own', isDefault: true }, shared]);
     expect(await syncVacationBlock(client, 'boss', reply(), 'save', NOW)).toBe('create');
-    expect(client.createCalendarEvent.mock.calls[0][0]).toMatchObject({ uid: 'bulwark-ooo-boss', calendarIds: { b: true } });
+    expect(client.createCalendarEvent.mock.calls[0][0]).toMatchObject({ uid: 'xploresuite-ooo-boss', calendarIds: { b: true } });
     expect((client.createCalendarEvent.mock.calls[0] as unknown[])[2]).toBe('boss');
     const readOnly = fakeClient(null, [{ ...shared, myRights: { mayWriteAll: false, mayWriteOwn: false } as Calendar['myRights'] }]);
     expect(await syncVacationBlock(readOnly, 'boss', reply(), 'save', NOW)).toBe('no-calendar');
@@ -163,6 +165,30 @@ describe('syncVacationBlock', () => {
     expect(await syncVacationBlock(off, undefined, reply({ isEnabled: false }), 'save', NOW)).toBe('destroy');
     expect(off.deleteCalendarEvent).toHaveBeenCalledWith('e1', false, undefined);
     expect(useSettingsStore.getState().vacationCalendarBlocks.alice).toBeUndefined();
+  });
+
+  it('updates the event made before the rename (old UID and mark) instead of making a second one', async () => {
+    const old = {
+      id: 'e0', uid: 'bulwark-ooo-alice', keywords: { 'bulwark-out-of-office': true },
+      ...blockTimes(new Date(last.start), new Date(last.end), 'Europe/Berlin'),
+    };
+    // No record on this device: the old mark makes the event ours when the reply is loaded.
+    const client = fakeClient(old);
+    expect(await syncVacationBlock(client, undefined, reply({ toDate: '2026-12-08T17:00:00Z' }), 'load', NOW, null)).toBe('update');
+    expect(client.updateCalendarEvent).toHaveBeenCalledWith('e0', expect.objectContaining({ 'keywords/xploresuite-out-of-office': true }), false, undefined);
+    expect(client.createCalendarEvent).not.toHaveBeenCalled();
+  });
+
+  it('takes the event with the current UID when both are there', async () => {
+    useSettingsStore.setState({ vacationCalendarBlocks: { alice: last } });
+    const times = blockTimes(new Date(last.start), new Date(last.end), 'Europe/Berlin');
+    const client = fakeClient(null);
+    client.queryCalendarEvents.mockResolvedValue([
+      { id: 'e0', uid: 'bulwark-ooo-alice', ...times } as CalendarEvent,
+      { id: 'e1', uid: 'xploresuite-ooo-alice', ...times } as CalendarEvent,
+    ]);
+    expect(await syncVacationBlock(client, undefined, reply({ isEnabled: false }), 'save', NOW)).toBe('destroy');
+    expect(client.deleteCalendarEvent).toHaveBeenCalledWith('e1', false, undefined);
   });
 
   it('never creates an event while the organisation locks the block off', async () => {
@@ -254,7 +280,7 @@ describe('whose event it is without this device\'s record', () => {
     useSettingsStore.setState({ vacationBlockCalendar: true, vacationCalendarBlocks: {}, timeZone: 'Europe/Berlin' });
     const client = fakeClient(null);
     await syncVacationBlock(client, undefined, reply(), 'save', NOW);
-    expect(client.createCalendarEvent.mock.calls[0][0]).toMatchObject({ keywords: { 'bulwark-out-of-office': true } });
+    expect(client.createCalendarEvent.mock.calls[0][0]).toMatchObject({ keywords: { 'xploresuite-out-of-office': true } });
     // Another device, no record: the reply\'s old dates make the event ours.
     useSettingsStore.setState({ vacationCalendarBlocks: {} });
     const ours = { id: 'e1', ...blockTimes(new Date(last.start), new Date(last.end), 'Europe/Berlin') };

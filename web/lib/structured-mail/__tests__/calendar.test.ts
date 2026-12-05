@@ -6,8 +6,11 @@ import {
   bookingEventSlots,
   bookingEventUid,
   bookingToEvents,
+  bookingUidFilter,
   eventNeedsUpdate,
   fnv1a64,
+  isBookingUid,
+  legacyBookingEventUid,
   organizationalDomain,
 } from '../calendar';
 import { normalizeCalendarEventLike, sanitizeOutgoingCalendarEventData } from '@/lib/calendar-event-normalization';
@@ -105,7 +108,16 @@ describe('bookingToEvents: flights', () => {
         arr: { '@type': 'Location', name: 'John F. Kennedy International Airport (JFK)', timeZone: 'America/New_York', relativeTo: 'end' },
       },
     });
-    expect(event.uid).toMatch(/^bulwark-sm-flight-[0-9a-f]{16}@structured\.bulwark$/);
+    expect(event.uid).toMatch(/^xploresuite-sm-flight-[0-9a-f]{16}@structured\.xploresuite$/);
+    // The uid the same booking had before the rename finds the event added then.
+    const legacy = event.uid!.replace('xploresuite-sm-', 'bulwark-sm-').replace('@structured.xploresuite', '@structured.bulwark');
+    expect(legacyBookingEventUid(event.uid!)).toBe(legacy);
+    expect(isBookingUid(legacy, event.uid!)).toBe(true);
+    expect(isBookingUid(event.uid, event.uid!)).toBe(true);
+    expect(isBookingUid('other@x', event.uid!)).toBe(false);
+    expect(bookingUidFilter(event.uid!)).toEqual({ operator: 'OR', conditions: [{ uid: event.uid }, { uid: legacy }] });
+    expect(legacyBookingEventUid('someone-else@example.com')).toBeNull();
+    expect(bookingUidFilter('someone-else@example.com')).toEqual({ uid: 'someone-else@example.com' });
     expect(event.description).toBe([
       'Booking reference: KT4M9Z',
       'Passengers: Erika Mustermann (9A)',

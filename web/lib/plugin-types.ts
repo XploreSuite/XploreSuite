@@ -603,9 +603,10 @@ export interface CalendarEventInput {
   repeat?: { frequency: 'daily' | 'weekly' | 'monthly' | 'yearly'; interval?: number; count?: number; until?: string } | null;
   /**
    * createEvent only: your own stable id for the event, 1-128 of
-   * `A-Z a-z 0-9 . _ : -`. It is stored as `<uid>@<pluginId>.plugin.bulwark`,
+   * `A-Z a-z 0-9 . _ : -`. It is stored as `<uid>@<pluginId>.plugin.xploresuite`,
    * which is what CalendarEventView.uid then shows, so you can find the
-   * event again without remembering its id.
+   * event again without remembering its id. (An event made before the rename
+   * is stored with the old ending and shown with this one.)
    */
   uid?: string;
 }
