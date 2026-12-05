@@ -23,9 +23,10 @@
 // warm < 2 s (click -> editable). Exit 0 only if every run is under its target; 2 = SKIP.
 // The build server has no GPU: the editor draws with SwiftShader (software WebGL2), which is in
 // the numbers. Nothing here deletes files; all traffic goes to 127.0.0.1.
-// Paper: the docx run's browser is en-US, so its new Document must be US Letter (w:pgSz 12240x15840
-// twips, from /office/templates/blank-letter.docx, which the bundle must serve); checked on the
-// bytes the create uploads.
+// Paper: the docx run's browser is en-US with Settings > Paper size on Auto, so its new Document must
+// be US Letter (w:pgSz 12240x15840 twips, from /office/templates/blank-letter.docx, which the bundle
+// must serve); then Paper size set to A4 in Settings, the next new Document must be A4 (11906x16838)
+// in the same US browser. Checked on the bytes each create uploads.
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -265,6 +266,7 @@ async function saveAndBack(page) {
   const rows = [];
   const failures = [];
   let paper = null;
+  let paperA4 = null;
   /** The bundle serves blank-letter.docx, and the Document the en-US user just made is Letter. */
   async function checkLetter(page, base, uploaded) {
     const res = await page.request.get(`${base}/office/templates/blank-letter.docx`).catch(() => null);
@@ -274,6 +276,24 @@ async function saveAndBack(page) {
     const ok = served && !!size && size.w === 12240 && size.h === 15840;
     const what = `template ${served ? 'served' : `NOT served (HTTP ${res ? res.status() : 'error'})`}, new Document ${size ? `${size.w}x${size.h}` : uploaded ? 'without w:pgSz' : 'not uploaded inline'}`;
     if (!ok) failures.push(`docx paper (en-US): ${what}, want 12240x15840 (Letter)`);
+    return { ok, what };
+  }
+  /** Settings > Paper size = A4 in the US browser; the next new Document is A4. Not a timing row. */
+  async function checkA4(page, net, uploads) {
+    await page.goto(`${inst.base}/webmail/settings/language`, { waitUntil: 'load' });
+    if (page.url().includes('/login')) await finishSignIn(page, inst.creds.ALICE_EMAIL, inst.creds.ALICE_PASSWORD);
+    const select = page.locator('select:has(option[value="letter"]):has(option[value="a4"])');
+    await select.waitFor({ state: 'visible', timeout: 60000 });
+    await select.selectOption('a4');
+    await page.waitForTimeout(3000); // the settings sync sends it
+    await openFiles(page, inst.base, inst.creds.ALICE_EMAIL, inst.creds.ALICE_PASSWORD);
+    const before = uploads.length;
+    await createOnce(page, net, 'docx', 'cold');
+    const size = uploads[before] ? docxPageSize(uploads[before]) : null;
+    const ok = !!size && size.w === 11906 && size.h === 16838;
+    const what = `Paper size A4 in Settings, US browser: new Document ${size ? `${size.w}x${size.h}` : 'not uploaded inline'}`;
+    if (!ok) failures.push(`docx paper: ${what}, want 11906x16838 (A4)`);
+    await saveAndBack(page);
     return { ok, what };
   }
   try {
@@ -307,6 +327,12 @@ async function saveAndBack(page) {
             break;
           }
         }
+        if (ext === 'docx') {
+          paperA4 = await checkA4(page, net, uploads).catch((e) => {
+            failures.push(`docx paper A4: ${e.message}`);
+            return { ok: false, what: `A4 check failed: ${e.message}` };
+          });
+        }
       } catch (e) {
         failures.push(`${ext}: ${e.message}`);
       }
@@ -325,8 +351,9 @@ async function saveAndBack(page) {
     if (r.error) { console.log(`${r.ext}  ${r.mode.padEnd(4)}  ERROR ${r.error}`); continue; }
     console.log(`${r.ext}  ${r.mode.padEnd(4)}  ${ms(r.row).padStart(6)}  ${ms(r.jmap).padStart(7)}  ${ms(r.editor).padStart(9)}  ${ms(r.loaded).padStart(9)}  ${ms(r.editable).padStart(11)}  <${String(TARGET[r.mode]).padEnd(6)}  ${String(r.requests).padStart(8)}  ${String(r.bytes).padStart(9)}  ${r.ok ? 'PASS' : 'FAIL'}`);
   }
-  fs.writeFileSync(path.join(OUT, 'results.json'), JSON.stringify({ latencyMs: LATENCY, targets: TARGET, rows, paper }, null, 2));
+  fs.writeFileSync(path.join(OUT, 'results.json'), JSON.stringify({ latencyMs: LATENCY, targets: TARGET, rows, paper, paperA4 }, null, 2));
   if (paper) console.log(`paper (en-US docx): ${paper.what} ${paper.ok ? 'PASS' : 'FAIL'}`);
+  if (paperA4) console.log(`paper: ${paperA4.what} ${paperA4.ok ? 'PASS' : 'FAIL'}`);
   for (const f of failures) console.log(`FAIL ${f}`);
   for (const r of rows.filter((x) => x.ok)) console.log(`PASS ${r.ext} ${r.mode} ${r.editable} ms`);
   console.log(`office-timing: ${rows.filter((r) => r.ok).length} passed, ${failures.length} failed; results in ${OUT}`);
