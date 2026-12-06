@@ -517,6 +517,11 @@ export function RichTextEditor({
     coreExtensionOptions: {
       clipboardTextSerializer: { blockSeparator: "\n" },
     },
+    // Tiptap's core has a "textDirection" extension of its own (one direction for the whole
+    // editor, via the textDirection option). Ours (text-direction.ts) sets it per block, with "auto"
+    // as the default; the core one is off so the name is registered once (tiptap warned
+    // "Duplicate extension names found: ['textDirection']").
+    enableCoreExtensions: { textDirection: false },
     content,
     editorProps: {
       attributes: editorA11yAttributes({ ariaLabel, ariaInvalid, ariaDescribedBy, defaultTextStyle, spellcheck, lang }),
