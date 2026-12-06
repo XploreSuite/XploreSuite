@@ -19,7 +19,7 @@ Step 1 builds brand/dist/xploresuite/ (the shared shell bundle):
     fonts/          the referenced woff2 faces + their OFL licences
     mark.svg mark-dark.svg favicon.svg   copies of the assets referenced in tokens.logo
     lockup-light.svg lockup-dark.svg logo.svg   generated mark + wordmark lockups
-    favicon.ico favicon-16/32/48.png apple-touch-icon.png icon-192/512.png icon-maskable-192/512.png
+    favicon.ico favicon-16/32/48.png icon-24/256.png apple-touch-icon.png icon-192/512.png icon-maskable-192/512.png
 Step 2 runs each target in tools/brand_targets/<name>.py (function apply(ctx)), which copies
 the bundle into its component and writes that component's own theme mapping. Every file a
 target writes is listed in UPSTREAM.md ("Our patches").
@@ -248,7 +248,7 @@ xs-bar:not(:defined) {{ display: block; position: fixed; inset: 0 0 auto 0; heig
     # raster icons from the mark; rebuilt only when the mark or the icon spec changes
     icon_bg = t["colors"]["accents"]["navy"]["color"]  # fixed brand navy behind the mark (not themed)
     spec = json.dumps({"mark": hashlib.sha256(open(ctx.asset("mark"), "rb").read()).hexdigest(),
-                       "bg": icon_bg, "v": 2})
+                       "bg": icon_bg, "v": 3})
     stamp = os.path.join(DIST, ".icons-stamp")
     have = open(stamp).read().strip() if os.path.exists(stamp) else ""
     if have != spec:
@@ -261,7 +261,7 @@ xs-bar:not(:defined) {{ display: block; position: fixed; inset: 0 0 auto 0; heig
         ctx.dist_outputs.add(name)
 
 
-ICON_FILES = ("favicon-16.png", "favicon-32.png", "favicon-48.png", "icon-192.png", "icon-512.png",
+ICON_FILES = ("favicon-16.png", "favicon-32.png", "favicon-48.png", "icon-24.png", "icon-256.png", "icon-192.png", "icon-512.png",
               "favicon.ico", "apple-touch-icon.png", "icon-maskable-192.png", "icon-maskable-512.png")
 
 
@@ -292,7 +292,8 @@ def lockup_svg(ctx, mode, key):
 
 
 def render_icons(ctx, bg):
-    """favicon 16/32/48 (+ .ico), apple-touch 180, PWA 192/512, maskable 192/512 (mark at 70% on
+    """favicon 16/32/48 (+ .ico), desktop 24/256 (the office editor's Linux packages, with 16/32/48), apple-touch 180,
+    PWA 192/512, maskable 192/512 (mark at 70% on
     the bar colour, inside the maskable safe zone)."""
     src = ctx.asset("mark")
     out = DIST
@@ -300,10 +301,10 @@ def render_icons(ctx, bg):
     def run(*a):
         subprocess.run(list(a), check=True)
     for size, name in ((16, "favicon-16.png"), (32, "favicon-32.png"), (48, "favicon-48.png"),
-                       (192, "icon-192.png"), (512, "icon-512.png")):
+                       (24, "icon-24.png"), (256, "icon-256.png"), (192, "icon-192.png"), (512, "icon-512.png")):
         run("rsvg-convert", "-w", str(size), "-h", str(size), src, "-o", os.path.join(out, name))
     run("magick", *(os.path.join(out, f"favicon-{n}.png") for n in (16, 32, 48)), os.path.join(out, "favicon.ico"))
-    names = ["favicon-16.png", "favicon-32.png", "favicon-48.png", "icon-192.png", "icon-512.png", "favicon.ico"]
+    names = ["favicon-16.png", "favicon-32.png", "favicon-48.png", "icon-24.png", "icon-256.png", "icon-192.png", "icon-512.png", "favicon.ico"]
     for size, name, frac in ((180, "apple-touch-icon.png", 0.78), (192, "icon-maskable-192.png", 0.70),
                              (512, "icon-maskable-512.png", 0.70)):
         inner = int(round(size * frac))

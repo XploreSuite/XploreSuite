@@ -47,12 +47,14 @@ ln -s usr/bin/ibisOffice "$APPDIR/AppRun"
 
 cp crates/ibis-office-app/linux/ibisoffice.desktop "$APPDIR/ibisoffice.desktop"
 cp crates/ibis-office-app/linux/ibisoffice.desktop "$APPDIR/usr/share/applications/ibisoffice.desktop"
-ICONS=crates/ibis-office-shell/logo/png/ico
+# The product's mark, made from brand/brand.json by tools/apply-brand.py (favicon-16/32/48, icon-24/256).
+ICONS=../brand/dist/xploresuite
+icon_png() { case $1 in 16|32|48) echo "$ICONS/favicon-$1.png" ;; *) echo "$ICONS/icon-$1.png" ;; esac; }
 for size in 16 24 32 48 256; do
 	mkdir -p "$APPDIR/usr/share/icons/hicolor/${size}x${size}/apps"
-	cp "$ICONS/ibisOffice_icon_win_${size}px_transparent.png" "$APPDIR/usr/share/icons/hicolor/${size}x${size}/apps/ibisoffice.png"
+	cp "$(icon_png "$size")" "$APPDIR/usr/share/icons/hicolor/${size}x${size}/apps/ibisoffice.png"
 done
-cp "$ICONS/ibisOffice_icon_win_256px_transparent.png" "$APPDIR/ibisoffice.png"
+cp "$(icon_png 256)" "$APPDIR/ibisoffice.png"
 
 # The icons of the files ibisOffice opens (K0048): the blue document, green spreadsheet and orange presentation icons, in hicolor's
 # mimetypes, named by the MIME type (a "/" is a "-"), for each type the .desktop file lists (made by scripts/gen-doc-icons.py).

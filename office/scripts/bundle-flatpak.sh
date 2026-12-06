@@ -54,10 +54,12 @@ sed 's/^Icon=ibisoffice$/Icon=jp.ne.ibis.ibisOffice/' \
 cp crates/ibis-office-app/linux/jp.ne.ibis.ibisOffice.metainfo.xml \
   "$STAGE/share/metainfo/jp.ne.ibis.ibisOffice.metainfo.xml"
 
-ICONS=crates/ibis-office-shell/logo/png/ico
+# The product's mark, made from brand/brand.json by tools/apply-brand.py (favicon-16/32/48, icon-24/256).
+ICONS=../brand/dist/xploresuite
+icon_png() { case $1 in 16|32|48) echo "$ICONS/favicon-$1.png" ;; *) echo "$ICONS/icon-$1.png" ;; esac; }
 for size in 16 24 32 48 256; do
   mkdir -p "$STAGE/share/icons/hicolor/${size}x${size}/apps"
-  cp "$ICONS/ibisOffice_icon_win_${size}px_transparent.png" \
+  cp "$(icon_png "$size")" \
     "$STAGE/share/icons/hicolor/${size}x${size}/apps/jp.ne.ibis.ibisOffice.png"
 done
 
