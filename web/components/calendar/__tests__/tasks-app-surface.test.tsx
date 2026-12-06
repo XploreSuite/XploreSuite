@@ -101,7 +101,8 @@ describe('the Tasks app', () => {
   it('lists the filters in the sidebar with their counts, and picks one there', () => {
     render(<CalendarApp surface="tasks" />);
     const filters = screen.getByTestId('tasks-sidebar-filters');
-    const entries = Array.from(filters.querySelectorAll('button')).map((b) => b.textContent);
+    // Label and count are separate words in the library's SidebarNav ("tasks.filter_all 3").
+    const entries = Array.from(filters.querySelectorAll('button')).map((b) => b.textContent?.replace(/\s+/g, ''));
     expect(entries).toEqual(['tasks.filter_all3', 'tasks.filter_pending2', 'tasks.filter_overdue1', 'tasks.filter_completed1']);
     fireEvent.click(screen.getByRole('button', { name: /tasks\.filter_overdue/ }));
     expect(useTaskStore.getState().filter).toBe('overdue');

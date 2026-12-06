@@ -1,0 +1,68 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+ *
+ * A task list's parts (tasks.tsx), tokens only. The row borrows the list row's look (.xs-row in
+ * data.css): its row line, hover and selection fill, and the selection mark where the theme has one.
+ *
+ *   <div class="xs-task-row" [data-selected]>
+ *     <button class="xs-task-check" [data-done]>   <button class="xs-task-main">   <span class="xs-task-title" [data-done]>
+ *   <input class="xs-task-quick">
+ *   <span class="xs-task-skel-check">   the tick's place in a loading list
+ */
+
+.xs-task-row {
+  border-bottom: 1px solid var(--xs-ui-row-sep);
+  background: var(--xs-c-surface); color: var(--xs-c-text);
+  cursor: pointer;
+  transition: background-color var(--xs-dur-base) var(--xs-ease-standard), box-shadow var(--xs-dur-base) var(--xs-ease-standard);
+}
+.xs-task-row:hover { background: var(--xs-c-hover); }
+.xs-task-row[data-selected] { background: var(--xs-c-sel); box-shadow: var(--xs-ui-sel-mark); }
+
+/* the round tick: 20px, a muted ring; done, filled in the success colour */
+.xs-task-check {
+  display: inline-grid; place-items: center; flex: none;
+  width: 20px; height: 20px; padding: 0; margin: 0;
+  border: 2px solid var(--xs-c-ctrl); border-radius: 50%;
+  background: transparent; color: var(--xs-c-on-primary);
+  cursor: pointer;
+  transition: background-color var(--xs-dur-fast) var(--xs-ease-standard), border-color var(--xs-dur-fast) var(--xs-ease-standard);
+}
+.xs-task-check:hover { border-color: var(--xs-c-primary); }
+.xs-task-check[data-done] { background: var(--xs-c-ok-fg); border-color: var(--xs-c-ok-fg); color: var(--xs-c-surface); }
+.xs-task-check > svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 3; }
+.xs-task-check:focus-visible { outline: 2px solid var(--xs-c-focus); outline-offset: 2px; }
+/* a touch target of 44px around the 20px tick */
+@media (pointer: coarse) { .xs-task-check { position: relative; } .xs-task-check::after { content: ""; position: absolute; inset: -12px; } }
+
+.xs-task-main {
+  display: block; flex: 1 1 auto; min-width: 0;
+  padding: 0; margin: 0; border: 0; border-radius: var(--xs-ui-mark-r);
+  background: transparent; color: inherit; font: inherit; text-align: start; cursor: pointer;
+}
+.xs-task-main:focus-visible { outline: 2px solid var(--xs-c-focus); outline-offset: 2px; }
+
+.xs-task-title {
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: calc(var(--xs-fs) - 1px); font-weight: 500; color: var(--xs-c-text);
+}
+.xs-task-title[data-done] { text-decoration: line-through; color: var(--xs-c-muted); }
+
+.xs-task-quick {
+  flex: 1 1 auto; min-width: 0; padding: 0; margin: 0; border: 0;
+  background: transparent; color: var(--xs-c-text);
+  font: inherit; font-size: calc(var(--xs-fs) - 1px); line-height: 1.5;
+}
+.xs-task-quick::placeholder { color: var(--xs-c-muted); opacity: 1; }
+.xs-task-quick:focus { outline: none; }
+.xs-task-quick:focus-visible { outline: 2px solid var(--xs-c-focus); outline-offset: 2px; border-radius: var(--xs-ui-mark-r); }
+
+/* a sidebar filter's count in the danger colour (overdue tasks: SidebarNavItem countTone="bad") */
+.xs-sidenav-count[data-tone="bad"] { color: var(--xs-c-bad-fg); font-weight: 700; }
+.xs-sidenav-item:not([aria-current]) .xs-ic[data-tone="bad"] { color: var(--xs-c-bad-fg); }
+
+/* a loading list: the tick's round place */
+.xs-task-skel-check { display: inline-block; flex: none; width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--xs-c-skel); }
+
+@media (prefers-reduced-motion: reduce) {
+  .xs-task-row, .xs-task-check { transition: none; }
+}

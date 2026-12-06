@@ -16,9 +16,9 @@ export interface SidebarNavItem {
   icon?: React.ReactNode;
   /** A tag / calendar colour (any CSS colour); drawn as a dot instead of an icon. */
   swatch?: string;
-  /** A count; tone unread draws it bold in the unread colour. */
+  /** A count; tone unread draws it bold in the unread colour, bad in the danger colour (overdue tasks). */
   count?: number;
-  countTone?: "unread" | "muted";
+  countTone?: "unread" | "muted" | "bad";
   /** The accessible name of the count ("12 unread"); default "<label>, <n> unread" for unread. */
   countLabel?: string;
   href?: string;
@@ -128,7 +128,7 @@ function Group({ group, current, onSelect, Link }: { group: SidebarNavGroup; cur
                   <>
                     {/* a word break between label and count, so the visible text reads "Inbox 12", not "Inbox12" */}
                     {" "}
-                    <span className="xs-sidenav-count" data-tone={it.countTone === "unread" ? "unread" : undefined} aria-hidden="true">
+                    <span className="xs-sidenav-count" data-tone={it.countTone === "unread" || it.countTone === "bad" ? it.countTone : undefined} aria-hidden="true">
                       {shown}
                     </span>
                   </>

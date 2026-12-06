@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { AlertTriangle } from "@/components/icons";
+import { Banner } from "@/components/ui/banner";
 import { Button } from "@/components/ui/button";
 
 interface CalendarLoadErrorNoticeProps {
@@ -17,12 +17,17 @@ interface CalendarLoadErrorNoticeProps {
 export function CalendarLoadErrorNotice({ what = "events", onRetry }: CalendarLoadErrorNoticeProps) {
   const t = useTranslations("calendar.status");
   return (
-    <div role="alert" className="flex items-center gap-2 border-b border-border bg-warning/10 px-4 py-2 text-sm">
-      <AlertTriangle className="h-4 w-4 flex-shrink-0 text-warning" />
-      <span className="min-w-0 flex-1">{what === "tasks" ? t("tasks_load_failed") : t("events_load_failed")}</span>
-      <Button variant="outline" size="sm" onClick={onRetry}>
-        {t("retry")}
-      </Button>
-    </div>
+    <Banner
+      role="alert"
+      variant="warning"
+      layout="bar"
+      actions={
+        <Button variant="secondary" size="sm" onClick={onRetry}>
+          {t("retry")}
+        </Button>
+      }
+    >
+      {what === "tasks" ? t("tasks_load_failed") : t("events_load_failed")}
+    </Banner>
   );
 }

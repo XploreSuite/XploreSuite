@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { useTranslations } from "next-intl";
 import { ListTodo, Circle, AlertCircle, CheckCircle2 } from "@/components/icons";
-import { cn } from "@/lib/utils";
+import { SidebarNav } from "@/components/ui/sidebar-nav";
 import type { CalendarTask } from "@/lib/jmap/types";
 import type { TaskViewFilter } from "@/stores/task-store";
 import { filterTasksForList } from "@/components/calendar/task-list-view";
@@ -37,35 +37,26 @@ export function TasksSidebarFilters({ tasks, hiddenTaskListIds, filter, onFilter
   }, [tasks, hiddenTaskListIds]);
 
   return (
-    <nav aria-label={t("tasks.label")} className="mb-3" data-testid="tasks-sidebar-filters">
-      {ENTRIES.map(({ filter: f, icon: Icon }) => {
-        const active = f === filter;
-        const count = counts[f];
-        return (
-          <button
-            key={f}
-            type="button"
-            onClick={() => onFilterChange(f)}
-            aria-current={active ? "true" : undefined}
-            className={cn(
-              "w-full flex items-center gap-2 px-3 text-sm transition-colors min-h-8 pointer-coarse:min-h-11",
-              active ? "bg-accent text-accent-foreground font-medium" : "text-foreground hover:bg-muted",
-            )}
-            style={{ paddingBlock: "var(--density-sidebar-py, 4px)" }}
-          >
-            <Icon className={cn("w-4 h-4 flex-shrink-0", f === "overdue" && count > 0 && !active && "text-destructive")} />
-            <span className="truncate">{t(`tasks.filter_${f}`)}</span>
-            {count > 0 && (
-              <span className={cn(
-                "ms-auto text-xs tabular-nums",
-                f === "overdue" ? "text-destructive font-medium" : "text-muted-foreground",
-              )}>
-                {count}
-              </span>
-            )}
-          </button>
-        );
-      })}
-    </nav>
+    <SidebarNav
+      label={t("tasks.label")}
+      className="mb-3"
+      data-testid="tasks-sidebar-filters"
+      current={filter}
+      onSelect={(id) => onFilterChange(id as TaskViewFilter)}
+      groups={[{
+        id: "filters",
+        items: ENTRIES.map(({ filter: f, icon: Icon }) => {
+          const count = counts[f];
+          const overdue = f === "overdue" && count > 0;
+          return {
+            id: f,
+            label: t(`tasks.filter_${f}`),
+            icon: <Icon className="xs-ic" data-tone={overdue && f !== filter ? "bad" : undefined} aria-hidden />,
+            count,
+            countTone: overdue ? "bad" as const : "muted" as const,
+          };
+        }),
+      }]}
+    />
   );
 }

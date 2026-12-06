@@ -5,6 +5,12 @@ import { useCloseBesideControls } from "@/hooks/use-close-beside-controls";
 import { useTranslations, useLocale } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { CheckboxField } from "@/components/ui/checkbox";
+import { Field } from "@/components/ui/field";
+import { Label } from "@/components/ui/label";
+import { NativeSelect } from "@/components/ui/native-select";
+import { Text } from "@/components/ui/text";
+import { Textarea } from "@/components/ui/textarea";
 import { TimeField } from "@/components/ui/time-field";
 import { IconButton } from "@/components/ui/icon-button";
 import { X, Trash2, CalendarDays, Bell, Flag, Repeat, Pencil, Subtask } from "@/components/icons";
@@ -333,25 +339,27 @@ export function TaskModal({
     <div
       role={isMobile ? undefined : "dialog"}
       aria-labelledby={isMobile ? undefined : `${id}-heading`}
-      className="flex flex-col h-full bg-background"
+      // The library's side panel (.xs-drawer), drawn in place: the sheet around it slides it in.
+      className="xs-drawer"
+      data-static=""
       onKeyDown={handleKeyDown}
     >
       {/* Header */}
-      <div ref={setHeader} data-window-top-row="" className="flex items-center gap-2 px-4 py-3 border-b border-border">
+      <div ref={setHeader} data-window-top-row="" className="xs-drawer-head">
         {closeFirst && close}
-        <h2 id={`${id}-heading`} className="min-w-0 flex-1 text-sm font-semibold">
+        <h2 id={`${id}-heading`} className="xs-drawer-title min-w-0 flex-1">
           {isEdit ? t("tasks.edit") : t("tasks.create")}
         </h2>
         {!closeFirst && close}
       </div>
 
       {/* Body */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-4">
+      <div className="xs-drawer-body p-(--xs-pad-lg) space-y-4">
         {shownParent && (
-          <p data-testid="task-parent" className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
-            <Subtask className="h-3.5 w-3.5 flex-shrink-0" aria-hidden="true" />
-            <span className="truncate">{t("tasks.subtask_of", { title: shownParent.title || t("tasks.no_title") })}</span>
-          </p>
+          <Text as="p" size="xs" tone="muted" data-testid="task-parent" className="flex min-w-0 items-center gap-1.5">
+            <Subtask className="xs-ic" data-size="xs" aria-hidden="true" />
+            <Text truncate tone="inherit">{t("tasks.subtask_of", { title: shownParent.title || t("tasks.no_title") })}</Text>
+          </Text>
         )}
         {/* Title */}
         <Input
@@ -360,17 +368,16 @@ export function TaskModal({
           onChange={(e) => setTitle(e.target.value)}
           placeholder={t("tasks.title_placeholder")}
           aria-label={t("tasks.title_placeholder")}
-          className="text-base font-medium"
+          size="lg"
         />
 
         {/* Description */}
-        <textarea
+        <Textarea
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           placeholder={t("tasks.description_placeholder")}
           aria-label={t("form.description")}
           rows={3}
-          className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-hidden resize-none"
         />
 
         {task && onAddSubtask && writableCalendars.some((c) => task.calendarIds?.[c.id]) && (
@@ -382,39 +389,37 @@ export function TaskModal({
 
         {/* Due Date */}
         <div className="space-y-2">
-          <label htmlFor={`${id}-due`} id={`${id}-due-label`} className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
-            <CalendarDays className="h-3.5 w-3.5" />
+          <Label htmlFor={`${id}-due`} id={`${id}-due-label`} className="flex items-center gap-1.5">
+            <CalendarDays className="xs-ic" data-size="xs" aria-hidden="true" />
             {t("tasks.due_date")}
-          </label>
+          </Label>
           <div className="flex flex-wrap items-center gap-2">
-            <input
+            <Input
               id={`${id}-due`}
               type="date"
+              size="sm"
+              className="w-auto"
               value={dueDate}
               onChange={(e) => setDueDate(e.target.value)}
-              className="rounded-md border border-input bg-background px-3 py-1.5 text-sm"
             />
             {dueDate && (
-              <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={showTime}
-                  onChange={(e) => {
-                    setShowTime(e.target.checked);
-                    // The field shows a time from the start, and that is the one saved.
-                    if (e.target.checked && !dueTime) setDueTime("09:00");
-                  }}
-                  className="rounded"
-                />
-                {t("tasks.include_time")}
-              </label>
+              <CheckboxField
+                label={t("tasks.include_time")}
+                checked={showTime}
+                onCheckedChange={(v) => {
+                  const on = v === true;
+                  setShowTime(on);
+                  // The field shows a time from the start, and that is the one saved.
+                  if (on && !dueTime) setDueTime("09:00");
+                }}
+              />
             )}
             {showTime && (
               <TimeField
                 aria-labelledby={`${id}-due-label`}
                 value={dueTime}
                 onChange={setDueTime}
-                className="w-28 rounded-md border border-input bg-background px-3 py-1.5 text-sm"
+                className="w-28"
               />
             )}
           </div>
@@ -423,12 +428,13 @@ export function TaskModal({
         {/* Recurrence: a series repeats from its due date (or a start another app set). */}
         {(dueDate || task?.start) && (
           <div className="space-y-2">
-            <label htmlFor={`${id}-recurrence`} className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
-              <Repeat className="h-3.5 w-3.5" />
+            <Label htmlFor={`${id}-recurrence`} className="flex items-center gap-1.5">
+              <Repeat className="xs-ic" data-size="xs" aria-hidden="true" />
               {t("recurrence.title")}
-            </label>
+            </Label>
             <div className="flex items-center gap-2">
-              <select
+              <NativeSelect
+                wrapperClassName="flex-1"
                 id={`${id}-recurrence`}
                 value={recurrence}
                 onChange={(e) => {
@@ -443,7 +449,6 @@ export function TaskModal({
                     setShowRecurrenceEditor(false);
                   }
                 }}
-                className="rounded-md border border-input bg-background px-3 py-1.5 text-sm w-full"
               >
                 <option value="none">{t("recurrence.none")}</option>
                 <option value="daily">{t("recurrence.daily")}</option>
@@ -451,16 +456,11 @@ export function TaskModal({
                 <option value="monthly">{t("recurrence.monthly")}</option>
                 <option value="yearly">{t("recurrence.yearly")}</option>
                 <option value="custom">{customRuleSummary || t("recurrence.custom")}</option>
-              </select>
+              </NativeSelect>
               {recurrence === "custom" && !showRecurrenceEditor && (
-                <button
-                  type="button"
-                  onClick={() => setShowRecurrenceEditor(true)}
-                  className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-                  aria-label={t("recurrence.edit_custom")}
-                >
-                  <Pencil className="h-4 w-4" />
-                </button>
+                <IconButton label={t("recurrence.edit_custom")} tone="muted" onClick={() => setShowRecurrenceEditor(true)}>
+                  <Pencil />
+                </IconButton>
               )}
             </div>
             {showRecurrenceEditor && (
@@ -481,74 +481,59 @@ export function TaskModal({
         )}
 
         {/* Priority */}
-        <div className="space-y-2">
-          <label htmlFor={`${id}-priority`} className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
-            <Flag className="h-3.5 w-3.5" />
-            {t("tasks.priority")}
-          </label>
-          <select
+        <Field label={<span className="inline-flex items-center gap-1.5"><Flag className="xs-ic" data-size="xs" aria-hidden="true" />{t("tasks.priority")}</span>}>
+          <NativeSelect
             id={`${id}-priority`}
             value={priority}
             onChange={(e) => setPriority(e.target.value as PriorityLevel)}
-            className="rounded-md border border-input bg-background px-3 py-1.5 text-sm w-full"
           >
             <option value="none">{t("tasks.priority_none")}</option>
             <option value="high">{t("tasks.priority_high")}</option>
             <option value="medium">{t("tasks.priority_medium")}</option>
             <option value="low">{t("tasks.priority_low")}</option>
-          </select>
-        </div>
+          </NativeSelect>
+        </Field>
 
         {/* Progress */}
-        <div className="space-y-2">
-          <label htmlFor={`${id}-progress`} className="text-xs font-medium text-muted-foreground">
-            {t("tasks.progress")}
-          </label>
-          <select
+        <Field label={t("tasks.progress")}>
+          <NativeSelect
             id={`${id}-progress`}
             value={progress}
             onChange={(e) => setProgress(e.target.value as CalendarTask["progress"])}
-            className="rounded-md border border-input bg-background px-3 py-1.5 text-sm w-full"
           >
             {/* Plain words; the stored values stay the standard's (pim-19). */}
             <option value="needs-action">{tUx("task_status_not_started")}</option>
             <option value="in-process">{tUx("task_status_in_progress")}</option>
             <option value="completed">{t("tasks.progress_completed")}</option>
             <option value="cancelled">{t("tasks.progress_cancelled")}</option>
-          </select>
-        </div>
+          </NativeSelect>
+        </Field>
 
         {/* Calendar */}
         {calendarOptions.length > 1 && (
           <div className="space-y-2">
-            <label htmlFor={`${id}-calendar`} className="text-xs font-medium text-muted-foreground">
+            <Label htmlFor={`${id}-calendar`}>
               {tP2("task_list_label")}
-            </label>
+            </Label>
             <CalendarSelect
               id={`${id}-calendar`}
               kind="task"
               calendars={calendarOptions}
               value={calendarId}
               onChange={setCalendarId}
-              className="rounded-md border border-input bg-background px-3 py-1.5 text-sm w-full"
             />
           </div>
         )}
 
         {/* Alert */}
-        <div className="space-y-2">
-          <label htmlFor={`${id}-alert`} className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
-            <Bell className="h-3.5 w-3.5" />
-            {t("tasks.alert")}
-          </label>
-          <select
+        <Field label={<span className="inline-flex items-center gap-1.5"><Bell className="xs-ic" data-size="xs" aria-hidden="true" />{t("tasks.alert")}</span>}>
+          <NativeSelect
             id={`${id}-alert`}
             value={alertOption}
             onChange={(e) => {
               setAlertOption(e.target.value as AlertOption);
               setAlertTouched(true);
             }}
-            className="rounded-md border border-input bg-background px-3 py-1.5 text-sm w-full"
           >
             <option value="none">{t("tasks.alert_none")}</option>
             <option value="at_time">{t("tasks.alert_at_time")}</option>
@@ -557,29 +542,28 @@ export function TaskModal({
             <option value="30">{t("tasks.alert_30min")}</option>
             <option value="60">{t("tasks.alert_1hr")}</option>
             <option value="1440">{t("tasks.alert_1day")}</option>
-          </select>
-        </div>
+          </NativeSelect>
+        </Field>
 
         {pluginTaskProps && <PluginSlot name="task-detail-section" className="w-full" extraProps={pluginTaskProps} />}
       </div>
 
       {/* Footer */}
-      <div data-toast-avoid="bottom" className="flex items-center justify-between px-4 py-3 border-t border-border">
-        <div>
+      <div data-toast-avoid="bottom" className="xs-drawer-foot items-center">
+        <div className="me-auto">
           {isEdit && onDelete && task && (
             <Button
-              variant="ghost"
+              variant="danger-ghost"
               size="sm"
-              className="text-destructive hover:text-destructive"
               onClick={() => onDelete(task.id)}
             >
-              <Trash2 className="h-4 w-4 me-1" />
+              <Trash2 className="xs-ic" aria-hidden="true" />
               {t("tasks.delete")}
             </Button>
           )}
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={requestClose}>
+          <Button variant="secondary" size="sm" onClick={requestClose}>
             {t("tasks.cancel")}
           </Button>
           <Button size="sm" onClick={handleSave} disabled={!title.trim() || saving}>

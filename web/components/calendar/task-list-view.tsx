@@ -4,8 +4,14 @@ import { useMemo, useCallback, useId, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { parseISO, isBefore } from "date-fns";
 import { displayNow, isDisplayToday, isDisplayTomorrow } from "@/lib/timezone";
-import { Check, Flag, CalendarDays, ListTodo, Plus, X } from "@/components/icons";
+import { Flag, CalendarDays, ListTodo, Plus } from "@/components/icons";
 import { cn } from "@/lib/utils";
+import { Chip } from "@/components/ui/chip";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ListBar } from "@/components/ui/list-bar";
+import { SwatchDot } from "@/components/ui/swatch-dot";
+import { TaskCheck, TaskQuickInput, TaskRow, TaskRowMain, TaskTitle } from "@/components/ui/tasks";
+import { Text, type TextTone } from "@/components/ui/text";
 import type { CalendarTask, Calendar } from "@/lib/jmap/types";
 import type { TaskViewFilter } from "@/stores/task-store";
 import { useSettingsStore } from "@/stores/settings-store";
@@ -93,11 +99,10 @@ function QuickAddTask({ onQuickCreate }: { onQuickCreate: (title: string, due: s
   };
 
   return (
-    <div className="px-4 py-2 border-b border-border">
+    <ListBar className="px-4 py-2">
       <div className="flex items-center gap-2">
-        <Plus className="h-4 w-4 text-muted-foreground flex-shrink-0" />
-        <input
-          type="text"
+        <Plus className="xs-ic" data-tone="muted" aria-hidden="true" />
+        <TaskQuickInput
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           onKeyDown={(e) => {
@@ -106,36 +111,29 @@ function QuickAddTask({ onQuickCreate }: { onQuickCreate: (title: string, due: s
           placeholder={t("tasks.quick_add_placeholder")}
           aria-label={t("tasks.quick_add_placeholder")}
           aria-describedby={parsed ? dueId : undefined}
-          className="flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
         />
         {parsed && (
-          <span
+          <Chip
             id={dueId}
             data-testid="quick-task-due"
-            className="flex flex-shrink-0 items-center gap-1 rounded-full bg-primary/10 ps-2 pe-0.5 py-0.5 text-xs text-primary"
+            size="sm"
+            className="flex-shrink-0"
+            icon={<CalendarDays className="xs-ic" aria-hidden="true" />}
+            onRemove={() => setDeclined(title)}
+            removeLabel={tUx("quick_task_due_remove", { words: parsed.matched })}
           >
-            <CalendarDays className="h-3 w-3" aria-hidden="true" />
             {tUx("quick_task_due", { date: formatDate(parseISO(parsed.due), { weekday: "short", month: "short", day: "numeric" }) })}
-            <button
-              type="button"
-              onClick={() => setDeclined(title)}
-              className="rounded-full p-0.5 hover:bg-primary/15"
-              aria-label={tUx("quick_task_due_remove", { words: parsed.matched })}
-              title={tUx("quick_task_due_remove", { words: parsed.matched })}
-            >
-              <X className="h-3 w-3" aria-hidden="true" />
-            </button>
-          </span>
+          </Chip>
         )}
       </div>
-    </div>
+    </ListBar>
   );
 }
 
 function getTaskPriorityIcon(priority: number) {
-  if (priority >= 1 && priority <= 4) return <Flag className="h-3.5 w-3.5 text-destructive" />;
-  if (priority === 5) return <Flag className="h-3.5 w-3.5 text-warning" />;
-  if (priority >= 6 && priority <= 9) return <Flag className="h-3.5 w-3.5 text-muted-foreground" />;
+  if (priority >= 1 && priority <= 4) return <Flag className="xs-ic" data-size="xs" data-tone="bad" />;
+  if (priority === 5) return <Flag className="xs-ic" data-size="xs" data-tone="warn" />;
+  if (priority >= 6 && priority <= 9) return <Flag className="xs-ic" data-size="xs" data-tone="muted" />;
   return null;
 }
 
@@ -148,7 +146,7 @@ export function isTaskOverdue(task: Pick<CalendarTask, "due" | "progress">): boo
   return isBefore(dueDate, displayNow()) && !isDisplayToday(dueDate);
 }
 
-export function getDueDateLabel(due: string, showWithoutTime: boolean, t: ReturnType<typeof useTranslations>, timeFormat: string, formatDate: FormatDate, done = false): { label: string; className: string } {
+export function getDueDateLabel(due: string, showWithoutTime: boolean, t: ReturnType<typeof useTranslations>, timeFormat: string, formatDate: FormatDate, done = false): { label: string; tone: TextTone } {
   const dueDate = parseISO(due);
   const overdue = !done && isBefore(dueDate, displayNow()) && !isDisplayToday(dueDate);
 
@@ -157,25 +155,25 @@ export function getDueDateLabel(due: string, showWithoutTime: boolean, t: Return
     const formatted = showWithoutTime
       ? formatDate(dueDate, { month: "short", day: "numeric" })
       : formatDate(dueDate, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", hour12: timeFormat === "12h" });
-    return { label: formatted, className: "text-muted-foreground" };
+    return { label: formatted, tone: "muted" };
   }
 
   if (isDisplayToday(dueDate)) {
     return {
       label: t("tasks.due_today"),
-      className: "text-primary",
+      tone: "primary",
     };
   }
   if (isDisplayTomorrow(dueDate)) {
     return {
       label: t("tasks.due_tomorrow"),
-      className: "text-muted-foreground",
+      tone: "muted",
     };
   }
   if (overdue) {
     return {
       label: t("tasks.overdue"),
-      className: "text-destructive",
+      tone: "bad",
     };
   }
 
@@ -186,7 +184,7 @@ export function getDueDateLabel(due: string, showWithoutTime: boolean, t: Return
 
   return {
     label: formatted,
-    className: "text-muted-foreground",
+    tone: "muted",
   };
 }
 
@@ -293,10 +291,7 @@ export function TaskListView({
     return (
       <div className="flex flex-col flex-1">
         {onQuickCreate && <QuickAddTask onQuickCreate={onQuickCreate} />}
-        <div className="flex flex-col items-center justify-center flex-1 text-muted-foreground py-12">
-          <ListTodo className="h-12 w-12 mb-3 opacity-30" />
-          <p className="text-sm">{t("tasks.no_tasks")}</p>
-        </div>
+        <EmptyState icon={ListTodo} title={t("tasks.no_tasks")} className="flex-1" />
       </div>
     );
   }
@@ -304,7 +299,7 @@ export function TaskListView({
   return (
     <div className="flex-1 overflow-y-auto max-md:pb-20">
       {onQuickCreate && <QuickAddTask onQuickCreate={onQuickCreate} />}
-      <div className="divide-y divide-border">
+      <div>
         {rows.map(({ task, depth, parent }) => {
           const cal = calendars.find(c => task.calendarIds[c.id]);
           const isCompleted = task.progress === "completed";
@@ -312,8 +307,9 @@ export function TaskListView({
           const dueDateInfo = task.due ? getDueDateLabel(task.due, task.showWithoutTime, t, timeFormat, formatDate, task.progress === "completed" || task.progress === "cancelled") : null;
 
           return (
-            <div
+            <TaskRow
               key={task.id}
+              selected={selectedTaskId === task.id}
               data-menu-row=""
               data-task-id={task.id}
               data-task-depth={depth}
@@ -321,58 +317,43 @@ export function TaskListView({
               onContextMenu={(e) => openContextMenu(e, task)}
               onKeyDown={(e) => handleRowKeyDown(e, task)}
               className={cn(
-                "flex items-start gap-3 pe-4 py-3 cursor-pointer hover:bg-muted/50 transition-colors",
+                "flex items-start gap-3 pe-4 py-3",
                 DEPTH_INDENT[Math.min(depth, DEPTH_INDENT.length - 1)],
-                selectedTaskId === task.id && "bg-muted",
               )}
             >
-              {/* Checkbox */}
-              <button
+              <TaskCheck
+                done={isCompleted}
                 onClick={(e) => handleToggle(e, task)}
-                className={cn(
-                  "mt-0.5 flex-shrink-0 w-5 h-5 rounded-full border-2 flex items-center justify-center transition-colors",
-                  isCompleted
-                    ? "bg-success border-success text-success-foreground"
-                    : "border-muted-foreground/40 hover:border-primary"
-                )}
-                aria-label={isCompleted ? t("tasks.mark_incomplete") : t("tasks.mark_complete")}
-              >
-                {isCompleted && <Check className="h-3 w-3" />}
-              </button>
+                className="mt-0.5"
+                label={isCompleted ? t("tasks.mark_incomplete") : t("tasks.mark_complete")}
+              />
 
               {/* Content: a button, so Tab reaches the task and Enter opens it. */}
-              <button
-                type="button"
-                onClick={(e) => { e.stopPropagation(); onSelectTask(rawTask(task)); }}
-                className="flex-1 min-w-0 text-start rounded-sm focus-visible:outline-hidden"
-              >
+              <TaskRowMain onClick={(e) => { e.stopPropagation(); onSelectTask(rawTask(task)); }}>
                 {parent && <span className="sr-only">{t("tasks.subtask_of", { title: parent.title || t("tasks.no_title") })}</span>}
                 <span className="flex items-center gap-1.5">
-                  <span className={cn(
-                    "text-sm font-medium truncate",
-                    isCompleted && "line-through text-muted-foreground"
-                  )} title={task.title || t("tasks.no_title")}>
+                  <TaskTitle done={isCompleted} title={task.title || t("tasks.no_title")}>
                     {task.title || t("tasks.no_title")}
-                  </span>
+                  </TaskTitle>
                   {priorityIcon}
                 </span>
 
                 <span className="flex items-center gap-2 mt-0.5">
                   {dueDateInfo && (
-                    <span className={cn("text-xs flex items-center gap-1", dueDateInfo.className)}>
-                      <CalendarDays className="h-3 w-3" />
+                    <Text size="xs" tone={dueDateInfo.tone} className="flex items-center gap-1">
+                      <CalendarDays className="xs-ic" data-size="xs" aria-hidden="true" />
                       {dueDateInfo.label}
-                    </span>
+                    </Text>
                   )}
                   {cal && (
-                    <span className="text-xs text-muted-foreground flex items-center gap-1">
-                      <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: paint(cal.color || "#3b82f6") }} />
+                    <Text size="xs" tone="muted" className="flex items-center gap-1">
+                      <SwatchDot color={paint(cal.color || "#3b82f6")} size="sm" />
                       {shownName.calendar(cal)}
-                    </span>
+                    </Text>
                   )}
                 </span>
-              </button>
-            </div>
+              </TaskRowMain>
+            </TaskRow>
           );
         })}
       </div>

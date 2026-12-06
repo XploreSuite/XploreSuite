@@ -26,7 +26,9 @@ import {
 } from "@/components/icons";
 import type { CalendarViewMode } from "@/stores/calendar-store";
 import { cn } from "@/lib/cn";
-import { Bar, Block, Circle, repeat, textWidth } from "./kit";
+import { Text } from "@/components/ui/text";
+import { repeat, textWidth } from "./kit";
+import { ButtonSlot, FabSkeleton, IconSlot, SkBox, SkLine, TaskListBodySkeleton, TaskToolbarSkeleton, Word } from "./task-parts";
 import { AppShellSkeleton, type RailLabels } from "./shell";
 
 export interface CalendarSkeletonProps {
@@ -101,62 +103,23 @@ const VIEW_LABEL: Record<CalendarViewMode, string> = {
   tasks: "hidden boot-cal-tasks:inline",
 };
 
-/** The phone's view pill drawn as current. */
-const PILL_ON: Record<CalendarViewMode, string> = {
-  month: "boot-cal-month:bg-primary boot-cal-month:text-primary-foreground",
-  week: "boot-cal-week:bg-primary boot-cal-week:text-primary-foreground",
-  day: "boot-cal-day:bg-primary boot-cal-day:text-primary-foreground",
-  agenda: "boot-cal-agenda:bg-primary boot-cal-agenda:text-primary-foreground",
-  // Only there when tasks are on.
-  tasks: "hidden boot-cal-tasks-on:flex boot-cal-tasks:bg-primary boot-cal-tasks:text-primary-foreground",
+/** The phone's view pills (SegmentedControl) for the view on <html>: one per view, that view checked. */
+const PILLS_SHOWN: Record<CalendarViewMode, string> = {
+  month: "hidden boot-cal-month:block",
+  week: "hidden boot-cal-week:block",
+  day: "hidden boot-cal-day:block",
+  agenda: "hidden boot-cal-agenda:block",
+  tasks: "hidden boot-cal-tasks:block",
 };
 
 /** Tasks have no dates to step through and no events to search. */
 const NOT_TASKS = "boot-cal-tasks:hidden";
 
-/** ToolbarButton (components/ui/toolbar.tsx): a 32px muted icon button. */
-function ToolbarIcon({ className, children }: { className?: string; children: ReactNode }) {
-  return (
-    <span className={cn("flex items-center justify-center h-8 w-8 shrink-0 rounded-md text-muted-foreground [&_svg]:size-4", className)}>
-      {children}
-    </span>
-  );
-}
-
-/** IconButton size icon-lg: the phone toolbar's 44px buttons. */
-function PhoneIcon({ outline, className, children }: { outline?: boolean; className?: string; children: ReactNode }) {
-  return (
-    <span
-      className={cn(
-        "flex items-center justify-center h-11 w-11 shrink-0 rounded-md [&_svg]:size-5",
-        outline && "border border-input bg-background",
-        className,
-      )}
-    >
-      {children}
-    </span>
-  );
-}
-
-/** An outline xs button (Today, the view menu). */
-function OutlineButton({ className, children }: { className?: string; children?: ReactNode }) {
-  return (
-    <span className={cn("flex items-center gap-1 h-8 px-2.5 shrink-0 rounded-md border border-input bg-background text-sm font-medium", className)}>
-      {children}
-    </span>
-  );
-}
-
-/** A word when the caller has it, else a placeholder as wide as a short one. */
-function Word({ text, w }: { text?: string; w: string }) {
-  return text ? <span className="whitespace-nowrap">{text}</span> : <Bar className="h-2.5" w={w} />;
-}
-
-/** A placeholder bar in a line box of the given height class. */
-function Line({ className, bar, w }: { className: string; bar: string; w: string }) {
+/** A placeholder bar `bar` px high, centred in a line box of the given height class. */
+function Line({ className, bar, w }: { className: string; bar: number; w: string }) {
   return (
     <span className={cn("flex items-center", className)}>
-      <Bar className={bar} w={w} />
+      <SkLine h={bar} w={w} />
     </span>
   );
 }
@@ -165,9 +128,34 @@ function Line({ className, bar, w }: { className: string; bar: string; w: string
 function Title({ tasks, w }: { tasks?: string; w: string }) {
   return (
     <>
-      <Bar className={cn("h-3", tasks && "boot-cal-tasks:hidden")} w={w} />
+      <SkLine h={12} className={cn(tasks && "boot-cal-tasks:hidden")} w={w} />
       {tasks ? <span className="hidden boot-cal-tasks:inline truncate">{tasks}</span> : null}
     </>
+  );
+}
+
+/**
+ * The phone's view pills: the library SegmentedControl (block), `on` checked. The tasks pill shows only
+ * when tasks are on: its wrapper is the plain span, as a custom variant cannot show a library element.
+ */
+function ViewPills({ on, views }: { on: CalendarViewMode; views?: Record<CalendarViewMode, string> }) {
+  return (
+    <span className="xs-seg" data-block="fit">
+      {MODES.map((v) => {
+        const item = (
+          <span key={v} role="radio" aria-checked={v === on} className="xs-seg-item">
+            {views ? views[v] : <SkLine h={8} w="2rem" />}
+          </span>
+        );
+        return v === "tasks" ? (
+          <span key={v} className="hidden boot-cal-tasks-on:contents">
+            {item}
+          </span>
+        ) : (
+          item
+        );
+      })}
+    </span>
   );
 }
 
@@ -176,98 +164,81 @@ function ToolbarSkeleton({ text }: { text?: CalendarSkeletonText }) {
   const views = text?.views;
   return (
     <>
-      <div data-window-row-right="" className="hidden desk:flex items-center gap-1 px-3 h-14 box-content border-b border-border flex-shrink-0">
-        <ToolbarIcon className="me-1">
-          <Menu />
-        </ToolbarIcon>
+      <div data-window-row-right="" className="xs-pane hidden desk:flex items-center gap-1 px-3 h-14 box-content border-b flex-shrink-0">
+        <IconSlot icon={Menu} className="me-1" />
         {/* The sidebar's "+" stands in for this one while the sidebar shows. */}
-        <ToolbarIcon className="lg:hidden lg:boot-cal-collapsed:flex">
-          <Plus />
-        </ToolbarIcon>
-        <OutlineButton className={cn("me-1", NOT_TASKS)}>
-          <Word text={text?.today} w="2.5rem" />
-        </OutlineButton>
-        <ToolbarIcon className={NOT_TASKS}>
-          <ChevronLeft />
-        </ToolbarIcon>
-        <ToolbarIcon className={NOT_TASKS}>
-          <ChevronRight />
-        </ToolbarIcon>
-        <span className="flex items-center ms-2 h-6 min-w-0 text-base font-semibold">
-          <Title tasks={views?.tasks} w="9rem" />
+        <IconSlot icon={Plus} className="lg:hidden lg:boot-cal-collapsed:flex" />
+        <span className={cn("flex me-1", NOT_TASKS)}>
+          <ButtonSlot>
+            <Word text={text?.today} w="2.5rem" />
+          </ButtonSlot>
         </span>
+        <IconSlot icon={ChevronLeft} className={NOT_TASKS} />
+        <IconSlot icon={ChevronRight} className={NOT_TASKS} />
+        <Text size="md" weight="semibold" className="flex items-center ms-2 h-6 min-w-0">
+          <Title tasks={views?.tasks} w="9rem" />
+        </Text>
         <div className="flex-1" />
-        <span
-          className={cn(
-            "relative flex items-center w-40 lg:w-56 xl:w-64 me-1 h-8 ps-8 pe-8 shrink-0 rounded-md border border-input bg-background",
-            NOT_TASKS,
-          )}
-        >
-          <Search className="absolute start-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          {text?.search ? (
-            <span className="text-sm text-muted-foreground truncate">{text.search}</span>
-          ) : (
-            <Bar className="h-2.5" w="6rem" />
-          )}
-          <span className="absolute end-1 top-1/2 -translate-y-1/2 mx-1 rounded border border-border px-1.5 font-sans text-[0.6875rem] leading-4 text-muted-foreground pointer-coarse:hidden">
-            /
+        {/* The library search field (SearchField, .xs-search), drawn as plain markup. */}
+        <span className={cn("flex w-40 lg:w-56 xl:w-64 me-1 shrink-0", NOT_TASKS)}>
+          <span className="xs-search flex-1" data-size="sm">
+            <Search className="xs-ic" aria-hidden="true" />
+            <span className="xs-input flex items-center w-full h-8 pe-8">
+              {text?.search ? (
+                <Text size="sm" tone="muted" truncate>
+                  {text.search}
+                </Text>
+              ) : (
+                <SkLine w="6rem" />
+              )}
+            </span>
+            <kbd className="xs-kbd pointer-coarse:hidden">/</kbd>
           </span>
         </span>
-        <ToolbarIcon>
-          <MoreVertical />
-        </ToolbarIcon>
-        <OutlineButton className="ms-1">
-          {views ? MODES.map((v) => <span key={v} className={VIEW_LABEL[v]}>{views[v]}</span>) : <Bar className="h-2.5" w="2.25rem" />}
-          <ChevronDown className="w-3 h-3" />
-        </OutlineButton>
+        <IconSlot icon={MoreVertical} />
+        <ButtonSlot className="ms-1">
+          {views ? MODES.map((v) => <span key={v} className={VIEW_LABEL[v]}>{views[v]}</span>) : <SkLine w="2.25rem" />}
+          <ChevronDown className="xs-ic" data-size="xs" aria-hidden="true" />
+        </ButtonSlot>
       </div>
 
-      <div className="desk:hidden border-b border-border">
+      <div className="xs-pane desk:hidden border-b">
         <div className="flex flex-col gap-1 px-2 py-2">
           <div className="flex flex-wrap items-center gap-1">
-            <PhoneIcon className="-ms-1">
-              <Menu />
-            </PhoneIcon>
-            <PhoneIcon className={NOT_TASKS}>
-              <ChevronLeft />
-            </PhoneIcon>
+            <IconSlot icon={Menu} phone className="-ms-1" />
+            <IconSlot icon={ChevronLeft} phone className={NOT_TASKS} />
             {/* Below 400px the title takes a line of its own. */}
-            <span className="flex flex-1 items-center justify-center h-5 min-w-0 text-sm font-semibold max-[25rem]:order-first max-[25rem]:basis-full max-[25rem]:ps-1 max-[25rem]:justify-start">
+            <Text size="sm" weight="semibold" className="flex flex-1 items-center justify-center h-5 min-w-0 max-[25rem]:order-first max-[25rem]:basis-full max-[25rem]:ps-1 max-[25rem]:justify-start">
               <Title tasks={views?.tasks} w="5rem" />
+            </Text>
+            <IconSlot icon={ChevronRight} phone className={NOT_TASKS} />
+            <span className={cn("flex items-center h-8 px-2.5 ms-0.5 shrink-0", NOT_TASKS)}>
+              <Word text={text?.today} w="2.25rem" size="sm" weight="medium" />
             </span>
-            <PhoneIcon className={NOT_TASKS}>
-              <ChevronRight />
-            </PhoneIcon>
-            <span className={cn("flex items-center h-8 px-2.5 ms-0.5 shrink-0 text-sm font-medium", NOT_TASKS)}>
-              <Word text={text?.today} w="2.25rem" />
-            </span>
-            {/* PhoneHeaderActions: the shell's ⋮ and the account avatar. */}
+            {/* PhoneHeaderActions: the shell's menu and the account avatar. */}
             <div className="flex items-center gap-1 flex-shrink-0 ms-auto">
-              <PhoneIcon>
-                <MoreVertical />
-              </PhoneIcon>
+              <IconSlot icon={MoreVertical} phone />
               <span className="flex items-center justify-center w-10 h-10 pointer-coarse:w-11 pointer-coarse:h-11">
-                <Circle className="w-8 h-8" />
+                <SkBox w={32} h={32} round />
               </span>
             </div>
           </div>
           <div className="flex items-center gap-1.5">
-            <div className="flex flex-1 border border-border rounded-md overflow-hidden">
+            <div className="flex-1 min-w-0">
               {MODES.map((v) => (
-                <span
-                  key={v}
-                  className={cn("flex flex-auto items-center justify-center min-h-11 px-1.5 text-[0.6875rem] font-medium text-muted-foreground", PILL_ON[v])}
-                >
-                  {views ? views[v] : <Bar className="h-2" w="2rem" />}
-                </span>
+                <div key={v} className={PILLS_SHOWN[v]}>
+                  <ViewPills on={v} views={views} />
+                </div>
               ))}
             </div>
-            <PhoneIcon outline className={NOT_TASKS}>
-              <Search />
-            </PhoneIcon>
-            <PhoneIcon outline>
-              <CalendarDays />
-            </PhoneIcon>
+            <span className={cn("flex", NOT_TASKS)}>
+              <span className="xs-btn" data-variant="secondary" data-size="lg" data-icon-only="">
+                <Search className="xs-ic" aria-hidden="true" />
+              </span>
+            </span>
+            <span className="xs-btn" data-variant="secondary" data-size="lg" data-icon-only="">
+              <CalendarDays className="xs-ic" aria-hidden="true" />
+            </span>
           </div>
         </div>
       </div>
@@ -279,42 +250,37 @@ function ToolbarSkeleton({ text }: { text?: CalendarSkeletonText }) {
 function SidebarSkeleton({ text }: { text?: CalendarSkeletonText }) {
   const weekNumberCell = <span className="hidden boot-cal-weeknums:block" />;
   const columns = "grid grid-cols-7 boot-cal-weeknums:grid-cols-[1.25rem_repeat(7,minmax(0,1fr))]";
-  const chevron = "flex items-center justify-center h-8 w-8 [&_svg]:size-4";
+  const chevron = "flex items-center justify-center h-8 w-8";
   return (
     <div
-      className="hidden lg:flex lg:boot-cal-collapsed:hidden flex-col border-e border-border bg-secondary overflow-hidden flex-shrink-0"
+      data-surface="surface2"
+      className="xs-pane hidden lg:flex lg:boot-cal-collapsed:hidden flex-col border-e overflow-hidden flex-shrink-0"
       style={{ width: "var(--boot-cal-sidebar-w, 256px)" }}
     >
       {/* CalendarSidebarHeader */}
-      <div className="px-3 h-14 box-content border-b border-border flex items-center justify-between flex-shrink-0">
-        {text?.title ? (
-          <span className="text-sm font-semibold truncate">{text.title}</span>
-        ) : (
-          <Bar className="h-3" w="4.5rem" />
-        )}
-        <span className="flex items-center justify-center h-8 w-8 shrink-0">
-          <Plus className="w-4 h-4" />
-        </span>
+      <div className="px-3 h-14 box-content border-b flex items-center justify-between flex-shrink-0">
+        <Word text={text?.title} w="4.5rem" size="sm" weight="semibold" />
+        <IconSlot icon={Plus} />
       </div>
       <div className="flex-1 overflow-hidden py-3">
         {/* MiniCalendar */}
         <div className="px-3">
-          <div className="flex items-center justify-between mb-2 text-muted-foreground">
+          <div className="flex items-center justify-between mb-2">
             <span className={chevron}>
-              <ChevronLeft />
+              <ChevronLeft className="xs-ic" data-size="sm" data-tone="muted" aria-hidden="true" />
             </span>
             <span className="inline-flex items-center gap-1 h-7 px-2">
-              <Bar className="h-3" w="6.5rem" />
-              <ChevronDown className="w-3.5 h-3.5" />
+              <SkLine h={12} w="6.5rem" />
+              <ChevronDown className="xs-ic" data-size="xs" data-tone="muted" aria-hidden="true" />
             </span>
             <span className={chevron}>
-              <ChevronRight />
+              <ChevronRight className="xs-ic" data-size="sm" data-tone="muted" aria-hidden="true" />
             </span>
           </div>
           <div className={columns}>
             {weekNumberCell}
             {repeat(7, () => (
-              <Line className="justify-center h-[0.9375rem] my-1" bar="h-1.5" w="0.875rem" />
+              <Line className="justify-center h-[0.9375rem] my-1" bar={6} w="0.875rem" />
             ))}
           </div>
           {/* 4 to 6 weeks: as many as the month has (--boot-cal-mini-rows). */}
@@ -322,7 +288,7 @@ function SidebarSkeleton({ text }: { text?: CalendarSkeletonText }) {
             {repeat(6, () => (
               <>
                 {weekNumberCell}
-                {repeat(7, () => <Bar className="h-2" w="0.75rem" />)}
+                {repeat(7, () => <SkLine h={8} w="0.75rem" />)}
               </>
             ))}
           </div>
@@ -331,24 +297,24 @@ function SidebarSkeleton({ text }: { text?: CalendarSkeletonText }) {
         <div className="mt-4">
           {/* The tasks entry, when tasks are on. */}
           <div
-            className="hidden boot-cal-tasks-on:flex items-center gap-2 px-3 mb-2 min-h-8 pointer-coarse:min-h-11 text-sm"
+            className="hidden boot-cal-tasks-on:flex items-center gap-2 px-3 mb-2 min-h-8 pointer-coarse:min-h-11"
             style={{ paddingBlock: "var(--density-sidebar-py, 4px)" }}
           >
-            <ListTodo className="w-4 h-4 text-muted-foreground" />
-            <Word text={text?.tasks} w="3rem" />
+            <ListTodo className="xs-ic" data-size="sm" data-tone="muted" aria-hidden="true" />
+            <Word text={text?.tasks} w="3rem" size="sm" />
           </div>
           {/* A section header, its add button taking the row to 32px. */}
-          <div className="flex items-center gap-1 px-3 h-8 text-muted-foreground">
-            <ChevronDown className="w-3 h-3 flex-shrink-0" />
-            <Bar className="h-2" w="4rem" />
+          <div className="flex items-center gap-1 px-3 h-8">
+            <ChevronDown className="xs-ic" data-size="xs" data-tone="muted" aria-hidden="true" />
+            <SkLine h={8} w="4rem" />
           </div>
           {repeat(4, (i) => (
             <div
               className="flex items-center gap-2 ps-5 pe-3 min-h-8 pointer-coarse:min-h-11"
               style={{ paddingBlock: "var(--density-sidebar-py, 4px)" }}
             >
-              <Block className="w-3.5 h-3.5 rounded-sm flex-shrink-0" />
-              <Bar className="h-2.5" w={textWidth(i, 30, 35)} />
+              <SkBox w={14} h={14} />
+              <SkLine w={textWidth(i, 30, 35)} />
             </div>
           ))}
         </div>
@@ -365,11 +331,12 @@ function SidebarSkeleton({ text }: { text?: CalendarSkeletonText }) {
  */
 function HourGutter({ className, labelW }: { className: string; labelW: string }) {
   return (
-    <div className={cn("relative flex-shrink-0 h-[calc(100%-5px)] overflow-hidden bg-background", className)}>
+    <div className={cn("xs-pane relative flex-shrink-0 h-[calc(100%-5px)] overflow-hidden", className)}>
       {repeat(24, (i) => (
         <div className="sk-cal-hour relative">
-          <Bar
-            className={cn("absolute end-2 h-2", i === 0 ? "sk-cal-first-label top-1.5" : "top-0 -translate-y-1/2")}
+          <SkLine
+            h={8}
+            className={cn("absolute end-2", i === 0 ? "sk-cal-first-label top-1.5" : "top-0 -translate-y-1/2")}
             w={labelW}
           />
         </div>
@@ -382,8 +349,8 @@ function HourGutter({ className, labelW }: { className: string; labelW: string }
 function HoursToggle({ className }: { className: string }) {
   return (
     <div className={cn("flex items-end justify-center pb-1 flex-shrink-0", className)}>
-      <span className="sk-cal-hours-toggle flex items-center justify-center rounded p-1 text-muted-foreground">
-        <UnfoldVertical className="h-3.5 w-3.5" />
+      <span className="sk-cal-hours-toggle flex items-center justify-center p-1">
+        <UnfoldVertical className="xs-ic" data-size="xs" data-tone="muted" aria-hidden="true" />
       </span>
     </div>
   );
@@ -393,8 +360,8 @@ function HoursToggle({ className }: { className: string }) {
 function DayHead({ className, date }: { className?: string; date: string }) {
   return (
     <>
-      <Line className={cn("h-[1.03125rem]", className)} bar="h-2" w="1.5rem" />
-      <Line className={cn("justify-center", date)} bar="h-3.5" w="1.125rem" />
+      <Line className={cn("h-[1.03125rem]", className)} bar={8} w="1.5rem" />
+      <Line className={cn("justify-center", date)} bar={14} w="1.125rem" />
     </>
   );
 }
@@ -403,11 +370,11 @@ function DayHead({ className, date }: { className?: string; date: string }) {
 function WeekSkeleton({ className }: { className: string }) {
   return (
     <div aria-hidden="true" className={cn("sk-cal-view sk-cal-week flex-col flex-1 min-h-0 min-w-0 overflow-hidden", className)}>
-      <div className="relative z-10 flex flex-shrink-0 border-b border-border bg-background">
+      <div className="xs-pane relative z-10 flex flex-shrink-0 border-b">
         <HoursToggle className="w-14 max-md:w-10" />
-        <div className="sk-cal-cols grid border-s border-border">
+        <div className="sk-cal-cols grid border-s">
           {repeat(8, () => (
-            <div className="flex flex-col items-center gap-0.5 pt-2 pb-1.5 border-e border-border">
+            <div className="flex flex-col items-center gap-0.5 pt-2 pb-1.5 border-e">
               <DayHead date="w-10 h-10 max-md:w-8 max-md:h-8" />
             </div>
           ))}
@@ -415,8 +382,8 @@ function WeekSkeleton({ className }: { className: string }) {
       </div>
       <div className="sk-cal-hours flex flex-shrink-0">
         <HourGutter className="w-14 max-md:w-10" labelW="1.5rem" />
-        <div className="sk-cal-cols relative grid h-full border-s border-border">
-          {repeat(8, () => <div className="sk-cal-slots border-e border-border" />)}
+        <div className="sk-cal-cols relative grid h-full border-s">
+          {repeat(8, () => <div className="sk-cal-slots border-e" />)}
         </div>
       </div>
     </div>
@@ -427,15 +394,15 @@ function WeekSkeleton({ className }: { className: string }) {
 function DaySkeleton({ className }: { className: string }) {
   return (
     <div aria-hidden="true" className={cn("sk-cal-view sk-cal-day flex-col flex-1 min-h-0 min-w-0 overflow-hidden", className)}>
-      <div className="relative z-10 flex flex-shrink-0 border-b border-border bg-background">
+      <div className="xs-pane relative z-10 flex flex-shrink-0 border-b">
         <HoursToggle className="w-16 max-md:w-10" />
-        <div className="flex flex-col flex-1 min-w-0 items-start gap-0.5 px-3 max-md:px-2 pt-2 pb-1.5 border-e border-border">
+        <div className="flex flex-col flex-1 min-w-0 items-start gap-0.5 px-3 max-md:px-2 pt-2 pb-1.5 border-e">
           <DayHead className="w-10 justify-center" date="w-10 h-10" />
         </div>
       </div>
       <div className="sk-cal-hours flex flex-shrink-0">
         <HourGutter className="w-16 max-md:w-10" labelW="1.75rem" />
-        <div className="sk-cal-slots relative flex-1 h-full border-e border-border" />
+        <div className="sk-cal-slots relative flex-1 h-full border-e" />
       </div>
     </div>
   );
@@ -443,21 +410,21 @@ function DaySkeleton({ className }: { className: string }) {
 
 /** CalendarMonthView: weekday header and six week rows filling the pane. */
 function MonthSkeleton({ className }: { className: string }) {
-  const cell = "border-e border-border last:border-e-0";
+  const cell = "border-e last:border-e-0";
   return (
     <div aria-hidden="true" className={cn("sk-cal-view sk-cal-month flex-col flex-1 min-h-0 min-w-0 overflow-hidden", className)}>
-      <div className="grid grid-cols-7 flex-shrink-0 border-b border-border">
+      <div className="grid grid-cols-7 flex-shrink-0 border-b">
         {repeat(7, () => (
           <div className={cn(cell, "flex justify-center py-2 max-md:py-1.5")}>
-            <Line className="h-4 max-md:h-[1.03125rem]" bar="h-2" w="1.5rem" />
+            <Line className="h-4 max-md:h-[1.03125rem]" bar={8} w="1.5rem" />
           </div>
         ))}
       </div>
       {repeat(6, () => (
-        <div className="sk-cal-month-week grid grid-cols-7 flex-shrink-0 border-b border-border">
+        <div className="sk-cal-month-week grid grid-cols-7 flex-shrink-0 border-b">
           {repeat(7, () => (
             <div className={cn(cell, "p-1")}>
-              <Line className="justify-center h-6 max-md:h-7" bar="h-2.5" w="0.875rem" />
+              <Line className="justify-center h-6 max-md:h-7" bar={10} w="0.875rem" />
             </div>
           ))}
         </div>
@@ -471,20 +438,20 @@ function AgendaSkeleton({ className }: { className: string }) {
   return (
     <div aria-hidden="true" className={cn("flex-col flex-1 min-h-0 overflow-hidden", className)}>
       <div className="flex justify-center px-4 py-2">
-        <Line className="h-6" bar="h-2.5" w="7rem" />
+        <Line className="h-6" bar={10} w="7rem" />
       </div>
       {repeat(6, (i) => (
-        <div className="flex items-start gap-2 px-2 sm:px-4 py-1.5 border-b border-border">
+        <div className="flex items-start gap-2 px-2 sm:px-4 py-1.5 border-b">
           <div className="flex items-center gap-2 w-24 sm:w-32 flex-shrink-0 py-1.5">
-            <Line className="justify-center w-9 h-9 flex-shrink-0" bar="h-3.5" w="1.125rem" />
-            <Bar className="h-2" w="2.5rem" />
+            <Line className="justify-center w-9 h-9 flex-shrink-0" bar={14} w="1.125rem" />
+            <SkLine h={8} w="2.5rem" />
           </div>
           <div className="flex-1 min-w-0 py-0.5">
             {repeat(1 + (i % 2), (j) => (
               <div className="flex items-start gap-3 px-2" style={{ paddingBlock: "var(--density-item-py)" }}>
-                <Line className="w-28 sm:w-32 h-5 flex-shrink-0" bar="h-2.5" w="5.5rem" />
-                <Circle className="w-[9px] h-[9px] mt-[5.5px]" />
-                <Line className="flex-1 min-w-0 h-5" bar="h-3" w={textWidth(i * 2 + j, 30, 40)} />
+                <Line className="w-28 sm:w-32 h-5 flex-shrink-0" bar={10} w="5.5rem" />
+                <SkBox w={9} h={9} round className="mt-[5.5px]" />
+                <Line className="flex-1 min-w-0 h-5" bar={12} w={textWidth(i * 2 + j, 30, 40)} />
               </div>
             ))}
           </div>
@@ -494,56 +461,12 @@ function AgendaSkeleton({ className }: { className: string }) {
   );
 }
 
-/** The tasks view: TaskToolbar and TaskListView. */
+/** The tasks view: TaskToolbar and TaskListView (./task-parts, shared with the Tasks page). */
 function TasksSkeleton({ className, text }: ViewProps) {
-  const filters = text?.taskFilters;
   return (
-    <div aria-hidden="true" className={cn("flex-col flex-1 min-h-0 overflow-hidden", className)}>
-      <div className="flex items-center gap-2 px-4 min-h-14 box-content border-b border-border flex-wrap">
-        {/* The filter starts at "all" on every load (stores/task-store.ts). */}
-        <div className="flex border border-border rounded-md overflow-hidden">
-          {repeat(4, (i) => (
-            <span
-              className={cn(
-                "flex items-center h-7 px-3 text-xs font-medium",
-                i === 0 ? "bg-primary text-primary-foreground" : "text-muted-foreground",
-              )}
-            >
-              {filters ? filters[i] : <Bar className="h-2" w="2.5rem" />}
-            </span>
-          ))}
-        </div>
-        <div className="flex-1" />
-        {text?.newTask ? (
-          <span className="flex items-center h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-medium shadow-sm">
-            <Plus className="w-4 h-4 me-1" />
-            {text.newTask}
-          </span>
-        ) : (
-          <Block className="h-9" w="6.5rem" />
-        )}
-      </div>
-      <div className="px-4 py-2 border-b border-border">
-        <div className="flex items-center gap-2 h-5">
-          <Plus className="h-4 w-4 text-muted-foreground flex-shrink-0" />
-          {text?.quickAdd ? (
-            <span className="text-sm text-muted-foreground truncate">{text.quickAdd}</span>
-          ) : (
-            <Bar className="h-2.5" w="10rem" />
-          )}
-        </div>
-      </div>
-      <div className="divide-y divide-border">
-        {repeat(8, (i) => (
-          <div className="flex items-start gap-3 px-4 py-3">
-            <span className="mt-0.5 flex-shrink-0 w-5 h-5 rounded-full border-2 border-muted-foreground/40" />
-            <div className="flex-1 min-w-0">
-              <Line className="h-5" bar="h-3" w={textWidth(i, 25, 35)} />
-              <Line className="h-4 mt-0.5" bar="h-2" w="6rem" />
-            </div>
-          </div>
-        ))}
-      </div>
+    <div aria-hidden="true" className={cn("xs-pane flex-col flex-1 min-h-0 overflow-hidden", className)}>
+      <TaskToolbarSkeleton filters={text?.taskFilters} newTask={text?.newTask} showCreate />
+      <TaskListBodySkeleton quickAdd={text?.quickAdd} />
     </div>
   );
 }
@@ -597,7 +520,8 @@ export function CalendarViewSkeleton({
  */
 export function CalendarSkeletonBody({ embedded = false, text }: { embedded?: boolean; text?: CalendarSkeletonText }) {
   return (
-    <div aria-hidden="true" className="flex flex-col flex-1 min-w-0 min-h-0" data-embedded={embedded ? "" : undefined}>
+    // Under Mountain View the content is one rounded card (app/globals.css [data-mv-card]), as in calendar-app.
+    <div aria-hidden="true" className="flex flex-col flex-1 min-w-0 min-h-0" data-embedded={embedded ? "" : undefined} data-mv-card={embedded ? undefined : ""}>
       <div className="flex flex-1 min-w-0 min-h-0">
         <SidebarSkeleton text={text} />
         <div className="flex flex-col flex-1 min-w-0 min-h-0">
@@ -607,9 +531,7 @@ export function CalendarSkeletonBody({ embedded = false, text }: { embedded?: bo
               <CalendarViewSkeleton text={text} />
             </div>
             {/* The floating create button of a phone. */}
-            <span className="desk:hidden absolute bottom-4 end-4 z-40 flex items-center justify-center h-14 w-14 rounded-full shadow-lg bg-primary text-primary-foreground">
-              <Plus className="h-6 w-6" />
-            </span>
+            <FabSkeleton />
           </div>
         </div>
       </div>
@@ -625,8 +547,7 @@ export function CalendarSkeleton({ label, labels, text }: CalendarSkeletonProps)
       label={label}
       labels={labels}
       active="calendar"
-      mvMenu={false}
-      rowClassName="desk:mv:mb-4 desk:mv:mx-4 desk:mv:rounded-[var(--mv-card-radius)] desk:mv:bg-background"
+      rowClassName="desk:mv:mb-4 desk:mv:mx-4"
     >
       <CalendarSkeletonBody text={text} />
     </AppShellSkeleton>

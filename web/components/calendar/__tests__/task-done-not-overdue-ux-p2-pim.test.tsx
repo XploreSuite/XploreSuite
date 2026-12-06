@@ -42,8 +42,8 @@ describe('done tasks are never overdue', () => {
     render(<TaskListView tasks={[task({ progress: 'completed' })]} calendars={calendars} filter="all" onSelectTask={() => {}} onToggleComplete={() => {}} />);
     expect(screen.queryByText('tasks.overdue')).toBeNull();
     const date = screen.getByText('Oct 20');
-    expect(date.className).toContain('text-muted-foreground');
-    expect(date.className).not.toMatch(/text-red/);
+    // The library's Text carries the tone (was the class text-muted-foreground).
+    expect(date).toHaveAttribute('data-tone', 'muted');
   });
 
   it('still warns about an open task past its date', () => {

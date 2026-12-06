@@ -4,7 +4,8 @@ import { useMemo } from "react";
 import { useTranslations } from "next-intl";
 import { Plus } from "@/components/icons";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { ListBar } from "@/components/ui/list-bar";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { PluginActions } from "@/components/plugins/plugin-actions";
 import type { TaskViewFilter } from "@/stores/task-store";
 
@@ -36,23 +37,14 @@ export function TaskToolbar({
   const pluginContext = useMemo(() => ({ taskIds }), [taskIds]);
 
   return (
-    <div className="flex items-center gap-2 px-4 min-h-14 box-content border-b border-border flex-wrap">
-      <div className="flex border border-border rounded-md overflow-hidden">
-        {FILTERS.map((f) => (
-          <button
-            key={f}
-            onClick={() => onFilterChange(f)}
-            className={cn(
-              "px-3 py-1.5 text-xs font-medium transition-colors",
-              f === filter
-                ? "bg-primary text-primary-foreground"
-                : "hover:bg-muted text-muted-foreground"
-            )}
-          >
-            {t(`tasks.filter_${f}`)}
-          </button>
-        ))}
-      </div>
+    <ListBar className="flex items-center gap-2 px-4 min-h-14 box-content flex-wrap">
+      <SegmentedControl
+        size="sm"
+        aria-label={t("tasks.label")}
+        value={filter}
+        onValueChange={onFilterChange}
+        options={FILTERS.map((f) => ({ value: f, label: t(`tasks.filter_${f}`) }))}
+      />
 
       <div className="flex-1" />
 
@@ -64,6 +56,6 @@ export function TaskToolbar({
       )}
 
       <PluginActions surface="task-list-actions" context={pluginContext} compact={compact} />
-    </div>
+    </ListBar>
   );
 }
