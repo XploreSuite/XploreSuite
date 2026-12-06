@@ -98,7 +98,7 @@ describe('SchedulingAssistant', () => {
     // No busy time and no calendar of hers in sight: can't tell free from not shared.
     expect(row('carol@example.org').getAttribute('data-row-state')).toBe('not_checked');
     expect(row('x@outside.com').getAttribute('data-row-state')).toBe('not_checked');
-    expect(row('dan@example.org').className).toMatch(/opacity-50/);
+    expect(row('dan@example.org')).toHaveAttribute('data-dim', '');
     // Everyone: me 8-9, Bob 13-14 and the tentative 15-15:30; Dan is optional.
     const everyone = row('everyone');
     expect([...everyone.querySelectorAll('[data-busy]')].map((el) => el.getAttribute('data-busy'))).toEqual(['busy', 'busy', 'tentative']);

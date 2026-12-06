@@ -1,0 +1,69 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+ * Availability (components/ui/availability.tsx): who is free when, in the event editor.
+ *   <span class="xs-avail-dot" data-status="free|busy|tentative|unknown" [data-soft]>
+ *   <div class="xs-avail-grid"> <div class="xs-avail-names"> … <div class="xs-avail-row" [data-dim] [data-last] [data-head]>
+ *   <div class="xs-avail-block" data-kind="busy|tentative|free|outside|unchecked|loading" [data-swatch]>
+ *   <div class="xs-avail-tick">  <span class="xs-avail-hour">  <div class="xs-avail-slot"> <div class="xs-avail-slot-handle">
+ *   <span class="xs-avail-key"> (legend entry)
+ * Busy is the bad colour, tentative the warning colour striped, everyone free a faint ok colour,
+ * outside working hours the second surface, not checked a hatch in the muted colour. */
+
+.xs-avail-dot {
+  display: inline-block; flex: none; width: 8px; height: 8px; border-radius: 50%;
+  background: color-mix(in srgb, var(--xs-c-muted) 40%, transparent);
+}
+.xs-avail-dot[data-status="free"] { background: var(--xs-c-ok-fg); }
+.xs-avail-dot[data-status="busy"] { background: var(--xs-c-bad-fg); }
+.xs-avail-dot[data-status="tentative"] { background: var(--xs-c-warn-fg); }
+.xs-avail-dot[data-soft]:is([data-status="busy"], [data-status="tentative"]) { opacity: .4; }
+
+.xs-avail-grid { overflow-x: auto; border: 1px solid var(--xs-c-border); border-radius: var(--xs-r-control); }
+.xs-avail-names {
+  position: sticky; inset-inline-start: 0; z-index: 2;
+  background: var(--xs-c-surface); border-inline-end: 1px solid var(--xs-c-border);
+}
+.xs-avail-row { position: relative; border-bottom: 1px solid var(--xs-c-border); }
+.xs-avail-row[data-last] { border-bottom: 0; }
+.xs-avail-row[data-dim] { opacity: .55; }
+.xs-avail-row[data-head] { display: flex; }
+.xs-avail-tick {
+  position: absolute; inset-block: 0;
+  border-inline-start: 1px solid color-mix(in srgb, var(--xs-c-border) 50%, transparent);
+}
+.xs-avail-hour { font-size: 12px; line-height: 24px; color: var(--xs-c-muted); }
+
+.xs-avail-block { position: absolute; inset-block: 4px; border-radius: var(--xs-r-badge); }
+.xs-avail-block[data-kind="busy"] { background: color-mix(in srgb, var(--xs-c-bad-fg) 70%, transparent); }
+.xs-avail-block[data-kind="tentative"] {
+  background-color: color-mix(in srgb, var(--xs-c-warn-fg) 70%, transparent);
+  background-image: repeating-linear-gradient(135deg, transparent 0 4px, color-mix(in srgb, var(--xs-c-surface) 45%, transparent) 4px 7px);
+}
+.xs-avail-block[data-kind="free"] { background: color-mix(in srgb, var(--xs-c-ok-fg) 25%, transparent); }
+.xs-avail-block[data-kind="outside"] { inset-block: 0; border-radius: 0; background: var(--xs-c-surface2); }
+.xs-avail-block[data-kind="unchecked"] {
+  inset: 4px;
+  background-image: repeating-linear-gradient(135deg, color-mix(in srgb, var(--xs-c-muted) 40%, transparent) 0 1px, transparent 1px 7px);
+}
+.xs-avail-block[data-kind="loading"] {
+  inset: 4px; background: var(--xs-c-skel);
+  animation: xs-avail-pulse var(--xs-loop-sweep) var(--xs-ease-standard) infinite;
+}
+@keyframes xs-avail-pulse { 50% { opacity: .5; } }
+
+.xs-avail-slot {
+  position: absolute; top: 24px; bottom: 0; z-index: 1;
+  border: 2px solid var(--xs-c-primary); border-radius: var(--xs-r-badge);
+  background: color-mix(in srgb, var(--xs-c-primary) 15%, transparent);
+  cursor: grab; touch-action: none;
+}
+.xs-avail-slot:active { cursor: grabbing; }
+.xs-avail-slot:focus-visible { outline: 2px solid var(--xs-c-focus); outline-offset: 2px; }
+.xs-avail-slot-handle { position: absolute; inset-block: 0; inset-inline-end: 0; width: 8px; cursor: ew-resize; }
+
+.xs-avail-key { display: inline-flex; align-items: center; gap: 6px; }
+.xs-avail-block[data-swatch] { position: static; display: inline-block; width: 16px; height: 12px; flex: none; }
+.xs-avail-block[data-swatch][data-kind="unchecked"] { border: 1px solid var(--xs-c-border); }
+
+@media (prefers-reduced-motion: reduce) {
+  .xs-avail-block[data-kind="loading"] { animation: none; }
+}

@@ -8,6 +8,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Clock, X } from "@/components/icons";
 import { IconButton } from "@/components/ui/icon-button";
+import { PopoverPanel } from "@/components/ui/popover";
+import { Separator } from "@/components/ui/separator";
+import { SwatchDot } from "@/components/ui/swatch-dot";
+import { Text } from "@/components/ui/text";
 import type { Calendar } from "@/lib/jmap/types";
 import { useDisplayDateFormatter } from "@/hooks/use-display-date-formatter";
 import { useCvdColor } from "@/hooks/use-cvd-color";
@@ -165,11 +169,10 @@ export function QuickCreatePopover({
   const timeLabel = draft.allDay ? t("events.all_day") : `${format(draft.start, timeFmt)} – ${format(draft.end, timeFmt)}`;
 
   return createPortal(
-    <div
+    <PopoverPanel
       ref={ref}
-      role="dialog"
       aria-label={t("quick_create.aria_label")}
-      className="fixed z-[60] bg-background border border-border rounded-lg shadow-xl"
+      className="fixed z-[60] p-0"
       style={{
         width: "max-content",
         minWidth: WIDTH,
@@ -181,7 +184,7 @@ export function QuickCreatePopover({
     >
       <form onSubmit={handleSubmit}>
         <div className="flex justify-end px-2 pt-2">
-          <IconButton label={tCommon("close")} onClick={onClose} className="text-muted-foreground">
+          <IconButton label={tCommon("close")} onClick={onClose} tone="muted">
             <X />
           </IconButton>
         </div>
@@ -193,34 +196,31 @@ export function QuickCreatePopover({
             placeholder={t("quick_create.add_title")}
             aria-label={t("form.title")}
             maxLength={500}
-            className="text-base"
+            size="lg"
           />
-          <div className="flex items-start gap-2.5 text-sm">
-            <Clock className="w-4 h-4 text-muted-foreground mt-0.5 flex-shrink-0" />
+          <Text as="div" size="sm" className="flex items-start gap-2.5">
+            <Text tone="muted" className="mt-0.5 flex-shrink-0" aria-hidden><Clock className="w-4 h-4" /></Text>
             <div>
-              <div className="font-medium text-foreground">{dateLabel}</div>
-              <div className="text-muted-foreground">{timeLabel}</div>
+              <Text as="div" tone="default" weight="medium">{dateLabel}</Text>
+              <Text as="div" tone="muted">{timeLabel}</Text>
             </div>
-          </div>
+          </Text>
           {calendars.length > 0 && (
             <div className="flex items-center gap-2.5">
-              <span
-                className="w-4 h-4 rounded-sm flex-shrink-0"
-                style={{ backgroundColor: paint(selected?.color || "#3b82f6") }}
-                aria-hidden="true"
-              />
+              <SwatchDot size="lg" color={paint(selected?.color || "#3b82f6")} />
               <CalendarSelect
                 calendars={calendars}
                 value={draft.calendarId}
                 onChange={(calendarId) => onChange({ ...draft, calendarId })}
                 aria-label={t("form.calendar_select")}
                 title={selected ? shownName.calendar(selected) : undefined}
-                className="flex-1 min-w-0 rounded-md border border-input bg-background px-3 py-1.5 text-sm focus:outline-hidden"
+                className="flex-1 min-w-0"
               />
             </div>
           )}
         </div>
-        <div className="flex items-center justify-end gap-2 px-4 py-2.5 border-t border-border">
+        <Separator />
+        <div className="flex items-center justify-end gap-2 px-4 py-2.5">
           <Button type="button" variant="ghost" size="xs" onClick={onMoreOptions}>
             {t("quick_create.more_options")}
           </Button>
@@ -229,7 +229,7 @@ export function QuickCreatePopover({
           </Button>
         </div>
       </form>
-    </div>,
+    </PopoverPanel>,
     document.body,
   );
 }

@@ -2,8 +2,11 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { CalendarClock, Loader2 } from "@/components/icons";
+import { CalendarClock } from "@/components/icons";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Spinner } from "@/components/ui/spinner";
+import { Text } from "@/components/ui/text";
 import { useAuthStore } from "@/stores/auth-store";
 import { useCalendarStore } from "@/stores/calendar-store";
 import { useSettingsStore } from "@/stores/settings-store";
@@ -255,15 +258,17 @@ export function FindATime({ attendees, start, end, onPick, savedWindow }: FindAT
         {t("suggest")}
       </Button>
       {open && (
-        <div
+        <Card
           id={panelId}
-          className="mt-2 rounded-md border border-border bg-muted/30 p-3 text-xs"
+          ground="sunken"
+          className="mt-2 p-3"
           data-testid="find-a-time-panel"
         >
-          <div role="status" aria-live="polite" className="text-muted-foreground">
+          <Text as="div" size="xs">
+          <Text as="div" tone="muted" role="status" aria-live="polite">
             {busy && (
               <span className="flex items-center gap-1.5">
-                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                <Spinner size="sm" />
                 {t("searching")}
               </span>
             )}
@@ -272,18 +277,18 @@ export function FindATime({ attendees, start, end, onPick, savedWindow }: FindAT
             {!busy && result && result.slots.length === 0 && t("none")}
             {!busy && result && result.slots.length > 0 && !picked && <span className="sr-only">{t("found", { count: result.slots.length })}</span>}
             {!busy && picked && t("picked", { slot: picked })}
-          </div>
+          </Text>
           {!busy && result && result.slots.length > 0 && (
             <>
-              <p className="mb-1.5 font-medium text-foreground">{t("slots_title")}</p>
+              <Text as="p" tone="default" weight="medium" className="mb-1.5">{t("slots_title")}</Text>
               <ul className="space-y-1" aria-label={t("slots_title")} data-testid="find-a-time-slots">
                 {result.slots.map((slot) => {
                   const text = label(slot);
                   return (
                     <li key={slot.start.toISOString()}>
-                      <button
-                        type="button"
-                        className="flex min-h-9 w-full items-center rounded-md px-2 py-1.5 text-start text-sm text-foreground hover:bg-accent focus-visible:bg-accent"
+                      <Button
+                        variant="quiet"
+                        className="min-h-9 w-full justify-start text-start"
                         onClick={() => {
                           onPick(slot);
                           setPicked(text);
@@ -291,7 +296,7 @@ export function FindATime({ attendees, start, end, onPick, savedWindow }: FindAT
                         data-slot-start={slot.start.toISOString()}
                       >
                         {text}
-                      </button>
+                      </Button>
                     </li>
                   );
                 })}
@@ -299,10 +304,10 @@ export function FindATime({ attendees, start, end, onPick, savedWindow }: FindAT
             </>
           )}
           {!busy && result && anyOptional && (
-            <p className="mt-2 text-muted-foreground" data-testid="find-a-time-optional">{t("optional_ignored")}</p>
+            <Text as="p" tone="muted" className="mt-2" data-testid="find-a-time-optional">{t("optional_ignored")}</Text>
           )}
           {!busy && result && result.notChecked.length > 0 && (
-            <div className="mt-2 text-muted-foreground" data-testid="find-a-time-not-checked">
+            <Text as="div" tone="muted" className="mt-2" data-testid="find-a-time-not-checked">
               <p>{t("not_checked")}</p>
               <ul className="mt-0.5 list-disc ps-4">
                 {result.notChecked.map((n) => (
@@ -313,10 +318,11 @@ export function FindATime({ attendees, start, end, onPick, savedWindow }: FindAT
               </ul>
               {unknownBusy && <p className="mt-1">{t("unknown_note")}</p>}
               {result.directoryQueriesOff && <p className="mt-1">{t("directory_off")}</p>}
-            </div>
+            </Text>
           )}
           {!busy && result && unknownBusy && <FreeBusyShareButton className="mt-2" />}
-        </div>
+          </Text>
+        </Card>
       )}
     </div>
   );

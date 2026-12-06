@@ -2,13 +2,14 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Loader2 } from "@/components/icons";
+import { AvailabilityDot } from "@/components/ui/availability";
+import { Spinner } from "@/components/ui/spinner";
+import { Text } from "@/components/ui/text";
 import { useAuthStore } from "@/stores/auth-store";
 import type { IJMAPClient } from "@/lib/jmap/client-interface";
 import type { BusyPeriod, Principal } from "@/lib/jmap/types";
 import { loadScopedPrincipalDirectory } from "@/lib/directory-scope";
 import { checkAvailabilityAccess, knownAvailabilityAccess, lookUpAvailability, revokeAvailabilityAccess } from "@/lib/jmap/free-busy";
-import { cn } from "@/lib/utils";
 
 interface Attendee {
   name: string;
@@ -188,9 +189,9 @@ export function ParticipantAvailability({ attendees, start, end }: ParticipantAv
     // the permission to look up free/busy: the lookups are refused, so explain
     // the gap instead of leaving the attendees without a word.
     return (
-      <p className="mt-1.5 text-xs text-muted-foreground" role="status" data-testid="participant-availability-unavailable">
+      <Text as="p" size="xs" tone="muted" className="mt-1.5" role="status" data-testid="participant-availability-unavailable">
         {t("unavailable_on_server")}
-      </p>
+      </Text>
     );
   }
   if (allowed !== true) return null;
@@ -203,33 +204,27 @@ export function ParticipantAvailability({ attendees, start, end }: ParticipantAv
           const status = statuses[a.email.trim().toLowerCase()] ?? "checking";
           // An optional attendee's busy time doesn't block the slot: muted, not red.
           return (
-            <li key={a.email} className="flex items-center gap-2 text-xs">
-              <span
-                className={cn(
-                  "inline-block h-2 w-2 shrink-0 rounded-full",
-                  status === "free" && "bg-success",
-                  status === "busy" && (a.optional ? "bg-destructive/40" : "bg-destructive"),
-                  status === "tentative" && (a.optional ? "bg-warning/40" : "bg-warning"),
-                  (status === "no_busy_times" || status === "unknown" || status === "not_looked_up" || status === "error" || status === "checking") && "bg-muted-foreground/40",
-                )}
-                aria-hidden="true"
+            <Text as="li" size="xs" key={a.email} className="flex items-center gap-2">
+              <AvailabilityDot
+                status={status === "free" || status === "busy" || status === "tentative" ? status : "unknown"}
+                soft={a.optional}
               />
-              <span className="min-w-0 truncate text-foreground/90" title={a.email}>
+              <Text tone="default" truncate className="min-w-0" title={a.email}>
                 {a.name || a.email}
-                {a.optional && <span className="ms-1 text-muted-foreground">({tParticipants("optional_role")})</span>}
-              </span>
-              <span className="ms-auto flex shrink-0 items-center gap-1 text-muted-foreground">
-                {status === "checking" && <Loader2 className="h-3 w-3 animate-spin" />}
+                {a.optional && <Text tone="muted" className="ms-1">({tParticipants("optional_role")})</Text>}
+              </Text>
+              <Text tone="muted" className="ms-auto flex shrink-0 items-center gap-1">
+                {status === "checking" && <Spinner size="sm" tone="current" />}
                 {status === "not_looked_up" ? tFind("not_looked_up") : t(status)}
-              </span>
-            </li>
+              </Text>
+            </Text>
           );
         })}
       </ul>
       {notLookedUp && (
-        <p className="mt-1 text-xs text-muted-foreground" data-testid="participant-availability-directory-off">
+        <Text as="p" size="xs" tone="muted" className="mt-1" data-testid="participant-availability-directory-off">
           {tFind("directory_off")}
-        </p>
+        </Text>
       )}
     </>
   );

@@ -113,6 +113,9 @@
   transition: background-color var(--xs-dur-fast) var(--xs-ease-standard), border-color var(--xs-dur-fast) var(--xs-ease-standard), transform var(--xs-dur-fast) var(--xs-ease-standard);
 }
 .xs-chip .xs-ic { width: 14px; height: 14px; }
+/* sm: a compact chip inside a denser control (a toggle on a recipient chip) */
+.xs-chip[data-size="sm"] { min-height: 20px; padding: 0 6px; gap: 3px; font-size: calc(var(--xs-fs) - 2px); }
+.xs-chip[data-size="sm"] .xs-ic { width: 12px; height: 12px; }
 button.xs-chip { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 button.xs-chip:hover:not(:disabled) { background: var(--xs-c-hover); border-color: var(--xs-c-ctrl); }
 button.xs-chip:active:not(:disabled) { transform: scale(var(--xs-press-scale)); }

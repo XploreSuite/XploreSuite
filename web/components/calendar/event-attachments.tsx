@@ -4,6 +4,8 @@ import { useCallback } from "react";
 import { useTranslations } from "next-intl";
 import { Paperclip, Download, X } from "@/components/icons";
 import { IconButton } from "@/components/ui/icon-button";
+import { Button } from "@/components/ui/button";
+import { Text } from "@/components/ui/text";
 import { toast } from "@/stores/toast-store";
 import { useAuthStore } from "@/stores/auth-store";
 import { getClientByLocalAccountId } from "@/stores/client-registry";
@@ -68,7 +70,7 @@ interface EventAttachmentListProps {
   onRemovePending?: (id: string) => void;
 }
 
-const ROW = "flex items-center gap-2 min-w-0 text-sm";
+const ROW = "flex items-center gap-2 min-w-0";
 
 /**
  * The files attached to an event. One stored on the server downloads, one
@@ -80,7 +82,7 @@ export function EventAttachmentList({ attachments, onDownload, onRemove, pending
   if (attachments.length === 0 && pending.length === 0) return null;
 
   const meta = (size: number | null) => size != null ? (
-    <span className="text-xs text-muted-foreground flex-shrink-0 tabular-nums">{formatFileSize(size)}</span>
+    <Text size="xs" tone="muted" numeric className="flex-shrink-0">{formatFileSize(size)}</Text>
   ) : null;
 
   return (
@@ -88,17 +90,18 @@ export function EventAttachmentList({ attachments, onDownload, onRemove, pending
       {attachments.map((a) => {
         const name = a.name || t("unnamed");
         return (
-          <li key={a.key} className={ROW}>
+          <Text as="li" size="sm" key={a.key} className={ROW}>
             {a.blobId ? (
-              <button
-                type="button"
+              <Button
+                variant="link"
+                size="sm"
                 onClick={() => onDownload(a)}
-                className="flex items-center gap-1.5 min-w-0 text-primary hover:underline text-start"
+                className="min-w-0 text-start"
                 title={t("download", { name })}
+                leadingIcon={<Download className="w-3.5 h-3.5 flex-shrink-0" />}
               >
-                <Download className="w-3.5 h-3.5 flex-shrink-0" />
                 <span dir="auto" className="truncate">{name}</span>
-              </button>
+              </Button>
             ) : a.url ? (
               <a
                 href={a.url}
@@ -106,14 +109,14 @@ export function EventAttachmentList({ attachments, onDownload, onRemove, pending
                 rel="noreferrer noopener"
                 onClick={gateLinkClick}
                 onAuxClick={gateLinkClick}
-                className="min-w-0 text-primary hover:underline truncate"
+                className="xs-link min-w-0 truncate"
                 dir="auto"
                 title={a.url}
               >
                 {name}
               </a>
             ) : (
-              <span dir="auto" className="min-w-0 truncate text-foreground">{name}</span>
+              <Text dir="auto" truncate className="min-w-0">{name}</Text>
             )}
             {meta(a.size)}
             {onRemove && (
@@ -121,19 +124,19 @@ export function EventAttachmentList({ attachments, onDownload, onRemove, pending
                 <X className="w-3.5 h-3.5" />
               </IconButton>
             )}
-          </li>
+          </Text>
         );
       })}
       {pending.map((p) => (
-        <li key={p.id} className={ROW}>
-          <span dir="auto" className="min-w-0 truncate text-foreground">{p.file.name}</span>
+        <Text as="li" size="sm" key={p.id} className={ROW}>
+          <Text dir="auto" truncate className="min-w-0">{p.file.name}</Text>
           {meta(p.file.size)}
           {onRemovePending && (
             <IconButton size="icon-sm" label={t("remove", { name: p.file.name })} onClick={() => onRemovePending(p.id)} className="ms-auto">
               <X className="w-3.5 h-3.5" />
             </IconButton>
           )}
-        </li>
+        </Text>
       ))}
     </ul>
   );
@@ -144,7 +147,7 @@ export function EventAttachmentsRow({ attachments, onDownload }: { attachments: 
   if (attachments.length === 0) return null;
   return (
     <div className="flex items-start gap-2.5">
-      <Paperclip className="w-4 h-4 text-muted-foreground mt-0.5 flex-shrink-0" />
+      <Text tone="muted" className="mt-0.5 flex-shrink-0" aria-hidden><Paperclip className="w-4 h-4" /></Text>
       <EventAttachmentList attachments={attachments} onDownload={onDownload} />
     </div>
   );

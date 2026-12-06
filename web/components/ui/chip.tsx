@@ -12,6 +12,8 @@ interface ChipBase {
   disabled?: boolean;
   /** Part of a choice that is in error (a required pick missing): the field's bad border. Tie the error text with aria-describedby. */
   invalid?: boolean;
+  /** sm: a compact chip inside a denser control (the "optional" toggle on an attendee's chip). */
+  size?: "sm" | "md";
   className?: string;
 }
 
@@ -43,12 +45,13 @@ export type ChipProps = FilterChipProps | RemovableChipProps | StaticChipProps;
  */
 const Chip = React.forwardRef<HTMLElement, ChipProps>((props, ref) => {
   if ("selected" in props && props.selected !== undefined) {
-    const { selected, onSelectedChange, icon, children, disabled, invalid, className, onClick, type = "button", ...rest } = props as FilterChipProps;
+    const { selected, onSelectedChange, icon, children, disabled, invalid, size, className, onClick, type = "button", ...rest } = props as FilterChipProps;
     return (
       <button
         ref={ref as React.Ref<HTMLButtonElement>}
         type={type}
         data-slot="chip"
+        data-size={size === "sm" ? "sm" : undefined}
         aria-pressed={selected}
         aria-invalid={invalid || undefined}
         data-invalid={invalid ? "" : undefined}
@@ -66,10 +69,10 @@ const Chip = React.forwardRef<HTMLElement, ChipProps>((props, ref) => {
     );
   }
   if ("onRemove" in props && props.onRemove) {
-    const { onRemove, removeLabel, icon, children, disabled, invalid, className, ...rest } = props as RemovableChipProps;
+    const { onRemove, removeLabel, icon, children, disabled, invalid, size, className, ...rest } = props as RemovableChipProps;
     const name = removeLabel ?? (typeof children === "string" ? `Remove ${children}` : "Remove");
     return (
-      <span ref={ref as React.Ref<HTMLSpanElement>} data-slot="chip" data-removable="" data-disabled={disabled ? "" : undefined} data-invalid={invalid ? "" : undefined} className={cn("xs-chip", className)} {...rest}>
+      <span ref={ref as React.Ref<HTMLSpanElement>} data-slot="chip" data-size={size === "sm" ? "sm" : undefined} data-removable="" data-disabled={disabled ? "" : undefined} data-invalid={invalid ? "" : undefined} className={cn("xs-chip", className)} {...rest}>
         {icon}
         <span>{children}</span>
         <button
@@ -91,9 +94,9 @@ const Chip = React.forwardRef<HTMLElement, ChipProps>((props, ref) => {
       </span>
     );
   }
-  const { icon, children, disabled, invalid, className, ...rest } = props as StaticChipProps;
+  const { icon, children, disabled, invalid, size, className, ...rest } = props as StaticChipProps;
   return (
-    <span ref={ref as React.Ref<HTMLSpanElement>} data-slot="chip" data-disabled={disabled ? "" : undefined} data-invalid={invalid ? "" : undefined} className={cn("xs-chip", className)} {...rest}>
+    <span ref={ref as React.Ref<HTMLSpanElement>} data-slot="chip" data-size={size === "sm" ? "sm" : undefined} data-disabled={disabled ? "" : undefined} data-invalid={invalid ? "" : undefined} className={cn("xs-chip", className)} {...rest}>
       {icon}
       <span>{children}</span>
     </span>

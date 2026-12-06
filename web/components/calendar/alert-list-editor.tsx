@@ -3,6 +3,10 @@
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/icon-button";
+import { NativeSelect } from "@/components/ui/native-select";
+import { Text } from "@/components/ui/text";
 import { Trash2, Plus } from "@/components/icons";
 import type { Calendar, CalendarEvent, CalendarEventAlert } from "@/lib/jmap/types";
 import {
@@ -15,9 +19,6 @@ import {
 } from "@/lib/calendar-alerts";
 
 type CalendarT = ReturnType<typeof useTranslations>;
-
-const selectClass =
-  "rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-hidden";
 
 /** "15 minutes before", plus "by email" for email alerts. */
 export function formatAlertRowLabel(row: Omit<AlertRow, "id">, t: CalendarT): string {
@@ -55,12 +56,12 @@ export function AlertSummary({ alerts }: { alerts: Record<string, CalendarEventA
     else other += 1;
   }
   if (labels.length === 0 && other === 0) {
-    return <p className="text-sm text-muted-foreground">{t("alerts.none")}</p>;
+    return <Text as="p" size="sm" tone="muted">{t("alerts.none")}</Text>;
   }
   return (
-    <ul className="text-sm space-y-0.5">
-      {labels.map((label, i) => <li key={i}>{label}</li>)}
-      {other > 0 && <li className="text-muted-foreground">{t("alerts.other", { count: other })}</li>}
+    <ul className="space-y-0.5">
+      {labels.map((label, i) => <Text as="li" size="sm" key={i}>{label}</Text>)}
+      {other > 0 && <Text as="li" size="sm" tone="muted">{t("alerts.other", { count: other })}</Text>}
     </ul>
   );
 }
@@ -90,7 +91,7 @@ export function AlertListEditor({ rows, onChange, keptCount = 0, disabled = fals
   return (
     <div>
       {rows.length === 0 && keptCount === 0 ? (
-        <p className="text-sm text-muted-foreground">{t("alerts.none")}</p>
+        <Text as="p" size="sm" tone="muted">{t("alerts.none")}</Text>
       ) : (
         <div className="space-y-2">
           {rows.map((row) => (
@@ -110,14 +111,14 @@ export function AlertListEditor({ rows, onChange, keptCount = 0, disabled = fals
                   aria-label={t("alerts.amount")}
                 />
               )}
-              <select
+              <NativeSelect
                 value={row.unit}
                 disabled={disabled}
                 onChange={(e) => {
                   const unit = e.target.value as AlertUnit;
                   update(row.id, { unit, value: unit === "at_time" ? 0 : (row.value || 1) });
                 }}
-                className={`flex-1 min-w-0 ${selectClass}`}
+                wrapperClassName="flex-1 min-w-0"
                 aria-label={t("alerts.unit")}
               >
                 <option value="at_time">{t("alerts.at_time")}</option>
@@ -125,43 +126,41 @@ export function AlertListEditor({ rows, onChange, keptCount = 0, disabled = fals
                 <option value="hours">{t("alerts.unit_hours_before")}</option>
                 <option value="days">{t("alerts.unit_days_before")}</option>
                 <option value="weeks">{t("alerts.unit_weeks_before")}</option>
-              </select>
-              <select
+              </NativeSelect>
+              <NativeSelect
                 value={row.action}
                 disabled={disabled}
                 onChange={(e) => update(row.id, { action: e.target.value as AlertAction })}
-                className={selectClass}
                 aria-label={t("alerts.action")}
               >
                 <option value="display">{t("alerts.action_display")}</option>
                 <option value="email">{t("alerts.action_email")}</option>
-              </select>
-              <button
-                type="button"
+              </NativeSelect>
+              <IconButton
+                tone="muted"
                 disabled={disabled}
                 onClick={() => onChange(rows.filter((r) => r.id !== row.id))}
-                className="p-2 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors disabled:opacity-50"
-                aria-label={t("alerts.remove")}
+                label={t("alerts.remove")}
               >
                 <Trash2 className="w-4 h-4" />
-              </button>
+              </IconButton>
             </div>
           ))}
           {keptCount > 0 && (
-            <p className="text-xs text-muted-foreground">{t("alerts.kept", { count: keptCount })}</p>
+            <Text as="p" size="xs" tone="muted">{t("alerts.kept", { count: keptCount })}</Text>
           )}
         </div>
       )}
       <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
-        <button
-          type="button"
+        <Button
+          variant="link"
+          size="sm"
           disabled={disabled}
           onClick={() => onChange([...rows, newAlertRow(10, "minutes")])}
-          className="inline-flex items-center gap-1 text-sm text-primary hover:underline disabled:opacity-50"
+          leadingIcon={<Plus className="w-4 h-4" />}
         >
-          <Plus className="w-4 h-4" />
           {t("alerts.add")}
-        </button>
+        </Button>
         {extraAction}
       </div>
     </div>

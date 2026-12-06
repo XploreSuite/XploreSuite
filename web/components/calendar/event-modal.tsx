@@ -10,6 +10,16 @@ import { TimeField } from "@/components/ui/time-field";
 import { LinkifiedText } from "@/components/ui/linkified-text";
 import { X, Trash2, Users, CalendarDays, CopyPlus, Pencil, Clock, MapPin, Video, Repeat, Bell, AlignLeft, AlertTriangle, MoreVertical, Lock, Maximize2, Minimize2, Paperclip } from "@/components/icons";
 import { IconButton } from "@/components/ui/icon-button";
+import { AppSurface } from "@/components/ui/app-surface";
+import { Banner } from "@/components/ui/banner";
+import { CheckboxField } from "@/components/ui/checkbox";
+import { Chip } from "@/components/ui/chip";
+import { ComposeTextButton } from "@/components/ui/compose";
+import { Label } from "@/components/ui/label";
+import { NativeSelect } from "@/components/ui/native-select";
+import { SwatchDot } from "@/components/ui/swatch-dot";
+import { Text } from "@/components/ui/text";
+import { Textarea } from "@/components/ui/textarea";
 import { findMeetingLink, locationAction, mapsUrl, primaryLocationName } from "@/lib/event-links";
 import { descriptionAsText, isHtmlDescription, plainDescriptionFields } from "@/lib/calendar-description";
 import { locationsWithName } from "@/lib/calendar-event-normalization";
@@ -52,7 +62,7 @@ import { PluginSlot } from "@/components/plugins/plugin-slot";
 import { linkCallback } from "@/lib/plugin-sandbox/slot-callbacks";
 import { useSettingsStore } from "@/stores/settings-store";
 import { endAfterEventLength, eventLengthMs } from "@/lib/calendar-event-length";
-import { cn, generateUUID } from "@/lib/utils";
+import { generateUUID } from "@/lib/utils";
 import { useFormatEventDate } from "@/hooks/use-format-event-date";
 import { useCalendarLocale } from "@/hooks/use-calendar-locale";
 import { useIsPaneScoped } from "@/hooks/use-pane-context";
@@ -339,7 +349,7 @@ export function EventModal({
   const tDelegate = useTranslations("calendar_delegate");
   const shownName = useCollectionNames();
   // The header's close goes to its start when the window's own close is at its end.
-  const [header, setHeader] = useState<HTMLDivElement | null>(null);
+  const [header, setHeader] = useState<HTMLElement | null>(null);
   const closeFirst = useCloseBesideControls(header);
   const locale = useLocale();
   const timeFormat = useSettingsStore((s) => s.timeFormat);
@@ -352,8 +362,8 @@ export function EventModal({
   // wrapper (the nearest positioned ancestor), covering exactly the pane.
   const isPaneScoped = useIsPaneScoped();
   const mobileRootClass = isPaneScoped
-    ? "absolute inset-0 z-40 flex flex-col bg-background"
-    : "fixed inset-0 xs-below-bar z-50 flex flex-col bg-background pt-[var(--titlebar-inset)]";
+    ? "absolute inset-0 z-40 flex flex-col"
+    : "fixed inset-0 xs-below-bar z-50 flex flex-col pt-[var(--titlebar-inset)]";
   const isEdit = !!event;
   // What the form starts from: the event, or for a copy the event copied.
   const seed = event ?? copyOf;
@@ -1324,7 +1334,8 @@ export function EventModal({
     <IconButton
       label={expanded ? t("form.restore_size") : t("form.expand")}
       onClick={onToggleExpand}
-      className="flex-shrink-0 text-muted-foreground"
+      tone="muted"
+      className="flex-shrink-0"
       data-testid="event-editor-expand"
     >
       {expanded ? <Minimize2 /> : <Maximize2 />}
@@ -1357,27 +1368,27 @@ export function EventModal({
     const zonedText = zoned ? zonedTimesText(zoned, startD, endD, timeDisplayFmt, locale) : null;
 
     const viewClose = (
-      <IconButton label={tCommon("close")} onClick={onClose} className="flex-shrink-0 mt-0.5 text-muted-foreground">
+      <IconButton label={tCommon("close")} onClick={onClose} tone="muted" className="flex-shrink-0 mt-0.5">
         <X />
       </IconButton>
     );
     const viewExpand = expandButton && <span className="mt-0.5 flex-shrink-0">{expandButton}</span>;
 
     return (
-      <div ref={modalRef} role="dialog" aria-modal={isModal || undefined} aria-label={event.title || t("events.no_title")} className={isMobile ? mobileRootClass : "flex flex-col h-full bg-background"}>
+      <AppSurface ref={modalRef} role="dialog" aria-modal={isModal || undefined} aria-label={event.title || t("events.no_title")} className={isMobile ? mobileRootClass : "flex flex-col h-full"}>
         {/* Color accent bar */}
-        <div className="h-1 w-full flex-shrink-0" style={{ backgroundColor: color }} />
+        <SwatchDot shape="bar" color={color} />
 
         {/* Header */}
-        <div ref={setHeader} data-window-top-row="" className="flex items-start justify-between gap-2 px-6 py-4 border-b border-border flex-shrink-0">
+        <AppSurface ref={setHeader} edge="bottom" data-window-top-row="" className="flex items-start justify-between gap-2 px-6 py-4 flex-shrink-0">
           {closeFirst && viewClose}
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: color }} />
-              <h2 className="text-lg font-semibold truncate" title={event.title || t("events.no_title")}>{event.title || t("events.no_title")}</h2>
+              <SwatchDot size="sm" color={color} />
+              <Text as="h2" size="lg" weight="semibold" truncate title={event.title || t("events.no_title")}>{event.title || t("events.no_title")}</Text>
             </div>
             {eventCalendar && (
-              <p className="text-xs text-muted-foreground mt-0.5 ps-[18px]">{shownName.calendar(eventCalendar)}</p>
+              <Text as="p" size="xs" tone="muted" className="mt-0.5 ps-[18px]">{shownName.calendar(eventCalendar)}</Text>
             )}
           </div>
           {onMore && (
@@ -1387,29 +1398,26 @@ export function EventModal({
           )}
           {viewExpand}
           {!closeFirst && viewClose}
-        </div>
+        </AppSurface>
 
         {/* Content */}
         <div className="flex-1 overflow-y-auto">
           <div className="px-6 py-4 space-y-3">
             {rsvpMode && (
-            <div className="flex items-start gap-3 rounded-lg border border-primary/30 bg-primary/5 px-4 py-3">
-              <CalendarDays className="w-5 h-5 text-primary mt-0.5 flex-shrink-0" />
-              <div className="text-sm">
-                <p className="font-medium text-foreground">
-                  {t("participants.invited_by", { name: organizerInfo?.name || organizerInfo?.email || t("participants.organizer") })}
-                </p>
-                <p className="text-muted-foreground mt-0.5">
-                  {t("participants.respond_below")}
-                </p>
-              </div>
-            </div>
+            <Banner
+              variant="info"
+              layout="callout"
+              icon={<CalendarDays className="xs-ic" />}
+              title={t("participants.invited_by", { name: organizerInfo?.name || organizerInfo?.email || t("participants.organizer") })}
+            >
+              {t("participants.respond_below")}
+            </Banner>
             )}
 
             {/* Date & Time */}
             <div className="flex items-start gap-2.5">
-              <Clock className="w-4 h-4 text-muted-foreground mt-0.5 flex-shrink-0" />
-              <div className="text-sm">
+              <Clock className="xs-ic mt-0.5 flex-shrink-0" data-size="sm" data-tone="muted" aria-hidden />
+              <Text as="div" size="sm">
                 {(() => {
                   const displayEnd = getEventDisplayEndDate(event);
                   const multiDay = !isSameDay(startD, displayEnd);
@@ -1417,118 +1425,118 @@ export function EventModal({
                     return (
                       <>
                         {/* One range as the language writes it (pim-13). */}
-                        <div className="font-medium text-foreground">
+                        <Text as="div" tone="default" weight="medium">
                           {formatDateRangeLabel(startD, displayEnd, { weekday: "short", day: "numeric", month: "short", year: "numeric" })}
-                        </div>
-                        <div className="text-muted-foreground">{t("events.all_day")}</div>
+                        </Text>
+                        <Text as="div" tone="muted">{t("events.all_day")}</Text>
                       </>
                     );
                   }
                   if (multiDay) {
                     return (
                       <>
-                        <div className="font-medium text-foreground">
+                        <Text as="div" tone="default" weight="medium">
                           {formatEventDate(startD)}
-                          <span className="ms-1.5 font-normal text-muted-foreground">
+                          <Text tone="muted" weight="regular" className="ms-1.5">
                             {format(startD, timeDisplayFmt)}
-                          </span>
-                        </div>
-                        <div className="font-medium text-foreground">
+                          </Text>
+                        </Text>
+                        <Text as="div" tone="default" weight="medium">
                           {formatEventDate(endD)}
-                          <span className="ms-1.5 font-normal text-muted-foreground">
+                          <Text tone="muted" weight="regular" className="ms-1.5">
                             {format(endD, timeDisplayFmt)}
-                          </span>
-                        </div>
-                        <div className="text-muted-foreground text-xs">
+                          </Text>
+                        </Text>
+                        <Text as="div" size="xs" tone="muted">
                           ({formatDurationDisplay(durMin, locale)})
-                        </div>
+                        </Text>
                         {zoned && zonedText && (
-                          <div className="text-muted-foreground text-xs" data-testid="event-zone-times">
+                          <Text as="div" size="xs" tone="muted" data-testid="event-zone-times">
                             {tEvent("zone_only", { times: zonedText.times, zone: zoned.zone })}
-                          </div>
+                          </Text>
                         )}
                       </>
                     );
                   }
                   return (
                     <>
-                      <span className="font-medium text-foreground">
+                      <Text tone="default" weight="medium">
                         {formatEventDate(startD)}
-                      </span>
+                      </Text>
                       {event.showWithoutTime ? (
-                        <span className="text-muted-foreground ms-1.5">{t("events.all_day")}</span>
+                        <Text tone="muted" className="ms-1.5">{t("events.all_day")}</Text>
                       ) : zoned && zonedText ? (
-                        <div className="text-muted-foreground" data-testid="event-zone-times">
+                        <Text as="div" tone="muted" data-testid="event-zone-times">
                           {tEvent("zone_times", { times: zonedText.times, zone: zoned.zone, local: zonedText.local })}
-                        </div>
+                        </Text>
                       ) : (
-                        <div className="text-muted-foreground">
+                        <Text as="div" tone="muted">
                           {format(startD, timeDisplayFmt)} – {format(endD, timeDisplayFmt)}
-                          <span className="ms-1.5 text-xs">({formatDurationDisplay(durMin, locale)})</span>
-                        </div>
+                          <Text size="xs" tone="inherit" className="ms-1.5">({formatDurationDisplay(durMin, locale)})</Text>
+                        </Text>
                       )}
                     </>
                   );
                 })()}
-              </div>
+              </Text>
             </div>
 
             {/* Location */}
             {locationName && (
               <div className="flex items-start gap-2.5">
-                <MapPin className="w-4 h-4 text-muted-foreground mt-0.5 flex-shrink-0" />
+                <MapPin className="xs-ic mt-0.5 flex-shrink-0" data-size="sm" data-tone="muted" aria-hidden />
                 {/* A URL opens as a link, a postal address in the maps, as on the card. */}
-                <a href={locationHref ?? undefined} target="_blank" rel="noreferrer" onClick={gateLinkClick} onAuxClick={gateLinkClick} className="text-sm text-primary hover:underline min-w-0 break-words" title={locationName}>
+                <Text size="sm" className="min-w-0"><a href={locationHref ?? undefined} target="_blank" rel="noreferrer" onClick={gateLinkClick} onAuxClick={gateLinkClick} className="xs-link break-words" title={locationName}>
                   {/^https?:\/\//i.test(locationName)
                     ? (() => { try { return new URL(locationName).hostname; } catch { return locationName; } })()
                     : locationName}
-                </a>
+                </a></Text>
               </div>
             )}
 
             {/* Virtual Location */}
             {virtualLoc && (
               <div className="flex items-start gap-2.5">
-                <Video className="w-4 h-4 text-muted-foreground mt-0.5 flex-shrink-0" />
-                <a href={virtualLoc} target="_blank" rel="noreferrer" onClick={gateLinkClick} onAuxClick={gateLinkClick} className="text-sm text-primary hover:underline truncate" title={virtualLoc}>
+                <Video className="xs-ic mt-0.5 flex-shrink-0" data-size="sm" data-tone="muted" aria-hidden />
+                <Text size="sm" truncate className="min-w-0"><a href={virtualLoc} target="_blank" rel="noreferrer" onClick={gateLinkClick} onAuxClick={gateLinkClick} className="xs-link" title={virtualLoc}>
                   {(() => { try { return new URL(virtualLoc).hostname; } catch { return virtualLoc; } })()}
-                </a>
+                </a></Text>
               </div>
             )}
 
             {/* Participants */}
             {viewParticipants.length > 0 && (
               <div className="flex items-start gap-2.5">
-                <Users className="w-4 h-4 text-muted-foreground mt-0.5 flex-shrink-0" />
-                <div className="text-sm min-w-0">
-                  <span className="text-muted-foreground">
+                <Users className="xs-ic mt-0.5 flex-shrink-0" data-size="sm" data-tone="muted" aria-hidden />
+                <Text as="div" size="sm" className="min-w-0">
+                  <Text tone="muted">
                     {t("participants.count", { count: viewParticipants.length })}
-                  </span>
+                  </Text>
                   <div className="mt-1 space-y-0.5">
                     {viewParticipants.map((p) => (
-                      <div key={p.id} className="flex items-center justify-between gap-2 text-xs">
-                        <span className="truncate text-foreground" title={p.email}>
+                      <Text as="div" size="xs" key={p.id} className="flex items-center justify-between gap-2">
+                        <Text tone="default" truncate title={p.email}>
                           {p.name || p.email}
                           {p.isOrganizer && (
-                            <span className="text-muted-foreground ms-1">({t("participants.organizer_role")})</span>
+                            <Text tone="muted" className="ms-1">({t("participants.organizer_role")})</Text>
                           )}
                           {p.optional && (
-                            <span className="text-muted-foreground ms-1">({t("participants.optional_role")})</span>
+                            <Text tone="muted" className="ms-1">({t("participants.optional_role")})</Text>
                           )}
-                        </span>
+                        </Text>
                         <ParticipantStatusBadge status={p.status} />
-                      </div>
+                      </Text>
                     ))}
                   </div>
-                </div>
+                </Text>
               </div>
             )}
 
             {/* Recurrence */}
             {recurrenceLabel && (
               <div className="flex items-start gap-2.5">
-                <Repeat className="w-4 h-4 text-muted-foreground mt-0.5 flex-shrink-0" />
-                <span className="text-sm text-foreground">{recurrenceLabel}</span>
+                <Repeat className="xs-ic mt-0.5 flex-shrink-0" data-size="sm" data-tone="muted" aria-hidden />
+                <Text size="sm" tone="default">{recurrenceLabel}</Text>
               </div>
             )}
 
@@ -1536,33 +1544,33 @@ export function EventModal({
             {(event.freeBusyStatus === "free" || (event.privacy && event.privacy !== "public")) && (
               <div className="flex items-start gap-2.5" data-testid="event-visibility">
                 {event.privacy && event.privacy !== "public"
-                  ? <Lock className="w-4 h-4 text-muted-foreground mt-0.5 flex-shrink-0" />
-                  : <Clock className="w-4 h-4 text-muted-foreground mt-0.5 flex-shrink-0" />}
-                <span className="text-sm text-foreground">
+                  ? <Lock className="xs-ic mt-0.5 flex-shrink-0" data-size="sm" data-tone="muted" aria-hidden />
+                  : <Clock className="xs-ic mt-0.5 flex-shrink-0" data-size="sm" data-tone="muted" aria-hidden />}
+                <Text size="sm" tone="default">
                   {[
                     event.freeBusyStatus === "free" ? t("form.shown_free") : null,
                     event.privacy === "private" ? t("form.visibility_private") : null,
                     event.privacy === "secret" ? t("form.visibility_secret") : null,
                   ].filter(Boolean).join(" · ")}
-                </span>
+                </Text>
               </div>
             )}
 
             {/* Reminder */}
             {alertLabel && (
               <div className="flex items-start gap-2.5">
-                <Bell className="w-4 h-4 text-muted-foreground mt-0.5 flex-shrink-0" />
-                <span className="text-sm text-foreground">{alertLabel}</span>
+                <Bell className="xs-ic mt-0.5 flex-shrink-0" data-size="sm" data-tone="muted" aria-hidden />
+                <Text size="sm" tone="default">{alertLabel}</Text>
               </div>
             )}
 
             {/* Description */}
             {eventDescription && (
               <div className="flex items-start gap-2.5">
-                <AlignLeft className="w-4 h-4 text-muted-foreground mt-0.5 flex-shrink-0" />
-                <p className="text-sm text-muted-foreground whitespace-pre-line break-words">
+                <AlignLeft className="xs-ic mt-0.5 flex-shrink-0" data-size="sm" data-tone="muted" aria-hidden />
+                <Text as="p" size="sm" tone="muted" className="whitespace-pre-line break-words">
                   <LinkifiedText text={eventDescription} />
-                </p>
+                </Text>
               </div>
             )}
 
@@ -1577,18 +1585,20 @@ export function EventModal({
           so the rsvp-only branch above does not apply to this event.
         */}
         {onRsvp && (
-          <AnswerBars
-            view={answerView}
-            className="px-6 py-3 border-t border-border flex-shrink-0 empty:hidden"
-            onRespond={handleAnswer}
-          />
+          <AppSurface surface="none" edge="top" className="flex-shrink-0 empty:hidden">
+            <AnswerBars
+              view={answerView}
+              className="px-6 py-3"
+              onRespond={handleAnswer}
+            />
+          </AppSurface>
         )}
 
         {/* Action Bar */}
-        <div data-toast-avoid="bottom" className="px-6 py-3 border-t border-border flex-shrink-0 flex items-center justify-between gap-2">
+        <AppSurface surface="none" edge="top" data-toast-avoid="bottom" className="px-6 py-3 flex-shrink-0 flex items-center justify-between gap-2">
           <div className="flex items-center gap-1">
             {onDelete && canEditBody && (
-              <IconButton label={t("events.delete")} onClick={() => onDelete(event.id, hasParticipants || undefined)} className="text-destructive hover:text-destructive">
+              <IconButton label={t("events.delete")} onClick={() => onDelete(event.id, hasParticipants || undefined)} tone="danger">
                 <Trash2 />
               </IconButton>
             )}
@@ -1604,32 +1614,32 @@ export function EventModal({
               {t("events.edit")}
             </Button>
           )}
-        </div>
-      </div>
+        </AppSurface>
+      </AppSurface>
     );
   }
 
   const editClose = (
-    <IconButton label={tCommon("close")} onClick={requestClose} className="flex-shrink-0 text-muted-foreground">
+    <IconButton label={tCommon("close")} onClick={requestClose} tone="muted" className="flex-shrink-0">
       <X />
     </IconButton>
   );
 
   return (
-    <div ref={modalRef} role="dialog" aria-modal={isModal || undefined} aria-label={isEdit ? t("events.edit") : t("events.create")} data-tour="event-modal" className={isMobile ? mobileRootClass : "flex flex-col h-full bg-background"}>
-      <div ref={setHeader} data-window-top-row="" className="flex items-center gap-2 px-6 py-4 border-b border-border flex-shrink-0">
+    <AppSurface ref={modalRef} role="dialog" aria-modal={isModal || undefined} aria-label={isEdit ? t("events.edit") : t("events.create")} data-tour="event-modal" className={isMobile ? mobileRootClass : "flex flex-col h-full"}>
+      <AppSurface ref={setHeader} edge="bottom" data-window-top-row="" className="flex items-center gap-2 px-6 py-4 flex-shrink-0">
         {closeFirst && editClose}
-        <h2 className="min-w-0 flex-1 text-lg font-semibold">
+        <Text as="h2" size="lg" weight="semibold" className="min-w-0 flex-1">
           {isEdit ? t("events.edit") : t("events.create")}
-        </h2>
+        </Text>
         {expandButton}
         {!closeFirst && editClose}
-      </div>
+      </AppSurface>
 
       <div className="flex-1 overflow-y-auto">
         <div className="px-6 py-4 space-y-4">
           <div>
-            <label htmlFor={labelFor("title")} className="text-sm font-medium mb-1 block">{t("form.title")}</label>
+            <Label htmlFor={labelFor("title")} className="mb-1 block">{t("form.title")}</Label>
             <Input
               id={labelFor("title")}
               ref={titleRef}
@@ -1640,57 +1650,53 @@ export function EventModal({
             />
           </div>
 
-          <div className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              id="allDay"
-              checked={allDay}
-              onChange={(e) => handleAllDayChange(e.target.checked)}
-              className="rounded border-input"
-            />
-            <label htmlFor="allDay" className="text-sm">{t("form.all_day_event")}</label>
-          </div>
+          <CheckboxField
+            id="allDay"
+            label={t("form.all_day_event")}
+            checked={allDay}
+            onCheckedChange={(checked) => handleAllDayChange(checked === true)}
+          />
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div>
-              <label htmlFor={labelFor("start_date")} className="text-sm font-medium mb-1 block">{t("form.start_date")}</label>
-              <input
+              <Label htmlFor={labelFor("start_date")} className="mb-1 block">{t("form.start_date")}</Label>
+              <Input
                 id={labelFor("start_date")}
                 type="date"
                 value={startDate}
                 onChange={(e) => handleStartDateChange(e.target.value)}
-                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-hidden"
+                className="w-full"
               />
             </div>
             {!allDay && (
               <div>
-                <label htmlFor={labelFor("start_time")} className="text-sm font-medium mb-1 block">{t("form.start_time")}</label>
+                <Label htmlFor={labelFor("start_time")} className="mb-1 block">{t("form.start_time")}</Label>
                 <TimeField
                   id={labelFor("start_time")}
                   value={startTime}
                   onChange={handleStartTimeChange}
-                  className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-hidden"
+                  className="w-full"
                 />
               </div>
             )}
             <div>
-              <label htmlFor={labelFor("end_date")} className="text-sm font-medium mb-1 block">{t("form.end_date")}</label>
-              <input
+              <Label htmlFor={labelFor("end_date")} className="mb-1 block">{t("form.end_date")}</Label>
+              <Input
                 id={labelFor("end_date")}
                 type="date"
                 value={endDate}
                 onChange={(e) => setEndDate(e.target.value)}
-                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-hidden"
+                className="w-full"
               />
             </div>
             {!allDay && (
               <div>
-                <label htmlFor={labelFor("end_time")} className="text-sm font-medium mb-1 block">{t("form.end_time")}</label>
+                <Label htmlFor={labelFor("end_time")} className="mb-1 block">{t("form.end_time")}</Label>
                 <TimeField
                   id={labelFor("end_time")}
                   value={endTime}
                   onChange={setEndTime}
-                  className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-hidden"
+                  className="w-full"
                 />
               </div>
             )}
@@ -1703,7 +1709,7 @@ export function EventModal({
             <div data-testid="event-time-zone">
               {showZonePicker ? (
                 <>
-                  <div className="text-sm font-medium mb-1">{tEvent("time_zone")}</div>
+                  <Text as="div" size="sm" weight="medium" className="mb-1">{tEvent("time_zone")}</Text>
                   {/* Settings' picker (pim-p2-5): cities with offsets, common zones first, searchable. */}
                   <TimeZonePicker
                     value={fieldZone}
@@ -1716,19 +1722,19 @@ export function EventModal({
                   />
                 </>
               ) : fieldZone !== userTimeZone ? (
-                <div className="flex flex-wrap items-baseline gap-x-2 text-sm">
-                  <button type="button" onClick={() => setShowZonePicker(true)} className="text-foreground hover:underline">
+                <Text as="div" size="sm" tone="default" className="flex flex-wrap items-baseline gap-x-2">
+                  <ComposeTextButton onClick={() => setShowZonePicker(true)}>
                     {tEvent("time_zone_line", { zone: timeZoneCity(fieldZone) })}
-                  </button>
+                  </ComposeTextButton>
                   {formYourTimes && (
-                    <span className="text-xs text-muted-foreground">{tEvent("your_time", { times: formYourTimes })}</span>
+                    <Text size="xs" tone="muted">{tEvent("your_time", { times: formYourTimes })}</Text>
                   )}
-                </div>
+                </Text>
               ) : (
                 // A link in both themes: dark's primary is near white and read as a label (pim-p2-19).
-                <button type="button" onClick={() => setShowZonePicker(true)} className="text-xs text-info underline-offset-2 hover:underline">
+                <Button variant="link" size="xs" onClick={() => setShowZonePicker(true)}>
                   {tEvent("time_zone")}
-                </button>
+                </Button>
               )}
             </div>
           )}
@@ -1736,27 +1742,22 @@ export function EventModal({
           {conflictWarnings.length > 0 && (
             <div className="space-y-1.5" data-testid="event-conflict-warnings">
               {conflictWarnings.map(w => (
-                <div
+                <Banner
                   key={w.key}
-                  className={
-                    w.severity === 'error'
-                      ? 'text-sm rounded-md border border-destructive/50 bg-destructive/10 text-destructive px-3 py-2'
-                      : w.severity === 'info'
-                        ? 'text-sm rounded-md border border-border bg-muted/40 text-muted-foreground px-3 py-2'
-                        : 'text-sm rounded-md border border-warning/50 bg-warning/10 text-warning px-3 py-2'
-                  }
-                  title={w.message}
+                  layout="callout"
+                  variant={w.severity === 'error' ? 'danger' : w.severity === 'info' ? 'neutral' : 'warning'}
+                  icon={false}
                 >
                   {w.message}
-                </div>
+                </Banner>
               ))}
             </div>
           )}
 
           <div>
-            <label htmlFor={labelFor("title-1")} className="text-sm font-medium mb-1 block">{t("recurrence.title")}</label>
+            <Label htmlFor={labelFor("title-1")} className="mb-1 block">{t("recurrence.title")}</Label>
             <div className="flex items-center gap-2">
-              <select
+              <NativeSelect
                 id={labelFor("title-1")}
                 value={recurrence}
                 onChange={(e) => {
@@ -1770,7 +1771,7 @@ export function EventModal({
                     setShowRecurrenceEditor(false);
                   }
                 }}
-                className="flex-1 min-w-0 rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-hidden"
+                wrapperClassName="flex-1 min-w-0"
               >
                 <option value="none">{t("recurrence.none")}</option>
                 <option value="daily">{t("recurrence.daily")}</option>
@@ -1778,16 +1779,15 @@ export function EventModal({
                 <option value="monthly">{t("recurrence.monthly")}</option>
                 <option value="yearly">{t("recurrence.yearly")}</option>
                 <option value="custom">{customRuleSummary || t("recurrence.custom")}</option>
-              </select>
+              </NativeSelect>
               {recurrence === "custom" && !showRecurrenceEditor && (
-                <button
-                  type="button"
+                <IconButton
+                  tone="muted"
                   onClick={() => setShowRecurrenceEditor(true)}
-                  className="p-2 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-                  aria-label={t("recurrence.edit_custom")}
+                  label={t("recurrence.edit_custom")}
                 >
                   <Pencil className="w-4 h-4" />
-                </button>
+                </IconButton>
               )}
             </div>
             {showRecurrenceEditor && (
@@ -1805,99 +1805,92 @@ export function EventModal({
 
           {selectableCalendars.length > 1 && (
             <div>
-              <label htmlFor={labelFor("calendar_select")} className="text-sm font-medium mb-1 block">{t("form.calendar_select")}</label>
+              <Label htmlFor={labelFor("calendar_select")} className="mb-1 block">{t("form.calendar_select")}</Label>
               <CalendarSelect
                 id={labelFor("calendar_select")}
                 calendars={selectableCalendars}
                 value={calendarId}
                 onChange={setCalendarId}
-                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-hidden"
+                className="w-full"
               />
             </div>
           )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label htmlFor={labelFor("show_as")} className="text-sm font-medium mb-1 block">{t("form.show_as")}</label>
-              <select
+              <Label htmlFor={labelFor("show_as")} className="mb-1 block">{t("form.show_as")}</Label>
+              <NativeSelect
                 id={labelFor("show_as")}
                 value={freeBusyStatus}
                 onChange={(e) => { showAsPickedRef.current = true; setFreeBusyStatus(e.target.value as CalendarEvent["freeBusyStatus"]); }}
-                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-hidden"
+                wrapperClassName="w-full"
               >
                 <option value="busy">{t("form.show_as_busy")}</option>
                 <option value="free">{t("form.show_as_free")}</option>
-              </select>
+              </NativeSelect>
             </div>
             {privacyEditable && (
               <div>
-                <label htmlFor={labelFor("visibility")} className="text-sm font-medium mb-1 block">{t("form.visibility")}</label>
-                <select
+                <Label htmlFor={labelFor("visibility")} className="mb-1 block">{t("form.visibility")}</Label>
+                <NativeSelect
                   id={labelFor("visibility")}
                   value={privacy}
                   onChange={(e) => setPrivacy(e.target.value as CalendarEvent["privacy"])}
                   aria-describedby={labelFor("visibility_hint")}
-                  className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-hidden"
+                  wrapperClassName="w-full"
                 >
                   <option value="public">{t("form.visibility_public")}</option>
                   <option value="private">{t("form.visibility_private")}</option>
                   <option value="secret">{t("form.visibility_secret")}</option>
-                </select>
+                </NativeSelect>
               </div>
             )}
             {privacyEditable && (
-              <p id={labelFor("visibility_hint")} className="sm:col-span-2 -mt-1 text-xs text-muted-foreground">
+              <Text as="p" size="xs" tone="muted" id={labelFor("visibility_hint")} className="sm:col-span-2 -mt-1">
                 {privacy === "secret" ? t("form.visibility_hint_secret")
                   : privacy === "private" ? t("form.visibility_hint_private")
                   : t("form.visibility_hint_public")}
                 {recurrence !== "none" && <> {t("form.visibility_series")}</>}
-              </p>
+              </Text>
             )}
             {/* Only the organizer sets an event's status: an invitation's is theirs (#1909). */}
             {userIsOrganizer && (
               <div>
-                <label htmlFor={labelFor("status")} className="text-sm font-medium mb-1 block">{t("form.status")}</label>
-                <select
+                <Label htmlFor={labelFor("status")} className="mb-1 block">{t("form.status")}</Label>
+                <NativeSelect
                   id={labelFor("status")}
                   value={status}
                   onChange={(e) => setStatus(e.target.value as CalendarEvent["status"])}
-                  className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-hidden"
+                  wrapperClassName="w-full"
                 >
                   <option value="confirmed">{t("form.status_confirmed")}</option>
                   <option value="tentative">{t("form.status_tentative")}</option>
                   <option value="cancelled">{t("form.status_cancelled")}</option>
-                </select>
+                </NativeSelect>
               </div>
             )}
           </div>
 
           {/* The event's own colour, or its calendar's (#1668). */}
           <div>
-            <span id={labelFor("color")} className="text-sm font-medium mb-1 block">{t("form.color")}</span>
+            <Text as="div" size="sm" weight="medium" id={labelFor("color")} className="mb-1">{t("form.color")}</Text>
             <div role="group" aria-labelledby={labelFor("color")} className="flex flex-wrap items-center gap-x-3 gap-y-2">
-              <button
-                type="button"
+              <Chip
+                selected={color === null}
                 onClick={() => setColor(null)}
-                aria-pressed={color === null}
                 data-testid="event-color-calendar"
-                className={cn(
-                  "inline-flex items-center gap-1.5 rounded-md border border-input px-2 py-1 text-sm hover:bg-muted transition-colors",
-                  color === null && "ring-2 ring-offset-1 ring-offset-background ring-foreground",
-                )}
               >
-                <span
-                  aria-hidden="true"
-                  className="w-3.5 h-3.5 rounded-full flex-shrink-0"
-                  style={{ backgroundColor: paint(sanitizeColor(calendars.find((c) => c.id === calendarId)?.color)) }}
-                />
-                {t("form.color_calendar")}
-              </button>
+                <span className="inline-flex items-center gap-1.5">
+                  <SwatchDot size="lg" color={paint(sanitizeColor(calendars.find((c) => c.id === calendarId)?.color))} />
+                  {t("form.color_calendar")}
+                </span>
+              </Chip>
               <CalendarColorPicker value={color ?? ""} onChange={setColor} allowCustom />
             </div>
           </div>
 
           <div>
-            <label htmlFor={labelFor("location")} className="text-sm font-medium mb-1 block">{t("form.location")}</label>
+            <Label htmlFor={labelFor("location")} className="mb-1 block">{t("form.location")}</Label>
             <Input
               id={labelFor("location")}
               value={location}
@@ -1908,12 +1901,12 @@ export function EventModal({
           </div>
 
           <div>
-            <label htmlFor={labelFor("meeting_link")} className="text-sm font-medium mb-1 block">
+            <Label htmlFor={labelFor("meeting_link")} className="mb-1 block">
               <span className="flex items-center gap-1.5">
                 <Video className="w-4 h-4" aria-hidden="true" />
                 {t("form.meeting_link")}
               </span>
-            </label>
+            </Label>
             <Input
               id={labelFor("meeting_link")}
               type="url"
@@ -1947,12 +1940,12 @@ export function EventModal({
           </div>
 
           <div>
-            <label htmlFor={labelFor("participants")} className="text-sm font-medium mb-1 block">
+            <Label htmlFor={labelFor("participants")} className="mb-1 block">
               <span className="flex items-center gap-1.5">
                 <Users className="w-4 h-4" aria-hidden="true" />
                 {t("participants.title")}
               </span>
-            </label>
+            </Label>
             {/* The organizer decides who is invited; an attendee's save
                 keeps the list as it came. */}
             <ParticipantInput
@@ -1966,12 +1959,12 @@ export function EventModal({
             />
             {offerOrganizerChoice && ownerOrganizer && (
               <div className="mt-2">
-                <label htmlFor={labelFor("organizer")} className="text-sm font-medium mb-1 block">{t("participants.organizer")}</label>
-                <select
+                <Label htmlFor={labelFor("organizer")} className="mb-1 block">{t("participants.organizer")}</Label>
+                <NativeSelect
                   id={labelFor("organizer")}
                   value={organizeAsOwner ? "owner" : "me"}
                   onChange={(e) => setOrganizeAsOwner(e.target.value === "owner")}
-                  className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-hidden"
+                  wrapperClassName="w-full"
                 >
                   <option value="owner">
                     {ownerOrganizer.sentBy
@@ -1979,17 +1972,17 @@ export function EventModal({
                       : ownerOrganizer.name}
                   </option>
                   <option value="me">{tDelegate("organizer_me")}</option>
-                </select>
+                </NativeSelect>
               </div>
             )}
             {/* Only a warning: 0.16 advertises the limit without enforcing
                 it, Stalwart 1.0 refuses to save more participants - the
                 organizer entry a save adds counts too. */}
             {maxParticipants != null && attendees.length > 0 && attendees.length + 1 > maxParticipants && (
-              <p role="status" className="mt-1.5 flex items-start gap-1.5 text-xs text-warning">
-                <AlertTriangle className="mt-px h-3.5 w-3.5 flex-shrink-0" />
+              <Text as="p" size="xs" tone="warn" role="status" className="mt-1.5 flex items-start gap-1.5">
+                <AlertTriangle className="xs-ic mt-px flex-shrink-0" data-size="xs" aria-hidden />
                 {t("participants.limit_warning", { max: maxParticipants })}
-              </p>
+              </Text>
             )}
             <ParticipantAvailability
               attendees={attendees}
@@ -2015,45 +2008,35 @@ export function EventModal({
               />
             )}
             {isEdit && statusCounts && (existingParticipants.length > 0) && (
-              <p className="text-xs text-muted-foreground mt-1.5">
+              <Text as="p" size="xs" tone="muted" className="mt-1.5">
                 {t("participants.status_summary", {
                   accepted: statusCounts.accepted,
                   pending: statusCounts.tentative + statusCounts['needs-action'],
                 })}
-              </p>
+              </Text>
             )}
           </div>
 
           {/* Only the organizer's messages: the editor never changes the
               user's own answer, which the answer buttons send. */}
           {attendees.length > 0 && userIsOrganizer && (
-            <div className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                id="sendInvitations"
-                checked={sendInvitations}
-                onChange={(e) => setSendInvitations(e.target.checked)}
-                className="rounded border-input"
-              />
-              <label htmlFor="sendInvitations" className="text-sm">
-                {t("participants.send_invitations")}
-              </label>
-            </div>
+            <CheckboxField
+              id="sendInvitations"
+              label={t("participants.send_invitations")}
+              checked={sendInvitations}
+              onCheckedChange={(checked) => setSendInvitations(checked === true)}
+            />
           )}
 
           <div>
-            <label className="text-sm font-medium mb-1 block">{t("alerts.title")}</label>
+            <Text as="label" size="sm" weight="medium" className="mb-1 block">{t("alerts.title")}</Text>
             {useDefaultAlerts ? (
               <div>
-                <p className="text-xs text-muted-foreground mb-1">{t("alerts.calendar_defaults")}</p>
+                <Text as="p" size="xs" tone="muted" className="mb-1">{t("alerts.calendar_defaults")}</Text>
                 <AlertSummary alerts={defaultAlerts} />
-                <button
-                  type="button"
-                  onClick={customizeAlerts}
-                  className="mt-2 inline-flex items-center gap-1 text-sm text-primary hover:underline"
-                >
+                <Button variant="link" size="sm" onClick={customizeAlerts} className="mt-2">
                   {t("alerts.customize")}
-                </button>
+                </Button>
               </div>
             ) : (
               <AlertListEditor
@@ -2061,28 +2044,24 @@ export function EventModal({
                 onChange={setAlertRows}
                 keptCount={Object.keys(preservedAlerts).length}
                 extraAction={
-                  <button
-                    type="button"
-                    onClick={() => { setUseDefaultAlerts(true); setRefreshDefaults(true); }}
-                    className="inline-flex items-center gap-1 text-sm text-primary hover:underline"
-                  >
+                  <Button variant="link" size="sm" onClick={() => { setUseDefaultAlerts(true); setRefreshDefaults(true); }}>
                     {t("alerts.use_defaults")}
-                  </button>
+                  </Button>
                 }
               />
             )}
           </div>
 
           <div>
-            <label htmlFor={labelFor("description")} className="text-sm font-medium mb-1 block">{t("form.description")}</label>
-            <textarea
+            <Label htmlFor={labelFor("description")} className="mb-1 block">{t("form.description")}</Label>
+            <Textarea
               id={labelFor("description")}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder={t("form.description")}
               rows={expanded ? 12 : 6}
               maxLength={10000}
-              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm resize-y focus:outline-hidden"
+              className="w-full resize-y"
             />
           </div>
 
@@ -2090,7 +2069,7 @@ export function EventModal({
               lose or gain one nobody else sees. */}
           {(keptAttachments.length > 0 || pendingAttachments.length > 0 || (canAttachFiles && userIsOrganizer)) && (
             <div>
-              <span className="text-sm font-medium mb-1 block">{t("attachments.title")}</span>
+              <Text as="div" size="sm" weight="medium" className="mb-1">{t("attachments.title")}</Text>
               <EventAttachmentList
                 attachments={keptAttachments}
                 onDownload={downloadAttachment}
@@ -2114,9 +2093,9 @@ export function EventModal({
         </div>
       </div>
 
-      <div data-toast-avoid="bottom" className="flex items-center gap-2 px-6 py-4 border-t border-border flex-shrink-0">
+      <AppSurface surface="none" edge="top" data-toast-avoid="bottom" className="flex items-center gap-2 px-6 py-4 flex-shrink-0">
         {isEdit && onDelete && (
-          <IconButton size="icon" label={t("events.delete")} onClick={() => onDelete(event!.id, hasParticipants || undefined)} className="text-destructive hover:text-destructive">
+          <IconButton size="icon" label={t("events.delete")} onClick={() => onDelete(event!.id, hasParticipants || undefined)} tone="danger">
             <Trash2 className="w-4 h-4" />
           </IconButton>
         )}
@@ -2144,8 +2123,8 @@ export function EventModal({
             {isSaving ? t("subscription.saving") : t("form.save")}
           </Button>
         </div>
-      </div>
+      </AppSurface>
       <ConfirmDialog {...discardDialogProps} />
-    </div>
+    </AppSurface>
   );
 }

@@ -35,6 +35,7 @@ describe('ParticipantInput', () => {
 
     const list = screen.getByRole('listbox');
     expect(screen.getByTestId('form').contains(list)).toBe(false);
-    expect(list.parentElement).toBe(document.body);
+    // The listbox sits in the library's suggestion panel, which is portalled to <body>.
+    expect(list.parentElement?.parentElement).toBe(document.body);
   });
 });

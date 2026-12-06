@@ -2,10 +2,23 @@
 
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { ChevronLeft, ChevronRight, LayoutGrid, Loader2 } from "@/components/icons";
+import { ChevronLeft, ChevronRight, LayoutGrid } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { IconButton } from "@/components/ui/icon-button";
+import { Spinner } from "@/components/ui/spinner";
+import { Text } from "@/components/ui/text";
+import {
+  AvailabilityBlock,
+  AvailabilityGrid,
+  AvailabilityHour,
+  AvailabilityKey,
+  AvailabilityNames,
+  AvailabilityRow,
+  AvailabilitySlot,
+  AvailabilitySlotHandle,
+  AvailabilityTick,
+} from "@/components/ui/availability";
 import { useAuthStore } from "@/stores/auth-store";
 import { useCalendarStore } from "@/stores/calendar-store";
 import { useSettingsStore } from "@/stores/settings-store";
@@ -33,7 +46,6 @@ import {
   type GridDay,
   type GridSpan,
 } from "@/lib/scheduling-assistant";
-import { cn } from "@/lib/utils";
 import { loadAttendeeDirectory } from "./participant-availability";
 import { visibleCalendarOwners, type NotCheckedReason } from "./find-a-time";
 import { FreeBusyShareButton } from "./free-busy-share-button";
@@ -180,8 +192,6 @@ export function SchedulingAssistant({ attendees, start, end, onPick, savedWindow
 
 const pct = (minutes: number) => `${(minutes / DAY_MINUTES) * 100}%`;
 const placed = (span: GridSpan): CSSProperties => ({ insetInlineStart: pct(span.from), width: pct(span.to - span.from) });
-const STRIPES = "repeating-linear-gradient(135deg, transparent 0 4px, color-mix(in srgb, var(--color-background) 45%, transparent) 4px 7px)";
-const HATCH = "repeating-linear-gradient(135deg, currentColor 0 1px, transparent 1px 7px)";
 const HOURS = Array.from({ length: 24 }, (_, h) => h);
 
 type Loaded = { day: string; outcome: ScheduleOutcome } | null;
@@ -339,10 +349,10 @@ function SchedulingDialog({
   const unknownBusy = rows?.some((r) => r.state.kind === "not_checked" && r.state.reason === "unknown") ?? false;
 
   const busyBlock = (span: BusySpan, key: number) => (
-    <div
+    <AvailabilityBlock
       key={key}
-      className={cn("absolute inset-y-1 rounded-sm", span.kind === "busy" ? "bg-destructive/70" : "bg-warning/70")}
-      style={{ ...placed(span), backgroundImage: span.kind === "tentative" ? STRIPES : undefined }}
+      kind={span.kind === "busy" ? "busy" : "tentative"}
+      style={placed(span)}
       data-busy={span.kind}
     />
   );
@@ -362,9 +372,9 @@ function SchedulingDialog({
       testId="scheduling-assistant"
       footer={
         <>
-          <p className="me-auto text-sm text-foreground" role="status" aria-live="polite" data-testid="scheduling-assistant-chosen">
+          <Text as="p" size="sm" tone="default" className="me-auto" role="status" aria-live="polite" data-testid="scheduling-assistant-chosen">
             {chosen}
-          </p>
+          </Text>
           <Button type="button" variant="outline" onClick={onClose}>{tCommon("cancel")}</Button>
           <Button type="button" onClick={() => onPick(draft)} data-testid="scheduling-assistant-use">{t("use_time")}</Button>
         </>
@@ -389,38 +399,41 @@ function SchedulingDialog({
           <IconButton label={t("next_day")} onClick={() => setDay((d) => addDays(d, 1))} data-testid="scheduling-assistant-next">
             <ChevronRight />
           </IconButton>
-          <h3 className="ms-1 text-sm font-medium" data-testid="scheduling-assistant-day">{dayLabel}</h3>
+          <Text as="h3" size="sm" weight="medium" className="ms-1" data-testid="scheduling-assistant-day">{dayLabel}</Text>
           {!outcome && (
-            <span role="status" className="ms-2 flex items-center text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+            <span role="status" className="ms-2 flex items-center">
+              <Spinner size="sm" />
               <span className="sr-only">{t("loading")}</span>
             </span>
           )}
         </div>
 
         {outcome?.kind === "unavailable" ? (
-          <p className="text-sm text-muted-foreground" role="status">{tAvail("unavailable_on_server")}</p>
+          <Text as="p" size="sm" tone="muted" role="status">{tAvail("unavailable_on_server")}</Text>
         ) : (
-          <div ref={scrollRef} className="overflow-x-auto rounded-md border border-border" data-testid="scheduling-assistant-grid">
+          <AvailabilityGrid ref={scrollRef} data-testid="scheduling-assistant-grid">
             <div className="flex min-w-max">
               {/* Names: stay in view while the hours scroll. */}
-              <div className="sticky start-0 z-20 w-28 shrink-0 border-e border-border bg-background sm:w-44">
-                <div className="h-6 border-b border-border" />
+              <AvailabilityNames className="w-28 shrink-0 sm:w-44">
+                <AvailabilityRow className="h-6" />
                 {shownRows.map((r) => {
                   const note = rowNote(r);
                   return (
-                    <div
+                    <AvailabilityRow
                       key={r.you ? "" : r.email}
-                      className={cn("flex h-10 flex-col justify-center border-b border-border px-2 text-xs", r.optional && "opacity-60")}
+                      dim={r.optional}
+                      className="flex h-10 flex-col justify-center px-2"
                       title={r.email || undefined}
                     >
-                      <span className="truncate text-foreground">{rowName(r)}</span>
-                      {note && <span className="truncate text-muted-foreground">{note}</span>}
-                    </div>
+                      <Text size="xs" tone="default" truncate>{rowName(r)}</Text>
+                      {note && <Text size="xs" tone="muted" truncate>{note}</Text>}
+                    </AvailabilityRow>
                   );
                 })}
-                <div className="flex h-10 items-center px-2 text-xs font-medium text-foreground">{t("everyone")}</div>
-              </div>
+                <AvailabilityRow last className="flex h-10 items-center px-2">
+                  <Text size="xs" weight="medium" tone="default">{t("everyone")}</Text>
+                </AvailabilityRow>
+              </AvailabilityNames>
 
               {/* The day, 48px an hour. */}
               <div
@@ -430,45 +443,43 @@ function SchedulingDialog({
                 data-testid="scheduling-assistant-timeline"
               >
                 <div className="pointer-events-none absolute inset-0" aria-hidden="true">
-                  {shaded.map((s, i) => <div key={i} className="absolute inset-y-0 bg-muted/60" style={placed(s)} data-outside-hours="" />)}
+                  {shaded.map((s, i) => <AvailabilityBlock key={i} kind="outside" style={placed(s)} data-outside-hours="" />)}
                   {HOURS.map((h) => (
-                    <div key={h} className="absolute inset-y-0 border-s border-border/50" style={{ insetInlineStart: pct(h * 60) }} />
+                    <AvailabilityTick key={h} style={{ insetInlineStart: pct(h * 60) }} />
                   ))}
                 </div>
-                <div className="relative flex h-6 border-b border-border" aria-hidden="true">
+                <AvailabilityRow head className="h-6" aria-hidden="true">
                   {HOURS.map((h) => (
-                    <span key={h} className="w-12 shrink-0 ps-1 text-xs leading-6 text-muted-foreground">
+                    <AvailabilityHour key={h} className="w-12 shrink-0 ps-1">
                       {hourFormat.format(instantAt(day, h * 60, zone))}
-                    </span>
+                    </AvailabilityHour>
                   ))}
-                </div>
+                </AvailabilityRow>
                 {shownRows.map((row, i) => {
                   const spans = rowSpans?.[i] ?? null;
                   return (
-                    <div
+                    <AvailabilityRow
                       key={row.you ? "" : row.email}
-                      className={cn("relative h-10 border-b border-border", row.optional && "opacity-50")}
+                      dim={row.optional}
+                      className="h-10"
                       data-row={row.you ? "you" : row.email}
                       data-row-state={row.state?.kind ?? "loading"}
                     >
-                      {!row.state && <div className="absolute inset-1 animate-pulse rounded-sm bg-muted" />}
-                      {row.state?.kind === "not_checked" && (
-                        <div className="absolute inset-1 rounded-sm text-muted-foreground/40" style={{ backgroundImage: HATCH }} />
-                      )}
+                      {!row.state && <AvailabilityBlock kind="loading" />}
+                      {row.state?.kind === "not_checked" && <AvailabilityBlock kind="unchecked" />}
                       {spans?.map(busyBlock)}
-                    </div>
+                    </AvailabilityRow>
                   );
                 })}
-                <div className="relative h-10" data-row="everyone">
+                <AvailabilityRow last className="h-10" data-row="everyone">
                   {everyoneFree.map((s, i) => (
-                    <div key={`f${i}`} className="absolute inset-y-1 rounded-sm bg-success/25" style={placed(s)} data-everyone-free="" />
+                    <AvailabilityBlock key={`f${i}`} kind="free" style={placed(s)} data-everyone-free="" />
                   ))}
                   {combined?.map(busyBlock)}
-                </div>
+                </AvailabilityRow>
 
                 {slotSpan && slotSpan.to > slotSpan.from && (
-                  <div
-                    className="absolute bottom-0 top-6 z-10 cursor-grab touch-none rounded-sm border-2 border-primary bg-primary/15 outline-none focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing"
+                  <AvailabilitySlot
                     style={placed(slotSpan)}
                     tabIndex={0}
                     aria-label={t("event", { time: chosen })}
@@ -482,44 +493,33 @@ function SchedulingDialog({
                     onPointerCancel={endDrag}
                     onKeyDown={onSlotKeyDown}
                   >
-                    {!endsLater && (
-                      <div className="absolute inset-y-0 end-0 w-2 cursor-ew-resize" data-slot-resize="" aria-hidden="true" />
-                    )}
-                  </div>
+                    {!endsLater && <AvailabilitySlotHandle data-slot-resize="" />}
+                  </AvailabilitySlot>
                 )}
               </div>
             </div>
-          </div>
+          </AvailabilityGrid>
         )}
         <p id={hintId} className="sr-only">{t("keyboard_hint")}</p>
 
         {outcome?.kind === "ok" && (
-          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground" data-testid="scheduling-assistant-legend">
-            <Swatch className="bg-destructive/70">{tAvail("busy")}</Swatch>
-            <Swatch className="bg-warning/70" style={{ backgroundImage: STRIPES }}>{tAvail("tentative")}</Swatch>
-            <Swatch className="bg-success/25">{t("everyone_free")}</Swatch>
-            <Swatch className="bg-muted">{t("outside_hours")}</Swatch>
-            <Swatch className="border border-border text-muted-foreground/40" style={{ backgroundImage: HATCH }}>{t("not_checked")}</Swatch>
-          </div>
+          <Text as="div" size="xs" tone="muted" className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1" data-testid="scheduling-assistant-legend">
+            <AvailabilityKey kind="busy">{tAvail("busy")}</AvailabilityKey>
+            <AvailabilityKey kind="tentative">{tAvail("tentative")}</AvailabilityKey>
+            <AvailabilityKey kind="free">{t("everyone_free")}</AvailabilityKey>
+            <AvailabilityKey kind="outside">{t("outside_hours")}</AvailabilityKey>
+            <AvailabilityKey kind="unchecked">{t("not_checked")}</AvailabilityKey>
+          </Text>
         )}
         {outcome?.kind === "ok" && (outcome.rateLimited || unknownBusy || outcome.directoryQueriesOff) && (
-          <div className="mt-2 space-y-1 text-xs text-muted-foreground">
+          <Text as="div" size="xs" tone="muted" className="mt-2 space-y-1">
             {outcome.rateLimited && <p role="status">{tFind("rate_limited")}</p>}
             {unknownBusy && <p>{tFind("unknown_note")}</p>}
             {outcome.directoryQueriesOff && <p>{tFind("directory_off")}</p>}
             {unknownBusy && <FreeBusyShareButton className="mt-2" />}
-          </div>
+          </Text>
         )}
       </div>
     </Dialog>
-  );
-}
-
-function Swatch({ className, style, children }: { className: string; style?: CSSProperties; children: React.ReactNode }) {
-  return (
-    <span className="flex items-center gap-1.5">
-      <span className={cn("inline-block h-3 w-4 rounded-sm", className)} style={style} aria-hidden="true" />
-      {children}
-    </span>
   );
 }

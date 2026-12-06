@@ -5,7 +5,11 @@ import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 import { X, Users } from "@/components/icons";
 import { Input } from "@/components/ui/input";
-import { Avatar } from "@/components/ui/avatar";
+import { Avatar, AvatarFace } from "@/components/ui/avatar";
+import { Chip } from "@/components/ui/chip";
+import { ComposeChip, ComposeSuggestion, ComposeSuggestions, ComposeTextButton } from "@/components/ui/compose";
+import { IconButton } from "@/components/ui/icon-button";
+import { Text } from "@/components/ui/text";
 import { useContactStore, getContactDisplayName, getContactPrimaryEmail } from "@/stores/contact-store";
 
 interface Participant {
@@ -43,7 +47,7 @@ export const ParticipantInput = forwardRef<ParticipantInputHandle, ParticipantIn
   const [activeIndex, setActiveIndex] = useState(-1);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
-  const listRef = useRef<HTMLUListElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
   // The list is rendered into <body> at a fixed position. Inside the event
   // form's scroll container it was clipped: overflow-y also clips sideways,
   // which cut off the avatars that sit left of the field.
@@ -183,44 +187,41 @@ export const ParticipantInput = forwardRef<ParticipantInputHandle, ParticipantIn
         />
 
         {showSuggestions && listPos && createPortal(
-          <ul
+          <ComposeSuggestions
             ref={listRef}
             id="participant-suggestions"
-            role="listbox"
-            style={{ top: listPos.top, left: listPos.left, width: listPos.width }}
-            className="fixed z-[60] bg-background border border-border rounded-md shadow-lg max-h-48 overflow-y-auto"
+            aria-label={t("title")}
+            style={{ position: "fixed", top: listPos.top, left: listPos.left, width: listPos.width }}
+            className="z-[60]"
           >
             {suggestions.map((s, i) => (
-              <li
+              <ComposeSuggestion
                 key={s.group ? `group-${s.group.id}` : s.email}
                 id={`suggestion-${i}`}
-                role="option"
-                aria-selected={i === activeIndex}
+                tabIndex={-1}
+                active={i === activeIndex}
                 onMouseDown={(e) => { e.preventDefault(); addParticipant(s); }}
-                className={`px-3 py-2 text-sm cursor-pointer transition-colors flex items-center gap-2 ${
-                  i === activeIndex ? "bg-accent text-accent-foreground" : "hover:bg-muted"
-                }`}
               >
                 {s.group ? (
-                  <span title={tContacts("directory.type.group")} className="shrink-0 w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center">
-                    <Users className="w-4 h-4 text-primary" aria-hidden />
+                  <span title={tContacts("directory.type.group")} className="shrink-0">
+                    <AvatarFace size="sm" glyph={<Users className="xs-ic" data-size="sm" data-tone="primary" aria-hidden />} />
                   </span>
                 ) : (
-                  <Avatar name={s.name} email={s.email} size="sm" className="shrink-0 w-7 h-7 text-[0.625rem]" />
+                  <Avatar name={s.name} email={s.email} size="sm" className="shrink-0" />
                 )}
-                <div className="min-w-0">
-                  <div className="font-medium truncate" title={s.name || s.email}>{s.name || s.email}</div>
+                <span className="min-w-0 flex flex-col">
+                  <Text weight="medium" truncate title={s.name || s.email}>{s.name || s.email}</Text>
                   {s.group ? (
-                    <div className="text-xs text-muted-foreground truncate">
+                    <Text size="xs" tone="muted" truncate>
                       {tContacts("groups.member_count", { count: s.group.memberCount })}
-                    </div>
+                    </Text>
                   ) : s.name && (
-                    <div className="text-xs text-muted-foreground truncate" title={s.email}>{s.email}</div>
+                    <Text size="xs" tone="muted" truncate title={s.email}>{s.email}</Text>
                   )}
-                </div>
-              </li>
+                </span>
+              </ComposeSuggestion>
             ))}
-          </ul>,
+          </ComposeSuggestions>,
           document.body,
         )}
       </div>
@@ -228,57 +229,50 @@ export const ParticipantInput = forwardRef<ParticipantInputHandle, ParticipantIn
       {participants.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
           {participants.map((p, i) => (
-            <span
+            <ComposeChip
               key={`${p.email}-${i}`}
-              className="inline-flex items-center gap-1 px-2 py-1 text-xs rounded-full bg-muted text-foreground max-w-[260px]"
+              className="max-w-[260px] cursor-default"
             >
               {!disabled ? (
-                <button
-                  type="button"
+                <ComposeTextButton
                   onClick={() => {
                     onRemove(p.email);
                     setQuery(p.email);
                     setTimeout(() => inputRef.current?.focus(), 0);
                   }}
-                  className="truncate hover:underline focus:outline-none focus:underline cursor-text"
+                  className="min-w-0"
                   aria-label={`${t("edit")} ${p.name || p.email}`}
                   title={p.email}
                 >
-                  {p.name || p.email}
-                </button>
+                  <span className="truncate">{p.name || p.email}</span>
+                </ComposeTextButton>
               ) : (
                 <span className="truncate" title={p.email}>{p.name || p.email}</span>
               )}
               {/* Required unless switched on: pressed reads "optional". */}
               {onToggleOptional && !disabled ? (
-                <button
-                  type="button"
+                <Chip
+                  size="sm"
+                  selected={!!p.optional}
                   onClick={() => onToggleOptional(p.email)}
-                  aria-pressed={!!p.optional}
                   aria-label={`${t("optional")} ${p.name || p.email}`}
                   data-testid="participant-optional-toggle"
-                  className={`flex-shrink-0 rounded-full px-1.5 text-[0.6875rem] leading-4 transition-colors ${
-                    p.optional
-                      ? "bg-foreground/15 text-foreground"
-                      : "text-muted-foreground/70 hover:bg-muted-foreground/20 hover:text-foreground"
-                  }`}
                 >
                   {t("optional")}
-                </button>
+                </Chip>
               ) : p.optional && (
-                <span className="flex-shrink-0 text-[0.6875rem] text-muted-foreground">{t("optional")}</span>
+                <Text size="xs" tone="muted" className="flex-shrink-0">{t("optional")}</Text>
               )}
               {!disabled && (
-                <button
-                  type="button"
+                <IconButton
+                  className="xs-compose-mini"
                   onClick={() => onRemove(p.email)}
-                  className="flex-shrink-0 p-0.5 rounded-full hover:bg-muted-foreground/20 transition-colors min-w-6 min-h-6 -m-0.5 flex items-center justify-center"
-                  aria-label={`${t("remove")} ${p.name || p.email}`}
+                  label={`${t("remove")} ${p.name || p.email}`}
                 >
-                  <X className="w-3 h-3" />
-                </button>
+                  <X className="xs-ic" />
+                </IconButton>
               )}
-            </span>
+            </ComposeChip>
           ))}
         </div>
       )}

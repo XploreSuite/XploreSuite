@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect, useCallback } from "react";
 import { useTranslations } from "next-intl";
+import { Input } from "@/components/ui/input";
 
 interface QuickEventInputProps {
   top: number;
@@ -44,8 +45,9 @@ export function QuickEventInput({ top, onSubmit, onCancel }: QuickEventInputProp
       className="absolute left-1 right-1 z-40"
       style={{ top }}
     >
-      <input
+      <Input
         ref={inputRef}
+        size="sm"
         type="text"
         value={title}
         onChange={(e) => setTitle(e.target.value)}
@@ -54,7 +56,7 @@ export function QuickEventInput({ top, onSubmit, onCancel }: QuickEventInputProp
         placeholder={t("quick_create.placeholder")}
         aria-label={t("quick_create.aria_label")}
         maxLength={500}
-        className="w-full px-2 py-1 text-xs rounded border border-primary bg-primary/10 text-foreground shadow-sm focus:outline-hidden"
+        className="w-full"
       />
     </div>
   );

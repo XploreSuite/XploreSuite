@@ -184,7 +184,7 @@ describe('the time zone picker is the one Settings has (pim-p2-5)', () => {
     editor(null, { defaultDate: new Date(2026, 10, 12, 10, 0), defaultEndDate: new Date(2026, 10, 12, 11, 0) });
     const link = screen.getByRole('button', { name: 'time_zone' });
     // The theme's link colour token (--xs-c-link), set per light and dark mode.
-    expect(link.className).toMatch(/(^|\s)text-info(\s|$)/);
+    expect(link).toHaveAttribute("data-variant", "link");
     expect(link.className).not.toContain('text-primary');
   });
 });

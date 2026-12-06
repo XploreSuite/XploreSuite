@@ -5,6 +5,11 @@ import { useLocale, useTranslations } from "next-intl";
 import { addYears, format } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Card } from "@/components/ui/card";
+import { Chip } from "@/components/ui/chip";
+import { NativeSelect } from "@/components/ui/native-select";
+import { Separator } from "@/components/ui/separator";
+import { Text } from "@/components/ui/text";
 import type { CalendarRecurrenceRule } from "@/lib/jmap/types";
 import { createRecurrenceRule } from "@/lib/recurrence-rule";
 
@@ -238,11 +243,10 @@ export function RecurrenceEditor({ rule, eventStart, onSave, onCancel }: Recurre
 
   const summary = buildRecurrenceSummary(buildRule(), t, locale);
 
-  const selectCls = "rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-hidden";
-
   return (
-    <div className="mt-2 rounded-md border border-border bg-muted/20 p-3 space-y-3">
-      <div className="flex items-center gap-2 text-sm">
+    <Card ground="sunken" className="mt-2 p-3">
+    <Text as="div" size="sm" className="space-y-3">
+      <div className="flex items-center gap-2">
         <span className="shrink-0">{t("recurrence.editor_every")}</span>
         <Input
           type="number"
@@ -256,66 +260,61 @@ export function RecurrenceEditor({ rule, eventStart, onSave, onCancel }: Recurre
           className="w-16 shrink-0"
           aria-label={t("recurrence.editor_every")}
         />
-        <select
+        <NativeSelect
           value={frequency}
           onChange={(e) => setFrequency(e.target.value as EditorFrequency)}
-          className={`${selectCls} flex-1 min-w-0`}
+          wrapperClassName="flex-1 min-w-0"
           aria-label={t("recurrence.title")}
         >
           {EDITOR_FREQUENCIES.map((f) => (
             <option key={f} value={f}>{t(UNIT_LABEL_KEYS[f])}</option>
           ))}
-        </select>
+        </NativeSelect>
       </div>
 
       {frequency === "weekly" && (
         <div className="flex gap-1">
           {WEEKDAYS.map((day) => (
-            <button
+            <Chip
               key={day}
-              type="button"
+              selected={weekDays.includes(day)}
               onClick={() => toggleWeekDay(day)}
               title={weekdayName(day, locale)}
-              aria-pressed={weekDays.includes(day)}
-              className={
-                weekDays.includes(day)
-                  ? "flex-1 min-w-0 px-1 py-1.5 text-xs font-medium rounded-md border border-primary text-primary bg-primary/10 transition-colors"
-                  : "flex-1 min-w-0 px-1 py-1.5 text-xs font-medium rounded-md border border-input text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-              }
+              className="flex-1 min-w-0 justify-center"
             >
               {weekdayName(day, locale, "short")}
-            </button>
+            </Chip>
           ))}
         </div>
       )}
 
       {frequency === "yearly" && (
-        <div className="flex items-center gap-2 text-sm">
+        <div className="flex items-center gap-2">
           <span className="shrink-0">{capitalize(t("recurrence.editor_in"))}</span>
-          <select
+          <NativeSelect
             value={month}
             onChange={(e) => setMonth(parseInt(e.target.value, 10))}
-            className={`${selectCls} flex-1 min-w-0`}
+            wrapperClassName="flex-1 min-w-0"
             aria-label={t("recurrence.editor_in")}
           >
             {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
               <option key={m} value={m}>{capitalize(monthName(m, locale))}</option>
             ))}
-          </select>
+          </NativeSelect>
         </div>
       )}
 
       {(frequency === "monthly" || frequency === "yearly") && (
-        <div className="flex items-center gap-2 text-sm">
-          <select
+        <div className="flex items-center gap-2">
+          <NativeSelect
             value={monthlyMode}
             onChange={(e) => setMonthlyMode(e.target.value as MonthlyMode)}
-            className={`${selectCls} shrink-0`}
+            wrapperClassName="shrink-0"
             aria-label={t("recurrence.editor_repeats_on")}
           >
             <option value="day">{capitalize(t("recurrence.editor_on_day"))}</option>
             <option value="nth">{capitalize(t("recurrence.editor_on_the"))}</option>
-          </select>
+          </NativeSelect>
           {monthlyMode === "day" ? (
             <Input
               type="number"
@@ -331,49 +330,49 @@ export function RecurrenceEditor({ rule, eventStart, onSave, onCancel }: Recurre
             />
           ) : (
             <>
-              <select
+              <NativeSelect
                 value={nth}
                 onChange={(e) => setNth(parseInt(e.target.value, 10))}
-                className={`${selectCls} flex-1 min-w-0`}
+                wrapperClassName="flex-1 min-w-0"
                 aria-label={t("recurrence.editor_on_the")}
               >
                 {[1, 2, 3, 4, -1].map((n) => (
                   <option key={n} value={n}>{capitalize(nthLabel(n, t))}</option>
                 ))}
-              </select>
-              <select
+              </NativeSelect>
+              <NativeSelect
                 value={nthDay}
                 onChange={(e) => setNthDay(e.target.value)}
-                className={`${selectCls} flex-1 min-w-0`}
+                wrapperClassName="flex-1 min-w-0"
                 aria-label={t("recurrence.editor_on_the")}
               >
                 {WEEKDAYS.map((d) => (
                   <option key={d} value={d}>{capitalize(weekdayName(d, locale))}</option>
                 ))}
-              </select>
+              </NativeSelect>
             </>
           )}
         </div>
       )}
 
-      <div className="flex items-center gap-2 text-sm">
+      <div className="flex items-center gap-2">
         <span className="shrink-0">{t("recurrence.editor_ends")}</span>
-        <select
+        <NativeSelect
           value={endsMode}
           onChange={(e) => setEndsMode(e.target.value as EndsMode)}
-          className={`${selectCls} ${endsMode === "never" ? "flex-1" : "shrink-0"} min-w-0`}
+          wrapperClassName={`${endsMode === "never" ? "flex-1" : "shrink-0"} min-w-0`}
           aria-label={t("recurrence.editor_ends")}
         >
           <option value="never">{t("recurrence.editor_never")}</option>
           <option value="on">{t("recurrence.until")}</option>
           <option value="after">{t("recurrence.editor_ends_after")}</option>
-        </select>
+        </NativeSelect>
         {endsMode === "on" && (
-          <input
+          <Input
             type="date"
             value={untilDate}
             onChange={(e) => setUntilDate(e.target.value)}
-            className={`${selectCls} flex-1 min-w-0`}
+            className="flex-1 min-w-0"
             aria-label={t("recurrence.editor_ends_on")}
           />
         )}
@@ -391,15 +390,16 @@ export function RecurrenceEditor({ rule, eventStart, onSave, onCancel }: Recurre
               className="w-16 shrink-0"
               aria-label={t("recurrence.editor_ends_after")}
             />
-            <span className="text-muted-foreground truncate">{t("recurrence.editor_occurrences")}</span>
+            <Text tone="muted" truncate>{t("recurrence.editor_occurrences")}</Text>
           </>
         )}
       </div>
 
-      <div className="flex items-center justify-between gap-3 border-t border-border pt-3">
-        <p className="text-xs text-muted-foreground truncate min-w-0" title={summary ?? undefined}>
+      <Separator />
+      <div className="flex items-center justify-between gap-3">
+        <Text as="p" size="xs" tone="muted" truncate className="min-w-0" title={summary ?? undefined}>
           {summary}
-        </p>
+        </Text>
         <div className="flex gap-2 shrink-0">
           <Button variant="outline" size="sm" onClick={onCancel}>
             {t("form.cancel")}
@@ -409,6 +409,7 @@ export function RecurrenceEditor({ rule, eventStart, onSave, onCancel }: Recurre
           </Button>
         </div>
       </div>
-    </div>
+    </Text>
+    </Card>
   );
 }
