@@ -49,7 +49,7 @@ export function useAllInboxesReachable(): boolean {
 }
 
 /** Goes to an app route: the app's router, or a full load from a section mount. */
-function useGo(): (route: string) => void {
+export function useGo(): (route: string) => void {
   const router = useRouter();
   const locale = useLocale();
   return React.useCallback(
@@ -63,7 +63,7 @@ function useGo(): (route: string) => void {
 }
 
 /** Whether the page runs in the app itself (not under the bundle's /admin or /account mount). */
-function useInApp(): boolean {
+export function useInApp(): boolean {
   const locale = useLocale();
   return crossMountHrefHere("/", locale) === null;
 }

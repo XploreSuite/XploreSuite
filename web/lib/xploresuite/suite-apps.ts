@@ -16,6 +16,7 @@ import { useShallow } from "zustand/react/shallow";
 import { useAuthStore } from "@/stores/auth-store";
 import { useCalendarStore } from "@/stores/calendar-store";
 import { usePolicyStore } from "@/stores/policy-store";
+import { useSettingsStore } from "@/stores/settings-store";
 import { useStalwartAdmin } from "@/hooks/use-stalwart-admin";
 import { isXsOfficeEnabled } from "@/components/xploresuite/office/xs-office";
 
@@ -90,6 +91,22 @@ export function useSuiteAppAvailability(): SuiteAppAvailability {
     isStalwartAdmin,
     ...gates,
   });
+}
+
+/** The page's own additions to the grid (components/xploresuite/suite-extra-apps.tsx): whether
+ *  Tasks are an app of their own (#1698: the calendar's rule above, the calendarTasksEnabled policy
+ *  and the user's two settings, as the rail has them), and whether the user may add sidebar apps. */
+export interface SuiteExtraAvailability {
+  tasks: boolean;
+  addApp: boolean;
+}
+
+export function useSuiteExtraAvailability(): SuiteExtraAvailability {
+  const { calendar } = useSuiteAppAvailability();
+  const tasksPolicy = usePolicyStore((s) => s.isFeatureEnabled("calendarTasksEnabled"));
+  const addApp = usePolicyStore((s) => s.isFeatureEnabled("sidebarAppsEnabled"));
+  const tasksChosen = useSettingsStore((s) => s.enableCalendarTasks && s.showTasksApp);
+  return { tasks: calendar && tasksPolicy && tasksChosen, addApp };
 }
 
 /** `apps` as this session can open them (see the rule above); `current` is always kept. */

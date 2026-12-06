@@ -46,6 +46,7 @@ import { APP_FAMILY, AppIcon, type AppId } from "@/components/ui/app-icons";
 import { appBadgeMark, useSidebarAppFramesStore } from "@/stores/sidebar-app-frames-store";
 import { DEFAULT_SWITCHER_APPS } from "@/components/ui/app-switcher";
 import { filterSuiteApps, translateSuiteApps, useSuiteAppAvailability } from "@/lib/xploresuite/suite-apps";
+import { useRegisterTopBarAppHandlers } from "@/lib/xploresuite/top-bar-app-handlers";
 
 /** The built-in apps and Settings, as the rail and its host name them. */
 export type RailItemId = 'mail' | 'calendar' | 'tasks' | 'contacts' | 'files' | 'settings';
@@ -271,6 +272,8 @@ export function NavigationRail({
     savePendingMailto({ to: [], cc: [], bcc: [], subject: "", body: "", inApp: true });
     router.push("/");
   }, [onCompose, router]);
+  // The page's sidebar apps open from the suite bar's grid too.
+  useRegisterTopBarAppHandlers({ onInlineApp, onCloseInlineApp, onManageApps, activeAppId });
   const sidebarAppsEnabled = usePolicyStore((s) => s.isFeatureEnabled('sidebarAppsEnabled'));
   // Tasks as their own app (#1698): an entry of their own after the calendar.
   const tasksPolicyEnabled = usePolicyStore((s) => s.isFeatureEnabled('calendarTasksEnabled'));

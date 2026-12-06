@@ -284,6 +284,11 @@
   margin: 0; padding: 0; list-style: none;
 }
 .xs-switcher-grid > li { display: contents; }
+/* the page's own additions after the suite's apps (extras): a rule across the grid */
+.xs-switcher-grid > li.xs-switcher-sep { display: block; grid-column: 1 / -1; height: 1px; margin: 4px 6px; background: var(--xs-c-border); }
+button.xs-switcher-app { border: 0; background: transparent; font-family: inherit; cursor: pointer; }
+/* an extra's own icon (a plugin page's, a sidebar app's picture), the size of an app glyph */
+.xs-switcher-glyph { width: 22px; height: 22px; }
 .xs-switcher-app {
   display: flex; flex-direction: column; align-items: center; gap: 6px;
   padding: 10px 4px 8px;

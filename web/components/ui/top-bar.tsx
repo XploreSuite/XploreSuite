@@ -89,8 +89,12 @@ export interface TopBarProps extends Omit<React.HTMLAttributes<HTMLElement>, "on
   onSearchSubmit?: (value: string) => void;
   /** Apps in the grid (default: every app, Settings last); false: no grid button. */
   apps?: AppSwitcherApp[] | false;
+  /** The page's own additions to the grid, after a rule (AppSwitcherPanel extras). */
+  appExtras?: AppSwitcherApp[];
   /** The current app id (marked in the grid). */
   currentApp?: string | null;
+  /** A grid tile was chosen (before the grid closes); preventDefault on a link's click keeps it there. */
+  onAppNavigate?: (id: string, event: React.MouseEvent<HTMLElement>) => void;
   /** The signed-in user; without it no account menu. */
   user?: TopBarUser;
   /** The global settings page (/<locale>/settings). */
@@ -232,6 +236,8 @@ export const TopBar = React.forwardRef<HTMLElement, TopBarProps>(function TopBar
     onSearchChange,
     onSearchSubmit,
     apps,
+    appExtras,
+    onAppNavigate,
     currentApp,
     user,
     settingsHref = "/settings",
@@ -360,7 +366,16 @@ export const TopBar = React.forwardRef<HTMLElement, TopBarProps>(function TopBar
       <div className="xs-top-tools">
         {tools}
         {apps !== false ? (
-          <AppSwitcher apps={apps || undefined} current={currentApp} linkAs={linkAs} onAbout={onAbout} aboutLabel={L.about} label={L.apps}>
+          <AppSwitcher
+            apps={apps || undefined}
+            extras={appExtras}
+            current={currentApp}
+            linkAs={linkAs}
+            onNavigate={onAppNavigate}
+            onAbout={onAbout}
+            aboutLabel={L.about}
+            label={L.apps}
+          >
             <button type="button" className="xs-icon-btn" aria-label={L.apps} title={L.apps} aria-haspopup="dialog">
               <AppIcon app="grid" />
             </button>

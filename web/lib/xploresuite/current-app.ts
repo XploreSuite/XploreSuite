@@ -10,7 +10,8 @@
 export interface SuiteApp {
   id: string;
   label: string;
-  href: string;
+  /** Without one, an action rather than a place (the grid's extras). */
+  href?: string;
 }
 
 /** The path as the shell compares it. */
@@ -36,7 +37,8 @@ export function suiteAppForPath<A extends SuiteApp>(apps: readonly A[], pathname
   let best: A | null = null;
   let bestLen = -1;
   for (const a of apps) {
-    if (a.href.includes("?")) continue;
+    // a tile without an href (an action, not a place) is no page's app
+    if (!a.href || a.href.includes("?")) continue;
     const p = a.href.replace(/\/$/, "");
     if ((path === p || path.startsWith(p + "/")) && p.length > bestLen) {
       best = a;

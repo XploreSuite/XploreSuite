@@ -29,6 +29,7 @@ const { useAccountStore } = await import('@/stores/account-store');
 const { usePolicyStore } = await import('@/stores/policy-store');
 const { DEFAULT_POLICY } = await import('@/lib/admin/types');
 const appCommands = await import('@/lib/app-commands');
+const { getTopBarAppHandlers } = await import('@/lib/xploresuite/top-bar-app-handlers');
 
 const twoAccounts = [
   { id: 'a', isConnected: true },
@@ -53,11 +54,26 @@ describe('Mountain View top bar outside mail', () => {
     window.removeEventListener(appCommands.KEYBOARD_SHORTCUTS_OPEN_EVENT, opened);
   });
 
-  it('draws no account avatar, menu button or brand: the suite bar above has them', () => {
+  it('draws no account avatar, menu button, brand or app grid: the suite bar above has them', () => {
     const { container } = render(<MvTopBar />);
     expect(switcher.drawn).toBe(0);
     expect(screen.queryByRole('button', { name: 'mobile.toggle_menu' })).toBeNull();
     expect(container.querySelector('img')).toBeNull();
     expect(container.textContent).not.toContain('XploreSuite');
+    expect(screen.queryByRole('button', { name: 'add_app' })).toBeNull();
+  });
+
+  it("hands the page's sidebar-app handlers to the suite bar's grid while mounted", () => {
+    const onInlineApp = vi.fn();
+    const onManageApps = vi.fn();
+    const onCloseInlineApp = vi.fn();
+    const { rerender, unmount } = render(
+      <MvTopBar onInlineApp={onInlineApp} onManageApps={onManageApps} onCloseInlineApp={onCloseInlineApp} activeAppId={null} />,
+    );
+    expect(getTopBarAppHandlers()).toMatchObject({ onInlineApp, onManageApps, onCloseInlineApp, activeAppId: null });
+    rerender(<MvTopBar onInlineApp={onInlineApp} onManageApps={onManageApps} onCloseInlineApp={onCloseInlineApp} activeAppId="wiki" />);
+    expect(getTopBarAppHandlers()?.activeAppId).toBe('wiki');
+    unmount();
+    expect(getTopBarAppHandlers()).toBeNull();
   });
 });

@@ -14,7 +14,6 @@ import {
   FileText,
   ListTodo,
   Folder,
-  Grid3x3,
   Keyboard,
   Mail,
   Plus,
@@ -241,9 +240,6 @@ export function MvTopBarSkeleton({
         </span>
         <span className={round}>
           <Settings className="w-5 h-5" />
-        </span>
-        <span className={round}>
-          <Grid3x3 className="w-5 h-5" />
         </span>
       </div>
     </div>

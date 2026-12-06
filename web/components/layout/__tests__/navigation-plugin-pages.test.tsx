@@ -1,9 +1,9 @@
 import React from 'react';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Every plugin page gets an entry in the navigation, after the built-in apps:
-// the rail (desktop), the bottom bar (phones) and Mountain View's app grid.
+// the rail (desktop), the bottom bar (phones) and the suite bar's app grid.
 
 vi.mock('../account-switcher', () => ({ AccountSwitcher: () => null }));
 vi.mock('@/components/plugins/plugin-slot', () => ({ PluginSlot: () => null }));
@@ -68,16 +68,12 @@ describe('phone tab bar with plugin pages', () => {
   });
 });
 
-describe('Mountain View app grid', () => {
-  it('offers plugin pages next to the built-in apps', () => {
+describe('Mountain View top bar', () => {
+  it('has no app grid of its own: plugin pages are in the suite bar\'s grid (suite-extra-apps.test.tsx)', () => {
     register();
     const { container } = render(<MvTopBar />);
-    fireEvent.click(screen.getByRole('button', { name: 'add_app' }));
-
-    const links = [...container.querySelectorAll('[data-plugin-page-link]')];
-    expect(links.map((a) => a.getAttribute('href'))).toEqual(['/apps/kanban/board', '/apps/kanban/stats']);
-    expect(links[0]).toHaveAttribute('role', 'menuitem');
-    expect(screen.getByText('Stats')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'add_app' })).toBeNull();
+    expect(container.querySelector('[data-plugin-page-link]')).toBeNull();
   });
 });
 

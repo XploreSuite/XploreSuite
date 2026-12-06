@@ -179,8 +179,8 @@ AREAS = [
     # the suite's top bar and the app rail beside it (before layout, which would take the rail)
     ("topbar", ("web/components/xploresuite/xs-top-bar.tsx", "web/components/xploresuite/xs-about.tsx",
                 "web/components/xploresuite/xs-wordmark.tsx", "web/components/xploresuite/suite-link.tsx",
-                "web/components/xploresuite/xs-account-items.tsx",
-                "web/lib/xploresuite/top-bar-search-slot.ts", "web/components/layout/navigation-rail.tsx")),
+                "web/components/xploresuite/xs-account-items.tsx", "web/components/xploresuite/suite-extra-apps.tsx",
+                "web/lib/xploresuite/top-bar-search-slot.ts", "web/lib/xploresuite/top-bar-app-handlers.ts", "web/components/layout/navigation-rail.tsx")),
     ("layout", ("web/components/layout/", "web/components/boot-skeleton/", "web/app/(main)/layout.tsx",
                 L + "layout.tsx", "web/app/xs-layout.css", "web/app/boot-skeleton.css")),
 ]

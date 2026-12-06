@@ -67,15 +67,6 @@ describe('Mountain View top bar with unsaved changes', () => {
     expect(nav.push).not.toHaveBeenCalled();
   });
 
-  it('asks before an app in the apps menu, and opens it after the menu has closed', async () => {
-    render(<MvTopBar />);
-    fireEvent.click(screen.getByRole('button', { name: 'add_app' }));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'mail' }));
-    expect(confirm).toHaveBeenCalledOnce();
-    expect(nav.followed).not.toHaveBeenCalled();
-    expect(screen.queryByRole('menu')).toBeNull();
-    await waitFor(() => expect(nav.push).toHaveBeenCalledWith('/'));
-  });
-
+  // The app grid is the suite bar's now: xs-top-bar.test.tsx asks before a tile leaves.
   // "All inboxes" is the suite bar's account menu now: xs-account-items.test.tsx asks there.
 });

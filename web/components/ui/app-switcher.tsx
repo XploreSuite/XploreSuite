@@ -15,13 +15,19 @@ import { useRovingFocus } from "./app-rail";
 export interface AppSwitcherApp {
   id: string;
   label: string;
-  href: string;
+  /** Where the tile goes. Without it the tile is a button that runs onSelect. */
+  href?: string;
+  /** Instead of following href (an app opened inside the page, a dialog). */
+  onSelect?: () => void;
   icon?: React.ReactNode;
   family?: AppFamily;
 }
 
+/** A tile that is a place (it has an href). */
+export type AppSwitcherPlace = AppSwitcherApp & { href: string };
+
 /** Every app of the suite, Settings (the app-neutral global settings) last. Hrefs are the web app's routes. */
-export const DEFAULT_SWITCHER_APPS: AppSwitcherApp[] = (
+export const DEFAULT_SWITCHER_APPS: AppSwitcherPlace[] = (
   [
     ["mail", "/"],
     ["calendar", "/calendar"],
@@ -40,6 +46,8 @@ type LinkLike = React.ElementType<React.AnchorHTMLAttributes<HTMLAnchorElement> 
 
 export interface AppSwitcherPanelProps extends React.HTMLAttributes<HTMLDivElement> {
   apps?: AppSwitcherApp[];
+  /** The page's own additions (Tasks, plugin pages, custom apps, "Add app"), after a rule. */
+  extras?: AppSwitcherApp[];
   current?: string | null;
   /** The footer's link; without it the footer shows the name only. */
   onAbout?: () => void;
@@ -48,37 +56,73 @@ export interface AppSwitcherPanelProps extends React.HTMLAttributes<HTMLDivEleme
   label?: string;
   linkAs?: LinkLike;
   /** Called when an app is chosen (the popover closes). */
-  onNavigate?: (id: string, event: React.MouseEvent<HTMLAnchorElement>) => void;
+  onNavigate?: (id: string, event: React.MouseEvent<HTMLElement>) => void;
   /** Play the theme's menu entrance. */
   animate?: boolean;
 }
 
 /** The panel itself (also drawn inline by the gallery). */
 export const AppSwitcherPanel = React.forwardRef<HTMLDivElement, AppSwitcherPanelProps>(function AppSwitcherPanel(
-  { apps = DEFAULT_SWITCHER_APPS, current, onAbout, aboutLabel = "About & licences", label = "Apps", linkAs, onNavigate, animate, className, ...rest },
+  { apps = DEFAULT_SWITCHER_APPS, extras, current, onAbout, aboutLabel = "About & licences", label = "Apps", linkAs, onNavigate, animate, className, ...rest },
   ref,
 ) {
   const Link = (linkAs ?? "a") as LinkLike;
   const onKeyDown = useRovingFocus("grid", ".xs-switcher-app", 0);
+  const tile = (app: AppSwitcherApp) => {
+    const common = {
+      className: "xs-switcher-app",
+      "data-app": app.id,
+      "data-family": app.family ?? (APP_FAMILY as Record<string, AppFamily | undefined>)[app.id],
+      "aria-current": app.id === current ? ("page" as const) : undefined,
+    };
+    const face = (
+      <>
+        <span className="xs-app-ic">{app.icon ?? (isAppGlyph(app.id) ? <AppIcon app={app.id} size="xl" /> : null)}</span>
+        {app.label}
+      </>
+    );
+    return (
+      <li key={app.id}>
+        {app.href !== undefined ? (
+          <Link
+            {...common}
+            href={app.href}
+            onClick={(e: React.MouseEvent<HTMLAnchorElement>) => {
+              if (app.onSelect) {
+                e.preventDefault();
+                app.onSelect();
+              }
+              onNavigate?.(app.id, e);
+            }}
+          >
+            {face}
+          </Link>
+        ) : (
+          <button
+            {...common}
+            type="button"
+            onClick={(e) => {
+              app.onSelect?.();
+              onNavigate?.(app.id, e);
+            }}
+          >
+            {face}
+          </button>
+        )}
+      </li>
+    );
+  };
   return (
     <div ref={ref} className={cn("xs-switcher", className)} data-animate={animate ? "" : undefined} {...rest}>
       <nav aria-label={label}>
         <ul className="xs-switcher-grid" onKeyDown={onKeyDown}>
-          {apps.map((app) => (
-            <li key={app.id}>
-              <Link
-                href={app.href}
-                className="xs-switcher-app"
-                data-app={app.id}
-                data-family={app.family ?? (APP_FAMILY as Record<string, AppFamily | undefined>)[app.id]}
-                aria-current={app.id === current ? "page" : undefined}
-                onClick={(e: React.MouseEvent<HTMLAnchorElement>) => onNavigate?.(app.id, e)}
-              >
-                <span className="xs-app-ic">{app.icon ?? (isAppGlyph(app.id) ? <AppIcon app={app.id} size="xl" /> : null)}</span>
-                {app.label}
-              </Link>
-            </li>
-          ))}
+          {apps.map(tile)}
+          {extras && extras.length > 0 ? (
+            <>
+              <li role="separator" className="xs-switcher-sep" />
+              {extras.map(tile)}
+            </>
+          ) : null}
         </ul>
       </nav>
       <div className="xs-switcher-foot">

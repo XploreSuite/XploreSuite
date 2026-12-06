@@ -133,6 +133,40 @@ describe("AppSwitcherPanel", () => {
     fireEvent.keyDown(document.activeElement!, { key: "End" });
     expect(screen.getByRole("link", { name: "Settings" })).toHaveFocus();
   });
+
+  it("extras follow a rule: a place is a link, an action a button that runs onSelect", () => {
+    const onSelect = vi.fn();
+    const onNavigate = vi.fn((_id: string, e: React.MouseEvent) => e.preventDefault());
+    render(
+      <AppSwitcherPanel
+        current="app:wiki"
+        onNavigate={onNavigate}
+        extras={[
+          { id: "tasks", label: "Tasks", href: "/tasks" },
+          { id: "app:wiki", label: "Wiki", onSelect },
+        ]}
+      />,
+    );
+    const nav = screen.getByRole("navigation", { name: "Apps" });
+    expect(within(nav).getByRole("separator")).toHaveClass("xs-switcher-sep");
+    expect(within(nav).getByRole("link", { name: "Tasks" })).toHaveAttribute("href", "/tasks");
+    expect(within(nav).getByRole("link", { name: "Tasks" })).toHaveAttribute("data-family", "green");
+    const wiki = within(nav).getByRole("button", { name: "Wiki" });
+    expect(wiki).toHaveAttribute("aria-current", "page");
+    fireEvent.click(wiki);
+    expect(onSelect).toHaveBeenCalledOnce();
+    expect(onNavigate).toHaveBeenCalledWith("app:wiki", expect.anything());
+    // the arrow keys reach the extras after the suite's apps
+    const settings = within(nav).getByRole("link", { name: "Settings" });
+    settings.focus();
+    fireEvent.keyDown(settings, { key: "End" });
+    expect(wiki).toHaveFocus();
+  });
+
+  it("no extras: no rule", () => {
+    render(<AppSwitcherPanel extras={[]} />);
+    expect(screen.queryByRole("separator")).toBeNull();
+  });
 });
 
 function openMenu(trigger: HTMLElement) {

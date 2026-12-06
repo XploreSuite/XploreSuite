@@ -1,40 +1,18 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  CalendarEvent,
-  ListTodo,
-  Folder,
-  Grid3x3,
-  Users,
-  Keyboard,
-  Mail,
-  Puzzle,
-  Settings,
-  Shield,
-  SlidersHorizontal,
-  iconForName,
-} from "@/components/icons";
-import type { AppIcon as AppIconType } from "@/components/icons";
+import { useEffect } from "react";
+import { Keyboard, Settings, Shield, SlidersHorizontal } from "@/components/icons";
 import { useTranslations } from "next-intl";
-import { Link, usePathname, useRouter } from "@/i18n/navigation";
-import { useAuthStore } from "@/stores/auth-store";
-import { useShallow } from "zustand/react/shallow";
-import { useCalendarStore } from "@/stores/calendar-store";
-import { usePolicyStore } from "@/stores/policy-store";
-import { useResolvedSidebarApps } from "@/hooks/use-resolved-sidebar-apps";
-import { useMenuNavigation } from "@/hooks/use-menu-navigation";
+import { Link } from "@/i18n/navigation";
+import { useRegisterTopBarAppHandlers } from "@/lib/xploresuite/top-bar-app-handlers";
 import { getPathPrefix } from "@/lib/browser-navigation";
 import { useStalwartAdmin } from "@/hooks/use-stalwart-admin";
 import { useUpdateStore, selectHasUpdate } from "@/stores/update-store";
 import { cn } from "@/lib/utils";
 import { interceptLeave } from "@/lib/leave-guard";
 import { openKeyboardShortcuts } from "@/lib/app-commands";
-import { useSettingsStore } from "@/stores/settings-store";
-import { SidebarAppIcon } from "@/components/layout/sidebar-app-icon";
 import { SearchBox, type ContactSearchField } from "@/components/search/search-box";
 import { PluginActions } from "@/components/plugins/plugin-actions";
-import { usePluginPages, pluginPageHref, isPluginPageActive } from "@/hooks/use-plugin-pages";
 import { NotificationBell } from "@/components/notifications/notification-center";
 import type { ContactSuggestion } from "@/lib/search-suggestions";
 
@@ -69,6 +47,7 @@ interface MvTopBarProps {
    */
   search?: MvTopBarSearch;
   onShowShortcuts?: () => void;
+  /** The page's sidebar apps, for the suite bar's grid (registered while mounted). */
   onManageApps?: () => void;
   onInlineApp?: (appId: string, url: string, name: string) => void;
   onCloseInlineApp?: () => void;
@@ -77,8 +56,9 @@ interface MvTopBarProps {
 
 /**
  * Mountain View's own row under the suite bar (components/xploresuite/xs-top-bar.tsx): the mail
- * search field and the tools (notifications, shortcuts, admin, settings, the app grid). The menu
- * button, the brand and the account avatar are the suite bar's, so they are not repeated here.
+ * search field and the tools (notifications, shortcuts, admin, settings). The menu button, the
+ * brand, the app grid and the account avatar are the suite bar's, so they are not repeated here;
+ * the page's sidebar-app handlers go to the suite bar's grid (lib/xploresuite/top-bar-app-handlers.ts).
  * It only renders on
  * desktop under `interfaceLayout === 'mountain-view'` (see
  * useMountainViewShell), on every surface, in place of the left rail; the
@@ -96,25 +76,11 @@ export function MvTopBar({
   const t = useTranslations("sidebar");
   const tSearch = useTranslations("advanced_search");
   const tShell = useTranslations("shell");
-  const pathname = usePathname();
-  const router = useRouter();
   // Every app gets the same cluster: shortcuts work from Calendar, Contacts,
   // Files and Settings too, not only from mail.
   const showShortcuts = onShowShortcuts ?? openKeyboardShortcuts;
 
-  const client = useAuthStore((s) => s.client);
-  const { supportsCalendar } = useCalendarStore(useShallow((state) => ({ supportsCalendar: state.supportsCalendar })));
-  const calendarEnabled = usePolicyStore((s) => s.isFeatureEnabled("calendarEnabled"));
-  // Tasks as their own app (#1698), as the rail has them.
-  const tasksAppChosen = useSettingsStore((s) => s.enableCalendarTasks && s.showTasksApp);
-  const tasksPolicyEnabled = usePolicyStore((s) => s.isFeatureEnabled("calendarTasksEnabled"));
-  const tasksAppShown = tasksAppChosen && tasksPolicyEnabled;
-  const contactsEnabled = usePolicyStore((s) => s.isFeatureEnabled("contactsEnabled"));
-  const filesEnabled = usePolicyStore((s) => s.isFeatureEnabled("filesEnabled"));
-  // The same gate the navigation rail puts on its "add app" button.
-  const sidebarAppsEnabled = usePolicyStore((s) => s.isFeatureEnabled("sidebarAppsEnabled"));
-  const sidebarApps = useResolvedSidebarApps();
-  const pluginPages = usePluginPages();
+  useRegisterTopBarAppHandlers({ onInlineApp, onCloseInlineApp, onManageApps, activeAppId });
   const isStalwartAdmin = useStalwartAdmin();
   const hasUpdate = useUpdateStore(selectHasUpdate);
   // The navigation rail starts the update check, and this bar replaces it on
@@ -123,48 +89,6 @@ export function MvTopBar({
   useEffect(() => { startUpdatePolling(); }, [startUpdatePolling]);
   const updateSeverity = useUpdateStore((s) => s.status?.severity);
   const updateImportant = updateSeverity === "security" || updateSeverity === "deprecated";
-
-  const [appsOpen, setAppsOpen] = useState(false);
-  const appsButtonRef = useRef<HTMLButtonElement>(null);
-  const closeApps = useCallback(() => setAppsOpen(false), []);
-  const { menuRef: appsMenuRef, onKeyDown: onAppsKeyDown } = useMenuNavigation<HTMLDivElement>({
-    open: appsOpen,
-    onClose: closeApps,
-    triggerRef: appsButtonRef,
-  });
-
-  useEffect(() => {
-    if (!appsOpen) return;
-    const onPointerDown = (e: MouseEvent) => {
-      if (
-        appsButtonRef.current?.contains(e.target as Node) ||
-        appsMenuRef.current?.contains(e.target as Node)
-      ) return;
-      setAppsOpen(false);
-    };
-    document.addEventListener("mousedown", onPointerDown);
-    return () => document.removeEventListener("mousedown", onPointerDown);
-  }, [appsOpen, appsMenuRef]);
-
-  const apps: Array<{ id: string; icon: AppIconType; label: string; href: string }> = [
-    { id: "mail", icon: Mail, label: t("mail"), href: "/" },
-    ...(supportsCalendar && calendarEnabled
-      ? [{ id: "calendar", icon: CalendarEvent, label: t("calendar"), href: "/calendar" }]
-      : []),
-    ...(supportsCalendar && calendarEnabled && tasksAppShown
-      ? [{ id: "tasks", icon: ListTodo, label: t("tasks"), href: "/tasks" }]
-      : []),
-    ...((client?.supportsContacts() ?? false) && contactsEnabled
-      ? [{ id: "contacts", icon: Users, label: t("contacts"), href: "/contacts" }]
-      : []),
-    ...((client?.supportsFiles() ?? false) && filesEnabled
-      ? [{ id: "files", icon: Folder, label: t("files"), href: "/files" }]
-      : []),
-    { id: "settings", icon: Settings, label: t("settings"), href: "/settings" },
-  ];
-
-  const isActive = (href: string) =>
-    !activeAppId && (href === "/" ? pathname === "/" || pathname === "" : pathname.startsWith(href));
 
   return (
     <header
@@ -273,125 +197,6 @@ export function MvTopBar({
         >
           <Settings className="w-5 h-5" />
         </Link>
-
-        <div className="relative">
-          <button
-            ref={appsButtonRef}
-            type="button"
-            onClick={() => setAppsOpen((v) => !v)}
-            className={cn(
-              "grid place-items-center w-12 h-12 rounded-full transition-colors",
-              appsOpen
-                ? "bg-muted text-foreground"
-                : "text-muted-foreground hover:bg-muted hover:text-foreground"
-            )}
-            title={t("add_app")}
-            aria-label={t("add_app")}
-            aria-haspopup="menu"
-            aria-expanded={appsOpen}
-          >
-            <Grid3x3 className="w-5 h-5" />
-          </button>
-          {appsOpen && (
-            <div
-              ref={appsMenuRef}
-              onKeyDown={onAppsKeyDown}
-              role="menu"
-              aria-label={t("nav_label")}
-              className="absolute end-0 top-full mt-1 z-50 w-72 max-h-[70vh] overflow-y-auto rounded-2xl border border-border bg-popover p-3 shadow-xl"
-            >
-              <div className="grid grid-cols-3 gap-1">
-                {apps.map((app) => {
-                  const Icon = app.icon;
-                  return (
-                    <Link
-                      key={app.id}
-                      href={app.href}
-                      role="menuitem"
-                      onClick={(e) => {
-                        // The menu is gone by the time the user answers,
-                        // so the way out is replayed, not re-clicked.
-                        const leave = () => { if (activeAppId) onCloseInlineApp?.(); };
-                        if (!interceptLeave(e, () => { leave(); router.push(app.href); })) leave();
-                        setAppsOpen(false);
-                      }}
-                      className={cn(
-                        "flex flex-col items-center gap-1.5 rounded-lg py-3 px-1 text-center transition-colors hover:bg-muted",
-                        isActive(app.href) && "bg-muted"
-                      )}
-                    >
-                      <Icon className="w-6 h-6 text-muted-foreground" />
-                      <span className="text-xs truncate max-w-full">{app.label}</span>
-                    </Link>
-                  );
-                })}
-                {pluginPages.map((page) => {
-                  const PageIcon = iconForName(page.icon) ?? Puzzle;
-                  return (
-                    <Link
-                      key={`plugin-page:${page.pluginId}:${page.id}`}
-                      href={pluginPageHref(page)}
-                      role="menuitem"
-                      title={page.pluginName}
-                      data-plugin-page-link={`${page.pluginId}/${page.id}`}
-                      onClick={(e) => {
-                        const leave = () => { if (activeAppId) onCloseInlineApp?.(); };
-                        if (!interceptLeave(e, () => { leave(); router.push(pluginPageHref(page)); })) leave();
-                        setAppsOpen(false);
-                      }}
-                      className={cn(
-                        "flex flex-col items-center gap-1.5 rounded-lg py-3 px-1 text-center transition-colors hover:bg-muted",
-                        !activeAppId && isPluginPageActive(pathname, page) && "bg-muted"
-                      )}
-                    >
-                      <PageIcon className="w-6 h-6 text-muted-foreground" />
-                      <span className="text-xs truncate max-w-full">{page.title}</span>
-                    </Link>
-                  );
-                })}
-                {sidebarApps.map((app) => {
-                  return (
-                    <button
-                      key={app.id}
-                      type="button"
-                      role="menuitem"
-                      onClick={() => {
-                        setAppsOpen(false);
-                        if (activeAppId === app.id) {
-                          onCloseInlineApp?.();
-                        } else if (app.openMode === "tab") {
-                          window.open(app.url, "_blank", "noopener,noreferrer");
-                        } else {
-                          onInlineApp?.(app.id, app.url, app.name);
-                        }
-                      }}
-                      className={cn(
-                        "flex flex-col items-center gap-1.5 rounded-lg py-3 px-1 text-center transition-colors hover:bg-muted",
-                        activeAppId === app.id && "bg-muted"
-                      )}
-                    >
-                      <SidebarAppIcon app={app} className="w-6 h-6 text-muted-foreground" />
-                      <span className="text-xs truncate max-w-full">{app.name}</span>
-                    </button>
-                  );
-                })}
-              </div>
-              {sidebarAppsEnabled && onManageApps && (
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    setAppsOpen(false);
-                    onManageApps();
-                  }}
-                  className="mt-2 w-full rounded-lg py-2 text-sm text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-                >
-                  {t("add_app")}
-                </button>
-              )}
-            </div>
-          )}
-        </div>
 
       </div>
     </header>

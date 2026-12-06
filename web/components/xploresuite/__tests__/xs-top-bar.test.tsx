@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import en from "@/locales/en/common.json";
 
-const nav = vi.hoisted(() => ({ pathname: "/" }));
+const nav = vi.hoisted(() => ({ pathname: "/", push: vi.fn() }));
 const mode = vi.hoisted(() => ({ pref: "system" as "system" | "light" | "dark", listeners: new Set<(m: unknown) => void>() }));
 const auth = vi.hoisted(() => ({
   state: {
@@ -33,7 +33,7 @@ vi.mock("next-intl", () => ({
 }));
 vi.mock("@/i18n/navigation", () => ({
   usePathname: () => nav.pathname,
-  useRouter: () => ({ push: vi.fn() }),
+  useRouter: () => ({ push: nav.push }),
   Link: React.forwardRef<HTMLAnchorElement, React.AnchorHTMLAttributes<HTMLAnchorElement>>(function L(p, ref) {
     return <a ref={ref} {...p} />;
   }),
@@ -89,6 +89,7 @@ const media = (matches: boolean) => (q: string) => ({ matches, media: q, onchang
 beforeEach(() => {
   vi.stubGlobal("matchMedia", media(true));
   nav.pathname = "/";
+  nav.push.mockClear();
   lock.phase = "open";
   mode.pref = "system";
   auth.state.isAuthenticated = false;
@@ -346,5 +347,201 @@ describe("XsTopBar app grid", () => {
     const apps = gridApps();
     expect(apps).toContain("admin");
     expect(document.querySelector('.xs-switcher-app[data-app="admin"]')?.getAttribute("aria-current")).toBe("page");
+  });
+});
+
+// The page's extras after a rule (suite-extra-apps.tsx): what Mountain View's own grid offered.
+describe("XsTopBar app grid extras", () => {
+  const authState = auth.state as typeof auth.state & { client?: unknown };
+  const gates: Record<string, boolean> = {};
+  let unregister: (() => void) | null = null;
+  let offGuard: (() => void) | null = null;
+  beforeEach(async () => {
+    const { useCalendarStore } = await import("@/stores/calendar-store");
+    const { usePolicyStore } = await import("@/stores/policy-store");
+    const { useSettingsStore } = await import("@/stores/settings-store");
+    suite.admin = false;
+    suite.office = false;
+    for (const k of Object.keys(gates)) delete gates[k];
+    useCalendarStore.setState({ supportsCalendar: true });
+    usePolicyStore.setState({ isFeatureEnabled: (f: string) => gates[f] ?? true } as never);
+    useSettingsStore.setState({ enableCalendarTasks: true, showTasksApp: true, sidebarApps: [] } as never);
+    authState.client = { supportsFiles: () => false, supportsContacts: () => false };
+    signIn();
+  });
+  afterEach(async () => {
+    authState.client = undefined;
+    const pages = await import("@/lib/plugin-sandbox/pages");
+    // the bar may still be mounted: what it reads changes inside act
+    act(() => {
+      unregister?.();
+      pages.resetPages();
+    });
+    unregister = null;
+    offGuard?.();
+    offGuard = null;
+  });
+
+  const openGrid = () => fireEvent.click(screen.getByRole("button", { name: "All apps" }));
+  const tiles = () => [...document.querySelectorAll<HTMLElement>(".xs-switcher-app")].map((a) => a.dataset.app);
+  const tile = (id: string) => document.querySelector<HTMLElement>(`.xs-switcher-app[data-app="${id}"]`)!;
+  const handlers = async (extra: Partial<{ activeAppId: string | null }> = {}) => {
+    const { pushTopBarAppHandlers } = await import("@/lib/xploresuite/top-bar-app-handlers");
+    const h = { onInlineApp: vi.fn(), onCloseInlineApp: vi.fn(), onManageApps: vi.fn(), activeAppId: null as string | null, ...extra };
+    act(() => {
+      unregister = pushTopBarAppHandlers(h);
+    });
+    return h;
+  };
+  const sidebarApps = async () => {
+    const { useSettingsStore } = await import("@/stores/settings-store");
+    useSettingsStore.setState({
+      sidebarApps: [
+        { id: "wiki", name: "Wiki", url: "https://wiki.example.test", icon: "Book", openMode: "inline", showOnMobile: false },
+        { id: "news", name: "News", url: "https://news.example.test", icon: "Rss", openMode: "tab", showOnMobile: false },
+      ],
+    } as never);
+  };
+
+  it("after a rule: Tasks, plugin pages, sidebar apps and Add app, in that order", async () => {
+    const pages = await import("@/lib/plugin-sandbox/pages");
+    act(() => pages.setPluginPages("kanban", "Kanban", [{ id: "board", title: "Board" }]));
+    await sidebarApps();
+    await handlers();
+    render(<XsTopBar />);
+    openGrid();
+    expect(tiles()).toEqual(["mail", "calendar", "account", "settings", "tasks", "plugin:kanban/board", "app:wiki", "app:news", "add-app"]);
+    expect(document.querySelector(".xs-switcher-sep")).not.toBeNull();
+    expect(tile("tasks").getAttribute("href")).toBe("/tasks");
+    expect(tile("plugin:kanban/board").getAttribute("href")).toBe("/apps/kanban/board");
+    expect(tile("plugin:kanban/board").textContent).toBe("Board");
+    expect(tile("add-app").textContent).toBe("Add app");
+  });
+
+  it("no extras, no rule: Tasks off in Settings, the policy without sidebar apps, no page handlers", async () => {
+    const { useSettingsStore } = await import("@/stores/settings-store");
+    useSettingsStore.setState({ showTasksApp: false } as never);
+    gates.sidebarAppsEnabled = false;
+    render(<XsTopBar />);
+    openGrid();
+    expect(tiles()).toEqual(["mail", "calendar", "account", "settings"]);
+    expect(document.querySelector(".xs-switcher-sep")).toBeNull();
+  });
+
+  it("Tasks follow the calendar's rule and the tasks policy", async () => {
+    gates.calendarTasksEnabled = false;
+    const { unmount } = render(<XsTopBar />);
+    openGrid();
+    expect(tiles()).not.toContain("tasks");
+    unmount();
+    delete gates.calendarTasksEnabled;
+    gates.calendarEnabled = false;
+    render(<XsTopBar />);
+    openGrid();
+    expect(tiles()).not.toContain("tasks");
+  });
+
+  it("Add app needs the policy and a page's dialog", async () => {
+    gates.sidebarAppsEnabled = false;
+    await handlers();
+    render(<XsTopBar />);
+    openGrid();
+    expect(tiles()).not.toContain("add-app");
+  });
+
+  it("Add app opens the page's sidebar-apps dialog and closes the grid", async () => {
+    const h = await handlers();
+    render(<XsTopBar />);
+    openGrid();
+    fireEvent.click(tile("add-app"));
+    expect(h.onManageApps).toHaveBeenCalledOnce();
+    expect(document.querySelector(".xs-switcher")).toBeNull();
+  });
+
+  it("an inline sidebar app opens inside the page through its onInlineApp, a tab app in a new tab", async () => {
+    await sidebarApps();
+    const h = await handlers();
+    const open = vi.fn();
+    vi.stubGlobal("open", open);
+    render(<XsTopBar />);
+    openGrid();
+    expect(tile("app:wiki").tagName).toBe("BUTTON");
+    fireEvent.click(tile("app:wiki"));
+    expect(h.onInlineApp).toHaveBeenCalledWith("wiki", "https://wiki.example.test", "Wiki");
+    openGrid();
+    fireEvent.click(tile("app:news"));
+    expect(open).toHaveBeenCalledWith("https://news.example.test", "_blank", "noopener,noreferrer");
+    expect(h.onInlineApp).toHaveBeenCalledOnce();
+  });
+
+  it("the app open inside the page is the one marked, and choosing it again closes it", async () => {
+    await sidebarApps();
+    const h = await handlers({ activeAppId: "wiki" });
+    render(<XsTopBar />);
+    openGrid();
+    expect(tile("app:wiki").getAttribute("aria-current")).toBe("page");
+    expect(tile("mail").getAttribute("aria-current")).toBeNull();
+    fireEvent.click(tile("app:wiki"));
+    expect(h.onCloseInlineApp).toHaveBeenCalledOnce();
+    expect(h.onInlineApp).not.toHaveBeenCalled();
+  });
+
+  it("leaving for another app closes the one open inside the page", async () => {
+    await sidebarApps();
+    const h = await handlers({ activeAppId: "wiki" });
+    render(<XsTopBar />);
+    openGrid();
+    fireEvent.click(tile("calendar"));
+    expect(h.onCloseInlineApp).toHaveBeenCalledOnce();
+  });
+
+  it("without a page's handlers only a tab app is offered (an inline one has nowhere to open)", async () => {
+    await sidebarApps();
+    render(<XsTopBar />);
+    openGrid();
+    expect(tiles()).toContain("app:news");
+    expect(tiles()).not.toContain("app:wiki");
+  });
+
+  it("on Tasks or a plugin page, that tile is the page's app and the bar names it", async () => {
+    const pages = await import("@/lib/plugin-sandbox/pages");
+    act(() => pages.setPluginPages("kanban", "Kanban", [{ id: "board", title: "Board" }]));
+    nav.pathname = "/apps/kanban/board";
+    const { container, unmount } = render(<XsTopBar />);
+    expect(sect(container)).toBe("Board");
+    openGrid();
+    expect(tile("plugin:kanban/board").getAttribute("aria-current")).toBe("page");
+    expect(tile("mail").getAttribute("aria-current")).toBeNull();
+    unmount();
+    nav.pathname = "/tasks";
+    const second = render(<XsTopBar />);
+    expect(sect(second.container)).toBe("Tasks");
+  });
+
+  it("with unsaved changes, a tile that leaves asks first and goes once the user lets them go", async () => {
+    const { registerLeaveGuard } = await import("@/lib/leave-guard");
+    const confirm = vi.fn(async () => true);
+    offGuard = registerLeaveGuard({ isDirty: () => true, confirm });
+    render(<XsTopBar />);
+    openGrid();
+    fireEvent.click(tile("tasks"));
+    expect(confirm).toHaveBeenCalledOnce();
+    // the grid closes; the way out is replayed through the router
+    expect(document.querySelector(".xs-switcher")).toBeNull();
+    await vi.waitFor(() => expect(nav.push).toHaveBeenCalledWith("/tasks"));
+  });
+
+  it("with unsaved changes kept, the page stays", async () => {
+    const { registerLeaveGuard } = await import("@/lib/leave-guard");
+    const confirm = vi.fn(async () => false);
+    offGuard = registerLeaveGuard({ isDirty: () => true, confirm });
+    render(<XsTopBar />);
+    openGrid();
+    fireEvent.click(tile("calendar"));
+    await vi.waitFor(() => expect(confirm).toHaveBeenCalledOnce());
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 10));
+    });
+    expect(nav.push).not.toHaveBeenCalled();
   });
 });

@@ -8,7 +8,10 @@
 //   section   the shell's override (XploreSuiteShell.setSection -> 'xs-sectionchange'), else the
 //             app the path belongs to (lib/xploresuite/current-app.ts, the shell's rule)
 //   apps      the grid: DEFAULT_SWITCHER_APPS, the shell tokens' list and order, labels translated,
-//             less the apps this session can't open (lib/xploresuite/suite-apps.ts, as the rail)
+//             less the apps this session can't open (lib/xploresuite/suite-apps.ts, as the rail);
+//             after a rule the page's extras (suite-extra-apps.tsx: Tasks, plugin pages, sidebar
+//             apps, Add app). Leaving by a tile asks an editor with unsaved changes first, and closes
+//             a sidebar app open inside the page.
 //   mode      the product's one preference (lib/xploresuite/color-mode.ts)
 //   account   the signed-in user; signed out, or while the app lock holds: brand, section and mode
 //             toggle only (the shell's minimal bar), so nothing is reachable from a locked screen
@@ -31,7 +34,9 @@ import { chooseColorMode, readColorMode, subscribeColorMode } from "@/lib/xplore
 import { appRelativePath, suiteAppForPath } from "@/lib/xploresuite/current-app";
 import { setTopBarSearchSlot } from "@/lib/xploresuite/top-bar-search-slot";
 import { translateSuiteApps, useAvailableSuiteApps } from "@/lib/xploresuite/suite-apps";
-import { XsAccountFooter, XsAccountSection, accountAddress } from "@/components/xploresuite/xs-account-items";
+import { XsAccountFooter, XsAccountSection, accountAddress, useGo } from "@/components/xploresuite/xs-account-items";
+import { useSuiteExtraApps } from "@/components/xploresuite/suite-extra-apps";
+import { interceptLeave } from "@/lib/leave-guard";
 import { useAccountStore } from "@/stores/account-store";
 import { XsAbout } from "./xs-about";
 import { SuiteLink } from "./suite-link";
@@ -75,9 +80,19 @@ export function XsTopBar() {
   const allApps: AppSwitcherApp[] = translateSuiteApps(DEFAULT_SWITCHER_APPS, t);
   // the same on the server and while hydrating (a Lite page is prerendered without its mount)
   const appPath = appRelativePath(pathname);
-  const current = suiteAppForPath(allApps, appPath);
+  const { extras, openAppTile, closeInlineApp } = useSuiteExtraApps();
+  // an extra that is a place (Tasks, a plugin page) is the page's app on its own path
+  const current = suiteAppForPath([...allApps, ...extras], appPath);
   // the apps this session can open, by the rule the app rail reads too (lib/xploresuite/suite-apps.ts)
   const apps = useAvailableSuiteApps(allApps, current?.id);
+  const go = useGo();
+  const onAppNavigate = (id: string, e: React.MouseEvent<HTMLElement>) => {
+    const href = [...apps, ...extras].find((a) => a.id === id)?.href;
+    // an action tile (a sidebar app, Add app) stays on the page
+    if (href === undefined || e.defaultPrevented) return;
+    // the grid is gone by the time the user answers, so the way out is replayed, not re-clicked
+    if (!interceptLeave(e, () => { closeInlineApp?.(); go(href); })) closeInlineApp?.();
+  };
 
   // the shell's section override (office: "Docs" ...), cleared with ""
   const [override, setOverride] = React.useState("");
@@ -145,7 +160,9 @@ export function XsTopBar() {
         }}
         search={mailSearch ? <div ref={slotRef} data-xs-top-search-slot="" /> : false}
         apps={isAuthenticated ? apps : false}
-        currentApp={current?.id ?? null}
+        appExtras={isAuthenticated ? extras : undefined}
+        onAppNavigate={onAppNavigate}
+        currentApp={openAppTile ?? current?.id ?? null}
         user={isAuthenticated && name ? { name, email } : undefined}
         settingsHref="/settings"
         onAbout={openAbout}
