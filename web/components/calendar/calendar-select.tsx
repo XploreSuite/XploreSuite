@@ -1,5 +1,6 @@
 "use client";
 
+import { NativeSelect } from "@/components/ui/native-select";
 import { useMemo, type ChangeEvent } from "react";
 import { useTranslations } from "next-intl";
 import { useCollectionNames } from "@/hooks/use-collection-names";
@@ -50,16 +51,17 @@ export function CalendarSelect({ id, calendars, value, onChange, className, titl
     return kind === "event" && cal.isTasksOnly ? t("task_list_not_in_calendar", { name }) : name;
   };
   return (
-    <select
+    // The library's select; the caller's className is layout (width, flex) and goes on its wrapper.
+    <NativeSelect
       id={id}
       value={value}
       onChange={(e: ChangeEvent<HTMLSelectElement>) => onChange(e.target.value)}
       aria-label={rest["aria-label"]}
       title={title}
-      className={className}
+      wrapperClassName={className}
       data-testid="calendar-select"
     >
       <AccountGroupedOptions items={calendars} label={label} />
-    </select>
+    </NativeSelect>
   );
 }
