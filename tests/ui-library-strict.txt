@@ -6,3 +6,4 @@
 # Target end state: every area listed, 0 offenders everywhere.
 mail
 topbar
+calendar
