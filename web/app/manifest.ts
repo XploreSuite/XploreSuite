@@ -52,6 +52,17 @@ type ExtendedManifest = Omit<MetadataRoute.Manifest, "display_override"> & {
 const BASE_PATH = (process.env.NEXT_PUBLIC_BASE_PATH ?? "").replace(/\/+$/, "");
 const withBase = (p: string) => `${BASE_PATH}${p}`;
 
+/**
+ * A screenshot entry with its form factor from its shape: taller than wide is a phone's ("narrow"),
+ * otherwise a computer's ("wide"). Chrome's richer install sheet shows the ones for the device.
+ * An uploaded screenshot is resized to the declared size (app/api/pwa-screenshot), so the declared
+ * size is its shape too.
+ */
+function screenshot(src: string, sizes: `${number}x${number}`) {
+  const [width, height] = sizes.split("x").map(Number);
+  return { src, sizes, type: "image/png", form_factor: height > width ? ("narrow" as const) : ("wide" as const) };
+}
+
 export default async function manifest(): Promise<ExtendedManifest> {
   await configManager.ensureLoaded();
 
@@ -144,12 +155,8 @@ export default async function manifest(): Promise<ExtendedManifest> {
         !!domainOverrides.pwaScreenshotDesktopUrl ||
         sources.pwaScreenshotDesktopUrl?.source !== "default";
       return [
-        hasMobile
-          ? { src: withBase("/api/pwa-screenshot/mobile"), sizes: "540x720", type: "image/png" }
-          : { src: withBase("/screenshot-540x720.png"), sizes: "540x720", type: "image/png" },
-        hasDesktop
-          ? { src: withBase("/api/pwa-screenshot/desktop"), sizes: "1280x720", type: "image/png" }
-          : { src: withBase("/screenshot-1280x720.png"), sizes: "1280x720", type: "image/png" },
+        screenshot(withBase(hasMobile ? "/api/pwa-screenshot/mobile" : "/screenshot-540x720.png"), "540x720"),
+        screenshot(withBase(hasDesktop ? "/api/pwa-screenshot/desktop" : "/screenshot-1280x720.png"), "1280x720"),
       ];
     })(),
     protocol_handlers: [
