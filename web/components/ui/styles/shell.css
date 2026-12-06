@@ -400,6 +400,7 @@ button.xs-sidenav-hd:hover { color: var(--xs-c-text); background: var(--xs-c-hov
   transition: background-color var(--xs-dur-fast) var(--xs-ease-standard), box-shadow var(--xs-dur-fast) var(--xs-ease-standard);
 }
 .xs-sidenav-item:hover { background: var(--xs-c-hover); }
+@media (pointer: coarse) { .xs-sidenav-item { min-height: 44px; } }
 .xs-sidenav-item:focus-visible { outline: 2px solid var(--xs-c-focus); outline-offset: -2px; }
 .xs-sidenav-item .xs-ic { color: var(--xs-c-muted); }
 .xs-sidenav-item[aria-current] { background: var(--xs-c-sel); font-weight: 600; box-shadow: var(--xs-ui-sel-mark); }

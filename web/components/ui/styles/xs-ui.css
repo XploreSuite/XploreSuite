@@ -26,5 +26,6 @@
 @import "./compose.css";
 @import "./compose-forms.css";
 @import "./proofreading.css";
+@import "./tasks.css";
 /* last: a screen's show/hide utilities (md:hidden, max-desk:flex) on library elements */
 @import "./display.css";
