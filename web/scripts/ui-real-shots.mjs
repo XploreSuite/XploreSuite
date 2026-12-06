@@ -43,6 +43,7 @@
 //                   .top); none = the whole mock.)
 //   screen names:   node scripts/ui-real-shots.mjs --list
 //   opt-in extras (e2e only, named in the caption): --tag-chips=on (the app's tag-chips list setting);
+//                   --light-paper=on (the app's "always light email" setting: the composer's light paper in a dark theme);
 //                   --suite-apps=on (the emulator's --suite-apps: the session offers calendars, contacts
 //                   and files, so the rail and the app grid list Calendar, Contacts and Files, and
 //                   Docs, Sheets and Slides when the bundle has the office editor; the apps are empty);
@@ -245,7 +246,8 @@ const MOCK_LIST_SETTINGS = {
   tourCompleted: true,
 };
 const LIST_SETTINGS = SERVER === "e2e" && args["list-settings"] !== "default"
-  ? { ...MOCK_LIST_SETTINGS, ...(args["tag-chips"] === "on" ? { showTagChips: true } : {}) }
+  ? { ...MOCK_LIST_SETTINGS, ...(args["tag-chips"] === "on" ? { showTagChips: true } : {}),
+      ...(args["light-paper"] === "on" ? { emailAlwaysLightMode: true } : {}) }
   : null;
 
 // --org-policy=demo (e2e only): the deployment's policy file (the bundle's /policy.json, which the app
@@ -590,7 +592,7 @@ function caption(sel) {
   if (!code) code = `dev server ${BASE}`;
   lines.push(`${code} · server ${SERVER === "e2e" ? `e2e emulator, mock mailbox, clock ${new Date(SEED_NOW + 5.5 * 3600_000).toISOString().slice(0, 10)} 11:30` : SERVER === "a" ? "instance A" : "dev"} · times IST`);
   lines.push((LIST_SETTINGS
-    ? `app settings: density ${LIST_SETTINGS.density}, attachment chips off, tag chips ${LIST_SETTINGS.showTagChips ? "ON (--tag-chips=on)" : "off"}, onboarding done`
+    ? `app settings: density ${LIST_SETTINGS.density}, attachment chips off, tag chips ${LIST_SETTINGS.showTagChips ? "ON (--tag-chips=on)" : "off"}${LIST_SETTINGS.emailAlwaysLightMode ? ", light paper ON (--light-paper=on)" : ""}, onboarding done`
     : "app settings: defaults")
     + (ORG_POLICY ? " · org policy demo (--org-policy=demo): external-sender label + warning (internal: kovalamspice.example), label Confidential" : "")
     + (SUITE_APPS ? " · suite apps ON (--suite-apps=on): calendars, contacts and files offered, empty" : ""));
