@@ -26,7 +26,7 @@
 // (default 1000 ms, timed in the editor's frame: two animation frames after its <html> took the change), its chrome
 // is then the new tokens, and the editor's page never navigates (no reload). Last, each kind at device scale factor 2: laid
 // out in CSS pixels as at 1 (menu bar and toolbar heights as at 1, the frame's width and height), its canvas backing store the
-// frame's size times 2. Exit 0 only if every
+// frame's size times 2. Idle (the keys elsewhere), the editor makes no WebGL draw call for 3 s. Exit 0 only if every
 // layer passed; 2 = SKIP. All traffic goes to 127.0.0.1; nothing here deletes files.
 'use strict';
 const fs = require('fs');
@@ -354,6 +354,16 @@ async function pickMode(ctx, base, creds, value) {
   try {
     for (const kind of KINDS) {
       const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'light' });
+      // Counts the editor's WebGL draw calls (every frame it draws makes some), for the idle check.
+      await ctx.addInitScript(() => {
+        const gl = globalThis.WebGL2RenderingContext && WebGL2RenderingContext.prototype;
+        if (!gl) return;
+        globalThis.__xsDraws = 0;
+        for (const name of ['drawArrays', 'drawArraysInstanced', 'drawElements', 'drawElementsInstanced']) {
+          const f = gl[name];
+          gl[name] = function (...a) { globalThis.__xsDraws++; return f.apply(this, a); };
+        }
+      });
       const page = await ctx.newPage();
       const errors = [];
       page.on('pageerror', (e) => errors.push(e.message));
@@ -381,6 +391,16 @@ async function pickMode(ctx, base, creds, value) {
               await page.screenshot({ path: path.join(OUT, `${kind}-${theme.id}-${mode}-failed.png`) }).catch(() => {});
             }
           }
+        }
+        // Idle: with the keys elsewhere (the top bar clicked) and the pointer off the editor, the editor draws nothing (no
+        // caret blink, no animation): over 3 s it makes no WebGL draw call. A count, so the machine's load can't move it.
+        {
+          await page.mouse.click(700, 25);
+          await page.waitForTimeout(1000);
+          const before = await frame.evaluate(() => globalThis.__xsDraws);
+          await page.waitForTimeout(3000);
+          const draws = (await frame.evaluate(() => globalThis.__xsDraws)) - before;
+          rows.push({ label: `${kind} idle`, layer: 'no frames drawn', ok: typeof before === 'number' && draws === 0, got: typeof before === 'number' ? `${draws} draw calls in 3 s` : 'draw counter missing', want: '0', token: '-' });
         }
         // Live switches, as a user makes them, with the editor open (no reload): the editor's chrome is the new tokens within ~1 s.
         const navigations = [];
