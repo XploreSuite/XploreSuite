@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) ibis inc.
 // Additional terms under AGPL-3.0 section 7(b): see NOTICE.
-//! ibisOffice on the Linux desktop.
+//! XploreSuite Office on the Linux desktop.
 //!
 //! - Its windows carry the app's id (X11's `WM_CLASS`, Wayland's app id
-//!   `ibisoffice`), which ties them to the app's `.desktop` entry
+//!   `xploresuite-office`), which ties them to the app's `.desktop` entry
 //!   (`StartupWMClass`), and the app's icon.
 //! - Run from its AppImage (`APPIMAGE` and `APPDIR` set by its runtime,
 //!   `crates/ibis-appimage`), the first start asks 「アプリの一覧に登録しますか？」;
-//!   「はい」 writes the AppImage's `.desktop` entry (`linux/ibisoffice.desktop`,
+//!   「はい」 writes the AppImage's `.desktop` entry (`xploresuite-office.desktop`, from `linux/ibisoffice.desktop`,
 //!   with the AppImage as the command) to `~/.local/share/applications/`
-//!   and its icons to `~/.local/share/icons/hicolor/`, which puts ibisOffice
+//!   and its icons to `~/.local/share/icons/hicolor/`, which puts XploreSuite Office
 //!   in the desktop's list of apps and in the 「別のアプリで開く」 list of the
 //!   documents it opens (it does not become their default app); without the
 //!   entry the dock shows no icon, so Help's "Add to List of Apps" asks again
@@ -18,6 +18,9 @@
 //!   is kept in the settings (`app.linux-desktop`: `no`, or the AppImage
 //!   registered), and Help's 「アプリの一覧に登録」 asks again; an AppImage moved elsewhere is registered again at its
 //!   next start, without asking.
+//! - An entry written under the old id (`ibisoffice.desktop` and its icons) goes when the new one is written, and an
+//!   AppImage registered under the old id is registered again under the new one at its next start, without asking: one
+//!   entry in the list of apps, not two.
 
 use gpui_kit::{App, WindowOptions};
 
@@ -134,13 +137,17 @@ mod prompt {
     }
 }
 
-/// The app's id on the Linux desktop (`StartupWMClass` in its `.desktop` entry).
-const APP_ID: &str = "ibisoffice";
+/// The app's id on the Linux desktop (`StartupWMClass` in its `.desktop` entry; the AppImage's entry and icons are named after it).
+const APP_ID: &str = "xploresuite-office";
+/// The id before XploreSuite: an entry the AppImage wrote under it is replaced by the one under [`APP_ID`].
+#[cfg(target_os = "linux")]
+const OLD_APP_ID: &str = "ibisoffice";
 
 /// Give a window's options the app's id and icon (Linux).
 pub(crate) fn identify(options: &mut WindowOptions) {
     if cfg!(target_os = "linux") {
-        options.app_id = Some(APP_ID.to_string());
+        // In the Flatpak its desktop entry is named after the Flatpak's id (`FLATPAK_ID`, io.github.XploreSuite.Office), which Wayland's app id must match.
+        options.app_id = Some(std::env::var("FLATPAK_ID").ok().filter(|id| !id.is_empty()).unwrap_or_else(|| APP_ID.to_string()));
         options.window_decorations = Some(gpui_kit::WindowDecorations::Client);
         #[cfg(all(target_os = "linux", feature = "export"))]
         {
@@ -179,7 +186,14 @@ pub fn start(cx: &mut App) {
         std::thread::spawn(move || remove_old_unpacked(&appdir));
     }
     let registered = settings::get(KEY).unwrap_or_default();
-    if registered == "no" || std::path::Path::new(&registered) == appimage {
+    if registered == "no" {
+        return;
+    }
+    if std::path::Path::new(&registered) == appimage {
+        // Registered here under the old id: the same entry under the new one, once.
+        if registered_under_old_id(&data_home()) {
+            register_logged(&appimage, &appdir);
+        }
         return;
     }
     if !registered.is_empty() {
@@ -278,7 +292,7 @@ fn register_logged(appimage: &std::path::Path, appdir: &std::path::Path) -> bool
     match register(appimage, appdir, &data_home()) {
         Ok(()) => true,
         Err(err) => {
-            log::warn!("registering ibisOffice on the desktop: {err}");
+            log::warn!("registering XploreSuite Office on the desktop: {err}");
             false
         }
     }
@@ -291,7 +305,7 @@ fn data_home() -> std::path::PathBuf {
     env("XDG_DATA_HOME").or_else(|| env("HOME").map(|h| h.join(".local/share"))).unwrap_or_default()
 }
 
-/// The sizes of the icons in the AppImage (`usr/share/icons/hicolor/<n>x<n>/apps/ibisoffice.png`).
+/// The sizes of the icons in the AppImage (`usr/share/icons/hicolor/<n>x<n>/apps/xploresuite-office.png`).
 #[cfg(target_os = "linux")]
 const ICON_SIZES: &[u32] = &[16, 24, 32, 48, 256];
 
@@ -317,12 +331,48 @@ fn register(appimage: &std::path::Path, appdir: &std::path::Path, data: &std::pa
     let partial = apps.join(format!(".{APP_ID}.desktop.partial"));
     std::fs::write(&partial, entry).map_err(|e| err(&partial, e))?;
     std::fs::rename(&partial, &path).map_err(|e| err(&path, e))?;
+    remove_old_entry(data);
     // The cache of which apps open which types, where the desktop keeps one
     // (not all have the tool; the entry works without it).
     if crate::external::may_launch(|| format!("update-desktop-database {}", apps.display())) {
         let _ = std::process::Command::new("update-desktop-database").arg(&apps).status();
     }
     Ok(())
+}
+
+/// Whether `data` (`~/.local/share`) has the entry the AppImage wrote under the old id.
+#[cfg(target_os = "linux")]
+fn registered_under_old_id(data: &std::path::Path) -> bool {
+    old_entry(data).is_some()
+}
+
+/// The entry under the old id in `data`, if the AppImage wrote it (its window class is the old id; a hand-made one is left).
+#[cfg(target_os = "linux")]
+fn old_entry(data: &std::path::Path) -> Option<std::path::PathBuf> {
+    let path = data.join("applications").join(format!("{OLD_APP_ID}.desktop"));
+    let text = std::fs::read_to_string(&path).ok()?;
+    text.lines().any(|l| l == format!("StartupWMClass={OLD_APP_ID}")).then_some(path)
+}
+
+/// Remove the entry and the icons the AppImage wrote under the old id (after the new ones are written).
+#[cfg(target_os = "linux")]
+fn remove_old_entry(data: &std::path::Path) {
+    let Some(entry) = old_entry(data) else { return };
+    match std::fs::remove_file(&entry) {
+        Ok(()) => log::info!("removed the old entry {}", entry.display()),
+        Err(err) => {
+            log::warn!("{}: {err}", entry.display());
+            return;
+        }
+    }
+    for size in ICON_SIZES {
+        let icon = data.join(format!("icons/hicolor/{size}x{size}/apps/{OLD_APP_ID}.png"));
+        if let Err(err) = std::fs::remove_file(&icon)
+            && err.kind() != std::io::ErrorKind::NotFound
+        {
+            log::warn!("{}: {err}", icon.display());
+        }
+    }
 }
 
 /// The `.desktop` entry `template` with its command (`Exec`) starting `appimage`.
@@ -362,29 +412,68 @@ mod tests {
 
     #[test]
     fn the_command_is_the_appimage_quoted() {
-        assert_eq!(exec_argument("/home/a/ibisOffice.AppImage"), "\"/home/a/ibisOffice.AppImage\"");
+        assert_eq!(exec_argument("/home/a/xploresuite-office.AppImage"), "\"/home/a/xploresuite-office.AppImage\"");
         assert_eq!(exec_argument("/home/a b/x$y%z\"q"), "\"/home/a b/x\\\\$y%%z\\\\\"q\"");
+    }
+
+    /// An AppDir as the AppImage has it (its entry and icons named after [`APP_ID`]) and an empty `~/.local/share`, under a folder of the test's own.
+    fn appdir_and_data(test: &str) -> (std::path::PathBuf, std::path::PathBuf, std::path::PathBuf) {
+        let root = std::env::temp_dir().join(format!("xs-linux-desktop-{test}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let appdir = root.join("AppDir");
+        std::fs::create_dir_all(&appdir).unwrap();
+        std::fs::write(appdir.join(format!("{APP_ID}.desktop")), include_str!("../../ibis-office-app/linux/ibisoffice.desktop")).unwrap();
+        for size in ICON_SIZES {
+            let dir = appdir.join(format!("usr/share/icons/hicolor/{size}x{size}/apps"));
+            std::fs::create_dir_all(&dir).unwrap();
+            std::fs::write(dir.join(format!("{APP_ID}.png")), b"png").unwrap();
+        }
+        let data = root.join("share");
+        (root, appdir, data)
     }
 
     #[test]
     fn registering_writes_the_entry_and_the_icons() {
-        let root = std::env::temp_dir().join(format!("ibis-linux-desktop-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&root);
-        let appdir = root.join("AppDir");
-        std::fs::create_dir_all(&appdir).unwrap();
-        std::fs::write(appdir.join("ibisoffice.desktop"), include_str!("../../ibis-office-app/linux/ibisoffice.desktop")).unwrap();
-        for size in ICON_SIZES {
-            let dir = appdir.join(format!("usr/share/icons/hicolor/{size}x{size}/apps"));
-            std::fs::create_dir_all(&dir).unwrap();
-            std::fs::write(dir.join("ibisoffice.png"), b"png").unwrap();
-        }
-        let data = root.join("share");
-        register(std::path::Path::new("/opt/apps/ibisOffice.AppImage"), &appdir, &data).unwrap();
-        let entry = std::fs::read_to_string(data.join("applications/ibisoffice.desktop")).unwrap();
-        assert!(entry.contains("\nExec=\"/opt/apps/ibisOffice.AppImage\" %F\n"));
-        assert!(entry.contains("\nStartupWMClass=ibisoffice\n"));
+        let (root, appdir, data) = appdir_and_data("write");
+        register(std::path::Path::new("/opt/apps/xploresuite-office.AppImage"), &appdir, &data).unwrap();
+        let entry = std::fs::read_to_string(data.join("applications/xploresuite-office.desktop")).unwrap();
+        assert!(entry.contains("\nName=XploreSuite Office\n"));
+        assert!(entry.contains("\nExec=\"/opt/apps/xploresuite-office.AppImage\" %F\n"));
+        assert!(entry.contains("\nIcon=xploresuite-office\n"));
+        assert!(entry.contains("\nStartupWMClass=xploresuite-office\n"));
         assert!(entry.contains("application/vnd.openxmlformats-officedocument.wordprocessingml.document;"));
-        assert!(data.join("icons/hicolor/256x256/apps/ibisoffice.png").exists());
+        assert!(data.join("icons/hicolor/256x256/apps/xploresuite-office.png").exists());
+        assert!(!registered_under_old_id(&data));
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn the_entry_under_the_old_id_is_replaced_not_doubled() {
+        let (root, appdir, data) = appdir_and_data("migrate");
+        // What an earlier version wrote: its entry and icons under the old id.
+        let apps = data.join("applications");
+        std::fs::create_dir_all(&apps).unwrap();
+        std::fs::write(apps.join("ibisoffice.desktop"), "[Desktop Entry]\nName=ibisOffice\nExec=\"/opt/apps/old.AppImage\" %F\nStartupWMClass=ibisoffice\n").unwrap();
+        for size in ICON_SIZES {
+            let dir = data.join(format!("icons/hicolor/{size}x{size}/apps"));
+            std::fs::create_dir_all(&dir).unwrap();
+            std::fs::write(dir.join("ibisoffice.png"), b"old").unwrap();
+        }
+        // Someone else's entry of the same name (not the AppImage's): left as it is.
+        let other_data = root.join("other");
+        std::fs::create_dir_all(other_data.join("applications")).unwrap();
+        std::fs::write(other_data.join("applications/ibisoffice.desktop"), "[Desktop Entry]\nName=ibisOffice\nExec=ibisOffice %F\n").unwrap();
+        assert!(!registered_under_old_id(&other_data));
+
+        assert!(registered_under_old_id(&data), "an entry under the old id is registered again under the new one");
+        register(std::path::Path::new("/opt/apps/xploresuite-office.AppImage"), &appdir, &data).unwrap();
+        assert!(apps.join("xploresuite-office.desktop").exists());
+        assert!(!apps.join("ibisoffice.desktop").exists(), "one entry in the list of apps, not two");
+        for size in ICON_SIZES {
+            assert!(!data.join(format!("icons/hicolor/{size}x{size}/apps/ibisoffice.png")).exists());
+            assert!(data.join(format!("icons/hicolor/{size}x{size}/apps/xploresuite-office.png")).exists());
+        }
+        assert!(!registered_under_old_id(&data));
         let _ = std::fs::remove_dir_all(&root);
     }
 }

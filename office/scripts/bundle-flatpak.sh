@@ -3,13 +3,13 @@
 # Copyright (c) ibis inc.
 # Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 # Build the Linux version as a single-file Flatpak bundle,
-# target/dist/ibisOffice-<version>-Linux-<arch>.flatpak, with its SHA-256
+# target/dist/xploresuite-office-<version>-Linux-<arch>.flatpak, with its SHA-256
 # beside it (.sha256).
 #
 #   scripts/bundle-flatpak.sh            debug build
 #   scripts/bundle-flatpak.sh --release  release build
 #
-# Like scripts/bundle-linux.sh, only the ibisOffice binary, icons, desktop/metainfo
+# Like scripts/bundle-linux.sh, only the xploresuite-office binary, icons, desktop/metainfo
 # files, ECMA-376 art borders data, and third-party license notices are placed in
 # /app. No external shared libraries (.so) are bundled inside the Flatpak.
 set -euo pipefail
@@ -41,18 +41,21 @@ mkdir -p \
   "$STAGE/bin" \
   "$STAGE/share/applications" \
   "$STAGE/share/metainfo" \
-  "$STAGE/share/ibisOffice/artborders" \
-  "$STAGE/share/doc/ibisOffice"
+  "$STAGE/share/xploresuite-office/artborders" \
+  "$STAGE/share/doc/xploresuite-office"
 
-strip -o "$STAGE/bin/ibisOffice" "target/dist/$PROFILE/ibisOffice"
+# The cargo binary is ibisOffice; the package calls it xploresuite-office.
+strip -o "$STAGE/bin/xploresuite-office" "target/dist/$PROFILE/ibisOffice"
 
-# Desktop entry with Icon matching the Flatpak application ID (jp.ne.ibis.ibisOffice).
-sed 's/^Icon=ibisoffice$/Icon=jp.ne.ibis.ibisOffice/' \
+# Desktop entry with Icon and StartupWMClass matching the Flatpak application ID (io.github.XploreSuite.Office; the app takes
+# its window class from FLATPAK_ID).
+sed -e 's/^Icon=xploresuite-office$/Icon=io.github.XploreSuite.Office/' \
+  -e 's/^StartupWMClass=xploresuite-office$/StartupWMClass=io.github.XploreSuite.Office/' \
   crates/ibis-office-app/linux/ibisoffice.desktop \
-  > "$STAGE/share/applications/jp.ne.ibis.ibisOffice.desktop"
+  > "$STAGE/share/applications/io.github.XploreSuite.Office.desktop"
 
 cp crates/ibis-office-app/linux/jp.ne.ibis.ibisOffice.metainfo.xml \
-  "$STAGE/share/metainfo/jp.ne.ibis.ibisOffice.metainfo.xml"
+  "$STAGE/share/metainfo/io.github.XploreSuite.Office.metainfo.xml"
 
 # The product's mark, made from brand/brand.json by tools/apply-brand.py (favicon-16/32/48, icon-24/256).
 ICONS=../brand/dist/xploresuite
@@ -60,15 +63,15 @@ icon_png() { case $1 in 16|32|48) echo "$ICONS/favicon-$1.png" ;; *) echo "$ICON
 for size in 16 24 32 48 256; do
   mkdir -p "$STAGE/share/icons/hicolor/${size}x${size}/apps"
   cp "$(icon_png "$size")" \
-    "$STAGE/share/icons/hicolor/${size}x${size}/apps/jp.ne.ibis.ibisOffice.png"
+    "$STAGE/share/icons/hicolor/${size}x${size}/apps/io.github.XploreSuite.Office.png"
 done
 
 cp crates/ibis-formats/data/artborders/OfficeOpenXML-WordprocessingMLArtBorders.zip \
   crates/ibis-formats/data/artborders/ECMA-NOTICE.txt \
-  "$STAGE/share/ibisOffice/artborders/"
+  "$STAGE/share/xploresuite-office/artborders/"
 
 python3 scripts/gen-web-licenses.py linux
-DOC="$STAGE/share/doc/ibisOffice"
+DOC="$STAGE/share/doc/xploresuite-office"
 # The licence files are in publish/ here, at the top in the public repository (GitHub).
 LIC=publish; [[ -f $LIC/LICENSE ]] || LIC=.
 cp "$LIC/LICENSE" "$DOC/LICENSE"
@@ -77,11 +80,11 @@ cp "$LIC/COMMERCIAL-LICENSE.md" "$DOC/COMMERCIAL-LICENSE.md"
 cp crates/ibis-office-app/linux/license.md "$DOC/third-party-licenses.md"
 cp crates/ibis-office-render/fonts/carlito/OFL.txt "$DOC/Carlito-OFL.txt"
 
-cp crates/ibis-office-app/linux/jp.ne.ibis.ibisOffice.yml "$WORK/jp.ne.ibis.ibisOffice.yml"
+cp crates/ibis-office-app/linux/jp.ne.ibis.ibisOffice.yml "$WORK/io.github.XploreSuite.Office.yml"
 
 (
   cd "$WORK"
-  flatpak-builder --force-clean --repo=repo build-dir jp.ne.ibis.ibisOffice.yml
+  flatpak-builder --force-clean --repo=repo build-dir io.github.XploreSuite.Office.yml
 )
 
 # Verify that no shared libraries (.so) were bundled into /app.
@@ -92,9 +95,9 @@ if [[ -n "$so_files" ]]; then
   exit 1
 fi
 
-OUT="target/dist/ibisOffice-$VERSION-Linux-$ARCH.flatpak"
+OUT="target/dist/xploresuite-office-$VERSION-Linux-$ARCH.flatpak"
 rm -f "$OUT"
-flatpak build-bundle "$WORK/repo" "$OUT" jp.ne.ibis.ibisOffice \
+flatpak build-bundle "$WORK/repo" "$OUT" io.github.XploreSuite.Office \
   --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo
 
 (cd target/dist && sha256sum "$(basename "$OUT")" > "$(basename "$OUT").sha256")

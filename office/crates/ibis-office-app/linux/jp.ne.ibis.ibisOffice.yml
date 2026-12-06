@@ -2,15 +2,15 @@
 # Copyright (c) ibis inc.
 # Additional terms under AGPL-3.0 section 7(b): see NOTICE.
 #
-# Flatpak manifest for ibisOffice.
-# Stages only the pre-built ibisOffice binary, icons, desktop/metainfo files,
+# Flatpak manifest for XploreSuite Office (installed by scripts/bundle-flatpak.sh as io.github.XploreSuite.Office.yml).
+# Stages only the pre-built xploresuite-office binary, icons, desktop/metainfo files,
 # ECMA-376 art borders data, and third-party license notices into /app.
 # No external shared libraries (.so) are bundled inside the Flatpak.
-id: jp.ne.ibis.ibisOffice
+id: io.github.XploreSuite.Office
 runtime: org.freedesktop.Platform
 runtime-version: '24.08'
 sdk: org.freedesktop.Sdk
-command: ibisOffice
+command: xploresuite-office
 
 finish-args:
   - --share=ipc
@@ -24,24 +24,24 @@ finish-args:
   - --talk-name=org.freedesktop.portal.OpenURI
 
 modules:
-  - name: ibisoffice
+  - name: xploresuite-office
     buildsystem: simple
     build-commands:
-      - install -Dm755 staged/bin/ibisOffice /app/bin/ibisOffice
-      - install -Dm644 staged/share/applications/jp.ne.ibis.ibisOffice.desktop /app/share/applications/jp.ne.ibis.ibisOffice.desktop
-      - install -Dm644 staged/share/metainfo/jp.ne.ibis.ibisOffice.metainfo.xml /app/share/metainfo/jp.ne.ibis.ibisOffice.metainfo.xml
+      - install -Dm755 staged/bin/xploresuite-office /app/bin/xploresuite-office
+      - install -Dm644 staged/share/applications/io.github.XploreSuite.Office.desktop /app/share/applications/io.github.XploreSuite.Office.desktop
+      - install -Dm644 staged/share/metainfo/io.github.XploreSuite.Office.metainfo.xml /app/share/metainfo/io.github.XploreSuite.Office.metainfo.xml
       - |
         for size in 16 24 32 48 256; do
-          install -Dm644 "staged/share/icons/hicolor/${size}x${size}/apps/jp.ne.ibis.ibisOffice.png" \
-            "/app/share/icons/hicolor/${size}x${size}/apps/jp.ne.ibis.ibisOffice.png"
+          install -Dm644 "staged/share/icons/hicolor/${size}x${size}/apps/io.github.XploreSuite.Office.png" \
+            "/app/share/icons/hicolor/${size}x${size}/apps/io.github.XploreSuite.Office.png"
         done
-      - install -Dm644 staged/share/ibisOffice/artborders/OfficeOpenXML-WordprocessingMLArtBorders.zip /app/share/ibisOffice/artborders/OfficeOpenXML-WordprocessingMLArtBorders.zip
-      - install -Dm644 staged/share/ibisOffice/artborders/ECMA-NOTICE.txt /app/share/ibisOffice/artborders/ECMA-NOTICE.txt
-      - install -Dm644 staged/share/doc/ibisOffice/LICENSE /app/share/doc/ibisOffice/LICENSE
-      - install -Dm644 staged/share/doc/ibisOffice/COMMERCIAL-LICENSE.md /app/share/doc/ibisOffice/COMMERCIAL-LICENSE.md
-      - install -Dm644 staged/share/doc/ibisOffice/NOTICE /app/share/doc/ibisOffice/NOTICE
-      - install -Dm644 staged/share/doc/ibisOffice/third-party-licenses.md /app/share/doc/ibisOffice/third-party-licenses.md
-      - install -Dm644 staged/share/doc/ibisOffice/Carlito-OFL.txt /app/share/doc/ibisOffice/Carlito-OFL.txt
+      - install -Dm644 staged/share/xploresuite-office/artborders/OfficeOpenXML-WordprocessingMLArtBorders.zip /app/share/xploresuite-office/artborders/OfficeOpenXML-WordprocessingMLArtBorders.zip
+      - install -Dm644 staged/share/xploresuite-office/artborders/ECMA-NOTICE.txt /app/share/xploresuite-office/artborders/ECMA-NOTICE.txt
+      - install -Dm644 staged/share/doc/xploresuite-office/LICENSE /app/share/doc/xploresuite-office/LICENSE
+      - install -Dm644 staged/share/doc/xploresuite-office/COMMERCIAL-LICENSE.md /app/share/doc/xploresuite-office/COMMERCIAL-LICENSE.md
+      - install -Dm644 staged/share/doc/xploresuite-office/NOTICE /app/share/doc/xploresuite-office/NOTICE
+      - install -Dm644 staged/share/doc/xploresuite-office/third-party-licenses.md /app/share/doc/xploresuite-office/third-party-licenses.md
+      - install -Dm644 staged/share/doc/xploresuite-office/Carlito-OFL.txt /app/share/doc/xploresuite-office/Carlito-OFL.txt
     sources:
       - type: dir
         path: .

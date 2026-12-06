@@ -4,7 +4,7 @@
 //! The pictures of Word's art page borders, for drawing: ECMA-376's
 //! `OfficeOpenXML-WordprocessingMLArtBorders.zip`, shipped unmodified in
 //! `data/artborders/` (the macOS bundle's `Contents/Resources/artborders/`,
-//! the Linux AppImage's `usr/share/ibisOffice/artborders/`),
+//! the Linux packages' `usr/share/xploresuite-office/artborders/`),
 //! read when a document first uses an art border.
 //!
 //! The web version fetches the pictures one by one instead (see `web`).
@@ -39,8 +39,8 @@ fn load() -> Option<ArtBorderPictures> {
         places.push(dir.join("../Resources/artborders").join(ZIP));
         // Windows: Resources\artborders\ beside ibisOffice.exe.
         places.push(dir.join("Resources/artborders").join(ZIP));
-        // Linux's AppImage: usr/bin/ibisOffice → usr/share/ibisOffice.
-        places.push(dir.join("../share/ibisOffice/artborders").join(ZIP));
+        // Linux's AppImage and Flatpak: usr/bin/xploresuite-office → usr/share/xploresuite-office.
+        places.push(dir.join("../share/xploresuite-office/artborders").join(ZIP));
     }
     // A build run from the source tree (target/<dir>/release/ibisOffice, or
     // the tests' target/release/deps/…), found from the executable so that
