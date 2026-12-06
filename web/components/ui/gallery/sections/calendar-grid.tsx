@@ -6,7 +6,7 @@
 
 import * as React from "react";
 import { ChevronDown, FoldVertical } from "@/components/icons";
-import { AgendaRow, DayNumber, EventDot, EventReplyMarker, EventTile, GridButton, GridTaskCheck, GridTaskChip, GridTaskOpen } from "../../calendar-grid";
+import { AgendaRow, DayNumber, EventDot, EventReplyMarker, EventTile, type EventTileFill, GridButton, GridTaskCheck, GridTaskChip, GridTaskOpen } from "../../calendar-grid";
 import { Text } from "../../text";
 import { Pane, Specimen, Specimens } from "../demo";
 import type { GallerySection } from "../types";
@@ -17,13 +17,13 @@ const tile: React.CSSProperties = { display: "block", width: 180, height: 44, pa
 const row: React.CSSProperties = { display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" };
 
 function EventTilesDemo() {
-  const fills = [
+  const fills: ReadonlyArray<{ fill: EventTileFill; label: string; strike?: boolean }> = [
     { fill: "solid", label: "Solid" },
     { fill: "tint", label: "Light colours" },
     { fill: "off", label: "Declined", strike: true },
     { fill: "needs-action", label: "Not answered" },
     { fill: "tentative", label: "Maybe" },
-  ] as const;
+  ];
   return (
     <Specimens>
       <Specimen label="Fills (EventTile shape block): solid, light, declined, not answered, maybe" wide>

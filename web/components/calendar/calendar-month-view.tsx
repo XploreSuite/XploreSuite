@@ -499,7 +499,7 @@ export function CalendarMonthView({
     return keys.has(focusKey) ? focusKey : (weeks[0]?.[0] ? dayKey(weeks[0][0]) : selectedKey);
   }, [weeks, selectedKey, focus.date]);
   const { extendTo, commitKeyboard, clearKeyboard } = rangeSelect;
-  const handleDayKeyDown = useCallback((e: React.KeyboardEvent<HTMLButtonElement>, day: Date, dayIndex: number) => {
+  const handleDayKeyDown = useCallback((e: React.KeyboardEvent<HTMLElement>, day: Date, dayIndex: number) => {
     if (e.altKey || e.ctrlKey || e.metaKey) return;
     // Enter over days picked with Shift+arrows creates there; without
     // them it opens the day, as before.
