@@ -1,0 +1,317 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+ * XploreSuite component library: the calendar's grids (../calendar-grid.tsx), tokens only. The day, week,
+ * month and agenda views, the event tiles in them, a task on its due day, and the calendar app's frame.
+ * Screens own the layout (position, size, padding, border widths); the colours, type, corners, shadows
+ * and motion come from here. This sheet is not in a cascade layer, so it sets no padding or size a
+ * screen's layout utility must win over (only the round parts' own size: DayNumber, the dots).
+ *
+ * A data colour (an event's or a calendar's colour, the user's choice) comes in as --xs-ev, and the text
+ * colour readable on it as --xs-ev-on (style={{ "--xs-ev": c, "--xs-ev-on": readableTextOn(c) }}).
+ *
+ *   <button class="xs-ev" data-fill="solid|tint|off|needs-action|tentative|text|dot" data-shape="chip|span|block"
+ *           [data-selected] [data-separated] [data-cut-start] [data-cut-end] [data-dragging] [data-size="xs"]
+ *           [data-raised]>                                                        EventTile (also a <div>)
+ *     <span class="xs-ev-title"> <span class="xs-ev-meta"> <span class="xs-ev-small">    its text roles
+ *   <button class="xs-ev-reply" data-size="sm|md">       EventReplyMarker: "?" / "Reply" in the event's colour
+ *   <span class="xs-ev-dot" data-kind="fill|ring|dashed|more" data-size="xs|sm|md" [data-dim]>    EventDot
+ *   <div class="xs-ev-draft" data-size="sm|xs">          the new event's place in the all-day row / month
+ *   <div class="xs-ev-drag">                             the picture under the pointer while an event is dragged
+ *   <div class="xs-cal-task" data-size="touch|compact">  GridTaskChip
+ *     <button class="xs-cal-task-check" [data-done]>     GridTaskCheck (the circle inside: .xs-cal-task-ring)
+ *     <button class="xs-cal-task-open" [data-done]>      GridTaskOpen
+ *   <button|span class="xs-cal-daynum" data-size="xs|sm|md|lg|xl" data-variant="week|month"
+ *           [data-today] [data-selected] [data-outside] [data-hover]>               DayNumber
+ *   <button class="xs-cal-btn" data-variant="toggle|quiet|more|pill|link">          GridButton
+ *   <div class="xs-cal-wday" [data-today] [data-plain]>   a weekday over a date
+ *   <div class="xs-cal-colhead" [data-size="xs"]>         the month's weekday heads
+ *   <span class="xs-cal-caption" [data-weight="medium"]> 10px muted ("All day", a month's name, a plugin label)
+ *   <span class="xs-cal-hour" data-size="xs|sm|md">       an hour in the time gutter
+ *   .xs-cal-rule / .xs-cal-rule-soft                      the grid's lines (border colour; widths from the screen)
+ *   .xs-cal-ground                                        the grid's own ground (sticky headers, the gutter)
+ *   <div class="xs-cal-cell" [data-hover]>                an all-day cell
+ *   <div class="xs-cal-mcell" [data-outside] [data-selected] [data-drop] [data-picked]>   a month day
+ *   <div class="xs-cal-slot">                             an empty hour (hover, keyboard focus ring)
+ *   .xs-cal-now-dot / .xs-cal-now-line                    the current time
+ *   .xs-cal-resize / .xs-cal-grip                         an event's resize handle and its grip
+ *   .xs-cal-draft / .xs-cal-draft-time                    the drag-create selection and the drop ghost
+ *   .xs-cal-drop-dot / .xs-cal-drop-line / .xs-cal-drop-time    where a dragged event lands
+ *   <button class="xs-cal-agenda-row">                    AgendaRow: an event in the agenda list
+ *   <div class="xs-cal-app" [data-canvas]>                the calendar app's ground (Mountain View: its canvas)
+ *   <div class="xs-cal-sheet" [data-expanded]>            the event editor beside or over the grid
+ *   <div class="xs-cal-scrim">                            behind the expanded editor
+ *   <div class="xs-cal-swipe" data-from="left|right">      a view sliding in after a swipe
+ *   <div class="xs-cal-panel" role="dialog">              PanelDialog: a full-screen editor on a phone
+ */
+
+/* ------------------------------------------------------------------ event tiles */
+.xs-ev {
+  --xs-ev-ring: 0 0 0 0 transparent;
+  --xs-ev-inset: 0 0 0 0 transparent;
+  border-radius: var(--xs-ui-mark-r);
+  font-size: 12px; line-height: calc(16 / 12);
+  color: inherit;
+  box-shadow: var(--xs-ev-ring), var(--xs-ev-inset);
+  transition: opacity var(--xs-dur-fast) var(--xs-ease-standard);
+}
+button.xs-ev { font-family: inherit; cursor: pointer; }
+.xs-ev[data-shape="chip"] { font-weight: 500; }
+.xs-ev[data-size="xs"] { font-size: 10px; line-height: 1.5; }
+.xs-ev:is(button):hover { opacity: .9; }
+.xs-ev[data-dragging], .xs-ev[data-dragging]:hover { opacity: .5; }
+
+/* fills */
+.xs-ev[data-fill="solid"] { background: var(--xs-ev); color: var(--xs-ev-on, var(--xs-c-text)); }
+/* light event colours (the Outlook look): a tint of the colour and a bar in it along the start edge */
+.xs-ev[data-fill="tint"] {
+  background-color: color-mix(in srgb, var(--xs-ev) 20%, var(--xs-c-surface));
+  background-image: linear-gradient(var(--xs-ev), var(--xs-ev));
+  background-origin: border-box; background-repeat: no-repeat;
+  background-position: left top; background-size: 3px 100%;
+  color: var(--xs-c-text);
+}
+.xs-ev[data-fill="tint"]:dir(rtl) { background-position: right top; }
+/* declined or cancelled: no fill, a 1px line in the colour, the colour as text */
+.xs-ev[data-fill="off"] {
+  --xs-ev-inset: inset 0 0 0 1px var(--xs-ev);
+  background: var(--xs-c-surface);
+  color: color-mix(in srgb, var(--xs-ev) 55%, var(--xs-c-text));
+}
+/* an invitation not answered yet: the colour as an outline over a light hatch */
+.xs-ev[data-fill="needs-action"] {
+  --xs-ev-inset: inset 0 0 0 1.5px var(--xs-ev);
+  background-color: var(--xs-c-surface);
+  background-image: repeating-linear-gradient(135deg, color-mix(in srgb, var(--xs-ev) 18%, var(--xs-c-surface)) 0 4px, transparent 4px 8px);
+  color: color-mix(in srgb, var(--xs-ev) 55%, var(--xs-c-text));
+}
+/* answered "maybe": a dashed outline over a light tint */
+.xs-ev[data-fill="tentative"] {
+  background: color-mix(in srgb, var(--xs-ev) 14%, var(--xs-c-surface));
+  color: var(--xs-c-text);
+  border: 1.5px dashed var(--xs-ev);
+}
+/* the month's timed events as coloured text, or a dot and text (#1449) */
+.xs-ev[data-fill="text"] { background: transparent; color: color-mix(in srgb, var(--xs-ev) 55%, var(--xs-c-text)); }
+.xs-ev[data-fill="dot"] { background: transparent; color: var(--xs-c-text); }
+.xs-ev:is([data-fill="text"], [data-fill="dot"]) { transition: background-color var(--xs-dur-fast) var(--xs-ease-standard); }
+.xs-ev:is([data-fill="text"], [data-fill="dot"]):is(button):hover { opacity: 1; background: var(--xs-c-surface2); }
+
+/* the open event; a block's hairline against its neighbours; a shadow for the new event's preview */
+.xs-ev[data-separated] { --xs-ev-ring: 0 0 0 1px var(--xs-c-surface); }
+.xs-ev[data-selected] { --xs-ev-ring: 0 0 0 2px var(--xs-c-primary); }
+.xs-ev[data-raised] { box-shadow: var(--xs-ev-ring), var(--xs-ev-inset), var(--xs-shadow-pop); }
+
+/* cut at the edge of what is drawn: a square edge says it goes on */
+.xs-ev[data-shape="span"][data-cut-start] { border-start-start-radius: 0; border-end-start-radius: 0; }
+.xs-ev[data-shape="span"][data-cut-end] { border-start-end-radius: 0; border-end-end-radius: 0; }
+.xs-ev[data-shape="block"][data-cut-start] { border-start-start-radius: 0; border-start-end-radius: 0; }
+.xs-ev[data-shape="block"][data-cut-end] { border-end-start-radius: 0; border-end-end-radius: 0; }
+
+.xs-ev:focus-visible { outline: 2px solid var(--xs-c-focus); outline-offset: 2px; }
+
+/* its text: the title; the time, place and calendar beside it; the smaller lines of a block */
+.xs-ev-title { font-weight: 500; }
+.xs-ev-meta { font-weight: 400; opacity: .85; }
+.xs-ev-small { font-size: 10.5px; opacity: .85; }
+
+/* the "?" / "Reply" marker of an invitation not answered yet, in the event's colour */
+.xs-ev-reply {
+  border: 0; border-radius: var(--xs-ui-mark-r);
+  background: var(--xs-ev); color: var(--xs-ev-on, var(--xs-c-text));
+  font-family: inherit; font-size: 10px; font-weight: 600; line-height: 1;
+}
+.xs-ev-reply[data-size="md"] { font-size: 12px; line-height: calc(16 / 12); }
+button.xs-ev-reply { cursor: pointer; }
+button.xs-ev-reply:hover { opacity: .9; }
+.xs-ev-reply:focus-visible { outline: 2px solid var(--xs-c-focus); outline-offset: 2px; }
+
+/* a calendar colour as a dot: filled (an event), a ring (a task, or declined / cancelled / unanswered), a
+ * dashed ring (maybe, or the new event's place); "more" stands for what has no room */
+.xs-ev-dot { display: inline-block; flex: none; border-radius: 50%; background: var(--xs-ev, var(--xs-c-muted)); }
+.xs-ev-dot[data-size="xs"] { width: 6px; height: 6px; }
+.xs-ev-dot[data-size="sm"] { width: 8px; height: 8px; }
+.xs-ev-dot[data-size="md"] { width: 9px; height: 9px; }
+.xs-ev-dot[data-kind="ring"] { background: transparent; box-shadow: inset 0 0 0 1px var(--xs-ev, var(--xs-c-muted)); }
+.xs-ev-dot[data-kind="ring"][data-size="md"] { box-shadow: inset 0 0 0 1.5px var(--xs-ev, var(--xs-c-muted)); }
+.xs-ev-dot[data-kind="dashed"] { background: transparent; border: 1px dashed var(--xs-ev, var(--xs-c-muted)); }
+.xs-ev-dot[data-kind="dashed"][data-size="md"] { border-width: 1.5px; }
+.xs-ev-dot[data-kind="more"] { background: color-mix(in srgb, var(--xs-c-muted) 40%, transparent); }
+.xs-ev-dot[data-dim] { opacity: .4; }
+
+/* the new event's place while it is made: a dashed outline in its calendar's colour */
+.xs-ev-draft {
+  border-color: var(--xs-ev); border-radius: var(--xs-ui-mark-r);
+  background: color-mix(in srgb, var(--xs-ev) 6%, var(--xs-c-surface));
+  color: var(--xs-ev);
+  font-size: 12px; font-weight: 500;
+}
+.xs-ev-draft[data-size="xs"] { border-radius: var(--xs-r-check); font-size: 10px; }
+
+/* the drag picture (event-card.tsx sets its place and --xs-ev / --xs-ev-on) */
+.xs-ev-drag {
+  border-radius: var(--xs-ui-mark-r);
+  background: var(--xs-ev); color: var(--xs-ev-on, var(--xs-c-text));
+  font-family: var(--xs-font-ui); font-size: 12px; font-weight: 500;
+}
+
+/* ------------------------------------------------------------------ a task on its due day */
+.xs-cal-task {
+  border-radius: var(--xs-r-check);
+  background-color: color-mix(in srgb, var(--xs-ev) 12.5%, transparent);
+  background-image: linear-gradient(var(--xs-ev), var(--xs-ev));
+  background-origin: border-box; background-repeat: no-repeat;
+  background-position: left top; background-size: 3px 100%;
+  font-size: 10px; font-weight: 500;
+}
+.xs-cal-task:dir(rtl) { background-position: right top; }
+.xs-cal-task[data-size="touch"] { font-size: 12px; line-height: calc(16 / 12); }
+.xs-cal-task-check, .xs-cal-task-open {
+  margin: 0; border: 0; padding: 0; background: transparent; color: inherit;
+  font: inherit; cursor: pointer;
+}
+.xs-cal-task-open { padding-inline-end: 4px; text-align: start; }
+.xs-cal-task-open:hover { opacity: .8; }
+.xs-cal-task-open[data-done] { color: var(--xs-c-muted); text-decoration: line-through; }
+.xs-cal-task-ring {
+  display: flex; align-items: center; justify-content: center;
+  width: 10px; height: 10px; border-radius: 50%;
+  border: 1px solid var(--xs-ev);
+}
+.xs-cal-task[data-size="touch"] .xs-cal-task-ring { width: 16px; height: 16px; }
+.xs-cal-task-check:hover .xs-cal-task-ring { background: var(--xs-c-surface); }
+.xs-cal-task-check[data-done] .xs-cal-task-ring,
+.xs-cal-task-check[data-done]:hover .xs-cal-task-ring { background: var(--xs-c-ok-fg); border-color: var(--xs-c-ok-fg); color: var(--xs-c-surface); }
+.xs-cal-task-ring > svg { width: 8px; height: 8px; }
+.xs-cal-task[data-size="touch"] .xs-cal-task-ring > svg { width: 12px; height: 12px; }
+.xs-cal-task-check:focus-visible, .xs-cal-task-open:focus-visible { outline: 2px solid var(--xs-c-focus); outline-offset: -2px; }
+
+/* ------------------------------------------------------------------ dates and day heads */
+.xs-cal-daynum {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  border: 0; padding: 0; margin: 0; border-radius: 50%;
+  background: transparent; color: var(--xs-c-text);
+  font-family: inherit; line-height: 1;
+  transition: background-color var(--xs-dur-fast) var(--xs-ease-standard), color var(--xs-dur-fast) var(--xs-ease-standard);
+}
+button.xs-cal-daynum { cursor: pointer; }
+.xs-cal-daynum[data-size="xs"] { width: 24px; height: 24px; font-size: 12px; }
+.xs-cal-daynum[data-size="sm"] { width: 28px; height: 28px; font-size: 12px; }
+.xs-cal-daynum[data-size="md"] { width: 32px; height: 32px; font-size: 16px; }
+.xs-cal-daynum[data-size="lg"] { width: 36px; height: 36px; font-size: 20px; }
+.xs-cal-daynum[data-size="xl"] { width: 40px; height: 40px; font-size: 20px; }
+/* week, day and agenda: today filled in the primary colour, the picked day in the hover tint */
+.xs-cal-daynum[data-variant="week"][data-selected] { background: var(--xs-c-hover); font-weight: 500; }
+button.xs-cal-daynum[data-variant="week"]:hover { background: var(--xs-c-surface2); }
+/* month: today filled, the picked day tinted; other months' days muted, this month's medium */
+.xs-cal-daynum[data-variant="month"] { font-weight: 500; }
+.xs-cal-daynum[data-variant="month"][data-outside] { font-weight: 400; color: var(--xs-c-muted); }
+.xs-cal-daynum[data-variant="month"][data-selected] { background: color-mix(in srgb, var(--xs-c-primary) 15%, transparent); color: var(--xs-c-primary); font-weight: 700; }
+.xs-cal-daynum[data-variant="month"][data-hover]:hover { background: var(--xs-c-surface2); }
+.xs-cal-daynum[data-today],
+.xs-cal-daynum[data-today][data-selected] { background: var(--xs-c-primary); color: var(--xs-c-on-primary); font-weight: 600; }
+.xs-cal-daynum[data-variant="month"][data-today] { font-weight: 700; }
+button.xs-cal-daynum[data-variant="week"][data-today]:hover { background: color-mix(in srgb, var(--xs-c-primary) 90%, transparent); }
+.xs-cal-daynum:focus-visible { outline: 2px solid var(--xs-c-focus); outline-offset: 2px; }
+
+.xs-cal-wday { font-size: 11px; font-weight: 500; color: var(--xs-c-muted); }
+.xs-cal-wday[data-plain] { font-weight: 400; }
+.xs-cal-wday[data-today] { color: var(--xs-c-primary); }
+.xs-cal-wday::first-letter { text-transform: uppercase; }
+.xs-cal-colhead { font-size: 12px; line-height: calc(16 / 12); font-weight: 500; color: var(--xs-c-muted); }
+.xs-cal-colhead[data-size="xs"] { font-size: 11px; }
+.xs-cal-caption { font-size: 10px; color: var(--xs-c-muted); }
+.xs-cal-caption[data-weight="medium"] { font-weight: 500; }
+.xs-cal-hour { color: var(--xs-c-muted); }
+.xs-cal-hour[data-size="xs"] { font-size: 9px; }
+.xs-cal-hour[data-size="sm"] { font-size: 10px; }
+.xs-cal-hour[data-size="md"] { font-size: 12px; }
+/* a plugin's mark on a day (the parent is positioned); ring: a hairline of the ground around it */
+.xs-cal-mark { display: block; width: 6px; height: 6px; border-radius: 50%; background: var(--xs-c-muted); }
+.xs-cal-mark[data-ring] { box-shadow: 0 0 0 1px var(--xs-c-surface); }
+
+/* ------------------------------------------------------------------ small controls in the grids */
+.xs-cal-btn {
+  margin: 0; border: 0; background: transparent; color: var(--xs-c-muted);
+  font-family: inherit; font-size: 10px; cursor: pointer;
+  transition: background-color var(--xs-dur-fast) var(--xs-ease-standard), color var(--xs-dur-fast) var(--xs-ease-standard);
+}
+.xs-cal-btn:hover { background: var(--xs-c-surface2); color: var(--xs-c-text); }
+.xs-cal-btn:focus-visible { outline: 2px solid var(--xs-c-focus); outline-offset: 1px; }
+.xs-cal-btn:disabled { cursor: default; opacity: .6; }
+/* the week's "all days / 5 days" switch: on, it is filled */
+.xs-cal-btn[data-variant="toggle"] { border-radius: var(--xs-ui-mark-r); font-weight: 500; }
+.xs-cal-btn[data-variant="toggle"][aria-pressed="true"] { background: var(--xs-c-surface2); color: var(--xs-c-text); }
+/* "+3 ▼" under All day, the all-hours switch */
+.xs-cal-btn[data-variant="quiet"] { border-radius: var(--xs-r-check); }
+/* a month day's "+2 more" */
+.xs-cal-btn[data-variant="more"] { border-radius: var(--xs-ui-mark-r); font-size: 12px; line-height: calc(16 / 12); font-weight: 500; }
+/* events above or below the visible hours */
+.xs-cal-btn[data-variant="pill"] { border-radius: 999px; background: color-mix(in srgb, var(--xs-c-surface2) 90%, transparent); line-height: 1; }
+.xs-cal-btn[data-variant="pill"]:hover { background: var(--xs-c-hover); }
+/* the agenda's "Show earlier": the type around it */
+.xs-cal-btn[data-variant="link"] { border-radius: var(--xs-r-badge); color: inherit; font-size: inherit; }
+.xs-cal-btn[data-variant="link"]:disabled:hover { background: transparent; color: inherit; }
+
+/* ------------------------------------------------------------------ the grid */
+.xs-cal-rule { border-color: var(--xs-c-border); }
+.xs-cal-rule-soft { border-color: color-mix(in srgb, var(--xs-c-border) 50%, transparent); }
+.xs-cal-ground { background: var(--xs-c-surface); }
+.xs-cal-cell { background: var(--xs-c-surface); }
+.xs-cal-cell[data-hover]:hover { background: color-mix(in srgb, var(--xs-c-surface2) 30%, var(--xs-c-surface)); }
+
+.xs-cal-mcell { transition: background-color var(--xs-dur-fast) var(--xs-ease-standard); }
+.xs-cal-mcell[data-outside] { background: color-mix(in srgb, var(--xs-c-surface2) 30%, transparent); }
+.xs-cal-mcell[data-selected] { background: color-mix(in srgb, var(--xs-c-primary) 10%, transparent); }
+.xs-cal-mcell[data-drop] { background: color-mix(in srgb, var(--xs-c-primary) 10%, transparent); box-shadow: inset 0 0 0 2px var(--xs-c-primary); }
+.xs-cal-mcell:hover { background: color-mix(in srgb, var(--xs-c-surface2) 50%, transparent); }
+.xs-cal-mcell[data-picked], .xs-cal-mcell[data-picked]:hover { background: color-mix(in srgb, var(--xs-c-primary) 15%, transparent); }
+
+.xs-cal-slot { outline: none; transition: background-color var(--xs-dur-fast) var(--xs-ease-standard); }
+.xs-cal-slot:hover { background: color-mix(in srgb, var(--xs-c-surface2) 30%, transparent); }
+.xs-cal-slot:focus-visible::after {
+  content: ""; position: absolute; inset: 0; z-index: 15; pointer-events: none;
+  box-shadow: inset 0 0 0 2px var(--xs-c-focus);
+}
+
+.xs-cal-now-dot { border-radius: 50%; background: var(--xs-c-bad-fg); }
+.xs-cal-now-line { background: var(--xs-c-bad-fg); }
+
+.xs-cal-resize { transition: opacity var(--xs-dur-fast) var(--xs-ease-standard); }
+.xs-cal-grip { border-radius: 999px; background: color-mix(in srgb, var(--xs-c-text) 30%, transparent); }
+
+.xs-cal-draft {
+  border-color: color-mix(in srgb, var(--xs-c-primary) 60%, transparent); border-radius: var(--xs-r-badge);
+  background: color-mix(in srgb, var(--xs-c-primary) 15%, var(--xs-c-surface));
+}
+.xs-cal-draft-time { font-size: 10px; font-weight: 500; color: var(--xs-c-primary); }
+.xs-cal-drop-dot { border-radius: 50%; background: var(--xs-c-primary); }
+.xs-cal-drop-line { border-radius: 999px; background: var(--xs-c-primary); }
+.xs-cal-drop-time {
+  border-radius: var(--xs-r-check);
+  background: color-mix(in srgb, var(--xs-c-surface) 90%, transparent); color: var(--xs-c-primary);
+  font-size: 10px; font-weight: 500;
+  box-shadow: var(--xs-shadow-pop);
+}
+
+/* ------------------------------------------------------------------ the agenda */
+.xs-cal-agenda-row {
+  margin: 0; border: 0; border-radius: var(--xs-r-badge);
+  background: transparent; color: inherit; font: inherit; cursor: pointer;
+  transition: background-color var(--xs-dur-fast) var(--xs-ease-standard);
+}
+.xs-cal-agenda-row:hover { background: color-mix(in srgb, var(--xs-c-surface2) 60%, transparent); }
+.xs-cal-agenda-row:focus-visible { outline: 2px solid var(--xs-c-focus); outline-offset: -2px; }
+
+/* ------------------------------------------------------------------ the calendar app's frame */
+.xs-cal-app { background: var(--xs-c-surface); }
+/* Mountain View: the canvas behind its cards, faintly tinted with the primary colour */
+.xs-cal-app[data-canvas] { background: color-mix(in oklab, var(--xs-c-primary) 4%, var(--xs-c-surface)); }
+.xs-cal-sheet { background: var(--xs-c-surface); color: var(--xs-c-text); border-color: var(--xs-c-border); box-shadow: var(--xs-shadow-pop); }
+.xs-cal-sheet[data-expanded] { border-radius: var(--xs-r-card); box-shadow: var(--xs-shadow-dlg); }
+.xs-cal-scrim { background: var(--xs-c-scrim); }
+/* the side the finger swiped from (a physical side, as the swipe is) */
+.xs-cal-swipe[data-from="right"] { animation: xs-cal-swipe-from-right var(--xs-dur-slow) var(--xs-ease-enter); }
+.xs-cal-swipe[data-from="left"] { animation: xs-cal-swipe-from-left var(--xs-dur-slow) var(--xs-ease-enter); }
+@keyframes xs-cal-swipe-from-right { from { opacity: 0; transform: translateX(30%); } to { opacity: 1; transform: translateX(0); } }
+@keyframes xs-cal-swipe-from-left { from { opacity: 0; transform: translateX(-30%); } to { opacity: 1; transform: translateX(0); } }
+.xs-cal-panel { background: var(--xs-c-surface); color: var(--xs-c-text); }
+
