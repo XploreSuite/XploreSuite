@@ -71,7 +71,7 @@ test.describe("desktop", () => {
     await expect(gridEvent(page, "Supplier tasting: Malabar Estates")).toBeVisible();
     await page.getByRole("button", { name: "Next", exact: true }).click();
     await expect(column(page, SUNDAY)).toBeInViewport();
-    await expect(gridEvent(page, "Amma's birthday")).toBeVisible();
+    await expect(page.locator("[data-event-id]").filter({ hasText: "Amma's birthday" }).first()).toBeVisible(); // the day's all-day row
     await page.getByRole("button", { name: "Today", exact: true }).click();
     await expect(column(page, TODAY)).toBeInViewport();
 
@@ -224,7 +224,7 @@ test.describe("phone", () => {
     const pills = page.getByRole("radiogroup", { name: /^Change view, currently/ }).getByRole("radio");
     expect(await pills.count()).toBeGreaterThanOrEqual(4);
     for (const box of await pills.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height))) {
-      expect(Math.round(box)).toBe(44);
+      expect.soft(Math.round(box), "a view pill's height").toBe(44);
     }
 
     // The create button (bottom right) opens the editor.

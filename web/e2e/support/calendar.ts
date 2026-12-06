@@ -9,10 +9,14 @@
 // The clock: 11:30 IST on Saturday 5 December 2026 (the calendar screens of ui-real-shots.mjs use the
 // same day). The seeded week runs Monday 30 November to Sunday 6 December; Wednesday is its middle.
 //
-// On top of the shared guards (no page error, no foreign request): no console error in any test.
+// On top of the shared guards (no page error, no foreign request): no console error in any test
+// (but the 404 that says the server has no organisation appearance).
 import type { Page } from "@playwright/test";
 import { XS_E2E_ORIGIN } from "./env";
 import { test as base, expect, signIn } from "./fixtures";
+
+/** ORG_APPEARANCE_PATH of lib/xploresuite/org-appearance.ts (whose "@/" imports the e2e loader need not resolve). */
+const ORG_APPEARANCE_PATH = "/api/xploresuite/appearance";
 
 /** 11:30 IST on Saturday 5 Dec 2026. */
 export const SEED_NOW = Date.parse("2026-12-05T06:00:00Z");
@@ -33,7 +37,12 @@ export const test = base.extend<{ consoleErrors: void }>({
     async ({ page }, provide) => {
       const errors: string[] = [];
       page.on("console", (message) => {
-        if (message.type() === "error") errors.push(message.text());
+        if (message.type() !== "error") return;
+        const where = message.location().url;
+        // The contract's "no organisation appearance" (lib/xploresuite/org-appearance.ts): a 404 the
+        // browser logs by itself, as against a server without that endpoint.
+        if (where.endsWith(ORG_APPEARANCE_PATH) && message.text().includes("status of 404")) return;
+        errors.push(where ? `${message.text()} (${where.replace(/[?#].*$/, "")})` : message.text());
       });
       await provide();
       expect(errors, "console errors").toEqual([]);
