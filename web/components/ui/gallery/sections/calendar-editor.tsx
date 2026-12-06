@@ -38,16 +38,16 @@ function AvailabilityDemo() {
   return (
     <Specimens>
       <Specimen label="Attendee states: free, busy, tentative, unknown; an optional attendee's busy is faint">
-        <Text as="ul" size="xs" className="flex flex-col gap-1">
+        <ul className="flex flex-col gap-1">
           {(["free", "busy", "tentative", "unknown"] as const).map((status) => (
-            <li key={status} className="flex items-center gap-2">
+            <Text as="li" size="xs" key={status} className="flex items-center gap-2">
               <AvailabilityDot status={status} />
               {status}
               <AvailabilityDot status={status} soft className="ms-3" />
               optional
-            </li>
+            </Text>
           ))}
-        </Text>
+        </ul>
       </Specimen>
       <Specimen label="Scheduling grid: hours, busy, tentative, everyone free, outside hours, not checked, loading, the chosen slot" wide>
         <Pane>
