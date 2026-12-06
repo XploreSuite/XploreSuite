@@ -7,7 +7,7 @@
 //
 //   node e2e/support/xs-stalwart.mjs --bundle=<zip or unpacked export> --port=14190
 //     [--prefixes=/webmail,/admin,/account] [--oauth-client-id=xploresuite-web] [--seed=<module>]
-//     [--suite-apps]
+//     [--suite-apps[=seeded]]
 //
 // --seed: a module whose `fixtures` (records by JMAP type: Mailbox, Email, Thread, ...) replace the
 // built-in ones of those types and whose `blobs` ({blobId: {type, data}}) are served for download,
@@ -19,6 +19,11 @@
 // web app lists Calendar, Contacts and Files (and Docs, Sheets, Slides with an office build) in its
 // rail and app grid. Their calls get the generic responder's answers: empty /get and /query lists,
 // /changes with nothing changed, /set that accepts; each app opens on its empty state.
+// --suite-apps=seeded: the same, with a week of calendar events and a task list around XS_SEED_NOW
+// (e2e/support/mock-calendar.ts: timed, overlapping, all-day, multi-day, across midnight, recurring,
+// an invitation with attendees in every reply state; tasks due today, overdue, upcoming, done).
+// CalendarEvent/query honours `inCalendar` (Stalwart's singular condition, under AND/OR/NOT), so the
+// Tasks calendar reads as tasks-only; other conditions match all and the client expands recurrences.
 //
 // Two halves, one origin (as with a real Stalwart, the app is same-origin with
 // its server):
@@ -235,6 +240,17 @@ function resolveReferences(args, previous) {
   return out;
 }
 
+/** A CalendarEvent/query filter over one record: AND/OR/NOT and inCalendar; other terms match all. */
+function calendarEventMatches(filter, record) {
+  if (!filter) return true;
+  const conditions = filter.conditions ?? [];
+  if (filter.operator === "AND") return conditions.every((c) => calendarEventMatches(c, record));
+  if (filter.operator === "OR") return conditions.some((c) => calendarEventMatches(c, record));
+  if (filter.operator === "NOT") return !conditions.some((c) => calendarEventMatches(c, record));
+  if (filter.inCalendar && !record.calendarIds?.[filter.inCalendar]) return false;
+  return true;
+}
+
 function recordsOf(type) {
   return FIXTURES[type] ?? [];
 }
@@ -370,7 +386,9 @@ function answer(type, method, args) {
     }
     case "query": {
       const role = type === "Mailbox" ? args.filter?.role : undefined;
-      const all = type === "Email" ? queryEmails(args) : recordsOf(type).filter((r) => role === undefined || r.role === role).map((r) => r.id);
+      const all = type === "Email" ? queryEmails(args)
+        : type === "CalendarEvent" ? recordsOf(type).filter((r) => calendarEventMatches(args.filter, r)).map((r) => r.id)
+        : recordsOf(type).filter((r) => role === undefined || r.role === role).map((r) => r.id);
       const position = Math.max(0, Number(args.position ?? 0));
       const limit = args.limit == null ? all.length : Number(args.limit);
       return {
@@ -421,7 +439,8 @@ function answer(type, method, args) {
   }
 }
 
-function jmapAnswer(request) {
+/** One JMAP request's answer from the generic responder (exported for its unit tests). */
+export function jmapAnswer(request) {
   const previous = new Map();
   const methodResponses = [];
   for (const call of Array.isArray(request?.methodCalls) ? request.methodCalls : []) {
@@ -788,7 +807,9 @@ async function main() {
   const port = Number(argValue(argv, "port") ?? 14190);
   const prefixes = (argValue(argv, "prefixes") ?? "/webmail,/admin,/account").split(",").map((p) => p.trim()).filter(Boolean);
   const oauthClientId = argValue(argv, "oauth-client-id") ?? "xploresuite-web";
-  const suiteApps = argv.includes("--suite-apps") || argValue(argv, "suite-apps") === "on";
+  const suiteAppsSeeded = argValue(argv, "suite-apps") === "seeded";
+  const suiteApps = suiteAppsSeeded || argv.includes("--suite-apps") || argValue(argv, "suite-apps") === "on";
+  if (suiteAppsSeeded) seedMailbox(await import(pathToFileURL(join(HERE, "mock-calendar.ts")).href));
   if (!bundle) {
     console.error("[xs-stalwart] --bundle=<zip or unpacked export> is required");
     process.exit(2);
@@ -810,7 +831,7 @@ async function main() {
     process.exit(1);
   });
   server.listen(port, HOST, () => {
-    console.log(`[xs-stalwart] ${bundle} (${entries.size} entries) at ${prefixes.map((p) => `http://${HOST}:${port}${p}/`).join(", ")}, client id ${oauthClientId}${suiteApps ? ", suite apps (calendars, contacts, files)" : ""}`);
+    console.log(`[xs-stalwart] ${bundle} (${entries.size} entries) at ${prefixes.map((p) => `http://${HOST}:${port}${p}/`).join(", ")}, client id ${oauthClientId}${suiteApps ? `, suite apps (calendars, contacts, files${suiteAppsSeeded ? "; calendar seeded" : ""})` : ""}`);
   });
 }
 

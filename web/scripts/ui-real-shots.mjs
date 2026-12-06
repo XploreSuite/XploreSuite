@@ -47,6 +47,8 @@
 //                   --suite-apps=on (the emulator's --suite-apps: the session offers calendars, contacts
 //                   and files, so the rail and the app grid list Calendar, Contacts and Files, and
 //                   Docs, Sheets and Slides when the bundle has the office editor; the apps are empty);
+//                   --suite-apps=seeded (the same, with a week of calendar events and tasks around the run's
+//                   clock, web/e2e/support/mock-calendar.ts; the calendar screens turn it on themselves);
 //                   --org-policy=demo (the external-sender label/warning and a Confidential
 //                   classification label in the deployment's policy file); --list-settings=default
 //                   (the app's default list settings instead of the mock's)
@@ -56,6 +58,11 @@
 //
 // Screens: mail-list, mail-reader, mail-conversation, mail-compose, mail-sidebar (SCREENS below; a new
 // screen is one entry: path, the selector that says it has settled, its pane, optional steps).
+// Calendar screens (real-only: the mock has no calendar, so `shot`, not pair-real): calendar-week,
+// calendar-day, calendar-month, calendar-agenda, calendar-event-popover (the invitation's card, with
+// its attendees and reply buttons), calendar-event-modal (an event opened for editing), tasks-list.
+// On the e2e emulator they use the seeded calendar (--suite-apps=seeded, on by themselves); on
+// instance A they open on the account's own calendar, today.
 // --clip=pane crops to the screen's pane (the part the mock's matching element shows).
 //
 // Theme and mode, the product's way: before the first load, the theme runtime's keys in
@@ -149,6 +156,10 @@ if (!THEMES.includes(theme)) fail(`unknown theme ${theme} (${THEMES.join(", ")})
 const ROW = '[data-testid="email-list-item"], [data-thread-keys]';
 const LIST = "main section:not([aria-label])"; // the message list column (the reader is labelled)
 const READER = 'section[aria-label="Reading pane"]';
+// an event drawn on the week/day grid (timed or all-day), and an event's detail card (a dialog named
+// after the event)
+const GRID_EVENT = "[data-time-column] [data-event-id], [data-all-day] [data-event-id], [data-testid=all-day-grid] [data-event-id]";
+const eventCard = (title) => `[role="dialog"][aria-label^="${title}"]`;
 const SCREENS = {
   "mail-list": {
     path: "/mail", ready: ROW, pane: LIST,
@@ -184,9 +195,64 @@ const SCREENS = {
       await page.waitForSelector('[data-testid="email-composer"]', { timeout: 30000 });
     },
   },
-  // later, one line each, e.g.:
-  // "calendar-week": { path: "/calendar", ready: "<selector>", pane: "<selector>" },
+  // Calendar (real-only, see the header). Dates: the run's today (the e2e clock) and this week's
+  // Wednesday, round which mock-calendar.ts seeds the week (Monday to Sunday, the app's default).
+  "calendar-week": {
+    realOnly: true, suiteApps: true, get path() { return `/calendar/week/${calendarDay(0)}`; },
+    ready: GRID_EVENT, pane: '[role="grid"]:has([data-time-column])',
+  },
+  "calendar-day": {
+    realOnly: true, suiteApps: true, get path() { return `/calendar/day/${calendarDay(0)}`; },
+    ready: GRID_EVENT, pane: '[role="grid"]:has([data-time-column])',
+  },
+  "calendar-month": {
+    realOnly: true, suiteApps: true, get path() { return `/calendar/month/${calendarDay(0)}`; },
+    ready: "[data-week] [data-event-id]", pane: '[role="grid"]:has([data-month-day])',
+  },
+  "calendar-agenda": {
+    realOnly: true, suiteApps: true, get path() { return `/calendar/agenda/${calendarDay(0)}`; },
+    ready: "[data-agenda-day] [data-event-id], [data-agenda-day] [data-agenda-dot]", pane: "[data-agenda-day] >> xpath=..",
+  },
+  "calendar-event-popover": {
+    realOnly: true, suiteApps: true, get path() { return `/calendar/day/${calendarDay(weekMidOffset() + 2)}`; },
+    ready: GRID_EVENT, pane: eventCard("Team lunch"),
+    note: "the invitation (Team lunch, Friday): organiser Priya Menon, my answer pending, attendees accepted / tentative / declined",
+    steps: (page) => openEventCard(page, "Team lunch"),
+  },
+  "calendar-event-modal": {
+    realOnly: true, suiteApps: true, get path() { return `/calendar/day/${calendarDay(0)}`; },
+    ready: GRID_EVENT, pane: '[data-testid="event-panel"]',
+    note: "Supplier tasting (today 12:00): its card, then E (edit)",
+    steps: async (page) => {
+      await openEventCard(page, "Supplier tasting");
+      await page.keyboard.press("e");
+      await page.waitForSelector('[data-testid="event-panel"]', { timeout: 30000 });
+    },
+  },
+  "tasks-list": {
+    realOnly: true, suiteApps: true, path: "/tasks",
+    ready: "[data-task-id]", pane: '[data-task-id] >> xpath=ancestor::div[contains(@class,"overflow-y-auto")][1]',
+  },
 };
+
+
+/** The run's today in IST (the e2e clock; the real date elsewhere), `days` on, as YYYY-MM-DD. */
+function calendarDay(days) {
+  const now = new Date((SERVER === "e2e" ? SEED_NOW : Date.now()) + 5.5 * 3600_000);
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + days)).toISOString().slice(0, 10);
+}
+/** Days from today to this week's Wednesday (weeks start on Monday), as mock-calendar.ts counts. */
+function weekMidOffset() {
+  const dow = new Date((SERVER === "e2e" ? SEED_NOW : Date.now()) + 5.5 * 3600_000).getUTCDay();
+  return 2 - ((dow + 6) % 7);
+}
+/** Clicks the first event card whose text has `title`, and waits for its detail card. */
+async function openEventCard(page, title) {
+  const card = page.locator("[data-event-id]").filter({ hasText: title }).first();
+  if ((await card.count()) === 0) fail(`no event "${title}" on the screen`);
+  await card.click();
+  await page.waitForSelector(eventCard(title), { timeout: 30000 });
+}
 
 // --flow=<name>: a screen that only exists after a user action, in place of --screen (same fields).
 const EXTERNAL_CONFIRM = '[data-external-recipient-confirm] [role="alertdialog"]';
@@ -263,9 +329,12 @@ const ORG_POLICY_DEMO = {
   },
 };
 const ORG_POLICY = SERVER === "e2e" && args["org-policy"] === "demo" ? ORG_POLICY_DEMO : null;
-// --suite-apps=on (e2e only): the emulator offers the calendar, contacts and files capabilities.
-const SUITE_APPS = SERVER === "e2e" && args["suite-apps"] === "on";
-if (args["suite-apps"] && args["suite-apps"] !== "on") fail("--suite-apps takes on");
+// --suite-apps=on (e2e only): the emulator offers the calendar, contacts and files capabilities;
+// =seeded adds the calendar seed. The calendar screens ask for it themselves.
+if (args["suite-apps"] && !["on", "seeded"].includes(args["suite-apps"])) fail("--suite-apps takes on or seeded");
+const SUITE_APPS = SERVER !== "e2e" ? null
+  : SCREENS[args.screen]?.suiteApps ? "seeded"
+  : args["suite-apps"] || null;
 if (args["org-policy"] && args["org-policy"] !== "demo") fail("--org-policy takes demo");
 
 function fail(msg) {
@@ -376,7 +445,7 @@ async function startE2eServer() {
   const child = spawn(process.execPath, [join(here, "..", "e2e", "support", "xs-stalwart.mjs"), `--bundle=${BUNDLE}`, `--port=${E2E_PORT}`,
     "--prefixes=/webmail,/admin,/account", "--oauth-client-id=xploresuite-web",
     `--seed=${resolve(args.seed || join(here, "..", "e2e", "support", "mock-mailbox.ts"))}`,
-    ...(SUITE_APPS ? ["--suite-apps"] : [])],
+    ...(SUITE_APPS === "seeded" ? ["--suite-apps=seeded"] : SUITE_APPS ? ["--suite-apps"] : [])],
     { stdio: ["ignore", "ignore", "inherit"], env: { ...process.env, XS_SEED_NOW: String(SEED_NOW), NODE_NO_WARNINGS: "1" } });
   emulator = child;
   for (let i = 0; i < 120; i++) {
@@ -563,6 +632,7 @@ async function probe(page) {
 }
 
 async function pairReal() {
+  if (!args.url && !args.flow && SCREENS[args.screen]?.realOnly) fail(`${args.screen} is real-only (the mock has no such screen): use shot, not pair-real`);
   const out = resolve(args.out);
   const stem = out.replace(/\.png$/, "");
   const real = `${stem}.real.png`;
@@ -595,7 +665,8 @@ function caption(sel) {
     ? `app settings: density ${LIST_SETTINGS.density}, attachment chips off, tag chips ${LIST_SETTINGS.showTagChips ? "ON (--tag-chips=on)" : "off"}${LIST_SETTINGS.emailAlwaysLightMode ? ", light paper ON (--light-paper=on)" : ""}, onboarding done`
     : "app settings: defaults")
     + (ORG_POLICY ? " · org policy demo (--org-policy=demo): external-sender label + warning (internal: kovalamspice.example), label Confidential" : "")
-    + (SUITE_APPS ? " · suite apps ON (--suite-apps=on): calendars, contacts and files offered, empty" : ""));
+    + (SUITE_APPS === "seeded" ? " · suite apps ON, calendar seeded (--suite-apps=seeded): a week of events and tasks round the clock"
+      : SUITE_APPS ? " · suite apps ON (--suite-apps=on): calendars, contacts and files offered, empty" : ""));
   const note = !args.url && (args.flow ? FLOWS[args.flow]?.note : SCREENS[args.screen]?.note);
   if (note) lines.push(note);
   return lines.join("\n");
