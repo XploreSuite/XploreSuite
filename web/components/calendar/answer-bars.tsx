@@ -9,6 +9,7 @@ import type { Calendar, CalendarEvent, CalendarParticipant, Principal } from "@/
 import { accountOwnerOf, resolveAnswerTargets, type AccountOwner, type AnswerTarget, type AnswerView } from "@/lib/calendar-delegate";
 import { getUserParticipantId } from "@/lib/calendar-participants";
 import { RsvpButtons } from "./rsvp-buttons";
+import { Text } from "@/components/ui/text";
 
 type Status = CalendarParticipant["participationStatus"];
 
@@ -176,21 +177,21 @@ export function AnswerBars({ view, size, onRespond, className }: {
               className="flex flex-wrap items-center justify-between gap-2"
               data-testid={target.kind === "owner" ? "answer-for-owner" : "answer-self"}
             >
-              <span className={size === "xs" ? "text-xs font-medium text-muted-foreground" : "text-sm font-medium"}>{label}</span>
+              <Text size={size === "xs" ? "xs" : "md"} weight="medium" tone={size === "xs" ? "muted" : undefined}>{label}</Text>
               <RsvpButtons status={target.status} onRespond={(status) => onRespond(target, status)} size={size} />
             </div>
           );
         })}
       </div>
       {view.note && (
-        <p className="mt-2 text-xs text-muted-foreground" role="note" data-testid={`answer-note-${view.note.kind}`}>
+        <Text as="p" size="xs" tone="muted" className="mt-2" role="note" data-testid={`answer-note-${view.note.kind}`}>
           {tDelegate(view.note.kind, { name: view.note.owner })}
-        </p>
+        </Text>
       )}
       {view.answeredBy && (
-        <p className="mt-2 text-xs text-muted-foreground" data-testid="answered-by">
+        <Text as="p" size="xs" tone="muted" className="mt-2" data-testid="answered-by">
           {tDelegate("answered_by", { who: view.answeredBy })}
-        </p>
+        </Text>
       )}
     </div>
   );
