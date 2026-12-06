@@ -80,12 +80,13 @@ function TagPickerDemo() {
           ))}
         </MenuPanel>
       </Specimen>
-      <Specimen label="Swatch dots: sm, md, lg, none">
+      <Specimen label="Swatch dots: sm, md, lg, none, ring (a cancelled event)">
         <div className="flex items-center gap-3">
           <SwatchDot color="#c5221f" size="sm" />
           <SwatchDot color="#1e6f3d" />
           <SwatchDot color="#d97706" size="lg" />
           <SwatchDot empty />
+          <SwatchDot color="#1e6f3d" ring />
         </div>
       </Specimen>
     </Specimens>
@@ -221,7 +222,7 @@ function ResultsDemo() {
 }
 
 export const sections: GallerySection[] = [
-  { id: "tag-picker", title: "PickerRow, SwatchDot (tag picker)", group: "Overlays", description: "Menu rows with a colour dot in the user's tag colour, a tick or dash at the end, a filter, New tag; touch rows.", variants: 9, Demo: TagPickerDemo },
+  { id: "tag-picker", title: "PickerRow, SwatchDot (tag picker)", group: "Overlays", description: "Menu rows with a colour dot in the user's tag colour, a tick or dash at the end, a filter, New tag; touch rows; a ring dot.", variants: 9, Demo: TagPickerDemo },
   { id: "rules-panel", title: "PickerRow (rules panel)", group: "Overlays", description: "Rows that lead on (chevron), a hint, disabled, danger; a folder that only groups; nested rows.", variants: 6, Demo: RulesPanelDemo },
   { id: "option-list", title: "OptionList (folder list in a dialog)", group: "Inputs", description: "A listbox in place: arrows, Home, End and type-ahead; groups, separators, the current folder disabled.", variants: 4, Demo: MoveListDemo },
   { id: "picker-trigger", title: "PickerTrigger (classification label)", group: "Inputs", description: "The chip that shows the choice in its own colour, a dashed chip for none, red and pulsing when required; the open radio group.", variants: 5, Demo: LabelPickerDemo },

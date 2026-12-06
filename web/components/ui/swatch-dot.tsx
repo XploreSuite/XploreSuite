@@ -15,8 +15,15 @@ export interface SwatchDotProps extends Omit<React.HTMLAttributes<HTMLSpanElemen
   paletteClassName?: string;
   /** No colour: a dashed ring ("No label"). */
   empty?: boolean;
+  /**
+   * The colour as a ring, not a fill: something in that colour that is off or not happening (a
+   * cancelled or declined event). Takes `color`; a palette class draws a fill, so it stays one.
+   */
+  ring?: boolean;
   /** sm 10px, md 12px (default), lg 14px (touch rows). */
   size?: "sm" | "md" | "lg";
+  /** bar: a 4px strip across its container in the colour (the accent along an event's top edge). */
+  shape?: "dot" | "bar";
 }
 
 /**
@@ -24,7 +31,7 @@ export interface SwatchDotProps extends Omit<React.HTMLAttributes<HTMLSpanElemen
  * row. Decorative: the row's text names the choice, never the colour alone.
  */
 const SwatchDot = React.forwardRef<HTMLSpanElement, SwatchDotProps>(function SwatchDot(
-  { color, paletteClassName, empty, size = "md", className, style, ...props },
+  { color, paletteClassName, empty, ring, size = "md", shape = "dot", className, style, ...props },
   ref,
 ) {
   const palette = !empty && !!paletteClassName;
@@ -34,8 +41,10 @@ const SwatchDot = React.forwardRef<HTMLSpanElement, SwatchDotProps>(function Swa
       aria-hidden="true"
       data-slot="swatch-dot"
       data-size={size === "md" ? undefined : size}
+      data-shape={shape === "bar" ? "bar" : undefined}
       data-palette={palette ? "" : undefined}
       data-empty={empty ? "" : undefined}
+      data-ring={ring && !empty && !palette ? "" : undefined}
       className={cn("xs-dot", palette && paletteClassName, className)}
       style={!empty && !palette && color ? ({ "--xs-swatch": color, ...style } as React.CSSProperties) : style}
       {...props}

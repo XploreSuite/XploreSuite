@@ -8,6 +8,9 @@ import { ToolbarSearch } from "@/components/ui/toolbar";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Spinner } from "@/components/ui/spinner";
+import { ListRow } from "@/components/ui/list-row";
+import { SwatchDot } from "@/components/ui/swatch-dot";
+import { Text } from "@/components/ui/text";
 import { cn } from "@/lib/utils";
 import { useDisplayDateFormatter } from "@/hooks/use-display-date-formatter";
 import { getEventEndDate, getEventStartDate, getPrimaryCalendarId } from "@/lib/calendar-utils";
@@ -109,7 +112,7 @@ export function CalendarSearchResults({
     : format(date, "HH:mm");
 
   // ↑/↓ walk the list, ↑ on the first row goes back to the search box (R8).
-  const handleRowKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
+  const handleRowKeyDown = (e: KeyboardEvent<HTMLElement>) => {
     if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
     e.preventDefault();
     const rows = Array.from(listRef.current?.querySelectorAll<HTMLElement>(RESULT_SELECTOR) ?? []);
@@ -133,39 +136,43 @@ export function CalendarSearchResults({
     const sameYear = start.getFullYear() === thisYear;
     const title = ev.title || t("events.no_title");
     return (
-      <button
+      <ListRow
         key={ev.id}
-        type="button"
+        layout="free"
         data-search-result
         onClick={(e) => onSelectEvent(ev, e.currentTarget.getBoundingClientRect())}
         onContextMenu={onContextMenuEvent ? (e) => onContextMenuEvent(e, ev) : undefined}
         onKeyDown={handleRowKeyDown}
-        className="w-full flex items-start gap-3 px-2 sm:px-4 rounded-md hover:bg-muted/60 focus-visible:bg-muted/60 outline-none focus-inset transition-colors text-start"
+        className="w-full px-2 sm:px-4 text-start"
         style={{ paddingBlock: "var(--density-item-py)" }}
       >
-        <span className="w-24 sm:w-32 flex-shrink-0 text-sm leading-tight">
-          <span className="block text-foreground">
+        <span className="flex items-start gap-3">
+        <Text size="sm" className="w-24 sm:w-32 flex-shrink-0 leading-tight">
+          <span className="block">
             {intlFormatter.dateTime(start, sameYear
               ? { weekday: "short", month: "short", day: "numeric" }
               : { month: "short", day: "numeric", year: "numeric" })}
           </span>
-          <span className="block text-xs text-muted-foreground tabular-nums">
+          <Text size="xs" tone="muted" numeric className="block">
             {ev.showWithoutTime ? t("events.all_day") : <bdi dir="ltr">{`${formatTime(start)} – ${formatTime(end)}`}</bdi>}
-          </span>
-        </span>
-        <span
-          className="w-[9px] h-[9px] mt-[5.5px] rounded-full flex-shrink-0"
-          style={isInactive ? { boxShadow: `inset 0 0 0 1.5px ${color}` } : { backgroundColor: color }}
+          </Text>
+        </Text>
+        <SwatchDot
+          color={color}
+          size="sm"
+          className="mt-1 flex-shrink-0"
+          ring={isInactive}
+          data-inactive={isInactive ? "" : undefined}
           aria-hidden="true"
         />
         <span className="flex-1 min-w-0">
           <span className="flex min-w-0">
-            <span dir="auto" className={cn("text-sm font-medium truncate", isInactive && "line-through text-muted-foreground")} title={title}>
+            <Text size="sm" weight="medium" truncate tone={isInactive ? "muted" : undefined} dir="auto" className={cn(isInactive && "line-through")} title={title}>
               {title}
-            </span>
+            </Text>
           </span>
           {(meta || repeats) && (
-            <span className="flex items-center gap-2 text-xs text-muted-foreground mt-0.5 min-w-0">
+            <Text size="xs" tone="muted" className="flex items-center gap-2 mt-0.5 min-w-0">
               {locationName && <MapPin className="w-3 h-3 flex-shrink-0" aria-hidden="true" />}
               {meta && <span dir="auto" className="truncate" title={meta}>{meta}</span>}
               {repeats && (
@@ -174,18 +181,19 @@ export function CalendarSearchResults({
                   {t("search.repeats")}
                 </span>
               )}
-            </span>
+            </Text>
           )}
         </span>
-      </button>
+        </span>
+      </ListRow>
     );
   };
 
   const section = (id: string, label: string, events: CalendarEvent[]) => events.length > 0 && (
     <section aria-labelledby={id} className="py-1">
-      <h2 id={id} className="px-2 sm:px-4 pt-3 pb-1 text-xs font-medium text-muted-foreground">
+      <Text as="h2" id={id} size="xs" weight="medium" tone="muted" className="block px-2 sm:px-4 pt-3 pb-1">
         {label}
-      </h2>
+      </Text>
       <div className="px-1 sm:px-2">{events.map(renderRow)}</div>
     </section>
   );
