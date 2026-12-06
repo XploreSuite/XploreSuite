@@ -64,8 +64,8 @@ describe('EventCard of an invitation', () => {
     render(<EventCard event={event} calendar={calendar} variant={variant} currentUserEmails={me} onReply={onReply} />);
     const card = screen.getByRole('button', { name: /UXFIX-grid weekly sync/ });
     expect(card.dataset.replyState).toBe('needs-action');
-    expect(card.style.boxShadow).toContain('inset 0 0 0 1.5px');
-    expect(card.style.backgroundImage).toContain('repeating-linear-gradient');
+    // The library draws the outline over a hatch (styles/calendar-grid.css .xs-ev[data-fill="needs-action"]).
+    expect(card.dataset.fill).toBe('needs-action');
     // Said in words too, not only by the look.
     expect(card.getAttribute('aria-label')).toContain('status_needs_action');
     const marker = screen.getByRole('button', { name: 'reply_to_invitation' });
@@ -77,7 +77,7 @@ describe('EventCard of an invitation', () => {
     render(<EventCard event={invitation('tentative')} calendar={calendar} variant="span" currentUserEmails={me} onReply={vi.fn()} />);
     const card = screen.getByRole('button');
     expect(card.dataset.replyState).toBe('tentative');
-    expect(card.style.border).toContain('dashed');
+    expect(card.dataset.fill).toBe('tentative');
     expect(screen.queryByRole('button', { name: 'reply_to_invitation' })).toBeNull();
   });
 
@@ -85,7 +85,7 @@ describe('EventCard of an invitation', () => {
     render(<EventCard event={invitation('accepted')} calendar={calendar} variant="span" currentUserEmails={me} onReply={vi.fn()} />);
     const card = screen.getByRole('button');
     expect(card.dataset.replyState).toBeUndefined();
-    expect(card.style.backgroundImage).toBe('');
+    expect(card.dataset.fill).toBe('solid');
   });
 
   describe('with two logins', () => {

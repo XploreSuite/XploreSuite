@@ -67,7 +67,7 @@ describe('month view timed event style (#1449)', () => {
   it('draws every event as a bar by default', () => {
     renderView(all);
     for (const title of ['Event timed', 'Event allday', 'Event multi']) {
-      expect(card(title).style.backgroundColor, title).not.toBe('');
+      expect(card(title).dataset.fill, title).toBe('solid');
       expect(card(title).hasAttribute('data-timed-style'), title).toBe(false);
     }
   });
@@ -77,9 +77,9 @@ describe('month view timed event style (#1449)', () => {
     renderView(all);
     const el = card('Event timed');
     expect(el.getAttribute('data-timed-style')).toBe('text');
-    expect(el.style.backgroundColor).toBe('');
-    expect(el.style.color).toContain('color-mix');
-    expect(el.style.color).toContain('#123456');
+    // No fill; the library writes the text in the colour (.xs-ev[data-fill="text"]).
+    expect(el.dataset.fill).toBe('text');
+    expect(el.style.getPropertyValue('--xs-ev')).toBe('#123456');
     // The start time shows even with "Show time in month view" off.
     expect(el.textContent).toContain('09:30');
     expect(el.querySelector('[data-event-dot]')).toBeNull();
@@ -90,9 +90,10 @@ describe('month view timed event style (#1449)', () => {
     renderView(all);
     const el = card('Event timed');
     expect(el.getAttribute('data-timed-style')).toBe('dot');
-    expect(el.style.backgroundColor).toBe('');
-    expect(el.style.color).toBe('var(--color-foreground)');
-    expect(el.querySelector<HTMLElement>('[data-event-dot]')?.style.backgroundColor).toBe('rgb(18, 52, 86)');
+    // No fill, text in the text colour; the dot takes the tile's --xs-ev.
+    expect(el.dataset.fill).toBe('dot');
+    expect(el.style.getPropertyValue('--xs-ev')).toBe('#123456');
+    expect(el.querySelector<HTMLElement>('[data-event-dot]')).toHaveClass('xs-ev-dot');
     expect(el.textContent).toContain('09:30');
   });
 
@@ -101,11 +102,11 @@ describe('month view timed event style (#1449)', () => {
     renderView(all);
     for (const title of ['Event allday', 'Event multi']) {
       expect(card(title).hasAttribute('data-timed-style'), title).toBe(false);
-      expect(card(title).style.backgroundColor, title).not.toBe('');
+      expect(card(title).dataset.fill, title).toBe('solid');
     }
     for (const title of ['Event cancelled', 'Event declined']) {
       expect(card(title).hasAttribute('data-timed-style'), title).toBe(false);
-      expect(card(title).style.boxShadow, title).toContain('inset 0 0 0 1px');
+      expect(card(title).dataset.fill, title).toBe('off');
       expect(screen.getByText(title)).toHaveClass('line-through');
     }
   });
@@ -126,7 +127,7 @@ describe('month view timed event style (#1449)', () => {
         selectedEventId="timed"
       />,
     );
-    expect(card('Event timed').style.boxShadow).toContain('var(--color-primary)');
+    expect(card('Event timed')).toHaveAttribute('data-selected');
   });
 
   it('can be preset by an admin policy, and only with a known style', () => {

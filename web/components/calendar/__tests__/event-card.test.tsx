@@ -47,7 +47,7 @@ describe('EventCard', () => {
   it.each(['chip', 'span', 'block'] as const)('strikes through an occurrence the user declined (%s)', (variant) => {
     render(<EventCard event={makeOccurrence('a', 'declined')} variant={variant} currentUserEmails={me} />);
     const card = screen.getByRole('button');
-    expect(card.style.boxShadow).toContain('inset 0 0 0 1px');
+    expect(card.dataset.fill).toBe('off');
     expect(card.getAttribute('aria-label')).toMatch(/, participants\.declined$/);
     expect(screen.getByText('Standup a')).toHaveClass('line-through');
   });
@@ -60,7 +60,7 @@ describe('EventCard', () => {
       </>
     );
     for (const card of screen.getAllByRole('button')) {
-      expect(card.style.boxShadow).not.toContain('inset');
+      expect(card.dataset.fill).not.toBe('off');
       expect(card.getAttribute('aria-label')).not.toMatch(/declined/);
     }
     expect(screen.getByText('Standup a')).not.toHaveClass('line-through');
@@ -70,7 +70,7 @@ describe('EventCard', () => {
     const event = makeOccurrence('a', 'accepted');
     event.participants!.org.participationStatus = 'declined';
     render(<EventCard event={event} variant="block" currentUserEmails={me} />);
-    expect(screen.getByRole('button').style.boxShadow).not.toContain('inset');
+    expect(screen.getByRole('button').dataset.fill).toBe('solid');
   });
 
   it('labels a cancelled event as cancelled even when the user declined it', () => {
@@ -90,15 +90,17 @@ describe('EventCard fill', () => {
   it.each(['chip', 'span', 'block'] as const)('fills the %s with the calendar colour and readable text', (variant) => {
     render(<EventCard event={makeOccurrence('a', 'accepted')} calendar={calendar} variant={variant} currentUserEmails={me} />);
     const card = screen.getByRole('button');
-    expect(card.style.backgroundColor).toBe('rgb(34, 197, 94)');
-    expect(card.style.color).toBe('rgb(17, 24, 39)');
+    expect(card).toHaveClass('xs-ev');
+    expect(card.dataset.fill).toBe('solid');
+    expect(card.style.getPropertyValue('--xs-ev')).toBe('#22c55e');
+    expect(card.style.getPropertyValue('--xs-ev-on')).toBe('#111827');
   });
 
   it('keeps the selection ring next to the declined outline', () => {
     render(<EventCard event={makeOccurrence('a', 'declined')} calendar={calendar} variant="block" isSelected currentUserEmails={me} />);
-    const shadow = screen.getByRole('button').style.boxShadow;
-    expect(shadow).toContain('0 0 0 2px var(--color-primary)');
-    expect(shadow).toContain('inset 0 0 0 1px');
+    const card = screen.getByRole('button');
+    expect(card).toHaveAttribute('data-selected');
+    expect(card.dataset.fill).toBe('off');
   });
 
   describe('with light event colours', () => {
@@ -108,17 +110,14 @@ describe('EventCard fill', () => {
     it.each(['chip', 'span', 'block'] as const)('tints the %s and draws the calendar colour as a bar at its start', (variant) => {
       render(<EventCard event={makeOccurrence('a', 'accepted')} calendar={calendar} variant={variant} currentUserEmails={me} />);
       const card = screen.getByRole('button');
-      expect(card).toHaveClass('start-bar');
-      expect(card.style.getPropertyValue('--start-bar')).toBe('#22c55e');
-      expect(card.style.backgroundColor).not.toBe('rgb(34, 197, 94)');
-      expect(card.style.color).toBe('var(--color-foreground)');
+      expect(card.dataset.fill).toBe('tint');
+      expect(card.style.getPropertyValue('--xs-ev')).toBe('#22c55e');
     });
 
     it('keeps the outline of a declined event, without a bar', () => {
       render(<EventCard event={makeOccurrence('a', 'declined')} calendar={calendar} variant="block" currentUserEmails={me} />);
       const card = screen.getByRole('button');
-      expect(card).not.toHaveClass('start-bar');
-      expect(card.style.boxShadow).toContain('inset 0 0 0 1px');
+      expect(card.dataset.fill).toBe('off');
     });
   });
 });
@@ -145,7 +144,7 @@ describe('EventCard colour settings', () => {
     useSettingsStore.setState({ colorBlindPalette: true });
     render(<EventCard event={makeOccurrence('a', 'accepted')} calendar={calendar} variant="block" currentUserEmails={me} />);
     // #009E73, the palette's bluish green
-    expect(screen.getByRole('button').style.backgroundColor).toBe('rgb(0, 158, 115)');
+    expect(screen.getByRole('button').style.getPropertyValue('--xs-ev').toLowerCase()).toBe('#009e73');
     expect(calendar.color).toBe('#22c55e');
   });
 });

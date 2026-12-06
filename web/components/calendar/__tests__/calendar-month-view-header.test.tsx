@@ -31,7 +31,7 @@ describe('CalendarMonthView header layout', () => {
     // The header row should be sticky top-0 and inside the scroll container
     const headerRow = headers[0].closest<HTMLElement>('[role="row"]');
     expect(headerRow).not.toBeNull();
-    expect(headerRow).toHaveClass('sticky', 'top-0', 'z-50', 'bg-background');
+    expect(headerRow).toHaveClass('sticky', 'top-0', 'z-50', 'xs-cal-ground');
 
     // The header row must be a child of the scroll container
     const scroller = document.querySelector('.overflow-y-auto');

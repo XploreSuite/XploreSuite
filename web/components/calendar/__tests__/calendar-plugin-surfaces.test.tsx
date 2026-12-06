@@ -246,7 +246,8 @@ describe('calendar-day-header and mini-calendar-marks', () => {
       expect(dot.closest('button')).toHaveAttribute('aria-current', 'date');
       // Its own colour, not the button's text colour, which is white on today.
       expect(dot.className).not.toMatch(/bg-current/);
-      expect(dot.className).toMatch(/ring-background/);
+      expect(dot).toHaveClass('xs-cal-mark');
+      expect(dot).toHaveAttribute('data-ring');
     } finally {
       vi.useRealTimers();
     }

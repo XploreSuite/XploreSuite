@@ -22,6 +22,7 @@ import { useScrollWindow } from "@/hooks/use-scroll-window";
 import { dayKey, mostVisibleMonthDay, parseDayKey, type ScrollWindowViewProps } from "@/lib/calendar-scroll-window";
 import { useCalendarErrorMessage } from "@/hooks/use-calendar-error-message";
 import { PluginDayLabel } from "./plugin-day-label";
+import { DayNumber, EventDot, GridButton } from "@/components/ui/calendar-grid";
 import { useDisplayDateFormatter } from "@/hooks/use-display-date-formatter";
 import type { MoveEventHandler } from "@/hooks/use-time-grid-interactions";
 import { useCvdColor } from "@/hooks/use-cvd-color";
@@ -593,13 +594,13 @@ export function CalendarMonthView({
       >
         <div
           ref={headerRef}
-          className="sticky top-0 z-50 bg-background grid grid-cols-7 border-b border-border"
+          className="xs-cal-ground xs-cal-rule sticky top-0 z-50 grid grid-cols-7 border-b"
           role="row"
         >
           {dayHeaderKeys.map((d, index) => (
-            <div key={d} role="columnheader" aria-label={isMobile ? t(`days.${d}`) : undefined} className={cn(
-              "text-center text-xs font-medium text-muted-foreground py-2 border-e border-border last:border-e-0",
-              isMobile && "py-1.5 text-[0.6875rem]"
+            <div key={d} role="columnheader" aria-label={isMobile ? t(`days.${d}`) : undefined} data-size={isMobile ? "xs" : undefined} className={cn(
+              "xs-cal-colhead xs-cal-rule text-center py-2 border-e last:border-e-0",
+              isMobile && "py-1.5"
             )}>
               {isMobile ? narrowDayNames[index] ?? t(`days.${d}`) : t(`days.${d}`)}
             </div>
@@ -613,7 +614,7 @@ export function CalendarMonthView({
           // Rows that grow with their content make room for the new event's preview.
           const previewRows = !capRows && pendingPreview && week.some((day) => checkIsSameDay(pendingPreview.start, day) || isInMonthRange(day, draftRange)) ? 1 : 0;
           return (
-          <div key={dayKey(week[0])} data-week={dayKey(week[0])} className="relative flex-shrink-0 border-b border-border" role="row" style={{
+          <div key={dayKey(week[0])} data-week={dayKey(week[0])} className="xs-cal-rule relative flex-shrink-0 border-b" role="row" style={{
             minHeight: showChips && !capRows
               ? Math.max(rowMinHeight, overlayTop + 4 + (contentRows + previewRows) * rowHeight + 8)
               : rowMinHeight,
@@ -648,28 +649,33 @@ export function CalendarMonthView({
                   onDragOver={(e) => handleCellDragOver(e, key)}
                   onDragLeave={handleCellDragLeave}
                   onDrop={(e) => handleCellDrop(e, day)}
-                  className={cn(
-                    // No container query or anything else that makes the cell a stacking
-                    // context: a bar over several days is drawn from its first cell, and
-                    // the next cells would paint over it.
-                    "relative border-e border-border last:border-e-0 p-1 cursor-pointer transition-colors touch-manipulation",
-                    !inMonth && "bg-muted/30",
-                    "hover:bg-muted/50",
-                    selected && isMobile && "bg-primary/10",
-                    dropDayKey === key && "ring-2 ring-inset ring-primary bg-primary/10",
-                    picked && "bg-primary/15 hover:bg-primary/15"
-                  )}
+                  data-outside={!inMonth ? "" : undefined}
+                  data-selected={selected && isMobile ? "" : undefined}
+                  data-drop={dropDayKey === key ? "" : undefined}
+                  data-picked={picked ? "" : undefined}
+                  // No container query or anything else that makes the cell a stacking
+                  // context: a bar over several days is drawn from its first cell, and
+                  // the next cells would paint over it.
+                  className="xs-cal-mcell xs-cal-rule relative border-e last:border-e-0 p-1 cursor-pointer touch-manipulation"
                 >
                   <div className="flex items-center justify-center gap-1 mb-0.5">
                     {firstOfMonth && (
-                      <span className="text-[0.625rem] font-medium text-muted-foreground">
+                      <span className="xs-cal-caption" data-weight="medium">
                         {t(`months.${monthLabelKeys[getMonth(day)]}`)}
                       </span>
                     )}
                     {/* The date opens that day in the day view; on phones the
                         whole cell already does. */}
-                    <button
-                      type="button"
+                    <DayNumber
+                      as="button"
+                      variant="month"
+                      size={isMobile ? "sm" : "xs"}
+                      today={today}
+                      selected={selected}
+                      // Readable at 4.5:1 like any text; the muted colour
+                      // still sets other months apart.
+                      outside={!inMonth}
+                      hover={!today && !isMobile}
                       data-day-button={key}
                       tabIndex={!isMobile && key === rovingKey ? 0 : -1}
                       onKeyDown={(e) => handleDayKeyDown(e, day, dayIndex)}
@@ -680,20 +686,9 @@ export function CalendarMonthView({
                       }}
                       aria-label={fullDateLabel}
                       aria-current={today ? "date" : undefined}
-                      className={cn(
-                        "inline-flex items-center justify-center rounded-full transition-colors",
-                        isMobile ? "w-7 h-7 text-xs" : "w-6 h-6 text-xs",
-                        today && "bg-primary text-primary-foreground font-bold",
-                        selected && !today && "bg-primary/15 text-primary font-bold",
-                        // Readable at 4.5:1 like any text; the muted colour
-                        // still sets other months apart.
-                        !inMonth && !selected && !today && "text-muted-foreground",
-                        inMonth && !selected && !today && "font-medium",
-                        !today && !isMobile && "hover:bg-muted"
-                      )}
                     >
                       {formatDayNumber(day)}
-                    </button>
+                    </DayNumber>
                     {/* Phones have no room for the text: a dot stands in for it. */}
                     <PluginDayLabel surface="calendar-day-header" date={key} compact={isMobile} className={isMobile ? undefined : "min-w-0 flex-1"} />
                   </div>
@@ -709,33 +704,28 @@ export function CalendarMonthView({
                         const evColor = paint(ev.color || cal?.color || "#3b82f6");
                         const inactive = ev.status === "cancelled" || isDeclinedByUser(ev, replyEmailsFor(ev, cal));
                         return (
-                          <span
-                            key={ev.id}
-                            className={cn("w-1.5 h-1.5 rounded-full", inactive && "opacity-40")}
-                            style={{ backgroundColor: evColor }}
-                          />
+                          <EventDot key={ev.id} color={evColor} size="xs" dim={inactive} />
                         );
                       })}
                       {/* Tasks are rings where events are filled dots. */}
                       {dayTaskList.slice(0, Math.max(0, 3 - dayEvents.length)).map((task) => {
                         const calId = Object.keys(task.calendarIds).find((id) => calendarMap.has(id));
                         return (
-                          <span
+                          <EventDot
                             key={`task-${task.id}-${task.due ?? dayIndex}`}
                             data-calendar-task={task.id}
-                            className={cn("w-1.5 h-1.5 rounded-full border", task.progress === "completed" && "opacity-40")}
-                            style={{ borderColor: paint((calId && calendarMap.get(calId)?.color) || "#3b82f6") }}
+                            kind="ring"
+                            size="xs"
+                            dim={task.progress === "completed"}
+                            color={paint((calId && calendarMap.get(calId)?.color) || "#3b82f6")}
                           />
                         );
                       })}
                       {dayEvents.length + dayTaskList.length > 3 && (
-                        <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground/40" />
+                        <EventDot kind="more" size="xs" />
                       )}
                       {pendingPreview && checkIsSameDay(pendingPreview.start, day) && (
-                        <span
-                          className="w-1.5 h-1.5 rounded-full border border-dashed"
-                          style={{ borderColor: paint(calendarMap.get(pendingPreview.calendarId)?.color || "#3b82f6") }}
-                        />
+                        <EventDot kind="dashed" size="xs" color={paint(calendarMap.get(pendingPreview.calendarId)?.color || "#3b82f6")} />
                       )}
                     </div>
                   ) : null}
@@ -910,7 +900,8 @@ function MonthCellEntries({
               currentUserEmails={currentUserEmails}
               draggable={canEditEvent(segment.event)}
               tabbable={spanDays.some(inView)}
-              className={isMobile ? "text-[0.625rem] px-1" : undefined}
+              size={isMobile ? "xs" : undefined}
+              className={isMobile ? "px-1" : undefined}
             />
           </div>
         );
@@ -936,30 +927,30 @@ function MonthCellEntries({
       })}
       {hidden > 0 && moreInHeader && (
         <div className="absolute z-10" style={{ top: 4, insetInlineEnd: 2, height: 24 }} {...own}>
-          <button
-            type="button"
+          <GridButton
+            variant="more"
             data-month-more
             tabIndex={inView(day) ? undefined : -1}
             onClick={onShowMore}
             aria-label={moreLabel}
             title={moreLabel}
-            className="h-full px-1.5 rounded-xs text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground transition-colors whitespace-nowrap"
+            className="h-full px-1.5 whitespace-nowrap"
           >
             {/* "+2 more" where the cell has room for it beside the date, else "+2". */}
             {moreSpelledOut ? moreLabel : `+${hidden}`}
-          </button>
+          </GridButton>
         </div>
       )}
       {hidden > 0 && !moreInHeader && (
         <div className="absolute z-10 px-0.5" style={place(rowLimit)} {...own}>
-          <button
-            type="button"
+          <GridButton
+            variant="more"
             tabIndex={inView(day) ? undefined : -1}
             onClick={onShowMore}
-            className="w-full h-full text-start px-1.5 rounded-xs text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground transition-colors truncate"
+            className="block w-full h-full text-start px-1.5 truncate"
           >
             {moreLabel}
-          </button>
+          </GridButton>
         </div>
       )}
       {preview && (() => {
@@ -972,11 +963,12 @@ function MonthCellEntries({
           <div className="absolute z-20 px-0.5 pointer-events-none" style={place(previewRow, previewSpan)}>
             <div
               data-pending-preview
+              data-size="xs"
               className={cn(
-                "h-full rounded text-[0.625rem] font-medium truncate border-2 border-dashed",
+                "xs-ev-draft h-full truncate border-2 border-dashed",
                 isMobile ? "leading-[1rem] px-1" : "leading-[1.25rem] px-1.5"
               )}
-              style={{ borderColor: color, color, backgroundColor: `color-mix(in srgb, ${color} 6%, var(--color-background))` }}
+              style={{ "--xs-ev": color } as React.CSSProperties}
             >
               {preview.title}
             </div>

@@ -90,7 +90,8 @@ describe('Week view drag-to-create', () => {
     expect(selection).not.toBeNull();
     expect(selection!.textContent).toContain('11:15 – 16:15');
     // An opaque fill: the event under it doesn't show through.
-    expect(selection!.style.backgroundColor).toContain('var(--color-background)');
+    // (.xs-cal-draft: the primary colour mixed into the ground, not over a see-through one)
+    expect(selection).toHaveClass('xs-cal-draft');
     expect(selection!.className).toContain('z-30');
     expect(eventBox('Lernblock').className).toContain('z-10');
   });

@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
-import { Check } from "@/components/icons";
+import { GridTaskChip, GridTaskCheck, GridTaskOpen } from "@/components/ui/calendar-grid";
 import type { Calendar, CalendarTask } from "@/lib/jmap/types";
 import { useCvdColor } from "@/hooks/use-cvd-color";
 
@@ -30,51 +30,41 @@ export function CalendarTaskChip({ task, calendar, onToggleComplete, onSelect, t
   const title = task.title || t("tasks.no_title");
 
   return (
-    <div
+    <GridTaskChip
       data-calendar-task={task.id}
+      color={color}
+      size={touch ? "touch" : "compact"}
       className={cn(
-        "start-bar ps-[3px] rounded font-medium flex items-center overflow-hidden",
-        touch ? "min-h-11 text-xs" : "h-full text-[0.625rem]",
+        "ps-[3px] flex items-center overflow-hidden",
+        touch ? "min-h-11" : "h-full",
         className,
       )}
-      style={{ backgroundColor: `${color}20`, "--start-bar": color } as React.CSSProperties}
     >
-      <button
-        type="button"
+      <GridTaskCheck
+        done={isCompleted}
+        label={isCompleted ? t("tasks.mark_incomplete") : t("tasks.mark_complete")}
         tabIndex={tabbable ? undefined : -1}
         onClick={(e) => { e.stopPropagation(); onToggleComplete?.(task); }}
         className={cn(
-          "group flex items-center flex-shrink-0",
+          "flex items-center flex-shrink-0",
           // 24px wide, so the circle keeps a 24px target next to the title.
           touch ? "self-stretch w-11 justify-center" : "h-full w-6 justify-center",
         )}
-        aria-label={isCompleted ? t("tasks.mark_incomplete") : t("tasks.mark_complete")}
-      >
-        <span
-          className={cn(
-            "rounded-full border flex items-center justify-center",
-            touch ? "w-4 h-4" : "w-2.5 h-2.5",
-            isCompleted ? "bg-success border-success text-success-foreground" : "group-hover:bg-background",
-          )}
-          style={isCompleted ? undefined : { borderColor: color }}
-        >
-          {isCompleted && <Check className={touch ? "h-3 w-3" : "h-2 w-2"} />}
-        </span>
-      </button>
-      <button
-        type="button"
+      />
+      <GridTaskOpen
+        done={isCompleted}
         tabIndex={tabbable ? undefined : -1}
         onClick={(e) => { e.stopPropagation(); onSelect?.(task); }}
         className={cn(
-          "flex-1 min-w-0 truncate text-start pe-1 hover:opacity-80",
+          "flex-1 min-w-0 truncate text-start",
           touch ? "self-stretch" : "h-full",
-          isCompleted && "line-through text-muted-foreground",
+          isCompleted && "line-through",
         )}
         title={title}
         dir="auto"
       >
         {title}
-      </button>
-    </div>
+      </GridTaskOpen>
+    </GridTaskChip>
   );
 }

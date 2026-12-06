@@ -48,7 +48,8 @@ export function PluginDayLabel({ surface, date, className, compact }: PluginDayL
           aria-hidden="true"
           data-plugin-surface="mini-calendar-marks"
           title={tooltip(marks)}
-          className={cn("pointer-events-none absolute top-0 end-0 h-1.5 w-1.5 rounded-full bg-muted-foreground ring-1 ring-background", className)}
+          data-ring=""
+          className={cn("xs-cal-mark pointer-events-none absolute top-0 end-0", className)}
         />
         <span className="sr-only">{marks.map((l) => l.title ?? l.text ?? l.pluginName).join(", ")}</span>
       </>
@@ -65,7 +66,7 @@ export function PluginDayLabel({ surface, date, className, compact }: PluginDayL
         title={tooltip(shown)}
         className={cn("inline-flex flex-shrink-0", className)}
       >
-        <span aria-hidden="true" className="block h-1.5 w-1.5 rounded-full bg-muted-foreground" />
+        <span aria-hidden="true" className="xs-cal-mark" />
         <span className="sr-only">{shown.map((l) => l.text ?? l.title ?? l.pluginName).join(", ")}</span>
       </span>
     );
@@ -77,7 +78,7 @@ export function PluginDayLabel({ surface, date, className, compact }: PluginDayL
     <div
       data-plugin-surface="calendar-day-header"
       title={tooltip(withText)}
-      className={cn("max-w-full truncate text-[0.625rem] leading-tight text-muted-foreground", className)}
+      className={cn("xs-cal-caption max-w-full truncate leading-tight", className)}
     >
       {withText.map((l) => l.text).join(" · ")}
     </div>

@@ -6,7 +6,9 @@ import { useDisplayDateFormatter } from "@/hooks/use-display-date-formatter";
 import { format, isSameDay, eachDayOfInterval, differenceInCalendarDays } from "date-fns";
 import { cn } from "@/lib/utils";
 import { useSettingsStore } from "@/stores/settings-store";
-import { EventCard, eventFillClass, eventFillStyle } from "./event-card";
+import { EventCard, eventTileFill } from "./event-card";
+import { DayNumber, EventTile } from "@/components/ui/calendar-grid";
+import { readableTextOn } from "@/lib/color-transform";
 import { CalendarTaskChip } from "./task-chip";
 import { QuickEventInput } from "./quick-event-input";
 import { AllHoursToggle, HiddenEventsIndicator } from "./display-hours-controls";
@@ -370,7 +372,7 @@ export function CalendarDayView({
 
   // Above every in-column overlay (events z-10, handles z-20, drag z-30) so
   // columns scrolled past the start do not show through the gutter.
-  const gutterClass = cn("flex-shrink-0 sticky start-0 z-40 bg-background", isMobile ? "w-10" : "w-16");
+  const gutterClass = cn("xs-cal-ground flex-shrink-0 sticky start-0 z-40", isMobile ? "w-10" : "w-16");
 
   return (
     <div
@@ -387,7 +389,7 @@ export function CalendarDayView({
         {/* The grid (SR-14): a header row with the day as column header, an
             all-day row and an hours row, each with one cell per day, so the
             events are read under their date. */}
-        <div ref={headerRef} className="sticky top-0 z-50 border-b border-border bg-background">
+        <div ref={headerRef} className="xs-cal-ground xs-cal-rule sticky top-0 z-50 border-b">
           <div className="flex" role="row">
             <div role="gridcell" className={cn(gutterClass, "flex items-end justify-center pb-1")}>
               {canToggleHours && (
@@ -408,7 +410,7 @@ export function CalendarDayView({
                     key={key}
                     data-day={key}
                     className={cn(
-                      "min-w-0 border-e border-border last:border-e-0",
+                      "xs-cal-rule min-w-0 border-e last:border-e-0",
                       // Other days take no height of their own: they fill the
                       // row the day in view sets, clipped while swiping past.
                       key !== visibleKey && "h-0 min-h-full overflow-hidden",
@@ -419,21 +421,17 @@ export function CalendarDayView({
                       role="columnheader"
                       aria-label={intlFormatter.dateTime(day, { weekday: "long", month: "long", day: "numeric", year: "numeric" })}
                     >
-                      <div className={cn(
-                        "w-10 text-center text-[0.6875rem] font-medium first-letter:uppercase",
-                        today ? "text-primary" : "text-muted-foreground",
-                      )}>
+                      <div className="xs-cal-wday w-10 text-center" data-today={today ? "" : undefined}>
                         {intlFormatter.dateTime(day, { weekday: "short" })}
                       </div>
-                      <div
+                      <DayNumber
+                        as="div"
+                        size="xl"
+                        today={today}
                         aria-current={today ? "date" : undefined}
-                        className={cn(
-                          "inline-flex items-center justify-center w-10 h-10 rounded-full text-xl",
-                          today ? "bg-primary text-primary-foreground font-semibold" : "text-foreground",
-                        )}
                       >
                         {format(day, "d")}
-                      </div>
+                      </DayNumber>
                       <PluginDayLabel surface="calendar-day-header" date={key} className="w-full" />
                     </div>
                   </div>
@@ -456,13 +454,13 @@ export function CalendarDayView({
                       role="gridcell"
                       data-all-day={key}
                       className={cn(
-                        "min-w-0 border-e border-border last:border-e-0",
+                        "xs-cal-rule min-w-0 border-e last:border-e-0",
                         key !== visibleKey && "h-0 min-h-full overflow-hidden",
                       )}
                     >
                       {(allDayEvents.length > 0 || dayTasks.length > 0) && (
                         <div
-                          className="px-4 py-2 border-t border-border"
+                          className="xs-cal-rule px-4 py-2 border-t"
                           onContextMenu={onContextMenuEmpty ? (e) => {
                             if ((e.target as HTMLElement).closest("[data-calendar-event],button")) return;
                             onContextMenuEmpty(e, day, undefined, true);
@@ -470,7 +468,7 @@ export function CalendarDayView({
                         >
                           {allDayEvents.length > 0 && (
                             <>
-                              <div className="text-[0.625rem] text-muted-foreground mb-1">{t("events.all_day")}</div>
+                              <div className="xs-cal-caption mb-1">{t("events.all_day")}</div>
                               <div className="space-y-1">
                                 {allDayEvents.map((ev) => {
                                   const calId = getPrimaryCalendarId(ev);
@@ -496,7 +494,7 @@ export function CalendarDayView({
                           )}
                           {dayTasks.length > 0 && (
                             <>
-                              <div className={cn("text-[0.625rem] text-muted-foreground mb-1", allDayEvents.length > 0 && "mt-2")}>{t("tasks.label")}</div>
+                              <div className={cn("xs-cal-caption mb-1", allDayEvents.length > 0 && "mt-2")}>{t("tasks.label")}</div>
                               <div className="space-y-0.5">
                                 {/* The same chip as the month and week grids. */}
                                 {dayTasks.map((task) => (
@@ -530,16 +528,15 @@ export function CalendarDayView({
               {visibleHours.map((h) => (
                 <div
                   key={h}
-                  className="relative text-muted-foreground text-end pe-2"
+                  className="xs-cal-hour relative text-end pe-2"
                   style={{ height: hourHeight }}
                 >
                   {/* Midnight goes unlabelled; a later first hour is labelled
                       inside its row, where the header cannot cover it. */}
                   {(h > firstHour || firstHour > 0) && (
-                    <span aria-hidden="true" className={cn(
-                      "absolute end-2 leading-none",
+                    <span aria-hidden="true" data-size={isMobile ? "sm" : "md"} className={cn(
+                      "xs-cal-hour absolute end-2 leading-none",
                       h > firstHour ? "top-0 -translate-y-1/2" : "top-1",
-                      isMobile ? "text-[0.625rem]" : "text-xs",
                     )}>
                       {formatHour(h)}
                     </span>
@@ -558,7 +555,7 @@ export function CalendarDayView({
                 return (
                   <div
                     key={key}
-                    className="relative border-s border-border"
+                    className="xs-cal-rule relative border-s"
                     role="gridcell"
                     data-time-column={key}
                     onPointerDown={(e) => handleGridPointerDown(e, key, day)}
@@ -630,25 +627,25 @@ export function CalendarDayView({
                           {editable && !clip.clippedStart && (
                           <div
                             data-resize-handle
-                            className="absolute top-0 inset-x-1 h-1 cursor-n-resize z-20 flex items-start justify-center opacity-0 group-hover/event:opacity-100 transition-opacity"
+                            className="xs-cal-resize absolute top-0 inset-x-1 h-1 cursor-n-resize z-20 flex items-start justify-center opacity-0 group-hover/event:opacity-100"
                             aria-hidden="true"
                             onPointerDown={(e) => handleResizePointerDown(ev.id, "top", startMinutes, durMin, e)}
                             onPointerMove={handleResizePointerMove}
                             onPointerUp={handleResizePointerUp}
                           >
-                            <div className="w-8 h-0.5 rounded-full bg-foreground/30" />
+                            <div className="xs-cal-grip w-8 h-0.5" />
                           </div>
                           )}
                           {editable && !clip.clippedEnd && (
                           <div
                             data-resize-handle
-                            className="absolute bottom-0 inset-x-1 h-1 cursor-s-resize z-20 flex items-end justify-center opacity-0 group-hover/event:opacity-100 transition-opacity"
+                            className="xs-cal-resize absolute bottom-0 inset-x-1 h-1 cursor-s-resize z-20 flex items-end justify-center opacity-0 group-hover/event:opacity-100"
                             aria-hidden="true"
                             onPointerDown={(e) => handleResizePointerDown(ev.id, "bottom", startMinutes, durMin, e)}
                             onPointerMove={handleResizePointerMove}
                             onPointerUp={handleResizePointerUp}
                           >
-                            <div className="w-8 h-0.5 rounded-full bg-foreground/30" />
+                            <div className="xs-cal-grip w-8 h-0.5" />
                           </div>
                           )}
                         </div>
@@ -665,7 +662,7 @@ export function CalendarDayView({
                         onClick={(e) => handleSlotClick(day, h, slotMinuteAt(e))}
                         onDoubleClick={(e) => handleSlotDoubleClick(day, h, slotMinuteAt(e))}
                         onContextMenu={onContextMenuEmpty ? (e) => onContextMenuEmpty(e, day, h, false) : undefined}
-                        className="relative border-b border-border/50 hover:bg-muted/30 cursor-pointer transition-colors outline-none focus-visible:after:absolute focus-visible:after:inset-0 focus-visible:after:z-[15] focus-visible:after:pointer-events-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-primary"
+                        className="xs-cal-slot xs-cal-rule-soft relative border-b cursor-pointer"
                         style={{ height: hourHeight }}
                       />
                     ))}
@@ -676,8 +673,8 @@ export function CalendarDayView({
                         style={{ top: ((nowMinutes - hours.startMinutes) / 60) * hourHeight }}
                       >
                         <div className="flex items-center -translate-y-1/2">
-                          <div className="w-3 h-3 rounded-full bg-destructive -ms-1.5 flex-shrink-0" />
-                          <div className="flex-1 h-0.5 bg-destructive" />
+                          <div className="xs-cal-now-dot w-3 h-3 -ms-1.5 flex-shrink-0" />
+                          <div className="xs-cal-now-line flex-1 h-0.5" />
                         </div>
                       </div>
                     )}
@@ -694,14 +691,13 @@ export function CalendarDayView({
                       <div
                         data-drag-selection
                         // Opaque and above the events (z-10), which showed through a see-through fill.
-                        className="absolute left-1 right-1 z-30 rounded-md pointer-events-none border-2 border-primary/60 border-dashed"
+                        className="xs-cal-draft absolute left-1 right-1 z-30 pointer-events-none border-2 border-dashed"
                         style={{
-                          backgroundColor: "color-mix(in srgb, var(--color-primary) 15%, var(--color-background))",
                           top: ((dragCreate.startMinutes - hours.startMinutes) / 60) * hourHeight,
                           height: ((dragCreate.endMinutes - dragCreate.startMinutes) / 60) * hourHeight,
                         }}
                       >
-                        <div className="text-[0.625rem] font-medium text-primary px-1.5 py-0.5">
+                        <div className="xs-cal-draft-time px-1.5 py-0.5">
                           <bdi dir="ltr">{formatSnapTime(dragCreate.startMinutes, timeFormat)} – {formatSnapTime(dragCreate.endMinutes, timeFormat)}</bdi>
                         </div>
                       </div>
@@ -711,9 +707,8 @@ export function CalendarDayView({
                       // The event itself where it will land, as the drag-create selection is drawn (pim-p3-2).
                       <div
                         data-drop-ghost
-                        className="absolute left-1 right-1 z-30 rounded-md pointer-events-none border-2 border-primary/60 border-dashed"
+                        className="xs-cal-draft absolute left-1 right-1 z-30 pointer-events-none border-2 border-dashed"
                         style={{
-                          backgroundColor: "color-mix(in srgb, var(--color-primary) 15%, var(--color-background))",
                           top: ((dropTarget.minutes - hours.startMinutes) / 60) * hourHeight,
                           height: (dropTarget.durationMinutes / 60) * hourHeight,
                         }}
@@ -726,10 +721,10 @@ export function CalendarDayView({
                         style={{ top: ((dropTarget.minutes - hours.startMinutes) / 60) * hourHeight }}
                       >
                         <div className="flex items-center">
-                          <div className="w-2.5 h-2.5 rounded-full bg-primary -ms-1" />
-                          <div className="flex-1 h-0.5 bg-primary rounded-full" />
+                          <div className="xs-cal-drop-dot w-2.5 h-2.5 -ms-1" />
+                          <div className="xs-cal-drop-line flex-1 h-0.5" />
                         </div>
-                        <div className="absolute -top-4 start-2 text-[0.625rem] font-medium text-primary bg-background/90 px-1 rounded shadow-sm">
+                        <div className="xs-cal-drop-time absolute -top-4 start-2 px-1">
                           <bdi dir="ltr">{formatSnapTime(dropTarget.minutes, timeFormat)}{dropTarget.durationMinutes !== undefined && ` – ${formatSnapTime((dropTarget.minutes + dropTarget.durationMinutes) % 1440, timeFormat)}`}</bdi>
                         </div>
                       </div>
@@ -755,18 +750,23 @@ export function CalendarDayView({
                               paddingInline: 2,
                             }}
                           >
-                            <div
+                            <EventTile
+                              as="div"
                               data-pending-preview
-                              className={cn("h-full rounded-xs overflow-hidden px-1.5 py-0.5 text-xs shadow-md", eventFillClass(tintedEvents, false))}
-                              style={eventFillStyle(color, { inactive: false, tinted: tintedEvents })}
+                              shape="block"
+                              fill={eventTileFill({ inactive: false, tinted: tintedEvents })}
+                              color={color}
+                              onColor={readableTextOn(color)}
+                              raised
+                              className="h-full overflow-hidden px-1.5 py-0.5"
                             >
-                              <div className="font-medium truncate">
+                              <div className="xs-ev-title truncate">
                                 {pendingPreview.title}
                               </div>
-                              <div className="text-[0.65625rem] opacity-85 truncate">
+                              <div className="xs-ev-small truncate">
                                 <bdi dir="ltr">{formatSnapTime(startMin, timeFormat)} – {formatSnapTime(endMin, timeFormat)}</bdi>
                               </div>
-                            </div>
+                            </EventTile>
                           </div>
                         );
                       })()

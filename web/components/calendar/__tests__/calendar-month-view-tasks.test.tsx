@@ -184,7 +184,7 @@ describe('CalendarMonthView tasks', () => {
     });
     const ring = document.querySelector<HTMLElement>('[data-calendar-task="t1"]');
     expect(ring?.tagName).toBe('SPAN');
-    expect(ring).toHaveClass('border');
+    expect(ring).toHaveAttribute('data-kind', 'ring');
     expect(screen.queryByText('Task t1')).toBeNull();
   });
 });

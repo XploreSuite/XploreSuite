@@ -19,6 +19,7 @@ import { useLongPress } from "@/hooks/use-long-press";
 import { useCvdColor } from "@/hooks/use-cvd-color";
 import { endEventDragGrab, startEventDragGrab } from "@/lib/calendar/event-drag-grab";
 import { useCollectionNames } from "@/hooks/use-collection-names";
+import { EventDot, EventReplyMarker, EventTile, type EventTileFill } from "@/components/ui/calendar-grid";
 
 interface EventCardProps {
   event: CalendarEvent;
@@ -52,6 +53,8 @@ interface EventCardProps {
   onReply?: (anchor: HTMLElement, event: CalendarEvent) => void;
   /** False for a day scrolled out of view: Tab skips it (arrows still reach it). */
   tabbable?: boolean;
+  /** xs: 10px text (a phone's month). */
+  size?: "xs";
   /**
    * Month view only (span variant): draw a timed event as coloured text or a
    * dot and text instead of a bar (#1449). All-day events, events that run
@@ -79,90 +82,38 @@ function getEventColor(event: CalendarEvent, calendar?: Calendar): string {
 }
 
 // Events are solid blocks of their calendar colour; declined and cancelled
-// ones drop the fill and keep a 1px border in it (repos/branding/APP.md).
+// ones drop the fill and keep a 1px line in it (repos/branding/APP.md).
 // With light event colours on (the Outlook look, as on the printout) an
-// event is a light tint of its colour with a bar in it at the start
-// (eventFillClass) and text in the text colour.
-// Everything is drawn with box-shadow, so the selection ring joins the list
-// here and the browser's focus outline stays free.
-/**
- * The event colour as text on the page background: mixed with the text
- * colour so a light calendar colour stays readable in the light theme and a
- * dark one in the dark theme.
- */
-export function eventTextColor(color: string): string {
-  return `color-mix(in srgb, ${color} 55%, var(--color-foreground))`;
-}
-
-export function eventFillStyle(
-  color: string,
-  { inactive, separated, selected, tinted }: { inactive: boolean; separated?: boolean; selected?: boolean; tinted?: boolean },
-): CSSProperties {
-  const shadows: string[] = [];
-  if (selected) shadows.push("0 0 0 2px var(--color-primary)");
-  else if (separated) shadows.push("0 0 0 1px var(--color-background)");
-  if (inactive) shadows.push(`inset 0 0 0 1px ${color}`);
-  const fill: CSSProperties = inactive
-    ? { backgroundColor: "var(--color-background)", color: eventTextColor(color) }
-    : tinted
-      ? {
-        backgroundColor: `color-mix(in srgb, ${color} 20%, var(--color-background))`,
-        color: "var(--color-foreground)",
-        ["--start-bar" as string]: color,
-      }
-      : { backgroundColor: color, color: readableTextOn(color) };
-  return shadows.length > 0 ? { ...fill, boxShadow: shadows.join(", ") } : fill;
-}
-
-/**
- * An invitation the user hasn't answered: the calendar colour as an outline
- * over a light hatch. One they answered "maybe": a dashed outline over a
- * light tint (pim-9).
- */
-export function replyFillStyle(
-  color: string,
-  state: Exclude<GridReplyState, null>,
-  { separated, selected }: { separated?: boolean; selected?: boolean },
-): CSSProperties {
-  const ring = selected ? "0 0 0 2px var(--color-primary)" : separated ? "0 0 0 1px var(--color-background)" : null;
-  if (state === "tentative") {
-    return {
-      backgroundColor: `color-mix(in srgb, ${color} 14%, var(--color-background))`,
-      color: "var(--color-foreground)",
-      border: `1.5px dashed ${color}`,
-      ...(ring ? { boxShadow: ring } : {}),
-    };
-  }
-  const tint = `color-mix(in srgb, ${color} 18%, var(--color-background))`;
-  return {
-    backgroundColor: "var(--color-background)",
-    backgroundImage: `repeating-linear-gradient(135deg, ${tint} 0 4px, transparent 4px 8px)`,
-    color: eventTextColor(color),
-    boxShadow: [ring, `inset 0 0 0 1.5px ${color}`].filter(Boolean).join(", "),
-  };
-}
-
-/** The class that draws the light style's bar; declined and cancelled events keep their outline. */
-export function eventFillClass(tinted: boolean, inactive: boolean): string | undefined {
-  return tinted && !inactive ? "start-bar" : undefined;
+// event is a light tint of its colour with a bar in it at the start, and
+// text in the text colour. An invitation not answered yet is an outline
+// over a light hatch; one answered "maybe" a dashed outline over a tint
+// (pim-9). The library draws each (EventTile, styles/calendar-grid.css).
+export function eventTileFill(
+  { inactive, tinted, replyState }: { inactive: boolean; tinted?: boolean; replyState?: GridReplyState },
+): EventTileFill {
+  if (replyState) return replyState;
+  if (inactive) return "off";
+  return tinted ? "tint" : "solid";
 }
 
 function createEventDragPreview(title: string, timeRange: string, color: string): HTMLElement {
   const el = document.createElement("div");
+  // Its look is the library's (.xs-ev-drag); its place and size are set here.
+  el.className = "xs-ev-drag";
   el.style.cssText = `
     position: fixed; top: -9999px; left: 0;
-    padding: 6px 12px; border-radius: 2px;
-    background: ${color}; color: ${readableTextOn(color)};
-    font-size: 12px; font-weight: 500;
+    padding: 6px 12px;
     max-width: 240px; white-space: nowrap; overflow: hidden;
     text-overflow: ellipsis; pointer-events: none; z-index: 9999;
   `;
+  el.style.setProperty("--xs-ev", color);
+  el.style.setProperty("--xs-ev-on", readableTextOn(color));
   el.textContent = `${title} \u2022 ${timeRange}`;
   document.body.appendChild(el);
   return el;
 }
 
-export function EventCard({ event, calendar, variant, onClick, onMouseEnter, onMouseLeave, onContextMenu, onReply, isSelected, draggable: isDraggable, continuesBefore = false, continuesAfter = false, className, style, currentUserEmails, tabbable = true, timedStyle = "bar" }: EventCardProps) {
+export function EventCard({ event, calendar, variant, onClick, onMouseEnter, onMouseLeave, onContextMenu, onReply, isSelected, draggable: isDraggable, continuesBefore = false, continuesAfter = false, className, style, currentUserEmails, tabbable = true, size, timedStyle = "bar" }: EventCardProps) {
   const t = useTranslations("calendar");
   const tEvent = useTranslations("ux_pim_event");
   const tGrid = useTranslations("ux_pim_grid");
@@ -210,11 +161,9 @@ export function EventCard({ event, calendar, variant, onClick, onMouseEnter, onM
       : replyState === "needs-action"
         ? tEvent("status_needs_action")
         : replyState === "tentative" ? tEvent("status_tentative") : null;
-  const fillStyle = (opts: { separated?: boolean }) => replyState
-    ? replyFillStyle(color, replyState, { ...opts, selected: isSelected })
-    : eventFillStyle(color, { inactive: isInactive, selected: isSelected, tinted, ...opts });
   // No light-style bar over the outline of an open answer.
-  const fillClass = eventFillClass(tinted, isInactive || replyState !== null);
+  const fill = eventTileFill({ inactive: isInactive, tinted, replyState });
+  const onColor = readableTextOn(color);
   const showMarker = replyState === "needs-action";
   // "?" in a narrow event, "Reply" where there is room.
   const markerLabel = (
@@ -224,28 +173,26 @@ export function EventCard({ event, calendar, variant, onClick, onMouseEnter, onM
     </>
   );
   const markerClass = cn(
-    "absolute z-[1] inline-flex items-center justify-center h-5 min-w-5 max-w-20 px-1 rounded-xs",
-    "text-[0.625rem] font-semibold leading-none truncate",
+    "absolute z-[1] inline-flex items-center justify-center h-5 min-w-5 max-w-20 px-1 truncate",
     // A block's title runs along its top: the marker sits at the bottom.
     variant === "block" ? (continuesAfter ? "bottom-0.5 end-4" : "bottom-0.5 end-0.5") : "top-1/2 -translate-y-1/2 end-0.5",
   );
-  const markerStyle: CSSProperties = { backgroundColor: color, color: readableTextOn(color) };
   const marker = !showMarker ? null : onReply ? (
-    <button
-      type="button"
+    <EventReplyMarker
       data-reply-marker
+      color={color}
+      onColor={onColor}
       aria-label={tGrid("reply_to_invitation")}
       title={tGrid("reply_to_invitation")}
       tabIndex={tabbable ? undefined : -1}
       onClick={(e) => { e.stopPropagation(); onReply(e.currentTarget, event); }}
       onDoubleClick={(e) => e.stopPropagation()}
-      className={cn(markerClass, "cursor-pointer hover:opacity-90")}
-      style={markerStyle}
+      className={markerClass}
     >
       {markerLabel}
-    </button>
+    </EventReplyMarker>
   ) : (
-    <span data-reply-marker aria-hidden="true" className={markerClass} style={markerStyle}>{markerLabel}</span>
+    <EventReplyMarker decorative data-reply-marker color={color} onColor={onColor} className={markerClass}>{markerLabel}</EventReplyMarker>
   );
   // Room for the marker at the end of a one-line card.
   const markerRoom = showMarker && variant !== "block" ? "pe-6 @min-[11rem]/reply:pe-[5.5rem]" : undefined;
@@ -335,7 +282,14 @@ export function EventCard({ event, calendar, variant, onClick, onMouseEnter, onM
 
   if (variant === "chip") {
     return withMarker(
-      <button
+      <EventTile
+        shape="chip"
+        fill={fill}
+        color={color}
+        onColor={onColor}
+        selected={isSelected}
+        dragging={isBeingDragged}
+        size={size}
         onClick={openFromClick}
         onMouseEnter={(e) => onMouseEnter?.(e.currentTarget.getBoundingClientRect())}
         onMouseLeave={() => onMouseLeave?.()}
@@ -348,29 +302,26 @@ export function EventCard({ event, calendar, variant, onClick, onMouseEnter, onM
         data-event-id={event.id}
         data-reply-state={replyState ?? undefined}
         className={cn(
-          "flex items-center w-full text-start text-xs font-medium px-1.5 py-0.5 rounded-xs truncate",
+          "flex items-center w-full text-start px-1.5 py-0.5 truncate",
           "min-h-[44px] sm:min-h-0",
-          "hover:opacity-90 transition-opacity",
-          isBeingDragged && "opacity-50",
-          fillClass,
           markerRoom,
           className
         )}
-        style={{ ...fillStyle({}), ...style }}
+        style={style}
       >
         {/* The whole width, aligned to the title's own start: a short English
             title in Arabic sat at the right, a cut one filled to the left. */}
         <span dir="auto" className={cn("flex-1 min-w-0 truncate text-start", isInactive && "line-through")}>{event.title || t("events.no_title")}</span>
         {locationName && (
-          <span data-event-location className="ms-1 inline-flex items-center gap-0.5 min-w-0 max-w-[35%] shrink font-normal opacity-85">
+          <span data-event-location className="xs-ev-meta ms-1 inline-flex items-center gap-0.5 min-w-0 max-w-[35%] shrink">
             <MapPin aria-hidden="true" className="w-3 h-3 flex-shrink-0" />
             <span dir="auto" className="truncate">{locationName}</span>
           </span>
         )}
         {visibleCalendarName && (
-          <span data-calendar-name dir="auto" className="ms-1 min-w-0 max-w-[45%] shrink truncate font-normal opacity-85">{visibleCalendarName}</span>
+          <span data-calendar-name dir="auto" className="xs-ev-meta ms-1 min-w-0 max-w-[45%] shrink truncate">{visibleCalendarName}</span>
         )}
-      </button>
+      </EventTile>
     );
   }
 
@@ -383,7 +334,13 @@ export function EventCard({ event, calendar, variant, onClick, onMouseEnter, onM
       ? timedStyle : null;
     if (textStyle) {
       return (
-        <button
+        <EventTile
+          shape="span"
+          fill={textStyle}
+          color={color}
+          selected={isSelected}
+          dragging={isBeingDragged}
+          size={size}
           onClick={openFromClick}
           onMouseEnter={(e) => onMouseEnter?.(e.currentTarget.getBoundingClientRect())}
           onMouseLeave={() => onMouseLeave?.()}
@@ -396,40 +353,43 @@ export function EventCard({ event, calendar, variant, onClick, onMouseEnter, onM
           data-event-id={event.id}
           data-timed-style={textStyle}
           className={cn(
-            "w-full h-full text-start rounded-xs px-1.5 py-0.5 text-xs overflow-hidden",
-            "hover:bg-muted transition-colors cursor-pointer",
-            isBeingDragged && "opacity-50",
+            "w-full h-full text-start px-1.5 py-0.5 overflow-hidden",
             className
           )}
-          style={{
-            color: textStyle === "text" ? eventTextColor(color) : "var(--color-foreground)",
-            ...(isSelected ? { boxShadow: "0 0 0 2px var(--color-primary)" } : {}),
-            ...style,
-          }}
+          style={style}
         >
           <div className="@container">
             <div className="flex items-center gap-1 min-w-0">
               {textStyle === "dot" && (
-                <span data-event-dot aria-hidden="true" className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: color }} />
+                <EventDot data-event-dot size="sm" />
               )}
-              <span className="hidden @min-[5.5rem]:inline flex-shrink-0 font-normal opacity-85">{safeFormat(startDate, timeFmt)}</span>
-              <span dir="auto" className="flex-1 min-w-0 truncate text-start font-medium">{event.title || t("events.no_title")}</span>
+              <span className="xs-ev-meta hidden @min-[5.5rem]:inline flex-shrink-0">{safeFormat(startDate, timeFmt)}</span>
+              <span dir="auto" className="xs-ev-title flex-1 min-w-0 truncate text-start">{event.title || t("events.no_title")}</span>
               {locationName && (
-                <span data-event-location className="hidden @min-[12rem]:inline-flex items-center gap-0.5 min-w-0 max-w-[35%] shrink font-normal opacity-85">
+                <span data-event-location className="xs-ev-meta hidden @min-[12rem]:inline-flex items-center gap-0.5 min-w-0 max-w-[35%] shrink">
                   <MapPin aria-hidden="true" className="w-3 h-3 flex-shrink-0" />
                   <span dir="auto" className="truncate">{locationName}</span>
                 </span>
               )}
               {visibleCalendarName && (
-                <span data-calendar-name dir="auto" className="hidden @min-[9rem]:inline min-w-0 max-w-[45%] shrink truncate font-normal opacity-85">{visibleCalendarName}</span>
+                <span data-calendar-name dir="auto" className="xs-ev-meta hidden @min-[9rem]:inline min-w-0 max-w-[45%] shrink truncate">{visibleCalendarName}</span>
               )}
             </div>
           </div>
-        </button>
+        </EventTile>
       );
     }
     return withMarker(
-      <button
+      <EventTile
+        shape="span"
+        fill={fill}
+        color={color}
+        onColor={onColor}
+        selected={isSelected}
+        cutStart={continuesBefore}
+        cutEnd={continuesAfter}
+        dragging={isBeingDragged}
+        size={size}
         onClick={openFromClick}
         onMouseEnter={(e) => onMouseEnter?.(e.currentTarget.getBoundingClientRect())}
         onMouseLeave={() => onMouseLeave?.()}
@@ -442,42 +402,48 @@ export function EventCard({ event, calendar, variant, onClick, onMouseEnter, onM
         data-event-id={event.id}
         data-reply-state={replyState ?? undefined}
         className={cn(
-          "w-full h-full text-start rounded-xs px-1.5 py-0.5 text-xs overflow-hidden",
-          "hover:opacity-90 transition-opacity cursor-pointer",
-          continuesBefore && "rounded-s-none",
-          continuesAfter && "rounded-e-none pe-2",
-          isBeingDragged && "opacity-50",
-          fillClass,
+          "w-full h-full text-start px-1.5 py-0.5 overflow-hidden",
+          continuesAfter && "pe-2",
           markerRoom,
           className
         )}
-        style={{ ...fillStyle({}), ...style }}
+        style={style}
       >
         {/* The title comes first: in a narrow day the time and the calendar's
             name left it no room, or one letter. */}
         <div className="@container">
           <div className="flex items-center gap-1 min-w-0">
             {showTimeInMonthView && !event.showWithoutTime && (
-              <span className="hidden @min-[5.5rem]:inline flex-shrink-0 font-normal opacity-85">{format(startDate, timeFmt)}</span>
+              <span className="xs-ev-meta hidden @min-[5.5rem]:inline flex-shrink-0">{format(startDate, timeFmt)}</span>
             )}
-            <span dir="auto" className={cn("flex-1 min-w-0 truncate text-start font-medium", isInactive && "line-through")}>{event.title || t("events.no_title")}</span>
+            <span dir="auto" className={cn("xs-ev-title flex-1 min-w-0 truncate text-start", isInactive && "line-through")}>{event.title || t("events.no_title")}</span>
             {locationName && (
-              <span data-event-location className="hidden @min-[12rem]:inline-flex items-center gap-0.5 min-w-0 max-w-[35%] shrink font-normal opacity-85">
+              <span data-event-location className="xs-ev-meta hidden @min-[12rem]:inline-flex items-center gap-0.5 min-w-0 max-w-[35%] shrink">
                 <MapPin aria-hidden="true" className="w-3 h-3 flex-shrink-0" />
                 <span dir="auto" className="truncate">{locationName}</span>
               </span>
             )}
             {visibleCalendarName && (
-              <span data-calendar-name dir="auto" className="hidden @min-[9rem]:inline min-w-0 max-w-[45%] shrink truncate font-normal opacity-85">{visibleCalendarName}</span>
+              <span data-calendar-name dir="auto" className="xs-ev-meta hidden @min-[9rem]:inline min-w-0 max-w-[45%] shrink truncate">{visibleCalendarName}</span>
             )}
           </div>
         </div>
-      </button>
+      </EventTile>
     );
   }
 
   return withMarker(
-    <button
+    <EventTile
+      shape="block"
+      fill={fill}
+      color={color}
+      onColor={onColor}
+      selected={isSelected}
+      separated
+      cutStart={continuesBefore}
+      cutEnd={continuesAfter}
+      dragging={isBeingDragged}
+      size={size}
       onClick={openFromClick}
       onMouseEnter={(e) => onMouseEnter?.(e.currentTarget.getBoundingClientRect())}
       onMouseLeave={() => onMouseLeave?.()}
@@ -496,19 +462,14 @@ export function EventCard({ event, calendar, variant, onClick, onMouseEnter, onM
         // A block box: an inline one hangs its line's descent below the
         // grid's last hour and makes the filled pane scroll. Clipped, not
         // hidden: hidden makes the block a scroller and its title can't stick.
-        "relative block w-full h-full text-start rounded-xs px-1.5 py-0.5 text-xs overflow-clip",
-        "hover:opacity-90 transition-opacity cursor-pointer",
-        // Cut at the edge of the visible hours: a square edge and an arrow
-        // say the event runs on past it.
-        continuesBefore && "rounded-t-none",
-        continuesAfter && "rounded-b-none",
+        "relative block w-full h-full text-start px-1.5 py-0.5 overflow-clip",
+        // Cut at the edge of the visible hours: a square edge (cutStart,
+        // cutEnd) and an arrow say the event runs on past it.
         continuesBefore && "pe-4",
-        isBeingDragged && "opacity-50",
-        fillClass,
         markerRoom,
         className
       )}
-      style={{ ...fillStyle({ separated: true }), ...style }}
+      style={style}
     >
       {continuesBefore && <ChevronUp aria-hidden="true" className="absolute top-0.5 end-0.5 w-3 h-3 opacity-85" />}
       {continuesAfter && <ChevronDown aria-hidden="true" className="absolute bottom-0.5 end-0.5 w-3 h-3 opacity-85" />}
@@ -521,16 +482,16 @@ export function EventCard({ event, calendar, variant, onClick, onMouseEnter, onM
       <div data-event-title-line className="sticky top-[var(--grid-header-height,0px)]">
       <div className="@container">
         <div className="flex items-baseline gap-1 min-w-0">
-          <span dir="auto" className={cn("font-medium truncate", isInactive && "line-through")}>{event.title || t("events.no_title")}</span>
+          <span dir="auto" className={cn("xs-ev-title truncate", isInactive && "line-through")}>{event.title || t("events.no_title")}</span>
           {!event.showWithoutTime && durationMinutes < 45 && (
-            <span className="hidden @min-[120px]:inline flex-shrink-0 opacity-85 text-[0.65625rem]">{safeFormat(startDate, timeFmt)}</span>
+            <span className="xs-ev-small hidden @min-[120px]:inline flex-shrink-0">{safeFormat(startDate, timeFmt)}</span>
           )}
         </div>
       </div>
       {/* Not in a block too narrow for it (several events at once): it broke over three lines of clipped text. */}
       {!event.showWithoutTime && durationMinutes >= 45 && (
         <div className="@container">
-          <div className="hidden @min-[4.25rem]:block opacity-85 text-[0.65625rem]">
+          <div className="xs-ev-small hidden @min-[4.25rem]:block">
             {/* Start before end in a right-to-left layout too. */}
             <bdi dir="ltr">{timeString}</bdi>
           </div>
@@ -540,26 +501,26 @@ export function EventCard({ event, calendar, variant, onClick, onMouseEnter, onM
       {/* Same room as the time line: below 45 minutes the block has the title line only. */}
       {locationName && durationMinutes >= 45 && (
         <div className="@container">
-          <div data-event-location className="hidden @min-[4.25rem]:flex items-center gap-0.5 min-w-0 opacity-85 text-[0.65625rem]">
+          <div data-event-location className="xs-ev-small hidden @min-[4.25rem]:flex items-center gap-0.5 min-w-0">
             <MapPin aria-hidden="true" className="w-3 h-3 flex-shrink-0" />
             <span dir="auto" className="truncate">{locationName}</span>
           </div>
         </div>
       )}
       {visibleCalendarName && (
-        <div data-calendar-name dir="auto" className="opacity-85 text-[0.65625rem] truncate">{visibleCalendarName}</div>
+        <div data-calendar-name dir="auto" className="xs-ev-small truncate">{visibleCalendarName}</div>
       )}
       {/* Below 45 minutes the block has room for the title line only: the count was cut in half. */}
       {getParticipantCount(event) > 0 && durationMinutes >= 45 && (
         <div
-          className="flex items-center gap-0.5 opacity-85 text-[0.65625rem]"
+          className="xs-ev-small flex items-center gap-0.5"
           title={t("participants.count", { count: getParticipantCount(event) })}
         >
           <Users className="w-3 h-3" />
           <span>{getParticipantCount(event)}</span>
         </div>
       )}
-    </button>
+    </EventTile>
   );
 }
 

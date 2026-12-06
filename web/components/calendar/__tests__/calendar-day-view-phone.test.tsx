@@ -41,14 +41,16 @@ describe('day view on a phone', () => {
   it('gives each task a full row with a 44px target for the circle', () => {
     renderDay(true);
     const chip = document.querySelector<HTMLElement>('[data-calendar-task="t1"]')!;
-    expect(chip).toHaveClass('min-h-11', 'text-xs');
+    expect(chip).toHaveClass('min-h-11');
+    expect(chip).toHaveAttribute('data-size', 'touch');
     expect(within(chip).getByRole('button', { name: /mark_complete|Mark as complete/i })).toHaveClass('w-11', 'self-stretch');
   });
 
   it('keeps the small shared chip on a wide screen', () => {
     renderDay(false);
     const chip = document.querySelector<HTMLElement>('[data-calendar-task="t1"]')!;
-    expect(chip).toHaveClass('h-full', 'text-[0.625rem]');
+    expect(chip).toHaveClass('h-full');
+    expect(chip).toHaveAttribute('data-size', 'compact');
   });
 
   it('sizes the all-day row by the day in view, not by a busy neighbour', () => {

@@ -7,7 +7,9 @@ import {
   startOfWeek, format, isSameDay, eachDayOfInterval,
 } from "date-fns";
 import { cn } from "@/lib/utils";
-import { EventCard, eventFillClass, eventFillStyle } from "./event-card";
+import { EventCard, eventTileFill } from "./event-card";
+import { DayNumber, EventTile, GridButton } from "@/components/ui/calendar-grid";
+import { readableTextOn } from "@/lib/color-transform";
 import { QuickEventInput } from "./quick-event-input";
 import { CalendarTaskChip } from "./task-chip";
 import { AllHoursToggle, HiddenEventsIndicator } from "./display-hours-controls";
@@ -490,7 +492,7 @@ export function CalendarWeekView({
 
   // Above every in-column overlay (events z-10, handles z-20, drag z-30) so
   // columns scrolled past the start do not show through the gutter.
-  const gutterClass = cn("flex-shrink-0 sticky start-0 z-40 bg-background", isMobile ? "w-10" : "w-14");
+  const gutterClass = cn("xs-cal-ground flex-shrink-0 sticky start-0 z-40", isMobile ? "w-10" : "w-14");
 
   return (
     <div
@@ -504,24 +506,24 @@ export function CalendarWeekView({
       <div className="relative flex flex-col" style={{ width: stripWidth, minWidth: stripWidth }}>
       <div ref={startSentinelRef} data-testid="week-start-sentinel" className="absolute inset-y-0 start-0 w-px pointer-events-none" />
       <div ref={endSentinelRef} data-testid="week-end-sentinel" className="absolute inset-y-0 end-0 w-px pointer-events-none" />
-      <div ref={headerRef} className="sticky top-0 z-50 bg-background">
+      <div ref={headerRef} className="xs-cal-ground sticky top-0 z-50">
       {/* The grid (SR-14): a header row with one column per day, an all-day
           row and an hours row, each with one cell per day. The events sit in
           their day's cell, so a screen reader reads them under the date. */}
-      <div className="flex border-b border-border" role="row">
+      <div className="xs-cal-rule flex border-b" role="row">
         <div role="gridcell" className={cn(gutterClass, "flex flex-col items-center justify-end gap-1 pb-1")}>
           {canCompact ? (
-            <button
-              type="button"
+            <GridButton
+              variant="toggle"
               data-week-days-toggle
               onClick={() => useSettingsStore.getState().updateSetting("calendarNarrowWeekAllDays", !allDaysWhenNarrow)}
               aria-pressed={!compact}
               aria-label={tCal("week_all_days")}
               title={tCal("week_all_days")}
-              className={cn("rounded-xs px-1 text-[0.625rem] font-medium hover:bg-muted hover:text-foreground", compact ? "text-muted-foreground" : "bg-muted text-foreground")}
+              className="px-1"
             >
               {tCal("week_days_short", { count: columnsPerWeek })}
-            </button>
+            </GridButton>
           ) : null}
           {canToggleHours && (
             <AllHoursToggle
@@ -532,7 +534,7 @@ export function CalendarWeekView({
             />
           )}
         </div>
-        <div className="border-s border-border grid" style={columnsStyle}>
+        <div className="xs-cal-rule border-s grid" style={columnsStyle}>
           {days.map((day) => {
             const todayCol = isDisplayToday(day);
             const selected = isSameDay(day, selectedDate);
@@ -543,34 +545,26 @@ export function CalendarWeekView({
                 role="columnheader"
                 aria-label={fullLabel}
                 data-day={dayKey(day)}
-                className="flex flex-col items-center gap-0.5 pt-2 pb-1.5 border-e border-border last:border-e-0"
+                className="xs-cal-rule flex flex-col items-center gap-0.5 pt-2 pb-1.5 border-e last:border-e-0"
               >
-                <div className={cn(
-                  "text-[0.6875rem] font-medium first-letter:uppercase",
-                  todayCol ? "text-primary" : "text-muted-foreground",
-                )}>
+                <div className="xs-cal-wday" data-today={todayCol ? "" : undefined}>
                   {intlFormatter.dateTime(day, { weekday: "short" })}
                 </div>
                 {/* The date opens that day in the day view. */}
-                <button
-                  type="button"
+                <DayNumber
+                  as="button"
+                  size={isMobile ? "md" : "xl"}
+                  today={todayCol}
+                  selected={selected}
                   onClick={() => (onOpenDay ?? onSelectDate)(day)}
                   // One date in the tab order, not every loaded day's.
                   tabIndex={dayKey(day) === tabStopDayKey ? 0 : -1}
                   aria-label={fullLabel}
                   aria-current={todayCol ? "date" : undefined}
-                  className={cn(
-                    "inline-flex items-center justify-center rounded-full transition-colors touch-manipulation",
-                    isMobile ? "w-8 h-8 text-base" : "w-10 h-10 text-xl",
-                    todayCol
-                      ? "bg-primary text-primary-foreground font-semibold hover:bg-primary/90"
-                      : selected
-                        ? "bg-accent text-accent-foreground font-medium"
-                        : "text-foreground hover:bg-muted",
-                  )}
+                  className="touch-manipulation"
                 >
                   {format(day, "d")}
-                </button>
+                </DayNumber>
                 <PluginDayLabel surface="calendar-day-header" date={dayKey(day)} className="w-full px-1 text-center" />
               </div>
             );
@@ -578,21 +572,21 @@ export function CalendarWeekView({
         </div>
       </div>
       {hasAllDay && (
-        <div className="flex border-b border-border" role="row">
+        <div className="xs-cal-rule flex border-b" role="row">
           <div
             role="rowheader"
-            className={cn(gutterClass, "text-[0.625rem] text-muted-foreground p-1 text-end flex flex-col justify-between")}
+            className={cn(gutterClass, "xs-cal-caption p-1 text-end flex flex-col justify-between")}
             style={{ height: allDayHeight }}
           >
             {/* A long single word ("Ganztägig") must stay inside the narrow gutter of a phone. */}
             <span className="hyphens-auto [overflow-wrap:anywhere]">{t("events.all_day")}</span>
             {isExpandable && (
-              <button
-                type="button"
+              <GridButton
+                variant="quiet"
                 aria-label={isAllDayExpanded ? t("events.show_less") : t("events.show_more")}
                 aria-expanded={isAllDayExpanded}
                 onClick={() => setIsAllDayExpanded((prev) => !prev)}
-                className="self-end mt-auto text-[0.625rem] text-muted-foreground hover:text-foreground flex items-center gap-0.5 rounded px-1 py-0.5 hover:bg-muted transition-colors cursor-pointer"
+                className="self-end mt-auto flex items-center gap-0.5 px-1 py-0.5"
                 title={isAllDayExpanded ? t("events.show_less") : t("events.show_more")}
               >
                 {isAllDayExpanded ? (
@@ -603,12 +597,12 @@ export function CalendarWeekView({
                     <span>▼</span>
                   </>
                 )}
-              </button>
+              </GridButton>
             )}
           </div>
           <div
             data-testid="all-day-grid"
-            className="relative grid border-s border-border overflow-hidden"
+            className="xs-cal-rule relative grid border-s overflow-hidden"
             style={{ ...columnsStyle, height: allDayHeight }}
           >
             {days.map((day, dayIndex) => {
@@ -623,7 +617,8 @@ export function CalendarWeekView({
                 <div
                   key={key}
                   role="gridcell"
-                  className={cn("relative bg-background min-h-[28px] border-e border-border last:border-e-0", onCreateAllDay && "cursor-pointer hover:bg-muted/30")}
+                  className={cn("xs-cal-cell xs-cal-rule relative min-h-[28px] border-e last:border-e-0", onCreateAllDay && "cursor-pointer")}
+                  data-hover={onCreateAllDay ? "" : undefined}
                   onClick={onCreateAllDay ? () => onCreateAllDay(day) : undefined}
                   onContextMenu={onContextMenuEmpty ? (e) => onContextMenuEmpty(e, day, undefined, true) : undefined}
                 >
@@ -669,8 +664,8 @@ export function CalendarWeekView({
                       style={{ insetInlineStart: 1, width: "calc(100% - 2px)", top: baseRow * 24 + 2, height: 20 }}
                     >
                       <div
-                        className="h-full rounded-xs px-1.5 text-xs leading-[1rem] font-medium truncate border-2 border-dashed"
-                        style={{ borderColor: previewColor, color: previewColor, backgroundColor: `${previewColor}10` }}
+                        className="xs-ev-draft h-full px-1.5 leading-[1rem] truncate border-2 border-dashed"
+                        style={{ "--xs-ev": previewColor } as React.CSSProperties}
                       >
                         {pendingPreview!.title}
                       </div>
@@ -711,16 +706,15 @@ export function CalendarWeekView({
             {visibleHours.map((h) => (
               <div
                 key={h}
-                className="relative text-muted-foreground text-end pe-2"
+                className="xs-cal-hour relative text-end pe-2"
                 style={{ height: hourHeight }}
               >
                 {/* Midnight goes unlabelled; a later first hour is labelled
                     inside its row, where the header cannot cover it. */}
                 {(h > firstHour || firstHour > 0) && (
-                  <span aria-hidden="true" className={cn(
-                    "absolute end-2 leading-none",
+                  <span aria-hidden="true" data-size={isMobile ? "xs" : "sm"} className={cn(
+                    "xs-cal-hour absolute end-2 leading-none",
                     h > firstHour ? "top-0 -translate-y-1/2" : "top-1",
-                    isMobile ? "text-[0.5625rem]" : "text-[0.625rem]",
                   )}>
                     {formatHour(h)}
                   </span>
@@ -729,7 +723,7 @@ export function CalendarWeekView({
             ))}
           </div>
 
-          <div className="border-s border-border relative grid" style={columnsStyle}>
+          <div className="xs-cal-rule border-s relative grid" style={columnsStyle}>
             {days.map((day) => {
               const key = format(day, "yyyy-MM-dd");
               const todayCol = isDisplayToday(day);
@@ -739,7 +733,7 @@ export function CalendarWeekView({
               return (
                 <div
                   key={key}
-                  className="relative border-e border-border last:border-e-0"
+                  className="xs-cal-rule relative border-e last:border-e-0"
                   role="gridcell"
                   data-time-column={key}
                   onPointerDown={(e) => handleGridPointerDown(e, key, day)}
@@ -811,25 +805,25 @@ export function CalendarWeekView({
                         {editable && !clip.clippedStart && (
                         <div
                           data-resize-handle
-                          className="absolute top-0 inset-x-1 h-1 cursor-n-resize z-20 flex items-start justify-center opacity-0 group-hover/event:opacity-100 transition-opacity"
+                          className="xs-cal-resize absolute top-0 inset-x-1 h-1 cursor-n-resize z-20 flex items-start justify-center opacity-0 group-hover/event:opacity-100"
                           aria-hidden="true"
                           onPointerDown={(e) => handleResizePointerDown(ev.id, "top", startMinutes, durMin, e)}
                           onPointerMove={handleResizePointerMove}
                           onPointerUp={handleResizePointerUp}
                         >
-                          <div className="w-8 h-0.5 rounded-full bg-foreground/30" />
+                          <div className="xs-cal-grip w-8 h-0.5" />
                         </div>
                         )}
                         {editable && !clip.clippedEnd && (
                         <div
                           data-resize-handle
-                          className="absolute bottom-0 inset-x-1 h-1 cursor-s-resize z-20 flex items-end justify-center opacity-0 group-hover/event:opacity-100 transition-opacity"
+                          className="xs-cal-resize absolute bottom-0 inset-x-1 h-1 cursor-s-resize z-20 flex items-end justify-center opacity-0 group-hover/event:opacity-100"
                           aria-hidden="true"
                           onPointerDown={(e) => handleResizePointerDown(ev.id, "bottom", startMinutes, durMin, e)}
                           onPointerMove={handleResizePointerMove}
                           onPointerUp={handleResizePointerUp}
                         >
-                          <div className="w-8 h-0.5 rounded-full bg-foreground/30" />
+                          <div className="xs-cal-grip w-8 h-0.5" />
                         </div>
                         )}
                       </div>
@@ -846,7 +840,7 @@ export function CalendarWeekView({
                       onClick={(e) => handleSlotClick(day, h, slotMinuteAt(e))}
                       onDoubleClick={(e) => handleSlotDoubleClick(day, h, slotMinuteAt(e))}
                       onContextMenu={onContextMenuEmpty ? (e) => onContextMenuEmpty(e, day, h, false) : undefined}
-                      className="relative border-b border-border/50 hover:bg-muted/30 cursor-pointer transition-colors outline-none focus-visible:after:absolute focus-visible:after:inset-0 focus-visible:after:z-[15] focus-visible:after:pointer-events-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-primary"
+                      className="xs-cal-slot xs-cal-rule-soft relative border-b cursor-pointer"
                       style={{ height: hourHeight }}
                     />
                   ))}
@@ -857,8 +851,8 @@ export function CalendarWeekView({
                       style={{ top: ((nowMinutes - hours.startMinutes) / 60) * hourHeight }}
                     >
                       <div className="flex items-center -translate-y-1/2">
-                        <div className="w-3 h-3 rounded-full bg-destructive -ms-1.5 flex-shrink-0" />
-                        <div className="flex-1 h-0.5 bg-destructive" />
+                        <div className="xs-cal-now-dot w-3 h-3 -ms-1.5 flex-shrink-0" />
+                        <div className="xs-cal-now-line flex-1 h-0.5" />
                       </div>
                     </div>
                   )}
@@ -875,14 +869,13 @@ export function CalendarWeekView({
                     <div
                       data-drag-selection
                       // Opaque and above the events (z-10), which showed through a see-through fill.
-                      className="absolute left-1 right-1 z-30 rounded-md pointer-events-none border-2 border-primary/60 border-dashed"
+                      className="xs-cal-draft absolute left-1 right-1 z-30 pointer-events-none border-2 border-dashed"
                       style={{
-                        backgroundColor: "color-mix(in srgb, var(--color-primary) 15%, var(--color-background))",
                         top: ((dragCreate.startMinutes - hours.startMinutes) / 60) * hourHeight,
                         height: ((dragCreate.endMinutes - dragCreate.startMinutes) / 60) * hourHeight,
                       }}
                     >
-                      <div className="text-[0.625rem] font-medium text-primary px-1.5 py-0.5">
+                      <div className="xs-cal-draft-time px-1.5 py-0.5">
                         <bdi dir="ltr">{formatSnapTime(dragCreate.startMinutes, timeFormat)} – {formatSnapTime(dragCreate.endMinutes, timeFormat)}</bdi>
                       </div>
                     </div>
@@ -892,9 +885,8 @@ export function CalendarWeekView({
                     // The event itself where it will land, as the drag-create selection is drawn (pim-p3-2).
                     <div
                       data-drop-ghost
-                      className="absolute left-1 right-1 z-30 rounded-md pointer-events-none border-2 border-primary/60 border-dashed"
+                      className="xs-cal-draft absolute left-1 right-1 z-30 pointer-events-none border-2 border-dashed"
                       style={{
-                        backgroundColor: "color-mix(in srgb, var(--color-primary) 15%, var(--color-background))",
                         top: ((dropTarget.minutes - hours.startMinutes) / 60) * hourHeight,
                         height: (dropTarget.durationMinutes / 60) * hourHeight,
                       }}
@@ -907,10 +899,10 @@ export function CalendarWeekView({
                       style={{ top: ((dropTarget.minutes - hours.startMinutes) / 60) * hourHeight }}
                     >
                       <div className="flex items-center">
-                        <div className="w-2 h-2 rounded-full bg-primary -ms-1" />
-                        <div className="flex-1 h-0.5 bg-primary rounded-full" />
+                        <div className="xs-cal-drop-dot w-2 h-2 -ms-1" />
+                        <div className="xs-cal-drop-line flex-1 h-0.5" />
                       </div>
-                      <div className="absolute -top-4 start-2 text-[0.625rem] font-medium text-primary bg-background/90 px-1 rounded shadow-sm">
+                      <div className="xs-cal-drop-time absolute -top-4 start-2 px-1">
                         <bdi dir="ltr">{formatSnapTime(dropTarget.minutes, timeFormat)}{dropTarget.durationMinutes !== undefined && ` – ${formatSnapTime((dropTarget.minutes + dropTarget.durationMinutes) % 1440, timeFormat)}`}</bdi>
                       </div>
                     </div>
@@ -936,18 +928,23 @@ export function CalendarWeekView({
                             paddingInline: 2,
                           }}
                         >
-                          <div
+                          <EventTile
+                            as="div"
                             data-pending-preview
-                            className={cn("h-full rounded-xs overflow-hidden px-1.5 py-0.5 text-xs shadow-md", eventFillClass(tintedEvents, false))}
-                            style={eventFillStyle(color, { inactive: false, tinted: tintedEvents })}
+                            shape="block"
+                            fill={eventTileFill({ inactive: false, tinted: tintedEvents })}
+                            color={color}
+                            onColor={readableTextOn(color)}
+                            raised
+                            className="h-full overflow-hidden px-1.5 py-0.5"
                           >
-                            <div className="font-medium truncate">
+                            <div className="xs-ev-title truncate">
                               {pendingPreview.title}
                             </div>
-                            <div className="text-[0.65625rem] opacity-85 truncate">
+                            <div className="xs-ev-small truncate">
                               <bdi dir="ltr">{formatSnapTime(startMin, timeFormat)} – {formatSnapTime(endMin, timeFormat)}</bdi>
                             </div>
-                          </div>
+                          </EventTile>
                         </div>
                       );
                     })()

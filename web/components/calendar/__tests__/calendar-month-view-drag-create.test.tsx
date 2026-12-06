@@ -95,7 +95,7 @@ describe('Month view: dragging over days', () => {
     // Thursday to next Tuesday, wrapping at the end of the row; the
     // selected day (Wednesday 4th) keeps its own mark.
     expect(picked()).toEqual(['2026-11-04', '2026-11-05', '2026-11-06', '2026-11-07', '2026-11-08', '2026-11-09', '2026-11-10']);
-    expect(cell('2026-11-07').className).toContain('bg-primary/15');
+    expect(cell('2026-11-07')).toHaveAttribute('data-picked');
     fireEvent.pointerUp(cell('2026-11-05'), { ...mouse, ...pointOf('2026-11-10') });
 
     expect(props.onCreateRange).toHaveBeenCalledTimes(1);
