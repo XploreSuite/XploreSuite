@@ -126,4 +126,49 @@ describe('the emulator with the seed', () => {
     expect(answer.methodResponses[0][1].list.map((c: { name: string }) => c.name)).toEqual(['Kovalam Spice', 'Personal', 'Tasks']);
     expect(answer.methodResponses[1][1].list).toEqual([{ id: 'pi-1', name: 'Anitha Nair', calendarAddress: 'mailto:admin@example.test', isDefault: true }]);
   });
+
+  it('builds the same seed for a given clock as for XS_SEED_NOW (POST /__xs-mock/calendar?now=)', async () => {
+    const seed = await seedAt(SUNDAY);
+    const built = seed.calendarSeed(SATURDAY);
+    expect(built.fixtures).toEqual((await seedAt(SATURDAY)).fixtures);
+    expect(built.mid).toBe(-3);
+    expect(seed.MID).toBe(-4); // the module's own clock is untouched
+  });
+
+  it('keeps CalendarEvent/set: creates with utcStart/utcEnd, patches, destroys, and refuses unknown ids', async () => {
+    const server = await emulator();
+    const set = (args: Record<string, unknown>) =>
+      server.jmapAnswer({ methodCalls: [['CalendarEvent/set', { accountId: 'c1', ...args }, 's']] }).methodResponses[0][1];
+    const get = (id: string) =>
+      server.jmapAnswer({ methodCalls: [['CalendarEvent/get', { accountId: 'c1', ids: [id] }, 'g']] }).methodResponses[0][1].list[0];
+
+    const created = set({ create: { a: { '@type': 'Event', title: 'Pepper sorting', start: '2026-12-06T10:00:00', duration: 'PT1H',
+      timeZone: 'Asia/Kolkata', calendarIds: { 'cal-team': true } } } }).created.a;
+    expect(created).toEqual({ id: expect.stringMatching(/^new-/), utcStart: '2026-12-06T04:30:00Z', utcEnd: '2026-12-06T05:30:00Z' });
+    expect(get(created.id)).toMatchObject({ title: 'Pepper sorting', baseEventId: created.id, utcStart: '2026-12-06T04:30:00Z' });
+    expect(query(server)).toContain(created.id);
+
+    const answer = set({ update: {
+      'ev-team-lunch': { 'participants/p-admin@example.test/participationStatus': 'accepted' },
+      'ev-briefing': { 'recurrenceOverrides/2026-12-03T09:00:00': { title: 'Kitchen briefing (late)' } },
+      [created.id]: { start: '2026-12-06T11:00:00', title: null },
+      'ev-missing': { title: 'x' },
+    } });
+    expect(Object.keys(answer.updated).sort()).toEqual([created.id, 'ev-briefing', 'ev-team-lunch'].sort());
+    expect(answer.notUpdated).toEqual({ 'ev-missing': { type: 'notFound' } });
+    expect(get('ev-team-lunch').participants['p-admin@example.test'].participationStatus).toBe('accepted');
+    expect(get('ev-briefing').recurrenceOverrides).toEqual({ '2026-12-03T09:00:00': { title: 'Kitchen briefing (late)' } });
+    expect(get(created.id)).toMatchObject({ utcStart: '2026-12-06T05:30:00Z', utcEnd: '2026-12-06T06:30:00Z' });
+    expect(get(created.id)).not.toHaveProperty('title');
+
+    const gone = set({ destroy: [created.id, 'ev-missing'] });
+    expect(gone.destroyed).toEqual([created.id]);
+    expect(gone.notDestroyed).toEqual({ 'ev-missing': { type: 'notFound' } });
+    expect(query(server)).not.toContain(created.id);
+  });
+
+  it('reads ~1 and ~0 in a patch path as / and ~', async () => {
+    const server = await emulator();
+    expect(server.applyPatch({ participants: {} }, { 'participants/a~1b~0c/name': 'X' })).toEqual({ participants: { 'a/b~c': { name: 'X' } } });
+  });
 });

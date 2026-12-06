@@ -15,7 +15,8 @@
 //
 // Plain data with erasable types only: node loads this file directly (type stripping).
 
-const NOW = Number(process.env.XS_SEED_NOW) || Date.now();
+/** The clock the seed is built around (calendarSeed sets it while it builds). */
+let NOW = Number(process.env.XS_SEED_NOW) || Date.now();
 const TZ = "Asia/Kolkata";
 const IST = 5.5 * 3600_000;
 
@@ -41,12 +42,12 @@ function utc(local: string, duration = "PT0S"): string {
   return new Date(Date.parse(`${local}Z`) - IST + ms).toISOString().replace(/\.\d+Z$/, "Z");
 }
 /** Days from today to this week's Wednesday (the week starts on Monday): the other events sit around it. */
-export const MID = (() => {
+function midOffset(): number {
   const dow = new Date(NOW + IST).getUTCDay(); // 0 Sunday
   return 2 - ((dow + 6) % 7);
-})();
+}
 /** An IST wall-clock time `days` from this week's Wednesday. */
-const wk = (days: number, hh: number, mm = 0) => at(MID + days, hh, mm);
+const wk = (days: number, hh: number, mm = 0) => at(midOffset() + days, hh, mm);
 
 /** The weekday of an IST date as JSCalendar's two letters. */
 function weekday(days: number): string {
@@ -138,12 +139,12 @@ function task(t: SeedTask) {
   };
 }
 
-const EVENTS: SeedEvent[] = [
+const seedEvents = (): SeedEvent[] => [
   // recurring: the kitchen's morning briefing, Monday to Saturday (weekly on six days), since two weeks ago
   { id: "ev-briefing", title: "Kitchen briefing", start: at(-14, 9, 0), duration: "PT30M", calendar: "cal-team", daily: true,
     where: "Kovalam Spice kitchen", description: "Today's covers, specials and deliveries." },
   // recurring: weekly menu planning on Wednesdays, since two weeks ago
-  { id: "ev-menu", title: "Weekly menu planning", start: wk(-14, 16, 0), duration: "PT1H", calendar: "cal-team", weekly: [weekday(MID)],
+  { id: "ev-menu", title: "Weekly menu planning", start: wk(-14, 16, 0), duration: "PT1H", calendar: "cal-team", weekly: [weekday(midOffset())],
     attendees: [[PRIYA, "accepted"], [ARUN, "accepted"]] },
   // today, before now: the call I organised, answers in
   { id: "ev-rajesh-call", title: "Call with Rajesh: cardamom rates", start: at(0, 10, 0), duration: "PT45M", calendar: "cal-team",
@@ -173,7 +174,7 @@ const EVENTS: SeedEvent[] = [
   { id: "ev-amma", title: "Amma's birthday", start: wk(4, 0, 0), duration: "P1D", calendar: "cal-personal", allDay: true },
 ];
 
-const TASKS: SeedTask[] = [
+const seedTasks = (): SeedTask[] => [
   { id: "tk-invoice", title: "Send GST invoice to Malabar Estates", due: at(0, 17, 0), priority: 1 },
   { id: "tk-menu-card", title: "Print the new menu card", due: at(0, 0, 0), allDay: true },
   { id: "tk-sealer", title: "Order vacuum sealer bags", due: at(-2, 12, 0) },
@@ -185,14 +186,35 @@ const TASKS: SeedTask[] = [
   { id: "tk-electricity", title: "Pay the electricity bill", due: at(-1, 0, 0), allDay: true, progress: "completed" },
 ];
 
-export const fixtures = {
-  Calendar: [
-    calendar("cal-team", "Kovalam Spice", "#c2410c", 1, true),
-    calendar("cal-personal", "Personal", "#2563eb", 2),
-    calendar("cal-tasks", "Tasks", "#16a34a", 3),
-  ],
-  CalendarEvent: [...EVENTS.map(event), ...TASKS.map(task)],
-  ParticipantIdentity: [{ id: "pi-1", name: ME.name, calendarAddress: `mailto:${ME.email}`, isDefault: true }],
-};
+/**
+ * The seed around a given clock (ms since the epoch): what an e2e test seeds through
+ * POST /__xs-mock/calendar?now=..., with the browser's clock set to the same instant.
+ */
+export function calendarSeed(now: number) {
+  const before = NOW;
+  NOW = now;
+  try {
+    return {
+      mid: midOffset(),
+      fixtures: {
+        Calendar: [
+          calendar("cal-team", "Kovalam Spice", "#c2410c", 1, true),
+          calendar("cal-personal", "Personal", "#2563eb", 2),
+          calendar("cal-tasks", "Tasks", "#16a34a", 3),
+        ],
+        CalendarEvent: [...seedEvents().map(event), ...seedTasks().map(task)],
+        ParticipantIdentity: [{ id: "pi-1", name: ME.name, calendarAddress: `mailto:${ME.email}`, isDefault: true }],
+      },
+    };
+  } finally {
+    NOW = before;
+  }
+}
+
+const seed = calendarSeed(NOW);
+/** Days from today to this week's Wednesday, for the clock the module loaded with (XS_SEED_NOW). */
+export const MID = seed.mid;
+/** The seed for that clock (--suite-apps=seeded). */
+export const fixtures = seed.fixtures;
 
 export const blobs: Record<string, { type: string; data: string }> = {};

@@ -24,6 +24,9 @@
 // an invitation with attendees in every reply state; tasks due today, overdue, upcoming, done).
 // CalendarEvent/query honours `inCalendar` (Stalwart's singular condition, under AND/OR/NOT), so the
 // Tasks calendar reads as tasks-only; other conditions match all and the client expands recurrences.
+// CalendarEvent/set keeps what it is sent (create, update by JMAP patch, destroy) until the next
+// reset, with utcStart/utcEnd worked out for created and moved events, so a test can create, edit,
+// answer and delete events and tasks and see the result after a reload.
 //
 // Two halves, one origin (as with a real Stalwart, the app is same-origin with
 // its server):
@@ -53,6 +56,9 @@
 //   POST /__xs-mock/metadata           replaces it (JSON body of the same shape; missing parts empty)
 //   POST /__xs-mock/seed               seeds the mailbox for this test (JSON {fixtures, blobs}, as --seed
 //                                      takes); the next reset puts back the mailbox the server started with
+//   POST /__xs-mock/calendar?now=<ms>  suite apps on and the calendar seed (mock-calendar.ts) built around
+//                                      that clock, for this test (the browser's clock is set to the same
+//                                      instant); the next reset puts back what the server started with
 //
 // Mailbox metadata (urn:ietf:params:jmap:metadata, vendor namespaces, private too) is kept for the
 // Inbox, as Stalwart 1.0 does: Mailbox/get returns `metadata` / `privateMetadata` when asked,
@@ -267,9 +273,14 @@ export function seedMailbox({ fixtures = {}, blobs = {} } = {}) {
 /** The mailbox the server started with (after --seed), kept once a test seeds its own (POST /seed). */
 let startingMailbox = null;
 
+/** Keeps the mailbox the server started with, once, before a test changes it. */
+function rememberStartingMailbox() {
+  startingMailbox ??= { fixtures: structuredClone(FIXTURES), blobs: new Map(BLOBS) };
+}
+
 /** A test's own mail (POST /__xs-mock/seed), until the next reset. */
 function seedForTest(seed) {
-  startingMailbox ??= { fixtures: structuredClone(FIXTURES), blobs: new Map(BLOBS) };
+  rememberStartingMailbox();
   seedMailbox(seed);
 }
 
@@ -350,6 +361,80 @@ function patchMetadata(path, value) {
 
 let setCounter = 0;
 
+/** Applies a JMAP /set patch to a record: "a/b/c" paths (~1 and ~0 escaped), null removes; missing parents are made. */
+export function applyPatch(record, patch) {
+  for (const [path, value] of Object.entries(patch ?? {})) {
+    const segments = path.split("/").map(unescapeSegment);
+    let parent = record;
+    for (const segment of segments.slice(0, -1)) {
+      if (parent[segment] === null || typeof parent[segment] !== "object") parent[segment] = {};
+      parent = parent[segment];
+    }
+    const last = segments[segments.length - 1];
+    if (value === null) delete parent[last];
+    else parent[last] = structuredClone(value);
+  }
+  return record;
+}
+
+const ZONE_OFFSET_MS = { "Asia/Kolkata": 5.5 * 3600_000, UTC: 0, "Etc/UTC": 0 };
+
+/** utcStart/utcEnd of a timed or all-day event (the zones the tests use; floating and all-day as UTC). */
+export function eventUtcBounds(record) {
+  if (record["@type"] !== "Event" || typeof record.start !== "string") return {};
+  const offset = ZONE_OFFSET_MS[record.timeZone] ?? 0;
+  const m = String(record.duration ?? "PT0S").match(/^P(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$/) ?? [];
+  const ms = ((((Number(m[1] ?? 0) * 7 + Number(m[2] ?? 0)) * 24 + Number(m[3] ?? 0)) * 60 + Number(m[4] ?? 0)) * 60 + Number(m[5] ?? 0)) * 1000;
+  const start = Date.parse(`${record.start.slice(0, 19)}Z`) - offset;
+  if (Number.isNaN(start)) return {};
+  const iso = (t) => new Date(t).toISOString().replace(/\.\d+Z$/, "Z");
+  return { utcStart: iso(start), utcEnd: iso(start + ms) };
+}
+
+/** CalendarEvent/set over the seeded records: kept until the next reset (see the header). */
+function setCalendarEvents(args, accountId) {
+  rememberStartingMailbox();
+  const records = (FIXTURES.CalendarEvent ??= []);
+  const created = {};
+  for (const [key, value] of Object.entries(args.create ?? {})) {
+    const id = `new-${++setCounter}`;
+    const record = { ...structuredClone(value), id };
+    if (record["@type"] === "Event") record.baseEventId ??= id;
+    Object.assign(record, eventUtcBounds(record));
+    records.push(record);
+    created[key] = { id, ...eventUtcBounds(record) };
+  }
+  const updated = {};
+  const notUpdated = {};
+  for (const [id, patch] of Object.entries(args.update ?? {})) {
+    const record = records.find((r) => r.id === id);
+    if (!record) {
+      notUpdated[id] = { type: "notFound" };
+      continue;
+    }
+    applyPatch(record, patch);
+    Object.assign(record, eventUtcBounds(record));
+    updated[id] = null;
+  }
+  const destroyed = [];
+  const notDestroyed = {};
+  for (const id of args.destroy ?? []) {
+    const index = records.findIndex((r) => r.id === id);
+    if (index < 0) {
+      notDestroyed[id] = { type: "notFound" };
+      continue;
+    }
+    records.splice(index, 1);
+    destroyed.push(id);
+  }
+  const orNull = (o) => (Object.keys(o).length ? o : null);
+  return {
+    accountId, oldState: "s1", newState: "s1",
+    created: orNull(created), updated: orNull(updated), destroyed: destroyed.length ? destroyed : null,
+    notCreated: null, notUpdated: orNull(notUpdated), notDestroyed: orNull(notDestroyed),
+  };
+}
+
 function answer(type, method, args) {
   const accountId = args.accountId ?? E2E_ACCOUNT_ID;
   switch (method) {
@@ -405,6 +490,7 @@ function answer(type, method, args) {
     case "queryChanges":
       return { accountId, oldQueryState: args.sinceQueryState ?? "q1", newQueryState: "q1", added: [], removed: [], total: recordsOf(type).length };
     case "set": {
+      if (type === "CalendarEvent") return setCalendarEvents(args, accountId);
       const created = {};
       for (const key of Object.keys(args.create ?? {})) created[key] = { id: `new-${++setCounter}` };
       const updated = {};
@@ -764,6 +850,15 @@ ${hidden}
       if (!body || typeof body !== "object" || typeof body.fixtures !== "object") return sendJson(res, 400, { error: "expected {fixtures, blobs}" });
       seedForTest(body);
       return sendJson(res, 200, { ok: true, types: Object.keys(body.fixtures) });
+    }
+    if (path === "/calendar" && req.method === "POST") {
+      const now = Number(url.searchParams.get("now"));
+      if (!Number.isFinite(now) || now <= 0) return sendJson(res, 400, { error: "now=<ms since the epoch> is required" });
+      const { calendarSeed } = await import(pathToFileURL(join(HERE, "mock-calendar.ts")).href);
+      const { fixtures, mid } = calendarSeed(now);
+      seedForTest({ fixtures });
+      state.suiteApps = true;
+      return sendJson(res, 200, { ok: true, mid, events: fixtures.CalendarEvent.length });
     }
     if (path === "/log" && req.method === "GET") {
       return sendJson(res, 200, { scenario: state.scenario, requests: state.log, revoked: state.revoked, issuedRefreshTokens: [...state.refresh.keys()] });
