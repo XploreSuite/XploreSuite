@@ -116,6 +116,12 @@ describe('folder sidebar header, with Compose set to the sidebar', () => {
     render(<Sidebar mailboxes={mailboxes} selectedMailbox="inbox" onCompose={vi.fn()} />);
     expect(screen.queryByRole('button', { name: 'compose' })).toBeNull();
   });
+
+  it('has no account switcher where the sidebar is a drawer: the suite bar above has the one account menu', () => {
+    narrowWindow(true);
+    render(<Sidebar mailboxes={mailboxes} selectedMailbox="inbox" onCompose={vi.fn()} />);
+    expect(screen.queryByTestId('account-switcher')).toBeNull();
+  });
 });
 
 describe('folder sidebar header, with Compose set to the sidebar and the switcher off', () => {

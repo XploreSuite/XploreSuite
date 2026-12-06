@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 // The rail's storage ring opens a popover that Escape closes, like every
 // other popover in the rail.
 
-vi.mock('../account-switcher', () => ({ AccountSwitcher: () => null }));
+vi.mock('../account-switcher', () => ({ AccountSwitcher: () => <div data-testid="account-switcher" /> }));
 vi.mock('@/components/plugins/plugin-slot', () => ({ PluginSlot: () => null }));
 vi.mock('@/components/keyboard-shortcuts-modal', () => ({ KeyboardShortcutsModal: () => null }));
 vi.mock('@/hooks/use-config', () => ({ useConfig: () => ({ appName: 'Mail' }) }));
@@ -21,6 +21,13 @@ const { useUpdateStore } = await import('@/stores/update-store');
 
 beforeEach(() => {
   useUpdateStore.setState({ startPolling: vi.fn() } as never);
+});
+
+describe('the rail\'s account', () => {
+  it('has no avatar of its own: the suite bar\'s account menu is the one account control', () => {
+    render(<NavigationRail collapsed onLogout={vi.fn()} quota={{ used: 50, total: 100 } as never} />);
+    expect(screen.queryByTestId('account-switcher')).toBeNull();
+  });
 });
 
 describe('storage popover', () => {

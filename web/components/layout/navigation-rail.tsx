@@ -4,7 +4,6 @@ import { useState, useRef, useEffect, useLayoutEffect, useCallback } from "react
 import { createPortal } from "react-dom";
 import { Mail, CalendarEvent, ListTodo, Users, Folder, Keyboard, Plus, LogOut, Search, Puzzle, Accessibility, PenSquare } from "@/components/icons";
 import { openAccessibilityPanel } from "@/components/accessibility/accessibility-quick-panel";
-import { AccountSwitcher } from "./account-switcher";
 import { iconForName } from "@/components/icons";
 import { SidebarAppIcon } from "@/components/layout/sidebar-app-icon";
 import { useConfig } from "@/hooks/use-config";
@@ -920,9 +919,7 @@ export function NavigationRail({
           </>
         )}
 
-        {onLogout && !showRailAccountList && (
-          <AccountSwitcher variant="rail" />
-        )}
+        {/* No account avatar of its own: the suite bar's account menu is the one account control. */}
       </div>
     </div>
   );

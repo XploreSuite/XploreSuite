@@ -83,10 +83,11 @@ describe('rail with the admin panel current', () => {
     expect(plain.innerHTML).toContain('boot-rail-admin:flex');
   });
 
-  it('has no account or quota circle: the admin panel has no mailbox', () => {
+  it('has no quota circle on the admin panel (no mailbox), and no account circle on any rail', () => {
     const circles = (html: string) => dom(html).querySelectorAll('.rounded-full.w-8.h-8').length;
     expect(circles(renderToString(<RailSkeleton active="admin" />))).toBe(0);
-    expect(circles(renderToString(<RailSkeleton active="mail" />))).toBe(2);
+    // the quota ring only: the account avatar is the suite bar's
+    expect(circles(renderToString(<RailSkeleton active="mail" />))).toBe(1);
   });
 
   it('adds Admin to the bottom bar before Settings', () => {
