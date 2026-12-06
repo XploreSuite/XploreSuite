@@ -84,7 +84,16 @@
     },
     "recent_accounts": "Nesenie konti",
     "recent_accounts_hint": "Ar augšup un lejup bulttaustiņiem izvēlieties nesenu kontu. Nospiediet Delete, lai noņemtu iezīmēto kontu no šī saraksta.",
-    "remove_account_from_list": "Noņemt {username} no šī saraksta"
+    "remove_account_from_list": "Noņemt {username} no šī saraksta",
+    "session_save": {
+      "loading_title": "Pieteikšanās joprojām tiek ielādēta…",
+      "loading_text": "Šī ierīce ir noslogota, tāpēc pārlūks lēni atgriež saglabāto pieteikšanos. Atstājiet šo lapu atvērtu; tā turpinās, tiklīdz pārlūks atbildēs.",
+      "slow_title": "Pieteikšanās joprojām tiek saglabāta…",
+      "slow_text": "Šī ierīce ir noslogota. Varat turpināt darbu; pieteikšanās tiks saglabāta, tiklīdz pārlūks to paspēs.",
+      "failed_title": "Neizdevās saglabāt pieteikšanos",
+      "failed_text": "Šī pārlūkprogramma neļāva XploreSuite saglabāt jūsu pieteikšanos, tāpēc tā ir spēkā tikai, kamēr šī lapa ir atvērta. Mēģiniet vēlreiz, lai to saglabātu.",
+      "try_again": "Mēģināt vēlreiz"
+    }
   },
   "session_limits": {
     "idle_title": "Vai jūs vēl esat šeit?",

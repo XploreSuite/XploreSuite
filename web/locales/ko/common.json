@@ -84,7 +84,16 @@
     },
     "recent_accounts": "최근 계정",
     "recent_accounts_hint": "위아래 화살표 키로 최근 계정을 고르세요. Delete 키를 누르면 선택한 계정이 이 목록에서 삭제됩니다.",
-    "remove_account_from_list": "이 목록에서 {username} 삭제"
+    "remove_account_from_list": "이 목록에서 {username} 삭제",
+    "session_save": {
+      "loading_title": "로그인 정보를 아직 불러오는 중…",
+      "loading_text": "이 기기가 바빠서 브라우저가 저장된 로그인 정보를 늦게 돌려주고 있습니다. 이 페이지를 열어 두세요. 브라우저가 응답하는 대로 계속됩니다.",
+      "slow_title": "로그인 정보를 아직 저장하는 중…",
+      "slow_text": "이 기기가 바쁩니다. 계속 작업하셔도 되며, 브라우저가 따라잡는 대로 로그인 정보가 저장됩니다.",
+      "failed_title": "로그인 정보를 저장하지 못했습니다",
+      "failed_text": "이 브라우저가 XploreSuite의 로그인 정보 저장을 허용하지 않아 이 페이지가 열려 있는 동안만 유지됩니다. 저장하려면 다시 시도하세요.",
+      "try_again": "다시 시도"
+    }
   },
   "session_limits": {
     "idle_title": "아직 계신가요?",

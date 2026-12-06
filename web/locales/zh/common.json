@@ -84,7 +84,16 @@
     },
     "recent_accounts": "最近使用的账户",
     "recent_accounts_hint": "用上下方向键选择最近使用的账户。按 Delete 键可将高亮的账户从此列表中移除。",
-    "remove_account_from_list": "从此列表中移除 {username}"
+    "remove_account_from_list": "从此列表中移除 {username}",
+    "session_save": {
+      "loading_title": "仍在加载您的登录信息…",
+      "loading_text": "此设备正忙，浏览器返回已保存的登录信息较慢。请保持此页面打开；浏览器一响应就会继续。",
+      "slow_title": "仍在保存您的登录信息…",
+      "slow_text": "此设备正忙。您可以继续工作；浏览器一跟上，登录信息就会保存。",
+      "failed_title": "无法保存您的登录信息",
+      "failed_text": "此浏览器不允许 XploreSuite 保存您的登录信息，因此它仅在此页面打开期间有效。请重试以保存。",
+      "try_again": "重试"
+    }
   },
   "session_limits": {
     "idle_title": "您还在吗？",

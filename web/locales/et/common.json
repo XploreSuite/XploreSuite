@@ -84,7 +84,16 @@
     },
     "recent_accounts": "Hiljutised kontod",
     "recent_accounts_hint": "Valige üles- ja allanooleklahviga hiljutine konto. Vajutage Delete, et esiletõstetud konto sellest loendist eemaldada.",
-    "remove_account_from_list": "Eemalda {username} sellest loendist"
+    "remove_account_from_list": "Eemalda {username} sellest loendist",
+    "session_save": {
+      "loading_title": "Sisselogimist laaditakse veel…",
+      "loading_text": "See seade on hõivatud, seega annab brauser salvestatud sisselogimise aeglaselt tagasi. Hoidke see leht avatuna; see jätkab kohe, kui brauser vastab.",
+      "slow_title": "Sisselogimist salvestatakse veel…",
+      "slow_text": "See seade on hõivatud. Võite edasi töötada; sisselogimine salvestatakse kohe, kui brauser järele jõuab.",
+      "failed_title": "Sisselogimist ei õnnestunud salvestada",
+      "failed_text": "See brauser ei lubanud XploreSuite'il sisselogimist salvestada, seega kehtib see ainult seni, kuni see leht on avatud. Proovige uuesti, et see salvestada.",
+      "try_again": "Proovi uuesti"
+    }
   },
   "session_limits": {
     "idle_title": "Kas oled veel siin?",

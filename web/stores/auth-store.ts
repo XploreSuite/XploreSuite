@@ -50,10 +50,12 @@ import {
   liteRefreshTokens,
   liteTokenLogin,
   nameLiteRefreshToken,
+  prepareLiteTokenStorage,
   readLiteAccessToken,
   readLiteBasicSession,
   replaceLiteRefreshToken,
   retireLiteRefreshToken,
+  retryLiteSessionStore,
   retireLiteSlot,
   revokeAllLiteSessions,
   revokeLiteSlot,
@@ -62,6 +64,7 @@ import {
 } from '@/lib/auth/lite-tokens';
 import { clearLiteOAuthFlow, readLiteOAuthFlow } from '@/lib/auth/lite-oauth';
 import { consumeSignedOut, markSignedOut } from '@/lib/auto-sso-guards';
+import { afterActiveTime, SESSION_SAVE_SLOW_MS, useSessionSaveStore, whenSessionSaved } from './session-save-store';
 
 /** config.json `oauthRevokeOnSignOut`: whether Lite revokes refresh tokens it lets go of. */
 const liteRevokesTokens = () => getCachedConfig()?.oauthRevokeOnSignOut !== false;
@@ -514,14 +517,46 @@ function liteErrorStatus(err: LiteLoginError): number {
 /**
  * Waits for a Lite sign-in's token writes: the sign-in only counts once a
  * page load can find the session (a reload or a full navigation straight
- * after sign-in otherwise lands on the sign-in form). A browser that could
- * not store the tokens keeps the session in this page, as it always did.
+ * after sign-in otherwise lands on the sign-in form). A slow save is waited
+ * for, however long a starved device takes; after SESSION_SAVE_SLOW_MS of
+ * time the page ran, the notice says so and offers Try again, and the sign-in
+ * goes on as soon as either save lands. A save the browser's storage refused
+ * keeps the session in this page, tries once more, and leaves the notice up
+ * (SessionSaveNotice): never a silent sign-out.
  */
 async function liteSessionStored(slot: number, writes: Promise<boolean>[]): Promise<void> {
-  const stored = await Promise.all(writes.map((write) => write.catch(() => false)));
-  if (stored.includes(false)) {
-    console.warn(`[auth] Could not store the session of slot ${slot} in this browser; it lasts until this page is closed or reloaded`);
+  const status = useSessionSaveStore.getState();
+  status.begin(slot);
+  const stopSlow = afterActiveTime(SESSION_SAVE_SLOW_MS, () => useSessionSaveStore.getState().markSlow(slot));
+  const saved = whenSessionSaved(slot).then(() => true);
+  const own = Promise.all(writes.map((write) => write.catch(() => false))).then((stored) => !stored.includes(false));
+  const ok = await Promise.race([own, saved]);
+  stopSlow();
+  if (ok) {
+    useSessionSaveStore.getState().markSaved(slot);
+    return;
   }
+  console.warn(`[auth] Could not store the session of slot ${slot} in this browser; trying once more. Until it is stored it lasts while this page is open`);
+  useSessionSaveStore.getState().markFailed(slot);
+  void retryLiteSessionStore(slot).then((stored) => {
+    if (stored) useSessionSaveStore.getState().markSaved(slot);
+  });
+}
+
+/**
+ * Try again on the session-save notice: stores the session this page holds
+ * once more. The notice shows the outcome (saved: gone; failed: still there).
+ */
+export function retryLiteSessionSave(): void {
+  const { slot } = useSessionSaveStore.getState();
+  if (slot === null) return;
+  useSessionSaveStore.getState().begin(slot);
+  const stopSlow = afterActiveTime(SESSION_SAVE_SLOW_MS, () => useSessionSaveStore.getState().markSlow(slot));
+  void retryLiteSessionStore(slot).then((stored) => {
+    stopSlow();
+    if (stored) useSessionSaveStore.getState().markSaved(slot);
+    else useSessionSaveStore.getState().markFailed(slot);
+  });
 }
 
 /** POST /api/auth/totp-token-exchange - password (+ optional TOTP) to bearer tokens for `slot`. */
@@ -545,6 +580,8 @@ async function exchangePasswordForTokens(params: {
     }).then((res) => noteSessionAnswer(res, slot));
   }
   try {
+    // The key database's one-time move to its new name runs while the request is on the network.
+    prepareLiteTokenStorage();
     const tokens = await liteTokenLogin({ serverUrl, username, password, totp, redirectUri });
     // "Remember me" keeps the refresh token across browser restarts
     // (localStorage); otherwise it lives with the tab (sessionStorage).
@@ -600,6 +637,7 @@ async function exchangeOAuthCode(params: {
   clearLiteOAuthFlow();
   if (!flow) return jsonResponse({ error: 'missing_flow' }, 400);
   try {
+    prepareLiteTokenStorage();
     const tokens = await liteExchangeAuthorizationCode({
       tokenEndpoint: flow.tokenEndpoint,
       code,
@@ -1996,6 +2034,11 @@ function beforeLogoutHooks(accountId: string, options: SignOutCleanupOptions = {
 /** Test helper: the store's own clients come from signing in. */
 export function setClientForTests(accountId: string, client: JMAPClient): void {
   clients.set(accountId, client);
+}
+
+/** Test helper: forgets the signed-in clients, as a page load starts without them. */
+export function forgetClientsForTests(): void {
+  clients.clear();
 }
 
 export const useAuthStore = create<AuthState>()(

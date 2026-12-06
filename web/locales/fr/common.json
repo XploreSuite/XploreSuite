@@ -84,7 +84,16 @@
     },
     "recent_accounts": "Comptes récents",
     "recent_accounts_hint": "Utilisez les flèches haut et bas pour choisir un compte récent. Appuyez sur Suppr pour retirer le compte en surbrillance de cette liste.",
-    "remove_account_from_list": "Retirer {username} de cette liste"
+    "remove_account_from_list": "Retirer {username} de cette liste",
+    "session_save": {
+      "loading_title": "Chargement de votre connexion en cours…",
+      "loading_text": "Cet appareil est occupé : le navigateur tarde à restituer votre connexion enregistrée. Gardez cette page ouverte ; elle reprendra dès que le navigateur répondra.",
+      "slow_title": "Enregistrement de votre connexion en cours…",
+      "slow_text": "Cet appareil est occupé. Vous pouvez continuer à travailler ; votre connexion sera enregistrée dès que le navigateur aura rattrapé son retard.",
+      "failed_title": "Impossible d'enregistrer votre connexion",
+      "failed_text": "Ce navigateur n'a pas permis à XploreSuite d'enregistrer votre connexion : elle ne dure que tant que cette page reste ouverte. Réessayez pour l'enregistrer.",
+      "try_again": "Réessayer"
+    }
   },
   "session_limits": {
     "idle_title": "Êtes-vous toujours là ?",

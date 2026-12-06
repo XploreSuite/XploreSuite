@@ -84,7 +84,16 @@
     },
     "recent_accounts": "Seneste konti",
     "recent_accounts_hint": "Brug pil op og pil ned til at vælge en nylig konto. Tryk på Delete for at fjerne den markerede fra listen.",
-    "remove_account_from_list": "Fjern {username} fra listen"
+    "remove_account_from_list": "Fjern {username} fra listen",
+    "session_save": {
+      "loading_title": "Indlæser stadig dit login…",
+      "loading_text": "Enheden har travlt, så browseren er længe om at hente dit gemte login. Hold siden åben; den fortsætter, så snart browseren svarer.",
+      "slow_title": "Gemmer stadig dit login…",
+      "slow_text": "Enheden har travlt. Du kan arbejde videre; dit login gemmes, så snart browseren når at følge med.",
+      "failed_title": "Dit login kunne ikke gemmes",
+      "failed_text": "Denne browser lod ikke XploreSuite gemme dit login, så det gælder kun, mens denne side er åben. Prøv igen for at gemme det.",
+      "try_again": "Prøv igen"
+    }
   },
   "session_limits": {
     "idle_title": "Er du der stadig?",

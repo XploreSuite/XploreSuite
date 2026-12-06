@@ -39,6 +39,7 @@ import { DevicePolicyHost } from "@/components/device/device-policy-host";
 import { ShareSheetHost } from "@/components/share-sheet-host";
 import { PushNotificationPrompt } from "@/components/push-notification-prompt";
 import { SessionTimeoutGuard } from "@/components/session/session-timeout-guard";
+import { SessionSaveNotice } from "@/components/session/session-save-notice";
 import { AccountTemplateSync } from "@/components/templates/account-template-sync";
 import { FreeBusyAutoShare } from "@/components/calendar/free-busy-auto-share";
 import { MainWindowOnly } from "@/components/popout/main-window-only";
@@ -114,6 +115,8 @@ export default async function LocaleLayout({
                   </MainWindowOnly>
                   {!IS_LITE && <WindowSyncHost />}
                   <SessionTimeoutGuard />
+                  {/* Saving the sign-in in this browser is slow or failed (Lite): above the page, in its flow. */}
+                  {IS_LITE && <SessionSaveNotice />}
                   <AccountTemplateSync />
                   {children}
                   {/* After the page, so the open app's frame lies over its pane. */}

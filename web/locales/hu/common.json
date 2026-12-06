@@ -84,7 +84,16 @@
     },
     "recent_accounts": "Legutóbbi fiókok",
     "recent_accounts_hint": "A fel és le nyíllal válasszon egy legutóbbi fiókot. A Delete billentyűvel eltávolítja a kijelölt fiókot a listából.",
-    "remove_account_from_list": "{username} eltávolítása a listából"
+    "remove_account_from_list": "{username} eltávolítása a listából",
+    "session_save": {
+      "loading_title": "A bejelentkezés betöltése még folyamatban…",
+      "loading_text": "Az eszköz leterhelt, ezért a böngésző lassan adja vissza a mentett bejelentkezést. Hagyja nyitva ezt az oldalt; folytatódik, amint a böngésző válaszol.",
+      "slow_title": "A bejelentkezés mentése még folyamatban…",
+      "slow_text": "Az eszköz leterhelt. Nyugodtan dolgozhat tovább; a bejelentkezés mentésre kerül, amint a böngésző utoléri magát.",
+      "failed_title": "Nem sikerült menteni a bejelentkezést",
+      "failed_text": "Ez a böngésző nem engedte, hogy az XploreSuite mentse a bejelentkezést, ezért csak addig érvényes, amíg ez az oldal nyitva van. Próbálja újra a mentéshez.",
+      "try_again": "Újra"
+    }
   },
   "session_limits": {
     "idle_title": "Itt vagy még?",

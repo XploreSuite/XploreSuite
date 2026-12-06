@@ -84,7 +84,16 @@
     },
     "recent_accounts": "Nylige kontoer",
     "recent_accounts_hint": "Bruk pil opp og pil ned for å velge en nylig konto. Trykk Delete for å fjerne den markerte fra listen.",
-    "remove_account_from_list": "Fjern {username} fra listen"
+    "remove_account_from_list": "Fjern {username} fra listen",
+    "session_save": {
+      "loading_title": "Laster fortsatt påloggingen…",
+      "loading_text": "Enheten er opptatt, så nettleseren bruker lang tid på å hente den lagrede påloggingen. Hold siden åpen; den fortsetter så snart nettleseren svarer.",
+      "slow_title": "Lagrer fortsatt påloggingen…",
+      "slow_text": "Enheten er opptatt. Du kan jobbe videre; påloggingen lagres så snart nettleseren tar igjen.",
+      "failed_title": "Kunne ikke lagre påloggingen",
+      "failed_text": "Denne nettleseren lot ikke XploreSuite lagre påloggingen, så den varer bare mens denne siden er åpen. Prøv igjen for å lagre den.",
+      "try_again": "Prøv igjen"
+    }
   },
   "session_limits": {
     "idle_title": "Er du der fortsatt?",

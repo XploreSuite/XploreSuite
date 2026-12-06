@@ -1,7 +1,10 @@
 // A browser whose IndexedDB accepts the request to open the key database and
-// then never answers it (no success, no error) is a browser that can't seal:
-// the session stays in the page, and a renewal still comes back. Token values
-// here are made up.
+// then never answers it (no success, no error): from inside the page that
+// looks the same as a device so busy the answer comes seconds late, so the
+// save keeps waiting (a late answer counts), the session stays in the page,
+// and a renewal still comes back. A page load that can't unseal keeps waiting
+// too (the page says so after 10 s and can ask again), never a sign-out. A real error (blocked, aborted, quota) is
+// a failure at once, and the next save tries again. Token values are made up.
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -42,16 +45,29 @@ describe('Lite tokens when the key database never answers', () => {
     expect(outcome).toMatchObject({ accessToken: 'made-up-access-token-0002' });
   });
 
-  it('keeps the session in the page and leaves no half-written record behind', async () => {
+  it('keeps the session in the page while the save waits, with no token in clear in storage', async () => {
     const tokens = await import('@/lib/auth/lite-tokens');
     tokens.saveLiteRefreshToken(0, { serverUrl: SERVER, username: 'alice@example.org', refreshToken: 'made-up-refresh-token-0003', clientId: 'xploresuite-web' }, true);
     await vi.advanceTimersByTimeAsync(5 * 60 * 1000);
 
     // The page still has its token.
     expect(tokens.readLiteRefreshToken(0)?.refreshToken).toBe('made-up-refresh-token-0003');
-    // A record that will never get its sealed token is of no use to the next page load.
+    // The save still waits: its record is there, unsealed, holding nothing in clear.
     const stored = window.localStorage.getItem('xploresuite-lite:refresh:0');
-    expect(stored === null || typeof JSON.parse(stored).sealed === 'string').toBe(true);
+    expect(stored && JSON.parse(stored).sealed).toBeNull();
+    expect(storedLiteText()).not.toContain('made-up-refresh-token-0003');
+  });
+  it('a sign-out clears the stored session at once and still revokes the token this page holds', async () => {
+    const tokens = await import('@/lib/auth/lite-tokens');
+    tokens.saveLiteRefreshToken(0, { serverUrl: SERVER, username: 'alice@example.org', refreshToken: 'made-up-refresh-token-0005', revocationEndpoint: `${SERVER}/auth/revoke` }, true);
+    const fetchMock = vi.fn(async () => new Response(null, { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const retired = tokens.retireLiteRefreshToken(0, true);
+    expect(storedLiteText()).toBe('');
+    await vi.advanceTimersByTimeAsync(1000);
+    await retired;
+    expect(fetchMock).toHaveBeenCalledWith(`${SERVER}/auth/revoke`, expect.objectContaining({ method: 'POST' }));
   });
 });
 
@@ -76,8 +92,17 @@ type Failure = 'blocked' | 'commit-aborts' | 'quota-on-put';
 function failingIndexedDb(failure: Failure): IDBFactory {
   const later = (fn: () => void) => setTimeout(fn, 0);
   type Handlers = { onsuccess?: () => void; onerror?: () => void; onblocked?: () => void; result?: unknown; error?: unknown };
-  const open = () => {
-    const request: Handlers = {};
+  const open = (_name: string, version?: number) => {
+    const request: Handlers & { onupgradeneeded?: (event: { oldVersion: number }) => void; transaction?: { abort: () => void } } = {};
+    // An open without a version (lib/idb-rename.ts looking for the old database's name): it isn't there.
+    if (version === undefined) {
+      later(() => {
+        request.transaction = { abort: () => {} };
+        request.onupgradeneeded?.({ oldVersion: 0 });
+        (request.onerror as ((event: { preventDefault: () => void }) => void) | undefined)?.({ preventDefault: () => {} });
+      });
+      return request;
+    }
     if (failure === 'blocked') {
       later(() => request.onblocked?.());
       return request;
@@ -138,7 +163,7 @@ describe('Lite tokens when the key database fails', () => {
     vi.unstubAllGlobals();
   });
 
-  it('waits only so long when another tab blocks the open, then keeps the session in the page', async () => {
+  it('counts an open another tab blocks as a failure at once, keeps the session in the page, and tries again next time', async () => {
     vi.useFakeTimers();
     vi.stubGlobal('indexedDB', failingIndexedDb('blocked'));
     const tokens = await import('@/lib/auth/lite-tokens');
@@ -148,8 +173,11 @@ describe('Lite tokens when the key database fails', () => {
     expect(storedLiteText()).toBe('');
     expect(tokens.readLiteRefreshToken(0)?.refreshToken).toBe('made-up-refresh-token-0101');
     expect(tokens.readLiteAccessToken(0)?.accessToken).toBe('made-up-access-token-0101');
-    // The page does not wait on the database again.
-    tokens.saveLiteRefreshToken(1, { serverUrl: SERVER, username: 'bob', refreshToken: 'made-up-refresh-token-0102' }, true);
+    // A failure is not remembered: the next save tries the database again (and fails again here).
+    const again = tokens.saveLiteRefreshToken(1, { serverUrl: SERVER, username: 'bob', refreshToken: 'made-up-refresh-token-0102' }, true);
+    expect(window.localStorage.getItem('xploresuite-lite:refresh:1')).not.toBeNull();
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(await again).toBe(false);
     expect(storedLiteText()).toBe('');
   });
 
@@ -180,7 +208,7 @@ describe('Lite tokens when the key database fails', () => {
     expect(tokens.readLiteRefreshToken(0)?.refreshToken).toBe('made-up-refresh-token-0301');
   });
 
-  it('asks for a new sign-in after a reload when the key database does not answer, sending nothing', async () => {
+  it('a reload whose key database does not answer keeps waiting, never a sign-out: slow after 10 s of page time, sending nothing', async () => {
     // A session sealed while the database worked.
     const before = await import('@/lib/auth/lite-tokens');
     before.saveLiteRefreshToken(0, { serverUrl: SERVER, username: 'alice', refreshToken: 'made-up-refresh-token-0401' }, true);
@@ -195,12 +223,40 @@ describe('Lite tokens when the key database fails', () => {
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
     const after = await import('@/lib/auth/lite-tokens');
+    const slow: boolean[] = [];
+    after.onLiteTokenLoadSlow((value) => slow.push(value));
     let outcome: unknown = 'still waiting';
     void after.liteRefreshTokens(0).then((value) => { outcome = value; }, (error) => { outcome = error; });
-    await vi.advanceTimersByTimeAsync(60 * 1000);
-    expect(outcome).toMatchObject({ name: 'LiteLoginError', code: 'refresh_rejected' });
+    await vi.advanceTimersByTimeAsync(9 * 1000);
+    expect(slow).toEqual([]);
+    await vi.advanceTimersByTimeAsync(2 * 1000);
+    expect(slow).toEqual([true]);
+    // Long after: still waiting, no rejection (the old 5 s limit made this a 401 and the sign-in form).
+    await vi.advanceTimersByTimeAsync(5 * 60 * 1000);
+    expect(outcome).toBe('still waiting');
     expect(fetchMock).not.toHaveBeenCalled();
     expect(storedLiteText()).not.toContain('made-up-refresh-token-0401');
     expect(storedLiteText()).not.toContain('made-up-access-token-0401');
+  });
+
+  it('a sign-out after a reload whose key database does not answer still clears the session at once; the token it cannot read is not revoked', async () => {
+    const before = await import('@/lib/auth/lite-tokens');
+    before.saveLiteRefreshToken(0, { serverUrl: SERVER, username: 'alice', refreshToken: 'made-up-refresh-token-0501', revocationEndpoint: `${SERVER}/auth/revoke` }, true);
+    await before.settleLiteTokenStorage();
+
+    vi.resetModules();
+    vi.useFakeTimers();
+    vi.stubGlobal('indexedDB', silentIndexedDb());
+    const fetchMock = vi.fn(async () => new Response(null, { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const after = await import('@/lib/auth/lite-tokens');
+    let done = false;
+    void after.retireLiteRefreshToken(0, true).then(() => { done = true; });
+    // Cleared at once: the next page load finds no session.
+    expect(storedLiteText()).toBe('');
+    // Past 10 s of page time the sign-out stops waiting for the token: a known limit, nothing to revoke with.
+    await vi.advanceTimersByTimeAsync(11 * 1000);
+    expect(done).toBe(true);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

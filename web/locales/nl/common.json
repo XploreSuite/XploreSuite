@@ -84,7 +84,16 @@
     },
     "recent_accounts": "Recente accounts",
     "recent_accounts_hint": "Kies met de pijltjes omhoog en omlaag een recent account. Druk op Delete om het gemarkeerde account uit deze lijst te halen.",
-    "remove_account_from_list": "{username} uit deze lijst halen"
+    "remove_account_from_list": "{username} uit deze lijst halen",
+    "session_save": {
+      "loading_title": "Je aanmelding wordt nog geladen…",
+      "loading_text": "Dit apparaat is druk bezig, dus de browser geeft je opgeslagen aanmelding traag terug. Laat deze pagina open; hij gaat verder zodra de browser antwoordt.",
+      "slow_title": "Je aanmelding wordt nog opgeslagen…",
+      "slow_text": "Dit apparaat is druk bezig. Je kunt gewoon doorwerken; je aanmelding wordt opgeslagen zodra de browser bij is.",
+      "failed_title": "Je aanmelding kon niet worden opgeslagen",
+      "failed_text": "Deze browser stond XploreSuite niet toe je aanmelding op te slaan, dus die geldt alleen zolang deze pagina open is. Probeer het opnieuw om hem op te slaan.",
+      "try_again": "Opnieuw proberen"
+    }
   },
   "session_limits": {
     "idle_title": "Ben je er nog?",

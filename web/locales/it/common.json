@@ -84,7 +84,16 @@
     },
     "recent_accounts": "Account recenti",
     "recent_accounts_hint": "Usa le frecce su e giù per scegliere un account recente. Premi Canc per togliere l'account evidenziato da questo elenco.",
-    "remove_account_from_list": "Togli {username} da questo elenco"
+    "remove_account_from_list": "Togli {username} da questo elenco",
+    "session_save": {
+      "loading_title": "Caricamento dell'accesso in corso…",
+      "loading_text": "Questo dispositivo è occupato, quindi il browser è lento a restituire l'accesso salvato. Tieni aperta questa pagina; proseguirà appena il browser risponde.",
+      "slow_title": "Salvataggio dell'accesso in corso…",
+      "slow_text": "Questo dispositivo è occupato. Puoi continuare a lavorare; l'accesso verrà salvato non appena il browser recupera.",
+      "failed_title": "Impossibile salvare l'accesso",
+      "failed_text": "Questo browser non ha consentito a XploreSuite di salvare l'accesso, quindi vale solo finché questa pagina resta aperta. Riprova per salvarlo.",
+      "try_again": "Riprova"
+    }
   },
   "session_limits": {
     "idle_title": "Ci sei ancora?",

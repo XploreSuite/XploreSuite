@@ -217,8 +217,9 @@ describe('a Lite sign-in resolves only once the session is stored', () => {
 
     expect(useAuthStore.getState().isAuthenticated).toBe(true);
     expect(useAuthStore.getState().client?.getAuthHeader()).toBe('Bearer made-up-access-1');
-    // Nothing half-written is left for the next page load, and nothing in clear.
-    expect(liteStorageKeys()).toEqual([]);
+    // Nothing half-written is left for the next page load (after the one retry, which fails too), and nothing in clear.
+    await settleLiteTokenStorage();
+    await vi.waitFor(() => expect(liteStorageKeys()).toEqual([]));
     expect(readLiteRefreshToken(0)?.refreshToken).toBe('made-up-refresh-1');
     expect(readLiteAccessToken(0)?.accessToken).toBe('made-up-access-1');
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('[auth] Could not store the session of slot 0'));

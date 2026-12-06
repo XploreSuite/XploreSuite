@@ -81,23 +81,98 @@ describe('Lite token saves resolve once the token is stored', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('resolves false, without hanging, when the key database never answers', async () => {
-    vi.useFakeTimers();
+  it('waits, without giving up on time, while the key database does not answer: the page keeps the session meanwhile', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
     vi.stubGlobal('indexedDB', silentIndexedDb());
     const tokens = await import('@/lib/auth/lite-tokens');
 
     const refresh = track(tokens.saveLiteRefreshToken(0, { serverUrl: SERVER, username: 'alice', refreshToken: 'made-up-refresh-0002' }, true));
     const access = track(tokens.saveLiteAccessToken(0, 'made-up-access-0002', 3600, true));
-    // The key database's time limit, and no more.
-    await vi.advanceTimersByTimeAsync(5000);
+    // Far past the old 5 s limit: a slow database is not a failed one.
+    await vi.advanceTimersByTimeAsync(60_000);
 
-    expect(refresh).toMatchObject({ done: true, value: false });
-    expect(access).toMatchObject({ done: true, value: false });
-    // The page still has the session; storage holds no half-written record.
+    expect(refresh.done).toBe(false);
+    expect(access.done).toBe(false);
     expect(tokens.readLiteRefreshToken(0)?.refreshToken).toBe('made-up-refresh-0002');
     expect(tokens.readLiteAccessToken(0)?.accessToken).toBe('made-up-access-0002');
-    expect(sealedOnDisk('refresh')).toBeUndefined();
-    expect(sealedOnDisk('access')).toBeUndefined();
+    // A reload starts afresh: the step nobody answered stays with the old page.
+    tokens.forgetLiteTokenMemory();
+  });
+
+  it('a seal the starved page answers after the old 5 s limit still stores the session: a late success wins', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+    const tokens = await import('@/lib/auth/lite-tokens');
+    const seals = holdSeals();
+
+    const refresh = track(tokens.saveLiteRefreshToken(0, { serverUrl: SERVER, username: 'alice', refreshToken: 'made-up-refresh-0006' }, true));
+    const access = track(tokens.saveLiteAccessToken(0, 'made-up-access-0006', 3600, true));
+    await vi.waitFor(() => expect(seals.waiting).toBeGreaterThan(0));
+    // The page gets no CPU for 4.8 s (run 14 probe, context 5), then the seal answers: 5.1 s after it started.
+    vi.setSystemTime(Date.now() + 4800);
+    await vi.advanceTimersByTimeAsync(5100);
+    expect(refresh.done).toBe(false);
+    expect(access.done).toBe(false);
+
+    seals.release();
+    await vi.waitFor(() => expect(refresh.done && access.done).toBe(true));
+    expect(refresh.value).toBe(true);
+    expect(access.value).toBe(true);
+    expect(sealedOnDisk('refresh')).toEqual(expect.any(String));
+    expect(sealedOnDisk('access')).toEqual(expect.any(String));
+  });
+
+  it('the next page load after a late seal is still signed in', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+    const tokens = await import('@/lib/auth/lite-tokens');
+    const seals = holdSeals();
+
+    const saves = Promise.all([
+      tokens.saveLiteRefreshToken(0, { serverUrl: SERVER, username: 'alice', refreshToken: 'made-up-refresh-0007' }, true),
+      tokens.saveLiteAccessToken(0, 'made-up-access-0007', 3600, true),
+    ]);
+    await vi.waitFor(() => expect(seals.waiting).toBeGreaterThan(0));
+    vi.setSystemTime(Date.now() + 4800);
+    await vi.advanceTimersByTimeAsync(5100);
+    seals.release();
+    await saves;
+    vi.useRealTimers();
+
+    // A new page load: nothing in memory. It resumes with the stored tokens, no renewal.
+    tokens.forgetLiteTokenMemory();
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    expect(await tokens.liteRefreshTokens(0)).toEqual({ accessToken: 'made-up-access-0007', expiresIn: expect.any(Number), refreshToken: 'made-up-refresh-0007' });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('a renewal that rotates the refresh token goes on after 10 s of page time while its seal is pending, and storage never offers the used token', async () => {
+    const tokens = await import('@/lib/auth/lite-tokens');
+    await tokens.saveLiteRefreshToken(0, { serverUrl: SERVER, username: 'alice', refreshToken: 'made-up-refresh-0010' }, true);
+    const before = JSON.parse(localStorage.getItem('xploresuite-lite:refresh:0')!) as { id: string; sealed: unknown };
+    expect(before.sealed).toEqual(expect.any(String));
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ access_token: 'made-up-access-0010', expires_in: 3600, refresh_token: 'made-up-refresh-0011' }), { status: 200 })));
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+    const seals = holdSeals();
+
+    const renewal = track(tokens.liteRefreshTokens(0));
+    await vi.waitFor(() => expect(seals.waiting).toBeGreaterThan(0));
+    await vi.advanceTimersByTimeAsync(9_000);
+    expect(renewal.done).toBe(false);
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(renewal.value).toMatchObject({ accessToken: 'made-up-access-0010', refreshToken: 'made-up-refresh-0011' });
+    // The page goes on with the new tokens; the pre-rotation sealed record went when the new one was written,
+    // so a reader finds only the new record, unsealed and under its writer's seal lock: it waits, or reports busy (503).
+    expect(tokens.readLiteRefreshToken(0)?.refreshToken).toBe('made-up-refresh-0011');
+    const pending = JSON.parse(localStorage.getItem('xploresuite-lite:refresh:0')!) as { id: string; sealed: unknown };
+    expect(pending.id).not.toBe(before.id);
+    expect(pending.sealed).toBeNull();
+    expect(Object.keys(localStorage).map((key) => localStorage.getItem(key)).join('\n')).not.toContain('made-up-refresh-001');
+
+    seals.release();
+    await vi.waitFor(() => expect(sealedOnDisk('refresh')).toEqual(expect.any(String)));
+    vi.useRealTimers();
+    tokens.forgetLiteTokenMemory();
+    expect((await tokens.liteRefreshTokens(0)).refreshToken).toBe('made-up-refresh-0011');
   });
 
   it('resolves false when sealing fails', async () => {
@@ -182,26 +257,22 @@ describe('a page load and a token record that is not sealed yet', () => {
     expect((await tokens.liteRefreshTokens(0)).refreshToken).toBe('made-up-refresh-0006');
   }, 10_000);
 
-  it('a seal stuck behind a key database that stopped answering gives up at its limit: the record goes, the page keeps the token', async () => {
+  it('a seal stuck behind a key database that stopped answering keeps waiting: the record stays, the page keeps the token', async () => {
     const tokens = await import('@/lib/auth/lite-tokens');
     for (const slot of [1, 2, 3, 4, 5]) await tokens.saveLiteRefreshToken(slot, { serverUrl: SERVER, username: `user${slot}`, refreshToken: `made-up-refresh-01${slot}` }, true);
     tokens.forgetLiteTokenMemory();
-    vi.useFakeTimers();
-    // Five sign-outs queue an unseal each; each waits out the key database's 5 s limit.
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+    // Five sign-outs queue an unseal each on a database that no longer answers.
     vi.stubGlobal('indexedDB', silentIndexedDb());
     for (const slot of [1, 2, 3, 4, 5]) void tokens.retireLiteRefreshToken(slot, false);
-    const save = track(tokens.saveLiteRefreshToken(0, { serverUrl: SERVER, username: 'alice', refreshToken: 'made-up-refresh-0007' }, true));
+    const save = track(tokens.saveLiteRefreshToken(0, { serverUrl: SERVER, username: 'alice', refreshToken: 'made-up-refresh-0009' }, true));
 
-    await vi.advanceTimersByTimeAsync(19_500);
+    // Past every old limit: a writer gives up only on a real error, never on time.
+    await vi.advanceTimersByTimeAsync(60_000);
     expect(save.done).toBe(false);
     expect(sealedOnDisk('refresh')).toBeNull();
-    // A writer never keeps its record unsealed past the limit, so a page load
-    // can tell a record older than that was abandoned.
-    await vi.advanceTimersByTimeAsync(1_000);
-    expect(save).toMatchObject({ done: true, value: false });
-    expect(sealedOnDisk('refresh')).toBeUndefined();
-    expect(tokens.readLiteRefreshToken(0)?.refreshToken).toBe('made-up-refresh-0007');
-    await vi.advanceTimersByTimeAsync(10_000);
+    expect(tokens.readLiteRefreshToken(0)?.refreshToken).toBe('made-up-refresh-0009');
+    tokens.forgetLiteTokenMemory();
   });
 
   it('a sealed record keeps none of the sealing stamp', async () => {

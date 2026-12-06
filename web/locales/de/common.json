@@ -84,7 +84,16 @@
     },
     "recent_accounts": "Zuletzt verwendete Konten",
     "recent_accounts_hint": "Wählen Sie mit den Pfeiltasten nach oben und unten ein zuletzt verwendetes Konto. Mit Entf entfernen Sie das markierte Konto aus dieser Liste.",
-    "remove_account_from_list": "{username} aus dieser Liste entfernen"
+    "remove_account_from_list": "{username} aus dieser Liste entfernen",
+    "session_save": {
+      "loading_title": "Ihre Anmeldung wird noch geladen…",
+      "loading_text": "Dieses Gerät ist ausgelastet, daher gibt der Browser Ihre gespeicherte Anmeldung nur langsam zurück. Lassen Sie diese Seite geöffnet; sie macht weiter, sobald der Browser antwortet.",
+      "slow_title": "Ihre Anmeldung wird noch gespeichert…",
+      "slow_text": "Dieses Gerät ist ausgelastet. Sie können weiterarbeiten; Ihre Anmeldung wird gespeichert, sobald der Browser nachkommt.",
+      "failed_title": "Ihre Anmeldung konnte nicht gespeichert werden",
+      "failed_text": "Dieser Browser hat XploreSuite nicht erlaubt, Ihre Anmeldung zu speichern. Sie gilt daher nur, solange diese Seite geöffnet ist. Versuchen Sie es erneut, um sie zu speichern.",
+      "try_again": "Erneut versuchen"
+    }
   },
   "session_limits": {
     "idle_title": "Sind Sie noch da?",

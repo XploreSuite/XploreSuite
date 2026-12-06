@@ -84,7 +84,16 @@
     },
     "recent_accounts": "Son hesaplar",
     "recent_accounts_hint": "Son kullanılan bir hesabı seçmek için yukarı ve aşağı ok tuşlarını kullanın. Vurgulanan hesabı bu listeden kaldırmak için Delete tuşuna basın.",
-    "remove_account_from_list": "{username} hesabını bu listeden kaldır"
+    "remove_account_from_list": "{username} hesabını bu listeden kaldır",
+    "session_save": {
+      "loading_title": "Oturum açma bilginiz hâlâ yükleniyor…",
+      "loading_text": "Bu cihaz meşgul, bu yüzden tarayıcı kayıtlı oturum açma bilginizi yavaş getiriyor. Bu sayfayı açık tutun; tarayıcı yanıt verir vermez devam eder.",
+      "slow_title": "Oturum açma bilginiz hâlâ kaydediliyor…",
+      "slow_text": "Bu cihaz meşgul. Çalışmaya devam edebilirsiniz; tarayıcı yetişir yetişmez oturum açma bilginiz kaydedilir.",
+      "failed_title": "Oturum açma bilginiz kaydedilemedi",
+      "failed_text": "Bu tarayıcı XploreSuite'in oturum açma bilginizi kaydetmesine izin vermedi; bu yüzden yalnızca bu sayfa açık kaldığı sürece geçerli. Kaydetmek için yeniden deneyin.",
+      "try_again": "Yeniden dene"
+    }
   },
   "session_limits": {
     "idle_title": "Hâlâ orada mısınız?",

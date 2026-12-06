@@ -2,6 +2,7 @@ import { bothDatabaseNames, databaseName } from '@/lib/idb-rename';
 import { generateCodeVerifier, generateCodeChallenge, generateState } from '@/lib/oauth/pkce';
 import { IS_LITE_STALWART, getLiteInjectedClientId } from '@/lib/lite';
 import { lockManager, type LockManagerLike } from '@/lib/auth/token-lock';
+import { afterActiveTime } from '@/lib/active-time';
 import {
   STALWART_LOOPBACK_REDIRECT_URI,
   readStalwartLoginResponse,
@@ -265,10 +266,10 @@ const SEAL_WAIT_MS = 50;
 const SEAL_WAIT_ATTEMPTS = 40;
 
 /**
- * The longest a writer keeps its record unsealed: past it, the writer gives
- * up as on a failed seal (the record goes, the token stays in its page). A
- * seal is one step on the key database (KEY_DB_TIMEOUT_MS), but it can queue
- * behind others.
+ * How long a page load waits for a record another tab is still sealing (that
+ * tab holds its seal lock) before it counts as an outage (503, not a sign-out).
+ * A writer itself never gives up on time: it keeps its record and its lock
+ * until its seal answers, however long a starved device takes.
  */
 const SEAL_LIMIT_MS = 20_000;
 
@@ -276,8 +277,8 @@ const SEAL_LIMIT_MS = 20_000;
 const SEAL_LOCK_GRACE_MS = 1000;
 
 /**
- * Without Web Locks: an unsealed record older than this has no live writer,
- * since none keeps one past SEAL_LIMIT_MS.
+ * Without Web Locks: an unsealed record older than this counts as left by a
+ * closed tab.
  */
 const SEAL_ABANDONED_MS = SEAL_LIMIT_MS + 10_000;
 
@@ -287,20 +288,11 @@ function sealLockName(id: string): string {
 }
 
 /**
- * How long one step on the key database may take. Some browsers take the
- * request and never answer (a broken profile, a private mode, another tab
- * holding the database open for a version change).
+ * The key database failed: it answered with an error, aborted, or another tab
+ * blocked it. Only a real answer counts: a step that is merely slow (a busy or
+ * slow CPU starves the page for seconds) is waited for, never timed out, and a
+ * late success counts. A failure is not remembered: the next save tries again.
  */
-const KEY_DB_TIMEOUT_MS = 5000;
-
-/**
- * Set once the key database failed or did not answer in time. This page then
- * keeps tokens in memory only, and a stored sealed token counts as gone: the
- * renewal is refused and the user signs in again.
- */
-let keyDbUnavailable = false;
-
-/** The key database failed, refused or did not answer in time. */
 class KeyDbUnavailableError extends Error {
   constructor(readonly reason?: unknown) {
     super('The key database is not available');
@@ -309,7 +301,6 @@ class KeyDbUnavailableError extends Error {
 }
 
 function canSeal(): boolean {
-  if (keyDbUnavailable) return false;
   try {
     return typeof indexedDB !== 'undefined' && !!indexedDB && typeof crypto !== 'undefined' && !!crypto.subtle;
   } catch {
@@ -317,26 +308,30 @@ function canSeal(): boolean {
   }
 }
 
-/** `work`, or a KeyDbUnavailableError once it has taken longer than the key database may. */
-function withinKeyDbTime<T>(work: Promise<T>): Promise<T> {
-  return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new KeyDbUnavailableError('timeout')), KEY_DB_TIMEOUT_MS);
-    work.then(
-      (value) => { clearTimeout(timer); resolve(value); },
-      (error) => { clearTimeout(timer); reject(error); },
-    );
-  });
-}
-
 // One step at a time, so deleting the key never overtakes a seal or an unseal
-// that came first. Every step has a time limit, so none can hold up the rest.
+// that came first. A step waits as long as the database takes to answer.
 let keyQueue: Promise<unknown> = Promise.resolve();
 
 function inKeyQueue<T>(work: () => Promise<T>): Promise<T> {
-  const step = () => withinKeyDbTime(Promise.resolve().then(work));
+  const step = () => Promise.resolve().then(work);
   const run = keyQueue.then(step, step);
   keyQueue = run.catch(() => undefined);
   return run;
+}
+
+/**
+ * The key database's name (its data moved over from the old name first, if a
+ * browser still has that: lib/idb-rename.ts). Asked once per page, before any
+ * step, so the move is not part of a save: a sign-in starts it while its
+ * request is on the network ({@link prepareLiteTokenStorage}).
+ */
+function keyDbName(): Promise<string> {
+  return databaseName(KEY_DB_NAME);
+}
+
+/** Starts the key database's one-time move to its new name, so a save that follows doesn't wait on it. */
+export function prepareLiteTokenStorage(): void {
+  if (canSeal()) void keyDbName();
 }
 
 function requestResult<T>(request: IDBRequest<T>): Promise<T> {
@@ -358,15 +353,18 @@ function transactionDone(tx: IDBTransaction): Promise<void> {
   return done;
 }
 
-async function withKeyDb<T>(fn: (db: IDBDatabase) => Promise<T>): Promise<T> {
+async function withKeyDb<T>(name: string, fn: (db: IDBDatabase) => Promise<T>): Promise<T> {
   let db: IDBDatabase;
   try {
-    const open = indexedDB.open(await databaseName(KEY_DB_NAME), 1);
+    const open = indexedDB.open(name, 1);
     open.onupgradeneeded = () => {
       if (!open.result.objectStoreNames.contains(KEY_STORE)) open.result.createObjectStore(KEY_STORE);
     };
-    // Blocked by another tab: the open waits, within the step's time limit.
-    db = await requestResult(open);
+    // Blocked by another tab that holds an older version open: a real answer, not slowness.
+    db = await new Promise<IDBDatabase>((resolve, reject) => {
+      open.onblocked = () => reject(new DOMException('The key database is blocked by another tab', 'BlockedError'));
+      requestResult(open).then(resolve, reject);
+    });
   } catch (error) {
     throw new KeyDbUnavailableError(error);
   }
@@ -382,8 +380,8 @@ async function withKeyDb<T>(fn: (db: IDBDatabase) => Promise<T>): Promise<T> {
 }
 
 /** The sealing key, made on first use when `create`. Not extractable: script can use it here, but not copy it out. */
-function tokenKey(create: boolean): Promise<CryptoKey | null> {
-  return withKeyDb(async (db) => {
+function tokenKey(name: string, create: boolean): Promise<CryptoKey | null> {
+  return withKeyDb(name, async (db) => {
     const found = await requestResult(db.transaction(KEY_STORE, 'readonly').objectStore(KEY_STORE).get(TOKEN_KEY_ID)) as CryptoKey | undefined;
     if (found || !create) return found ?? null;
     const key = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
@@ -398,11 +396,6 @@ function tokenKey(create: boolean): Promise<CryptoKey | null> {
     await done;
     return key;
   });
-}
-
-/** Counts a failure of the key database for the rest of this page. */
-function noteKeyDbFailure(error: unknown): void {
-  if (error instanceof Error && error.name === 'KeyDbUnavailableError') keyDbUnavailable = true;
 }
 
 function toBase64(bytes: Uint8Array): string {
@@ -421,10 +414,8 @@ function fromBase64(text: string): Uint8Array<ArrayBuffer> {
 /** `text` sealed with the key (IV first), or null when this browser can't seal. */
 function seal(text: string): Promise<string | null> {
   if (!canSeal()) return Promise.resolve(null);
-  return inKeyQueue(async () => {
-    // The key database failed while this seal waited its turn: don't wait on it again.
-    if (!canSeal()) return null;
-    const key = await tokenKey(true);
+  return keyDbName().then((name) => inKeyQueue(async () => {
+    const key = await tokenKey(name, true);
     if (!key) return null;
     const iv = crypto.getRandomValues(new Uint8Array(12));
     const data = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(text)));
@@ -432,10 +423,7 @@ function seal(text: string): Promise<string | null> {
     out.set(iv);
     out.set(data, iv.length);
     return toBase64(out);
-  }).catch((error: unknown) => {
-    noteKeyDbFailure(error);
-    return null;
-  });
+  })).catch(() => null);
 }
 
 /**
@@ -444,8 +432,8 @@ function seal(text: string): Promise<string | null> {
  */
 function unseal(sealed: string): Promise<string | null> {
   if (!canSeal()) return Promise.resolve(null);
-  return inKeyQueue(async () => {
-    const key = await tokenKey(false);
+  return keyDbName().then((name) => inKeyQueue(async () => {
+    const key = await tokenKey(name, false);
     if (!key) return null;
     try {
       const bytes = fromBase64(sealed);
@@ -453,10 +441,7 @@ function unseal(sealed: string): Promise<string | null> {
     } catch {
       return null;
     }
-  }).catch((error: unknown) => {
-    noteKeyDbFailure(error);
-    return null;
-  });
+  })).catch(() => null);
 }
 
 /**
@@ -466,7 +451,8 @@ function unseal(sealed: string): Promise<string | null> {
  */
 function forgetKeyIfUnused(): void {
   if (!canSeal()) return;
-  void inKeyQueue(async () => {
+  // Queued after the name, as seals and unseals are, so it keeps its place behind those that came first.
+  void keyDbName().then(() => inKeyQueue(async () => {
     if (slotsWithRecords(REFRESH_KEY_PREFIX).length > 0 || slotsWithRecords(ACCESS_KEY_PREFIX).length > 0) return;
     await Promise.all(bothDatabaseNames(KEY_DB_NAME).map((name) => new Promise<void>((resolve) => {
       try {
@@ -478,8 +464,8 @@ function forgetKeyIfUnused(): void {
         resolve();
       }
     })));
-  }).catch(() => {
-    // Not answered in time: the key stays until the next sign-out tries again.
+  })).catch(() => {
+    // Failed: the key stays until the next sign-out tries again.
   });
 }
 
@@ -491,6 +477,73 @@ function newRecordId(): string {
     for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
   }
   return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/**
+ * How long, in time the page ran, an unseal may go unanswered before the page
+ * says so (a page load: "Still loading your sign-in", with Try again) or stops
+ * waiting (a sign-out: the token it cannot read is not revoked).
+ */
+const UNSEAL_SLOW_MS = 10_000;
+
+/** Page loads whose unseal has gone unanswered for UNSEAL_SLOW_MS: their Try again. */
+const slowLoads = new Set<() => void>();
+let slowLoadListener: ((slow: boolean) => void) | null = null;
+
+/** Tells `listener` when a page load starts or stops waiting long on the key database (stores/session-save-store.ts). */
+export function onLiteTokenLoadSlow(listener: ((slow: boolean) => void) | null): void {
+  slowLoadListener = listener;
+}
+
+/**
+ * Try again on "Still loading your sign-in": asks the key database again, on
+ * a fresh queue, for every page load still waiting. Whichever answer comes
+ * first is used; a late answer to the first ask counts too.
+ */
+export function retryLiteTokenLoad(): void {
+  keyQueue = Promise.resolve();
+  [...slowLoads].forEach((retry) => retry());
+}
+
+/**
+ * {@link unseal} for a page load: waits for the key database however long it
+ * takes (a starved device answers late; a timeout here was a false sign-out),
+ * so the page stays loading, not on the sign-in form. Past UNSEAL_SLOW_MS of
+ * time the page ran, it says so and can be asked again. A real error answers
+ * null at once, as does a token that does not unseal.
+ */
+function unsealForLoad(sealed: string): Promise<string | null> {
+  return new Promise((resolve) => {
+    let done = false;
+    const retry = () => { void unseal(sealed).then(finish); };
+    const finish = (token: string | null) => {
+      if (done) return;
+      done = true;
+      stop();
+      if (slowLoads.delete(retry) && slowLoads.size === 0) slowLoadListener?.(false);
+      resolve(token);
+    };
+    const stop = afterActiveTime(UNSEAL_SLOW_MS, () => {
+      slowLoads.add(retry);
+      if (slowLoads.size === 1) slowLoadListener?.(true);
+    });
+    retry();
+  });
+}
+
+/**
+ * {@link unseal} for a sign-out: the local session is already cleared; past
+ * UNSEAL_SLOW_MS of time the page ran without an answer, the token it cannot
+ * read is not revoked (null).
+ */
+function unsealForSignOut(sealed: string): Promise<string | null> {
+  return new Promise((resolve) => {
+    const stop = afterActiveTime(UNSEAL_SLOW_MS, () => resolve(null));
+    void unseal(sealed).then((token) => {
+      stop();
+      resolve(token);
+    });
+  });
 }
 
 /**
@@ -519,7 +572,7 @@ function storeSealed<T>(
     return Promise.resolve(false);
   }
   held.set(slot, { id, value, persistent });
-  const done = sealWithinLimit(secret).then((sealed) => {
+  const done = seal(secret).then((sealed) => {
     const current = readJson<Record<string, unknown>>(store, key);
     if (current?.id !== id) return true;
     const { sealingSince: _since, ...rest } = current;
@@ -531,17 +584,6 @@ function storeSealed<T>(
   });
   holdSealLock(id, done);
   return done;
-}
-
-/** {@link seal}, or null once it has taken SEAL_LIMIT_MS; a seal finishing later is not used. */
-function sealWithinLimit(secret: string): Promise<string | null> {
-  return new Promise((resolve) => {
-    const timer = setTimeout(() => resolve(null), SEAL_LIMIT_MS);
-    void seal(secret).then((sealed) => {
-      clearTimeout(timer);
-      resolve(sealed);
-    });
-  });
 }
 
 /**
@@ -741,7 +783,7 @@ async function loadLiteRefreshToken(slot: number): Promise<StoredRefreshToken | 
   // Another tab is still storing this slot's session: not a sign-out, and nothing here may clear it.
   if (found === 'busy') throw new LiteLoginError('token_exchange_failed', 503, 'another tab is still storing the session');
   if (!found) return null;
-  const token = await unseal(found.record.sealed);
+  const token = await unsealForLoad(found.record.sealed);
   if (!token) return null;
   const entry = { ...refreshFields(found.record as unknown as RefreshRecord), refreshToken: token };
   const now = findRecord(REFRESH_KEY_PREFIX, slot);
@@ -764,7 +806,8 @@ function takeLiteRefreshToken(slot: number): Promise<StoredRefreshToken | null> 
   const fields = refreshFields(record as unknown as RefreshRecord);
   if (holds(held, record)) return Promise.resolve({ ...fields, refreshToken: held.value.refreshToken });
   if (typeof record.sealed !== 'string') return Promise.resolve(null);
-  return unseal(record.sealed).then((token) => (token ? { ...fields, refreshToken: token } : null));
+  // A sign-out does not wait on a key database that never answers: past the wait, no token to revoke.
+  return unsealForSignOut(record.sealed).then((token) => (token ? { ...fields, refreshToken: token } : null));
 }
 
 /** Where the slot's refresh token currently lives, so a rotation stays put. */
@@ -819,6 +862,28 @@ function storeAccessToken(slot: number, accessToken: string, expiresIn: number, 
   return storeSealed(ACCESS_KEY_PREFIX, heldAccess, slot, value, accessToken, { expiresAt: value.expiresAt }, persistent);
 }
 
+/**
+ * Stores again the session this page holds for `slot` (Try again, or the one
+ * retry after a failed save): its refresh and access tokens, as they are now.
+ * Starts a fresh key-database queue, so a step that never answered does not
+ * hold the new attempt; that step's late answer finds its record replaced and
+ * leaves it alone. Resolves true once both are stored sealed, false when this
+ * page holds nothing for the slot or the browser could not store them.
+ */
+export function retryLiteSessionStore(slot: number): Promise<boolean> {
+  const refresh = heldRefresh.get(slot);
+  const access = heldAccess.get(slot);
+  if (!refresh && !access) return Promise.resolve(false);
+  keyQueue = Promise.resolve();
+  const writes: Promise<boolean>[] = [];
+  if (refresh) writes.push(storeRefreshToken(slot, refresh.value, refresh.persistent));
+  if (access) {
+    const { value, persistent } = access;
+    writes.push(storeSealed(ACCESS_KEY_PREFIX, heldAccess, slot, value, value.accessToken, { expiresAt: value.expiresAt }, persistent));
+  }
+  return Promise.all(writes).then((stored) => stored.every(Boolean));
+}
+
 function usableAccessToken(entry: Partial<StoredAccessToken> | null | undefined): { accessToken: string; expiresIn: number } | null {
   if (!entry || typeof entry.accessToken !== 'string' || !entry.accessToken || typeof entry.expiresAt !== 'number' || !Number.isFinite(entry.expiresAt)) return null;
   const expiresIn = entry.expiresAt - Math.floor(Date.now() / 1000);
@@ -856,7 +921,7 @@ async function adoptStoredAccessToken(slot: number): Promise<{ accessToken: stri
   if (!found || found === 'busy' || holds(heldAccess.get(slot), found.record)) return null;
   const expiresAt = found.record.expiresAt;
   if (!usableAccessToken({ accessToken: '-', expiresAt: expiresAt as number })) return null;
-  const token = await unseal(found.record.sealed);
+  const token = await unsealForLoad(found.record.sealed);
   if (!token) return null;
   const value: StoredAccessToken = { accessToken: token, expiresAt: expiresAt as number };
   const now = findRecord(ACCESS_KEY_PREFIX, slot);
@@ -1260,7 +1325,13 @@ export async function liteRefreshTokens(slot: number, clientIdOverride?: string)
     writes.push(storeRefreshToken(slot, { ...stored, refreshToken: tokens.refresh_token }, persistent));
   }
   // Stored before the renewal lock is let go, so the next tab finds the new tokens.
-  await Promise.all(writes);
+  // A key database that does not answer for UNSEAL_SLOW_MS of page time does
+  // not hold the renewal (and every other tab's) any longer: this page has the
+  // tokens, the seals go on, and a tab reading meanwhile waits on their locks.
+  await new Promise<void>((resolve) => {
+    const stop = afterActiveTime(UNSEAL_SLOW_MS, resolve);
+    void Promise.all(writes).then(() => { stop(); resolve(); });
+  });
   return {
     accessToken: tokens.access_token,
     expiresIn,
@@ -1307,12 +1378,15 @@ export function resetLiteProbeCache(): void {
 
 /** Test hook: resolves once every token store, seal and unseal started so far is done. */
 export async function settleLiteTokenStorage(): Promise<void> {
+  if (canSeal()) await keyDbName();
   await inKeyQueue(async () => undefined);
 }
 
-/** Test hook: forgets what this page holds in memory, as a reload does: the tokens, and a key database that failed. */
+/** Test hook: forgets what this page holds in memory, as a reload does: the tokens and the key database's queue. */
 export function forgetLiteTokenMemory(): void {
   heldRefresh.clear();
   heldAccess.clear();
-  keyDbUnavailable = false;
+  // A reload starts with an empty queue: a step a starved or broken database never answered stays with the old page.
+  keyQueue = Promise.resolve();
+  slowLoads.clear();
 }

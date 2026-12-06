@@ -84,7 +84,16 @@
     },
     "recent_accounts": "Comptes recents",
     "recent_accounts_hint": "Feu servir les fletxes amunt i avall per triar un compte recent. Premeu Supr per treure el compte marcat d'aquesta llista.",
-    "remove_account_from_list": "Treu {username} d'aquesta llista"
+    "remove_account_from_list": "Treu {username} d'aquesta llista",
+    "session_save": {
+      "loading_title": "Encara s'està carregant l'inici de sessió…",
+      "loading_text": "Aquest dispositiu està ocupat i el navegador tarda a retornar l'inici de sessió desat. Mantingueu aquesta pàgina oberta; continuarà tan aviat com el navegador respongui.",
+      "slow_title": "Encara s'està desant l'inici de sessió…",
+      "slow_text": "Aquest dispositiu està ocupat. Podeu continuar treballant; l'inici de sessió es desarà tan aviat com el navegador es posi al dia.",
+      "failed_title": "No s'ha pogut desar l'inici de sessió",
+      "failed_text": "Aquest navegador no ha permès que XploreSuite desi l'inici de sessió, de manera que només dura mentre aquesta pàgina estigui oberta. Torneu-ho a provar per desar-lo.",
+      "try_again": "Torna-ho a provar"
+    }
   },
   "session_limits": {
     "idle_title": "Encara hi sou?",

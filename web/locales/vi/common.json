@@ -84,7 +84,16 @@
     },
     "recent_accounts": "Tài khoản gần đây",
     "recent_accounts_hint": "Dùng phím mũi tên lên và xuống để chọn tài khoản gần đây. Nhấn Delete để xóa tài khoản đang được chọn khỏi danh sách này.",
-    "remove_account_from_list": "Xóa {username} khỏi danh sách này"
+    "remove_account_from_list": "Xóa {username} khỏi danh sách này",
+    "session_save": {
+      "loading_title": "Vẫn đang tải thông tin đăng nhập…",
+      "loading_text": "Thiết bị này đang bận nên trình duyệt trả lại thông tin đăng nhập đã lưu chậm. Hãy giữ trang này mở; trang sẽ tiếp tục ngay khi trình duyệt phản hồi.",
+      "slow_title": "Vẫn đang lưu thông tin đăng nhập…",
+      "slow_text": "Thiết bị này đang bận. Bạn có thể tiếp tục làm việc; thông tin đăng nhập sẽ được lưu ngay khi trình duyệt bắt kịp.",
+      "failed_title": "Không thể lưu thông tin đăng nhập",
+      "failed_text": "Trình duyệt này không cho phép XploreSuite lưu thông tin đăng nhập của bạn, nên nó chỉ có hiệu lực khi trang này còn mở. Hãy thử lại để lưu.",
+      "try_again": "Thử lại"
+    }
   },
   "session_limits": {
     "idle_title": "Bạn vẫn còn đó chứ?",

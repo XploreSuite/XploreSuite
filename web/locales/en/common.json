@@ -84,7 +84,16 @@
     },
     "recent_accounts": "Recent accounts",
     "recent_accounts_hint": "Use the up and down arrow keys to pick a recent account. Press Delete to remove the highlighted one from this list.",
-    "remove_account_from_list": "Remove {username} from this list"
+    "remove_account_from_list": "Remove {username} from this list",
+    "session_save": {
+      "loading_title": "Still loading your sign-in…",
+      "loading_text": "This device is busy, so the browser is slow to hand back your saved sign-in. Keep this page open; it continues as soon as the browser answers.",
+      "slow_title": "Still saving your sign-in…",
+      "slow_text": "This device is busy. You can keep working; your sign-in is saved as soon as the browser catches up.",
+      "failed_title": "Couldn't save your sign-in",
+      "failed_text": "This browser didn't let XploreSuite save your sign-in, so it lasts only while this page is open. Try again to save it.",
+      "try_again": "Try again"
+    }
   },
   "session_limits": {
     "idle_title": "Are you still there?",
