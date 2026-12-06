@@ -468,7 +468,7 @@ export function CalendarDayView({
                         >
                           {allDayEvents.length > 0 && (
                             <>
-                              <div className="xs-cal-caption mb-1">{t("events.all_day")}</div>
+                              <div className="xs-cal-label mb-1">{t("events.all_day")}</div>
                               <div className="space-y-1">
                                 {allDayEvents.map((ev) => {
                                   const calId = getPrimaryCalendarId(ev);
@@ -494,7 +494,7 @@ export function CalendarDayView({
                           )}
                           {dayTasks.length > 0 && (
                             <>
-                              <div className={cn("xs-cal-caption mb-1", allDayEvents.length > 0 && "mt-2")}>{t("tasks.label")}</div>
+                              <div className={cn("xs-cal-label mb-1", allDayEvents.length > 0 && "mt-2")}>{t("tasks.label")}</div>
                               <div className="space-y-0.5">
                                 {/* The same chip as the month and week grids. */}
                                 {dayTasks.map((task) => (

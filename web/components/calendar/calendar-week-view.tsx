@@ -575,7 +575,7 @@ export function CalendarWeekView({
         <div className="xs-cal-rule flex border-b" role="row">
           <div
             role="rowheader"
-            className={cn(gutterClass, "xs-cal-caption p-1 text-end flex flex-col justify-between")}
+            className={cn(gutterClass, "xs-cal-label p-1 text-end flex flex-col justify-between")}
             style={{ height: allDayHeight }}
           >
             {/* A long single word ("Ganztägig") must stay inside the narrow gutter of a phone. */}

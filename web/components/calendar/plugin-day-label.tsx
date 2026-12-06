@@ -78,7 +78,7 @@ export function PluginDayLabel({ surface, date, className, compact }: PluginDayL
     <div
       data-plugin-surface="calendar-day-header"
       title={tooltip(withText)}
-      className={cn("xs-cal-caption max-w-full truncate leading-tight", className)}
+      className={cn("xs-cal-label max-w-full truncate leading-tight", className)}
     >
       {withText.map((l) => l.text).join(" · ")}
     </div>

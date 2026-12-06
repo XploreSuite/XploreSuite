@@ -209,3 +209,27 @@ describe('calendar-grid.css', () => {
     expect(rule('.xs-cal-btn')).not.toMatch(/(^|[\s;])(padding[\w-]*|display)\s*:/);
   });
 });
+
+describe('calendar-grid.css beside the rest of the library', () => {
+  const stylesDir = path.join(__dirname, '..', 'styles');
+  const classesOf = (css: string) => new Set([...css.matchAll(/\.(xs-[a-z0-9-]+)/g)].map((m) => m[1]));
+
+  it('defines no class another library stylesheet already has (.xs-cal-caption is the date picker\'s)', async () => {
+    const { readdirSync } = await import('fs');
+    const own = classesOf(readFileSync(path.join(stylesDir, 'calendar-grid.css'), 'utf8'));
+    const clashes: string[] = [];
+    for (const file of readdirSync(stylesDir).filter((f) => f.endsWith('.css') && f !== 'calendar-grid.css' && f !== 'display.css')) {
+      for (const cls of classesOf(readFileSync(path.join(stylesDir, file), 'utf8'))) {
+        if (own.has(cls) && cls.startsWith('xs-cal-')) clashes.push(`${cls} (${file})`);
+      }
+    }
+    expect(clashes).toEqual([]);
+  });
+
+  it('event-card never puts a library class on an element a container query shows (display.css makes its "hidden" win)', () => {
+    const source = readFileSync(path.join(__dirname, '..', '..', 'calendar', 'event-card.tsx'), 'utf8');
+    const lists = [...source.matchAll(/className="([^"]*)"/g)].map((m) => m[1].split(/\s+/));
+    const offending = lists.filter((c) => c.includes('hidden') && c.some((x) => x.startsWith('xs-')) && c.some((x) => x.startsWith('@')));
+    expect(offending).toEqual([]);
+  });
+});

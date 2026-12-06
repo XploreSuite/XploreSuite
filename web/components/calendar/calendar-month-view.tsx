@@ -660,7 +660,7 @@ export function CalendarMonthView({
                 >
                   <div className="flex items-center justify-center gap-1 mb-0.5">
                     {firstOfMonth && (
-                      <span className="xs-cal-caption" data-weight="medium">
+                      <span className="xs-cal-label" data-weight="medium">
                         {t(`months.${monthLabelKeys[getMonth(day)]}`)}
                       </span>
                     )}

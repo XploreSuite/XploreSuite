@@ -24,7 +24,7 @@
  *   <button class="xs-cal-btn" data-variant="toggle|quiet|more|pill|link">          GridButton
  *   <div class="xs-cal-wday" [data-today] [data-plain]>   a weekday over a date
  *   <div class="xs-cal-colhead" [data-size="xs"]>         the month's weekday heads
- *   <span class="xs-cal-caption" [data-weight="medium"]> 10px muted ("All day", a month's name, a plugin label)
+ *   <span class="xs-cal-label" [data-weight="medium"]> 10px muted ("All day", a month's name, a plugin label)
  *   <span class="xs-cal-hour" data-size="xs|sm|md">       an hour in the time gutter
  *   .xs-cal-rule / .xs-cal-rule-soft                      the grid's lines (border colour; widths from the screen)
  *   .xs-cal-ground                                        the grid's own ground (sticky headers, the gutter)
@@ -218,8 +218,8 @@ button.xs-cal-daynum[data-variant="week"][data-today]:hover { background: color-
 .xs-cal-wday::first-letter { text-transform: uppercase; }
 .xs-cal-colhead { font-size: 12px; line-height: calc(16 / 12); font-weight: 500; color: var(--xs-c-muted); }
 .xs-cal-colhead[data-size="xs"] { font-size: 11px; }
-.xs-cal-caption { font-size: 10px; color: var(--xs-c-muted); }
-.xs-cal-caption[data-weight="medium"] { font-weight: 500; }
+.xs-cal-label { font-size: 10px; color: var(--xs-c-muted); }
+.xs-cal-label[data-weight="medium"] { font-weight: 500; }
 .xs-cal-hour { color: var(--xs-c-muted); }
 .xs-cal-hour[data-size="xs"] { font-size: 9px; }
 .xs-cal-hour[data-size="sm"] { font-size: 10px; }

@@ -363,16 +363,16 @@ export function EventCard({ event, calendar, variant, onClick, onMouseEnter, onM
               {textStyle === "dot" && (
                 <EventDot data-event-dot size="sm" />
               )}
-              <span className="xs-ev-meta hidden @min-[5.5rem]:inline flex-shrink-0">{safeFormat(startDate, timeFmt)}</span>
+              <span className="hidden @min-[5.5rem]:inline flex-shrink-0"><span className="xs-ev-meta">{safeFormat(startDate, timeFmt)}</span></span>
               <span dir="auto" className="xs-ev-title flex-1 min-w-0 truncate text-start">{event.title || t("events.no_title")}</span>
               {locationName && (
-                <span data-event-location className="xs-ev-meta hidden @min-[12rem]:inline-flex items-center gap-0.5 min-w-0 max-w-[35%] shrink">
-                  <MapPin aria-hidden="true" className="w-3 h-3 flex-shrink-0" />
-                  <span dir="auto" className="truncate">{locationName}</span>
+                <span data-event-location className="hidden @min-[12rem]:inline-flex items-center gap-0.5 min-w-0 max-w-[35%] shrink">
+                  <MapPin aria-hidden="true" className="w-3 h-3 flex-shrink-0 opacity-85" />
+                  <span dir="auto" className="xs-ev-meta truncate">{locationName}</span>
                 </span>
               )}
               {visibleCalendarName && (
-                <span data-calendar-name dir="auto" className="xs-ev-meta hidden @min-[9rem]:inline min-w-0 max-w-[45%] shrink truncate">{visibleCalendarName}</span>
+                <span data-calendar-name dir="auto" className="hidden @min-[9rem]:inline min-w-0 max-w-[45%] shrink truncate"><span className="xs-ev-meta">{visibleCalendarName}</span></span>
               )}
             </div>
           </div>
@@ -414,17 +414,17 @@ export function EventCard({ event, calendar, variant, onClick, onMouseEnter, onM
         <div className="@container">
           <div className="flex items-center gap-1 min-w-0">
             {showTimeInMonthView && !event.showWithoutTime && (
-              <span className="xs-ev-meta hidden @min-[5.5rem]:inline flex-shrink-0">{format(startDate, timeFmt)}</span>
+              <span className="hidden @min-[5.5rem]:inline flex-shrink-0"><span className="xs-ev-meta">{format(startDate, timeFmt)}</span></span>
             )}
             <span dir="auto" className={cn("xs-ev-title flex-1 min-w-0 truncate text-start", isInactive && "line-through")}>{event.title || t("events.no_title")}</span>
             {locationName && (
-              <span data-event-location className="xs-ev-meta hidden @min-[12rem]:inline-flex items-center gap-0.5 min-w-0 max-w-[35%] shrink">
-                <MapPin aria-hidden="true" className="w-3 h-3 flex-shrink-0" />
-                <span dir="auto" className="truncate">{locationName}</span>
+              <span data-event-location className="hidden @min-[12rem]:inline-flex items-center gap-0.5 min-w-0 max-w-[35%] shrink">
+                <MapPin aria-hidden="true" className="w-3 h-3 flex-shrink-0 opacity-85" />
+                <span dir="auto" className="xs-ev-meta truncate">{locationName}</span>
               </span>
             )}
             {visibleCalendarName && (
-              <span data-calendar-name dir="auto" className="xs-ev-meta hidden @min-[9rem]:inline min-w-0 max-w-[45%] shrink truncate">{visibleCalendarName}</span>
+              <span data-calendar-name dir="auto" className="hidden @min-[9rem]:inline min-w-0 max-w-[45%] shrink truncate"><span className="xs-ev-meta">{visibleCalendarName}</span></span>
             )}
           </div>
         </div>
@@ -484,14 +484,14 @@ export function EventCard({ event, calendar, variant, onClick, onMouseEnter, onM
         <div className="flex items-baseline gap-1 min-w-0">
           <span dir="auto" className={cn("xs-ev-title truncate", isInactive && "line-through")}>{event.title || t("events.no_title")}</span>
           {!event.showWithoutTime && durationMinutes < 45 && (
-            <span className="xs-ev-small hidden @min-[120px]:inline flex-shrink-0">{safeFormat(startDate, timeFmt)}</span>
+            <span className="hidden @min-[120px]:inline flex-shrink-0"><span className="xs-ev-small">{safeFormat(startDate, timeFmt)}</span></span>
           )}
         </div>
       </div>
       {/* Not in a block too narrow for it (several events at once): it broke over three lines of clipped text. */}
       {!event.showWithoutTime && durationMinutes >= 45 && (
-        <div className="@container">
-          <div className="xs-ev-small hidden @min-[4.25rem]:block">
+        <div className="@container xs-ev-small">
+          <div className="hidden @min-[4.25rem]:block">
             {/* Start before end in a right-to-left layout too. */}
             <bdi dir="ltr">{timeString}</bdi>
           </div>
@@ -500,8 +500,8 @@ export function EventCard({ event, calendar, variant, onClick, onMouseEnter, onM
       </div>
       {/* Same room as the time line: below 45 minutes the block has the title line only. */}
       {locationName && durationMinutes >= 45 && (
-        <div className="@container">
-          <div data-event-location className="xs-ev-small hidden @min-[4.25rem]:flex items-center gap-0.5 min-w-0">
+        <div className="@container xs-ev-small">
+          <div data-event-location className="hidden @min-[4.25rem]:flex items-center gap-0.5 min-w-0">
             <MapPin aria-hidden="true" className="w-3 h-3 flex-shrink-0" />
             <span dir="auto" className="truncate">{locationName}</span>
           </div>
