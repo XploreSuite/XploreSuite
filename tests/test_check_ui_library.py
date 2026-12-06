@@ -272,7 +272,7 @@ class Modes(unittest.TestCase):
         rc, out = run_main(["--summary"], self.FILES)
         self.assertEqual(rc, 0)
         self.assertNotIn("a.tsx:1:", out)
-        self.assertRegex(out, r"mail\s+1\s+1\s+0\s+2")
+        self.assertRegex(out, r"mail\s+1\s+1\s+0\s+0\s+2")
 
     def test_json_report(self):
         path = os.path.join(ui.ROOT, "build", "test-ui-library", "report.json")
@@ -289,3 +289,62 @@ class Modes(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class DisplayClash(unittest.TestCase):
+    """(d) a library element's show/hide that display.css (or the library's own display) overrules."""
+
+    def clash(self, jsx, path="web/components/calendar/a.tsx", head=""):
+        return [d for r, d in scan(path, head + "const A = () => " + jsx + ";\n") if r == "display-clash"]
+
+    def test_hidden_with_a_container_query_show_never_shows(self):
+        hits = self.clash('<span className="xs-ev-meta hidden @min-[5.5rem]:inline">x</span>')
+        self.assertEqual(len(hits), 1)
+        self.assertIn("@min-[5.5rem]:inline", hits[0])
+
+    def test_breakpoint_hide_with_a_container_show_never_shows(self):
+        # the reader toolbar labels before this rule: sm:hidden is restated, the container show is not
+        self.assertEqual(len(self.clash('<span className="xs-reader-tb-label sm:hidden sm:@[30rem]/reader-toolbar:inline">x</span>')), 1)
+
+    def test_stacked_and_custom_variant_shows_never_show(self):
+        self.assertEqual(len(self.clash('<span className="xs-ic hidden desk:max-lg:block" />')), 1)
+        self.assertEqual(len(self.clash('<span className="xs-sep hidden boot-pro-split:block" />')), 1)
+        self.assertEqual(len(self.clash('<div className={cn("xs-pane flex", "max-desk:hidden max-desk:boot-open:flex")} />')), 1)
+
+    def test_custom_hide_beside_a_breakpoint_show_never_hides(self):
+        hits = self.clash('<div className="xs-pane hidden lg:flex lg:boot-cal-collapsed:hidden" />')
+        self.assertEqual(len(hits), 1)
+        self.assertIn("lg:boot-cal-collapsed:hidden", hits[0])
+
+    def test_custom_hide_on_a_class_that_sets_display_never_hides(self):
+        self.assertEqual(len(self.clash('<kbd className="xs-kbd pointer-coarse:hidden">/</kbd>')), 1)
+        # .xs-pane sets no display: Tailwind's own utilities decide, nothing is overruled
+        self.assertEqual(self.clash('<div className="xs-pane border-b desk:mv:hidden" />'), [])
+
+    def test_restated_variants_and_plain_elements_pass(self):
+        self.assertEqual(self.clash('<span className="xs-ev-meta hidden md:inline max-desk:hidden">x</span>'), [])
+        self.assertEqual(self.clash('<span className="hidden @min-[5.5rem]:inline"><span className="xs-ev-meta">x</span></span>'), [])
+        self.assertEqual(self.clash('<span className="xs-ev-meta">x</span>'), [])
+
+    def test_library_components_by_their_root_class(self):
+        head = 'import { AppSurface } from "@/components/ui/app-surface";\nimport { Button } from "@/components/ui/button";\n'
+        self.assertEqual(self.clash('<AppSurface className="flex-shrink-0 empty:hidden" />', head=head), [])
+        self.assertEqual(len(self.clash('<Button className="pointer-coarse:hidden">x</Button>', head=head)), 1)
+        self.assertEqual(len(self.clash('<Button className="hidden group-hover:inline-flex">x</Button>', head=head)), 1)
+
+    def test_the_library_itself_is_not_scanned(self):
+        self.assertEqual(self.clash('<kbd className="xs-kbd pointer-coarse:hidden">/</kbd>', path="web/components/ui/a.tsx"), [])
+
+    def test_self_test_event_card_before_64336ac8(self):
+        # the calendar tiles' time, place and calendar-name lines that never showed (after-shots, 6 Dec)
+        with open(os.path.join(HERE, "fixtures", "display-clash", "event-card.before-64336ac8.tsx"), encoding="utf-8") as f:
+            text = f.read()
+        lines = sorted(line for line, rule, _, _ in ui.scan_text("web/components/calendar/event-card.tsx", text) if rule == "display-clash")
+        self.assertEqual(lines, [366, 369, 375, 417, 421, 427, 487, 494, 504])
+
+    def test_counts_toward_a_strict_area(self):
+        files = {"web/components/calendar/a.tsx": 'const A = () => <span className="xs-ev-small hidden @min-[4rem]:block">x</span>;\n'}
+        rc, out = run_main([], files, strict=["calendar"])
+        self.assertEqual(rc, 1)
+        self.assertIn("display-clash", out)
+        self.assertIn("[STRICT]", out)
