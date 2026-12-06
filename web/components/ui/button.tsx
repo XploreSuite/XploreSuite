@@ -77,6 +77,10 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
    *  ok / warn / bad: an answer in a status colour (Accept / Maybe / Decline), coloured text on the
    *  secondary button and filled in that colour while chosen (aria-pressed="true"). */
   tone?: "muted" | "danger" | "ok" | "warn" | "bad";
+  /** A row action among detail rows (an event's "Add a note…"): full width, start-aligned, no
+   *  inline padding so its icon sits in the rows' icon column, regular weight, no hover fill.
+   *  With variant="quiet" tone="muted" it reads like a field's placeholder until hovered. */
+  row?: boolean;
 }
 
 /** The data attributes that give an element the button look (for Radix parts and links). */
@@ -96,7 +100,7 @@ export function buttonClasses(_variant: ButtonVariant = "primary", _size: Button
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   (
-    { className, variant = "primary", size = "md", tone, asChild = false, loading = false, leadingIcon, trailingIcon, children, disabled, onClick, type, ...props },
+    { className, variant = "primary", size = "md", tone, row, asChild = false, loading = false, leadingIcon, trailingIcon, children, disabled, onClick, type, ...props },
     ref,
   ) => {
     const attrs = buttonAttrs(variant, size);
@@ -104,6 +108,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       "data-slot": "button",
       ...attrs,
       ...(tone ? { "data-tone": tone } : {}),
+      ...(row ? { "data-row": "" } : {}),
       ...(loading ? { "data-loading": "", "aria-busy": true } : {}),
       className: cn("xs-btn", className),
     };

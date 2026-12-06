@@ -752,15 +752,16 @@ export function EventDetailPopover({
               </div>
             </div>
           ) : (
+            // Like a field's placeholder, lined up with the rows above (icon in their icon column).
             <Button
               variant="quiet"
               tone="muted"
               size="sm"
+              row
               onClick={() => setNoteExpanded(true)}
-              className="w-full justify-start"
-              leadingIcon={<AlignLeft className="w-4 h-4" />}
+              leadingIcon={<AlignLeft className="xs-ic" data-size="sm" aria-hidden="true" />}
             >
-              {t("detail.add_note")}
+              <Text size="sm">{t("detail.add_note")}</Text>
             </Button>
           )}
         </div>

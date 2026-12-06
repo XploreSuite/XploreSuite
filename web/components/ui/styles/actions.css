@@ -190,3 +190,7 @@
 .xs-btn[data-tone="ok"][aria-pressed="true"] { background: var(--xs-c-ok-fg); color: var(--xs-c-ok-bg); border-color: transparent; }
 .xs-btn[data-tone="warn"][aria-pressed="true"] { background: var(--xs-c-warn-fg); color: var(--xs-c-warn-bg); border-color: transparent; }
 .xs-btn[data-tone="bad"][aria-pressed="true"] { background: var(--xs-c-bad-fg); color: var(--xs-c-bad-bg); border-color: transparent; }
+/* A row action among detail rows (button.tsx row): its icon in the rows' icon column, the label where
+   their text starts, regular weight; hover changes the colour only (quiet + muted tone). */
+.xs-btn[data-row] { display: flex; width: 100%; justify-content: flex-start; gap: 10px; padding-inline: 0; font-weight: 400; text-align: start; }
+.xs-btn[data-row]:hover:not(:disabled):not([aria-disabled="true"]) { background: transparent; transform: none; }

@@ -78,4 +78,16 @@ describe('Button', () => {
     expect(screen.getByRole('button', { name: 'Decline' })).toHaveAttribute('data-tone', 'bad');
     expect(screen.getByRole('button', { name: 'Decline' })).toHaveAttribute('data-variant', 'secondary');
   });
+
+  it('row: a start-aligned row action among detail rows', () => {
+    render(<Button variant="quiet" tone="muted" row>Add a note</Button>);
+    const b = screen.getByRole('button', { name: 'Add a note' });
+    expect(b).toHaveAttribute('data-row');
+    expect(b).toHaveAttribute('data-tone', 'muted');
+  });
+
+  it('is not a row by default', () => {
+    render(<Button variant="quiet">Add a note</Button>);
+    expect(screen.getByRole('button', { name: 'Add a note' })).not.toHaveAttribute('data-row');
+  });
 });

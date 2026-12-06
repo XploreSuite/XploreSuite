@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Gallery sections: actions (Button, IconButton, ButtonGroup, SplitButton / MenuButton).
-import { Archive as IconArchive, Bold as IconBold, Check as IconCheck, Italic as IconItalic, Trash as IconTrash, Underline as IconUnderline, Send as IconSend, Plus as IconPlus, MoreVertical as IconDotsVertical } from "@/components/icons";
+import { Archive as IconArchive, Bold as IconBold, Check as IconCheck, Italic as IconItalic, Trash as IconTrash, Underline as IconUnderline, Send as IconSend, Plus as IconPlus, MoreVertical as IconDotsVertical, AlignLeft as IconAlignLeft } from "@/components/icons";
 import { Button } from "../../button";
 import { IconButton } from "../../icon-button";
 import { ButtonGroup, ChevronDownIcon } from "../../button-group";
@@ -47,6 +47,13 @@ function ButtonDemo() {
           <Button size="sm" variant="secondary" tone="warn" aria-pressed leadingIcon={<IconCheck {...ic} />}>Maybe</Button>
           <Button size="sm" variant="secondary" tone="bad" aria-pressed={false}>Decline</Button>
         </ButtonGroup>
+      </Specimen>
+      <Specimen label="Row action (row): lined up with detail rows, like a placeholder">
+        <div style={{ width: 280 }}>
+          <Button variant="quiet" tone="muted" size="sm" row leadingIcon={<IconAlignLeft className="xs-ic" data-size="sm" aria-hidden="true" />}>
+            Add a note…
+          </Button>
+        </div>
       </Specimen>
       <Specimen label="Icon only (primary · secondary · ghost)">
         <ButtonGroup>
@@ -131,7 +138,7 @@ function GroupDemo() {
 }
 
 export const sections: GallerySection[] = [
-  { id: "button", title: "Button", group: "Actions", description: "Primary, secondary, ghost, quiet, danger, link, field, inverse; three sizes; status tones; icon only; loading; disabled; focus.", variants: 22, Demo: ButtonDemo },
+  { id: "button", title: "Button", group: "Actions", description: "Primary, secondary, ghost, quiet, danger, link, field, inverse; three sizes; status tones; a row action; icon only; loading; disabled; focus.", variants: 23, Demo: ButtonDemo },
   { id: "icon-button", title: "IconButton", group: "Actions", description: "Named icon-only buttons; toggles carry aria-pressed.", variants: 9, Demo: IconButtonDemo },
   { id: "button-group", title: "ButtonGroup, SplitButton", group: "Actions", description: "Attached groups, split buttons and end-aligned dialog actions.", variants: 4, Demo: GroupDemo },
 ];
