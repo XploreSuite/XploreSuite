@@ -631,8 +631,6 @@ impl FormatEditor for Document {
             exe: "WINWORD.EXE",
             #[cfg(any(target_os = "macos", target_os = "windows"))]
             open_key: "window.open-in-word",
-            #[cfg(any(target_os = "macos", target_os = "windows"))]
-            logo_svg: include_bytes!("../logo/open_in_word.svg"),
         },
         new_command: "file.new.document",
         command_menus: {

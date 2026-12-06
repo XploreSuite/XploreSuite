@@ -736,8 +736,6 @@ impl FormatEditor for Workbook {
             exe: "EXCEL.EXE",
             #[cfg(any(target_os = "macos", target_os = "windows"))]
             open_key: "window.open-in-excel",
-            #[cfg(any(target_os = "macos", target_os = "windows"))]
-            logo_svg: include_bytes!("../logo/open_in_excel.svg"),
         },
         new_command: "file.new.workbook",
         command_menus: {

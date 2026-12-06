@@ -264,9 +264,6 @@ pub struct OfficeApp {
     /// The string of the title bar's button's tooltip and of the Window menu's line (「Word で開く」).
     #[cfg(any(target_os = "macos", target_os = "windows"))]
     pub open_key: &'static str,
-    /// The picture on that button (an SVG).
-    #[cfg(any(target_os = "macos", target_os = "windows"))]
-    pub logo_svg: &'static [u8],
 }
 
 /// What a format's editor provides to the shell. The defaults are a

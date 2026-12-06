@@ -249,8 +249,6 @@ impl FormatEditor for PdfDocument {
             open_key: "window.open-pdf-in-preview",
             #[cfg(target_os = "windows")]
             open_key: "window.open-pdf-in-edge",
-            #[cfg(any(target_os = "macos", target_os = "windows"))]
-            logo_svg: b"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'/>",
         },
         new_command: "file.new.document",
         // The screen of a document (Word's), whole: what a PDF cannot do is grey (`menu_items` and the buttons below), not left out.

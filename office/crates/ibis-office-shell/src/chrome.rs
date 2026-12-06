@@ -1373,33 +1373,17 @@ pub(crate) fn hover_row_actions(index: usize, entries: Vec<MenuEntry>, editor: &
         .child(Dropdown::with_button("row-actions",button,entries,false,index,editor).reveal_on_hover("row-actions")).into_any_element()
 }
 
-/// The ibisOffice logo (the mark and the name, logo/ibisOffice_logo.svg) as
-/// the start view's title row shows it: its height in pixels, and its width
-/// over its height. The SVG's own size is this size (99.25×22): GPUI draws
-/// an SVG picture at twice its own size and scales that to the element, and
-/// scaled down from its 600×133 it came out jagged.
+/// The product's mark as the start view's title row shows it: its height in
+/// pixels, and its width over its height.
 pub(crate) const LOGO_HEIGHT: f32 = 22.0;
-/// XploreSuite: the logo is the product's square mark (tokens.logo.mark, `xploresuite::mark`), not ibisOffice's 600×133 lockup.
+/// The product's square mark (tokens.logo.mark, `xploresuite::mark`).
 pub const LOGO_ASPECT: f32 = 1.0;
 
 #[allow(dead_code)]
 pub(crate) fn app_logo() -> std::sync::Arc<Image> { app_logo_for_height(LOGO_HEIGHT) }
-/// The product's mark rasterised for `height` pixels (XploreSuite: was logo/ibisOffice_logo.svg).
+/// The product's mark rasterised for `height` pixels.
 pub(crate) fn app_logo_for_height(height:f32)->std::sync::Arc<Image>{
     crate::xploresuite::mark(height)
-}
-
-#[cfg(any(target_os = "macos", target_os = "windows"))]
-pub(crate) fn office_app_logo(kind: xs_formats::Kind) -> std::sync::Arc<Image> {
-    // One image per format for the life of the application, made when first shown.
-    static LOGOS: std::sync::Mutex<Vec<(xs_formats::Kind, std::sync::Arc<Image>)>> = std::sync::Mutex::new(Vec::new());
-    let mut logos = LOGOS.lock().unwrap_or_else(|e| e.into_inner());
-    if let Some((_, logo)) = logos.iter().find(|(k, _)| *k == kind) {
-        return logo.clone();
-    }
-    let logo = std::sync::Arc::new(Image::from_bytes(ImageFormat::Svg, crate::format::info(kind).office.logo_svg.to_vec()));
-    logos.push((kind, logo.clone()));
-    logo
 }
 
 pub fn icon(name: &'static str, size: f32, color: Hsla) -> Icon {
@@ -1508,8 +1492,7 @@ pub(crate) fn apply_title_drag(div: Div, window: &Window) -> Div {
 /// the window's system menu below it, as the icon of a native title bar does.
 #[cfg(target_os = "windows")]
 fn system_menu_icon() -> AnyElement {
-    static ICON: std::sync::OnceLock<std::sync::Arc<Image>> = std::sync::OnceLock::new();
-    let image = ICON.get_or_init(|| std::sync::Arc::new(Image::from_bytes(ImageFormat::Png, include_bytes!("../logo/png/ico/ibisOffice_icon_win_48px_transparent.png").to_vec()))).clone();
+    let image = crate::xploresuite::mark(20.);
     div()
         .id("system-menu")
         .w(px(28.))
@@ -1840,7 +1823,6 @@ impl SlideEditor {
                 });
             #[cfg(any(target_os = "macos", target_os = "windows"))]
             let d = {
-                let kind = self.kind();
                 let tip = self.format_info().office.open_key;
                 let can_open_in_office = self.has_file_on_disk();
                 let handler: Handler = Rc::new(|this: &mut SlideEditor, window, cx| this.open_in_office_action(window, cx));
@@ -1859,7 +1841,7 @@ impl SlideEditor {
                                 .on_click(listener(&editor, &handler))
                         })
                         .when(!can_open_in_office, |d| d.opacity(0.4))
-                        .child(img(office_app_logo(kind)).size(px(20.)))
+                        .child(icon("open_in_new", 20.0, rgb(ICON).into()))
                         .tooltip(move |window, cx| gpui_kit::component::tooltip::Tooltip::new(crate::i18n::text(tip)).build(window, cx)),
                 )
             };

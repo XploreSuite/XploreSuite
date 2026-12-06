@@ -150,14 +150,14 @@ pub(crate) fn identify(options: &mut WindowOptions) {
 }
 
 /// The icon X11 shows for the windows (`_NET_WM_ICON`) when no `.desktop`
-/// entry gives one: Windows' icon without its plate, at 48 pixels (at 256,
+/// entry gives one: the product's mark at 48 pixels (brand/dist, made from brand/brand.json; at 256,
 /// 262 KB, the property is more than one X request takes, and GPUI sets it
 /// empty).
 #[cfg(all(target_os = "linux", feature = "export"))]
 fn window_icon() -> Option<std::sync::Arc<image::RgbaImage>> {
     static ICON: std::sync::OnceLock<Option<std::sync::Arc<image::RgbaImage>>> = std::sync::OnceLock::new();
     ICON.get_or_init(|| {
-        let png = include_bytes!("../logo/png/ico/ibisOffice_icon_win_48px_transparent.png");
+        let png = include_bytes!("../../../../brand/dist/xploresuite/favicon-48.png");
         image::load_from_memory_with_format(png, image::ImageFormat::Png)
             .map_err(|e| log::warn!("the window icon: {e}"))
             .ok()

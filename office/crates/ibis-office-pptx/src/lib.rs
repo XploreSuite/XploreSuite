@@ -378,8 +378,6 @@ impl FormatEditor for Presentation {
             exe: "POWERPNT.EXE",
             #[cfg(any(target_os = "macos", target_os = "windows"))]
             open_key: "window.open-in-powerpoint",
-            #[cfg(any(target_os = "macos", target_os = "windows"))]
-            logo_svg: include_bytes!("../logo/open_in_powerpoint.svg"),
         },
         new_command: "file.new.presentation",
         command_menus: {
