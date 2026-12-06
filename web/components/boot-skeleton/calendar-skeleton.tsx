@@ -215,12 +215,9 @@ function ToolbarSkeleton({ text }: { text?: CalendarSkeletonText }) {
             <span className={cn("flex items-center h-8 px-2.5 ms-0.5 shrink-0", NOT_TASKS)}>
               <Word text={text?.today} w="2.25rem" size="sm" weight="medium" />
             </span>
-            {/* PhoneHeaderActions: the shell's menu and the account avatar. */}
+            {/* PhoneHeaderActions: the shell's menu (the account avatar is the suite bar's). */}
             <div className="flex items-center gap-1 flex-shrink-0 ms-auto">
               <IconSlot icon={MoreVertical} phone />
-              <span className="flex items-center justify-center w-10 h-10 pointer-coarse:w-11 pointer-coarse:h-11">
-                <SkBox w={32} h={32} round />
-              </span>
             </div>
           </div>
           <div className="flex items-center gap-1.5">

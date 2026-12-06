@@ -259,7 +259,6 @@ export function ContactsSkeleton({ label, labels }: ContactsSkeletonProps) {
       label={label}
       labels={labels}
       active="contacts"
-      mvMenu={false}
       rowClassName={MV_CARD_ROW}
     >
       <ContactsSkeletonBody />

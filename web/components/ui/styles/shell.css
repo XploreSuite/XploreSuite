@@ -339,6 +339,8 @@
 .xs-acct-who > span:last-child { display: flex; flex-direction: column; min-width: 0; }
 .xs-acct-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .xs-acct-mail { color: var(--xs-c-muted); font-size: calc(var(--xs-fs) - 1px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* an account row in the menu: avatar, then name and address (and a status line) stacked */
+.xs-acct-text { display: flex; flex-direction: column; flex: 1; min-width: 0; }
 .xs-acct-sep { height: 1px; margin: 4px 0; background: var(--xs-c-border); border: 0; }
 .xs-acct-label { padding: 6px 10px 2px; color: var(--xs-c-muted); font-size: 12px; font-weight: 600; }
 .xs-acct-item {

@@ -1171,7 +1171,6 @@ export function SettingsApp({ linkSegments: routeSegments }: SettingsAppProps = 
       <AppTopBannerSlot />
       {mvShell && (
         <MvTopBar
-          showMenuButton={false}
           onManageApps={handleManageApps}
           onInlineApp={handleInlineApp}
           onCloseInlineApp={closeInlineApp}

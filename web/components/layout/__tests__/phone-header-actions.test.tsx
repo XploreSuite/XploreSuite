@@ -1,8 +1,9 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-// The phone header cluster (⋮ with notifications and the command palette,
-// then the account avatar) that every app shows at phone width.
+// The phone header cluster (⋮ with notifications and the command palette)
+// that every app shows at phone width. No account avatar: the suite bar above
+// holds the one avatar and its account menu (xs-account-items.tsx).
 
 const media = vi.hoisted(() => ({ mobile: true, desktop: false }));
 vi.mock('@/hooks/use-media-query', async (importOriginal) => ({
@@ -21,9 +22,9 @@ beforeEach(() => {
 });
 
 describe('PhoneHeaderActions', () => {
-  it('shows the menu and the account avatar on a phone', () => {
+  it('shows the menu on a phone, and no account avatar (the suite bar has it)', () => {
     render(<PhoneHeaderActions />);
-    expect(screen.getByRole('button', { name: 'switch_account' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'switch_account' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'more' }));
     // Notifications and the command palette (both "title" as keys in tests).
     expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['title', 'title']);
@@ -102,6 +103,6 @@ describe('apps use it', () => {
       />
     );
     expect(screen.getByRole('button', { name: 'more' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'switch_account' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'switch_account' })).toBeNull();
   });
 });

@@ -9,7 +9,6 @@ import {
   Users,
   Keyboard,
   Mail,
-  Menu,
   Puzzle,
   Settings,
   Shield,
@@ -22,28 +21,22 @@ import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { useAuthStore } from "@/stores/auth-store";
 import { useShallow } from "zustand/react/shallow";
 import { useCalendarStore } from "@/stores/calendar-store";
-import { useConfig } from "@/hooks/use-config";
 import { usePolicyStore } from "@/stores/policy-store";
 import { useResolvedSidebarApps } from "@/hooks/use-resolved-sidebar-apps";
-import { useThemeStore } from "@/stores/theme-store";
-import { useUIStore } from "@/stores/ui-store";
 import { useMenuNavigation } from "@/hooks/use-menu-navigation";
-import { getPathPrefix, withBasePath } from "@/lib/browser-navigation";
+import { getPathPrefix } from "@/lib/browser-navigation";
 import { useStalwartAdmin } from "@/hooks/use-stalwart-admin";
 import { useUpdateStore, selectHasUpdate } from "@/stores/update-store";
 import { cn } from "@/lib/utils";
-import { interceptLeave, leaveWhenAllowed } from "@/lib/leave-guard";
-import { openKeyboardShortcuts, parkAppCommand, requestAppCommand } from "@/lib/app-commands";
+import { interceptLeave } from "@/lib/leave-guard";
+import { openKeyboardShortcuts } from "@/lib/app-commands";
 import { useSettingsStore } from "@/stores/settings-store";
-import { useAccountStore } from "@/stores/account-store";
-import { AccountSwitcher } from "@/components/layout/account-switcher";
 import { SidebarAppIcon } from "@/components/layout/sidebar-app-icon";
 import { SearchBox, type ContactSearchField } from "@/components/search/search-box";
 import { PluginActions } from "@/components/plugins/plugin-actions";
 import { usePluginPages, pluginPageHref, isPluginPageActive } from "@/hooks/use-plugin-pages";
 import { NotificationBell } from "@/components/notifications/notification-center";
 import type { ContactSuggestion } from "@/lib/search-suggestions";
-import { XsWordmark } from "@/components/xploresuite/xs-wordmark";
 
 /** The top bar is not about any one item: plugin clicks carry no context. */
 const TOP_BAR_CONTEXT: Record<string, unknown> = {};
@@ -72,37 +65,21 @@ interface MvTopBarSearch {
 interface MvTopBarProps {
   /**
    * The mail search field. Other surfaces leave it out and keep their own
-   * search where it was; the bar then carries the brand, the app grid and the
-   * account avatar only.
+   * search where it was.
    */
   search?: MvTopBarSearch;
-  /** The hamburger folds the mail navigation, so only mail shows it. */
-  showMenuButton?: boolean;
   onShowShortcuts?: () => void;
   onManageApps?: () => void;
   onInlineApp?: (appId: string, url: string, name: string) => void;
   onCloseInlineApp?: () => void;
   activeAppId?: string | null;
-  /**
-   * Opens the merged across-accounts inbox from the account popover. Outside
-   * mail the bar opens mail on that inbox itself, when it can be built.
-   */
-  onSelectAllInboxes?: () => void;
-  allInboxesSelected?: boolean;
-}
-
-/** Whether the merged inbox can be built: the terms the mail sidebar's unified section uses. */
-function useAllInboxesReachable(): boolean {
-  const enableUnifiedMailbox = useSettingsStore((s) => s.enableUnifiedMailbox);
-  const unifiedCrossAccount = useSettingsStore((s) => s.unifiedCrossAccount);
-  const gate = usePolicyStore((s) => s.isFeatureEnabled("unifiedCrossAccountEnabled"));
-  const connected = useAccountStore((s) => s.accounts.filter((a) => a.isConnected).length);
-  return enableUnifiedMailbox && unifiedCrossAccount && gate && connected > 1;
 }
 
 /**
- * Mountain View's global header: one 64px row that owns the hamburger, the
- * brand, the search field and the account cluster. It only renders on
+ * Mountain View's own row under the suite bar (components/xploresuite/xs-top-bar.tsx): the mail
+ * search field and the tools (notifications, shortcuts, admin, settings, the app grid). The menu
+ * button, the brand and the account avatar are the suite bar's, so they are not repeated here.
+ * It only renders on
  * desktop under `interfaceLayout === 'mountain-view'` (see
  * useMountainViewShell), on every surface, in place of the left rail; the
  * default layout keeps search inside the list column and navigation in the
@@ -110,36 +87,20 @@ function useAllInboxesReachable(): boolean {
  */
 export function MvTopBar({
   search,
-  showMenuButton = true,
   onShowShortcuts,
   onManageApps,
   onInlineApp,
   onCloseInlineApp,
   activeAppId,
-  onSelectAllInboxes,
-  allInboxesSelected = false,
 }: MvTopBarProps) {
   const t = useTranslations("sidebar");
   const tSearch = useTranslations("advanced_search");
   const tShell = useTranslations("shell");
   const pathname = usePathname();
   const router = useRouter();
-  const allInboxesReachable = useAllInboxesReachable();
-  // Every app gets the same cluster: shortcuts and "All inboxes" work from
-  // Calendar, Contacts, Files and Settings too, not only from mail.
+  // Every app gets the same cluster: shortcuts work from Calendar, Contacts,
+  // Files and Settings too, not only from mail.
   const showShortcuts = onShowShortcuts ?? openKeyboardShortcuts;
-  const selectAllInboxes = onSelectAllInboxes ?? (allInboxesReachable
-    ? () => {
-        if (requestAppCommand("all-inboxes")) return;
-        leaveWhenAllowed(() => {
-          parkAppCommand("all-inboxes");
-          router.push("/");
-        });
-      }
-    : undefined);
-  const { appName, appLogoLightUrl, appLogoDarkUrl } = useConfig();
-  const resolvedTheme = useThemeStore((s) => s.resolvedTheme);
-  const toggleSidebarCollapsed = useUIStore((s) => s.toggleSidebarCollapsed);
 
   const client = useAuthStore((s) => s.client);
   const { supportsCalendar } = useCalendarStore(useShallow((state) => ({ supportsCalendar: state.supportsCalendar })));
@@ -205,33 +166,15 @@ export function MvTopBar({
   const isActive = (href: string) =>
     !activeAppId && (href === "/" ? pathname === "/" || pathname === "" : pathname.startsWith(href));
 
-  const logoUrl = withBasePath(
-    resolvedTheme === "dark" ? appLogoDarkUrl || appLogoLightUrl : appLogoLightUrl || appLogoDarkUrl
-  );
-
   return (
     <header
       className="mv-topbar flex items-center h-16 gap-2 ps-1 pe-4 shrink-0 bg-[var(--mv-canvas)]"
       data-mv-topbar=""
       data-plugin-list-avoid=""
     >
-      {/* Brand block: occupies the sidebar's own column width */}
-      <div className={cn("flex items-center gap-1 shrink-0", !showMenuButton && "ps-3")}>
-        {showMenuButton && (
-          <button
-            type="button"
-            onClick={toggleSidebarCollapsed}
-            className="grid place-items-center w-12 h-12 rounded-full text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-            aria-label={t("mobile.toggle_menu")}
-          >
-            <Menu className="w-5 h-5" />
-          </button>
-        )}
-        <Link href="/" onClick={(e) => { interceptLeave(e); }} className="flex items-center gap-2 pe-4 min-w-0" aria-label={appName}>
-          {logoUrl ? <img src={logoUrl} alt="" className="w-8 h-8 object-contain" /> : null}
-          <span className="text-[1.375rem] leading-none text-foreground truncate"><XsWordmark /></span>
-        </Link>
-      </div>
+      {/* The sidebar's column: the search starts where the list does, as it did
+          after the brand block (menu button and brand are the suite bar's now). */}
+      <div aria-hidden="true" className="shrink-0 w-[var(--mv-rail-peek-w)]" />
 
       {/* Search: left-anchored and capped, not centred. It takes the free width
           before the spacer gets any; shared equally, it stayed half as wide as
@@ -450,12 +393,6 @@ export function MvTopBar({
           )}
         </div>
 
-        <AccountSwitcher
-          variant="header"
-          className="ms-1"
-          onSelectAllInboxes={selectAllInboxes}
-          allInboxesSelected={allInboxesSelected}
-        />
       </div>
     </header>
   );

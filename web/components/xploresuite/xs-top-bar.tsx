@@ -31,6 +31,8 @@ import { chooseColorMode, readColorMode, subscribeColorMode } from "@/lib/xplore
 import { appRelativePath, suiteAppForPath } from "@/lib/xploresuite/current-app";
 import { setTopBarSearchSlot } from "@/lib/xploresuite/top-bar-search-slot";
 import { translateSuiteApps, useAvailableSuiteApps } from "@/lib/xploresuite/suite-apps";
+import { XsAccountFooter, XsAccountSection, accountAddress } from "@/components/xploresuite/xs-account-items";
+import { useAccountStore } from "@/stores/account-store";
 import { XsAbout } from "./xs-about";
 import { SuiteLink } from "./suite-link";
 
@@ -109,6 +111,10 @@ export function XsTopBar() {
   const identity = useAuthStore((s) => s.primaryIdentity);
   const username = useAuthStore((s) => s.username);
   const logout = useAuthStore((s) => s.logout);
+  // several accounts: Sign out names the one on screen, and the menu ends with signing out of all
+  const activeAccountId = useAuthStore((s) => s.activeAccountId);
+  const several = useAccountStore((s) => s.accounts.length > 1);
+  const activeAddress = useAccountStore((s) => accountAddress(s.accounts.find((a) => a.id === activeAccountId)));
   const sidebarCollapsed = useUIStore((s) => s.sidebarCollapsed);
   const toggleSidebarCollapsed = useUIStore((s) => s.toggleSidebarCollapsed);
 
@@ -127,8 +133,10 @@ export function XsTopBar() {
       <TopBar
         data-testid="xs-top-bar"
         data-xs-suite-bar=""
+        // the one account control: a list a plugin frame asks for never covers it
+        data-plugin-list-avoid=""
         section={override || current?.label || ""}
-        labels={labels}
+        labels={several && activeAddress ? { ...labels, signOut: t("sidebar.sign_out_of", { account: activeAddress }) } : labels}
         // the grid, Settings and the logo: full loads into the home mount from /admin and /account
         linkAs={SuiteLink}
         modePreference={modePreference}
@@ -144,6 +152,8 @@ export function XsTopBar() {
         onSignOut={() => {
           void logout();
         }}
+        accountSection={<XsAccountSection />}
+        accountFooter={<XsAccountFooter />}
         onToggleNav={collapsible ? toggleSidebarCollapsed : undefined}
         navExpanded={!sidebarCollapsed}
       />

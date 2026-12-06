@@ -5,19 +5,13 @@ import { MvTopBarSkeleton } from '../shell';
 // The Mountain View top bar as the pages draw it (components/layout/mv-top-bar.tsx).
 
 describe('MvTopBarSkeleton', () => {
-  it('starts with the sidebar toggle unless the page leaves it out, as contacts, files and plugin pages do', () => {
-    const withMenu = render(<MvTopBarSkeleton />).container;
-    expect(withMenu.querySelector('.tabler-icon-menu-2, .tabler-icon-menu')).not.toBeNull();
-
-    const without = render(<MvTopBarSkeleton menu={false} />).container;
-    expect(without.querySelector('.tabler-icon-menu-2, .tabler-icon-menu')).toBeNull();
-    // MvTopBar showMenuButton={false} pads the brand instead.
-    expect(without.firstElementChild?.firstElementChild).toHaveClass('ps-3');
-  });
-
-  it('ends with the account avatar, as the real bar does', () => {
+  it('has no menu button, brand or account avatar: those are the suite bar\'s, above it', () => {
     const bar = render(<MvTopBarSkeleton />).container.firstElementChild!;
-    const cluster = bar.lastElementChild!;
-    expect(cluster.lastElementChild?.querySelector('.rounded-full.w-8.h-8')).not.toBeNull();
+    expect(bar.querySelector('.tabler-icon-menu-2, .tabler-icon-menu')).toBeNull();
+    // the sidebar's column first, so the search starts where the list does (MvTopBar)
+    expect(bar.firstElementChild).toHaveClass('w-[var(--mv-rail-peek-w)]');
+    // the cluster ends with the app grid, no avatar after it
+    expect(bar.lastElementChild!.lastElementChild?.querySelector('.tabler-icon-grid-3x3, .tabler-icon-grid-dots, svg')).not.toBeNull();
+    expect(bar.querySelector('.rounded-full.w-8.h-8')).toBeNull();
   });
 });

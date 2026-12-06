@@ -99,6 +99,11 @@ export interface TopBarProps extends Omit<React.HTMLAttributes<HTMLElement>, "on
   onOpenSettings?: () => void;
   onAbout?: () => void;
   onSignOut?: () => void;
+  /** The account menu's own entries under who is signed in (other accounts to switch to, adding
+   *  one ...): DropdownMenu items, ruled off from Settings below them. */
+  accountSection?: React.ReactNode;
+  /** Items after Sign out (signing out of every account, when there are several). */
+  accountFooter?: React.ReactNode;
   /** The mode preference to show (controlled); default: the theme runtime's. */
   modePreference?: XsModePreference;
   /** Instead of the theme runtime. */
@@ -233,6 +238,8 @@ export const TopBar = React.forwardRef<HTMLElement, TopBarProps>(function TopBar
     onOpenSettings,
     onAbout,
     onSignOut,
+    accountSection,
+    accountFooter,
     modePreference,
     onModeChange,
     hideModeToggle,
@@ -397,6 +404,12 @@ export const TopBar = React.forwardRef<HTMLElement, TopBarProps>(function TopBar
                 </span>
               </DropdownMenuLabel>
               <DropdownMenuSeparator className="xs-acct-sep" />
+              {accountSection ? (
+                <>
+                  {accountSection}
+                  <DropdownMenuSeparator className="xs-acct-sep" />
+                </>
+              ) : null}
               {settingsItem}
               <DropdownMenuLabel className="xs-acct-label">{L.theme}</DropdownMenuLabel>
               <DropdownMenuRadioGroup value={preference} onValueChange={(v) => choose(v as XsModePreference)}>
@@ -427,6 +440,7 @@ export const TopBar = React.forwardRef<HTMLElement, TopBarProps>(function TopBar
                   {L.signOut}
                 </DropdownMenuItem>
               ) : null}
+              {accountFooter}
             </DropdownMenuContent>
           </DropdownMenu>
         ) : null}

@@ -2733,7 +2733,6 @@ export function CalendarApp({ linkSegments: routeSegments, surface = "calendar" 
       {refreshIndicator}
       {mvShell && (
         <MvTopBar
-          showMenuButton={false}
           onManageApps={handleManageApps}
           onInlineApp={handleInlineApp}
           onCloseInlineApp={closeInlineApp}

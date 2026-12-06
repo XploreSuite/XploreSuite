@@ -6,6 +6,7 @@ import { AppIcon, APP_FAMILY, APP_GLYPHS } from "../app-icons";
 import { AppRail, DEFAULT_RAIL_APPS } from "../app-rail";
 import { AppSwitcherPanel, DEFAULT_SWITCHER_APPS } from "../app-switcher";
 import { TopBar, AccountMenuPanel } from "../top-bar";
+import { DropdownMenuItem } from "../dropdown-menu";
 import { SidebarNav } from "../sidebar-nav";
 import { PageHeader } from "../page-header";
 import * as runtime from "../theme/theme-runtime";
@@ -210,6 +211,30 @@ describe("TopBar", () => {
     expect(within(menu).getAllByRole("menuitemradio")).toHaveLength(3);
     fireEvent.click(within(menu).getByRole("menuitem", { name: "Sign out" }));
     expect(onSignOut).toHaveBeenCalledOnce();
+  });
+
+  it("accountSection sits under who is signed in, ruled off from Settings; accountFooter after Sign out", async () => {
+    render(
+      <TopBar
+        user={user}
+        onSignOut={() => {}}
+        accountSection={<DropdownMenuItem>Switch to b@example.test</DropdownMenuItem>}
+        accountFooter={<DropdownMenuItem>Sign out of all accounts</DropdownMenuItem>}
+      />,
+    );
+    openMenu(screen.getByRole("button", { name: "Account: Anitha Nair" }));
+    const menu = await screen.findByRole("menu");
+    const names = within(menu).getAllByRole("menuitem").map((m) => m.textContent);
+    expect(names).toEqual(["Switch to b@example.test", "Settings", "Sign out", "Sign out of all accounts"]);
+    // a rule between the section and Settings, as between who and the section
+    expect(menu.querySelectorAll(".xs-acct-sep").length).toBe(3);
+  });
+
+  it("no accountSection: no extra rule", async () => {
+    render(<TopBar user={user} onSignOut={() => {}} />);
+    openMenu(screen.getByRole("button", { name: "Account: Anitha Nair" }));
+    const menu = await screen.findByRole("menu");
+    expect(menu.querySelectorAll(".xs-acct-sep").length).toBe(2);
   });
 
   it("onOpenSettings replaces the link", async () => {

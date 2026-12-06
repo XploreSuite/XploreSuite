@@ -31,10 +31,10 @@ beforeEach(() => {
 });
 
 describe('the app\'s top bars', () => {
-  it('marks the Mountain View top bar, the account switcher in it included', () => {
-    const { container } = render(<MvTopBar showMenuButton={false} />);
+  it('marks the Mountain View top bar (its account avatar is the suite bar\'s, marked in xs-top-bar.test.tsx)', () => {
+    const { container } = render(<MvTopBar />);
     expect(marked(container.querySelector('[data-mv-topbar]'))).toBe(true);
-    expect(marked(screen.getByTestId('account-switcher'))).toBe(true);
+    expect(screen.queryByTestId('account-switcher')).toBeNull();
   });
 
   it('marks the phone\'s mail header', () => {

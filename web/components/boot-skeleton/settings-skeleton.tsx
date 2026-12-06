@@ -2,7 +2,7 @@ import { ArrowLeft, ChevronRight, LogOut, MoreVertical, Search, Settings } from 
 import { SETTINGS_NAV_GROUPS, SETTINGS_TAB_ICONS } from "@/components/settings/settings-tab-icons";
 import type { SettingsSearchTab } from "@/lib/settings-search";
 import { cn } from "@/lib/cn";
-import { Bar, Block, Circle, repeat, textWidth } from "./kit";
+import { Bar, Block, repeat, textWidth } from "./kit";
 import { AppShellSkeleton, type RailLabels } from "./shell";
 
 export interface SettingsSkeletonProps {
@@ -166,7 +166,7 @@ function SettingsPage({ sections }: { sections: number }) {
   );
 }
 
-/** A phone header row: back arrow, title, then the ⋮ menu and the avatar (PhoneHeaderActions). */
+/** A phone header row: back arrow, title, then the ⋮ menu (PhoneHeaderActions). */
 function PhoneHeader({ list }: { list: boolean }) {
   return (
     <div data-window-row-right="" className="flex items-center gap-2 px-4 h-14 border-b border-border bg-background shrink-0">
@@ -184,9 +184,6 @@ function PhoneHeader({ list }: { list: boolean }) {
       <span className="flex items-center gap-1 flex-shrink-0 ms-auto">
         <span className="grid place-items-center h-11 w-11">
           <MoreVertical className="w-5 h-5" />
-        </span>
-        <span className="flex items-center justify-center w-10 h-10 pointer-coarse:w-11 pointer-coarse:h-11">
-          <Circle className="w-8 h-8" />
         </span>
       </span>
     </div>

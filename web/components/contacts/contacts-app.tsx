@@ -1434,7 +1434,6 @@ function ContactsAppContent({ linkSegments: routeSegments }: ContactsAppProps = 
       {refreshIndicator}
       {mvShell && (
         <MvTopBar
-          showMenuButton={false}
           onManageApps={handleManageApps}
           onInlineApp={handleInlineApp}
           onCloseInlineApp={closeInlineApp}

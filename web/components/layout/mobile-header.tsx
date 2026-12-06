@@ -10,7 +10,6 @@ import { useSettingsStore } from "@/stores/settings-store";
 import { useIsDesktop } from "@/hooks/use-media-query";
 import { cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";
-import { AccountSwitcher } from "@/components/layout/account-switcher";
 import { PhoneHeaderMenu } from "@/components/layout/phone-header-actions";
 
 interface MobileHeaderProps {
@@ -34,9 +33,6 @@ interface MobileHeaderProps {
   onClearSearch?: () => void;
   /** Whether a query is currently applied, which reveals the clear button. */
   searchActive?: boolean;
-  /** Mountain View: opens the merged across-accounts inbox from the avatar's popover. */
-  onSelectAllInboxes?: () => void;
-  allInboxesSelected?: boolean;
   /** The app's entries at the top of the ⋮ menu; `close` shuts the menu. */
   menuItems?: (close: () => void) => ReactNode;
 }
@@ -53,8 +49,6 @@ export function MobileHeader({
   searchPlaceholder,
   onClearSearch,
   searchActive = false,
-  onSelectAllInboxes,
-  allInboxesSelected = false,
   menuItems,
 }: MobileHeaderProps) {
   const t = useTranslations('sidebar');
@@ -175,17 +169,9 @@ export function MobileHeader({
           </Button>
         )}
 
+        {/* No account button: the suite bar above holds the one account avatar and its menu
+            (switching accounts, All inboxes), on a phone as on the desktop. */}
         <PhoneHeaderMenu menuItems={menuItems} />
-
-        {/* Which account you are reading is otherwise only visible after
-            opening the drawer. Last in this group so it sits on the far
-            edge — opposite the menu button, and mirrored under RTL because
-            the header is laid out with flex rather than fixed sides. */}
-        <AccountSwitcher
-          variant="header"
-          onSelectAllInboxes={onSelectAllInboxes}
-          allInboxesSelected={allInboxesSelected}
-        />
       </div>
     </header>
   );

@@ -14,6 +14,9 @@ const ICONS: Record<HelpLinkId, typeof Accessibility> = {
   sign_language: Hand,
 };
 
+/** Each help link's icon, for menus that draw the links with their own items. */
+export { ICONS as HELP_LINK_ICONS };
+
 /** The configured accessibility and help links, in their fixed order. */
 export function useHelpLinks(): HelpLink[] {
   const { accessibilityStatementUrl, accessibilityFeedbackUrl, helpUrl, easyReadUrl, signLanguageUrl } = useConfig();

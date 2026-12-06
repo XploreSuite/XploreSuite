@@ -5,7 +5,6 @@ import { useTranslations } from "next-intl";
 import { MoreVertical, Terminal, Bell } from "@/components/icons";
 import { IconButton } from "@/components/ui/icon-button";
 import { ContextMenu, ContextMenuItem, ContextMenuSeparator } from "@/components/ui/context-menu";
-import { AccountSwitcher } from "@/components/layout/account-switcher";
 import { PluginActions } from "@/components/plugins/plugin-actions";
 import { AppSidePanelPhoneButton } from "@/components/plugins/app-side-panel";
 import { useContextMenu } from "@/hooks/use-context-menu";
@@ -97,22 +96,18 @@ export interface PhoneHeaderActionsProps extends PhoneHeaderMenuProps {
    */
   below?: "md" | "lg";
   className?: string;
-  /** Mountain View: opens the merged across-accounts inbox from the avatar's popover. */
-  onSelectAllInboxes?: () => void;
-  allInboxesSelected?: boolean;
 }
 
 /**
  * The cluster at the end of every app's phone header (answer 12 of the
- * 2026-10-27 usability test): a ⋮ with notifications and the command palette,
- * then the account avatar. Drop it in as the last child of the header row.
+ * 2026-10-27 usability test): a ⋮ with notifications and the command palette.
+ * The account avatar is the suite bar's, above the header, on every screen.
+ * Drop it in as the last child of the header row.
  */
 export function PhoneHeaderActions({
   below = "lg",
   className,
   menuItems,
-  onSelectAllInboxes,
-  allInboxesSelected = false,
 }: PhoneHeaderActionsProps) {
   const isMobile = useIsMobile();
   const isDesktop = useIsDesktop();
@@ -124,13 +119,6 @@ export function PhoneHeaderActions({
       {/* A plugin's side panel of this view, which opens as a dialog on a phone. */}
       <AppSidePanelPhoneButton />
       <PhoneHeaderMenu menuItems={menuItems} />
-      {/* Which account you are in is otherwise only visible in Settings.
-          Last, so it sits on the far edge, mirrored under RTL by the flex row. */}
-      <AccountSwitcher
-        variant="header"
-        onSelectAllInboxes={onSelectAllInboxes}
-        allInboxesSelected={allInboxesSelected}
-      />
     </div>
   );
 }

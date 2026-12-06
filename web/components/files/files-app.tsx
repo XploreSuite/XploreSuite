@@ -1065,7 +1065,6 @@ export function FilesApp({ linkSegments: routeSegments }: FilesAppProps = {}) {
       {refreshIndicator}
       {mvShell && (
         <MvTopBar
-          showMenuButton={false}
           onManageApps={handleManageApps}
           onInlineApp={handleInlineApp}
           onCloseInlineApp={closeInlineApp}

@@ -17,7 +17,6 @@ import {
   Grid3x3,
   Keyboard,
   Mail,
-  Menu,
   Plus,
   Presentation,
   Search,
@@ -214,27 +213,16 @@ export function BottomBarSkeleton({
 /** Mountain View's 64px top bar (components/layout/mv-top-bar.tsx), desktop only. */
 export function MvTopBarSkeleton({
   search = true,
-  menu = true,
   className,
 }: {
   search?: boolean;
-  /** The sidebar toggle before the brand (MvTopBar showMenuButton). */
-  menu?: boolean;
   className?: string;
 }) {
   const round = "grid place-items-center w-12 h-12 rounded-full text-muted-foreground";
   return (
     <div aria-hidden="true" className={cn("items-center h-16 gap-2 ps-1 pe-4 shrink-0 bg-[var(--mv-canvas)]", className)}>
-      <div className={cn("flex items-center gap-1 shrink-0", !menu && "ps-3")}>
-        {menu ? (
-          <span className={round}>
-            <Menu className="w-5 h-5" />
-          </span>
-        ) : null}
-        <span className="flex items-center gap-2 pe-4 min-w-0">
-          <Bar className="h-5" w="7rem" />
-        </span>
-      </div>
+      {/* The sidebar's column (MvTopBar): menu button and brand are the suite bar's. */}
+      <div className="shrink-0 w-[var(--mv-rail-peek-w)]" />
       {search ? (
         <div className="relative flex items-center flex-1 min-w-0 max-w-[720px]">
           <span className="block w-full h-[var(--mv-search-h,48px)] rounded-[var(--mv-search-radius,8px)] bg-[var(--mv-search-bg)]" />
@@ -257,10 +245,6 @@ export function MvTopBarSkeleton({
         <span className={round}>
           <Grid3x3 className="w-5 h-5" />
         </span>
-        {/* The account switcher (AccountSwitcher variant="header"). */}
-        <span className="flex items-center justify-center w-10 h-10 pointer-coarse:w-11 pointer-coarse:h-11 ms-1">
-          <Circle className="w-8 h-8" />
-        </span>
       </div>
     </div>
   );
@@ -275,8 +259,6 @@ interface AppShellSkeletonProps {
   labels?: RailLabels;
   /** Whether the Mountain View top bar holds the search field (mail does). */
   mvSearch?: boolean;
-  /** Whether the Mountain View top bar starts with the sidebar toggle (MvTopBar showMenuButton). */
-  mvMenu?: boolean;
   /** Extra classes for the row under the top bar (Mountain View card margins etc.). */
   rowClassName?: string;
   /** Extra classes for the phone bottom bar, e.g. to hide it while a message is open. */
@@ -303,7 +285,6 @@ export function AppShellSkeleton({
   active,
   labels,
   mvSearch = false,
-  mvMenu = true,
   rowClassName,
   bottomBarClassName,
   children,
@@ -323,7 +304,7 @@ export function AppShellSkeleton({
         label={label}
         className="flex flex-col overflow-hidden pt-[var(--app-top-inset)] h-dvh bg-background desk:mv:bg-[var(--mv-canvas)] boot-out:hidden boot-pro-frame:hidden"
       >
-        <MvTopBarSkeleton search={mvSearch} menu={mvMenu} className="hidden desk:mv:flex" />
+        <MvTopBarSkeleton search={mvSearch} className="hidden desk:mv:flex" />
         {/* The rail from the phone breakpoint up (PHONE_BELOW), the bottom bar below it. */}
         <div className={cn("flex flex-1 min-h-0 overflow-hidden", rowClassName)}>
           <RailSkeleton active={active} className="hidden desk:flex desk:mv:hidden" />

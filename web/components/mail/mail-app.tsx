@@ -941,12 +941,6 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
     unifiedCrossAccountGate &&
     accounts.filter((a) => a.isConnected).length > 1;
 
-  // Mountain View's account popover offers the merged inbox above the addresses it
-  // merges. Offering it when it cannot be built would give a row that selects
-  // an empty list, so it appears on exactly the terms the sidebar's own
-  // unified section does.
-  const allInboxesReachable = enableUnifiedMailbox && crossAccountActive;
-  const allInboxesSelected = selectedMailbox === UNIFIED_MAILBOX_IDS.inbox;
 
   // The node the Mountain View top bar renders under its search field; the filter
   // panel is portalled into it so it hangs off the control that opens it.
@@ -6362,10 +6356,6 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
             onInlineApp={handleInlineApp}
             onCloseInlineApp={closeInlineApp}
             activeAppId={inlineApp?.id ?? null}
-            onSelectAllInboxes={
-              allInboxesReachable ? () => handleMailboxSelect(UNIFIED_MAILBOX_IDS.inbox) : undefined
-            }
-            allInboxesSelected={allInboxesSelected}
           />
         )}
         {/* The default layout's search in the suite top bar's slot (desktop, tablet). */}
@@ -6567,10 +6557,6 @@ export function MailApp({ linkSegments: routeSegments }: MailAppProps = {}) {
               searchPlaceholder={searchQuery || t('sidebar.search_placeholder')}
               searchActive={!!searchQuery}
               onClearSearch={handleClearSearch}
-              onSelectAllInboxes={
-                allInboxesReachable ? () => handleMailboxSelect(UNIFIED_MAILBOX_IDS.inbox) : undefined
-              }
-              allInboxesSelected={allInboxesSelected}
               // The list's own actions, which have no room in the phone bar:
               // the list header's select-all, refresh and folder ⋮.
               menuItems={isScheduledView ? undefined : (close) => (

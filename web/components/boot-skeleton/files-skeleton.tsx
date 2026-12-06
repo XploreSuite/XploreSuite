@@ -350,7 +350,6 @@ export function FilesSkeleton({ label, labels }: FilesSkeletonProps) {
       label={label}
       labels={labels}
       active="files"
-      mvMenu={false}
       rowClassName={MV_CARD_ROW}
     >
       <FilesSkeletonBody />

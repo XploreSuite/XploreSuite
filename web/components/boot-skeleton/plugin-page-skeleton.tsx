@@ -37,7 +37,7 @@ export function PluginPageSkeletonBody({ embedded = false }: { embedded?: boolea
 /** Skeleton of a plugin page (/apps/<plugin>/<page>). */
 export function PluginPageSkeleton({ label, labels }: PluginPageSkeletonProps) {
   return (
-    <AppShellSkeleton surface="apps" label={label} labels={labels} mvMenu={false} rowClassName={MV_CARD_ROW}>
+    <AppShellSkeleton surface="apps" label={label} labels={labels} rowClassName={MV_CARD_ROW}>
       <PluginPageSkeletonBody />
     </AppShellSkeleton>
   );

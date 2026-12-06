@@ -1,15 +1,17 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 // Mountain View's right-hand cluster is the same in every app: the keyboard
-// shortcuts button and the avatar's "All inboxes" row work outside mail too.
+// shortcuts button works outside mail too. The account avatar (and its "All
+// inboxes" row), the menu button and the brand are the suite bar's
+// (components/xploresuite/xs-account-items.tsx), not drawn again here.
 
 const nav = vi.hoisted(() => ({ push: vi.fn() }));
-const switcher = vi.hoisted(() => ({ onSelectAllInboxes: undefined as undefined | (() => void) }));
+const switcher = vi.hoisted(() => ({ drawn: 0 }));
 
 vi.mock('../account-switcher', () => ({
-  AccountSwitcher: (props: { onSelectAllInboxes?: () => void }) => {
-    switcher.onSelectAllInboxes = props.onSelectAllInboxes;
+  AccountSwitcher: () => {
+    switcher.drawn += 1;
     return null;
   },
 }));
@@ -35,7 +37,7 @@ const twoAccounts = [
 
 beforeEach(() => {
   nav.push.mockClear();
-  switcher.onSelectAllInboxes = undefined;
+  switcher.drawn = 0;
   usePolicyStore.setState({ policy: { ...DEFAULT_POLICY, features: { ...DEFAULT_POLICY.features, unifiedCrossAccountEnabled: true } } });
   useSettingsStore.setState({ enableUnifiedMailbox: true, unifiedCrossAccount: true } as never);
   useAccountStore.setState({ accounts: twoAccounts } as never);
@@ -45,23 +47,17 @@ describe('Mountain View top bar outside mail', () => {
   it('opens the keyboard shortcuts without a handler from the app', () => {
     const opened = vi.fn();
     window.addEventListener(appCommands.KEYBOARD_SHORTCUTS_OPEN_EVENT, opened);
-    render(<MvTopBar showMenuButton={false} />);
+    render(<MvTopBar />);
     fireEvent.click(screen.getByRole('button', { name: 'keyboard_shortcuts' }));
     expect(opened).toHaveBeenCalled();
     window.removeEventListener(appCommands.KEYBOARD_SHORTCUTS_OPEN_EVENT, opened);
   });
 
-  it('offers "All inboxes" and opens mail on it', () => {
-    render(<MvTopBar showMenuButton={false} />);
-    expect(switcher.onSelectAllInboxes).toBeTypeOf('function');
-    act(() => switcher.onSelectAllInboxes!());
-    expect(nav.push).toHaveBeenCalledWith('/');
-    expect(appCommands.peekParkedAppCommand()).toBe('all-inboxes');
-  });
-
-  it('leaves "All inboxes" out when the merged inbox cannot be built', () => {
-    useAccountStore.setState({ accounts: [twoAccounts[0]] } as never);
-    render(<MvTopBar showMenuButton={false} />);
-    expect(switcher.onSelectAllInboxes).toBeUndefined();
+  it('draws no account avatar, menu button or brand: the suite bar above has them', () => {
+    const { container } = render(<MvTopBar />);
+    expect(switcher.drawn).toBe(0);
+    expect(screen.queryByRole('button', { name: 'mobile.toggle_menu' })).toBeNull();
+    expect(container.querySelector('img')).toBeNull();
+    expect(container.textContent).not.toContain('XploreSuite');
   });
 });

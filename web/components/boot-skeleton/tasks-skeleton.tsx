@@ -101,11 +101,9 @@ function ToolbarSkeleton({ text }: { text?: TasksSkeletonText }) {
           <span className="flex flex-1 items-center justify-center h-5 min-w-0">
             <Word text={text?.title} w="4rem" size="sm" weight="semibold" />
           </span>
+          {/* PhoneHeaderActions: the shell's menu (the account avatar is the suite bar's). */}
           <div className="flex items-center gap-1 flex-shrink-0 ms-auto">
             <IconSlot icon={MoreVertical} phone />
-            <span className="flex items-center justify-center w-10 h-10 pointer-coarse:w-11 pointer-coarse:h-11">
-              <SkBox w={32} h={32} round />
-            </span>
           </div>
         </div>
       </div>

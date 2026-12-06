@@ -436,9 +436,6 @@ function MobileHeaderSkeleton() {
         <span className="flex items-center justify-center h-11 w-11">
           <MoreVertical className="xs-ic" data-size="lg" />
         </span>
-        <span className="flex items-center justify-center w-10 h-10 pointer-coarse:w-11 pointer-coarse:h-11">
-          <Skeleton shape="avatar" />
-        </span>
       </span>
     </div>
   );

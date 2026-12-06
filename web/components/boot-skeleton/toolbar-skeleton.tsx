@@ -7,7 +7,7 @@
 import type { ComponentType } from "react";
 import { MoreVertical, Search } from "@/components/icons";
 import { cn } from "@/lib/cn";
-import { Bar, Circle } from "./kit";
+import { Bar } from "./kit";
 
 type Icon = ComponentType<{ className?: string }>;
 
@@ -45,17 +45,14 @@ export function SearchFieldSkeleton({ trailing, className }: { trailing?: Icon; 
 }
 
 /**
- * The end of a phone header (PhoneHeaderActions): the overflow menu and the
- * account avatar. `className` decides at which widths it shows.
+ * The end of a phone header (PhoneHeaderActions): the overflow menu (the
+ * account avatar is the suite bar's). `className` decides at which widths it shows.
  */
 export function PhoneActionsSkeleton({ className }: { className?: string }) {
   return (
     <span className={cn("items-center gap-1 flex-shrink-0 ms-auto", className)}>
       <span className="grid place-items-center w-11 h-11 rounded-md text-muted-foreground">
         <MoreVertical className="w-5 h-5" />
-      </span>
-      <span className="flex items-center justify-center w-10 h-10 pointer-coarse:w-11 pointer-coarse:h-11">
-        <Circle className="w-8 h-8" />
       </span>
     </span>
   );

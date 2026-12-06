@@ -1,5 +1,5 @@
 import React from "react";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import en from "@/locales/en/common.json";
 
@@ -11,6 +11,9 @@ const auth = vi.hoisted(() => ({
     primaryIdentity: null as null | { name: string; email: string },
     username: null as string | null,
     logout: vi.fn(async () => {}),
+    activeAccountId: null as string | null,
+    switchAccount: vi.fn(async () => {}),
+    logoutAll: vi.fn(async () => {}),
   },
 }));
 const lock = vi.hoisted(() => ({ phase: "open", listeners: new Set<() => void>() }));
@@ -18,15 +21,19 @@ const ui = vi.hoisted(() => ({ state: { sidebarCollapsed: false, toggleSidebarCo
 // What the session can open (lib/xploresuite/suite-apps.ts): the console check and the office build.
 const suite = vi.hoisted(() => ({ admin: false, office: true }));
 
-function lookup(path: string): string {
+function lookup(path: string, values?: Record<string, unknown>): string {
   const v = path.split(".").reduce<unknown>((o, k) => (o as Record<string, unknown> | undefined)?.[k], en);
   if (typeof v !== "string") throw new Error(`missing en key ${path}`);
-  return v;
+  return v.replace(/\{(\w+)\}/g, (_, k: string) => String(values?.[k] ?? `{${k}}`));
 }
 
-vi.mock("next-intl", () => ({ useLocale: () => "en", useTranslations: (ns?: string) => (key: string) => lookup(ns ? `${ns}.${key}` : key) }));
+vi.mock("next-intl", () => ({
+  useLocale: () => "en",
+  useTranslations: (ns?: string) => (key: string, values?: Record<string, unknown>) => lookup(ns ? `${ns}.${key}` : key, values),
+}));
 vi.mock("@/i18n/navigation", () => ({
   usePathname: () => nav.pathname,
+  useRouter: () => ({ push: vi.fn() }),
   Link: React.forwardRef<HTMLAnchorElement, React.AnchorHTMLAttributes<HTMLAnchorElement>>(function L(p, ref) {
     return <a ref={ref} {...p} />;
   }),
@@ -68,6 +75,7 @@ vi.mock("@/components/xploresuite/office/xs-office", async (importOriginal) => (
 
 import { chooseColorMode } from "@/lib/xploresuite/color-mode";
 import { getTopBarSearchSlot } from "@/lib/xploresuite/top-bar-search-slot";
+import { useAccountStore } from "@/stores/account-store";
 import { XsTopBar } from "../xs-top-bar";
 
 function signIn() {
@@ -86,6 +94,10 @@ beforeEach(() => {
   auth.state.isAuthenticated = false;
   auth.state.primaryIdentity = null;
   auth.state.username = null;
+  auth.state.activeAccountId = null;
+  auth.state.switchAccount.mockClear();
+  auth.state.logoutAll.mockClear();
+  useAccountStore.setState({ accounts: [] } as never);
   vi.mocked(chooseColorMode).mockClear();
   ui.state.toggleSidebarCollapsed.mockClear();
 });
@@ -100,6 +112,8 @@ describe("XsTopBar", () => {
     expect(bars).toHaveLength(1);
     expect(bars[0].tagName).toBe("HEADER");
     expect(bars[0].hasAttribute("data-xs-suite-bar")).toBe(true);
+    // the one account control: a list a plugin frame asks for never covers it
+    expect(bars[0].hasAttribute("data-plugin-list-avoid")).toBe(true);
   });
 
   it.each([
@@ -136,6 +150,52 @@ describe("XsTopBar", () => {
     expect(screen.queryByRole("button", { name: "All apps" })).toBeNull();
     expect(screen.queryByRole("button", { name: /^Account/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /sidebar/ })).toBeNull();
+  });
+
+  it("several accounts: the account menu lists the others and switches to one", async () => {
+    signIn();
+    auth.state.activeAccountId = "a";
+    useAccountStore.setState({
+      accounts: [
+        { id: "a", label: "ada@example.test", email: "ada@example.test", username: "ada@example.test", displayName: "Ada", serverUrl: "https://m.example.test", avatarColor: "#336699", isConnected: true, isDefault: true, hasError: false },
+        { id: "b", label: "bob@example.test", email: "bob@example.test", username: "bob@example.test", displayName: "Bob", serverUrl: "https://m.example.test", avatarColor: "#663399", isConnected: true, isDefault: false, hasError: false },
+      ],
+    } as never);
+    render(<XsTopBar />);
+    const button = screen.getByRole("button", { name: "Account: Ada Lovelace" });
+    button.focus();
+    fireEvent.keyDown(button, { key: "Enter" });
+    const menu = await screen.findByRole("menu");
+    const other = within(menu).getByTestId("account-option");
+    expect(other.getAttribute("data-account-id")).toBe("b");
+    await act(async () => {
+      fireEvent.click(other);
+    });
+    expect(auth.state.switchAccount).toHaveBeenCalledWith("b");
+  });
+
+  it("several accounts: Sign out names the account on screen and Sign out of all follows it", async () => {
+    signIn();
+    auth.state.activeAccountId = "a";
+    useAccountStore.setState({
+      accounts: [
+        { id: "a", label: "ada@example.test", email: "ada@example.test", username: "ada@example.test", displayName: "Ada", serverUrl: "https://m.example.test", avatarColor: "#336699", isConnected: true, isDefault: true, hasError: false },
+        { id: "b", label: "bob@example.test", email: "bob@example.test", username: "bob@example.test", displayName: "Bob", serverUrl: "https://m.example.test", avatarColor: "#663399", isConnected: true, isDefault: false, hasError: false },
+      ],
+    } as never);
+    render(<XsTopBar />);
+    const button = screen.getByRole("button", { name: "Account: Ada Lovelace" });
+    button.focus();
+    fireEvent.keyDown(button, { key: "Enter" });
+    const menu = await screen.findByRole("menu");
+    const names = within(menu).getAllByRole("menuitem").map((m) => m.textContent ?? "");
+    const out = names.indexOf("Sign out of ada@example.test");
+    expect(out).toBeGreaterThan(-1);
+    expect(names[out + 1]).toBe("Sign out of all accounts");
+    await act(async () => {
+      fireEvent.click(within(menu).getByTestId("sign-out-all"));
+    });
+    expect(auth.state.logoutAll).toHaveBeenCalled();
   });
 
   it("signed in: the grid and the account button with the user's name", () => {

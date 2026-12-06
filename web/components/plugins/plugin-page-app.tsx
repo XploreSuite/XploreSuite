@@ -139,7 +139,6 @@ export function PluginPageApp({ linkSegments = [] }: PluginPageAppProps) {
       <AppTopBannerSlot />
       {mvShell && (
         <MvTopBar
-          showMenuButton={false}
           onManageApps={handleManageApps}
           onInlineApp={handleInlineApp}
           onCloseInlineApp={closeInlineApp}
