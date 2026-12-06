@@ -39,7 +39,7 @@ export function XsAbout({ inDialog = false }: { inDialog?: boolean } = {}) {
   const name = tokens?.name || XS_NAME;
 
   return (
-    <Text as="div" size="sm" data-testid="settings-about" className="space-y-4 px-3 py-2">
+    <Text as="div" size="md" data-testid="settings-about" className="space-y-4 px-3 py-2">
       <div>
         <Text as="p" tone="default" weight="medium">{XS_PRODUCT}</Text>
         <Text as="p" size="xs" tone="muted">
@@ -67,7 +67,7 @@ export function XsAbout({ inDialog = false }: { inDialog?: boolean } = {}) {
       </Text>
       {tokens && (
         <section aria-labelledby="xs-about-credits">
-          <Text as="h3" id="xs-about-credits" size="sm" tone="default" weight="medium" className="mb-2">Credits</Text>
+          <Text as="h3" id="xs-about-credits" size="md" tone="default" weight="semibold" className="mb-2">Credits</Text>
           <ul className="space-y-1.5">
             {tokens.credits.map((c) => (
               <Text as="li" key={c.name} size="xs" tone="muted">
