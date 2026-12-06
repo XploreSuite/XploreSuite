@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Dialog } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/field";
 import { CalendarSelect } from "@/components/calendar/calendar-select";
 import { preferredTarget } from "@/lib/calendar-targets";
 import { useAccountStore } from "@/stores/account-store";
@@ -56,14 +57,15 @@ export function CopyToCalendarDialog({
         </>
       }
     >
-      <label htmlFor="copy-to-calendar-select" className="text-sm font-medium mb-1 block">{tCal("form.calendar_select")}</label>
-      <CalendarSelect
-        id="copy-to-calendar-select"
-        calendars={calendars}
-        value={calendarId}
-        onChange={setCalendarId}
-        className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-hidden"
-      />
+      <Field label={tCal("form.calendar_select")}>
+        <CalendarSelect
+          id="copy-to-calendar-select"
+          calendars={calendars}
+          value={calendarId}
+          onChange={setCalendarId}
+          className="w-full"
+        />
+      </Field>
     </Dialog>
   );
 }
