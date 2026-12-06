@@ -116,6 +116,14 @@ function PopoverTooltipDemo() {
           </ButtonGroup>
         </PopoverPanel>
       </Specimen>
+      <Specimen label="Popover fill (a phone: the whole window, no card edge)">
+        <div style={{ position: "relative", width: 260, height: 160, border: "1px dashed var(--xs-c-border)" }}>
+          <PopoverPanel aria-label="Supplier visit" fill style={{ position: "absolute", inset: 0, width: "auto" }}>
+            <p className="xs-popover-title">Supplier visit, Kumily</p>
+            <p style={{ margin: 0, color: "var(--xs-c-muted)" }}>Thursday 10 December, 10:00 to 11:30 IST</p>
+          </PopoverPanel>
+        </div>
+      </Specimen>
       <Specimen label="Tooltip">
         <div style={{ display: "flex", flexDirection: "column", gap: 10, alignItems: "flex-start" }}>
           <TooltipPanel>Archive (E)</TooltipPanel>
@@ -371,7 +379,7 @@ function CommandDemo() {
 export const sections: GallerySection[] = [
   { id: "menu", title: "Menu / Dropdown", group: "Overlays", description: "Icons, shortcuts, label, submenu, separators, checkbox and radio rows, disabled with a hint, danger, highlight and keyboard focus.", variants: 12, Demo: MenuDemo },
   { id: "context-menu", title: "ContextMenu", group: "Overlays", description: "The right-click menu: header, keycaps, a count, a submenu drawn open beside it.", variants: 5, Demo: ContextMenuDemo },
-  { id: "popover-tooltip", title: "Popover, Tooltip", group: "Overlays", description: "A popover card with actions; tooltips in the toast colours.", variants: 3, Demo: PopoverTooltipDemo },
+  { id: "popover-tooltip", title: "Popover, Tooltip", group: "Overlays", description: "A popover card with actions, or filling a phone window; tooltips in the toast colours.", variants: 4, Demo: PopoverTooltipDemo },
   { id: "dialog", title: "Dialog / Modal", group: "Overlays", description: "sm, md, lg; with and without the close button; a destructive confirm; a scrolling body.", variants: 6, Demo: DialogDemo, wide: true },
   { id: "drawer", title: "Drawer / Sheet", group: "Overlays", description: "A side panel over the scrim, from the inline-end edge (the left in RTL); header, scrolling body, footer.", variants: 1, Demo: DrawerDemo, wide: true },
   { id: "toast", title: "Toast", group: "Overlays", description: "The inverse card: success with Undo, info, warning, error, progress, working, countdown, stacked.", variants: 10, Demo: ToastDemo },

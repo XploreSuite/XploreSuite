@@ -7,30 +7,26 @@ import { ParticipantStatusBadge, RsvpButtons } from '../rsvp-buttons';
 // uses the darker status shades; a chosen answer gets dark text.
 
 describe('participation status colours', () => {
-  // XploreSuite: text-success / text-warning are the theme's readable status text shades
-  // (--xs-c-ok-fg / --xs-c-warn-fg); the light fills are the *-soft tokens.
-  it('writes answers in readable status shades, not the light fills', () => {
+  // The library Button's status tones (styles/actions.css .xs-btn[data-tone]): the text in the
+  // theme's readable status shade (--xs-c-*-fg), the chosen answer filled with the pair swapped.
+  it('writes each answer in its readable status tone', () => {
     render(<RsvpButtons status={null} onRespond={vi.fn()} />);
-    const maybe = screen.getByRole('button', { name: 'participants.maybe' });
-    expect(maybe.className).toMatch(/(^|\s)text-warning(\s|$)/);
-    expect(maybe.className).not.toContain('-soft');
-    expect(screen.getByRole('button', { name: 'participants.accept' }).className).toMatch(/(^|\s)text-success(\s|$)/);
+    const tones = screen.getAllByRole('button').map((b) => [b.textContent, b.getAttribute('data-tone'), b.getAttribute('aria-pressed')]);
+    expect(tones).toEqual([
+      ['participants.accept', 'ok', 'false'],
+      ['participants.maybe', 'warn', 'false'],
+      ['participants.decline', 'bad', 'false'],
+    ]);
+    for (const b of screen.getAllByRole('button')) expect(b).toHaveAttribute('data-variant', 'secondary');
   });
 
-  it('puts the fill\'s own foreground on the chosen answer', () => {
+  it('fills the chosen answer (aria-pressed) and marks it', () => {
     render(<RsvpButtons status="tentative" onRespond={vi.fn()} />);
     const maybe = screen.getByRole('button', { name: 'participants.maybe' });
     expect(maybe).toHaveAttribute('aria-pressed', 'true');
-    expect(maybe.className).toMatch(/(^|\s)bg-warning(\s|$)/);
-    expect(maybe.className).toContain('text-warning-foreground');
-    expect(maybe.className).not.toMatch(/(^|\s)text-foreground(\s|$)/);
-  });
-
-  it('puts the fill\'s own foreground on the chosen accept', () => {
-    render(<RsvpButtons status="accepted" onRespond={vi.fn()} />);
-    const accept = screen.getByRole('button', { name: 'participants.accept' });
-    expect(accept.className).toMatch(/(^|\s)bg-success(\s|$)/);
-    expect(accept.className).toContain('text-success-foreground');
+    expect(maybe).toHaveAttribute('data-tone', 'warn');
+    expect(maybe.querySelector('svg')).not.toBeNull();
+    expect(screen.getByRole('button', { name: 'participants.accept' })).toHaveAttribute('aria-pressed', 'false');
   });
 
   it('labels the buttons with what they do, not the state', () => {
@@ -41,6 +37,7 @@ describe('participation status colours', () => {
   it('colours a participant\'s answer the same way', () => {
     render(<ParticipantStatusBadge status="accepted" />);
     // In plain words (pim-19): ux_pim_event.status_accepted.
-    expect(screen.getByText('status_accepted').className).toMatch(/(^|\s)text-success(\s|$)/);
+    // The library Text in the readable ok tone (styles/base.css .xs-text[data-tone="ok"]).
+    expect(screen.getByText('status_accepted')).toHaveAttribute('data-tone', 'ok');
   });
 });

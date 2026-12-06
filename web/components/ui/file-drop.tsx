@@ -23,6 +23,12 @@ export interface FileDropProps {
   onReject?: (rejections: FileRejection[]) => void;
   /** As the input's accept: MIME types ("image/png", "image/*") and extensions (".pdf"), comma separated. */
   accept?: string;
+  /**
+   * `accept` only filters the file picker: a dropped file of another type still reaches
+   * onFilesChange, for a screen that checks the content itself and says what is wrong in its own
+   * words (an .ics import that reads the file). Size and count limits still apply.
+   */
+  filterOnly?: boolean;
   /** The largest file taken, in bytes. */
   maxSize?: number;
   /** More than one file. */
@@ -94,6 +100,7 @@ export const FileDrop = React.forwardRef<HTMLButtonElement, FileDropProps>(
       onFilesChange,
       onReject,
       accept,
+      filterOnly = false,
       maxSize,
       multiple = false,
       maxFiles,
@@ -131,7 +138,7 @@ export const FileDrop = React.forwardRef<HTMLButtonElement, FileDropProps>(
       const limit = multiple ? (maxFiles ?? Infinity) : 1;
       const base = multiple ? files : [];
       for (const file of incoming) {
-        if (!fileMatchesAccept(file, accept)) rejected.push({ file, reason: "type" });
+        if (!filterOnly && !fileMatchesAccept(file, accept)) rejected.push({ file, reason: "type" });
         else if (maxSize !== undefined && file.size > maxSize) rejected.push({ file, reason: "size" });
         else if (base.length + accepted.length >= limit) rejected.push({ file, reason: "count" });
         else accepted.push(file);

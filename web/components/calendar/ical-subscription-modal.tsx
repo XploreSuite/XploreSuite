@@ -5,6 +5,11 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Spinner } from "@/components/ui/spinner";
+import { Field } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/native-select";
+import { Banner } from "@/components/ui/banner";
+import { Text } from "@/components/ui/text";
 import type { IJMAPClient } from '@/lib/jmap/client-interface';
 import { useCalendarStore, type ICalSubscription } from "@/stores/calendar-store";
 import { CalendarColorPicker } from "@/components/settings/calendar-management-settings";
@@ -95,8 +100,6 @@ export function ICalSubscriptionModal({ client, onClose, editSubscription, initi
     ? url !== editSubscription!.url || name !== editSubscription!.name || color !== editSubscription!.color || refreshInterval !== editSubscription!.refreshInterval
     : url.trim().length > 0 || name.trim().length > 0;
 
-  const fieldClass = "w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-hidden";
-
   return (
     <Dialog
       isOpen
@@ -125,57 +128,45 @@ export function ICalSubscriptionModal({ client, onClose, editSubscription, initi
       }
     >
       <div className="space-y-4 pt-4">
-        <div>
-          <label htmlFor={`${id}-url`} className="text-xs font-medium text-muted-foreground mb-1 block">
-            {/* "Web address", not "Calendar URL" (desktop-p3-16). */}
-            {tWords("web_address")}
-          </label>
-          <input
+        {/* "Web address", not "Calendar URL" (desktop-p3-16). */}
+        <Field label={tWords("web_address")}>
+          <Input
             id={`${id}-url`}
             ref={urlRef}
             type="url"
             value={url}
             onChange={(e) => setUrl(e.target.value)}
             placeholder={t("url_placeholder")}
-            className={fieldClass}
             disabled={isSubmitting}
             onKeyDown={(e) => { if (e.key === "Enter" && isValid) handleSubmit(); }}
           />
-        </div>
+        </Field>
 
-        <div>
-          <label htmlFor={`${id}-name`} className="text-xs font-medium text-muted-foreground mb-1 block">
-            {t("name_label")}
-          </label>
-          <input
+        <Field label={t("name_label")}>
+          <Input
             id={`${id}-name`}
             ref={nameRef}
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder={t("name_placeholder")}
-            className={fieldClass}
             disabled={isSubmitting}
             onKeyDown={(e) => { if (e.key === "Enter" && isValid) handleSubmit(); }}
           />
-        </div>
+        </Field>
 
         <div role="group" aria-labelledby={`${id}-color`}>
-          <span id={`${id}-color`} className="text-xs font-medium text-muted-foreground mb-1 block">
+          <Text id={`${id}-color`} size="xs" weight="medium" tone="muted" className="mb-1 block">
             {t("color_label")}
-          </span>
+          </Text>
           <CalendarColorPicker value={color} onChange={setColor} allowCustom />
         </div>
 
-        <div>
-          <label htmlFor={`${id}-interval`} className="text-xs font-medium text-muted-foreground mb-1 block">
-            {t("refresh_interval")}
-          </label>
-          <select
+        <Field label={t("refresh_interval")}>
+          <NativeSelect
             id={`${id}-interval`}
             value={refreshInterval}
             onChange={(e) => setRefreshInterval(Number(e.target.value))}
-            className={fieldClass}
             disabled={isSubmitting}
           >
             <option value={15}>{t("interval_15")}</option>
@@ -183,13 +174,13 @@ export function ICalSubscriptionModal({ client, onClose, editSubscription, initi
             <option value={60}>{t("interval_60")}</option>
             <option value={360}>{t("interval_360")}</option>
             <option value={1440}>{t("interval_1440")}</option>
-          </select>
-        </div>
+          </NativeSelect>
+        </Field>
 
         {error && (
-          <div role="alert" className="text-sm text-destructive bg-destructive/10 rounded-md px-3 py-2">
+          <Banner role="alert" variant="danger" layout="callout">
             {error}
-          </div>
+          </Banner>
         )}
       </div>
     </Dialog>

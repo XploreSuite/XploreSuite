@@ -2,9 +2,13 @@
 
 import { useMemo, useRef, useState } from "react";
 import { useLongPress } from "@/hooks/use-long-press";
+import { CheckMark } from "@/components/ui/checkbox";
 import { IconButton } from "@/components/ui/icon-button";
+import { SidebarNavButton, SidebarNavHeader, SidebarNavRow } from "@/components/ui/sidebar-nav";
+import { Spinner } from "@/components/ui/spinner";
+import { Text } from "@/components/ui/text";
 import { useTranslations } from "next-intl";
-import { Check, ChevronDown, ChevronRight, EyeOff, Globe, ListTodo, MoreVertical, Pencil, RefreshCw, Share2, Star, Trash2, Cake, User, Users, Plus, Eraser, Palette, RotateCcw, Shuffle } from "@/components/icons";
+import { EyeOff, Globe, ListTodo, MoreVertical, Pencil, RefreshCw, Share2, Star, Trash2, Cake, User, Users, Plus, Eraser, Palette, RotateCcw, Shuffle } from "@/components/icons";
 import { cn, formatDateTime } from "@/lib/utils";
 import type { Calendar } from "@/lib/jmap/types";
 import { CalendarColorPicker } from "@/components/settings/calendar-management-settings";
@@ -344,10 +348,10 @@ export function CalendarSidebarPanel({
       {!collapsedAccountGroups.has('__task_lists__') && taskListGroups.map((group) => (
         <div key={group.key} className={cn(group.label && "mt-1")}>
           {group.label && (
-            <div className="ps-5 pe-3 py-0.5 text-[0.6875rem] font-medium text-muted-foreground flex items-center gap-1">
-              <User className="w-3 h-3" aria-hidden="true" />
-              <span className="truncate">{accountLabel(group.label)}</span>
-            </div>
+            <Text as="div" size="xs" weight="medium" tone="muted" className="ps-5 pe-3 py-0.5 flex items-center gap-1">
+              <User className="xs-ic" data-size="xs" aria-hidden="true" />
+              <Text tone="inherit" truncate>{accountLabel(group.label)}</Text>
+            </Text>
           )}
           {group.lists.map((cal) => renderCalendarItem(cal, true))}
         </div>
@@ -365,8 +369,8 @@ export function CalendarSidebarPanel({
     const hasMenu = cal.isCompany ? false : isSubscriptionCalendar(cal.id) ? !!client : true;
 
     return (
-      <div key={cal.id} className="relative group/cal">
-        <button
+      <SidebarNavRow key={cal.id} className="group/cal">
+        <SidebarNavButton
           onClick={onToggle}
           onContextMenu={hasMenu ? (e) => openContextMenu(e, cal) : undefined}
           {...(hasMenu ? {
@@ -381,54 +385,42 @@ export function CalendarSidebarPanel({
           data-calendar-name={cal.name}
           data-account={cal.accountName ?? ''}
           data-visible={isVisible}
-          className={cn(
-            "flex items-center gap-2 w-full ps-5 pe-3 min-h-8 pointer-coarse:min-h-11 text-sm text-foreground transition-colors duration-150",
-            "hover:bg-muted",
-            hasMenu && "pe-11"
-          )}
+          className={cn("ps-5 pe-3 min-h-8 pointer-coarse:min-h-11", hasMenu && "pe-11")}
           style={{ paddingBlock: 'var(--density-sidebar-py, 4px)' }}
         >
-          {/* A checkbox filled in the calendar colour, empty when hidden. */}
-          <span
-            className={cn(
-              "w-3.5 h-3.5 rounded-sm border-2 flex-shrink-0 flex items-center justify-center transition-colors",
-              !isVisible && "border-muted-foreground/40 bg-transparent"
-            )}
-            style={isVisible ? { backgroundColor: color, borderColor: color, color: readableTextOn(color) } : undefined}
-            aria-hidden="true"
-          >
-            {isVisible && <Check className="w-2.5 h-2.5" stroke={3.5} />}
-          </span>
-          <span className={cn("truncate", !isVisible && "text-muted-foreground")} title={shownName.calendar(cal)}>
+          {/* The library checkbox, filled in the calendar colour (the user's data), empty when hidden. */}
+          <CheckMark checked={isVisible} swatch={isVisible ? color : undefined} swatchOn={isVisible ? readableTextOn(color) : undefined} />
+          <Text tone={isVisible ? "inherit" : "muted"} truncate title={shownName.calendar(cal)}>
             {shownName.calendar(cal)}
-          </span>
+          </Text>
           {isSubscriptionCalendar(cal.id) && (
             <>
-              <Globe className="w-3 h-3 text-muted-foreground flex-shrink-0" />
+              <Globe className="xs-ic flex-shrink-0" data-size="xs" data-tone="muted" aria-hidden="true" />
               {refreshingSubId === getSubscriptionForCalendar(cal.id)?.id && (
-                <RefreshCw className="w-3 h-3 text-muted-foreground flex-shrink-0 animate-spin [animation-direction:reverse]" />
+                <Spinner size="sm" tone="muted" />
               )}
             </>
           )}
           {cal.id === BIRTHDAY_CALENDAR_ID && (
-            <Cake className="w-3 h-3 text-muted-foreground flex-shrink-0" />
+            <Cake className="xs-ic flex-shrink-0" data-size="xs" data-tone="muted" aria-hidden="true" />
           )}
           {!cal.isShared && Object.keys(cal.shareWith || {}).length > 0 && (() => {
             const label = sharedWithLabel(cal);
             return (
               <span className="flex-shrink-0 flex items-center" title={label} data-testid="calendar-shared-indicator">
-                <Users className="w-3 h-3 text-muted-foreground" aria-hidden="true" />
+                <Users className="xs-ic" data-size="xs" data-tone="muted" aria-hidden="true" />
                 <span className="sr-only">{label}</span>
               </span>
             );
           })()}
-        </button>
+        </SidebarNavButton>
         {hasMenu && (
           <IconButton
             onClick={(e) => openContextMenuFrom(e.currentTarget, cal, "end")}
             aria-haspopup="menu"
+            tone="muted"
             className={cn(
-              "absolute end-1 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-opacity",
+              "absolute end-1 top-1/2 -translate-y-1/2",
               // Hover shows it; keyboard focus and touch screens always do (R7).
               "opacity-0 group-hover/cal:opacity-100 group-focus-within/cal:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100",
               contextMenu.isOpen && contextMenu.data?.id === cal.id && "opacity-100"
@@ -438,7 +430,7 @@ export function CalendarSidebarPanel({
             <MoreVertical />
           </IconButton>
         )}
-      </div>
+      </SidebarNavRow>
     );
   };
 
@@ -469,9 +461,12 @@ export function CalendarSidebarPanel({
             destructive
           />
           {sub.lastRefreshed && (
-            <div className="px-3 py-1.5 text-xs text-muted-foreground border-t border-border mt-1 pt-1">
-              {tSub('last_refreshed', { time: formatDateTime(sub.lastRefreshed, timeFormat, { month: 'short', day: 'numeric', year: 'numeric' }) })}
-            </div>
+            <>
+              <ContextMenuSeparator />
+              <Text as="div" size="xs" tone="muted" className="px-3 py-1.5">
+                {tSub('last_refreshed', { time: formatDateTime(sub.lastRefreshed, timeFormat, { month: 'short', day: 'numeric', year: 'numeric' }) })}
+              </Text>
+            </>
           )}
         </ContextMenu>
       );
@@ -579,30 +574,22 @@ export function CalendarSidebarPanel({
   const renderSectionHeader = (key: string, label: string, onAdd?: () => void) => {
     const expanded = !collapsedAccountGroups.has(key);
     return (
-      <div className="group flex items-center gap-1 pe-3">
-        <button
-          type="button"
-          onClick={() => toggleAccountGroup(key)}
-          aria-expanded={expanded}
-          className="flex-1 min-w-0 flex items-center gap-1 ps-3 py-1 text-start"
-        >
-          {expanded ? (
-            <ChevronDown className="w-3 h-3 text-muted-foreground flex-shrink-0" />
-          ) : (
-            <ChevronRight className="w-3 h-3 text-muted-foreground flex-shrink-0" />
-          )}
-          <span className="text-xs font-medium text-muted-foreground truncate" title={label}>{label}</span>
-        </button>
-        {onAdd && (
+      <SidebarNavHeader
+        className="group pe-3"
+        label={label}
+        expanded={expanded}
+        onToggle={() => toggleAccountGroup(key)}
+        actions={onAdd && (
           <IconButton
             onClick={onAdd}
-            className="text-muted-foreground opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100 hover:text-foreground transition-opacity"
+            tone="muted"
+            className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
             label={tMgmt('add_calendar')}
           >
             <Plus />
           </IconButton>
         )}
-      </div>
+      />
     );
   };
 
@@ -620,20 +607,22 @@ export function CalendarSidebarPanel({
   return (
     <div className="mt-4">
       {enableCalendarTasks && showTasksEntry && (
-        <button
-          onClick={() => setViewMode('tasks')}
-          className="flex items-center gap-2 w-full px-3 mb-2 min-h-8 pointer-coarse:min-h-11 text-sm text-foreground hover:bg-muted transition-colors"
-          style={{ paddingBlock: 'var(--density-sidebar-py, 4px)' }}
-        >
-          <ListTodo className="w-4 h-4 text-muted-foreground" />
-          <span>{t('tasks.label')}</span>
-          {pendingTaskCount > 0 && (
-            <span className="ms-auto text-xs text-muted-foreground">{pendingTaskCount}</span>
-          )}
-          {overdueTaskCount > 0 && (
-            <span className="text-xs text-destructive font-medium">{overdueTaskCount} {t('tasks.filter_overdue').toLowerCase()}</span>
-          )}
-        </button>
+        <SidebarNavRow className="mb-2">
+          <SidebarNavButton
+            onClick={() => setViewMode('tasks')}
+            className="px-3 min-h-8 pointer-coarse:min-h-11"
+            style={{ paddingBlock: 'var(--density-sidebar-py, 4px)' }}
+          >
+            <span className="xs-sidenav-glyph"><ListTodo className="xs-ic" aria-hidden="true" /></span>
+            <span className="xs-sidenav-lbl">{t('tasks.label')}</span>
+            {pendingTaskCount > 0 && (
+              <span className="xs-sidenav-count">{pendingTaskCount}</span>
+            )}
+            {overdueTaskCount > 0 && (
+              <Text size="xs" weight="medium" tone="bad">{overdueTaskCount} {t('tasks.filter_overdue').toLowerCase()}</Text>
+            )}
+          </SidebarNavButton>
+        </SidebarNavRow>
       )}
       {inTasksView ? (
         renderTaskListsSection()
@@ -645,45 +634,35 @@ export function CalendarSidebarPanel({
             const { owned, sharedGroups } = group.split;
             return (
               <div key={group.key} className={cn(idx === 0 ? "" : "mt-3")}>
-                <button
-                  onClick={() => toggleAccountGroup(group.key)}
-                  className="group w-full flex items-center gap-1.5 px-3 py-1 hover:bg-muted/40 transition-colors"
-                >
-                  {expanded ? (
-                    <ChevronDown className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0" />
-                  ) : (
-                    <ChevronRight className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0" />
-                  )}
-                  <User className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0" />
-                  <span className="text-xs font-semibold text-foreground/90 truncate" title={group.name && group.name !== group.label ? `${group.name} <${group.label}>` : group.label} data-testid="calendar-account-group">
-                    {group.label}
-                  </span>
-                  {isActive && onCreateCalendar && (
-                    <span
-                      role="button"
-                      tabIndex={0}
-                      onClick={(e) => { e.stopPropagation(); onCreateCalendar(); }}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          e.stopPropagation();
-                          onCreateCalendar();
-                        }
-                      }}
-                      className="ms-auto p-0.5 rounded text-muted-foreground/70 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100 hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
-                      title={tMgmt('add_calendar')}
+                <SidebarNavHeader
+                  sub
+                  className="group"
+                  label={group.label}
+                  expanded={expanded}
+                  onToggle={() => toggleAccountGroup(group.key)}
+                  icon={<User className="xs-ic" data-size="xs" data-tone="muted" aria-hidden="true" />}
+                  toggleProps={{
+                    "data-testid": "calendar-account-group",
+                    title: group.name && group.name !== group.label ? `${group.name} <${group.label}>` : group.label,
+                  }}
+                  actions={isActive && onCreateCalendar ? (
+                    <IconButton
+                      onClick={onCreateCalendar}
+                      tone="muted"
+                      className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
+                      label={tMgmt('add_calendar')}
                     >
-                      <Plus className="w-3 h-3" />
-                    </span>
-                  )}
-                </button>
+                      <Plus />
+                    </IconButton>
+                  ) : undefined}
+                />
                 {expanded && (
                   <div className="mt-1">
                     {owned.length > 0 && (
                       <div>
-                        <div className="ps-5 pe-3 py-0.5 text-[0.6875rem] font-medium text-muted-foreground">
+                        <Text as="div" size="xs" weight="medium" tone="muted" className="ps-5 pe-3 py-0.5">
                           {t('my_calendars')}
-                        </div>
+                        </Text>
                         <div>
                           {owned.map((cal) => renderCalendarItem(cal))}
                         </div>
@@ -691,10 +670,10 @@ export function CalendarSidebarPanel({
                     )}
                     {sharedGroups.map((sg) => (
                       <div key={`${group.key}-shared-${sg.label}`} className="mt-2">
-                        <div className="ps-5 pe-3 py-0.5 text-[0.6875rem] font-medium text-muted-foreground flex items-center gap-1">
-                          <Share2 className="w-3 h-3" />
+                        <Text as="div" size="xs" weight="medium" tone="muted" className="ps-5 pe-3 py-0.5 flex items-center gap-1">
+                          <Share2 className="xs-ic" data-size="xs" aria-hidden="true" />
                           {sg.label}
-                        </div>
+                        </Text>
                         <div>
                           {sg.calendars.map((cal) => renderCalendarItem(cal))}
                         </div>
@@ -726,10 +705,10 @@ export function CalendarSidebarPanel({
               {renderSectionHeader('__others__', t('other_calendars'))}
               {!collapsedAccountGroups.has('__others__') && sharedAccountGroups.map((group) => (
                 <div key={group.accountName} className="mt-2">
-                  <div className="ps-5 pe-3 py-0.5 text-[0.6875rem] font-medium text-muted-foreground flex items-center gap-1">
-                    <Share2 className="w-3 h-3" />
+                  <Text as="div" size="xs" weight="medium" tone="muted" className="ps-5 pe-3 py-0.5 flex items-center gap-1">
+                    <Share2 className="xs-ic" data-size="xs" aria-hidden="true" />
                     {group.accountName}
-                  </div>
+                  </Text>
                   <div>
                     {group.calendars.map((cal) => renderCalendarItem(cal))}
                   </div>

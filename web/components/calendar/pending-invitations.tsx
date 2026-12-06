@@ -2,7 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Check, ChevronDown, ChevronRight, HelpCircle, X } from "@/components/icons";
+import { Check, HelpCircle, X } from "@/components/icons";
+import { Button } from "@/components/ui/button";
+import { SidebarNavButton, SidebarNavHeader } from "@/components/ui/sidebar-nav";
+import { Count } from "@/components/ui/status-pill";
+import { Text } from "@/components/ui/text";
 import { useAuthStore } from "@/stores/auth-store";
 import { useCalendarStore } from "@/stores/calendar-store";
 import { useSettingsStore } from "@/stores/settings-store";
@@ -12,7 +16,6 @@ import { eventOrganizer, getUserParticipantId } from "@/lib/calendar-participant
 import { fetchUpcomingEvents, pendingInvitations } from "@/lib/calendar-pending-invitations";
 import type { RsvpStatus } from "@/lib/calendar-rsvp";
 import type { CalendarEvent } from "@/lib/jmap/types";
-import { cn } from "@/lib/utils";
 
 interface PendingInvitationsProps {
   /** The user's addresses for the account an event is in. */
@@ -92,61 +95,48 @@ export function PendingInvitations({ userEmailsFor, onOpen, onRespond }: Pending
     const Icon = status === "accepted" ? Check : status === "tentative" ? HelpCircle : X;
     const label = tCalendar(status === "accepted" ? "participants.accept" : status === "tentative" ? "participants.maybe" : "participants.decline");
     return (
-      <button
-        type="button"
+      <Button
+        variant="secondary"
+        size="sm"
         onClick={() => { void respond(event, status); }}
         aria-label={`${label}: ${event.title || tCalendar("events.no_title")}`}
         title={label}
         data-testid={`pending-invitation-${status}`}
-        className={cn(
-          "inline-flex items-center gap-1 rounded-md border border-border px-2 py-0.5 text-xs text-muted-foreground transition-colors min-h-[28px] pointer-coarse:min-h-[36px]",
-          status === "accepted" && "hover:text-success hover:border-success/30 hover:bg-success/10",
-          status === "tentative" && "hover:text-warning hover:border-warning/30 hover:bg-warning/10",
-          status === "declined" && "hover:text-destructive hover:border-destructive/30 hover:bg-destructive/10",
-        )}
+        leadingIcon={<Icon className="xs-ic" data-size="xs" aria-hidden="true" />}
       >
-        <Icon className="w-3 h-3" />
         {label}
-      </button>
+      </Button>
     );
   };
 
   return (
     <section className="mb-3" data-testid="pending-invitations" aria-label={t("title")}>
-      <button
-        type="button"
-        onClick={() => setExpanded((v) => !v)}
-        aria-expanded={expanded}
-        className="w-full flex items-center gap-1 ps-3 pe-3 py-1 text-start"
-      >
-        {expanded
-          ? <ChevronDown className="w-3 h-3 text-muted-foreground flex-shrink-0" />
-          : <ChevronRight className="w-3 h-3 text-muted-foreground flex-shrink-0" />}
-        <span className="text-xs font-medium text-muted-foreground truncate">{t("title")}</span>
-        <span className="ms-auto rounded-full bg-primary px-1.5 text-[0.625rem] font-semibold leading-4 text-primary-foreground tabular-nums" data-testid="pending-invitations-count">
-          {pending.length}
-        </span>
-      </button>
+      <SidebarNavHeader
+        label={t("title")}
+        expanded={expanded}
+        onToggle={() => setExpanded((v) => !v)}
+        status={<Count value={pending.length} className="ms-auto" data-testid="pending-invitations-count" />}
+      />
       {expanded && (
         <ul className="mt-1 space-y-1 px-2 max-h-80 overflow-y-auto">
           {pending.map((event) => {
             const summary = formatEventSummary(event);
             const organizer = eventOrganizer(event);
             return (
-              <li key={event.uid || event.id} className="rounded-md px-1 py-1.5 hover:bg-muted/50" data-testid="pending-invitation">
-                <button type="button" onClick={() => onOpen(event)} className="block w-full min-w-0 text-start">
-                  <span className="block truncate text-sm font-medium text-foreground">{event.title || tCalendar("events.no_title")}</span>
+              <li key={event.uid || event.id} className="px-1 py-1.5" data-testid="pending-invitation">
+                <SidebarNavButton onClick={() => onOpen(event)} className="w-full flex-col items-stretch gap-0">
+                  <Text size="sm" weight="medium" truncate className="block">{event.title || tCalendar("events.no_title")}</Text>
                   {summary.start && (
-                    <span className="block truncate text-xs text-muted-foreground">
+                    <Text size="xs" tone="muted" truncate className="block">
                       {formatInvitationSchedule(summary, { locale, timeZone, hour12: timeFormat === "12h" })}
-                    </span>
+                    </Text>
                   )}
                   {organizer && (
-                    <span className="block truncate text-xs text-muted-foreground">
+                    <Text size="xs" tone="muted" truncate className="block">
                       {t("from", { name: organizer.name || organizer.email })}
-                    </span>
+                    </Text>
                   )}
-                </button>
+                </SidebarNavButton>
                 <div className="mt-1 flex flex-wrap gap-1">
                   {answerButton(event, "accepted")}
                   {answerButton(event, "tentative")}

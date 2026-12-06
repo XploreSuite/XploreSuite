@@ -2,8 +2,11 @@
 
 import { useEffect, useId, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Check, Loader2, Share2 } from "@/components/icons";
+import { Check, Share2 } from "@/components/icons";
 import { Button } from "@/components/ui/button";
+import { NativeSelect } from "@/components/ui/native-select";
+import { Spinner } from "@/components/ui/spinner";
+import { Text } from "@/components/ui/text";
 import { useAuthStore } from "@/stores/auth-store";
 import { usePolicyStore } from "@/stores/policy-store";
 import { toast } from "@/stores/toast-store";
@@ -60,28 +63,29 @@ export function FreeBusyShareButton({ className }: { className?: string }) {
   };
 
   return (
-    <div className={cn("flex flex-wrap items-center gap-2 text-xs", className)} data-testid="free-busy-share">
+    <div className={cn("flex flex-wrap items-center gap-2", className)} data-testid="free-busy-share">
       {groups.length > 1 && (
         <>
           <label htmlFor={selectId} className="sr-only">{t("group_label")}</label>
-          <select
+          <NativeSelect
             id={selectId}
+            size="sm"
             value={group}
             onChange={(e) => setGroup(e.target.value)}
-            className="h-8 max-w-full rounded-md border border-border bg-background px-2 text-xs text-foreground"
+            wrapperClassName="max-w-full"
           >
             {groups.map((g) => <option key={g} value={g}>{g}</option>)}
-          </select>
+          </NativeSelect>
         </>
       )}
       {state === true ? (
-        <span role="status" className="flex items-center gap-1 text-muted-foreground">
-          <Check className="h-3.5 w-3.5" aria-hidden="true" />
+        <Text role="status" size="xs" tone="muted" className="flex items-center gap-1">
+          <Check className="xs-ic" aria-hidden="true" />
           {t("already", { group })}
-        </span>
+        </Text>
       ) : (
         <Button type="button" size="xs" variant="outline" onClick={() => void share()} disabled={saving || state === undefined} data-testid="free-busy-share-button">
-          {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <Share2 className="h-3.5 w-3.5" aria-hidden="true" />}
+          {saving ? <Spinner size="sm" /> : <Share2 className="xs-ic" aria-hidden="true" />}
           {t("button", { group })}
         </Button>
       )}

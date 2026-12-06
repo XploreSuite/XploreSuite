@@ -3,22 +3,23 @@
 import { useTranslations } from "next-intl";
 import { Button, type ButtonSize } from "@/components/ui/button";
 import { Check } from "@/components/icons";
+import { Text, type TextTone } from "@/components/ui/text";
 import { cn } from "@/lib/utils";
 import type { CalendarParticipant } from "@/lib/jmap/types";
 
 type Status = CalendarParticipant["participationStatus"];
 
 /**
- * Text in a participation status colour. The status fills (#22c55e,
- * #eab308) are too light for text on a light ground, so text uses the
- * darker shades (APP.md status colours).
+ * A participation status as a text tone (the theme's readable status shades, styles/base.css
+ * .xs-text[data-tone]): the status fills are too light for text on a light ground.
  */
-export const STATUS_TEXT: Record<string, string> = {
-  accepted: "text-success",
-  declined: "text-destructive",
-  tentative: "text-warning",
-  "needs-action": "text-muted-foreground",
+export const STATUS_TONE: Record<string, TextTone> = {
+  accepted: "ok",
+  declined: "bad",
+  tentative: "warn",
+  "needs-action": "muted",
 };
+
 
 /** Translation keys of the participation statuses. */
 export const STATUS_LABEL: Record<string, string> = {
@@ -44,25 +45,18 @@ export const PARTICIPANT_STATUS_WORDS: Record<string, string> = {
 export function ParticipantStatusBadge({ status, className }: { status: Status; className?: string }) {
   const t = useTranslations("ux_pim_event");
   return (
-    <span className={cn("text-xs flex-shrink-0", STATUS_TEXT[status] ?? "", className)}>
+    <Text size="xs" tone={STATUS_TONE[status] ?? "muted"} className={cn("flex-shrink-0", className)}>
       {t(PARTICIPANT_STATUS_WORDS[status] ?? PARTICIPANT_STATUS_WORDS["needs-action"])}
-    </span>
+    </Text>
   );
 }
 
-// The chosen answer is filled. XploreSuite: success and warning are the theme's strong
-// status shades (dark in light mode, light in dark mode), so the text on the fill is the
-// fill's own foreground token, as for declined; the page's text colour would not be readable.
-const CHOSEN: Record<string, string> = {
-  accepted: "bg-success hover:bg-success/90 text-success-foreground border-transparent",
-  tentative: "bg-warning hover:bg-warning/90 text-warning-foreground border-transparent",
-  declined: "bg-destructive hover:bg-destructive/90 text-destructive-foreground border-transparent",
-};
-
-const ANSWERS: { status: Status; label: string }[] = [
-  { status: "accepted", label: "participants.accept" },
-  { status: "tentative", label: "participants.maybe" },
-  { status: "declined", label: "participants.decline" },
+// Each answer in its status colour, the chosen one filled (Button tone ok / warn / bad,
+// styles/actions.css: the theme's status pair, AA in every theme and mode).
+const ANSWERS: { status: Status; label: string; tone: "ok" | "warn" | "bad" }[] = [
+  { status: "accepted", label: "participants.accept", tone: "ok" },
+  { status: "tentative", label: "participants.maybe", tone: "warn" },
+  { status: "declined", label: "participants.decline", tone: "bad" },
 ];
 
 /** The three answers to an invitation, the current one filled. */
@@ -84,12 +78,12 @@ export function RsvpButtons({
           <Button
             key={answer.status}
             size={size}
-            variant="outline"
+            variant="secondary"
+            tone={answer.tone}
             aria-pressed={chosen}
             onClick={() => onRespond(answer.status)}
-            className={chosen ? CHOSEN[answer.status] : STATUS_TEXT[answer.status]}
+            leadingIcon={chosen ? <Check className="xs-ic" /> : undefined}
           >
-            {chosen && <Check className="w-4 h-4 me-1" />}
             {t(answer.label)}
           </Button>
         );

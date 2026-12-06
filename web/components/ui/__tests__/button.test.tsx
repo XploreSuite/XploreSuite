@@ -63,4 +63,19 @@ describe('Button', () => {
     expect(screen.getByText('Clear selection')).toHaveAttribute('data-tone', 'muted');
     expect(screen.getByText('Send')).not.toHaveAttribute('data-tone');
   });
+
+  it('carries the status tones ok / warn / bad with aria-pressed for a chosen answer', () => {
+    render(
+      <>
+        <Button variant="secondary" tone="ok" aria-pressed>Accept</Button>
+        <Button variant="secondary" tone="warn" aria-pressed={false}>Maybe</Button>
+        <Button variant="secondary" tone="bad" aria-pressed={false}>Decline</Button>
+      </>,
+    );
+    expect(screen.getByRole('button', { name: 'Accept' })).toHaveAttribute('data-tone', 'ok');
+    expect(screen.getByRole('button', { name: 'Accept' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Maybe' })).toHaveAttribute('data-tone', 'warn');
+    expect(screen.getByRole('button', { name: 'Decline' })).toHaveAttribute('data-tone', 'bad');
+    expect(screen.getByRole('button', { name: 'Decline' })).toHaveAttribute('data-variant', 'secondary');
+  });
 });

@@ -115,6 +115,9 @@ function CalendarDayButton({ className, day, modifiers, ...props }: React.Compon
       data-range-start={modifiers.range_start || undefined}
       data-range-end={modifiers.range_end || undefined}
       data-range-middle={modifiers.range_middle || undefined}
+      // A caller's own "marked" modifier (DayPicker modifiers={{ marked: dates }}): the day has
+      // something on it, a small dot under the number (styles/inputs.css), not on today or a chosen day.
+      data-marked={modifiers.marked || undefined}
       className={cn("xs-cal-day-btn", className)}
       {...props}
     />

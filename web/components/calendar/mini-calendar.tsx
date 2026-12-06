@@ -7,7 +7,6 @@ import {
   addDays, addMonths, subMonths, addYears, subYears, setMonth, setYear,
   getISOWeek, getWeek, format,
 } from "date-fns";
-import { cn } from "@/lib/utils";
 import { getEventDayBounds } from "@/lib/calendar-utils";
 import { displayNow } from "@/lib/timezone";
 import type { CalendarEvent } from "@/lib/jmap/types";
@@ -15,8 +14,12 @@ import { useCalendarLocale } from "@/hooks/use-calendar-locale";
 import { useDisplayDateFormatter } from "@/hooks/use-display-date-formatter";
 import { PluginDayLabel } from "./plugin-day-label";
 import { IconButton } from "@/components/ui/icon-button";
+import { Button } from "@/components/ui/button";
+import { CalendarDayButton } from "@/components/ui/calendar";
+import { Text } from "@/components/ui/text";
 
 type PickerView = "days" | "months" | "years";
+type DayButtonProps = React.ComponentProps<typeof CalendarDayButton>;
 
 interface MiniCalendarProps {
   selectedDate: Date;
@@ -188,30 +191,25 @@ export function MiniCalendar({
       <div className="flex items-center justify-between mb-2">
         <IconButton
           onClick={handlePrev}
-          className="text-muted-foreground"
+          tone="muted"
           label={t(pickerView === "days" ? "mini_prev_month" : pickerView === "months" ? "mini_prev_year" : "mini_prev_years")}
         >
           <ChevronLeft />
         </IconButton>
-        <button
+        <Button
+          variant="ghost"
+          size="sm"
           onClick={handleHeaderClick}
           disabled={pickerView === "years"}
           title={pickerView !== "years" ? t("mini_calendar_change") : undefined}
           aria-live="polite"
-          className={cn(
-            "text-sm font-medium px-2 py-1 rounded-md transition-colors inline-flex items-center gap-1",
-            pickerView !== "years" && "hover:bg-muted cursor-pointer",
-            pickerView === "years" && "cursor-default"
-          )}
+          trailingIcon={pickerView !== "years" ? <ChevronDown aria-hidden="true" className="xs-ic" /> : undefined}
         >
           {headerLabel}
-          {pickerView !== "years" && (
-            <ChevronDown aria-hidden="true" className="w-3.5 h-3.5 text-muted-foreground" />
-          )}
-        </button>
+        </Button>
         <IconButton
           onClick={handleNext}
-          className="text-muted-foreground"
+          tone="muted"
           label={t(pickerView === "days" ? "mini_next_month" : pickerView === "months" ? "mini_next_year" : "mini_next_years")}
         >
           <ChevronRight />
@@ -225,12 +223,12 @@ export function MiniCalendar({
           ref={gridRef}
           role="grid"
           aria-label={formatMonthYear(displayMonth)}
-          className="w-full border-collapse table-fixed"
+          className="w-full border-collapse table-fixed [--xs-cal-cell:30px] pointer-coarse:[--xs-cal-cell:46px]"
         >
           <thead>
             <tr>
               {showWeekNumbers && (
-                <th scope="col" className="w-5 p-0">
+                <th scope="col" className="xs-cal-week-number-header w-5 p-0">
                   <span className="sr-only">{t("views.week")}</span>
                 </th>
               )}
@@ -239,7 +237,7 @@ export function MiniCalendar({
                   key={d}
                   scope="col"
                   abbr={weeks[0]?.[index] ? intlFormatter.dateTime(weeks[0][index], { weekday: "long" }) : undefined}
-                  className="overflow-hidden text-center text-[0.625rem] font-medium text-muted-foreground py-1"
+                  className="xs-cal-weekday overflow-hidden"
                 >
                   {t(`days.${d}`)}
                 </th>
@@ -252,7 +250,7 @@ export function MiniCalendar({
                 {showWeekNumbers && (
                   <th
                     scope="row"
-                    className="w-5 p-0 text-center text-[0.5625rem] text-muted-foreground font-medium"
+                    className="xs-cal-week-number w-5 p-0"
                   >
                     <span aria-hidden="true">{weekNumberOf(week[0])}</span>
                     <span className="sr-only">{t("mini_week_number", { week: weekNumberOf(week[0]) })}</span>
@@ -269,37 +267,21 @@ export function MiniCalendar({
                   const label = hasEvent ? `${formatFullDate(day)}, ${t("mini_has_events")}` : formatFullDate(day);
                   return (
                     <td key={key} role="gridcell" aria-selected={selected} className="p-0 text-center">
-                      <button
-                        type="button"
+                      <CalendarDayButton
+                        day={{ isoDate: key } as unknown as DayButtonProps["day"]}
+                        modifiers={{ today, selected, outside: !inMonth, focused: false, marked: hasEvent }}
                         data-mini-day={key}
                         tabIndex={key === tabStopKey ? 0 : -1}
                         onClick={() => { setFocusedKey(key); onSelectDate(day); }}
                         onKeyDown={(e) => handleDayKeyDown(e, day, column)}
-                        className="group/day inline-flex items-center justify-center w-full max-w-7 h-7 pointer-coarse:max-w-none pointer-coarse:w-full pointer-coarse:h-11 text-xs"
                         aria-current={today ? "date" : undefined}
                       >
-                        <span
-                          className={cn(
-                            "relative flex items-center justify-center w-full max-w-7 aspect-square rounded-full transition-colors",
-                            // Other months' days in the muted text colour, which
-                            // still reads at 4.5:1 (a faded one did not).
-                            !inMonth && "text-muted-foreground",
-                            // Today is the filled circle; the selected day is tinted.
-                            today && "bg-primary text-primary-foreground font-semibold",
-                            selected && !today && "bg-primary/15 text-primary font-semibold",
-                            !today && !selected && "group-hover/day:bg-muted"
-                          )}
-                        >
-                          {/* Named by the hidden full date, not the bare number;
-                              a plugin's mark below adds its own words. */}
-                          <span className="sr-only">{label}</span>
-                          <span aria-hidden="true">{formatDayNumber(day)}</span>
-                          {hasEvent && !selected && !today && (
-                            <span aria-hidden="true" className="absolute top-[calc(50%+0.55em)] left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-primary" />
-                          )}
-                          <PluginDayLabel surface="mini-calendar-marks" date={key} />
-                        </span>
-                      </button>
+                        {/* Named by the hidden full date, not the bare number;
+                            a plugin's mark below adds its own words. */}
+                        <span className="sr-only">{label}</span>
+                        <span aria-hidden="true">{formatDayNumber(day)}</span>
+                        <PluginDayLabel surface="mini-calendar-marks" date={key} />
+                      </CalendarDayButton>
                     </td>
                   );
                 })}
@@ -315,21 +297,20 @@ export function MiniCalendar({
             const isCurrentMonth = i === currentMonth && currentYear === getYear(displayNow());
             const isSelected = i === getMonth(selectedDate) && currentYear === getYear(selectedDate);
             return (
-              <button
+              <Button
                 key={i}
                 type="button"
+                size="sm"
+                variant={isSelected ? "primary" : "ghost"}
                 onClick={() => handlePickMonth(i)}
                 aria-pressed={isSelected}
                 aria-current={isCurrentMonth ? "date" : undefined}
-                className={cn(
-                  "py-2 text-xs rounded-md transition-colors",
-                  isSelected && "bg-primary text-primary-foreground",
-                  !isSelected && isCurrentMonth && "font-bold text-primary",
-                  !isSelected && !isCurrentMonth && "hover:bg-muted"
-                )}
+                className="w-full"
               >
-                {t(`months.${labelKey}`)}
-              </button>
+                <Text size="xs" tone={!isSelected && isCurrentMonth ? "primary" : "inherit"} weight={!isSelected && isCurrentMonth ? "bold" : undefined}>
+                  {t(`months.${labelKey}`)}
+                </Text>
+              </Button>
             );
           })}
         </div>
@@ -342,22 +323,24 @@ export function MiniCalendar({
             const isCurrentYear = year === getYear(displayNow());
             const isSelected = year === getYear(selectedDate);
             return (
-              <button
+              <Button
                 key={year}
                 type="button"
+                size="sm"
+                variant={isSelected ? "primary" : "ghost"}
                 onClick={() => handlePickYear(year)}
                 aria-pressed={isSelected}
                 aria-current={isCurrentYear ? "date" : undefined}
-                className={cn(
-                  "py-2 text-xs rounded-md transition-colors",
-                  isSelected && "bg-primary text-primary-foreground",
-                  !isSelected && isCurrentYear && "font-bold text-primary",
-                  !isSelected && !isCurrentYear && !inDecade && "text-muted-foreground",
-                  !isSelected && !isCurrentYear && "hover:bg-muted"
-                )}
+                className="w-full"
               >
-                {year}
-              </button>
+                <Text
+                  size="xs"
+                  tone={isSelected ? "inherit" : isCurrentYear ? "primary" : !inDecade ? "muted" : "inherit"}
+                  weight={!isSelected && isCurrentYear ? "bold" : undefined}
+                >
+                  {year}
+                </Text>
+              </Button>
             );
           })}
         </div>

@@ -182,3 +182,11 @@
 /* A quiet button in the muted text colour until hovered (a way out under a set of actions). */
 .xs-btn[data-variant="quiet"][data-tone="muted"] { color: var(--xs-c-muted); }
 .xs-btn[data-variant="quiet"][data-tone="muted"]:hover:not(:disabled):not([aria-disabled="true"]) { color: var(--xs-c-text); }
+/* An answer in a status colour (Accept / Maybe / Decline): the colour in the text, filled while it is
+   the chosen one. The filled form swaps the pair (fg as the fill, bg as the text): AA either way. */
+.xs-btn[data-variant="secondary"][data-tone="ok"] { color: var(--xs-c-ok-fg); }
+.xs-btn[data-variant="secondary"][data-tone="warn"] { color: var(--xs-c-warn-fg); }
+.xs-btn[data-variant="secondary"][data-tone="bad"] { color: var(--xs-c-bad-fg); }
+.xs-btn[data-tone="ok"][aria-pressed="true"] { background: var(--xs-c-ok-fg); color: var(--xs-c-ok-bg); border-color: transparent; }
+.xs-btn[data-tone="warn"][aria-pressed="true"] { background: var(--xs-c-warn-fg); color: var(--xs-c-warn-bg); border-color: transparent; }
+.xs-btn[data-tone="bad"][aria-pressed="true"] { background: var(--xs-c-bad-fg); color: var(--xs-c-bad-bg); border-color: transparent; }

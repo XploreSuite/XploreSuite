@@ -103,6 +103,7 @@
 }
 .xs-seg[data-block] { display: flex; width: 100%; }
 .xs-seg[data-block] > .xs-seg-item { flex: 1 1 0; }
+.xs-seg[data-block="fit"] > .xs-seg-item { flex: 1 1 auto; }
 /* the thumb slides to the checked item; positioned from the item's measured box (physical left,
    because offsetLeft is physical: it is right in RTL too) */
 .xs-seg-thumb {
@@ -139,6 +140,8 @@
 .xs-seg[aria-disabled="true"] { border-color: var(--xs-c-ctrl-soft); background: var(--xs-c-surface2); }
 .xs-seg[aria-disabled="true"] > .xs-seg-item { cursor: not-allowed; color: var(--xs-c-muted); }
 .xs-seg[aria-disabled="true"] > .xs-seg-thumb { opacity: .6; }
+/* a finger-sized target on a touch screen, as .xs-menu-item and .xs-sidenav-row */
+@media (pointer: coarse) { .xs-seg-item { min-height: 44px; } }
 /* the checked option keeps its on-thumb colour (a solid thumb in Bold Navy) */
 .xs-seg[aria-disabled="true"] > .xs-seg-item[aria-checked="true"] { color: var(--xs-ui-seg-on-fg); opacity: .7; }
 .xs-seg[data-size="sm"] > .xs-seg-item { min-height: calc(var(--xs-ui-btn-h-sm) - 6px); padding: 0 10px; font-size: calc(var(--xs-fs) - 1px); }

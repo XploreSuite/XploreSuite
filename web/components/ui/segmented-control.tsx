@@ -10,7 +10,9 @@
 //
 //   <SegmentedControl aria-label="Mode" value={pref} onValueChange={setPref}
 //     options={[{ value: "light", label: "Light", icon: <Sun className="xs-ic" /> }, …]} />
-//   uncontrolled: defaultValue="week"; size="sm|md|lg"; block (full width); disabled.
+//   uncontrolled: defaultValue="week"; size="sm|md|lg"; block (full width, equal shares) or
+//   block="fit" (full width, each option as wide as its label plus a share of the rest); disabled.
+//   On a touch screen (pointer: coarse) every option is at least 44px tall.
 import * as React from "react";
 import { cn } from "@/lib/cn";
 
@@ -33,8 +35,11 @@ export interface SegmentedControlProps<V extends string = string>
   defaultValue?: V;
   onValueChange?: (value: V) => void;
   size?: "sm" | "md" | "lg";
-  /** Stretch to the container's width, options sharing it equally. */
-  block?: boolean;
+  /**
+   * Stretch to the container's width: true, options sharing it equally; "fit", each as wide as its
+   * label plus an even share of the rest (long labels such as "Aufgaben" get more room).
+   */
+  block?: boolean | "fit";
   disabled?: boolean;
   /** Name of the group, when no visible label names it with aria-labelledby. */
   "aria-label"?: string;
@@ -126,7 +131,7 @@ function SegmentedControlInner<V extends string>(
       aria-disabled={disabled || undefined}
       data-slot="segmented-control"
       data-size={size}
-      data-block={block ? "" : undefined}
+      data-block={block === "fit" ? "fit" : block ? "" : undefined}
       data-thumb={thumb ? (thumb.animate ? "" : "instant") : undefined}
       className={cn("xs-seg", className)}
       onKeyDown={handleKeyDown}

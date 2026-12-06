@@ -7,6 +7,15 @@ import { Button } from "@/components/ui/button";
 import { Upload, Check, RefreshCw, Globe } from "@/components/icons";
 import { Dialog } from "@/components/ui/dialog";
 import { Spinner } from "@/components/ui/spinner";
+import { TabStrip, TabButton } from "@/components/ui/tabs";
+import { FileDrop } from "@/components/ui/file-drop";
+import { Input } from "@/components/ui/input";
+import { Banner } from "@/components/ui/banner";
+import { Text } from "@/components/ui/text";
+import { Badge } from "@/components/ui/badge";
+import { CheckboxField } from "@/components/ui/checkbox";
+import { DividedList } from "@/components/ui/divided-list";
+import { Field } from "@/components/ui/field";
 import type { CalendarEvent, Calendar } from "@/lib/jmap/types";
 import type { IJMAPClient } from '@/lib/jmap/client-interface';
 import { getEventStartDate } from "@/lib/calendar-utils";
@@ -58,12 +67,10 @@ export function ICalImportModal({ calendars: allCalendars, client, onClose, init
   const [selectedIndices, setSelectedIndices] = useState<Set<number>>(new Set());
   const [calendarId, setCalendarId] = useState<string>(preferredId);
   const [isParsing, setIsParsing] = useState(false);
-  const [isDragging, setIsDragging] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [importMode, setImportMode] = useState<ImportMode>(initialUrl ? "url" : "file");
   const [urlInput, setUrlInput] = useState(initialUrl || "");
   const [isFetchingUrl, setIsFetchingUrl] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
   // The dialog opens on the drop zone, or on the address field for a link.
   const dropZoneRef = useRef<HTMLButtonElement>(null);
   const urlInputRef = useRef<HTMLInputElement>(null);
@@ -149,26 +156,9 @@ export function ICalImportModal({ calendars: allCalendars, client, onClose, init
     return () => window.removeEventListener("online", retry);
   }, [handleFile]);
 
-  const handleFileChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) handleFile(file);
-  }, [handleFile]);
-
-  const handleDragOver = useCallback((e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragging(true);
-  }, []);
-
-  const handleDragLeave = useCallback((e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragging(false);
-  }, []);
-
-  const handleDrop = useCallback((e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragging(false);
-    const file = e.dataTransfer.files[0];
-    if (file) handleFile(file);
+  // The drop zone (picked or dropped): the first file is read; the zone keeps no list of its own.
+  const handleFilesChosen = useCallback((files: File[]) => {
+    if (files[0]) void handleFile(files[0]);
   }, [handleFile]);
 
   const handleUrlFetch = useCallback(async () => {
@@ -312,77 +302,53 @@ export function ICalImportModal({ calendars: allCalendars, client, onClose, init
         <div className="pt-4 space-y-4">
           {step === "select" && !isParsing && (
             <>
-              <div className="flex border-b border-border mb-4">
-                <button
+              <TabStrip className="mb-4">
+                <TabButton
+                  selected={importMode === "file"}
                   onClick={() => { setImportMode("file"); setError(null); }}
-                  className={`flex items-center gap-1.5 px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
-                    importMode === "file"
-                      ? "border-primary text-primary"
-                      : "border-transparent text-muted-foreground hover:text-foreground"
-                  }`}
                 >
-                  <Upload className="w-4 h-4" />
+                  <Upload className="xs-ic" aria-hidden="true" />
                   {t("tab_file")}
-                </button>
+                </TabButton>
                 {/* URL import goes through the /api/fetch-ical CORS proxy, absent in the static build. */}
                 {!IS_LITE && (
-                  <button
+                  <TabButton
+                    selected={importMode === "url"}
                     onClick={() => { setImportMode("url"); setError(null); }}
-                    className={`flex items-center gap-1.5 px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
-                      importMode === "url"
-                        ? "border-primary text-primary"
-                        : "border-transparent text-muted-foreground hover:text-foreground"
-                    }`}
                   >
-                    <Globe className="w-4 h-4" />
+                    <Globe className="xs-ic" aria-hidden="true" />
                     {t("tab_url")}
-                  </button>
+                  </TabButton>
                 )}
-              </div>
+              </TabStrip>
 
               {importMode === "file" && (
-                <>
-                <button
+                <FileDrop
                   ref={dropZoneRef}
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  onDragOver={handleDragOver}
-                  onDragLeave={handleDragLeave}
-                  onDrop={handleDrop}
-                  className={`w-full flex flex-col items-center justify-center border-2 border-dashed rounded-lg p-8 cursor-pointer transition-colors focus-visible:outline-hidden ${
-                    isDragging
-                      ? "border-primary bg-primary/5"
-                      : "border-border hover:border-primary/50 hover:bg-muted/50"
-                  }`}
-                >
-                  <Upload className="w-8 h-8 text-muted-foreground mb-3" />
-                  <span className="block text-sm font-medium">{t("select_file")}</span>
-                  <span className="block text-xs text-muted-foreground mt-1">{t("drop_file")}</span>
-                  <span className="block text-xs text-muted-foreground mt-2">{t("supported_formats")}</span>
-                </button>
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept=".ics,.ical"
-                    onChange={handleFileChange}
-                    className="hidden"
-                    tabIndex={-1}
-                  />
-                </>
+                  files={[]}
+                  onFilesChange={handleFilesChosen}
+                  accept={ACCEPTED_EXTENSIONS.join(",")}
+                  // The picker offers .ics only; a dropped file of another type still reaches
+                  // handleFile, which says so in the modal's own invalid_format banner.
+                  filterOnly
+                  hideList
+                  title={t("select_file")}
+                  description={<>{t("drop_file")}<br />{t("supported_formats")}</>}
+                />
               )}
 
               {importMode === "url" && (
                 <div className="space-y-3">
-                  <p className="text-sm text-muted-foreground">{t("url_description")}</p>
+                  <Text as="p" size="sm" tone="muted">{t("url_description")}</Text>
                   <div className="flex gap-2">
-                    <input
+                    <Input
                       ref={urlInputRef}
                       type="url"
                       value={urlInput}
                       onChange={(e) => setUrlInput(e.target.value)}
                       placeholder={t("url_placeholder")}
                       aria-label={t("tab_url")}
-                      className="flex-1 rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-hidden"
+                      className="flex-1"
                       onKeyDown={(e) => { if (e.key === "Enter") handleUrlFetch(); }}
                     />
                     <Button
@@ -396,7 +362,7 @@ export function ICalImportModal({ calendars: allCalendars, client, onClose, init
                       )}
                     </Button>
                   </div>
-                  <p className="text-xs text-muted-foreground">{t("url_hint")}</p>
+                  <Text as="p" size="xs" tone="muted">{t("url_hint")}</Text>
                 </div>
               )}
             </>
@@ -405,77 +371,67 @@ export function ICalImportModal({ calendars: allCalendars, client, onClose, init
           {isParsing && (
             <div className="flex flex-col items-center justify-center py-8">
               <Spinner className="mb-3" />
-              <p className="text-sm text-muted-foreground">{t("parsing")}</p>
+              <Text as="p" size="sm" tone="muted">{t("parsing")}</Text>
             </div>
           )}
 
           {error && (
-            <div role="alert" className="text-sm text-destructive bg-destructive/10 rounded-md px-3 py-2">
+            <Banner role="alert" variant="danger" layout="callout">
               {error}
-            </div>
+            </Banner>
           )}
 
           {step === "preview" && parsedEvents.length > 0 && (
             <>
               <div className="flex items-center justify-between">
-                <p className="text-sm text-muted-foreground">
+                <Text as="p" size="sm" tone="muted">
                   {t("parsed_events", { count: parsedEvents.length })}
-                </p>
-                <button
-                  onClick={toggleAll}
-                  className="text-xs text-primary hover:underline"
-                >
+                </Text>
+                <Button variant="link" size="xs" onClick={toggleAll}>
                   {selectedIndices.size === parsedEvents.length
                     ? t("deselect_all")
                     : t("select_all")}
-                </button>
+                </Button>
               </div>
 
-              <div className="max-h-[300px] overflow-y-auto border border-border rounded-md divide-y divide-border">
+              <DividedList className="max-h-[300px] overflow-y-auto">
                 {parsedEvents.map((event, index) => (
-                  <label
-                    key={index}
-                    className="flex items-start gap-3 px-3 py-2.5 hover:bg-muted/50 cursor-pointer"
-                  >
-                    <input
-                      type="checkbox"
+                  <li key={index} className="px-3 py-2.5">
+                    <CheckboxField
                       checked={selectedIndices.has(index)}
-                      onChange={() => toggleEvent(index)}
-                      className="mt-0.5 rounded border-input"
-                    />
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium truncate" title={event.title || tCal("events.no_title")}>
-                        {event.title || tCal("events.no_title")}
-                      </p>
-                      <div className="flex items-center gap-2 mt-0.5">
-                        <span className="text-xs text-muted-foreground">
-                          {formatEventDate(event)}
+                      onCheckedChange={() => toggleEvent(index)}
+                      className="w-full min-w-0"
+                      label={
+                        <Text weight="medium" truncate className="block" title={event.title || tCal("events.no_title")}>
+                          {event.title || tCal("events.no_title")}
+                        </Text>
+                      }
+                      description={
+                        <span className="flex items-center gap-2 mt-0.5">
+                          <span>{formatEventDate(event)}</span>
+                          {event.recurrenceRules && event.recurrenceRules.length > 0 && (
+                            <Badge variant="secondary" className="gap-0.5">
+                              <RefreshCw className="xs-ic" data-size="sm" aria-hidden="true" />
+                              {buildRecurrenceSummary(event.recurrenceRules[0], tCal, locale) ?? tCal("recurrence.custom")}
+                            </Badge>
+                          )}
                         </span>
-                        {event.recurrenceRules && event.recurrenceRules.length > 0 && (
-                          <span className="inline-flex items-center gap-0.5 text-xs text-muted-foreground bg-muted px-1.5 py-0.5 rounded">
-                            <RefreshCw className="w-3 h-3" />
-                            {buildRecurrenceSummary(event.recurrenceRules[0], tCal, locale) ?? tCal("recurrence.custom")}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  </label>
+                      }
+                    />
+                  </li>
                 ))}
-              </div>
+              </DividedList>
 
               {calendars.length > 1 && (
-                <div>
-                  <label htmlFor={targetId} className="text-sm font-medium mb-1 block">
-                    {t("target_calendar")}
-                  </label>
+                <Field label={t("target_calendar")}>
                   <CalendarSelect
                     id={targetId}
                     calendars={calendars}
                     value={calendarId}
                     onChange={setCalendarId}
-                    className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-hidden"
+                    className="w-full"
                   />
-                </div>
+                </Field>
               )}
             </>
           )}
@@ -483,7 +439,7 @@ export function ICalImportModal({ calendars: allCalendars, client, onClose, init
           {step === "importing" && (
             <div className="flex flex-col items-center justify-center py-8">
               <Spinner className="mb-3" />
-              <p className="text-sm text-muted-foreground">{t("importing")}</p>
+              <Text as="p" size="sm" tone="muted">{t("importing")}</Text>
             </div>
           )}
         </div>

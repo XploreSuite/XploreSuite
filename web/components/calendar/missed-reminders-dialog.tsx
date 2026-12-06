@@ -3,6 +3,8 @@
 import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
+import { DividedList } from "@/components/ui/divided-list";
+import { Text } from "@/components/ui/text";
 import { getPathPrefix } from "@/lib/browser-navigation";
 import { reminderTimeZone, useMissedReminders } from "@/lib/calendar-reminders/state";
 import { dismissReminders, joinLabel, joinMeeting } from "@/lib/calendar-reminders/actions";
@@ -51,15 +53,15 @@ export function MissedRemindersDialog() {
         </>
       )}
     >
-      <ul className="max-h-80 overflow-y-auto divide-y divide-border" data-testid="missed-reminders">
+      <DividedList as="ul" className="max-h-80 overflow-y-auto" data-testid="missed-reminders">
         {alerts.map((alert) => (
-          <li key={alert.key} className="flex items-center gap-3 py-2">
+          <li key={alert.key} className="flex items-center gap-3 px-3 py-2">
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium text-foreground">{alert.title || tAlert("alert_title")}</p>
-              <p className="truncate text-xs text-muted-foreground">
+              <Text as="p" size="sm" weight="medium" truncate>{alert.title || tAlert("alert_title")}</Text>
+              <Text as="p" size="xs" tone="muted" truncate>
                 {format.format(new Date(alert.startMs ?? alert.fireTimeMs))}
                 {alert.calendarName ? ` · ${collectionDisplayName(alert.calendarName, "calendar", tWording("default_calendar"))}` : ""}
-              </p>
+              </Text>
             </div>
             {alert.joinUrl && (
               <Button
@@ -73,7 +75,7 @@ export function MissedRemindersDialog() {
             )}
           </li>
         ))}
-      </ul>
+      </DividedList>
     </Dialog>
   );
 }

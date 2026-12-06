@@ -3,9 +3,14 @@
 import { useState, useEffect, useRef, useMemo, useCallback, useLayoutEffect } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { createPortal } from "react-dom";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { LinkifiedText } from "@/components/ui/linkified-text";
+import { PopoverPanel } from "@/components/ui/popover";
+import { SwatchDot } from "@/components/ui/swatch-dot";
+import { Text } from "@/components/ui/text";
+import { Textarea } from "@/components/ui/textarea";
 import {
   X, Clock, MapPin, Video, Users, Repeat, Bell, AlignLeft,
   Pencil, Trash2, Copy, CopyPlus, Send, Check, MoreVertical, Printer, Calendar as CalendarIcon,
@@ -71,7 +76,6 @@ interface EventDetailPopoverProps {
 }
 
 const POPOVER_WIDTH = 360;
-const HEADER_BUTTON = "text-muted-foreground hover:text-foreground";
 const POPOVER_GAP = 8;
 const VIEWPORT_MARGIN = 12;
 const MAX_HEIGHT = 480;
@@ -138,7 +142,7 @@ export function formatDurationDisplay(minutes: number, locale: string): string {
  */
 function EventDescription({ text, showMore, showLess }: { text: string; showMore: string; showLess: string }) {
   const shown = useMemo(() => text.replace(/\n[ \t]*(\n[ \t]*)+\n/g, "\n\n"), [text]);
-  const ref = useRef<HTMLParagraphElement>(null);
+  const ref = useRef<HTMLElement>(null);
   const [expanded, setExpanded] = useState(false);
   const [overflows, setOverflows] = useState(false);
   useLayoutEffect(() => {
@@ -147,13 +151,13 @@ function EventDescription({ text, showMore, showLess }: { text: string; showMore
   }, [shown, expanded]);
   return (
     <div className="min-w-0 flex-1">
-      <p ref={ref} dir="auto" className={cn("text-sm text-muted-foreground whitespace-pre-line break-words", !expanded && "line-clamp-8")}>
+      <Text as="p" ref={ref} dir="auto" size="sm" tone="muted" className={cn("whitespace-pre-line break-words", !expanded && "line-clamp-8")}>
         <LinkifiedText text={shown} />
-      </p>
+      </Text>
       {(overflows || expanded) && (
-        <button type="button" onClick={() => setExpanded(v => !v)} aria-expanded={expanded} className="mt-1 text-xs font-medium text-primary hover:underline">
+        <Button variant="link" size="xs" onClick={() => setExpanded(v => !v)} aria-expanded={expanded} className="mt-1">
           {expanded ? showLess : showMore}
-        </button>
+        </Button>
       )}
     </div>
   );
@@ -418,28 +422,26 @@ export function EventDetailPopover({
   const { formatDateRangeLabel } = useCalendarLocale();
 
   const popover = (
-    <div
+    <PopoverPanel
       ref={popoverRef}
       role="dialog"
       aria-label={event.title || t("events.no_title")}
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
+      // The library popover's own open motion (styles/overlays.css xs-pop-in) once it is placed.
+      data-state={!isMobile && ready ? "open" : undefined}
+      // On a phone it takes the window below the shared top bar (app/globals.css xs-below-bar).
+      fill={isMobile}
       className={cn(
-        "fixed z-[60] bg-background border border-border shadow-xl overflow-hidden transition-[opacity,transform] duration-150 ease-out",
-        isMobile
-          ? "inset-0 rounded-none flex flex-col"
-          : "rounded-lg flex flex-col"
+        "fixed z-[60] w-auto p-0 overflow-hidden flex flex-col",
+        isMobile && "inset-0 xs-below-bar"
       )}
-      style={isMobile ? {
-        opacity: 1,
-        transform: "none",
-      } : {
+      style={isMobile ? undefined : {
         width: POPOVER_WIDTH,
         maxHeight: maxPopoverHeight(),
         top: position?.top ?? -9999,
         left: position?.left ?? -9999,
         opacity: ready ? 1 : 0,
-        transform: ready ? "scale(1)" : "scale(0.95)",
         visibility: position ? "visible" : "hidden",
       }}
     >
@@ -448,7 +450,7 @@ export function EventDetailPopover({
         {canEditBody && (
           <IconButton
             onClick={onEdit}
-            className={HEADER_BUTTON}
+            tone="muted"
             label={t("events.edit")}
           >
             <Pencil className="w-4 h-4" />
@@ -457,7 +459,7 @@ export function EventDetailPopover({
         {canEditBody && (
           <IconButton
             onClick={onDelete}
-            className={HEADER_BUTTON}
+            tone="muted"
             label={t("events.delete")}
           >
             <Trash2 className="w-4 h-4" />
@@ -466,7 +468,7 @@ export function EventDetailPopover({
         {onPrint && (
           <IconButton
             onClick={onPrint}
-            className={HEADER_BUTTON}
+            tone="muted"
             label={tCommon("print")}
           >
             <Printer className="w-4 h-4" />
@@ -474,7 +476,7 @@ export function EventDetailPopover({
         )}
         <IconButton
           onClick={onMore ?? onDuplicate}
-          className={HEADER_BUTTON}
+          tone="muted"
           label={onMore ? t("toolbar.more") : t("events.duplicate")}
           aria-haspopup={onMore ? "menu" : undefined}
         >
@@ -482,7 +484,7 @@ export function EventDetailPopover({
         </IconButton>
         <IconButton
           onClick={onClose}
-          className={HEADER_BUTTON}
+          tone="muted"
           label={tCommon("close")}
         >
           <X className="w-4 h-4" />
@@ -490,28 +492,27 @@ export function EventDetailPopover({
       </div>
 
       <div className="flex items-start gap-2.5 px-4 pb-1">
-        <span
-          className="w-4 h-4 rounded-sm flex-shrink-0 mt-1"
-          style={{ backgroundColor: color }}
-          aria-hidden="true"
-        />
+        <SwatchDot color={color} size="lg" className="flex-shrink-0 mt-1" />
         <div className="min-w-0 flex-1">
-          <h3 className={cn(
-            "text-lg font-semibold leading-snug break-words text-foreground",
-            event.status === "cancelled" && "line-through text-muted-foreground"
-          )}>
+          <Text
+            as="h3"
+            size="lg"
+            weight="semibold"
+            tone={event.status === "cancelled" ? "muted" : undefined}
+            className={cn("block leading-snug break-words", event.status === "cancelled" && "line-through")}
+          >
             {/* Its own direction, next to the colour square. */}
             <bdi>{event.title || t("events.no_title")}</bdi>
-          </h3>
+          </Text>
           {event.status === "tentative" && (
-            <span className="mt-1 inline-flex items-center px-1.5 py-0.5 rounded text-[0.625rem] font-medium bg-warning/15 text-warning">
+            <Badge variant="warning" className="mt-1">
               {t("detail.tentative")}
-            </span>
+            </Badge>
           )}
           {event.status === "cancelled" && (
-            <span className="mt-1 inline-flex items-center px-1.5 py-0.5 rounded text-[0.625rem] font-medium bg-destructive/10 text-destructive line-through">
+            <Badge variant="destructive" className="mt-1 line-through">
               {t("detail.cancelled")}
-            </span>
+            </Badge>
           )}
         </div>
       </div>
@@ -523,106 +524,108 @@ export function EventDetailPopover({
       )} style={isMobile ? undefined : { maxHeight: MAX_HEIGHT - 140 }}>
         {/* Date & Time */}
         <div className="flex items-start gap-2.5">
-          <Clock className="w-4 h-4 text-muted-foreground mt-0.5 flex-shrink-0" />
-          <div className="text-sm">
+          <Clock className="xs-ic mt-0.5 flex-shrink-0" data-size="sm" data-tone="muted" aria-hidden="true" />
+          <Text as="div" size="sm">
             {isMultiDay ? (
               event.showWithoutTime ? (
                 <>
                   {/* One range as the language writes it (pim-13). */}
-                  <div className="font-medium text-foreground">
+                  <Text as="div" weight="medium">
                     {formatDateRangeLabel(startDate, displayEndDate, { weekday: "short", day: "numeric", month: "short", year: "numeric" })}
-                  </div>
-                  <div className="text-muted-foreground">{t("events.all_day")}</div>
+                  </Text>
+                  <Text as="div" tone="muted">{t("events.all_day")}</Text>
                 </>
               ) : (
                 <>
-                  <div className="font-medium text-foreground">
+                  <Text as="div" weight="medium">
                     {formatEventDate(startDate)}
-                    <span className="ms-1.5 font-normal text-muted-foreground">
+                    <Text weight="regular" tone="muted" className="ms-1.5">
                       {formatTime(startDate)}
-                    </span>
-                  </div>
-                  <div className="font-medium text-foreground">
+                    </Text>
+                  </Text>
+                  <Text as="div" weight="medium">
                     {formatEventDate(endDate)}
-                    <span className="ms-1.5 font-normal text-muted-foreground">
+                    <Text weight="regular" tone="muted" className="ms-1.5">
                       {formatTime(endDate)}
-                    </span>
-                  </div>
-                  <div className="text-muted-foreground text-xs">
+                    </Text>
+                  </Text>
+                  <Text as="div" size="xs" tone="muted">
                     ({formatDurationDisplay(durationMinutes, locale)})
-                  </div>
+                  </Text>
                   {zoned && zonedText && (
-                    <div className="text-muted-foreground text-xs" data-testid="event-zone-times">
+                    <Text as="div" size="xs" tone="muted" data-testid="event-zone-times">
                       {tEvent("zone_only", { times: zonedText.times, zone: zoned.zone })}
-                    </div>
+                    </Text>
                   )}
                 </>
               )
             ) : (
               <>
-                <span className="font-medium text-foreground">
+                <Text weight="medium">
                   {formatEventDate(startDate)}
-                </span>
+                </Text>
                 {event.showWithoutTime ? (
-                  <span className="text-muted-foreground ms-1.5">{t("events.all_day")}</span>
+                  <Text tone="muted" className="ms-1.5">{t("events.all_day")}</Text>
                 ) : zoned && zonedText ? (
-                  <div className="text-muted-foreground" data-testid="event-zone-times">
+                  <Text as="div" tone="muted" data-testid="event-zone-times">
                     {tEvent("zone_times", { times: zonedText.times, zone: zoned.zone, local: zonedText.local })}
-                  </div>
+                  </Text>
                 ) : (
-                  <div className="text-muted-foreground">
+                  <Text as="div" tone="muted">
                     <bdi dir="ltr">{formatTime(startDate)} – {formatTime(endDate)}</bdi>
-                    <span className="ms-1.5 text-xs">({formatDurationDisplay(durationMinutes, locale)})</span>
-                  </div>
+                    <Text size="xs" className="ms-1.5">({formatDurationDisplay(durationMinutes, locale)})</Text>
+                  </Text>
                 )}
               </>
             )}
-          </div>
+          </Text>
         </div>
 
         {/* Location */}
         {locationName && (
           <div className="flex items-start gap-2.5">
-            <MapPin className="w-4 h-4 text-muted-foreground mt-0.5 flex-shrink-0" />
-            <a
-              href={locationHref ?? undefined}
-              target="_blank"
-              rel="noreferrer"
-              onClick={gateLinkClick}
-              onAuxClick={gateLinkClick}
-              className={cn("text-sm min-w-0 break-words", locationHref ? "text-primary hover:underline" : "text-foreground")}
-              dir="auto"
-              title={locationName}
-            >
-              {/^https?:\/\//i.test(locationName)
-                ? (() => {
-                  try { return new URL(locationName).hostname; } catch { return locationName; }
-                })()
-                : locationName}
-            </a>
-            <button
-              type="button"
+            <MapPin className="xs-ic mt-0.5 flex-shrink-0" data-size="sm" data-tone="muted" aria-hidden="true" />
+            <Text size="sm" className="min-w-0 break-words">
+              <a
+                href={locationHref ?? undefined}
+                target="_blank"
+                rel="noreferrer"
+                onClick={gateLinkClick}
+                onAuxClick={gateLinkClick}
+                className={locationHref ? "xs-link" : undefined}
+                dir="auto"
+                title={locationName}
+              >
+                {/^https?:\/\//i.test(locationName)
+                  ? (() => {
+                    try { return new URL(locationName).hostname; } catch { return locationName; }
+                  })()
+                  : locationName}
+              </a>
+            </Text>
+            <IconButton
               onClick={copyLocation}
-              className="ms-auto p-0.5 text-muted-foreground hover:text-foreground flex-shrink-0"
-              title={t("detail.copy_location")}
-              aria-label={t("detail.copy_location")}
+              tone="muted"
+              className="ms-auto flex-shrink-0"
+              label={t("detail.copy_location")}
             >
               {locationCopied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-            </button>
+            </IconButton>
           </div>
         )}
 
         {/* Virtual Location / Meeting Link */}
         {virtualLocation && (
           <div className="flex items-start gap-2.5">
-            <Video className="w-4 h-4 text-muted-foreground mt-0.5 flex-shrink-0" />
+            <Video className="xs-ic mt-0.5 flex-shrink-0" data-size="sm" data-tone="muted" aria-hidden="true" />
+            <Text size="sm" truncate className="min-w-0">
             <a
               href={virtualLocation}
               target="_blank"
               rel="noreferrer"
               onClick={gateLinkClick}
               onAuxClick={gateLinkClick}
-              className="text-sm text-primary hover:underline truncate"
+              className="xs-link"
               title={virtualLocation}
             >
               {(() => {
@@ -633,74 +636,75 @@ export function EventDetailPopover({
                 }
               })()}
             </a>
+            </Text>
           </div>
         )}
 
         {/* Participants */}
         {hasParticipants && (
           <div className="flex items-start gap-2.5">
-            <Users className="w-4 h-4 text-muted-foreground mt-0.5 flex-shrink-0" />
-            <div className="text-sm min-w-0">
-              <span className="text-muted-foreground">
+            <Users className="xs-ic mt-0.5 flex-shrink-0" data-size="sm" data-tone="muted" aria-hidden="true" />
+            <Text as="div" size="sm" className="min-w-0">
+              <Text tone="muted">
                 {t("participants.count", { count: participants.length })}
-              </span>
+              </Text>
               <div className="mt-1 space-y-0.5">
                 {participants.slice(0, 5).map((p) => (
-                  <div key={p.id} className="flex items-center justify-between gap-2 text-xs">
-                    <span dir="auto" className="truncate text-foreground" title={p.email}>
+                  <Text as="div" size="xs" key={p.id} className="flex items-center justify-between gap-2">
+                    <Text dir="auto" truncate title={p.email}>
                       {p.name || p.email}
                       {p.isOrganizer && (
-                        <span className="text-muted-foreground ms-1">
+                        <Text tone="muted" className="ms-1">
                           ({t("participants.organizer_role")})
-                        </span>
+                        </Text>
                       )}
                       {p.optional && (
-                        <span className="text-muted-foreground ms-1">
+                        <Text tone="muted" className="ms-1">
                           ({t("participants.optional_role")})
-                        </span>
+                        </Text>
                       )}
-                    </span>
-                    <ParticipantStatusBadge status={p.status} className="text-[0.625rem]" />
-                  </div>
+                    </Text>
+                    <ParticipantStatusBadge status={p.status} />
+                  </Text>
                 ))}
                 {participants.length > 5 && (
-                  <span className="text-xs text-muted-foreground">
+                  <Text size="xs" tone="muted">
                     +{participants.length - 5}
-                  </span>
+                  </Text>
                 )}
               </div>
-            </div>
+            </Text>
           </div>
         )}
 
         {/* Recurrence */}
         {recurrenceLabel && (
           <div className="flex items-start gap-2.5">
-            <Repeat className="w-4 h-4 text-muted-foreground mt-0.5 flex-shrink-0" />
-            <span className="text-sm text-foreground">{recurrenceLabel}</span>
+            <Repeat className="xs-ic mt-0.5 flex-shrink-0" data-size="sm" data-tone="muted" aria-hidden="true" />
+            <Text size="sm">{recurrenceLabel}</Text>
           </div>
         )}
 
         {/* Reminder */}
         {alertLabel && (
           <div className="flex items-start gap-2.5">
-            <Bell className="w-4 h-4 text-muted-foreground mt-0.5 flex-shrink-0" />
-            <span className="text-sm text-foreground">{alertLabel}</span>
+            <Bell className="xs-ic mt-0.5 flex-shrink-0" data-size="sm" data-tone="muted" aria-hidden="true" />
+            <Text size="sm">{alertLabel}</Text>
           </div>
         )}
 
         {/* Calendar */}
         {calendar && (
           <div className="flex items-start gap-2.5">
-            <CalendarIcon className="w-4 h-4 text-muted-foreground mt-0.5 flex-shrink-0" />
-            <span dir="auto" className="text-sm text-foreground truncate" title={shownName.calendar(calendar)}>{shownName.calendar(calendar)}</span>
+            <CalendarIcon className="xs-ic mt-0.5 flex-shrink-0" data-size="sm" data-tone="muted" aria-hidden="true" />
+            <Text dir="auto" size="sm" truncate title={shownName.calendar(calendar)}>{shownName.calendar(calendar)}</Text>
           </div>
         )}
 
         {/* Description */}
         {description && (
           <div className="flex items-start gap-2.5">
-            <AlignLeft className="w-4 h-4 text-muted-foreground mt-0.5 flex-shrink-0" />
+            <AlignLeft className="xs-ic mt-0.5 flex-shrink-0" data-size="sm" data-tone="muted" aria-hidden="true" />
             <EventDescription text={description} showMore={t("events.show_more")} showLess={t("events.show_less")} />
           </div>
         )}
@@ -712,10 +716,10 @@ export function EventDetailPopover({
 
       {/* Quick Note */}
       {canEditBody && (
-        <div className="px-4 py-2 border-t border-border">
+        <div className="px-4 py-2 border-t">
           {noteExpanded ? (
             <div className="space-y-2">
-              <textarea
+              <Textarea
                 aria-label={t("detail.add_note")}
                 ref={noteInputRef}
                 value={noteText}
@@ -724,7 +728,7 @@ export function EventDetailPopover({
                 placeholder={t("detail.add_note")}
                 rows={2}
                 autoFocus
-                className="w-full rounded-md border border-input bg-muted/30 px-3 py-2 text-sm resize-none focus:outline-hidden"
+                className="w-full resize-none"
               />
               <div className="flex justify-end gap-1.5">
                 <Button
@@ -748,13 +752,16 @@ export function EventDetailPopover({
               </div>
             </div>
           ) : (
-            <button
+            <Button
+              variant="quiet"
+              tone="muted"
+              size="sm"
               onClick={() => setNoteExpanded(true)}
-              className="flex items-center gap-2 w-full text-sm text-muted-foreground hover:text-foreground transition-colors py-1"
+              className="w-full justify-start"
+              leadingIcon={<AlignLeft className="w-4 h-4" />}
             >
-              <AlignLeft className="w-4 h-4" />
               {t("detail.add_note")}
-            </button>
+            </Button>
           )}
         </div>
       )}
@@ -764,12 +771,12 @@ export function EventDetailPopover({
         <AnswerBars
           view={answerView}
           size="xs"
-          className="px-4 py-3 border-t border-border empty:hidden"
+          className="px-4 py-3 border-t empty:hidden"
           onRespond={(target, status) => onRsvp(status, target)}
         />
       )}
 
-    </div>
+    </PopoverPanel>
   );
 
   return createPortal(popover, document.body);

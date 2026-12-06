@@ -6,7 +6,7 @@ import { Check, ChevronDown, Clock, CloudUpload, Search, AlertCircle, CalendarEv
 import { Input } from "../../input";
 import { Textarea } from "../../textarea";
 import { Field } from "../../field";
-import { Checkbox, CheckboxField } from "../../checkbox";
+import { Checkbox, CheckboxField, CheckMark } from "../../checkbox";
 import { Switch } from "../../switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../select";
 import { SearchableSelect } from "../../searchable-select";
@@ -151,6 +151,18 @@ function ChoiceDemo() {
           <CheckboxField label="Select all items" checked="indeterminate" />
           <CheckboxField label="Signed by supplier" disabled defaultChecked />
           <CheckboxField label="Accept the terms" aria-invalid="true" description="Needed before you can send." />
+        </div>
+      </Specimen>
+      <Specimen label="CheckMark: a row that is the checkbox, in the calendar's colour · hidden">
+        <div style={{ display: "flex", flexDirection: "column", gap: 6, width: 220 }}>
+          <button type="button" role="checkbox" aria-checked="true" className="xs-sidenav-row">
+            <CheckMark checked swatch="#0b8043" swatchOn="#ffffff" />
+            <span>Harvest schedule</span>
+          </button>
+          <button type="button" role="checkbox" aria-checked="false" className="xs-sidenav-row">
+            <CheckMark checked={false} swatch="#d50000" swatchOn="#ffffff" />
+            <span>Export shipments</span>
+          </button>
         </div>
       </Specimen>
       <Specimen label="Switch: on · off · disabled · small">
@@ -401,6 +413,18 @@ function CalendarDemo() {
           <Calendar mode="single" today={TODAY} defaultMonth={DECEMBER} selected={new Date(2026, 11, 12)} disabled={{ dayOfWeek: [0] }} weekStartsOn={1} />
         </Pane>
       </Specimen>
+      <Specimen label="Days with something on them (modifiers marked: 2, 9, 12, 17 Dec)">
+        <Pane ground="surface">
+          <Calendar
+            mode="single"
+            today={TODAY}
+            defaultMonth={DECEMBER}
+            selected={new Date(2026, 11, 12)}
+            modifiers={{ marked: [new Date(2026, 11, 2), new Date(2026, 11, 9), new Date(2026, 11, 12), new Date(2026, 11, 17)] }}
+            weekStartsOn={1}
+          />
+        </Pane>
+      </Specimen>
       <Specimen label="Range (9 to 15 Dec) · past disabled">
         <Pane ground="surface">
           <Calendar mode="range" today={TODAY} defaultMonth={DECEMBER} selected={{ from: new Date(2026, 11, 9), to: new Date(2026, 11, 15) }} disabled={{ before: TODAY }} weekStartsOn={1} />
@@ -610,6 +634,11 @@ function FileDropDemo() {
           </ul>
         </div>
       </Specimen>
+      <Specimen label="Picker filter only (filterOnly: the screen checks the file)">
+        <div style={{ width: 300 }}>
+          <FileDrop accept=".ics,.ical" filterOnly hideList title="Choose a calendar file" description=".ics or .ical, checked when it is read" />
+        </div>
+      </Specimen>
       <Specimen label="Disabled">
         <div style={{ width: 260 }}>
           <FileDrop disabled description="Uploads are off for this order" />
@@ -647,16 +676,16 @@ export const sections: GallerySection[] = [
   { id: "side-form", title: "Side form (mock .side)", group: "Inputs", description: "The mock's New purchase order panel: focused field, select, checkbox, switch.", variants: 4, Demo: SideFormDemo },
   { id: "text-field", title: "TextField, Field", group: "Inputs", description: "Label, hint, error, optional, required; rest, focus, error, disabled, read-only; three sizes.", variants: 10, Demo: TextFieldDemo },
   { id: "textarea", title: "Textarea, native Select", group: "Inputs", description: "Rest, error, disabled.", variants: 4, Demo: TextareaDemo },
-  { id: "choice", title: "Checkbox, Switch", group: "Inputs", description: "Native-backed controls: keyboard and forms work without script.", variants: 11, Demo: ChoiceDemo },
+  { id: "choice", title: "Checkbox, Switch", group: "Inputs", description: "Native-backed controls: keyboard and forms work without script; CheckMark for a row that is the checkbox.", variants: 12, Demo: ChoiceDemo },
   { id: "radio-group", title: "RadioGroup, Radio", group: "Inputs", description: "Fieldset and legend, arrow keys, vertical, horizontal, card options, hint, error, disabled.", variants: 7, Demo: RadioDemo },
   { id: "select", title: "Select", group: "Inputs", description: "Field trigger (an underline in Crisp Grid), menu-surface list with a check on the chosen item; placeholder, open, error, disabled, compact.", variants: 7, Demo: SelectDemo },
   { id: "searchable-select", title: "SearchableSelect, Combobox", group: "Inputs", description: "One implementation: a field that opens a list with a search box; groups, hints, nothing matches, disabled.", variants: 6, Demo: SearchableDemo },
-  { id: "calendar", title: "Calendar", group: "Inputs", description: "Today, chosen day on the on colour, range in the selection tint, outside and disabled days, month menus, two sizes.", variants: 8, Demo: CalendarDemo, wide: true },
+  { id: "calendar", title: "Calendar", group: "Inputs", description: "Today, chosen day on the on colour, range in the selection tint, outside and disabled days, marked days, month menus, two sizes.", variants: 9, Demo: CalendarDemo, wide: true },
   { id: "date-time", title: "DatePicker, TimeField, TimePicker", group: "Inputs", description: "Chosen, placeholder, error, disabled, clearable; typed time with a list of times in the 12- or 24-hour setting.", variants: 9, Demo: DateTimeDemo, wide: true },
   { id: "search-field", title: "SearchField", group: "Inputs", description: "Magnifier, clear button, shortcut hint, Escape clears; focus, small, disabled.", variants: 5, Demo: SearchFieldDemo },
   { id: "slider", title: "Slider", group: "Inputs", description: "Native range with the filled track, value output, min and max, step marks, disabled.", variants: 5, Demo: SliderDemo },
   { id: "otp-field", title: "OtpField", group: "Inputs", description: "One input under N boxes: paste, one-time-code autofill, auto-advance, Backspace; groups, error, disabled.", variants: 5, Demo: OtpDemo },
-  { id: "file-drop", title: "FileDrop", group: "Inputs", description: "Drop zone button, drag-over, type and size checks with a message, file list with sizes and remove.", variants: 5, Demo: FileDropDemo },
+  { id: "file-drop", title: "FileDrop", group: "Inputs", description: "Drop zone button, drag-over, type and size checks with a message, file list with sizes and remove; a picker filter only.", variants: 6, Demo: FileDropDemo },
   { id: "field-composition", title: "Field with every input", group: "Inputs", description: "Each control named by the Field label, its hint or error tied with aria-describedby.", variants: 12, Demo: FieldCompositionDemo, wide: true },
 ];
 

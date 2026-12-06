@@ -5,6 +5,9 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Spinner } from "@/components/ui/spinner";
+import { Field } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Text } from "@/components/ui/text";
 import type { IJMAPClient } from "@/lib/jmap/client-interface";
 import { useCalendarStore } from "@/stores/calendar-store";
 import { CalendarColorPicker } from "@/components/settings/calendar-management-settings";
@@ -81,27 +84,23 @@ export function CreateCalendarModal({ client, onClose }: CreateCalendarModalProp
       }
     >
       <div className="space-y-4 pt-4">
-        <div>
-          <label htmlFor={nameId} className="text-xs font-medium text-muted-foreground mb-1 block">
-            {t("name")}
-          </label>
-          <input
+        <Field label={t("name")}>
+          <Input
             id={nameId}
             ref={nameRef}
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder={t("name_placeholder")}
-            className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-hidden"
             disabled={isSubmitting}
             onKeyDown={(e) => { if (e.key === "Enter" && isValid) handleSubmit(); }}
           />
-        </div>
+        </Field>
 
         <div role="group" aria-labelledby={colorId}>
-          <span id={colorId} className="text-xs font-medium text-muted-foreground mb-1 block">
+          <Text id={colorId} size="xs" weight="medium" tone="muted" className="mb-1 block">
             {t("color")}
-          </span>
+          </Text>
           <CalendarColorPicker value={color} onChange={setColor} allowCustom />
         </div>
 

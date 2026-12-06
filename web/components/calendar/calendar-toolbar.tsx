@@ -4,7 +4,11 @@ import { useState, useRef, useEffect, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
-import { ToolbarButton } from "@/components/ui/toolbar";
+import { TOOLBAR_ACTIVE, ToolbarButton } from "@/components/ui/toolbar";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { PickerRow } from "@/components/ui/picker-row";
+import { SwatchDot } from "@/components/ui/swatch-dot";
+import { Text } from "@/components/ui/text";
 import { ChevronLeft, ChevronRight, Plus, Upload, CalendarDays, Globe, ChevronDown, ArrowLeft, Menu, MoreVertical, RefreshCw, Search, Printer } from "@/components/icons";
 import { ContextMenu, ContextMenuCheckItem, ContextMenuItem, ContextMenuSeparator } from "@/components/ui/context-menu";
 import { useContextMenu } from "@/hooks/use-context-menu";
@@ -234,7 +238,7 @@ export function CalendarToolbar({
 
   if (isMobile) {
     return (
-      <div className="border-b border-border">
+      <div className="border-b">
         {/* ── MOBILE TOOLBAR ── */}
         {isMobile && (
           <div data-window-top-row="" className="flex flex-col gap-1 px-2 py-2">
@@ -267,16 +271,18 @@ export function CalendarToolbar({
                   <ChevronLeft />
                 </IconButton>
               )}
-              <span
+              <Text
+                size="sm"
+                weight="semibold"
                 className={cn(
-                  "text-sm font-semibold text-center flex-1 select-none truncate",
+                  "text-center flex-1 select-none truncate",
                   // A period title is long; a name fits beside the buttons.
                   !title && "max-[25rem]:order-first max-[25rem]:basis-full max-[25rem]:ps-1 max-[25rem]:text-start",
                 )}
                 title={viewMode === "day" ? formatFullDate(titleDate) : getDateLabel()}
               >
                 {getDateLabel()}
-              </span>
+              </Text>
               {hasDateNav && (
                 <>
                   <IconButton size="icon-lg" label={t("nav_next")} onClick={onNext} className="touch-manipulation">
@@ -298,22 +304,15 @@ export function CalendarToolbar({
             {showViewSwitcher && (
             <div className="flex items-center gap-1.5">
               {/* Past the row's room (Finnish, a large text size) the pills scroll rather than slide under the buttons. */}
-              <div className="flex flex-1 min-w-0 border border-border rounded-md overflow-x-auto scroll-hidden">
-                {views.map((v) => (
-                  <button
-                    key={v}
-                    onClick={() => onViewModeChange(v)}
-                    className={cn(
-                      "flex-auto shrink-0 whitespace-nowrap min-h-11 px-1.5 text-[0.6875rem] font-medium transition-colors touch-manipulation",
-                      v === viewMode
-                        ? "bg-primary text-primary-foreground"
-                        : "text-muted-foreground active:bg-muted"
-                    )}
-                  >
-                    {t(`views.${v}`)}
-                  </button>
-                ))}
-              </div>
+              <SegmentedControl
+                block="fit"
+                size="lg"
+                className="flex-1 min-w-0 overflow-x-auto scroll-hidden touch-manipulation"
+                aria-label={t("toolbar.select_view", { view: t(`views.${viewMode}`) })}
+                value={viewMode}
+                onValueChange={onViewModeChange}
+                options={views.map((v) => ({ value: v, label: t(`views.${v}`) }))}
+              />
 
               {/* Beside the calendar filter: the date row has no room left. */}
               {onOpenSearch && (
@@ -330,13 +329,13 @@ export function CalendarToolbar({
                     label={t("my_calendars")}
                     aria-expanded={showCalendarDropdown}
                     onClick={() => setShowCalendarDropdown((v) => !v)}
-                    className={cn("touch-manipulation", showCalendarDropdown && "bg-muted")}
+                    className={cn("touch-manipulation", showCalendarDropdown && TOOLBAR_ACTIVE)}
                   >
                     <CalendarDays />
                   </IconButton>
                   {showCalendarDropdown && (
-                    <div className="absolute top-full end-0 mt-1 z-50 bg-popover border border-border rounded-lg shadow-lg p-2 min-w-[180px]">
-                      <h3 className="text-xs font-medium text-muted-foreground mb-2 px-1">
+                    <div className="xs-popover absolute top-full end-0 mt-1 z-50 p-2 min-w-[180px]">
+                      <h3 className="xs-menu-label">
                         {t("my_calendars")}
                       </h3>
                       <div className="space-y-0.5">
@@ -344,25 +343,13 @@ export function CalendarToolbar({
                           const isVisible = selectedCalendarIds.includes(cal.id);
                           const color = paint(cal.color || "#3b82f6");
                           return (
-                            <button
+                            <CalendarToggleRow
                               key={cal.id}
-                              onClick={() => onToggleVisibility(cal.id)}
-                              className={cn(
-                                "flex items-center gap-2 w-full px-2 min-h-11 rounded-md text-sm transition-colors duration-150 touch-manipulation",
-                                "hover:bg-muted"
-                              )}
-                            >
-                              <span
-                                className={cn(
-                                  "w-3.5 h-3.5 rounded-sm border-2 flex-shrink-0 transition-colors",
-                                  isVisible ? "border-transparent" : "border-muted-foreground/40 bg-transparent"
-                                )}
-                                style={isVisible ? { backgroundColor: color, borderColor: color } : undefined}
-                              />
-                              <span className={cn("truncate", !isVisible && "text-muted-foreground")} title={shownName.calendar(cal)}>
-                                {shownName.calendar(cal)}
-                              </span>
-                            </button>
+                              name={shownName.calendar(cal)}
+                              color={color}
+                              visible={isVisible}
+                              onToggle={() => onToggleVisibility(cal.id)}
+                            />
                           );
                         })}
                       </div>
@@ -376,7 +363,7 @@ export function CalendarToolbar({
                         }
                         return Array.from(groups.values()).map((group) => (
                           <div key={group.accountName} className="mt-2">
-                            <h3 className="text-xs font-medium text-muted-foreground mb-1 px-1">
+                            <h3 className="xs-menu-label">
                               {group.accountName}
                             </h3>
                             <div className="space-y-0.5">
@@ -384,25 +371,13 @@ export function CalendarToolbar({
                                 const isVisible = selectedCalendarIds.includes(cal.id);
                                 const color = paint(cal.color || "#3b82f6");
                                 return (
-                                  <button
+                                  <CalendarToggleRow
                                     key={cal.id}
-                                    onClick={() => onToggleVisibility(cal.id)}
-                                    className={cn(
-                                      "flex items-center gap-2 w-full px-2 min-h-11 rounded-md text-sm transition-colors duration-150 touch-manipulation",
-                                      "hover:bg-muted"
-                                    )}
-                                  >
-                                    <span
-                                      className={cn(
-                                        "w-3.5 h-3.5 rounded-sm border-2 flex-shrink-0 transition-colors",
-                                        isVisible ? "border-transparent" : "border-muted-foreground/40 bg-transparent"
-                                      )}
-                                      style={isVisible ? { backgroundColor: color, borderColor: color } : undefined}
-                                    />
-                                    <span className={cn("truncate", !isVisible && "text-muted-foreground")} title={shownName.calendar(cal)}>
-                                      {shownName.calendar(cal)}
-                                    </span>
-                                  </button>
+                                    name={shownName.calendar(cal)}
+                                    color={color}
+                                    visible={isVisible}
+                                    onToggle={() => onToggleVisibility(cal.id)}
+                                  />
                                 );
                               })}
                             </div>
@@ -424,7 +399,7 @@ export function CalendarToolbar({
   const currentViewLabel = t(`views.${viewMode}`);
 
   return (
-    <div className="flex items-center gap-1 px-3 h-14 box-content border-b border-border flex-shrink-0">
+    <div className="flex items-center gap-1 px-3 h-14 box-content border-b flex-shrink-0">
       {onMenuClick && (
         <ToolbarButton
           label={menuTogglesSidebar ? t(sidebarOpen ? "nav_hide_sidebar" : "nav_show_sidebar") : t("nav_open_menu")}
@@ -463,7 +438,7 @@ export function CalendarToolbar({
           </ToolbarButton>
         </>
       )}
-      <h1 className="ms-2 text-base font-semibold truncate select-none" title={getDateLabel()}>
+      <h1 className="xs-heading ms-2 truncate select-none" data-level="3" title={getDateLabel()}>
         {getDateLabel()}
       </h1>
 
@@ -508,5 +483,23 @@ export function CalendarToolbar({
       {/* The row is px-3; the margin puts the button where the reader has it (px-4, lg:px-6). */}
       {panelToggle && <div className="flex items-center ms-1 me-1 lg:me-3" data-panel-toggle-slot="">{panelToggle}</div>}
     </div>
+  );
+}
+
+/** One calendar in the phone's calendar list: its colour (a ring while hidden) and name; a tap shows or hides it. */
+function CalendarToggleRow({ name, color, visible, onToggle }: { name: string; color: string; visible: boolean; onToggle: () => void }) {
+  return (
+    <PickerRow
+      role="button"
+      aria-pressed={visible}
+      size="touch"
+      muted={!visible}
+      icon={visible ? <SwatchDot color={color} size="lg" /> : <SwatchDot empty size="lg" />}
+      onClick={onToggle}
+      title={name}
+      className="w-full touch-manipulation"
+    >
+      {name}
+    </PickerRow>
   );
 }

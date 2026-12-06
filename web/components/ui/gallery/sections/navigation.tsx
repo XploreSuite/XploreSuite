@@ -156,6 +156,22 @@ function SegmentedDemo() {
           ]}
         />
       </Specimen>
+      <Specimen label='Full width, sized to the labels (block="fit") · 44px tall on touch' wide>
+        <div style={{ maxWidth: 420 }}>
+          <SegmentedControl
+            aria-label="Kalenderansicht"
+            block="fit"
+            size="lg"
+            defaultValue="woche"
+            options={[
+              { value: "tag", label: "Tag" },
+              { value: "woche", label: "Woche" },
+              { value: "monat", label: "Monat" },
+              { value: "aufgaben", label: "Aufgaben" },
+            ]}
+          />
+        </div>
+      </Specimen>
       <Specimen label="Full width" wide>
         <div style={{ maxWidth: 420 }}>
           <SegmentedControl
@@ -340,7 +356,7 @@ function HeaderToolbarDemo() {
 
 export const sections: GallerySection[] = [
   { id: "tabs", title: "Tabs", group: "Navigation", description: "Radix tabs: underline, bar or pill per theme; counts, icons, sizes, vertical, disabled, focus.", variants: 9, Demo: TabsDemo },
-  { id: "segmented-control", title: "SegmentedControl", group: "Navigation", description: "One of a few choices, a sliding thumb; radio group with arrow keys.", variants: 9, Demo: SegmentedDemo },
+  { id: "segmented-control", title: "SegmentedControl", group: "Navigation", description: "One of a few choices, a sliding thumb; radio group with arrow keys; equal or label-sized full width.", variants: 10, Demo: SegmentedDemo },
   { id: "breadcrumb", title: "Breadcrumb", group: "Navigation", description: "Where a page sits; the middle collapses into a menu; current page marked.", variants: 5, Demo: BreadcrumbDemo },
   { id: "pagination", title: "Pagination", group: "Navigation", description: "Range, rows per page, page numbers with gaps, compact, loading, disabled, empty.", variants: 8, Demo: PaginationDemo },
   { id: "stepper", title: "Stepper", group: "Navigation", description: "Setup wizard steps: complete, current, upcoming, error; horizontal and vertical.", variants: 8, Demo: StepperDemo },

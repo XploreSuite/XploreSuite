@@ -83,4 +83,14 @@ describe('SegmentedControl', () => {
     expect(group).toHaveAttribute('data-size', 'sm');
     expect(group).toHaveAttribute('data-block');
   });
+
+  it('block="fit" fills the row with options sized to their labels', () => {
+    render(<SegmentedControl aria-label="View" block="fit" defaultValue="day" options={OPTIONS} />);
+    expect(screen.getByRole('radiogroup')).toHaveAttribute('data-block', 'fit');
+  });
+
+  it('block (true) keeps equal shares', () => {
+    render(<SegmentedControl aria-label="View" block defaultValue="day" options={OPTIONS} />);
+    expect(screen.getByRole('radiogroup')).toHaveAttribute('data-block', '');
+  });
 });

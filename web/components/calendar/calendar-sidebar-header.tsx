@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
+import { Text } from "@/components/ui/text";
 import { Plus } from "@/components/icons";
 
 interface CalendarSidebarHeaderProps {
@@ -25,8 +26,8 @@ export function CalendarSidebarHeader({ onCreateEvent, createLabel, tourTarget =
   return (
     // Same h-14 box as the mail sidebar's account switcher, so the apps line up;
     // box-content keeps the border outside it, as in mail.
-    <div className="px-3 h-14 box-content border-b border-border flex items-center justify-between flex-shrink-0">
-      <span className="text-sm font-semibold truncate">{title ?? t("title")}</span>
+    <div className="px-3 h-14 box-content border-b flex items-center justify-between flex-shrink-0">
+      <Text size="sm" weight="semibold" truncate>{title ?? t("title")}</Text>
       <Button
         size="icon-sm"
         variant="ghost"

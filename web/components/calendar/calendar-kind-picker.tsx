@@ -2,7 +2,8 @@
 
 import { useTranslations } from "next-intl";
 import { Calendar as CalendarIcon, CheckSquare, Layers } from "@/components/icons";
-import { cn } from "@/lib/utils";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { Text } from "@/components/ui/text";
 import { TermInfo } from "@/components/ui/term";
 import type { CalendarComponentType } from "@/lib/jmap/types";
 
@@ -43,31 +44,18 @@ export function CalendarKindPicker({
 
   return (
     <div>
-      <label className="text-xs font-medium text-muted-foreground mb-1 block">
+      <Text as="div" size="xs" weight="medium" tone="muted" className="mb-1">
         {t("kind")}
-      </label>
-      <div role="radiogroup" aria-label={t("kind")} className="inline-flex gap-0.5 rounded-md border border-input p-0.5">
-        {KINDS.map(({ kind, icon: Icon }) => (
-          <button
-            key={kind}
-            type="button"
-            role="radio"
-            aria-checked={value === kind}
-            disabled={disabled}
-            onClick={() => onChange(kind)}
-            className={cn(
-              "flex items-center gap-1.5 px-2.5 py-1 text-xs rounded transition-colors disabled:opacity-50",
-              value === kind
-                ? "bg-primary text-primary-foreground"
-                : "text-muted-foreground hover:text-foreground"
-            )}
-          >
-            <Icon className="w-3.5 h-3.5" />
-            {labels[kind]}
-          </button>
-        ))}
-      </div>
-      <p className="text-xs text-muted-foreground mt-1">{t("kind_hint")} <TermInfo id="caldav" /></p>
+      </Text>
+      <SegmentedControl<CalendarKind>
+        size="sm"
+        aria-label={t("kind")}
+        value={value}
+        onValueChange={onChange}
+        disabled={disabled}
+        options={KINDS.map(({ kind, icon: Icon }) => ({ value: kind, label: labels[kind], icon: <Icon className="xs-ic" aria-hidden="true" /> }))}
+      />
+      <Text as="p" size="xs" tone="muted" className="mt-1">{t("kind_hint")} <TermInfo id="caldav" /></Text>
     </div>
   );
 }

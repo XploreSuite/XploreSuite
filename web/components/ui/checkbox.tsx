@@ -49,4 +49,27 @@ const CheckboxField = React.forwardRef<React.ComponentRef<typeof CheckboxPrimiti
 );
 CheckboxField.displayName = "CheckboxField";
 
-export { Checkbox, CheckboxField };
+/**
+ * The checkbox's look without its behaviour, for a row that is itself the role="checkbox" (a Radix
+ * Checkbox cannot sit inside a button). Decorative: the row carries the name and aria-checked.
+ * `swatch`: filled in the user's colour (a calendar's), with the tick in `swatchOn` (a readable
+ * colour on it, e.g. lib/color-transform readableTextOn); both are data, passed as custom properties.
+ */
+const CheckMark = React.forwardRef<
+  HTMLSpanElement,
+  Omit<React.HTMLAttributes<HTMLSpanElement>, "color"> & { checked: boolean; swatch?: string; swatchOn?: string }
+>(({ checked, swatch, swatchOn, className, style, ...props }, ref) => (
+  <span
+    ref={ref}
+    aria-hidden="true"
+    data-slot="check-mark"
+    data-state={checked ? "checked" : "unchecked"}
+    data-swatch={swatch ? "" : undefined}
+    className={cn("xs-checkbox", className)}
+    style={swatch ? ({ ...style, "--xs-swatch": swatch, ...(swatchOn ? { "--xs-swatch-on": swatchOn } : {}) } as React.CSSProperties) : style}
+    {...props}
+  />
+));
+CheckMark.displayName = "CheckMark";
+
+export { Checkbox, CheckboxField, CheckMark };

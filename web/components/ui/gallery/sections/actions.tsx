@@ -41,6 +41,13 @@ function ButtonDemo() {
           <Button variant="ghost" disabled>More</Button>
         </ButtonGroup>
       </Specimen>
+      <Specimen label="Status tones ok · warn · bad (an invitation's answers, Maybe chosen)">
+        <ButtonGroup>
+          <Button size="sm" variant="secondary" tone="ok" aria-pressed={false}>Accept</Button>
+          <Button size="sm" variant="secondary" tone="warn" aria-pressed leadingIcon={<IconCheck {...ic} />}>Maybe</Button>
+          <Button size="sm" variant="secondary" tone="bad" aria-pressed={false}>Decline</Button>
+        </ButtonGroup>
+      </Specimen>
       <Specimen label="Icon only (primary · secondary · ghost)">
         <ButtonGroup>
           <Button size="icon" aria-label="New"><IconPlus {...ic} /></Button>
@@ -124,7 +131,7 @@ function GroupDemo() {
 }
 
 export const sections: GallerySection[] = [
-  { id: "button", title: "Button", group: "Actions", description: "Primary, secondary, ghost, quiet, danger, link, field, inverse; three sizes; icon only; loading; disabled; focus.", variants: 21, Demo: ButtonDemo },
+  { id: "button", title: "Button", group: "Actions", description: "Primary, secondary, ghost, quiet, danger, link, field, inverse; three sizes; status tones; icon only; loading; disabled; focus.", variants: 22, Demo: ButtonDemo },
   { id: "icon-button", title: "IconButton", group: "Actions", description: "Named icon-only buttons; toggles carry aria-pressed.", variants: 9, Demo: IconButtonDemo },
   { id: "button-group", title: "ButtonGroup, SplitButton", group: "Actions", description: "Attached groups, split buttons and end-aligned dialog actions.", variants: 4, Demo: GroupDemo },
 ];

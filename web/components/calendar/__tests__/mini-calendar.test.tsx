@@ -87,9 +87,11 @@ describe('MiniCalendar', () => {
 
   it("draws other months' days in a colour that keeps text contrast, not a faded one", () => {
     render(<Harness />);
-    const circle = day(/September 28, 2026/).firstElementChild!;
-    expect(circle.className).toContain('text-muted-foreground');
-    expect(circle.className).not.toMatch(/text-muted-foreground\/\d+/);
+    // The library's outside-day look (.xs-cal-day-btn[data-outside]) is the muted text colour.
+    const button = day(/September 28, 2026/);
+    expect(button).toHaveAttribute('data-outside');
+    expect(button.className).toContain('xs-cal-day-btn');
+    expect(button.className).not.toMatch(/opacity-|text-muted-foreground\/\d+/);
   });
 
   it('tells which month is selected in the month picker', () => {

@@ -41,8 +41,12 @@ const PopoverContent = React.forwardRef<
 PopoverContent.displayName = "PopoverContent";
 
 /** A popover card drawn open where it stands (the gallery, previews), without Radix. */
-const PopoverPanel = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(({ className, ...props }, ref) => (
-  <div ref={ref} role="dialog" className={cn("xs-popover", "w-72 p-3", className)} {...props} />
+/**
+ * The popover surface drawn in place. `fill`: it takes the whole window on a phone (the caller
+ * places it, e.g. fixed inset-0 xs-below-bar), so no card radius, border or shadow.
+ */
+const PopoverPanel = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement> & { fill?: boolean }>(({ className, fill, ...props }, ref) => (
+  <div ref={ref} role="dialog" data-fill={fill ? "" : undefined} className={cn("xs-popover", "w-72 p-3", className)} {...props} />
 ));
 PopoverPanel.displayName = "PopoverPanel";
 

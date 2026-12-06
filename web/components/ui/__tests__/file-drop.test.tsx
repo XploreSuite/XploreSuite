@@ -93,4 +93,24 @@ describe('FileDrop', () => {
     expect(fileMatchesAccept(file('x.jpg', 1, 'image/jpeg'), 'image/png')).toBe(false);
     expect(fileMatchesAccept(file('x', 1, ''), undefined)).toBe(true);
   });
+
+  it('filterOnly: accept filters the picker but every file reaches the screen, which checks it', () => {
+    const onReject = vi.fn();
+    const onFilesChange = vi.fn();
+    const { container } = render(
+      <FileDrop aria-label="Calendar file" accept=".ics,.ical" filterOnly onReject={onReject} onFilesChange={onFilesChange} />,
+    );
+    expect(fileInput(container)).toHaveAttribute('accept', '.ics,.ical');
+    fireEvent.change(fileInput(container), { target: { files: [file('agenda.pdf', 10, 'application/pdf')] } });
+    expect(onFilesChange).toHaveBeenCalledWith([expect.objectContaining({ name: 'agenda.pdf' })]);
+    expect(onReject).not.toHaveBeenCalled();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('filterOnly still applies the size limit', () => {
+    const onReject = vi.fn();
+    const { container } = render(<FileDrop aria-label="Calendar file" accept=".ics" filterOnly maxSize={100} onReject={onReject} />);
+    fireEvent.change(fileInput(container), { target: { files: [file('big.ics', 5000, 'text/calendar')] } });
+    expect(onReject).toHaveBeenCalledWith([expect.objectContaining({ reason: 'size' })]);
+  });
 });
