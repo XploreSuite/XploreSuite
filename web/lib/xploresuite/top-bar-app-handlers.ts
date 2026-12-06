@@ -52,10 +52,12 @@ export function useTopBarAppHandlers(): TopBarAppHandlers | null {
   return useSyncExternalStore(subscribeTopBarAppHandlers, getTopBarAppHandlers, () => null);
 }
 
-/** Registers the page's handlers while the caller is mounted (the newest registrant is read). */
+/** Registers the page's handlers while the caller is mounted (the newest registrant is read). A
+ *  caller the page gave no handlers (the phone tab bar's rail beside Mountain View's bar) registers
+ *  nothing, so it never hides the page's real ones. */
 export function useRegisterTopBarAppHandlers({ onInlineApp, onCloseInlineApp, onManageApps, activeAppId }: TopBarAppHandlers): void {
-  useEffect(
-    () => pushTopBarAppHandlers({ onInlineApp, onCloseInlineApp, onManageApps, activeAppId: activeAppId ?? null }),
-    [onInlineApp, onCloseInlineApp, onManageApps, activeAppId],
-  );
+  useEffect(() => {
+    if (!onInlineApp && !onCloseInlineApp && !onManageApps) return;
+    return pushTopBarAppHandlers({ onInlineApp, onCloseInlineApp, onManageApps, activeAppId: activeAppId ?? null });
+  }, [onInlineApp, onCloseInlineApp, onManageApps, activeAppId]);
 }

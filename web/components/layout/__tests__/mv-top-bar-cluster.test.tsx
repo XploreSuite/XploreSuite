@@ -76,4 +76,15 @@ describe('Mountain View top bar outside mail', () => {
     unmount();
     expect(getTopBarAppHandlers()).toBeNull();
   });
+
+  it("a bar without handlers (the tab bar's rail beside it) never hides the page's", () => {
+    const onManageApps = vi.fn();
+    render(
+      <>
+        <MvTopBar onManageApps={onManageApps} />
+        <MvTopBar />
+      </>,
+    );
+    expect(getTopBarAppHandlers()?.onManageApps).toBe(onManageApps);
+  });
 });
