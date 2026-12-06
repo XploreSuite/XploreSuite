@@ -1022,10 +1022,10 @@ describe('CalendarApp selected event', () => {
   it('rings the event whose card is open', async () => {
     renderApp();
     const card = screen.getAllByRole('button', { name: /Standup/ })[0];
-    expect(card.style.boxShadow).not.toContain('--color-primary');
+    expect(card).not.toHaveAttribute('data-selected');
     fireEvent.click(card);
     await screen.findByRole('dialog', { name: 'Standup' });
-    expect(screen.getAllByRole('button', { name: /Standup/ })[0].style.boxShadow).toContain('var(--color-primary)');
+    expect(screen.getAllByRole('button', { name: /Standup/ })[0]).toHaveAttribute('data-selected');
   });
 });
 

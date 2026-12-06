@@ -20,7 +20,8 @@ import { usePolicyStore } from "@/stores/policy-store";
 import { toast, useToastStore } from "@/stores/toast-store";
 import { useIsFullDesktop, useIsMobile } from "@/hooks/use-media-query";
 import { useAccountPrincipalEmails } from "@/hooks/use-account-principal-emails";
-import { Button } from "@/components/ui/button";
+import { AppSurface, Fab } from "@/components/ui/app-surface";
+import { PanelDialog } from "@/components/ui/calendar-grid";
 import { CalendarSkeleton, CalendarSkeletonBody, CalendarViewSkeleton, calendarSkeletonText } from "@/components/boot-skeleton/calendar-skeleton";
 import { SkeletonRegion } from "@/components/boot-skeleton/kit";
 import { TasksSkeleton, TasksSkeletonBody, TasksListSkeleton, tasksSkeletonText } from "@/components/boot-skeleton/tasks-skeleton";
@@ -2727,7 +2728,7 @@ export function CalendarApp({ linkSegments: routeSegments, surface = "calendar" 
   );
 
   return (
-    <div className={cn("flex flex-col overflow-hidden pt-[var(--app-top-inset)]", mvShell ? "bg-[var(--mv-canvas)]" : "bg-background", isEmbedded ? "h-full" : "h-dvh")}>
+    <div data-canvas={mvShell ? "" : undefined} className={cn("xs-cal-app flex flex-col overflow-hidden pt-[var(--app-top-inset)]", isEmbedded ? "h-full" : "h-dvh")}>
       {!isEmbedded && <SkipLink>{tShell("skip_to_content")}</SkipLink>}
       <AppTopBannerSlot />
       {refreshIndicator}
@@ -2742,7 +2743,7 @@ export function CalendarApp({ linkSegments: routeSegments, surface = "calendar" 
       <div data-mv-card={mvShell ? "" : undefined} className={cn("relative flex flex-1 min-h-0 overflow-hidden", isMobile && "flex-col", mvShell && "mb-4 mx-4")}>
       {/* Left Navigation Rail (hidden when embedded in Pro shell) */}
       {!isMobile && !isEmbedded && !mvShell && (
-        <div className="w-14 bg-secondary flex flex-col flex-shrink-0" style={{ borderRight: '1px solid var(--color-border)' }}>
+        <AppSurface surface="surface2" edge="end" className="w-14 flex flex-col flex-shrink-0">
           <NavigationRail
             collapsed
             quota={quota}
@@ -2753,7 +2754,7 @@ export function CalendarApp({ linkSegments: routeSegments, surface = "calendar" 
             onCloseInlineApp={closeInlineApp}
             activeAppId={inlineApp?.id ?? null}
           />
-        </div>
+        </AppSurface>
       )}
 
       {inlineApp && (
@@ -2773,7 +2774,8 @@ export function CalendarApp({ linkSegments: routeSegments, surface = "calendar" 
           // A closed drawer is off-screen: not a pane for F6.
           data-pane={narrowSidebarOpen ? "sidebar" : undefined}
           data-testid="calendar-sidebar-drawer"
-          className="border-e border-border bg-secondary overflow-hidden"
+          data-surface="surface2"
+          className="xs-pane border-e overflow-hidden"
         >
           {calendarSidebar}
         </EdgeDrawer>
@@ -2782,10 +2784,9 @@ export function CalendarApp({ linkSegments: routeSegments, surface = "calendar" 
         <>
           <div
             data-pane="sidebar"
-            className={cn(
-              "border-e border-border bg-secondary flex flex-col overflow-hidden flex-shrink-0",
-              !isResizing && "transition-[width] duration-300",
-            )}
+            data-surface="surface2"
+            data-motion={isResizing ? undefined : "width"}
+            className="xs-pane xs-mailapp-motion border-e flex flex-col overflow-hidden flex-shrink-0"
             style={{ width: `${calSidebarWidth}px` }}
           >
             {calendarSidebar}
@@ -2823,11 +2824,8 @@ export function CalendarApp({ linkSegments: routeSegments, surface = "calendar" 
         >
           <div
             key={swipeKey}
-            className={cn(
-              "flex flex-1 min-w-0",
-              isMobile && swipeDirection === 'left' && "animate-slide-in-right",
-              isMobile && swipeDirection === 'right' && "animate-slide-in-left",
-            )}
+            data-from={isMobile && swipeDirection === 'left' ? "right" : isMobile && swipeDirection === 'right' ? "left" : undefined}
+            className="xs-cal-swipe flex flex-1 min-w-0"
           >
             {renderView()}
           </div>
@@ -2838,12 +2836,12 @@ export function CalendarApp({ linkSegments: routeSegments, surface = "calendar" 
               Expanded (#1757), the same editor is a large dialog over the
               views; only the frame changes, so the form keeps what it holds. */}
           {!isMobile && showEventModal && eventEditorExpanded && (
-            <div aria-hidden="true" className="absolute inset-0 z-[55] bg-scrim" />
+            <div aria-hidden="true" className="xs-cal-scrim absolute inset-0 z-[55]" />
           )}
           {!isMobile && showEventModal && (
-            <div data-testid="event-panel" data-end-sheet="" data-expanded={eventEditorExpanded || undefined} className={eventEditorExpanded
-              ? "absolute inset-0 z-[55] m-auto h-[min(56rem,calc(100%-2rem))] w-[min(48rem,calc(100%-2rem))] overflow-hidden rounded-lg border border-border bg-background shadow-2xl"
-              : "absolute inset-y-0 end-0 z-[55] w-[400px] max-w-full border-s border-border bg-background shadow-xl overflow-hidden"}>
+            <div data-testid="event-panel" data-end-sheet="" data-expanded={eventEditorExpanded || undefined} className={cn("xs-cal-sheet", eventEditorExpanded
+              ? "absolute inset-0 z-[55] m-auto h-[min(56rem,calc(100%-2rem))] w-[min(48rem,calc(100%-2rem))] overflow-hidden border"
+              : "absolute inset-y-0 end-0 z-[55] w-[400px] max-w-full border-s overflow-hidden")}>
               <EventModal
                 key={`${editEvent?.id ?? (copySource ? `copy:${copySource.id}` : 'new')}${modalStartsInEdit ? ':edit' : ''}`}
                 event={editEvent}
@@ -2876,7 +2874,7 @@ export function CalendarApp({ linkSegments: routeSegments, surface = "calendar" 
 
           {/* Desktop task panel */}
           {!isMobile && showTaskModal && (
-            <div data-end-sheet="" className="w-[400px] border-s border-border flex-shrink-0 overflow-hidden">
+            <div data-end-sheet="" className="w-[400px] xs-cal-rule border-s flex-shrink-0 overflow-hidden">
               <TaskModal
                 key={editTask?.id ?? (newTaskParent ? `new-subtask:${newTaskParent.id}` : 'new-task')}
                 task={editTask}
@@ -2895,14 +2893,15 @@ export function CalendarApp({ linkSegments: routeSegments, surface = "calendar" 
 
           {/* Floating Create Event Button (mobile) */}
           {isMobile && (
-            <Button
+            <Fab
+              size="lg"
+              icon={<Plus className="xs-ic" />}
               onClick={openCreateForView}
-              className="absolute bottom-4 end-4 z-40 h-14 w-14 rounded-full shadow-lg"
+              // Above the time grid's gutter (z-40), which a right-to-left grid puts under it.
+              style={{ zIndex: 40 }}
               aria-label={createLabel}
               data-tour="create-event-button"
-            >
-              <Plus className="h-6 w-6" />
-            </Button>
+            />
           )}
 
           {sidePanel.panel}
@@ -3071,12 +3070,10 @@ export function CalendarApp({ linkSegments: routeSegments, surface = "calendar" 
 
       {/* Mobile task editor: full screen, like the event editor. */}
       {showTaskModal && isMobile && (
-        <div
+        <PanelDialog
           ref={mobileTaskEditorRef}
-          role="dialog"
-          aria-modal="true"
-          aria-label={editTask ? t("tasks.edit") : t("tasks.create")}
-          className={isPaneScoped ? "absolute inset-0 z-40 flex flex-col bg-background" : "fixed inset-0 xs-below-bar z-50 flex flex-col bg-background pt-[var(--titlebar-inset)]"}
+          label={editTask ? t("tasks.edit") : t("tasks.create")}
+          className={isPaneScoped ? "absolute inset-0 z-40 flex flex-col" : "fixed inset-0 xs-below-bar z-50 flex flex-col pt-[var(--titlebar-inset)]"}
         >
           <TaskModal
             key={editTask?.id ?? (newTaskParent ? `new-subtask:${newTaskParent.id}` : 'new-task')}
@@ -3091,7 +3088,7 @@ export function CalendarApp({ linkSegments: routeSegments, surface = "calendar" 
             onClose={() => { setShowTaskModal(false); setEditTask(null); }}
             isMobile={true}
           />
-        </div>
+        </PanelDialog>
       )}
 
       {showImportModal && client && (
