@@ -102,6 +102,15 @@ describe('calendar display hours and working days (#1164)', () => {
     const after = document.querySelector<HTMLElement>('[data-hidden-events="after"]');
     expect(before).toHaveTextContent('1');
     expect(after).toHaveTextContent('2');
+    // Centred in the day column by a plain wrapper (the library button resets its own margin).
+    for (const [pill, edge] of [[before!, 'top-0.5'], [after!, 'bottom-0.5']] as const) {
+      const wrap = pill.parentElement!;
+      expect(wrap).toHaveAttribute('data-hidden-events-wrap', pill.dataset.hiddenEvents);
+      expect(wrap).toHaveClass('absolute', 'inset-x-0', 'flex', 'justify-center', 'pointer-events-none', edge);
+      expect(wrap.className).not.toMatch(/\bxs-/);
+      expect(pill).toHaveClass('pointer-events-auto');
+      expect(pill.className).not.toMatch(/\b(absolute|mx-auto|inset-x-0)\b/);
+    }
 
     fireEvent.click(before!);
 

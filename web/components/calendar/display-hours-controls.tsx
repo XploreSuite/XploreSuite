@@ -22,24 +22,31 @@ export function HiddenEventsIndicator({ count, direction, onReveal, tabbable = t
   const t = useTranslations("calendar.events");
   const label = direction === "before" ? t("hidden_before", { count }) : t("hidden_after", { count });
   const Icon = direction === "before" ? ChevronUp : ChevronDown;
+  // A plain wrapper places and centres the pill: the library button resets its own margin, so
+  // mx-auto on the button itself loses. The wrapper lets clicks through to the column.
   return (
-    <GridButton
-      variant="pill"
-      data-hidden-events={direction}
-      tabIndex={tabbable ? undefined : -1}
-      title={label}
-      aria-label={label}
-      // The column starts drag-to-create on pointer down.
-      onPointerDown={(e) => e.stopPropagation()}
-      onClick={(e) => { e.stopPropagation(); onReveal(); }}
+    <div
+      data-hidden-events-wrap={direction}
       className={cn(
-        "absolute inset-x-0 mx-auto w-fit z-20 flex items-center gap-0.5 px-1.5 py-0.5",
+        "pointer-events-none absolute inset-x-0 z-20 flex justify-center",
         direction === "before" ? "top-0.5" : "bottom-0.5",
       )}
     >
-      <Icon className="h-3 w-3" />
-      <span>{count}</span>
-    </GridButton>
+      <GridButton
+        variant="pill"
+        data-hidden-events={direction}
+        tabIndex={tabbable ? undefined : -1}
+        title={label}
+        aria-label={label}
+        // The column starts drag-to-create on pointer down.
+        onPointerDown={(e) => e.stopPropagation()}
+        onClick={(e) => { e.stopPropagation(); onReveal(); }}
+        className="pointer-events-auto flex items-center gap-0.5 px-1.5 py-0.5"
+      >
+        <Icon className="h-3 w-3" />
+        <span>{count}</span>
+      </GridButton>
+    </div>
   );
 }
 
