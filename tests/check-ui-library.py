@@ -125,7 +125,7 @@ Allowlist: tests/ui-library-allowlist.txt, one entry per line, like design-token
   are reported (and fail when their area is strict), so the list only shrinks.
 Strict areas: tests/ui-library-strict.txt, one area id per line (# comments); --strict adds to it.
 Areas (first matching prefix wins, AREAS below): mail, calendar, contacts, files, office, settings,
-dashboard, admin, auth, setup, layout, shared.
+dashboard, admin, auth, setup, topbar, layout, shared.
 """
 import fnmatch
 import json
@@ -176,6 +176,10 @@ AREAS = [
                "web/components/boot-skeleton/files-skeleton.tsx")),
     ("settings", ("web/components/settings/", L + "settings/", L + "account/",
                   "web/components/boot-skeleton/settings-skeleton.tsx")),
+    # the suite's top bar and the app rail beside it (before layout, which would take the rail)
+    ("topbar", ("web/components/xploresuite/xs-top-bar.tsx", "web/components/xploresuite/xs-about.tsx",
+                "web/components/xploresuite/xs-wordmark.tsx", "web/components/xploresuite/suite-link.tsx",
+                "web/lib/xploresuite/top-bar-search-slot.ts", "web/components/layout/navigation-rail.tsx")),
     ("layout", ("web/components/layout/", "web/components/boot-skeleton/", "web/app/(main)/layout.tsx",
                 L + "layout.tsx", "web/app/xs-layout.css", "web/app/boot-skeleton.css")),
 ]
@@ -183,7 +187,7 @@ AREA_IDS = [a for a, _ in AREAS] + ["shared"]
 AREA_TITLE = {"mail": "mail", "calendar": "calendar (+ tasks)", "contacts": "contacts", "files": "files",
               "office": "office (Files office parts + office/www)", "settings": "settings / account",
               "dashboard": "dashboard (console dashboard + live tracing)", "admin": "admin console",
-              "auth": "sign-in / auth / lock", "setup": "setup wizard", "layout": "layout / shell",
+              "auth": "sign-in / auth / lock", "setup": "setup wizard", "topbar": "top bar + app rail", "layout": "layout / shell",
               "shared": "shared / other"}
 
 

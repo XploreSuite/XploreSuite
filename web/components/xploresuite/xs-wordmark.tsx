@@ -3,15 +3,16 @@
 // branding/xploresuite/xs-tokens.css) followed by the product ("Mail"). Generated values only.
 import { XS_PRODUCT, XS_PRODUCT_SUFFIX, XS_WORDMARK_HTML } from "./xs-brand.generated";
 import { cn } from "@/lib/utils";
+import { Text } from "@/components/ui/text";
 
 export function XsWordmark({ className }: { className?: string }) {
   return (
     <span className={cn("inline-flex items-baseline gap-[0.3em]", className)} aria-label={XS_PRODUCT} role="img">
       <span aria-hidden="true" dangerouslySetInnerHTML={{ __html: XS_WORDMARK_HTML }} />
       {XS_PRODUCT_SUFFIX && (
-        <span aria-hidden="true" className="font-sans font-normal text-muted-foreground">
+        <Text aria-hidden="true" tone="muted" weight="regular">
           {XS_PRODUCT_SUFFIX}
-        </span>
+        </Text>
       )}
     </span>
   );
