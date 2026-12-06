@@ -23,7 +23,8 @@
 // event); mode: the OS scheme (emulated), with the account's preference set to System first (Settings). Then, with
 // the editor still open, live switches as a user makes them: the top bar's light/dark toggle, and Settings >
 // Appearance in another tab (a theme, then Dark): the editor has drawn with the change within XS_OFFICE_LIVE_MS
-// (default 1000 ms, timed in the editor's frame: two animation frames after its <html> took the change), its chrome
+// (default 1000 ms, timed in the editor's frame: two animation frames after its <html> took the change), of which the
+// editor's own share (after the page took it) is within XS_OFFICE_EDITOR_MS (default 300 ms: a repaint), its chrome
 // is then the new tokens, and the editor's page never navigates (no reload). Last, each kind at device scale factor 2: laid
 // out in CSS pixels as at 1 (menu bar and toolbar heights as at 1, the frame's width and height), its canvas backing store the
 // frame's size times 2. Idle (the keys elsewhere), the editor makes no WebGL draw call for 3 s. Exit 0 only if every
@@ -45,6 +46,8 @@ const { chromium } = require(PW);
 const TOLERANCE = 2;
 /** A live switch (the top bar, Settings in another tab) shows in the editor within this. */
 const LIVE_MS = Number(process.env.XS_OFFICE_LIVE_MS || 1000);
+/** Of that, the editor's own share (from its page taking the change until it drew with it): a repaint, not a new layout. */
+const EDITOR_MS = Number(process.env.XS_OFFICE_EDITOR_MS || 300);
 const OUT = process.env.XS_OFFICE_COLOURS_DIR
   || path.join(ROOT, 'build/office-colours', new Date().toISOString().replace(/[-:]/g, '').replace(/\..*/, 'Z'));
 fs.mkdirSync(OUT, { recursive: true });
@@ -409,7 +412,7 @@ async function pickMode(ctx, base, creds, value) {
         const live = async (label, t0, id, mode) => {
           const { rows: got, elapsed, onPage, seen } = await untilMatch(page, frameEl, frame, kind, tokensOf(id, mode), t0);
           const when = `page ${onPage} ms, editor drawn ${elapsed} ms, screenshot ${seen ?? '-'} ms`;
-          for (const r of got) rows.push({ label: `${kind} live ${label} (${id} ${mode}, ${when})`, ...r, ok: r.ok && elapsed <= LIVE_MS,
+          for (const r of got) rows.push({ label: `${kind} live ${label} (${id} ${mode}, ${when})`, ...r, ok: r.ok && elapsed <= LIVE_MS && typeof onPage === 'number' && elapsed - onPage <= EDITOR_MS,
             timing: { pageMs: onPage, editorDrawnMs: elapsed, editorShareMs: typeof onPage === 'number' ? elapsed - onPage : null, screenshotMs: seen ?? null } });
           await page.screenshot({ path: path.join(OUT, `${kind}-live-${label.replace(/\W+/g, '-')}.png`) });
         };
