@@ -58,7 +58,8 @@
 //
 // Screens: mail-list, mail-reader, mail-conversation, mail-compose, mail-sidebar (SCREENS below; a new
 // screen is one entry: path, the selector that says it has settled, its pane, optional steps).
-// Calendar screens (real-only: the mock has no calendar, so `shot`, not pair-real): calendar-week,
+// Calendar screens (real-only: the mock has no calendar, so `shot`, not pair-real; the e2e clock fixed
+// at 2026-12-05 11:30 IST unless --date says otherwise): calendar-week,
 // calendar-day, calendar-month, calendar-agenda, calendar-event-popover (the invitation's card, with
 // its attendees and reply buttons), calendar-event-modal (an event opened for editing), tasks-list.
 // On the e2e emulator they use the seeded calendar (--suite-apps=seeded, on by themselves); on
@@ -423,7 +424,11 @@ async function serveBundleOnA(ctx) {
 
 // The e2e run's clock: 11:30 IST on the latest day where that has passed, for the browser and the
 // seeded mail alike, so the mock's "10:42" row is today and in the past at any hour of the run.
-const SEED_NOW = (() => {
+// --date=YYYY-MM-DD: 11:30 IST on that day instead. The calendar screens default to Saturday
+// 2026-12-05, so before and after shots show the same week whatever day they are taken.
+if (args.date && !/^\d{4}-\d{2}-\d{2}$/.test(args.date)) fail("--date takes YYYY-MM-DD");
+const FIXED_DATE = args.date || (SCREENS[args.screen]?.suiteApps ? "2026-12-05" : null);
+const SEED_NOW = FIXED_DATE ? Date.parse(`${FIXED_DATE}T06:00:00Z`) : (() => {
   const istNow = Date.now() + 5.5 * 3600_000;
   const day = Math.floor(istNow / 86400_000) * 86400_000;
   const at = day + 11.5 * 3600_000 <= istNow ? day : day - 86400_000;
