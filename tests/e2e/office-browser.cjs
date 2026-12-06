@@ -258,11 +258,14 @@ async function shot(page, name) { await page.screenshot({ path: path.join(OUT, n
   try {
     // Stalwart shares folders (FileNode shareWith is defined for directories): a read-only folder
     // with a copy of the sample document in it.
+    // Upload the original bytes here: after check 1's save no file links originalBlob, so it is
+    // only reachable again if something re-uploads it, and this check must not lean on check 3.
     const folderName = `Read-only for Rahul ${stamp}`;
+    const shareBlob = await upload(an, anAcc, originalBytes, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
     const made = await jmap(an, [['FileNode/set', { accountId: anAcc, create: {
       d: { '@type': 'Directory', name: folderName, parentId: null,
            shareWith: { [raAcc]: { mayRead: true, mayAddChildren: false, mayRename: false, mayDelete: false, mayModifyContent: false, mayShare: false } } },
-      f: { '@type': 'File', name: 'Shared report.docx', parentId: '#d', blobId: originalBlob,
+      f: { '@type': 'File', name: 'Shared report.docx', parentId: '#d', blobId: shareBlob,
            mediaType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' } } }, 'sh']]);
     const fileId = made[0][1].created?.f?.id;
     if (!fileId) throw new Error('share setup refused: ' + JSON.stringify(made[0][1].notCreated ?? made[0][1]).slice(0, 400));
@@ -281,19 +284,46 @@ async function shot(page, name) { await page.screenshot({ path: path.join(OUT, n
 
   // Put anita's Files back as provisioned: the sample document's original contents, and the
   // nodes this run made (new spreadsheets, copies, the shared folder) removed on the server.
+  // Every step is checked: a sample left changed makes the next run start from wrong data, so a
+  // clean-up that did not take fails the run even when every check passed.
+  let cleanupOk = false;
   try {
+    const problems = [];
     const before = new Set(all0.map((n) => n.id));
-    const made = (await nodes(an, anAcc)).filter((n) => !before.has(n.id));
+    const now0 = await nodes(an, anAcc);
+    const made = now0.filter((n) => !before.has(n.id));
     const folders = made.filter((n) => !n.blobId).map((n) => n.id);
     const files = made.filter((n) => n.blobId && !folders.includes(n.parentId)).map((n) => n.id);
-    const calls = [['FileNode/set', { accountId: anAcc, update: { [docx.id]: { blobId: originalBlob, modified: null } } }, 'r']];
+    const calls = [];
+    // originalBlob is unreachable once no file links it: upload the original bytes and link that
+    // id (as check 3 does). Skip it when the sample already holds the original.
+    if (now0.find((n) => n.id === docx.id)?.blobId !== originalBlob) {
+      const restore = await upload(an, anAcc, originalBytes, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+      calls.push(['FileNode/set', { accountId: anAcc, update: { [docx.id]: { blobId: restore, modified: null } } }, 'r']);
+    }
     if (files.length) calls.push(['FileNode/set', { accountId: anAcc, destroy: files }, 'df']);
     if (folders.length) calls.push(['FileNode/set', { accountId: anAcc, destroy: folders, onDestroyRemoveChildren: true }, 'dd']);
-    await jmap(an, calls);
-    console.log(`cleanup: sample restored, ${files.length} file(s) and ${folders.length} folder(s) removed on the server`);
-  } catch (e) { console.log('cleanup failed (not a test failure):', e.message); }
+    const res = calls.length ? await jmap(an, calls) : [];
+    for (const [name, body, tag] of res) {
+      if (name === 'error') problems.push(`${tag}: ${JSON.stringify(body).slice(0, 200)}`);
+      if (body.notUpdated && Object.keys(body.notUpdated).length) problems.push(`sample not updated: ${JSON.stringify(body.notUpdated).slice(0, 200)}`);
+      if (body.notDestroyed && Object.keys(body.notDestroyed).length) problems.push(`not destroyed: ${JSON.stringify(body.notDestroyed).slice(0, 200)}`);
+    }
+    // read back: the sample holds the original bytes again and none of the run's nodes is left
+    const after = await nodes(an, anAcc);
+    const sample = after.find((n) => n.id === docx.id);
+    if (!sample) problems.push('the sample document is gone');
+    else if (sample.blobId !== originalBlob && !(await download(an, anAcc, sample.blobId)).equals(originalBytes)) {
+      problems.push(`sample holds blob ${sample.blobId.slice(0, 8)}…, not the original ${originalBlob.slice(0, 8)}…`);
+    }
+    const left = after.filter((n) => !before.has(n.id));
+    if (left.length) problems.push(`${left.length} node(s) from this run still there: ${left.map((n) => n.name).join(', ').slice(0, 200)}`);
+    if (problems.length) throw new Error(problems.join('; '));
+    cleanupOk = true;
+    console.log(`cleanup: sample restored and verified (blob ${sample.blobId.slice(0, 8)}…), ${files.length} file(s) and ${folders.length} folder(s) removed on the server`);
+  } catch (e) { console.log(`cleanup FAILED: ${e.message}. Restore anita's "Elementary school template.docx" before the next run.`); }
   fs.writeFileSync(path.join(OUT, 'results.json'), JSON.stringify(results, null, 2));
   const failed = results.filter((r) => !r.ok).length;
-  console.log(`office-browser: ${results.length - failed} passed, ${failed} failed; screens in ${OUT}`);
-  process.exit(failed ? 1 : 0);
+  console.log(`office-browser: ${results.length - failed} passed, ${failed} failed${cleanupOk ? '' : ', cleanup FAILED'}; screens in ${OUT}`);
+  process.exit(failed || !cleanupOk ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });
