@@ -192,7 +192,7 @@ function ToolbarSkeleton({ text }: { text?: CalendarSkeletonText }) {
                 <SkLine w="6rem" />
               )}
             </span>
-            <kbd className="xs-kbd pointer-coarse:hidden">/</kbd>
+            <span className="pointer-coarse:hidden"><kbd className="xs-kbd">/</kbd></span>
           </span>
         </span>
         <IconSlot icon={MoreVertical} />
@@ -249,71 +249,74 @@ function SidebarSkeleton({ text }: { text?: CalendarSkeletonText }) {
   const columns = "grid grid-cols-7 boot-cal-weeknums:grid-cols-[1.25rem_repeat(7,minmax(0,1fr))]";
   const chevron = "flex items-center justify-center h-8 w-8";
   return (
-    <div
-      data-surface="surface2"
-      className="xs-pane hidden lg:flex lg:boot-cal-collapsed:hidden flex-col border-e overflow-hidden flex-shrink-0"
-      style={{ width: "var(--boot-cal-sidebar-w, 256px)" }}
-    >
-      {/* CalendarSidebarHeader */}
-      <div className="px-3 h-14 box-content border-b flex items-center justify-between flex-shrink-0">
-        <Word text={text?.title} w="4.5rem" size="sm" weight="semibold" />
-        <IconSlot icon={Plus} />
-      </div>
-      <div className="flex-1 overflow-hidden py-3">
-        {/* MiniCalendar */}
-        <div className="px-3">
-          <div className="flex items-center justify-between mb-2">
-            <span className={chevron}>
-              <ChevronLeft className="xs-ic" data-size="sm" data-tone="muted" aria-hidden="true" />
-            </span>
-            <span className="inline-flex items-center gap-1 h-7 px-2">
-              <SkLine h={12} w="6.5rem" />
-              <ChevronDown className="xs-ic" data-size="xs" data-tone="muted" aria-hidden="true" />
-            </span>
-            <span className={chevron}>
-              <ChevronRight className="xs-ic" data-size="sm" data-tone="muted" aria-hidden="true" />
-            </span>
-          </div>
-          <div className={columns}>
-            {weekNumberCell}
-            {repeat(7, () => (
-              <Line className="justify-center h-[0.9375rem] my-1" bar={6} w="0.875rem" />
-            ))}
-          </div>
-          {/* 4 to 6 weeks: as many as the month has (--boot-cal-mini-rows). */}
-          <div className={cn(columns, "sk-cal-mini-days overflow-hidden auto-rows-[1.75rem] pointer-coarse:auto-rows-[2.75rem] items-center justify-items-center")}>
-            {repeat(6, () => (
-              <>
-                {weekNumberCell}
-                {repeat(7, () => <SkLine h={8} w="0.75rem" />)}
-              </>
-            ))}
-          </div>
+    <div className="hidden lg:flex lg:boot-cal-collapsed:hidden flex-shrink-0">
+      {/* Shown and hidden by this wrapper, not the pane: display.css lets a library class's plain and breakpoint display win over a custom variant (lg:boot-cal-collapsed:hidden). */}
+      <div
+        data-surface="surface2"
+        className="xs-pane flex flex-col border-e overflow-hidden flex-shrink-0"
+        style={{ width: "var(--boot-cal-sidebar-w, 256px)" }}
+      >
+        {/* CalendarSidebarHeader */}
+        <div className="px-3 h-14 box-content border-b flex items-center justify-between flex-shrink-0">
+          <Word text={text?.title} w="4.5rem" size="sm" weight="semibold" />
+          <IconSlot icon={Plus} />
         </div>
-        {/* CalendarSidebarPanel: one section of calendars. */}
-        <div className="mt-4">
-          {/* The tasks entry, when tasks are on. */}
-          <div
-            className="hidden boot-cal-tasks-on:flex items-center gap-2 px-3 mb-2 min-h-8 pointer-coarse:min-h-11"
-            style={{ paddingBlock: "var(--density-sidebar-py, 4px)" }}
-          >
-            <ListTodo className="xs-ic" data-size="sm" data-tone="muted" aria-hidden="true" />
-            <Word text={text?.tasks} w="3rem" size="sm" />
+        <div className="flex-1 overflow-hidden py-3">
+          {/* MiniCalendar */}
+          <div className="px-3">
+            <div className="flex items-center justify-between mb-2">
+              <span className={chevron}>
+                <ChevronLeft className="xs-ic" data-size="sm" data-tone="muted" aria-hidden="true" />
+              </span>
+              <span className="inline-flex items-center gap-1 h-7 px-2">
+                <SkLine h={12} w="6.5rem" />
+                <ChevronDown className="xs-ic" data-size="xs" data-tone="muted" aria-hidden="true" />
+              </span>
+              <span className={chevron}>
+                <ChevronRight className="xs-ic" data-size="sm" data-tone="muted" aria-hidden="true" />
+              </span>
+            </div>
+            <div className={columns}>
+              {weekNumberCell}
+              {repeat(7, () => (
+                <Line className="justify-center h-[0.9375rem] my-1" bar={6} w="0.875rem" />
+              ))}
+            </div>
+            {/* 4 to 6 weeks: as many as the month has (--boot-cal-mini-rows). */}
+            <div className={cn(columns, "sk-cal-mini-days overflow-hidden auto-rows-[1.75rem] pointer-coarse:auto-rows-[2.75rem] items-center justify-items-center")}>
+              {repeat(6, () => (
+                <>
+                  {weekNumberCell}
+                  {repeat(7, () => <SkLine h={8} w="0.75rem" />)}
+                </>
+              ))}
+            </div>
           </div>
-          {/* A section header, its add button taking the row to 32px. */}
-          <div className="flex items-center gap-1 px-3 h-8">
-            <ChevronDown className="xs-ic" data-size="xs" data-tone="muted" aria-hidden="true" />
-            <SkLine h={8} w="4rem" />
-          </div>
-          {repeat(4, (i) => (
+          {/* CalendarSidebarPanel: one section of calendars. */}
+          <div className="mt-4">
+            {/* The tasks entry, when tasks are on. */}
             <div
-              className="flex items-center gap-2 ps-5 pe-3 min-h-8 pointer-coarse:min-h-11"
+              className="hidden boot-cal-tasks-on:flex items-center gap-2 px-3 mb-2 min-h-8 pointer-coarse:min-h-11"
               style={{ paddingBlock: "var(--density-sidebar-py, 4px)" }}
             >
-              <SkBox w={14} h={14} />
-              <SkLine w={textWidth(i, 30, 35)} />
+              <ListTodo className="xs-ic" data-size="sm" data-tone="muted" aria-hidden="true" />
+              <Word text={text?.tasks} w="3rem" size="sm" />
             </div>
-          ))}
+            {/* A section header, its add button taking the row to 32px. */}
+            <div className="flex items-center gap-1 px-3 h-8">
+              <ChevronDown className="xs-ic" data-size="xs" data-tone="muted" aria-hidden="true" />
+              <SkLine h={8} w="4rem" />
+            </div>
+            {repeat(4, (i) => (
+              <div
+                className="flex items-center gap-2 ps-5 pe-3 min-h-8 pointer-coarse:min-h-11"
+                style={{ paddingBlock: "var(--density-sidebar-py, 4px)" }}
+              >
+                <SkBox w={14} h={14} />
+                <SkLine w={textWidth(i, 30, 35)} />
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     </div>

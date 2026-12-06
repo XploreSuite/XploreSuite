@@ -144,7 +144,7 @@ function SidebarSkeleton({ embedded }: { embedded: boolean }) {
             <span className="hidden desk:flex items-center justify-center h-8 w-8 flex-shrink-0">
               <ChevronsLeft className="xs-ic desk:max-lg:hidden" data-size="sm" data-tone="muted" />
               {/* A compact desktop folds the sidebar to its icons (sidebarFolded). */}
-              <ChevronsRight className="xs-ic hidden desk:max-lg:block" data-size="sm" data-tone="muted" />
+              <span className="hidden desk:max-lg:flex"><ChevronsRight className="xs-ic" data-size="sm" data-tone="muted" /></span>
             </span>
             <span className="flex flex-1 min-w-0 items-center gap-2 px-2 py-1.5 desk:max-lg:hidden desk:boot-sidebar-compose:hidden">
               <Box w={36} h={36} round />
@@ -706,10 +706,12 @@ export function MailSkeletonBody({ embedded = false }: { embedded?: boolean }) {
               <Box w="100%" h="100%" />
             </span>
           </div>
-          {/* The reading pane. */}
+          {/* The reading pane. Not a library element itself (ReaderFrame inside is the pane): its show and
+              hide ride on custom variants (boot-open, boot-onepane), which display.css would overrule on a
+              library class. */}
           <div
             className={cn(
-              "xs-pane flex flex-col flex-1 min-w-0 h-full desk:relative",
+              "flex flex-col flex-1 min-w-0 h-full desk:relative",
               "max-desk:hidden max-desk:boot-open:flex",
               "desk:boot-onepane:hidden desk:boot-onepane:boot-open:flex",
               !embedded && "desk:boot-horizontal:hidden desk:boot-horizontal:boot-open:flex desk:boot-horizontal:h-auto desk:boot-horizontal:min-h-0",

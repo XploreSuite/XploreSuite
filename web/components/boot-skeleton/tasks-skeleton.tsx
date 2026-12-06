@@ -40,42 +40,45 @@ export function tasksSkeletonText(t: (key: string) => string, tSidebar: (key: st
 /** The inline sidebar of a desktop: header, filters (SidebarNav) and one section of task lists. */
 function SidebarSkeleton({ text }: { text?: TasksSkeletonText }) {
   return (
-    <div
-      data-surface="surface2"
-      className="xs-pane hidden lg:flex lg:boot-cal-collapsed:hidden flex-col border-e overflow-hidden flex-shrink-0"
-      style={{ width: "var(--boot-cal-sidebar-w, 256px)" }}
-    >
-      <div data-surface="none" className="xs-pane px-3 h-14 box-content border-b flex items-center justify-between flex-shrink-0">
-        <Word text={text?.title} w="4rem" size="sm" weight="semibold" />
-        <IconSlot icon={Plus} />
-      </div>
-      <div className="flex-1 overflow-hidden py-1">
-        {/* TasksSidebarFilters: the library SidebarNav; the filter starts at "all" on every load (stores/task-store.ts). */}
-        <div className="xs-sidenav mb-3">
-          <div className="xs-sidenav-group">
-            <div className="xs-sidenav-list">
-              <div>
-                {FILTER_ICONS.map((Icon, i) => (
-                  <span key={i} className="xs-sidenav-item" aria-current={i === 0 ? "page" : undefined}>
-                    <Icon className="xs-ic" aria-hidden="true" />
-                    <span className="xs-sidenav-lbl">{text?.filters?.[i] ?? <SkLine w="3.5rem" />}</span>
-                  </span>
-                ))}
+    <div className="hidden lg:flex lg:boot-cal-collapsed:hidden flex-shrink-0">
+      {/* Shown and hidden by this wrapper, not the pane: display.css lets a library class's plain and breakpoint display win over a custom variant (lg:boot-cal-collapsed:hidden). */}
+      <div
+        data-surface="surface2"
+        className="xs-pane flex flex-col border-e overflow-hidden flex-shrink-0"
+        style={{ width: "var(--boot-cal-sidebar-w, 256px)" }}
+      >
+        <div data-surface="none" className="xs-pane px-3 h-14 box-content border-b flex items-center justify-between flex-shrink-0">
+          <Word text={text?.title} w="4rem" size="sm" weight="semibold" />
+          <IconSlot icon={Plus} />
+        </div>
+        <div className="flex-1 overflow-hidden py-1">
+          {/* TasksSidebarFilters: the library SidebarNav; the filter starts at "all" on every load (stores/task-store.ts). */}
+          <div className="xs-sidenav mb-3">
+            <div className="xs-sidenav-group">
+              <div className="xs-sidenav-list">
+                <div>
+                  {FILTER_ICONS.map((Icon, i) => (
+                    <span key={i} className="xs-sidenav-item" aria-current={i === 0 ? "page" : undefined}>
+                      <Icon className="xs-ic" aria-hidden="true" />
+                      <span className="xs-sidenav-lbl">{text?.filters?.[i] ?? <SkLine w="3.5rem" />}</span>
+                    </span>
+                  ))}
+                </div>
               </div>
             </div>
           </div>
-        </div>
-        <div className="mt-4">
-          <div className="flex items-center gap-1 px-3 h-8">
-            <ChevronDown className="xs-ic" data-size="xs" data-tone="muted" aria-hidden="true" />
-            <SkLine w="4rem" h={8} />
-          </div>
-          {repeat(3, (i) => (
-            <div className="flex items-center gap-2 ps-5 pe-3 min-h-8 pointer-coarse:min-h-11" style={{ paddingBlock: "var(--density-sidebar-py, 4px)" }}>
-              <SkBox w={14} h={14} />
-              <SkLine w={textWidth(i, 30, 35)} />
+          <div className="mt-4">
+            <div className="flex items-center gap-1 px-3 h-8">
+              <ChevronDown className="xs-ic" data-size="xs" data-tone="muted" aria-hidden="true" />
+              <SkLine w="4rem" h={8} />
             </div>
-          ))}
+            {repeat(3, (i) => (
+              <div className="flex items-center gap-2 ps-5 pe-3 min-h-8 pointer-coarse:min-h-11" style={{ paddingBlock: "var(--density-sidebar-py, 4px)" }}>
+                <SkBox w={14} h={14} />
+                <SkLine w={textWidth(i, 30, 35)} />
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     </div>

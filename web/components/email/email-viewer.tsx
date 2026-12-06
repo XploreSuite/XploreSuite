@@ -4927,7 +4927,7 @@ export function EmailViewer({
             title={t('spam.not_spam_title')}
           >
             <ShieldCheck className="xs-ic" data-size="sm" data-tone={mvViewer ? undefined : "ok"} />
-            {showToolbarLabels && <span data-toolbar-label="primary" className="xs-reader-tb-label sm:hidden sm:whitespace-nowrap sm:@[30rem]/reader-toolbar:inline">{t('spam.not_spam_title')}</span>}
+            {showToolbarLabels && <span data-toolbar-label="primary" className="xs-reader-tb-label sm:hidden">{t('spam.not_spam_title')}</span>}
           </Button>
         )}
         {isInTrashFolder && restoreTarget && onMoveToMailbox && (
@@ -4944,7 +4944,7 @@ export function EmailViewer({
             aria-label={tActions('restore')}
           >
             <Undo className="w-4 h-4" />
-            {showToolbarLabels && <span data-toolbar-label="primary" className="xs-reader-tb-label sm:hidden sm:whitespace-nowrap sm:@[30rem]/reader-toolbar:inline">{tActions('restore')}</span>}
+            {showToolbarLabels && <span data-toolbar-label="primary" className="xs-reader-tb-label sm:hidden">{tActions('restore')}</span>}
           </Button>
         )}
         {!savedFile && archiveInbox && onMoveToMailbox && !isInJunkFolder && !isInTrashFolder && (
@@ -4959,7 +4959,7 @@ export function EmailViewer({
             title={withShortcut(tP3('move_to_inbox'), 'archive')}
           >
             <Inbox className="w-4 h-4" />
-            {showToolbarLabels && <span data-toolbar-label="primary" className="xs-reader-tb-label sm:hidden sm:whitespace-nowrap sm:@[30rem]/reader-toolbar:inline">{tP3('move_to_inbox')}</span>}
+            {showToolbarLabels && <span data-toolbar-label="primary" className="xs-reader-tb-label sm:hidden">{tP3('move_to_inbox')}</span>}
           </Button>
         )}
         {archiveActionEnabled && !savedFile && !archiveInbox && !isInJunkFolder && !isInTrashFolder && (
@@ -4973,7 +4973,7 @@ export function EmailViewer({
             title={withShortcut(t('archive'), 'archive')}
           >
             <Archive className="w-4 h-4" />
-            {showToolbarLabels && <span data-toolbar-label="primary" className="xs-reader-tb-label sm:hidden sm:whitespace-nowrap sm:@[30rem]/reader-toolbar:inline">{t('archive')}</span>}
+            {showToolbarLabels && <span data-toolbar-label="primary" className="xs-reader-tb-label sm:hidden">{t('archive')}</span>}
           </Button>
         )}
         {/* Delete */}
@@ -4986,7 +4986,7 @@ export function EmailViewer({
           data-testid="reader-delete"
         >
           <Trash2 className="w-4 h-4" />
-          {showToolbarLabels && <span data-toolbar-label="primary" className="xs-reader-tb-label sm:hidden sm:whitespace-nowrap sm:@[30rem]/reader-toolbar:inline">{deleteIsPermanent ? tActions('delete_forever') : t('delete')}</span>}
+          {showToolbarLabels && <span data-toolbar-label="primary" className="xs-reader-tb-label sm:hidden">{deleteIsPermanent ? tActions('delete_forever') : t('delete')}</span>}
         </Button>)}
         {/* Move to folder */}
         {canMoveAnywhere && onMoveToMailbox && (
@@ -5006,7 +5006,7 @@ export function EmailViewer({
               aria-expanded={moveMenuOpen}
             >
               <FolderInput className="w-4 h-4" />
-              {showToolbarLabels && <span data-toolbar-label="primary" className="xs-reader-tb-label sm:hidden sm:whitespace-nowrap sm:@[30rem]/reader-toolbar:inline">{t('move')}</span>}
+              {showToolbarLabels && <span data-toolbar-label="primary" className="xs-reader-tb-label sm:hidden">{t('move')}</span>}
             </Button>
             <ContextMenu ref={moveMenu.menuRef} isOpen={moveMenuOpen} position={moveMenu.contextMenu.position} onClose={closeMoveMenu} label={t('move_to')}>
               <div className="w-64 max-w-full" data-reader-move-menu="">
@@ -5038,7 +5038,7 @@ export function EmailViewer({
               data-testid="reader-move-unavailable"
             >
               <FolderInput className="w-4 h-4" />
-              {showToolbarLabels && <span data-toolbar-label="primary" className="xs-reader-tb-label sm:hidden sm:whitespace-nowrap sm:@[30rem]/reader-toolbar:inline">{t('move')}</span>}
+              {showToolbarLabels && <span data-toolbar-label="primary" className="xs-reader-tb-label sm:hidden">{t('move')}</span>}
             </Button>
           </div>
         )}
@@ -5061,7 +5061,7 @@ export function EmailViewer({
             aria-expanded={tagMenuOpen}
           >
             <Tag className="w-4 h-4" />
-            {showToolbarLabels && <span data-toolbar-label="" className="xs-reader-tb-label sm:hidden sm:whitespace-nowrap sm:@[30rem]/reader-toolbar:inline">{t('tag')}</span>}
+            {showToolbarLabels && <span data-toolbar-label="" className="xs-reader-tb-label sm:hidden">{t('tag')}</span>}
           </Button>
           <ContextMenu ref={tagMenu.menuRef} isOpen={tagMenuOpen} position={tagMenu.contextMenu.position} onClose={closeTagMenu} label={t('tag')}>
             <div className="w-56">
@@ -5094,7 +5094,7 @@ export function EmailViewer({
             ) : (
               <ShieldAlert className="xs-ic" data-size="sm" data-tone={mvViewer ? undefined : "bad"} />
             )}
-            {showToolbarLabels && <span data-toolbar-label="" className="xs-reader-tb-label sm:hidden sm:whitespace-nowrap sm:@[30rem]/reader-toolbar:inline">{isInJunkFolder ? t('spam.not_spam_title') : t('spam.button_title')}</span>}
+            {showToolbarLabels && <span data-toolbar-label="" className="xs-reader-tb-label sm:hidden">{isInJunkFolder ? t('spam.not_spam_title') : t('spam.button_title')}</span>}
           </Button>
         )}
 

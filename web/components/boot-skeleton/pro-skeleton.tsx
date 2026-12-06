@@ -100,11 +100,10 @@ export function ProFrameSkeleton({
         <RailSkeleton search className="flex" />
         <div className="relative flex flex-row flex-1 overflow-hidden min-w-0">
           <PaneSkeleton pane="main" bodies={bodies} />
-          <span
-            aria-hidden="true"
-            data-orientation="vertical"
-            className="xs-sep hidden boot-pro-split:block boot-pro-split-left:-order-1"
-          />
+          {/* Shown by the wrapper: display.css's `hidden` on a library class (xs-sep) would win over boot-pro-split:. */}
+          <span aria-hidden="true" className="hidden boot-pro-split:flex boot-pro-split-left:-order-1">
+            <span data-orientation="vertical" className="xs-sep" />
+          </span>
           <PaneSkeleton pane="split" bodies={bodies} className="hidden boot-pro-split:flex boot-pro-split-left:order-first" />
         </div>
       </div>
