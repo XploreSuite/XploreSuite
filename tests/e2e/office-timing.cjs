@@ -89,10 +89,28 @@ async function signIn(page, base, user, pw) {
   await finishSignIn(page, user, pw);
 }
 
+/** True while a web-storage record of the page has `sealed: null` (a token still being sealed), or the page cannot be read. */
+async function sealPending(page) {
+  return page.evaluate(() => {
+    for (const store of [window.localStorage, window.sessionStorage]) {
+      for (let i = 0; i < store.length; i++) {
+        const v = store.getItem(store.key(i));
+        if (!v || !v.includes('"sealed":null')) continue;
+        try {
+          if (JSON.parse(v).sealed === null) return true;
+        } catch {
+          // not JSON: not a token record
+        }
+      }
+    }
+    return false;
+  }).catch(() => true);
+}
+
 /**
  * From wherever the page is, through the sign-in steps until the app is open: the app's own
  * sign-in page ("Sign in", to the server), the server's form (#password), its consent (#allow-btn).
- * A server session that is still valid skips the form. Done after 2 s in the app.
+ * A server session that is still valid skips the form. Done after 2 s in the app with its session stored (sealed).
  */
 async function finishSignIn(page, user, pw) {
   const deadline = Date.now() + 90000;
@@ -114,7 +132,11 @@ async function finishSignIn(page, user, pw) {
     } else if (signInCard) {
       await page.getByRole('button', { name: /^sign in$/i }).click();
     } else if (inApp) {
-      if (++settled >= 8) return;
+      // Signed in only once the app has stored the session: its token record has `sealed: null`
+      // while it is still being sealed (web/lib/auth/lite-tokens.ts), and a page load before the
+      // seal ends drops the record and shows sign-in (run 14: Sheets landed on /login this way).
+      if (await sealPending(page)) settled = 0;
+      else if (++settled >= 8) return;
       await page.waitForTimeout(250);
       continue;
     }
