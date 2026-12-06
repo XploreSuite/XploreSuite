@@ -40,7 +40,7 @@ describe('shell labels', () => {
     const bar = render(<NavigationRail orientation="horizontal" />);
     expect(screen.getByRole('link', { name: /update_important/ })).toBeInTheDocument();
     bar.unmount();
-    render(<MvTopBar showMenuButton={false} />);
+    render(<MvTopBar />);
     expect(screen.getByRole('link', { name: 'admin, update_important' })).toBeInTheDocument();
   });
 
