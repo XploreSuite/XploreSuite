@@ -41,7 +41,7 @@ function ButtonDemo() {
           <Button variant="ghost" disabled>More</Button>
         </ButtonGroup>
       </Specimen>
-      <Specimen label="Status tones ok · warn · bad (an invitation's answers, Maybe chosen)">
+      <Specimen label="Status tones ok · warn · bad: neutral until chosen, the chosen answer filled (Maybe)">
         <ButtonGroup>
           <Button size="sm" variant="secondary" tone="ok" aria-pressed={false}>Accept</Button>
           <Button size="sm" variant="secondary" tone="warn" aria-pressed leadingIcon={<IconCheck {...ic} />}>Maybe</Button>

@@ -64,7 +64,8 @@ describe('Button', () => {
     expect(screen.getByText('Send')).not.toHaveAttribute('data-tone');
   });
 
-  it('carries the status tones ok / warn / bad with aria-pressed for a chosen answer', () => {
+  // Neutral until chosen: styles/actions.css colours a tone only with aria-pressed="true".
+  it('carries the status tones ok / warn / bad, filled only when pressed (the chosen answer)', () => {
     render(
       <>
         <Button variant="secondary" tone="ok" aria-pressed>Accept</Button>

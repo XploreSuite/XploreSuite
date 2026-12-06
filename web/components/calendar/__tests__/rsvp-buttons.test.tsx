@@ -7,9 +7,9 @@ import { ParticipantStatusBadge, RsvpButtons } from '../rsvp-buttons';
 // uses the darker status shades; a chosen answer gets dark text.
 
 describe('participation status colours', () => {
-  // The library Button's status tones (styles/actions.css .xs-btn[data-tone]): the text in the
-  // theme's readable status shade (--xs-c-*-fg), the chosen answer filled with the pair swapped.
-  it('writes each answer in its readable status tone', () => {
+  // The library Button's status tones (styles/actions.css .xs-btn[data-tone][aria-pressed]): the
+  // answers are neutral secondary buttons; only the chosen one is filled in its status pair.
+  it('gives each answer its status tone, none of them pressed', () => {
     render(<RsvpButtons status={null} onRespond={vi.fn()} />);
     const tones = screen.getAllByRole('button').map((b) => [b.textContent, b.getAttribute('data-tone'), b.getAttribute('aria-pressed')]);
     expect(tones).toEqual([
@@ -17,7 +17,10 @@ describe('participation status colours', () => {
       ['participants.maybe', 'warn', 'false'],
       ['participants.decline', 'bad', 'false'],
     ]);
-    for (const b of screen.getAllByRole('button')) expect(b).toHaveAttribute('data-variant', 'secondary');
+    for (const b of screen.getAllByRole('button')) {
+      expect(b).toHaveAttribute('data-variant', 'secondary');
+      expect(b.className).not.toMatch(/text-(success|warning|destructive)/);
+    }
   });
 
   it('fills the chosen answer (aria-pressed) and marks it', () => {

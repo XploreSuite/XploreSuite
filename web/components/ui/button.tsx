@@ -74,8 +74,8 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
   trailingIcon?: React.ReactNode;
   /** muted: a quiet way out in the muted text colour (quiet variant); danger: a destructive verb among
    *  secondary buttons, red on hover (secondary variant). Same names as IconButton's tone.
-   *  ok / warn / bad: an answer in a status colour (Accept / Maybe / Decline), coloured text on the
-   *  secondary button and filled in that colour while chosen (aria-pressed="true"). */
+   *  ok / warn / bad: an answer's status colour (Accept / Maybe / Decline): the button stays neutral
+   *  and is filled in that colour only while it is the chosen one (aria-pressed="true"). */
   tone?: "muted" | "danger" | "ok" | "warn" | "bad";
   /** A row action among detail rows (an event's "Add a note…"): full width, start-aligned, no
    *  inline padding so its icon sits in the rows' icon column, regular weight, no hover fill.

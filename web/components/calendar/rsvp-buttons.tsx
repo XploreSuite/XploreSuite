@@ -51,8 +51,8 @@ export function ParticipantStatusBadge({ status, className }: { status: Status; 
   );
 }
 
-// Each answer in its status colour, the chosen one filled (Button tone ok / warn / bad,
-// styles/actions.css: the theme's status pair, AA in every theme and mode).
+// Neutral secondary buttons; the chosen answer is filled in its status colour (Button tone
+// ok / warn / bad with aria-pressed, styles/actions.css: the theme's status pair, AA in every theme).
 const ANSWERS: { status: Status; label: string; tone: "ok" | "warn" | "bad" }[] = [
   { status: "accepted", label: "participants.accept", tone: "ok" },
   { status: "tentative", label: "participants.maybe", tone: "warn" },
