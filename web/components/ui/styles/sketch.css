@@ -1,0 +1,72 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+ * Sketches (sketch.tsx): tiny drawings of the app that show what a setting does before it is applied
+ * (an accessibility preset, a layout). They are pictures, not data, and are hidden from screen readers;
+ * the words next to them say the same thing.
+ *
+ * Sizes are in px ON PURPOSE: a drawing keeps its proportions whatever text size, zoom preset or
+ * density the user has set, so the bars, dots and outlines stay readable as a picture. Colours are
+ * theme tokens only, so every drawing follows the theme it is shown in.
+ *
+ *   <span class="xs-sketch">                          the frame (104 x 68)
+ *     <span class="xs-sketch-row" [data-sel] [data-focus="inset|thick"]>   a list row; focus = the theme focus outline
+ *     <span class="xs-sketch-bar" data-tone="soft|strong|accent|accent-solid" [data-thick] [data-grow]>  a line of text
+ *     <span class="xs-sketch-dot" [data-tone="accent"]>  an avatar (soft) or a marker
+ *     <span class="xs-sketch-link">                   an underlined link
+ *     <span class="xs-sketch-panel" [data-edge="end|bottom"] [data-raised]>  a solid panel, a side column, a toast
+ *     <span class="xs-sketch-tab">                    a lit browser tab
+ *     <span class="xs-sketch-sample" data-kind="large|dyslexia">  a text sample
+ *     <span class="xs-sketch-ic" [data-tone] [data-fill]>, <span class="xs-sketch-badge">  an icon, an icon on a disc
+ */
+.xs-sketch {
+  position: relative; display: flex; flex: none; width: 104px; height: 68px; overflow: hidden;
+  border: 1px solid var(--xs-c-border); border-radius: var(--xs-r-check); background: var(--xs-c-bg); color: var(--xs-c-text);
+  pointer-events: none; user-select: none;
+}
+
+.xs-sketch-bar { display: block; flex: none; height: 3px; border-radius: var(--xs-ui-mark-r); background: var(--xs-c-muted); opacity: .35; }
+.xs-sketch-bar[data-tone="strong"] { background: var(--xs-c-text); opacity: .7; }
+.xs-sketch-bar[data-tone="accent"] { background: var(--xs-c-primary); opacity: .7; }
+.xs-sketch-bar[data-tone="accent-solid"] { background: var(--xs-c-primary); opacity: 1; }
+.xs-sketch-bar[data-thick] { height: 4px; }
+.xs-sketch-bar[data-grow] { flex: 1; }
+
+.xs-sketch-dot { display: block; flex: none; border-radius: 50%; background: var(--xs-c-primary); opacity: .4; }
+.xs-sketch-dot[data-tone="accent"] { opacity: 1; }
+
+.xs-sketch-row { display: flex; align-items: center; min-width: 0; border-radius: var(--xs-r-check); }
+.xs-sketch-row[data-sel] { background: var(--xs-c-sel); }
+/* the focus outline as the theme draws it: inset (the usual row focus) or thick (a low-vision preset) */
+.xs-sketch-row[data-focus="inset"] { outline: 2px solid var(--xs-c-focus); outline-offset: -2px; }
+.xs-sketch-row[data-focus="thick"] { outline: 2.5px solid var(--xs-c-focus); outline-offset: 0; }
+
+.xs-sketch-link { display: block; flex: none; border-bottom: 2px solid var(--xs-c-primary); padding-bottom: 1px; }
+
+.xs-sketch-panel { display: flex; min-width: 0; border-radius: var(--xs-r-check); background: var(--xs-c-surface2); }
+.xs-sketch-panel[data-edge] { border-radius: 0; }
+.xs-sketch-panel[data-edge="end"] { border-inline-end: 1px solid var(--xs-c-border); }
+.xs-sketch-panel[data-edge="bottom"] { border-bottom: 1px solid var(--xs-c-border); }
+.xs-sketch-panel[data-raised] { border: 1px solid var(--xs-c-border); box-shadow: var(--xs-shadow-pop); }
+
+.xs-sketch-tab {
+  display: flex; align-items: center; min-width: 0;
+  border-start-start-radius: var(--xs-r-check); border-start-end-radius: var(--xs-r-check);
+  background: color-mix(in srgb, var(--xs-c-primary) 25%, transparent);
+}
+
+.xs-sketch-sample { display: block; line-height: 1; color: var(--xs-c-text); }
+.xs-sketch-sample[data-kind="large"] { font-size: 20px; font-weight: 700; }
+/* The dyslexia preset's font as the preset applies it (app/accessibility.css, data-app-font="atkinson"):
+   no token carries it on its own, so it is named here, once. Letter spacing is the preset's "wider" step. */
+.xs-sketch-sample[data-kind="dyslexia"] {
+  font-size: 14px; letter-spacing: .12em;
+  font-family: "Atkinson Hyperlegible Next", var(--xs-font-ui); /* literal-ok: the dyslexia preset's own font, see the note above */
+}
+
+.xs-sketch-ic { display: block; flex: none; color: var(--xs-c-muted); }
+.xs-sketch-ic > svg { display: block; width: 100%; height: 100%; }
+.xs-sketch-ic[data-tone="accent"] { color: var(--xs-c-primary); }
+.xs-sketch-ic[data-tone="strong"] { color: var(--xs-c-text); }
+.xs-sketch-ic[data-tone="faint"] { opacity: .6; }
+.xs-sketch-ic[data-fill] > svg { fill: var(--xs-c-bg); }
+.xs-sketch-badge { display: flex; flex: none; align-items: center; justify-content: center; border-radius: 50%; background: var(--xs-c-text); color: var(--xs-c-bg); opacity: .8; }
+.xs-sketch-badge > svg { display: block; width: 70%; height: 70%; }

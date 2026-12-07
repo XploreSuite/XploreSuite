@@ -32,5 +32,6 @@
 @import "./contacts.css";
 @import "./file-list.css";
 @import "./game.css";
+@import "./sketch.css";
 /* last: a screen's show/hide utilities (md:hidden, max-desk:flex) on library elements */
 @import "./display.css";

@@ -32,5 +32,6 @@ import { sections as filesDialogs } from "./files-dialogs";
 import { sections as filesSide } from "./files-side";
 import { sections as fileList } from "./file-list";
 import { sections as settingsParts } from "./settings-parts";
+import { sections as sketch } from "./sketch";
 
-export const GALLERY_SECTIONS: GallerySection[] = [...brand, ...shell, ...actions, ...inputs, ...data, ...overlays, ...navigation, ...office, ...listParts, ...listToolbars, ...tasks, ...listPickers, ...panes, ...reader, ...textRoles, ...compose, ...mailDialogs, ...mailApp, ...mailShell, ...composeForms, ...editorToolbarSections, ...conversation, ...calendarEditor, ...calendarGrid, ...contactsEditor, ...contacts, ...contactsList, ...filesDialogs, ...filesSide, ...fileList, ...settingsParts];
+export const GALLERY_SECTIONS: GallerySection[] = [...brand, ...shell, ...actions, ...inputs, ...data, ...overlays, ...navigation, ...office, ...listParts, ...listToolbars, ...tasks, ...listPickers, ...panes, ...reader, ...textRoles, ...compose, ...mailDialogs, ...mailApp, ...mailShell, ...composeForms, ...editorToolbarSections, ...conversation, ...calendarEditor, ...calendarGrid, ...contactsEditor, ...contacts, ...contactsList, ...filesDialogs, ...filesSide, ...fileList, ...settingsParts, ...sketch];
