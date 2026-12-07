@@ -70,6 +70,12 @@
 // group-detail (Kitchen team), contacts-duplicates (the Rajesh Pillai pair), contacts-directory, and
 // at phone width (390x844, unless --width/--height say otherwise) contacts-phone-list and
 // contacts-phone-detail.
+// Files screens (real-only: the mock has no files screen; on the e2e emulator the seeded folders and
+// files of web/e2e/support/mock-files.ts): files-list and files-grid (the root, in each layout),
+// files-details (Menus, Tasting menu.pdf picked, the details panel open), files-preview-image (Fish
+// moilee.png), files-preview-pdf (Tasting menu.pdf), files-preview-eml (the saved quote), files-picker
+// (Mail's composer, Attach > Attach from Files), and at phone width files-phone-list and
+// files-phone-preview (Fish moilee.png).
 // --clip=pane crops to the screen's pane (the part the mock's matching element shows).
 //
 // Theme and mode, the product's way: before the first load, the theme runtime's keys in
@@ -170,6 +176,15 @@ const eventCard = (title) => `[role="dialog"][aria-label^="${title}"]`;
 // a contact row in the list; the contacts app below the suite bar: its sidebar, list and open pane
 const CONTACT_ROW = "[data-contact-id]";
 const CONTACTS_PANE = 'main[data-pane="main"] >> xpath=..';
+// a file or folder in the Files list or grid; the Files app below the suite bar: its folder sidebar,
+// the list and the details panel
+const FILE_ITEM = "[data-resource]";
+const FILES_PANE = '[data-pane="sidebar"] >> xpath=..';
+/** A Files route: the folder path and, to open a file there, its name (each part encoded). */
+const filesPath = (folders, preview) =>
+  `/files${folders.map((f) => `/${encodeURIComponent(f)}`).join("")}${preview ? `?preview=${encodeURIComponent(preview)}` : ""}`;
+/** The file preview, open over the app, named by the file. */
+const filePreview = (name) => `[role="dialog"][aria-label="${name}"]`;
 /** A phone's window, for the screens drawn at phone width (--width/--height still win). */
 const PHONE = { width: 390, height: 844 };
 const SCREENS = {
@@ -287,6 +302,69 @@ const SCREENS = {
   "contacts-phone-detail": {
     realOnly: true, suiteApps: true, path: "/contacts/ct-priya", viewport: PHONE,
     ready: "text=priya@kovalamspice.example", // the contact fills the window; no list row shows
+  },
+  // Files (real-only, see the header).
+  "files-list": {
+    realOnly: true, suiteApps: true, path: "/files",
+    ready: FILE_ITEM, pane: FILES_PANE,
+    note: "the root: Menus, Invoices, Kitchen (shared), Archive (empty), a CSV, a text file, a deck; the list layout",
+    steps: (page) => page.getByRole("radio", { name: "List view" }).click(),
+  },
+  "files-grid": {
+    realOnly: true, suiteApps: true, path: "/files",
+    ready: FILE_ITEM, pane: FILES_PANE,
+    note: "the root in the grid layout",
+    steps: (page) => page.getByRole("radio", { name: "Grid view" }).click(),
+  },
+  "files-details": {
+    realOnly: true, suiteApps: true, path: filesPath(["Menus"]),
+    ready: '[data-resource="Tasting menu.pdf"]', pane: FILES_PANE,
+    note: "Menus, with Tasting menu.pdf picked and the details panel open",
+    steps: async (page) => {
+      await page.getByRole("radio", { name: "List view" }).click();
+      await page.locator('[data-resource="Tasting menu.pdf"]').first().click();
+      const details = page.getByRole("button", { name: "Details", exact: true });
+      if ((await details.getAttribute("aria-pressed")) !== "true") await details.click();
+      await page.getByRole("complementary", { name: "Details" }).waitFor({ timeout: 30000 });
+    },
+  },
+  "files-preview-image": {
+    realOnly: true, suiteApps: true, path: filesPath(["Menus", "Dish photos"], "Fish moilee.png"),
+    ready: filePreview("Fish moilee.png"), pane: filePreview("Fish moilee.png"),
+    note: "the preview of a picture (a dish on a plate, drawn by the seed)",
+    steps: (page) => page.locator(`${filePreview("Fish moilee.png")} img`).first().waitFor({ timeout: 30000 }),
+  },
+  "files-preview-pdf": {
+    realOnly: true, suiteApps: true, path: filesPath(["Menus"], "Tasting menu.pdf"),
+    ready: filePreview("Tasting menu.pdf"), pane: filePreview("Tasting menu.pdf"),
+    note: "the preview of a one-page PDF (the tasting menu); headless Chromium may draw no PDF viewer",
+  },
+  "files-preview-eml": {
+    realOnly: true, suiteApps: true, path: filesPath(["Invoices"], "Quote from Malabar Estates.eml"),
+    ready: filePreview("Quote from Malabar Estates.eml"), pane: filePreview("Quote from Malabar Estates.eml"),
+    note: "the preview of a saved e-mail: the Malabar Estates quote",
+    steps: (page) => page.getByText("Namaskaram Anitha,").first().waitFor({ timeout: 30000 }),
+  },
+  "files-picker": {
+    realOnly: true, suiteApps: true, path: "/mail",
+    ready: ROW, pane: '[data-testid="file-picker-dialog"]',
+    note: "Mail's composer, Attach > Attach from Files: the picker at the root",
+    steps: async (page) => {
+      await page.keyboard.press("c");
+      await page.waitForSelector('[data-testid="email-composer"]', { timeout: 30000 });
+      await page.locator('[data-testid="composer-attach-menu"]').click();
+      await page.getByText("Attach from Files", { exact: true }).click();
+      await page.locator('[data-testid="file-picker-dialog"]').getByText("Menus", { exact: true }).first().waitFor({ timeout: 30000 });
+    },
+  },
+  "files-phone-list": {
+    realOnly: true, suiteApps: true, path: "/files", viewport: PHONE,
+    ready: FILE_ITEM, // the whole window
+  },
+  "files-phone-preview": {
+    realOnly: true, suiteApps: true, path: filesPath(["Menus", "Dish photos"], "Fish moilee.png"), viewport: PHONE,
+    ready: filePreview("Fish moilee.png"),
+    steps: (page) => page.locator(`${filePreview("Fish moilee.png")} img`).first().waitFor({ timeout: 30000 }),
   },
   "tasks-list": {
     realOnly: true, suiteApps: true, path: "/tasks",

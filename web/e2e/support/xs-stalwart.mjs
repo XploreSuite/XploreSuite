@@ -29,7 +29,14 @@
 // session offers urn:ietf:params:jmap:principals, Principal/query lists them (text, name, email and
 // type conditions) and Principal/getAvailability answers with no busy time. ContactCard/query honours
 // inAddressBook and text (name, e-mail, phone, organisation), under AND/OR/NOT.
-// CalendarEvent/set, ContactCard/set and AddressBook/set keep what they are sent (create, update by JMAP patch, destroy) until the next
+// --suite-apps=seeded also seeds Files (e2e/support/mock-files.ts: folders, nested ones, pictures, PDFs,
+// a saved e-mail, text and office documents, a shared folder) and the storage quota: with a Quota record
+// seeded the session offers urn:ietf:params:jmap:quota and Quota/get lists it. FileNode/query honours
+// parentId and name; FileNode/set keeps what it is sent (Stalwart 1.0's shape: a create gets `@type`,
+// `mediaType`, its blob's size and server dates; onExists "rename" numbers a clashing name; a folder with
+// children is destroyed only with onDestroyRemoveChildren), and an upload's bytes are kept as a blob
+// (until the next reset), so a test can upload a file and open it.
+// CalendarEvent/set, ContactCard/set, AddressBook/set (and FileNode/set, above) keep what they are sent (create, update by JMAP patch, destroy) until the next
 // reset, with utcStart/utcEnd worked out for created and moved events, so a test can create, edit,
 // answer and delete events and tasks and see the result after a reload.
 //
@@ -64,6 +71,8 @@
 //   POST /__xs-mock/contacts           suite apps on and the contacts seed (mock-contacts.ts) with its
 //                                      directory, for this test; the next reset puts back what the server
 //                                      started with
+//   POST /__xs-mock/files              suite apps on and the Files seed (mock-files.ts) with its quota,
+//                                      for this test; the next reset puts back what the server started with
 //   POST /__xs-mock/calendar?now=<ms>  suite apps on and the calendar seed (mock-calendar.ts) built around
 //                                      that clock, for this test (the browser's clock is set to the same
 //                                      instant); the next reset puts back what the server started with
@@ -165,8 +174,15 @@ const SUITE_APP_CAPABILITIES = {
 /** The directory capability, offered while Principal records are seeded (mock-contacts.ts). */
 const PRINCIPALS_CAPABILITY = "urn:ietf:params:jmap:principals";
 
+/** The quota capability, offered while a Quota record is seeded (mock-files.ts). */
+const QUOTA_CAPABILITY = "urn:ietf:params:jmap:quota";
+
 export function jmapSession({ suiteApps = false } = {}) {
-  const directory = suiteApps && recordsOf("Principal").length > 0 ? { [PRINCIPALS_CAPABILITY]: {} } : {};
+  // What the seeds bring: the directory (Principal records) and the quota (a Quota record).
+  const seeded = {
+    ...(suiteApps && recordsOf("Principal").length > 0 ? { [PRINCIPALS_CAPABILITY]: {} } : {}),
+    ...(suiteApps && recordsOf("Quota").length > 0 ? { [QUOTA_CAPABILITY]: {} } : {}),
+  };
   const mailCapability = {
     maxMailboxesPerEmail: null, maxMailboxDepth: 10, maxSizeMailboxName: 255,
     maxSizeAttachmentsPerEmail: 50_000_000, emailQuerySortOptions: ["receivedAt", "from", "to", "subject", "size"],
@@ -184,7 +200,7 @@ export function jmapSession({ suiteApps = false } = {}) {
       "urn:stalwart:jmap": {},
       "urn:ietf:params:jmap:metadata": {},
       ...(suiteApps ? SUITE_APP_CAPABILITIES : {}),
-      ...directory,
+      ...seeded,
     },
     accounts: {
       [E2E_ACCOUNT_ID]: {
@@ -198,7 +214,7 @@ export function jmapSession({ suiteApps = false } = {}) {
           "urn:stalwart:jmap": {},
           "urn:ietf:params:jmap:metadata": { dataTypes: { Mailbox: { supportsVendorNamespaces: true, supportsPrivate: true } } },
           ...(suiteApps ? SUITE_APP_CAPABILITIES : {}),
-          ...directory,
+          ...seeded,
         },
       },
     },
@@ -208,7 +224,7 @@ export function jmapSession({ suiteApps = false } = {}) {
       "urn:ietf:params:jmap:submission": E2E_ACCOUNT_ID,
       "urn:ietf:params:jmap:vacationresponse": E2E_ACCOUNT_ID,
       "urn:stalwart:jmap": E2E_ACCOUNT_ID,
-      ...(suiteApps ? Object.fromEntries([...Object.keys(SUITE_APP_CAPABILITIES), ...Object.keys(directory)].map((c) => [c, E2E_ACCOUNT_ID])) : {}),
+      ...(suiteApps ? Object.fromEntries([...Object.keys(SUITE_APP_CAPABILITIES), ...Object.keys(seeded)].map((c) => [c, E2E_ACCOUNT_ID])) : {}),
     },
     username: E2E_USER,
     apiUrl: "/jmap/",
@@ -451,6 +467,123 @@ export function eventUtcBounds(record) {
 /** The types whose /set the emulator keeps until the next reset (see the header). */
 const KEPT_TYPES = new Set(["CalendarEvent", "ContactCard", "AddressBook"]);
 
+/** A FileNode/query filter over one node: parentId (null: the root) and name (contains, any case). */
+function fileNodeMatches(filter, node) {
+  if (!filter || typeof filter !== "object") return true;
+  if (filter.operator) {
+    const conditions = Array.isArray(filter.conditions) ? filter.conditions : [];
+    if (filter.operator === "AND") return conditions.every((c) => fileNodeMatches(c, node));
+    if (filter.operator === "OR") return conditions.some((c) => fileNodeMatches(c, node));
+    if (filter.operator === "NOT") return !conditions.some((c) => fileNodeMatches(c, node));
+    return true;
+  }
+  if ("parentId" in filter && (node.parentId ?? null) !== (filter.parentId ?? null)) return false;
+  if (typeof filter.name === "string" && !fold(node.name).includes(fold(filter.name))) return false;
+  return true;
+}
+
+/** "Menu.pdf" -> "Menu (2).pdf", the next free one among `taken`. */
+function numberedName(name, taken) {
+  const dot = name.lastIndexOf(".");
+  const [stem, ext] = dot > 0 ? [name.slice(0, dot), name.slice(dot)] : [name, ""];
+  for (let n = 2; ; n++) {
+    const candidate = `${stem} (${n})${ext}`;
+    if (!taken.has(candidate)) return candidate;
+  }
+}
+
+/** FileNode/set over the seeded nodes, as Stalwart 1.0 answers it (see the header). */
+function setFileNodes(args, accountId) {
+  rememberStartingMailbox();
+  const nodes = (FIXTURES.FileNode ??= []);
+  const now = new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
+  const siblings = (parentId, except) => new Set(nodes.filter((n) => (n.parentId ?? null) === (parentId ?? null) && n.id !== except).map((n) => n.name));
+  const isFolder = (id) => nodes.some((n) => n.id === id && n.blobId == null);
+  const created = {};
+  const notCreated = {};
+  for (const [key, value] of Object.entries(args.create ?? {})) {
+    const parentId = value.parentId ?? null;
+    if (parentId !== null && !isFolder(parentId)) {
+      notCreated[key] = { type: "invalidProperties", properties: ["parentId"], description: "Parent ID does not exist or is not a folder" };
+      continue;
+    }
+    let name = String(value.name ?? "");
+    const taken = siblings(parentId);
+    if (taken.has(name)) {
+      if (args.onExists !== "rename") {
+        notCreated[key] = { type: "alreadyExists", description: `A node named ${name} already exists` };
+        continue;
+      }
+      name = numberedName(name, taken);
+    }
+    const blobId = value.blobId ?? null;
+    const blob = blobId === null ? null : BLOBS.get(blobId);
+    const id = `fn-new-${++setCounter}`;
+    const node = {
+      "@type": blobId === null ? "Directory" : "File", id, parentId, name,
+      ...(blobId === null
+        ? { blobId: null, size: 0 }
+        : { blobId, mediaType: value.mediaType ?? value.type ?? blob?.type ?? "application/octet-stream", size: blob ? Buffer.byteLength(blob.data) : 0 }),
+      created: now, modified: now,
+      myRights: { mayRead: true, mayAddChildren: true, mayRename: true, mayDelete: true, mayModifyContent: true, mayShare: true },
+      shareWith: null,
+    };
+    nodes.push(node);
+    created[key] = { id, name, size: node.size, created: now, modified: now };
+  }
+  const updated = {};
+  const notUpdated = {};
+  for (const [id, patch] of Object.entries(args.update ?? {})) {
+    const node = nodes.find((n) => n.id === id);
+    if (!node) {
+      notUpdated[id] = { type: "notFound" };
+      continue;
+    }
+    const parentId = "parentId" in patch ? patch.parentId ?? null : node.parentId ?? null;
+    if ("parentId" in patch && parentId !== null && !isFolder(parentId)) {
+      notUpdated[id] = { type: "invalidProperties", properties: ["parentId"], description: "Parent ID does not exist or is not a folder" };
+      continue;
+    }
+    const name = "name" in patch ? String(patch.name) : node.name;
+    if (siblings(parentId, id).has(name)) {
+      notUpdated[id] = { type: "alreadyExists", description: `A node named ${name} already exists` };
+      continue;
+    }
+    applyPatch(node, patch);
+    if ("blobId" in patch) {
+      const blob = BLOBS.get(patch.blobId);
+      node.size = blob ? Buffer.byteLength(blob.data) : node.size;
+    }
+    node.modified = now;
+    updated[id] = null;
+  }
+  const destroyed = [];
+  const notDestroyed = {};
+  for (const id of args.destroy ?? []) {
+    if (!nodes.some((n) => n.id === id)) {
+      notDestroyed[id] = { type: "notFound" };
+      continue;
+    }
+    const below = new Set([id]);
+    for (let grew = true; grew;) {
+      grew = false;
+      for (const n of nodes) if (n.parentId && below.has(n.parentId) && !below.has(n.id)) { below.add(n.id); grew = true; }
+    }
+    if (below.size > 1 && !args.onDestroyRemoveChildren) {
+      notDestroyed[id] = { type: "nodeHasChildren", description: "The folder is not empty" };
+      continue;
+    }
+    for (let i = nodes.length - 1; i >= 0; i--) if (below.has(nodes[i].id)) nodes.splice(i, 1);
+    destroyed.push(id);
+  }
+  const orNull = (o) => (Object.keys(o).length ? o : null);
+  return {
+    accountId, oldState: "s1", newState: "s1",
+    created: orNull(created), updated: orNull(updated), destroyed: destroyed.length ? destroyed : null,
+    notCreated: orNull(notCreated), notUpdated: orNull(notUpdated), notDestroyed: orNull(notDestroyed),
+  };
+}
+
 /** A kept type's /set over the seeded records: kept until the next reset (see the header). */
 function setKeptRecords(type, args, accountId) {
   rememberStartingMailbox();
@@ -535,6 +668,7 @@ function answer(type, method, args) {
         : type === "CalendarEvent" ? recordsOf(type).filter((r) => calendarEventMatches(args.filter, r)).map((r) => r.id)
         : type === "ContactCard" ? recordsOf(type).filter((r) => contactMatches(args.filter, r)).map((r) => r.id)
         : type === "Principal" ? recordsOf(type).filter((r) => principalMatches(args.filter, r)).map((r) => r.id)
+        : type === "FileNode" ? recordsOf(type).filter((r) => fileNodeMatches(args.filter, r)).map((r) => r.id)
         : recordsOf(type).filter((r) => role === undefined || r.role === role).map((r) => r.id);
       const position = Math.max(0, Number(args.position ?? 0));
       const limit = args.limit == null ? all.length : Number(args.limit);
@@ -554,6 +688,7 @@ function answer(type, method, args) {
     case "queryChanges":
       return { accountId, oldQueryState: args.sinceQueryState ?? "q1", newQueryState: "q1", added: [], removed: [], total: recordsOf(type).length };
     case "set": {
+      if (type === "FileNode") return setFileNodes(args, accountId);
       if (KEPT_TYPES.has(type)) return setKeptRecords(type, args, accountId);
       const created = {};
       for (const key of Object.keys(args.create ?? {})) created[key] = { id: `new-${++setCounter}` };
@@ -619,6 +754,11 @@ export function jmapAnswer(request) {
 // ---------------------------------------------------------------------------
 
 function readBody(req) {
+  return readBodyBytes(req).then((bytes) => bytes.toString("utf8"));
+}
+
+/** A request's body as bytes (an upload's), up to 5 MB. */
+function readBodyBytes(req) {
   return new Promise((resolveBody, reject) => {
     const chunks = [];
     let size = 0;
@@ -631,7 +771,7 @@ function readBody(req) {
       }
       chunks.push(chunk);
     });
-    req.on("end", () => resolveBody(Buffer.concat(chunks).toString("utf8")));
+    req.on("end", () => resolveBody(Buffer.concat(chunks)));
     req.on("error", reject);
   });
 }
@@ -844,8 +984,13 @@ ${hidden}
     }
     if (method === "POST" && path.startsWith("/jmap/upload/")) {
       if (!grant) return unauthorized();
-      const data = await readBody(req);
-      return sendJson(res, 201, { accountId: E2E_ACCOUNT_ID, blobId: token("blob"), type: req.headers["content-type"] ?? "application/octet-stream", size: Buffer.byteLength(data) });
+      const data = await readBodyBytes(req);
+      const blobId = token("blob");
+      const type = req.headers["content-type"] ?? "application/octet-stream";
+      // Kept (until the next reset), so a file made from it can be downloaded and previewed.
+      rememberStartingMailbox();
+      BLOBS.set(blobId, { type, data });
+      return sendJson(res, 201, { accountId: E2E_ACCOUNT_ID, blobId, type, size: data.length });
     }
     if (method === "GET" && path === "/api/schema") {
       if (!grant) return unauthorized();
@@ -922,6 +1067,13 @@ ${hidden}
       state.suiteApps = true;
       return sendJson(res, 200, { ok: true, cards: fixtures.ContactCard.length, principals: fixtures.Principal.length });
     }
+    if (path === "/files" && req.method === "POST") {
+      const { filesSeed } = await import(pathToFileURL(join(HERE, "mock-files.ts")).href);
+      const { fixtures, blobs } = filesSeed();
+      seedForTest({ fixtures, blobs });
+      state.suiteApps = true;
+      return sendJson(res, 200, { ok: true, nodes: fixtures.FileNode.length });
+    }
     if (path === "/calendar" && req.method === "POST") {
       const now = Number(url.searchParams.get("now"));
       if (!Number.isFinite(now) || now <= 0) return sendJson(res, 400, { error: "now=<ms since the epoch> is required" });
@@ -978,6 +1130,7 @@ async function main() {
   if (suiteAppsSeeded) {
     seedMailbox(await import(pathToFileURL(join(HERE, "mock-calendar.ts")).href));
     seedMailbox(await import(pathToFileURL(join(HERE, "mock-contacts.ts")).href));
+    seedMailbox(await import(pathToFileURL(join(HERE, "mock-files.ts")).href));
   }
   if (!bundle) {
     console.error("[xs-stalwart] --bundle=<zip or unpacked export> is required");
@@ -1000,7 +1153,7 @@ async function main() {
     process.exit(1);
   });
   server.listen(port, HOST, () => {
-    console.log(`[xs-stalwart] ${bundle} (${entries.size} entries) at ${prefixes.map((p) => `http://${HOST}:${port}${p}/`).join(", ")}, client id ${oauthClientId}${suiteApps ? `, suite apps (calendars, contacts, files${suiteAppsSeeded ? "; calendar, contacts and directory seeded" : ""})` : ""}`);
+    console.log(`[xs-stalwart] ${bundle} (${entries.size} entries) at ${prefixes.map((p) => `http://${HOST}:${port}${p}/`).join(", ")}, client id ${oauthClientId}${suiteApps ? `, suite apps (calendars, contacts, files${suiteAppsSeeded ? "; calendar, contacts, directory and files seeded" : ""})` : ""}`);
   });
 }
 
