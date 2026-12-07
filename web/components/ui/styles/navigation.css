@@ -166,6 +166,8 @@
 a.xs-crumb-link:hover, button.xs-crumb-link:hover { background: var(--xs-c-hover); color: var(--xs-c-text); text-decoration: var(--xs-ui-ghost-deco); text-underline-offset: 3px; }
 .xs-crumb-link:focus-visible { outline: 2px solid var(--xs-c-focus); outline-offset: 2px; }
 .xs-crumb-link[aria-current="page"] { color: var(--xs-c-text); font-weight: 600; cursor: default; }
+/* a crumb files are dragged over, the side navigation's drop look */
+.xs-crumb-link[data-drop="ok"] { background: var(--xs-c-sel); color: var(--xs-c-text); box-shadow: inset 0 0 0 2px var(--xs-c-focus); }
 .xs-crumb-sep { display: inline-flex; color: var(--xs-c-ctrl); }
 .xs-crumb-sep .xs-ic { width: 14px; height: 14px; }
 :dir(rtl) .xs-crumb-sep .xs-ic { transform: scaleX(-1); }
