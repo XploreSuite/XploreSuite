@@ -253,3 +253,31 @@ export const FileDrop = React.forwardRef<HTMLButtonElement, FileDropProps>(
   },
 );
 FileDrop.displayName = "FileDrop";
+
+export interface FileDropTargetProps extends React.HTMLAttributes<HTMLElement> {
+  /** "button": a choice the user clicks; "div": a region during a drag, which nothing can focus. */
+  as?: "button" | "div";
+  /** Files are dragged over it and it takes them. */
+  dragging?: boolean;
+  disabled?: boolean;
+}
+
+/**
+ * The drop zone's look (.xs-filedrop) for a screen that runs its own drag (the app-wide drop
+ * overlay's choices: attach, upload, import). Children: an icon (.xs-ic), a <strong> title and an
+ * optional <span class="xs-filedrop-hint"> line.
+ */
+export const FileDropTarget = React.forwardRef<HTMLElement, FileDropTargetProps>(
+  ({ as = "div", dragging, disabled, className, ...rest }, ref) => {
+    const props = {
+      className: cn("xs-filedrop", className),
+      "data-dragging": dragging ? "" : undefined,
+      "data-disabled": disabled ? "" : undefined,
+      ...rest,
+    };
+    return as === "button"
+      ? <button ref={ref as React.Ref<HTMLButtonElement>} type="button" aria-disabled={disabled || undefined} {...props} />
+      : <div ref={ref as React.Ref<HTMLDivElement>} {...props} />;
+  },
+);
+FileDropTarget.displayName = "FileDropTarget";

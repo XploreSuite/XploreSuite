@@ -87,6 +87,48 @@ function Separator() {
   );
 }
 
+/* ---------------------------------------------------------------- parts for a composed trail
+ * For a screen that lays its own trail out (Files: crumbs that take a drop, its own collapsing into
+ * a ContextMenu): <nav><ol> <li> BreadcrumbSeparator + BreadcrumbButton, and BreadcrumbMoreButton.
+ * The screen's <ol> sets the layout; the parts draw the .xs-crumb-* look. */
+
+/** The chevron between two crumbs (.xs-crumb-sep). */
+export const BreadcrumbSeparator = Separator;
+
+export interface BreadcrumbButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+  /** The level on screen (aria-current="page", bold). */
+  current?: boolean;
+  /** While something is dragged over it: ok = it takes the drop. */
+  drop?: "ok" | null;
+}
+
+/** One crumb as a button (.xs-crumb-link): the label is cut with an ellipsis. */
+export const BreadcrumbButton = React.forwardRef<HTMLButtonElement, BreadcrumbButtonProps>(
+  ({ current, drop, className, children, type = "button", ...rest }, ref) => (
+    <button
+      ref={ref}
+      type={type}
+      className={cn("xs-crumb-link", className)}
+      aria-current={current ? "page" : undefined}
+      data-drop={drop ?? undefined}
+      {...rest}
+    >
+      <span>{children}</span>
+    </button>
+  ),
+);
+BreadcrumbButton.displayName = "BreadcrumbButton";
+
+/** The "…" button that opens the hidden levels (.xs-crumb-more); name it with aria-label. */
+export const BreadcrumbMoreButton = React.forwardRef<HTMLButtonElement, React.ButtonHTMLAttributes<HTMLButtonElement>>(
+  ({ className, type = "button", ...rest }, ref) => (
+    <button ref={ref} type={type} className={cn("xs-crumb-more", className)} {...rest}>
+      <MoreHorizontal className="xs-ic" aria-hidden="true" />
+    </button>
+  ),
+);
+BreadcrumbMoreButton.displayName = "BreadcrumbMoreButton";
+
 /** A trail of the levels above the current page. See the file header. */
 export const Breadcrumb = React.forwardRef<HTMLElement, BreadcrumbProps>(
   ({ items, maxItems = 4, itemsBeforeCollapse = 1, linkAs = "a", moreLabel = "Show hidden levels", className, "aria-label": ariaLabel = "Breadcrumb", ...rest }, ref) => {

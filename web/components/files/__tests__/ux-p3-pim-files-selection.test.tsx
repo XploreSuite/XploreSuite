@@ -83,7 +83,7 @@ describe('Files selection (pim-p3-11)', () => {
     fireEvent.click(buttons[0]);
     expect(onMenuClick).toHaveBeenCalled();
     const path = within(bar).getByRole('navigation', { name: 'breadcrumbs' });
-    expect(within(path).getByText('Reports')).toHaveAttribute('aria-current', 'page');
+    expect(within(path).getByRole('button', { name: 'Reports' })).toHaveAttribute('aria-current', 'page');
     fireEvent.click(within(path).getByRole('button', { name: 'show_path' }));
     fireEvent.click(screen.getByRole('menuitem', { name: 'Documents' }));
     expect(onNavigateCrumb).toHaveBeenCalledWith(crumbs[1]);

@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { Dialog } from "@/components/ui/dialog";
+import { Text } from "@/components/ui/text";
 import { Upload } from "@/components/icons";
 import { announce } from "@/lib/announce";
 import { flushComposers } from "@/lib/compose-flush-registry";
@@ -270,7 +271,9 @@ export function FileDropHost() {
 
   const overlay = drag && typeof document !== "undefined" && createPortal(
     <div
-      className="fixed inset-0 z-[70] flex flex-col items-center justify-center gap-6 bg-background/85 p-6 backdrop-blur-sm pt-[calc(1.5rem+var(--titlebar-row-height,0px))] animate-in fade-in duration-100"
+      // The app ground (the library pane surface), over the whole window while files are dragged in.
+      data-surface="bg"
+      className="xs-pane fixed inset-0 z-[70] flex flex-col items-center justify-center gap-6 p-6 pt-[calc(1.5rem+var(--titlebar-row-height,0px))]"
       data-testid="file-drop-overlay"
       role="region"
       aria-label={t("overlay_label")}
@@ -292,16 +295,16 @@ export function FileDropHost() {
       }}
     >
       <div className="flex flex-col items-center gap-1 text-center">
-        <Upload className="h-8 w-8 text-primary" aria-hidden="true" />
-        <p className="text-xl font-semibold text-foreground">{t("overlay_title")}</p>
-        <p className="text-sm text-muted-foreground" data-testid="file-drop-count">{countText(drag.files)}</p>
+        <Upload className="xs-ic" data-tone="primary" style={{ width: 32, height: 32 }} aria-hidden="true" />
+        <Text as="p" size="lg" weight="semibold">{t("overlay_title")}</Text>
+        <Text as="p" size="md" tone="muted" data-testid="file-drop-count">{countText(drag.files)}</Text>
       </div>
       <div className={cn("grid w-full gap-4", zoneGridClass(drag.zones.length))}>
         {drag.zones.map((zone) => (
           <ZoneCard key={zone.id} zone={zone} label={label(zone)} note={note(zone.note)} active={active === zone.id} />
         ))}
       </div>
-      <p className="text-sm text-muted-foreground">{t("overlay_hint")}</p>
+      <Text as="p" size="md" tone="muted">{t("overlay_hint")}</Text>
     </div>,
     document.body,
   );

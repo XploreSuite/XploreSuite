@@ -3,13 +3,18 @@
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import {
-  Menu, ChevronRight, Search, X, ArrowUpDown, LayoutGrid, LayoutList,
+  Menu, Search, X, ArrowUpDown, LayoutGrid, LayoutList,
   PanelRight, Download, Trash2, Scissors, Copy, Pencil, Share2, Clipboard,
-  MoreHorizontal, FolderOpen, Folder, ArrowUp, ArrowDown, RefreshCw, RotateCcw, FolderInput,
+  FolderOpen, Folder, ArrowUp, ArrowDown, RefreshCw, RotateCcw, FolderInput,
 } from "@/components/icons";
-import { Button, TOUCH_HIT_AREA } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
-import { ToolbarButton, ToolbarSearch, TOOLBAR_ACTIVE } from "@/components/ui/toolbar";
+import { BreadcrumbButton, BreadcrumbMoreButton, BreadcrumbSeparator } from "@/components/ui/breadcrumb";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { Separator } from "@/components/ui/separator";
+import { Spinner } from "@/components/ui/spinner";
+import { Text } from "@/components/ui/text";
+import { ToolbarButton, ToolbarSearch } from "@/components/ui/toolbar";
 import { ContextMenu, ContextMenuItem, ContextMenuSeparator, ContextMenuCheckItem } from "@/components/ui/context-menu";
 import { useContextMenu } from "@/hooks/use-context-menu";
 import { useMediaQuery } from "@/hooks/use-media-query";
@@ -130,7 +135,7 @@ export function FilesHeader({
   const narrow = useMediaQuery("(max-width: 30rem)") && compact;
   const toolsRef = useRef<HTMLDivElement>(null);
 
-  const headerClass = "flex items-center gap-1 px-3 h-14 box-content border-b border-border min-w-0 flex-shrink-0";
+  const headerClass = "flex items-center gap-1 px-3 h-14 box-content border-b min-w-0 flex-shrink-0";
   // The row is px-3; the margin puts the button where the reader has it (px-4, lg:px-6).
   const toggleSlot = panelToggle ? <div className="flex items-center shrink-0 me-1 lg:me-3" data-panel-toggle-slot="">{panelToggle}</div> : null;
 
@@ -164,21 +169,16 @@ export function FilesHeader({
     const isLast = crumb === crumbs[crumbs.length - 1];
     return (
       <li key={`${crumb.id ?? "root"}:${crumb.path}`} className="flex items-center min-w-0 shrink first:shrink-0 last:shrink-[0.25]">
-        {index > 0 && <ChevronRight className="w-3.5 h-3.5 text-muted-foreground shrink-0" aria-hidden />}
-        <button
-          type="button"
+        {index > 0 && <BreadcrumbSeparator />}
+        <BreadcrumbButton
           onClick={() => onNavigateCrumb(crumb)}
-          aria-current={isLast ? "page" : undefined}
+          current={isLast}
+          drop={dropCrumb === crumb.path ? "ok" : null}
           title={crumb.name}
-          className={cn(
-            "px-1.5 py-1 rounded-md transition-colors truncate max-w-[16rem]",
-            isLast ? "font-semibold text-foreground" : "text-muted-foreground hover:text-foreground hover:bg-muted",
-            dropCrumb === crumb.path && "bg-primary/10 text-foreground ring-1 ring-primary/40",
-          )}
           {...crumbDropProps(crumb, isLast)}
         >
           {crumb.name}
-        </button>
+        </BreadcrumbButton>
       </li>
     );
   };
@@ -208,34 +208,30 @@ export function FilesHeader({
 
   if (selection) {
     return (
-      <div role="toolbar" aria-label={t("selection_actions")} className={cn(headerClass, "bg-accent/40")}>
+      <div role="toolbar" aria-label={t("selection_actions")} data-surface="sel" className={cn("xs-pane", headerClass)}>
         {/* Where you are stays, so another folder is a click away while something is ticked (pim-p3-11). */}
         {treeButton}
         <nav aria-label={t("breadcrumbs")} className="min-w-0 shrink max-w-[40%] me-1" data-testid="selection-breadcrumbs">
-          <ol className="flex items-center text-sm min-w-0">
+          <ol className="flex items-center min-w-0">
             {crumbs.length > 1 && (
               <li className="flex items-center shrink-0">
-                <button
-                  type="button"
-                  className="px-1.5 py-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted"
+                <BreadcrumbMoreButton
                   aria-label={t("show_path")}
                   aria-haspopup="menu"
                   onClick={(e) => overflowMenu.openContextMenuFrom(e.currentTarget, crumbs.slice(0, -1))}
-                >
-                  <MoreHorizontal className="w-4 h-4" />
-                </button>
+                />
               </li>
             )}
             {crumbs.slice(-1).map((c) => renderCrumb(c, crumbs.length > 1 ? 1 : 0))}
           </ol>
         </nav>
-        <div className="h-5 w-px bg-border shrink-0 me-1" aria-hidden="true" />
+        <div className="flex h-5 me-1 shrink-0" aria-hidden="true"><Separator orientation="vertical" /></div>
         <IconButton label={t("clear_selection")} onClick={selection.onClear}>
           <X />
         </IconButton>
-        <span className="text-sm font-medium me-2 whitespace-nowrap" aria-live="polite">
+        <Text size="md" weight="medium" className="me-2 whitespace-nowrap" aria-live="polite">
           {t("selected_count", { count: selection.count })}
-        </span>
+        </Text>
         <div className="flex items-center gap-0.5 min-w-0 overflow-x-auto">
           {selection.trash ? (
             <>
@@ -319,32 +315,24 @@ export function FilesHeader({
       {treeButton}
 
       <nav aria-label={t("breadcrumbs")} className="flex-1 min-w-0">
-        <ol className="flex items-center text-sm min-w-0">
+        <ol className="flex items-center min-w-0">
           {!onlyLast && visible.slice(0, 1).map((c) => renderCrumb(c, 0))}
           {accountLabel && !onlyLast && (
             <li className="flex items-center min-w-0 shrink-0">
-              <ChevronRight className="w-3.5 h-3.5 text-muted-foreground shrink-0" aria-hidden />
-              <button
-                type="button"
-                onClick={onNavigateAccountRoot}
-                className="px-1.5 py-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted truncate max-w-[12rem]"
-              >
+              <BreadcrumbSeparator />
+              <BreadcrumbButton onClick={onNavigateAccountRoot} title={accountLabel}>
                 {accountLabel}
-              </button>
+              </BreadcrumbButton>
             </li>
           )}
           {hidden.length > 0 && (
             <li className="flex items-center shrink-0">
-              {!onlyLast && <ChevronRight className="w-3.5 h-3.5 text-muted-foreground shrink-0" aria-hidden />}
-              <button
-                type="button"
-                className="px-1.5 py-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted"
+              {!onlyLast && <BreadcrumbSeparator />}
+              <BreadcrumbMoreButton
                 aria-label={t("show_path")}
                 aria-haspopup="menu"
                 onClick={(e) => overflowMenu.openContextMenuFrom(e.currentTarget, hidden)}
-              >
-                <MoreHorizontal className="w-4 h-4" />
-              </button>
+              />
             </li>
           )}
           {(onlyLast ? visible : visible.slice(1)).map((c, i) => renderCrumb(c, i + 1))}
@@ -355,20 +343,18 @@ export function FilesHeader({
         <div ref={toolsRef} className="flex items-center gap-1 shrink-0">
           {emptyTrash && (
             <Button
-              variant="outline"
+              variant="danger"
               size="xs"
-              className="gap-1.5 text-destructive hover:text-destructive"
               onClick={emptyTrash.onEmpty}
               disabled={emptyTrash.disabled}
               title={t("empty_trash")}
+              leadingIcon={<Trash2 className="xs-ic" aria-hidden="true" />}
             >
-              <Trash2 className="w-4 h-4" />
               <span className={cn(compact && "sr-only")}>{t("empty_trash")}</span>
             </Button>
           )}
           {clipboardCount > 0 && (
-            <Button variant="outline" size="xs" className="gap-1.5" onClick={onPaste} title={t("paste_here")}>
-              <Clipboard className="w-4 h-4" />
+            <Button variant="outline" size="xs" onClick={onPaste} title={t("paste_here")} leadingIcon={<Clipboard className="xs-ic" aria-hidden="true" />}>
               <span className={cn(compact && "sr-only")}>{t("paste_count", { count: clipboardCount })}</span>
             </Button>
           )}
@@ -390,30 +376,22 @@ export function FilesHeader({
           >
             <ArrowUpDown />
           </ToolbarButton>}
-          {!narrow && <div className="flex items-center h-8 rounded-md border border-input p-0.5 shrink-0" role="radiogroup" aria-label={t("view_mode")}>
-            {([["list", LayoutList, t("list_view")], ["grid", LayoutGrid, t("grid_view")]] as const).map(([mode, Icon, label]) => (
-              <button
-                key={mode}
-                type="button"
-                role="radio"
-                aria-checked={viewMode === mode}
-                aria-label={label}
-                title={label}
-                onClick={() => onViewModeChange(mode)}
-                className={cn(
-                  "h-full w-7 flex items-center justify-center rounded transition-colors",
-                  // A 44px hit area on touch, as every Button has (R1).
-                  TOUCH_HIT_AREA,
-                  viewMode === mode ? TOOLBAR_ACTIVE : "text-muted-foreground hover:text-foreground hover:bg-muted",
-                )}
-              >
-                <Icon className="w-4 h-4" />
-              </button>
-            ))}
-          </div>}
+          {!narrow && (
+            <SegmentedControl
+              size="sm"
+              className="shrink-0"
+              aria-label={t("view_mode")}
+              value={viewMode}
+              onValueChange={onViewModeChange}
+              options={[
+                { value: "list", label: t("list_view"), icon: <LayoutList className="xs-ic" aria-hidden="true" />, iconOnly: true },
+                { value: "grid", label: t("grid_view"), icon: <LayoutGrid className="xs-ic" aria-hidden="true" />, iconOnly: true },
+              ]}
+            />
+          )}
           {!compact && (
             <ToolbarButton label={t("refresh")} onClick={onRefresh} disabled={isLoading}>
-              <RefreshCw className={cn(isLoading && "animate-spin [animation-direction:reverse]")} />
+              {isLoading ? <Spinner size="sm" tone="current" /> : <RefreshCw />}
             </ToolbarButton>
           )}
           {!narrow && <DetailsToggle showDetails={showDetails} onToggle={onToggleDetails} label={t("details")} />}
@@ -473,14 +451,14 @@ function ToolButton({ icon: Icon, label, onClick, compact, destructive }: {
 }) {
   return (
     <Button
-      variant="ghost"
+      variant={destructive ? "danger-ghost" : "ghost"}
       size={compact ? "icon-sm" : "xs"}
-      className={cn("shrink-0", !compact && "gap-1.5", destructive && "text-destructive hover:text-destructive hover:bg-destructive/10")}
+      className="shrink-0"
       onClick={onClick}
       aria-label={label}
       title={label}
     >
-      <Icon className="w-4 h-4" />
+      <Icon className="xs-ic" />
       {!compact && <span>{label}</span>}
     </Button>
   );

@@ -3,14 +3,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import {
-  Plus, HardDrive, File, Folder, FolderOpen, ChevronRight, ChevronDown, Star, StarOff,
+  Plus, HardDrive, File, Folder, FolderOpen, Star, StarOff,
   Clock, Share2, Upload, FolderUp, FolderPlus, FilePlus, Pencil, Trash2, Download, Eye, X, FolderSearch, FolderInput,
 } from "@/components/icons";
 import { isTrashLocation } from "@/lib/files-trash";
 import { IconButton } from "@/components/ui/icon-button";
+import { SidebarNav, SidebarNavButton, SidebarNavHeader, SidebarNavRow, SidebarNavTwisty } from "@/components/ui/sidebar-nav";
+import { Text } from "@/components/ui/text";
 import { ContextMenu, ContextMenuItem, ContextMenuSeparator } from "@/components/ui/context-menu";
 import { useContextMenu } from "@/hooks/use-context-menu";
-import { cn } from "@/lib/utils";
 import { sharedFilePages, type FileResource } from "@/stores/file-store";
 import { getFileIconByName } from "@/components/files/file-icons";
 import { isInternalDrag, readDraggedNames } from "@/components/files/file-item-parts";
@@ -28,18 +29,18 @@ function loadCollapsed(): Record<string, boolean> {
   }
 }
 
-const ROW_STYLE = { paddingBlock: "var(--density-sidebar-py, 4px)" } as const;
+// The library rows (SidebarNavRow: 32px, 44px on touch), indented as the mail folder tree:
+// 8px, then 12px a level, then the 20px expander slot.
+const ROW_PX_BASE = 8;
+const INDENT_STEP = 12;
+const rowStyle = (depth: number) => ({
+  paddingBlock: "var(--density-sidebar-py, 4px)",
+  paddingInlineStart: `${ROW_PX_BASE + depth * INDENT_STEP}px`,
+});
 
-function rowClass(active: boolean, dropTarget: boolean) {
-  return cn(
-    // 32px rows, 44px on touch (R1).
-    "group w-full flex items-center gap-2 pe-3 text-sm transition-colors text-start min-h-8 pointer-coarse:min-h-11",
-    active
-      ? "bg-accent text-accent-foreground font-medium"
-      : dropTarget
-        ? "bg-primary/10 text-foreground ring-1 ring-inset ring-primary/40"
-        : "text-foreground hover:bg-muted",
-  );
+/** The 20px slot of a row without an expander, so the icons line up. */
+function TwistyGap() {
+  return <span className="xs-sidenav-twisty-gap" aria-hidden="true" />;
 }
 
 type MenuTarget =
@@ -208,36 +209,32 @@ export function FilesSidebar({
     const Icon = isOpen && children.length > 0 ? FolderOpen : Folder;
     return (
       <div key={folder.id} role="listitem">
-        <div
-          className={rowClass(active, dropTarget === folder.id)}
-          style={{ ...ROW_STYLE, paddingInlineStart: `${12 + depth * 14}px` }}
+        <SidebarNavRow
+          current={active}
+          drop={dropTarget === folder.id ? "ok" : null}
+          style={rowStyle(depth)}
           onContextMenu={(e) => itemMenu.openContextMenu(e, { kind: "folder", folder, path })}
           {...dropProps(folder.id, folder.id)}
         >
           {children.length > 0 ? (
-            <button
-              type="button"
+            <SidebarNavTwisty
               onClick={() => toggleExpanded(folder.id)}
-              aria-expanded={isOpen}
-              className="flex items-center justify-center size-6 -ms-[7px] -me-[3px] -my-[3px] rounded hover:bg-foreground/10 text-muted-foreground shrink-0"
-              aria-label={isOpen ? t("collapse_folder", { name: folder.name }) : t("expand_folder", { name: folder.name })}
-            >
-              {isOpen ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
-            </button>
+              expanded={isOpen}
+              label={isOpen ? t("collapse_folder", { name: folder.name }) : t("expand_folder", { name: folder.name })}
+            />
           ) : (
-            <span className="w-3.5 -ms-1 shrink-0" />
+            <TwistyGap />
           )}
-          <button
-            type="button"
+          <SidebarNavButton
             onClick={() => onNavigate(path, folder.id)}
             aria-current={active ? "page" : undefined}
-            className="flex items-center gap-2 flex-1 min-w-0 text-start"
+            className="self-stretch"
             title={folder.ownerName ? t("shared_by", { name: folder.ownerName }) : folder.name}
           >
-            <Icon className={cn("w-4 h-4 shrink-0", folder.isShared ? "text-primary" : "text-muted-foreground", active && "text-current")} />
-            <span className="truncate">{folder.name}</span>
-          </button>
-        </div>
+            <span className="xs-sidenav-glyph"><Icon className="xs-ic" data-tint={folder.isShared ? "shared" : undefined} aria-hidden="true" /></span>
+            <span className="xs-sidenav-lbl">{folder.name}</span>
+          </SidebarNavButton>
+        </SidebarNavRow>
         {isOpen && children.length > 0 && (
           <div role="list">{children.map((child) => renderFolder(child, path, depth + 1))}</div>
         )}
@@ -245,19 +242,15 @@ export function FilesSidebar({
     );
   };
 
+  // The library's section heading (the theme's heading style), as in mail and contacts.
   const sectionHeader = (key: string, label: string, icon: React.ReactNode) => (
-    <button
-      type="button"
-      onClick={() => toggleSection(key)}
-      className="flex items-center gap-1 px-3 py-1 w-full text-start"
-      aria-expanded={!collapsed[key]}
-    >
-      {collapsed[key]
-        ? <ChevronRight className="w-3 h-3 text-muted-foreground" />
-        : <ChevronDown className="w-3 h-3 text-muted-foreground" />}
-      {icon}
-      <span className="text-xs font-medium text-muted-foreground truncate">{label}</span>
-    </button>
+    <SidebarNavHeader
+      label={label}
+      icon={icon}
+      expanded={!collapsed[key]}
+      onToggle={() => toggleSection(key)}
+      className="px-1"
+    />
   );
 
   const rootFolders = childrenByParent.get(null) ?? [];
@@ -284,12 +277,12 @@ export function FilesSidebar({
   );
 
   return (
-    <div className="flex flex-col h-full bg-secondary">
+    <div data-surface="surface2" className="xs-pane flex flex-col h-full">
       {/* Same h-14 box as the mail sidebar's account switcher, so the apps line up. */}
-      <div className="px-3 h-14 box-content border-b border-border flex items-center justify-between flex-shrink-0">
+      <div className="px-3 h-14 box-content border-b flex items-center justify-between flex-shrink-0">
         {/* Which account it shows, when there are several: the address, which switches. */}
         <div className="flex min-w-0 flex-col">
-          <span className="text-sm font-semibold truncate">{t("title")}</span>
+          <Text size="md" weight="semibold" truncate>{t("title")}</Text>
           <AccountScopeLabel />
         </div>
         {canCreate && (
@@ -310,37 +303,33 @@ export function FilesSidebar({
         )}
       </div>
 
-      <nav className="flex-1 overflow-y-auto py-1" aria-label={t("folders")}>
+      <SidebarNav label={t("folders")} className="flex-1 overflow-y-auto">
         <div>
-          <div
-            className={rowClass(currentPath === "/" && currentParentId === null, dropTarget === "__root__")}
-            style={{ ...ROW_STYLE, paddingInlineStart: "12px" }}
+          <SidebarNavRow
+            current={currentPath === "/" && currentParentId === null}
+            drop={dropTarget === "__root__" ? "ok" : null}
+            style={rowStyle(0)}
             onContextMenu={(e) => itemMenu.openContextMenu(e, { kind: "root" })}
             {...dropProps("__root__", null)}
           >
             {rootFolders.length > 0 ? (
-              <button
-                type="button"
+              <SidebarNavTwisty
                 onClick={() => toggleSection("tree")}
-                aria-expanded={!collapsed.tree}
-                className="flex items-center justify-center size-6 -ms-[7px] -me-[3px] -my-[3px] rounded hover:bg-foreground/10 text-muted-foreground shrink-0"
-                aria-label={collapsed.tree ? t("expand_folder", { name: t("my_files") }) : t("collapse_folder", { name: t("my_files") })}
-              >
-                {collapsed.tree ? <ChevronRight className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-              </button>
+                expanded={!collapsed.tree}
+                label={collapsed.tree ? t("expand_folder", { name: t("my_files") }) : t("collapse_folder", { name: t("my_files") })}
+              />
             ) : (
-              <span className="w-3.5 -ms-1 shrink-0" />
+              <TwistyGap />
             )}
-            <button
-              type="button"
+            <SidebarNavButton
               onClick={() => onNavigate("/", null)}
               aria-current={currentPath === "/" && currentParentId === null ? "page" : undefined}
-              className="flex items-center gap-2 flex-1 min-w-0 text-start"
+              className="self-stretch"
             >
-              <HardDrive className="w-4 h-4 shrink-0" />
-              <span className="truncate">{t("my_files")}</span>
-            </button>
-          </div>
+              <span className="xs-sidenav-glyph"><HardDrive className="xs-ic" aria-hidden="true" /></span>
+              <span className="xs-sidenav-lbl">{t("my_files")}</span>
+            </SidebarNavButton>
+          </SidebarNavRow>
           {!collapsed.tree && rootFolders.length > 0 && (
             <div role="list" aria-label={t("my_files")}>{rootFolders.map((folder) => renderFolder(folder, "/", 1))}</div>
           )}
@@ -350,19 +339,23 @@ export function FilesSidebar({
           <div className="mt-3">
             {sectionHeader("starred", t("favorites"), null)}
             {!collapsed.starred && favorites.map((path) => (
-              <button
+              <SidebarNavRow
                 key={path}
-                type="button"
-                onClick={() => onNavigate(path)}
+                current={currentPath === path}
+                style={rowStyle(0)}
                 onContextMenu={(e) => itemMenu.openContextMenu(e, { kind: "favorite", path })}
-                aria-current={currentPath === path ? "page" : undefined}
-                className={rowClass(currentPath === path, false)}
-                style={{ ...ROW_STYLE, paddingInlineStart: "26px" }}
-                title={path}
               >
-                <Star className="w-4 h-4 shrink-0 text-warning fill-warning" />
-                <span className="truncate">{path === "/" ? t("my_files") : path.split("/").pop()}</span>
-              </button>
+                <TwistyGap />
+                <SidebarNavButton
+                  onClick={() => onNavigate(path)}
+                  aria-current={currentPath === path ? "page" : undefined}
+                  className="self-stretch"
+                  title={path}
+                >
+                  <span className="xs-sidenav-glyph xs-sidenav-tagic"><Star className="xs-ic" data-tint="important" aria-hidden="true" /></span>
+                  <span className="xs-sidenav-lbl">{path === "/" ? t("my_files") : path.split("/").pop()}</span>
+                </SidebarNavButton>
+              </SidebarNavRow>
             ))}
           </div>
         )}
@@ -371,27 +364,25 @@ export function FilesSidebar({
           <div className="mt-3">
             {sectionHeader("recent", t("recent"), null)}
             {!collapsed.recent && recent.map((entry) => (
-              <button
+              <SidebarNavRow
                 key={entry.id}
-                type="button"
-                onClick={() => onOpenRecent(entry.id)}
+                style={rowStyle(0)}
                 onContextMenu={(e) => itemMenu.openContextMenu(e, { kind: "recent", id: entry.id })}
-                className={rowClass(false, false)}
-                style={{ ...ROW_STYLE, paddingInlineStart: "26px" }}
-                title={entry.name}
               >
-                <span className="w-4 h-4 shrink-0 flex items-center justify-center [&>svg]:w-4 [&>svg]:h-4">
-                  {getFileIconByName(entry.name, "sm")}
-                </span>
-                <span className="truncate">{entry.name}</span>
-              </button>
+                <TwistyGap />
+                <SidebarNavButton onClick={() => onOpenRecent(entry.id)} className="self-stretch" title={entry.name}>
+                  {/* Not a .xs-sidenav-glyph: that draws its icon muted, and the file type keeps its colour. */}
+                  <span className="flex shrink-0">{getFileIconByName(entry.name, "xs")}</span>
+                  <span className="xs-sidenav-lbl">{entry.name}</span>
+                </SidebarNavButton>
+              </SidebarNavRow>
             ))}
           </div>
         )}
 
         {(sharedFolders.length > 0 || sharedPages.length > 0) && (
           <div className="mt-3">
-            {sectionHeader("shared", t("shared_with_me"), <Share2 className="w-3 h-3 text-muted-foreground" />)}
+            {sectionHeader("shared", t("shared_with_me"), <Share2 className="xs-ic" data-size="xs" aria-hidden="true" />)}
             {!collapsed.shared && (
             <div role="list" aria-label={t("shared_with_me")}>
             {sharedFolders.map((folder) => renderFolder(folder, "/", 1))}
@@ -400,19 +391,18 @@ export function FilesSidebar({
               const active = page.id === currentParentId;
               return (
                 <div key={page.id} role="listitem">
-                  <div className={rowClass(active, false)} style={{ ...ROW_STYLE, paddingInlineStart: "26px" }}>
-                    <span className="w-3.5 -ms-1 shrink-0" />
-                    <button
-                      type="button"
+                  <SidebarNavRow current={active} style={rowStyle(1)}>
+                    <TwistyGap />
+                    <SidebarNavButton
                       onClick={() => onNavigate(`/${name}`, page.id)}
                       aria-current={active ? "page" : undefined}
-                      className="flex items-center gap-2 flex-1 min-w-0 text-start"
+                      className="self-stretch"
                       title={t("shared_by", { name: page.ownerName })}
                     >
-                      <File className={cn("w-4 h-4 shrink-0 text-primary", active && "text-current")} />
-                      <span className="truncate">{name}</span>
-                    </button>
-                  </div>
+                      <span className="xs-sidenav-glyph"><File className="xs-ic" data-tint="shared" aria-hidden="true" /></span>
+                      <span className="xs-sidenav-lbl">{name}</span>
+                    </SidebarNavButton>
+                  </SidebarNavRow>
                 </div>
               );
             })}
@@ -423,12 +413,10 @@ export function FilesSidebar({
 
         {onOpenTrash && (
           <div className="mt-3">
-            <button
-              type="button"
-              onClick={onOpenTrash}
-              aria-current={isTrashLocation(currentParentId) ? "page" : undefined}
-              className={rowClass(isTrashLocation(currentParentId), dropTarget === "__trash__")}
-              style={{ ...ROW_STYLE, paddingInlineStart: "12px" }}
+            <SidebarNavRow
+              current={isTrashLocation(currentParentId)}
+              drop={dropTarget === "__trash__" ? "ok" : null}
+              style={rowStyle(0)}
               onDragOver={(e) => {
                 if (!isInternalDrag(e) || !onDropToTrash || isTrashLocation(currentParentId)) return;
                 e.preventDefault();
@@ -444,21 +432,29 @@ export function FilesSidebar({
                 if (names.length > 0) onDropToTrash(names);
               }}
             >
-              <span className="w-3.5 -ms-1 shrink-0" />
-              <Trash2 className="w-4 h-4 shrink-0" />
-              <span className="truncate flex-1">{t("trash")}</span>
-              {trashCount > 0 && <span className="text-xs text-muted-foreground tabular-nums">{trashCount}</span>}
-            </button>
+              <TwistyGap />
+              <SidebarNavButton
+                onClick={onOpenTrash}
+                aria-current={isTrashLocation(currentParentId) ? "page" : undefined}
+                className="self-stretch"
+              >
+                <span className="xs-sidenav-glyph"><Trash2 className="xs-ic" aria-hidden="true" /></span>
+                <span className="xs-sidenav-lbl">{t("trash")}</span>
+                {trashCount > 0 && (
+                  <span className="xs-sidenav-counts"><span className="xs-sidenav-count">{trashCount}</span></span>
+                )}
+              </SidebarNavButton>
+            </SidebarNavRow>
           </div>
         )}
 
         {recent.length === 0 && favorites.length === 0 && (
-          <p className="px-4 pt-4 text-xs text-muted-foreground flex items-start gap-1.5">
-            <Clock className="w-3.5 h-3.5 shrink-0 mt-px" />
+          <Text as="p" size="xs" tone="muted" className="px-4 pt-4 flex items-start gap-1.5">
+            <Clock className="xs-ic mt-px" data-size="xs" aria-hidden="true" />
             <span>{t("sidebar_hint")}</span>
-          </p>
+          </Text>
         )}
-      </nav>
+      </SidebarNav>
 
       <ContextMenu ref={newMenu.menuRef} isOpen={newMenu.contextMenu.isOpen} position={newMenu.contextMenu.position} onClose={newMenu.closeContextMenu}>
         <ContextMenuItem icon={Upload} label={tMenu("files_upload_files")} onClick={() => { newMenu.closeContextMenu(); onUploadFiles(); }} />

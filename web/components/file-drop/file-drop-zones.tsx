@@ -4,7 +4,8 @@ import { forwardRef, type ComponentType, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { CalendarPlus, FolderInput, ImageIcon, MailOpen, Paperclip, SquarePen, Upload, UserPlus } from "@/components/icons";
 import type { FileDropNote, FileDropZone, FileDropZoneId } from "@/lib/file-drop/zones";
-import { cn, formatFileSize } from "@/lib/utils";
+import { FileDropTarget } from "@/components/ui/file-drop";
+import { formatFileSize } from "@/lib/utils";
 
 const ICONS: Record<FileDropZoneId, ComponentType<{ className?: string }>> = {
   "attach-here": Paperclip,
@@ -62,49 +63,42 @@ export const ZoneCard = forwardRef<HTMLButtonElement & HTMLDivElement, ZoneCardP
   ref,
 ) {
   const Icon = ICONS[zone.id];
-  const className = cn(
-    "group flex min-h-36 flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed p-6 text-center transition-colors select-none",
-    zone.disabled
-      ? "border-border bg-muted/40 text-muted-foreground cursor-not-allowed"
-      : active
-        ? "border-primary bg-primary/10 text-foreground ring-4 ring-primary/20"
-        : "border-border bg-background/90 text-foreground hover:border-primary/60",
-    as === "button" && !zone.disabled && "focus-visible:outline-none focus-visible:border-primary focus-visible:ring-4 focus-visible:ring-primary/30",
-  );
+  // The library drop zone (.xs-filedrop): dashed card, the selection fill while files are over it.
   const content = (
     <>
-      <Icon className={cn("h-10 w-10", zone.disabled ? "text-muted-foreground" : active ? "text-primary" : "text-muted-foreground group-hover:text-primary")} />
-      <span className="text-lg font-semibold leading-snug">{label}</span>
-      {note && <span className="text-sm text-muted-foreground">{note}</span>}
+      <Icon className="xs-ic" aria-hidden="true" />
+      <strong>{label}</strong>
+      {note && <span className="xs-filedrop-hint">{note}</span>}
     </>
   );
   if (as === "button") {
     return (
-      <button
+      <FileDropTarget
         ref={ref}
-        type="button"
-        className={className}
+        as="button"
+        className="select-none"
+        disabled={zone.disabled}
         data-drop-zone={zone.id}
-        aria-disabled={zone.disabled || undefined}
         onClick={zone.disabled ? undefined : onClick}
         onKeyDown={onKeyDown}
       >
         {content}
-      </button>
+      </FileDropTarget>
     );
   }
   return (
-    <div
+    <FileDropTarget
       ref={ref}
-      className={className}
+      className="select-none"
+      dragging={active}
+      disabled={zone.disabled}
       data-drop-zone={zone.id}
       data-active={active || undefined}
-      data-disabled={zone.disabled || undefined}
       role="group"
       aria-label={note ? `${label}. ${note}` : label}
     >
       {content}
-    </div>
+    </FileDropTarget>
   );
 });
 

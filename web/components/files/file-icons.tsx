@@ -110,37 +110,36 @@ function isDatabaseFile(name: string): boolean {
   return DATABASE_EXTENSIONS.has(ext);
 }
 
-export type FileIconSize = "sm" | "md" | "lg" | "xl";
+export type FileIconSize = "xs" | "sm" | "md" | "lg" | "xl";
 
-const ICON_SIZE_CLASSES: Record<FileIconSize, string> = {
-  sm: "w-5 h-5",
-  md: "w-6 h-6",
-  lg: "w-10 h-10",
-  xl: "w-14 h-14",
-};
+// The library icon (.xs-ic) at the file list's sizes; the size is the icon's own box.
+const ICON_SIZE_PX: Record<FileIconSize, number> = { xs: 16, sm: 20, md: 24, lg: 40, xl: 56 };
+const sizeStyle = (size: FileIconSize) => ({ width: ICON_SIZE_PX[size], height: ICON_SIZE_PX[size] });
 
+// The type's colour: the library's file type colours (.xs-ftype-*, as the mail attachment chips),
+// so every theme recolours them.
 function fileIconFor(name: string): [typeof File, string] {
-  if (isVectorFile(name)) return [PenTool, "text-orange-500"];
-  if (is3DFile(name)) return [Box, "text-cyan-500"];
-  if (isImageFile(name)) return [ImageIcon, "text-emerald-500"];
-  if (isAudioFile(name)) return [FileAudio, "text-purple-500"];
-  if (isVideoFile(name)) return [FileVideo, "text-pink-500"];
-  if (isArchiveFile(name)) return [FileArchive, "text-amber-600"];
-  if (isExecutableFile(name)) return [TerminalIcon, "text-red-500"];
-  if (isSpreadsheetFile(name)) return [FileSpreadsheet, "text-green-600"];
-  if (isPresentationFile(name)) return [Presentation, "text-orange-600"];
-  if (isWordDocumentFile(name)) return [FileText, "text-blue-600"];
-  if (isFontFile(name)) return [TypeIcon, "text-indigo-500"];
-  if (isDatabaseFile(name)) return [Database, "text-slate-500"];
-  if (isPdfFile(name)) return [FileText, "text-red-600"];
-  if (isTextFile(name)) return [FileCode, "text-yellow-600"];
-  return [File, "text-muted-foreground"];
+  if (isVectorFile(name)) return [PenTool, "xs-ftype-image"];
+  if (is3DFile(name)) return [Box, "xs-ftype-other"];
+  if (isImageFile(name)) return [ImageIcon, "xs-ftype-image"];
+  if (isAudioFile(name)) return [FileAudio, "xs-ftype-audio"];
+  if (isVideoFile(name)) return [FileVideo, "xs-ftype-video"];
+  if (isArchiveFile(name)) return [FileArchive, "xs-ftype-archive"];
+  if (isExecutableFile(name)) return [TerminalIcon, "xs-ftype-other"];
+  if (isSpreadsheetFile(name)) return [FileSpreadsheet, "xs-ftype-sheet"];
+  if (isPresentationFile(name)) return [Presentation, "xs-ftype-doc"];
+  if (isWordDocumentFile(name)) return [FileText, "xs-ftype-doc"];
+  if (isFontFile(name)) return [TypeIcon, "xs-ftype-other"];
+  if (isDatabaseFile(name)) return [Database, "xs-ftype-other"];
+  if (isPdfFile(name)) return [FileText, "xs-ftype-pdf"];
+  if (isTextFile(name)) return [FileCode, "xs-ftype-doc"];
+  return [File, "xs-ftype-other"];
 }
 
 /** The icon for a file name; `colored: false` draws every type in the muted text colour. */
 export function getFileIconByName(name: string, size: FileIconSize, colored = true) {
   const [Icon, color] = fileIconFor(name);
-  return <Icon className={`${ICON_SIZE_CLASSES[size]} shrink-0 ${colored ? color : "text-muted-foreground"}`} />;
+  return <Icon className={`xs-ic ${colored ? color : "xs-ftype-other"}`} style={sizeStyle(size)} aria-hidden="true" />;
 }
 
 /**
@@ -149,12 +148,12 @@ export function getFileIconByName(name: string, size: FileIconSize, colored = tr
  */
 export function getSymlinkIcon(size: FileIconSize, label: string) {
   return (
-    <Link className={`${ICON_SIZE_CLASSES[size]} shrink-0 text-muted-foreground`} aria-label={label}>
+    <Link className="xs-ic" data-tone="muted" style={sizeStyle(size)} aria-label={label}>
       <title>{label}</title>
     </Link>
   );
 }
 
 export function getFolderIcon(size: FileIconSize, colored = true) {
-  return <Folder className={`${ICON_SIZE_CLASSES[size]} shrink-0 ${colored ? "text-primary" : "text-muted-foreground"}`} />;
+  return <Folder className="xs-ic" data-tone={colored ? "primary" : "muted"} style={sizeStyle(size)} aria-hidden="true" />;
 }
