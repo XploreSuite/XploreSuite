@@ -201,13 +201,14 @@ export function placeDefault(iframe: HTMLIFrameElement): void {
   iframe.style.left = "0px";
   iframe.style.top = `calc(var(--xs-bar-h, 0px) + ${XS_OFFICE_HEADER_H})`;
   iframe.style.width = "100%";
-  iframe.style.height = `calc(100% - var(--xs-bar-h, 0px) - ${XS_OFFICE_HEADER_H})`;
+  // The header's height is a sum: subtracted as one group, or its 12 px would be added (24 px too tall).
+  iframe.style.height = `calc(100% - var(--xs-bar-h, 0px) - (${XS_OFFICE_HEADER_H}))`;
 }
 
 /** The editor frame's start and readiness, for the timing test and the performance panel (xs-office:frame-*). */
-function poolMark(what: "frame-start" | "frame-ready"): void {
+function poolMark(what: "frame-start" | "frame-ready" | "frame-replaced", detail?: unknown): void {
   try {
-    performance.mark(`xs-office:${what}`);
+    performance.mark(`xs-office:${what}`, detail === undefined ? undefined : { detail });
   } catch {
     /* no performance API */
   }
@@ -430,10 +431,17 @@ function discardEntry(entry: Entry): void {
   entry.dispose();
 }
 
+/** Documents waiting for the editor to start: a prewarm with newer options must not replace it under them. */
+let acquiring = 0;
+
 function ensure(options: Record<string, unknown>): Entry {
   const key = JSON.stringify(options);
   // It broke, or it started with other options (another user's name, downloads now off): a new one.
-  if (current && (current.state === "broken" || current.optionsKey !== key)) discardEntry(current);
+  if (current && (current.state === "broken" || current.optionsKey !== key)) {
+    // Which options differ (names only), for the timing test: a replaced warm editor boots again.
+    if (current.state !== "broken") poolMark("frame-replaced", changedOptions(current.optionsKey, key));
+    discardEntry(current);
+  }
   current ??= startFrame(options, key);
   return current;
 }
@@ -446,11 +454,14 @@ function ensure(options: Record<string, unknown>): Entry {
 export async function acquireEditor(options: Record<string, unknown>, callbacks: EditorCallbacks, signal?: AbortSignal): Promise<Lease> {
   const entry = ensure(options);
   entry.lease?.release();
+  acquiring += 1;
   const handle = await new Promise<XsOfficeHandle>((resolve, reject) => {
     const onAbort = () => reject(new DOMException("aborted", "AbortError"));
     if (signal?.aborted) return onAbort();
     signal?.addEventListener("abort", onAbort, { once: true });
     entry.ready.then(resolve, reject).finally(() => signal?.removeEventListener("abort", onAbort));
+  }).finally(() => {
+    acquiring -= 1;
   });
   if (signal?.aborted) throw new DOMException("aborted", "AbortError");
   if (entry.state !== "ready" || current !== entry) throw new Error("The editor stopped unexpectedly.");
@@ -461,11 +472,21 @@ export async function acquireEditor(options: Record<string, unknown>, callbacks:
   return lease;
 }
 
-/** Start the editor ahead of use (no-op when it runs, or on a constrained device / connection). */
+function changedOptions(fromKey: string, toKey: string): string[] {
+  const a = JSON.parse(fromKey) as Record<string, unknown>;
+  const b = JSON.parse(toKey) as Record<string, unknown>;
+  return [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k]));
+}
+
+/**
+ * Start the editor ahead of use (no-op on a constrained device / connection). When the options changed
+ * since it was warmed (the name or the policies arrived after Files opened), it warms again now, in
+ * idle time, not on the click; an editor showing a document is left alone.
+ */
 export function prewarmEditor(options: Record<string, unknown>, nav?: Parameters<typeof canPrewarm>[0]): boolean {
   if (typeof document === "undefined" || (!XS_OFFICE_URL && !hostModuleOverridden)) return false;
   if (!canPrewarm(nav)) return false;
-  if (current && current.state !== "broken") return true;
+  if (current && current.state !== "broken" && (acquiring > 0 || current.lease?.active || current.optionsKey === JSON.stringify(options))) return true;
   ensure(options);
   return true;
 }
