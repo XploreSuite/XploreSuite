@@ -157,6 +157,8 @@ const SIZES: Record<DialogSize, string> = {
   "full-on-phone": "max-w-2xl max-sm:max-w-none max-sm:h-full max-sm:max-h-none max-sm:rounded-none max-sm:border-0",
 };
 const PAD = "px-(--xs-pad-lg)";
+/** A bodyClassName that sets the body's top padding or margin itself (p-0, pt-4, mt-3, my-2 ...). */
+const TOP_SPACING = /(^|\s)([\w-]+:)*-?(p|pt|py|m|mt|my)-/;
 
 export interface DialogPanelProps {
   title: ReactNode;
@@ -273,6 +275,9 @@ export const DialogPanel = forwardRef<HTMLDivElement, DialogPanelProps>(function
   );
 
   const footerRow = footer && <div className={cn("xs-dialog-foot", PAD, "pb-(--xs-pad-lg)")}>{footer}</div>;
+  // The body clips (it scrolls), so a control at its top edge would lose the top of its focus outline:
+  // it keeps room for the outline (overlays.css [data-ring-room]) unless the caller spaces its top itself.
+  const ringRoom = !TOP_SPACING.test(bodyClassName ?? "");
 
   // With an icon the title, text and body sit in one column beside it (a
   // destructive confirm). Without one, the title stays put while a long
@@ -293,7 +298,7 @@ export const DialogPanel = forwardRef<HTMLDivElement, DialogPanelProps>(function
   ) : (
     <>
       <div className={cn("xs-dialog-head", PAD, "pt-(--xs-pad-lg)")}>{heading}</div>
-      <div ref={bodyRef} {...scrollStop} className={cn("xs-dialog-body", PAD, "pb-(--xs-pad-lg)", size === "full-on-phone" && "max-sm:flex-1", bodyClassName)}>{children}</div>
+      <div ref={bodyRef} {...scrollStop} data-ring-room={ringRoom ? "" : undefined} className={cn("xs-dialog-body", PAD, "pb-(--xs-pad-lg)", size === "full-on-phone" && "max-sm:flex-1", bodyClassName)}>{children}</div>
       {footerRow}
     </>
   );

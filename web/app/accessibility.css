@@ -177,6 +177,14 @@ html:root[data-focus-always="on"] .xs-listbox-search > input:focus:focus:focus:f
   outline: var(--focus-ring-width) solid var(--focus-ring-color);
   outline-offset: calc(var(--focus-ring-width) * -1);
 }
+/* The filter that sticks to the top of a scrolling folder list (.xs-pick-sticky: Move to, Import to a
+   mail folder, the move menus) sits flush with the scroller's clipping edge once the list scrolls, so an
+   outline outside its field lost its top. It is drawn inside the field instead. Padded like the rules
+   above. */
+html:root .xs-pick-sticky .xs-search > input:focus-visible:focus-visible:focus-visible:focus-visible:focus-visible,
+html:root[data-focus-always="on"] .xs-pick-sticky .xs-search > input:focus:focus:focus:focus:focus {
+  outline-offset: calc(var(--focus-ring-width) * -1) !important;
+}
 /* Focus outline Off (data-focus-ring="off"), the default: no focus indication
    at all, for people who only use a mouse and find a box round every field
    they click into distracting. It takes off the outline above, the browser's own with

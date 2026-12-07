@@ -199,6 +199,18 @@
 .xs-dialog-body:empty { display: none; }
 .xs-dialog-head:has(+ .xs-dialog-body:empty) .xs-dialog-title:last-child { margin-bottom: var(--xs-pad); }
 .xs-dialog-body { min-height: 0; overflow-y: auto; }
+/* The body scrolls, so it clips: a control at its top edge (a search field, the first field) lost the top
+ * of the focus outline that app/accessibility.css draws outside every control (--focus-ring-width at
+ * --focus-ring-offset: 4px, up to 8px with "extra"). The body keeps that much room inside its top edge and
+ * gives it back above with a negative margin, so nothing moves. dialog.tsx sets data-ring-room when the
+ * caller's bodyClassName leaves the body's top spacing alone. */
+.xs-dialog-body[data-ring-room] {
+  --xs-dialog-ring-room: calc(var(--focus-ring-width, 2px) + var(--focus-ring-offset, 2px));
+  padding-top: var(--xs-dialog-ring-room);
+  margin-top: calc(var(--xs-dialog-ring-room) * -1);
+}
+/* a scrolling body already has --xs-pad of room under its hairline */
+.xs-dialog[data-scroll] .xs-dialog-body[data-ring-room] { margin-top: 0; }
 /* a body that overflows is a Tab stop (dialog.tsx useScrollableBody): the theme's ring, inside its edge */
 .xs-dialog-body:focus-visible { outline: 2px solid var(--xs-c-focus); outline-offset: -2px; --focus-ring-color: var(--xs-c-focus); }
 /* with an icon: icon, then title, text and body in one column */
