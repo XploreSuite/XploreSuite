@@ -9,13 +9,14 @@ vi.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }));
 afterEach(cleanup);
 
 const nameField = () => screen.getByLabelText('file_name') as HTMLInputElement;
-const checked = () => screen.getAllByRole('radio').filter((r) => r.getAttribute('aria-checked') === 'true').map((r) => r.textContent);
+const radios = () => screen.getAllByRole('radio') as HTMLInputElement[];
+const checked = () => radios().filter((r) => r.checked).map((r) => r.value);
 
 describe('NewFileDialog', () => {
   it('is the plain text-file prompt without an editor', () => {
     render(<NewFileDialog isOpen onClose={() => {}} onSubmit={() => {}} formats={[]} />);
     expect(screen.getByText('new_text_file')).toBeTruthy();
-    expect(screen.queryByRole('radiogroup')).toBeNull();
+    expect(screen.queryByRole('group', { name: 'file_format' })).toBeNull();
     expect(nameField().value).toBe('new-file.txt');
   });
 
@@ -23,18 +24,18 @@ describe('NewFileDialog', () => {
     const onSubmit = vi.fn();
     render(<NewFileDialog isOpen onClose={() => {}} onSubmit={onSubmit} formats={['docx', 'xlsx', 'pdf']} />);
     expect(screen.getByText('new_file')).toBeTruthy();
-    expect(screen.getAllByRole('radio').map((r) => r.textContent)).toEqual([
-      'format_text.txt', 'format_document.docx', 'format_spreadsheet.xlsx', 'format_pdf.pdf',
-    ]);
-    expect(checked()).toEqual(['format_text.txt']);
+    expect(screen.getByRole('group', { name: 'file_format' })).toBeTruthy();
+    expect(radios().map((r) => r.value)).toEqual(['txt', 'docx', 'xlsx', 'pdf']);
+    expect(screen.getByRole('radio', { name: 'format_spreadsheet' })).toHaveAccessibleDescription('.xlsx');
+    expect(checked()).toEqual(['txt']);
 
     fireEvent.change(nameField(), { target: { value: 'Budget 2027.txt' } });
     fireEvent.click(screen.getByText('format_spreadsheet'));
     expect(nameField().value).toBe('Budget 2027.xlsx');
-    expect(checked()).toEqual(['format_spreadsheet.xlsx']);
+    expect(checked()).toEqual(['xlsx']);
 
     fireEvent.change(nameField(), { target: { value: 'Budget 2027.DOCX' } });
-    expect(checked()).toEqual(['format_document.docx']);
+    expect(checked()).toEqual(['docx']);
     fireEvent.change(nameField(), { target: { value: 'Budget 2027.md' } });
     expect(checked()).toEqual([]);
 

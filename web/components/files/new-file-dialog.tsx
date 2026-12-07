@@ -6,9 +6,9 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { nameSelectionRange } from "@/components/ui/prompt-dialog";
+import { Radio, RadioGroup } from "@/components/ui/radio-group";
 import { getFileIconByName } from "@/components/files/file-icons";
 import { fileExtension } from "@/hooks/use-wopi-status";
-import { cn } from "@/lib/utils";
 
 const DEFAULT_BASE_NAME = "new-file";
 
@@ -113,6 +113,7 @@ export function NewFileDialog({ isOpen, onClose, onSubmit, formats, validate }: 
         </>
       }
     >
+      <div className="mt-4 space-y-1.5">
       <Input
         ref={inputRef}
         type="text"
@@ -122,33 +123,32 @@ export function NewFileDialog({ isOpen, onClose, onSubmit, formats, validate }: 
         aria-label={t("file_name")}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? errorId : undefined}
-        className={error ? "mt-4 border-destructive focus-visible:border-destructive" : "mt-4"}
       />
       {error && (
-        <p id={errorId} role="alert" className="mt-1.5 text-xs text-destructive">
+        <p id={errorId} role="alert" className="xs-error">
           {error}
         </p>
       )}
+      </div>
       {choices.length > 0 && (
-        <div role="radiogroup" aria-label={t("file_format")} className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <div className="mt-4">
+        <RadioGroup
+          label={t("file_format")}
+          hideLabel
+          variant="card"
+          orientation="horizontal"
+          value={selected}
+          onValueChange={pick}
+        >
           {choices.map((ext) => (
-            <button
+            <Radio
               key={ext}
-              type="button"
-              role="radio"
-              aria-checked={selected === ext}
-              onClick={() => pick(ext)}
-              className={cn(
-                "flex flex-col items-center gap-1 rounded-md border px-2 py-3 text-center transition-colors",
-                "focus-visible:outline-hidden",
-                selected === ext ? "border-primary bg-primary/10" : "border-border hover:bg-muted",
-              )}
-            >
-              {getFileIconByName(`file.${ext}`, "md")}
-              <span className="text-xs font-medium leading-tight">{label(ext)}</span>
-              <span className="text-[0.6875rem] text-muted-foreground">.{ext}</span>
-            </button>
+              value={ext}
+              label={<span className="inline-flex items-center gap-2">{getFileIconByName(`file.${ext}`, "md")}{label(ext)}</span>}
+              description={`.${ext}`}
+            />
           ))}
+        </RadioGroup>
         </div>
       )}
     </Dialog>

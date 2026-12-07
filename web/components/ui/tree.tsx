@@ -30,6 +30,10 @@ export interface TreeProps extends Omit<React.HTMLAttributes<HTMLUListElement>, 
   expanded?: string[];
   defaultExpanded?: string[];
   onExpandedChange?: (ids: string[]) => void;
+  /** Moving with the keys (arrows, Home/End, a letter) also selects, as in a folder picker. */
+  selectionFollowsFocus?: boolean;
+  /** Enter or a double click on an item that can be chosen: "pick this one" (a picker's OK). */
+  onActivate?: (id: string, node: TreeNode) => void;
 }
 
 interface Flat {
@@ -46,7 +50,7 @@ interface Flat {
  * One Tab stop; Up/Down move, Right opens or goes to the first child, Left closes or goes to the parent,
  * Home/End, Enter/Space select, * opens all siblings, and typing a letter jumps to the next item starting with it.
  */
-function Tree({ items, label, selectedId, onSelect, expanded: expandedProp, defaultExpanded, onExpandedChange, className, ...props }: TreeProps) {
+function Tree({ items, label, selectedId, onSelect, expanded: expandedProp, defaultExpanded, onExpandedChange, selectionFollowsFocus, onActivate, className, ...props }: TreeProps) {
   const [expState, setExpState] = React.useState<string[]>(defaultExpanded ?? []);
   const expanded = React.useMemo(() => new Set(expandedProp ?? expState), [expandedProp, expState]);
   const [focusId, setFocusId] = React.useState<string | null>(null);
@@ -93,6 +97,17 @@ function Tree({ items, label, selectedId, onSelect, expanded: expandedProp, defa
     if (n.disabled) return;
     onSelect?.(n.id, n);
   };
+  // A move with the keys: focus, and with selectionFollowsFocus select too.
+  const move = (id: string | undefined) => {
+    focus(id);
+    const v = id ? visible.find((x) => x.node.id === id) : undefined;
+    if (selectionFollowsFocus && v) select(v.node);
+  };
+  const activate = (n: TreeNode) => {
+    if (n.disabled || !onActivate) return false;
+    onActivate(n.id, n);
+    return true;
+  };
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLUListElement>) => {
     if (e.altKey || e.ctrlKey || e.metaKey) return;
@@ -105,26 +120,29 @@ function Tree({ items, label, selectedId, onSelect, expanded: expandedProp, defa
     let handled = true;
     switch (key) {
       case "ArrowDown":
-        focus(visible[at + 1]?.node.id);
+        move(visible[at + 1]?.node.id);
         break;
       case "ArrowUp":
-        focus(visible[at - 1]?.node.id);
+        move(visible[at - 1]?.node.id);
         break;
       case "Home":
-        focus(visible[0]?.node.id);
+        move(visible[0]?.node.id);
         break;
       case "End":
-        focus(visible[visible.length - 1]?.node.id);
+        move(visible[visible.length - 1]?.node.id);
         break;
       case "ArrowRight":
         if (hasKids && !expanded.has(cur.node.id)) toggle(cur.node.id, true);
-        else if (hasKids) focus(cur.node.children![0].id);
+        else if (hasKids) move(cur.node.children![0].id);
         break;
       case "ArrowLeft":
         if (hasKids && expanded.has(cur.node.id)) toggle(cur.node.id, false);
-        else if (cur.parent) focus(cur.parent);
+        else if (cur.parent) move(cur.parent);
         break;
       case "Enter":
+        select(cur.node);
+        activate(cur.node);
+        break;
       case " ":
         select(cur.node);
         break;
@@ -138,7 +156,7 @@ function Tree({ items, label, selectedId, onSelect, expanded: expandedProp, defa
         if (e.key.length === 1 && /\S/.test(e.key)) {
           const ch = e.key.toLocaleLowerCase();
           const order = [...visible.slice(at + 1), ...visible.slice(0, at + 1)];
-          focus(order.find((v) => v.node.label.toLocaleLowerCase().startsWith(ch))?.node.id);
+          move(order.find((v) => v.node.label.toLocaleLowerCase().startsWith(ch))?.node.id);
         } else handled = false;
     }
     if (handled) e.preventDefault();
@@ -171,15 +189,17 @@ function Tree({ items, label, selectedId, onSelect, expanded: expandedProp, defa
         onFocus={(e) => {
           if (e.target === e.currentTarget) setFocusId(n.id);
         }}
+        // On the item (its one row is all it holds): a click anywhere on it, the item itself included.
+        onClick={() => {
+          focus(n.id);
+          select(n);
+        }}
+        onDoubleClick={() => activate(n)}
       >
         <div
           id={rowId(n.id)}
           className="xs-tree-row"
           style={{ ["--xs-tree-level" as string]: level }}
-          onClick={() => {
-            focus(n.id);
-            select(n);
-          }}
         >
           <span
             className="xs-tree-twisty"

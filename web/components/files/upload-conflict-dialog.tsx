@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
+import { CheckboxField } from "@/components/ui/checkbox";
 import { Dialog } from "@/components/ui/dialog";
 import type { ConflictAnswer, UploadConflict, UploadConflictChoice } from "@/lib/files-upload-conflicts";
 
@@ -22,7 +23,6 @@ export function UploadConflictDialog({ question }: { question: UploadConflictQue
   const t = useTranslations("ux_pim_files");
   const tConfirm = useTranslations("confirm_dialog");
   const [applyToAll, setApplyToAll] = useState(false);
-  const checkboxId = useId();
   const replaceRef = useRef<HTMLButtonElement>(null);
   // Each question starts unticked.
   useEffect(() => setApplyToAll(false), [question]);
@@ -49,16 +49,11 @@ export function UploadConflictDialog({ question }: { question: UploadConflictQue
       }
     >
       {remaining > 1 && (
-        <label htmlFor={checkboxId} className="flex items-center gap-2 text-sm">
-          <input
-            id={checkboxId}
-            type="checkbox"
-            checked={applyToAll}
-            onChange={(e) => setApplyToAll(e.target.checked)}
-            className="h-4 w-4"
-          />
-          {t("apply_to_all", { count: remaining })}
-        </label>
+        <CheckboxField
+          checked={applyToAll}
+          onCheckedChange={(checked) => setApplyToAll(checked === true)}
+          label={t("apply_to_all", { count: remaining })}
+        />
       )}
     </Dialog>
   );

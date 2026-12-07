@@ -53,8 +53,9 @@ export function ImportEmlDialog({ file, onClose }: { file: File | null; onClose:
 
   return (
     <Dialog isOpen={!!file} onClose={onClose} title={t("import_to_mail_title")} bodyClassName="px-2" size="sm" testId="import-eml-dialog">
-      <div role="menu" aria-label={t("import_to_mail_title")} className="max-h-[60vh] overflow-y-auto">
-        <MoveFolderList variant="dialog" alwaysFilter noRecent model={model} testIdPrefix="import-eml:" onPick={(id) => void importInto(id)} />
+      {/* The scroll box is layout; the list is the library's listbox (MoveFolderList's dialog variant), as in Move to. */}
+      <div className="max-h-[60vh] overflow-y-auto">
+        <MoveFolderList variant="dialog" listLabel={t("import_to_mail_title")} alwaysFilter noRecent model={model} testIdPrefix="import-eml:" onPick={(id) => void importInto(id)} />
       </div>
     </Dialog>
   );
