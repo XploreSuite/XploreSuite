@@ -55,6 +55,21 @@ describe('RichTextEditor formatting toolbar (SR-08)', () => {
   const item = (name: string) => toolbar().querySelector<HTMLButtonElement>(`[data-toolbar-item="${name}"]`)!;
   const tabStops = () => Array.from(toolbar().querySelectorAll<HTMLElement>('[data-toolbar-item]')).filter((el) => el.tabIndex === 0);
 
+  it("keeps the app's theme scope when it is given one (the composer's light paper in a dark theme)", async () => {
+    await setup({ toolbarScope: { theme: 'calm-indigo', mode: 'dark' } });
+    const wrap = toolbar().closest('[data-editor-toolbar-wrap]')!;
+    expect(wrap).toHaveClass('xs-scope');
+    expect(wrap).toHaveAttribute('data-xs-theme', 'calm-indigo');
+    expect(wrap).toHaveAttribute('data-xs-mode', 'dark');
+  });
+
+  it('draws no scope of its own by default', async () => {
+    await setup();
+    const wrap = toolbar().closest('[data-editor-toolbar-wrap]')!;
+    expect(wrap).not.toHaveClass('xs-scope');
+    expect(wrap).not.toHaveAttribute('data-xs-mode');
+  });
+
   it('is one Tab stop and moves with the arrows, Home and End', async () => {
     await setup();
     expect(tabStops()).toEqual([item('font-size')]);

@@ -1138,11 +1138,8 @@ html[data-window-controls-left] [data-window-rail] {
     --color-card-foreground: #0f172a;
     --color-selection: var(--brand-accent, #dbeafe);
     --color-selection-foreground: var(--brand-accent-foreground, #1e40af);
-    /* proofreading underlines on the paper (components/ui/styles/proofreading.css reads these) */
-    --xs-issue-spelling: #dc2626;
-    --xs-issue-grammar: #2563eb;
-    --xs-issue-style: #b45309;
-    --xs-issue-other: #6b7280;
+    /* proofreading underlines: the paper is a light .xs-scope of the theme (email-composer.tsx),
+       so components/ui/styles/proofreading.css draws them in the theme's light colours */
     background-color: var(--color-background);
     color: var(--color-foreground);
   }

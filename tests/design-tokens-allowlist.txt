@@ -18,7 +18,6 @@ web/lib/theme-flat-fields.ts # one of those built-in schemes (CSS for its skin)
 web/lib/theme-compiler.ts # compiles user-made colour schemes; literals are its fallbacks
 web/components/settings/themes-settings.tsx # preview swatches of the built-in colour schemes
 web/lib/cvd-palette.ts # colour-vision-deficiency (Okabe-Ito) palette, fixed for accessibility
-web/components/layout/sidebar.tsx:/data-cvd-palette=on/ # Okabe-Ito colours for the colour-blind palette option
 web/lib/account-utils.ts # avatar colour palette (hashed per account)
 web/lib/shared-calendar-colors.ts # calendar colour palette (stored with the calendar)
 web/components/calendar/*.tsx:/#3b82f6/ # default calendar colour stored on the server with the calendar

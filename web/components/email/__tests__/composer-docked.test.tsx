@@ -4,6 +4,7 @@ import React from 'react';
 import { EmailComposer } from '../email-composer';
 import { useSettingsStore } from '@/stores/settings-store';
 import { useThemeStore } from '@/stores/theme-store';
+import { useXsThemeStore } from '@/stores/xs-theme-store';
 
 // mail-p2-2: a reply docked under its message starts compact: no Subject
 // line, no From line when there's only one address to send from, and the
@@ -17,8 +18,12 @@ const toastError = vi.hoisted(() => vi.fn());
 
 // Shows whether the composer asked for the toolbar to be folded away.
 vi.mock('@/components/email/rich-text-editor', () => ({
-  RichTextEditor: ({ toolbarPlacement }: { toolbarPlacement?: string }) =>
-    React.createElement('div', { 'data-testid': 'rich-text-editor', 'data-toolbar': toolbarPlacement ?? 'top' }),
+  RichTextEditor: ({ toolbarPlacement, toolbarScope }: { toolbarPlacement?: string; toolbarScope?: { theme: string; mode: string } }) =>
+    React.createElement('div', {
+      'data-testid': 'rich-text-editor',
+      'data-toolbar': toolbarPlacement ?? 'top',
+      'data-toolbar-scope': toolbarScope ? `${toolbarScope.theme}/${toolbarScope.mode}` : undefined,
+    }),
 }));
 
 vi.mock('@/components/plugins/plugin-slot', () => ({ PluginSlot: () => null }));
@@ -332,7 +337,21 @@ describe('a reply docked under its message', () => {
     useThemeStore.setState({ resolvedTheme: theme });
     try {
       const { container } = render(<EmailComposer initialData={DATA} docked />);
-      expect(container.querySelector('[data-composer-writing]')!.hasAttribute('data-light-paper')).toBe(light);
+      const page = container.querySelector<HTMLElement>('[data-composer-writing]')!;
+      expect(page.hasAttribute('data-light-paper')).toBe(light);
+      // The paper is a light scope of the current theme (every --xs-c-* its light value, no literals);
+      // the formatting toolbar on it keeps the app's dark scope.
+      const themeId = useXsThemeStore.getState().themeId;
+      if (light) {
+        expect(page).toHaveClass('xs-scope');
+        expect(page).toHaveAttribute('data-xs-theme', themeId);
+        expect(page).toHaveAttribute('data-xs-mode', 'light');
+        expect(screen.getByTestId('rich-text-editor')).toHaveAttribute('data-toolbar-scope', `${themeId}/dark`);
+      } else {
+        expect(page).not.toHaveClass('xs-scope');
+        expect(page).not.toHaveAttribute('data-xs-mode');
+        expect(screen.getByTestId('rich-text-editor')).not.toHaveAttribute('data-toolbar-scope');
+      }
     } finally {
       useSettingsStore.setState({ emailAlwaysLightMode: false } as never);
       useThemeStore.setState({ resolvedTheme: before });

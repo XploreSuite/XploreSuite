@@ -8,8 +8,9 @@
  *   <span class="xs-issue-dot" data-kind="...">
  *   <button class="xs-issue-row">   <div class="xs-issue-card" tabindex="-1">
  *
- * A writing area drawn on light paper in a dark theme sets --xs-issue-<kind> to colours that read on
- * the paper (app/globals.css, emailAlwaysLightMode); elsewhere the theme's tokens are used. */
+ * The colours are the theme's tokens. A writing area drawn on light paper in a dark theme
+ * (emailAlwaysLightMode) is a light .xs-scope of the current theme (email-composer.tsx), so the marks
+ * there take the theme's light values. --xs-issue-<kind> stays as a hook; nothing sets it now. */
 
 .xs-issue-mark {
   text-decoration-line: underline;
