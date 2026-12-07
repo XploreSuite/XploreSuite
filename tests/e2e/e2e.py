@@ -1096,6 +1096,20 @@ def t_xs_appearance(ctx):
     check(appearance_get_public(ctx) == NO_APPEARANCE, "restored")
 
 
+
+def t_logo_no_custom_logo(ctx):
+    """/logo (asked by the sign-in and calendar pages, ui.js loadLogo) answers "no custom logo":
+    204, no redirect to /logo/ and no 404, with or without ?domain=; other methods 405."""
+    for path in ("/logo", "/logo?domain=" + DOMAIN, "/logo/"):
+        for method in ("GET", "HEAD"):
+            st, hdrs, body = http_req(ctx.cfg, method, path)
+            check(st == 204 and not body and "location" not in hdrs,
+                  "%s %s -> %d location %r (want 204, no redirect)" % (method, path, st, hdrs.get("location")))
+            check("no-cache" in hdrs.get("cache-control", ""), "%s %s cache-control %r" % (method, path, hdrs.get("cache-control")))
+    st, hdrs, _ = http_req(ctx.cfg, "POST", "/logo", "{}", {"Content-Type": "application/json"})
+    check(st == 405 and hdrs.get("allow") == "GET, HEAD", "POST /logo -> %d allow %r" % (st, hdrs.get("allow")))
+
+
 OFFICE_CAPABILITY = "urn:xploresuite:office"
 
 
@@ -1164,6 +1178,7 @@ TESTS = [
     ("office_bundle_hashed_precompressed", t_office_bundle_delivery),
     ("xs_appearance_public_and_admin_only", t_xs_appearance),
     ("jmap_office_capability_present_and_absent", t_jmap_office_capability),
+    ("logo_no_custom_logo", t_logo_no_custom_logo),
 ] + ops_push_tests.make_tests(sys.modules[__name__]) + [
     ("neg_jmap_wrong_password", t_neg_jmap),
     ("neg_imap_wrong_password", t_neg_imap),

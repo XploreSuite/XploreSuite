@@ -2,7 +2,8 @@
 // Browser check: a normal install's pages load with no 404 for the organisation appearance
 // (/api/xploresuite/appearance) or the office editor (/office/...), and the page reads the
 // appearance answer (200, JSON). Headless Chromium against a throwaway instance on 127.0.0.1
-// (tests/e2e/office-instance.py: the same provisioning as the protocol e2e).
+// (tests/e2e/office-instance.py: the same provisioning as the protocol e2e). The sign-in page
+// (/login, signed out) must get 204 from /logo: no custom logo, no redirect to /logo/, no 404.
 //
 //   node tests/e2e/console-404.cjs
 //
@@ -26,7 +27,7 @@ const { chromium } = require(PW);
 const OUT = process.env.XS_CONSOLE404_DIR
   || path.join(ROOT, 'build/console-404', new Date().toISOString().replace(/[-:]/g, '').replace(/\..*/, 'Z'));
 fs.mkdirSync(OUT, { recursive: true });
-const WATCHED = [/^\/api\/xploresuite\/appearance(\/|$)/, /^\/office(\/|$)/];
+const WATCHED = [/^\/api\/xploresuite\/appearance(\/|$)/, /^\/office(\/|$)/, /^\/logo(\/|$)/];
 
 function readCreds(file) {
   const c = {};
@@ -88,7 +89,7 @@ async function finishSignIn(page, user, pw) {
 (async () => {
   const inst = await instance();
   const browser = await chromium.launch();
-  const notFound = []; const appearance = []; const visited = [];
+  const notFound = []; const appearance = []; const logo = []; const visited = [];
   let failed = false;
   try {
     const context = await browser.newContext();
@@ -98,6 +99,7 @@ async function finishSignIn(page, user, pw) {
       if (u.pathname === '/api/xploresuite/appearance') {
         appearance.push({ status: r.status(), type: r.headers()['content-type'] || '', page: page.url() });
       }
+      if (u.pathname === '/logo' || u.pathname === '/logo/') logo.push({ path: u.pathname + u.search, status: r.status(), page: page.url() });
       if (r.status() === 404) notFound.push({ kind: 'response', method: r.request().method(), path: u.pathname, page: page.url() });
     });
     page.on('console', (m) => {
@@ -127,15 +129,17 @@ async function finishSignIn(page, user, pw) {
     await browser.close();
     await inst.stop();
   }
-  const watched404 = notFound.filter((n) => WATCHED.some((re) => re.test(n.path)) || /appearance|\/office\//.test(n.text || ''));
+  const watched404 = notFound.filter((n) => WATCHED.some((re) => re.test(n.path)) || /appearance|\/office\/|\/logo/.test(n.text || ''));
   const read = appearance.filter((a) => a.status === 200 && a.type.startsWith('application/json'));
-  const results = { visited, appearance, notFound, watched404 };
+  const results = { visited, appearance, logo, notFound, watched404 };
   fs.writeFileSync(path.join(OUT, 'results.json'), JSON.stringify(results, null, 2));
   for (const v of visited) console.log(`visited ${v}`);
   console.log(`appearance requests: ${appearance.length} (${appearance.map((a) => a.status).join(', ') || 'none'})`);
-  console.log(`404s on the page: ${notFound.length} in all, ${watched404.length} for /api/xploresuite/appearance or /office/`);
+  console.log(`logo requests: ${logo.length} (${logo.map((l) => `${l.path} ${l.status}`).join(', ') || 'none'})`);
+  console.log(`404s on the page: ${notFound.length} in all, ${watched404.length} for /api/xploresuite/appearance, /office/ or /logo`);
   for (const n of notFound) console.log(`  404 ${n.kind} ${n.method || ''} ${n.path} ${n.text || ''}`.replace(/\s+$/, ''));
   if (!read.length) { console.log('FAIL: the page never read /api/xploresuite/appearance (200, application/json)'); failed = true; }
+  if (!logo.some((l) => l.status === 204 && l.page.includes('/login'))) { console.log('FAIL: the sign-in page did not get 204 (no custom logo) from /logo'); failed = true; }
   if (watched404.length) failed = true;
   console.log(`console-404: ${failed ? 'FAIL' : 'PASS'} (results ${path.join(OUT, 'results.json')})`);
   process.exit(failed ? 1 : 0);

@@ -823,6 +823,20 @@ impl ParseHttp for Server {
                     }
                 }
             }
+            // XploreSuite: the sign-in and calendar pages (ui.js loadLogo) ask /logo for a custom
+            // logo. Upstream served domain logos from enterprise code, which is not part of
+            // XploreSuite, so the answer is always "no custom logo": 204, and the page shows its
+            // default logo. Before, /logo fell through to the generic /x -> /x/ redirect and a 404.
+            "logo" => {
+                return Ok(
+                    if *req.method() == Method::GET || *req.method() == Method::HEAD {
+                        HttpResponse::new(StatusCode::NO_CONTENT).with_no_cache()
+                    } else {
+                        HttpResponse::new(StatusCode::METHOD_NOT_ALLOWED)
+                            .with_header(hyper::header::ALLOW, "GET, HEAD")
+                    },
+                );
+            }
             "login" | "device" => {
                 return Ok(HttpResponse::new(StatusCode::OK)
                     .with_content_type("text/html; charset=utf-8")
