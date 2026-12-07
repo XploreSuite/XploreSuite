@@ -343,7 +343,9 @@ const SCREENS = {
     realOnly: true, suiteApps: true, path: filesPath(["Invoices"], "Quote from Malabar Estates.eml"),
     ready: filePreview("Quote from Malabar Estates.eml"), pane: filePreview("Quote from Malabar Estates.eml"),
     note: "the preview of a saved e-mail: the Malabar Estates quote",
-    steps: (page) => page.getByText("Namaskaram Anitha,").first().waitFor({ timeout: 30000 }),
+    // the body is drawn in a sandboxed frame
+    steps: (page) => page.frameLocator(`${filePreview("Quote from Malabar Estates.eml")} iframe`).first()
+      .getByText("Namaskaram Anitha,").first().waitFor({ timeout: 30000 }),
   },
   "files-picker": {
     realOnly: true, suiteApps: true, path: "/mail",

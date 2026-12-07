@@ -12,7 +12,7 @@
 //   contacts, as Stalwart 1.0 sends it), offered with urn:ietf:params:jmap:quota
 // The dates fall in the weeks before 5 December 2026, the day the screens are shot on.
 // All names and addresses are fictional, on .example domains.
-import { png, rgb } from "./mock-png";
+import { png, rgb } from "./mock-png.ts";
 
 type Rights = { mayRead: boolean; mayAddChildren: boolean; mayRename: boolean; mayDelete: boolean; mayModifyContent: boolean; mayShare: boolean };
 
