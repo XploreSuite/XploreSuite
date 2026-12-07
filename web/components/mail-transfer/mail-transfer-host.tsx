@@ -126,14 +126,17 @@ function TransferChip() {
     ? t("chip_paused", { time: formatClock(p.pausedUntil!, locale) })
     : t("chip", { percent: Math.round(p.fraction * 100) });
   return (
-    <Button
-      variant="secondary"
-      onClick={show}
-      className="fixed bottom-4 end-4 z-50 max-w-[calc(100vw-2rem)]"
-      data-testid="mail-transfer-chip"
-      leadingIcon={paused ? <Pause className="xs-ic" data-tone="warn" aria-hidden="true" /> : <Spinner size="sm" tone="primary" />}
-    >
-      <span className="truncate">{label}</span>
-    </Button>
+    // The library button is position: relative, so the corner placement sits on a wrapper.
+    <div className="fixed bottom-4 end-4 z-50 max-w-[calc(100vw-2rem)]">
+      <Button
+        variant="secondary"
+        onClick={show}
+        className="max-w-full"
+        data-testid="mail-transfer-chip"
+        leadingIcon={paused ? <Pause className="xs-ic" data-tone="warn" aria-hidden="true" /> : <Spinner size="sm" tone="primary" />}
+      >
+        <span className="truncate">{label}</span>
+      </Button>
+    </div>
   );
 }

@@ -5230,7 +5230,7 @@ export function EmailComposer({
   const composerCloseButton = (
     <IconButton
       onClick={() => handleClose()}
-      className={cn(closeBesideControls ? "-ms-2" : "-me-2", phoneLayout && "max-md:order-first max-md:me-0 max-md:-ms-2 max-md:h-11 max-md:w-11")}
+      className={cn(closeBesideControls ? "-ms-2" : "-me-2", phoneLayout && "max-md:order-first max-md:me-0 max-md:-ms-2")}
       label={tCommon('close')}
       data-testid="composer-close"
       data-own-window-close={ownWindow ? "" : undefined}
@@ -5767,7 +5767,7 @@ export function EmailComposer({
               title={getSendTooltip()}
               size="sm"
               data-testid="composer-send"
-              className="h-11 px-3"
+              className="h-11"
             >
               <Send className="xs-ic" />
               {t('send')}
@@ -5796,7 +5796,7 @@ export function EmailComposer({
             title={getSendTooltip()}
             size="sm"
             data-testid="composer-send"
-            className="md:hidden h-11 px-4"
+            className="md:hidden h-11"
           >
             <Send className="w-4 h-4 me-1.5" />
             {t('send')}
@@ -5858,7 +5858,7 @@ export function EmailComposer({
                     onChange={(e) => setFromOverrideName(e.target.value)}
                     placeholder={t('from_override.name_placeholder')}
                     size="sm"
-                    className="flex-1 min-w-32 md:flex-none md:w-40"
+                    className="flex-1 md:flex-none md:w-40"
                     aria-label={t('from_override.name_label')}
                   />
                   <Input
@@ -5867,7 +5867,7 @@ export function EmailComposer({
                     placeholder={t('from_override.email_placeholder')}
                     type="email"
                     size="sm"
-                    className="flex-[2] min-w-32"
+                    className="flex-[2]"
                     aria-label={t('from_override.email_label')}
                   />
                 </div>
@@ -6046,7 +6046,6 @@ export function EmailComposer({
               validationMessage={t('validation.recipient_required')}
               onTab={focusAfterRecipients}
               onMoveChip={handleMoveChip}
-              narrowInput={dockCompact}
               // On a wide screen the field stops at a readable width, so
               // Contacts, Cc and Bcc stay next to the addresses instead of at
               // the far edge (#1758). A docked reply and Mountain View's
@@ -6566,7 +6565,7 @@ export function EmailComposer({
               <Button
                 variant="ghost"
                 onClick={() => fileInputRef.current?.click()}
-                className="h-9 max-md:h-11 max-md:min-w-11 justify-center gap-1.5 px-2 sm:px-2.5"
+                className="h-9 max-md:h-11 max-md:min-w-11 justify-center gap-1.5"
                 title={t('attach')}
                 aria-label={t('attach')}
               >
@@ -6749,7 +6748,7 @@ export function EmailComposer({
                 aria-label={t('discard')}
                 title={t('discard')}
                 variant="danger-ghost"
-                className="px-2.5 max-md:h-11 max-md:w-11"
+                className="max-md:h-11 max-md:w-11"
               >
                 {/* A bin left of Send in every composer: the word ran over the tools in a narrow one. */}
                 <Trash2 className="w-4 h-4" aria-hidden="true" />
@@ -7100,7 +7099,6 @@ export function RecipientChipInput({
   validationMessage,
   onTab,
   onMoveChip,
-  narrowInput = false,
   className,
 }: {
   /** The id of the field's visible label ("To:"), which names the input and the chip list. */
@@ -7129,8 +7127,6 @@ export function RecipientChipInput({
   validationMessage?: string;
   onTab?: () => void;
   onMoveChip: (recipient: Recipient, fromField: 'to' | 'cc' | 'bcc', toField: 'to' | 'cc' | 'bcc', toIndex?: number) => void;
-  /** A narrow row (a docked reply's To): the typing space beside the chips may get small before it wraps under them. */
-  narrowInput?: boolean;
   /** Extra classes for the field's outer box, such as a maximum width. */
   className?: string;
 }) {
@@ -7639,7 +7635,6 @@ export function RecipientChipInput({
                     }
                     handleSaveEdit(editValue);
                   }}
-                  className="min-w-[80px]"
                   placeholder={editingChip?.editType === 'email' ? t('recipient_email_placeholder') : t('recipient_name_placeholder')}
                   data-bwignore="true"
                 />
@@ -7700,7 +7695,6 @@ export function RecipientChipInput({
             onKeyDown={handleKeyDown}
             onPaste={handlePaste}
             onBlur={handleBlur}
-            className={cn("min-w-[120px]", narrowInput && chips.length > 0 && "min-w-12")}
             role="combobox"
             aria-expanded={activeAutoField === field && autocompleteResults.length > 0}
             aria-autocomplete="list"

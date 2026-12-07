@@ -155,7 +155,7 @@ export function SubAddressHelper({
           onClick={() => setIsOpen(!isOpen)}
           disabled={disabled}
           title={t('button_tooltip')}
-          className="h-8 px-2"
+          className="h-8"
         >
           <Plus className="w-4 h-4 me-1" />
           <Tag className="w-4 h-4" />

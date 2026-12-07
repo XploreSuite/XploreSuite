@@ -541,7 +541,7 @@ export function ProFolderTabBody({ tabId, data }: ProFolderTabBodyProps) {
 
       <div className="flex-1 overflow-y-auto" onScroll={handleScroll}>
         {isLoading && emails.length === 0 ? (
-          <PaneSpinner className="py-10" />
+          <PaneSpinner />
         ) : emails.length === 0 ? (
           <EmptyState compact title={tList('no_emails')} />
         ) : (

@@ -50,7 +50,7 @@ export function ReplyTypeMenu({ kind, kinds, onSwitch }: {
           if (open) close();
           else menu.openContextMenuFrom(e.currentTarget, null, "start");
         }}
-        className="-ms-1.5 h-7 gap-0.5 px-1.5"
+        className="-ms-1.5 h-7"
         // The kind first, as the title row said it, then what the button does.
         aria-label={tDock("reply_type", { kind: names[kind] })}
         title={tDock("reply_type", { kind: names[kind] })}

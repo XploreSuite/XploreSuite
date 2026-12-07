@@ -198,23 +198,25 @@ export function MailImportDialog({ request }: { request: ImportRequest }) {
             {t("choose_files")}
           </Button>
           {picked.length > 0 && (
-            <DividedList className="mt-3" aria-label={t("chosen_files")}>
-              {picked.map((p, i) => (
-                <li key={`${p.file.name}:${p.file.size}`} className="flex items-center gap-3 px-3 py-2">
-                  {p.format === "eml" ? <FileText className="xs-ic" data-tone="muted" aria-hidden="true" /> : <FileArchive className="xs-ic" data-tone="muted" aria-hidden="true" />}
-                  <span className="min-w-0 flex-1">
-                    <Text as="span" weight="medium" truncate className="block">{p.file.name}</Text>
-                    <Text as="span" size="xs" tone="muted" className="block">{formatName(p.format)} · {formatFileSize(p.file.size)}</Text>
-                  </span>
-                  <IconButton
-                    label={t("remove_file", { name: p.file.name })}
-                    onClick={() => setPicked((prev) => prev.filter((_, j) => j !== i))}
-                  >
-                    <X aria-hidden="true" />
-                  </IconButton>
-                </li>
-              ))}
-            </DividedList>
+            <div className="mt-3">
+              <DividedList aria-label={t("chosen_files")}>
+                {picked.map((p, i) => (
+                  <li key={`${p.file.name}:${p.file.size}`} className="flex items-center gap-3 px-3 py-2">
+                    {p.format === "eml" ? <FileText className="xs-ic" data-tone="muted" aria-hidden="true" /> : <FileArchive className="xs-ic" data-tone="muted" aria-hidden="true" />}
+                    <span className="min-w-0 flex-1">
+                      <Text as="span" weight="medium" truncate className="block">{p.file.name}</Text>
+                      <Text as="span" size="xs" tone="muted" className="block">{formatName(p.format)} · {formatFileSize(p.file.size)}</Text>
+                    </span>
+                    <IconButton
+                      label={t("remove_file", { name: p.file.name })}
+                      onClick={() => setPicked((prev) => prev.filter((_, j) => j !== i))}
+                    >
+                      <X aria-hidden="true" />
+                    </IconButton>
+                  </li>
+                ))}
+              </DividedList>
+            </div>
           )}
         </div>
 

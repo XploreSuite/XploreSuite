@@ -64,7 +64,7 @@ export function NoteCard({ note, onDelete, highlighted }: NoteCardProps) {
         </div>
         <p dir="auto" className="mt-0.5 whitespace-pre-wrap break-words">
           {note.text === undefined
-            ? <Skeleton className="inline-block h-3 w-40 max-w-full align-middle" />
+            ? <Skeleton className="inline-block h-3 max-w-full align-middle" />
             : <LinkifiedText text={note.text} />}
         </p>
       </div>

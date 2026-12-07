@@ -199,7 +199,7 @@ export const RecipientMentionList = forwardRef<RecipientMentionListHandle, Recip
         ref={listRef}
         id={listId}
         label={t("mention_recipients")}
-        className="xs-listbox z-50 w-72 max-w-[calc(100vw-16px)] max-h-48 overflow-y-auto"
+        className="xs-listbox z-50 w-72 max-h-48 overflow-y-auto"
         // A press anywhere on the list - its scrollbar too - keeps the focus
         // in the editor, which would otherwise close the list on blur.
         onMouseDown={(e) => e.preventDefault()}

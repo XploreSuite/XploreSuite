@@ -360,9 +360,13 @@ describe('a reply docked under its message', () => {
 
   // At 900 px the To row is narrow: the typing space beside a chip may get
   // small before it wraps under it, which made the row two lines high.
+  // The library's .xs-compose-input has min-width: 0, so the typing space may get narrow
+  // beside the chips; no min-w utility holds it wide (one would lose to the library anyway).
   it('lets the To input get narrow beside its chips', () => {
     render(<EmailComposer initialData={DATA} docked />);
-    expect(screen.getByRole('combobox', { name: 'to:' }).className).toMatch(/(^|\s)min-w-12(\s|$)/);
+    const input = screen.getByRole('combobox', { name: 'to:' });
+    expect(input).toHaveClass('xs-compose-input');
+    expect(input.className).not.toMatch(/(^|\s)min-w-/);
   });
 
   // #1758: on a wide screen the To field stops at a readable width, so

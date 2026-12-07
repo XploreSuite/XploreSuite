@@ -89,7 +89,7 @@ export function useMentionPicker({ people, more = [], selfId, text, setText }: {
   };
 
   const list = open ? (
-    <div className="xs-listbox absolute inset-x-2 bottom-full z-20 mb-1 max-h-60 overflow-y-auto">
+    <div className="xs-listbox absolute inset-x-2 bottom-full max-h-60 overflow-y-auto">
       <ul
         id={listId}
         role="listbox"
@@ -106,7 +106,7 @@ export function useMentionPicker({ people, more = [], selfId, text, setText }: {
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => pick(person)}
             onMouseMove={() => { if (i !== current) setActive(i); }}
-            className="xs-option min-h-11 cursor-pointer gap-3"
+            className="xs-option cursor-pointer"
           >
             <span aria-hidden="true" className="shrink-0"><Avatar name={person.name} email={person.email} size="sm" disableFavicon /></span>
             <span className="xs-option-text">

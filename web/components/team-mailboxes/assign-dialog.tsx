@@ -244,7 +244,7 @@ export function AssignDialog({ isOpen, onClose, onSave, assigned, team, client }
                 }}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => toggle(person)}
-                className="xs-option min-h-11 gap-3 cursor-pointer select-none"
+                className="xs-option cursor-pointer select-none"
               >
                 <span aria-hidden="true" className="shrink-0"><Avatar name={label} email={person.email} size="sm" /></span>
                 <span className="min-w-0 flex-1">

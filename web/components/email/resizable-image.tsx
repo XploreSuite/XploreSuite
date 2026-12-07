@@ -110,43 +110,45 @@ function ResizableImageView({ node, updateAttributes, selected, extension, getPo
         />
         {undescribed && onEditAlt && addAltLabel && !selected && (
           // Optional, never in the way: pasting or dropping an image asks nothing.
-          <Button
-            variant="secondary"
-            size="xs"
-            type="button"
-            contentEditable={false}
-            data-testid="image-alt-add"
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={(e) => {
-              e.stopPropagation();
-              const pos = typeof getPos === "function" ? getPos() : undefined;
-              if (typeof pos === "number") onEditAlt(pos);
-            }}
-            className="absolute bottom-1 start-1"
-          >
-            {addAltLabel}
-          </Button>
+          <span contentEditable={false} className="absolute bottom-1 start-1">
+            <Button
+              variant="secondary"
+              size="xs"
+              type="button"
+              contentEditable={false}
+              data-testid="image-alt-add"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={(e) => {
+                e.stopPropagation();
+                const pos = typeof getPos === "function" ? getPos() : undefined;
+                if (typeof pos === "number") onEditAlt(pos);
+              }}
+            >
+              {addAltLabel}
+            </Button>
+          </span>
         )}
         {selected && onEditAlt && (
           // Edit what the image says to screen readers. Reachable with Tab
           // while the image is selected, and from the toolbar.
-          <Button
-            variant="secondary"
-            size="xs"
-            type="button"
-            contentEditable={false}
-            data-testid="image-alt-edit"
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={(e) => {
-              e.stopPropagation();
-              const pos = typeof getPos === "function" ? getPos() : undefined;
-              if (typeof pos === "number") onEditAlt(pos);
-            }}
-            className="absolute top-1 start-1"
-          >
-            {node.attrs.alt === "" ? "ALT ∅" : "ALT"}
-            <span className="sr-only">{editAltLabel}</span>
-          </Button>
+          <span contentEditable={false} className="absolute top-1 start-1">
+            <Button
+              variant="secondary"
+              size="xs"
+              type="button"
+              contentEditable={false}
+              data-testid="image-alt-edit"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={(e) => {
+                e.stopPropagation();
+                const pos = typeof getPos === "function" ? getPos() : undefined;
+                if (typeof pos === "number") onEditAlt(pos);
+              }}
+            >
+              {node.attrs.alt === "" ? "ALT ∅" : "ALT"}
+              <span className="sr-only">{editAltLabel}</span>
+            </Button>
+          </span>
         )}
         {selected && (
           <>

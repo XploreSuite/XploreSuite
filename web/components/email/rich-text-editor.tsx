@@ -1096,7 +1096,6 @@ export function RichTextEditor({
               role="menu"
               triggerRef={fontSizeButtonRef}
               onClose={() => setFontSizeMenuOpen(false)}
-              className="min-w-[96px]"
             >
               {FONT_SIZES.map((size) => (
                 <MenuPanelItem
@@ -1184,7 +1183,6 @@ export function RichTextEditor({
               columns={8}
               triggerRef={colorButtonRef}
               onClose={() => setColorMenuOpen(false)}
-              className="p-2"
             >
               {renderPalette(
                 currentColor,
@@ -1227,7 +1225,6 @@ export function RichTextEditor({
               columns={8}
               triggerRef={bgColorButtonRef}
               onClose={() => setBgColorMenuOpen(false)}
-              className="p-2"
             >
               {renderPalette(
                 currentBgColor,
@@ -1406,7 +1403,6 @@ export function RichTextEditor({
                 role="menu"
                 triggerRef={tableButtonRef}
                 onClose={() => setTableMenuOpen(false)}
-                className="p-2 min-w-[200px]"
               >
                 <div className="flex flex-col gap-0.5">
                   {tableMenuItem(<Rows3 className="xs-ic" aria-hidden />, tToolbar("add_row_above"), () => editor.chain().focus().addRowBefore().run())}
@@ -1433,7 +1429,6 @@ export function RichTextEditor({
                         columns={8}
                         triggerRef={cellBgButtonRef}
                         onClose={() => setCellBgMenuOpen(false)}
-                        className="p-2"
                       >
                         {renderPalette(
                           currentCellBackground(),
@@ -1467,7 +1462,6 @@ export function RichTextEditor({
                 columns={TABLE_PICKER_COLS}
                 triggerRef={tableButtonRef}
                 onClose={() => setTableMenuOpen(false)}
-                className="p-2 min-w-[200px]"
               >
                 <TableSizePicker
                   onPick={(rows, cols) => {
@@ -1543,7 +1537,7 @@ export function RichTextEditor({
                 role="dialog"
                 triggerRef={moreButtonRef}
                 onClose={() => setMoreOpen(false)}
-                className="p-1 flex w-max max-w-[16rem] flex-wrap items-center gap-0.5"
+                className="flex w-max max-w-[16rem] flex-wrap items-center gap-0.5"
               >
                 <div data-toolbar-more-panel="" className="contents">
                   {overflow}

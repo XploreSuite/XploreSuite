@@ -123,7 +123,7 @@ export function ScheduleSendDialog({
             variant="ghost"
             onClick={() => scheduleAt(formatLocalDateTimeInput(preset.date))}
             disabled={disabled}
-            className="w-full justify-between gap-3 max-md:min-h-11 text-start"
+            className="w-full justify-between text-start"
           >
             <span>{t(`schedule_preset.${preset.key}`)}</span>
             <Text tone="muted">

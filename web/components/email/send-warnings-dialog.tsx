@@ -55,7 +55,7 @@ export function SendWarningsDialog({ warnings, onBack, onSendAnyway, scheduling 
   const placeholderChips = (matches: string[]) => (
     <ul className="mt-3 flex flex-wrap items-center gap-1.5" aria-label={t("placeholder_warning.found")}>
       {matches.slice(0, 5).map((p) => (
-        <li key={p} className="max-w-full truncate"><Code className="px-2 py-0.5">{p}</Code></li>
+        <li key={p} className="max-w-full truncate"><Code>{p}</Code></li>
       ))}
       {matches.length > 5 && (
         <Text as="li" size="xs" tone="muted">

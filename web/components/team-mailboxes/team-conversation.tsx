@@ -308,7 +308,7 @@ export function NotesSummaryLine({ className }: { className?: string }) {
       variant="quiet"
       size="sm"
       onClick={onClick}
-      className={className ?? 'w-full min-w-0 justify-start px-4 desk:px-6'}
+      className={className ?? 'w-full min-w-0 justify-start'}
       leadingIcon={<StickyNote className="xs-ic" data-size="xs" aria-hidden="true" />}
       data-team-notes-summary=""
     >
