@@ -61,3 +61,18 @@ came from, what goes wrong, and the planned fix.
   the client lookup completes, so it never shows before it can be used; keep a no-script fallback message.
 - Test: a browser test with CPU throttling that records the form's visibility from first paint to the end of the
   lookup and asserts it is never shown and then hidden again.
+
+## Release builds: install web dependencies from the lockfile, per candidate
+
+- From: RC4 of 0.1.0-alpha.1, 7 December 2026. The web build stages `web/` into `build/bulwark-brand-src/` and
+  builds there; that folder's `node_modules` was carried over from one release candidate's export to the next (moved
+  RC2 to RC3, copied RC3 to RC4) instead of being installed. A symlink in its place fails the build (Turbopack does not
+  resolve packages outside its workspace root), so a carried-over folder is the only thing that works today.
+- Risk: the dependencies of a release are whatever an earlier candidate's folder held, not what the release commit's
+  lockfile says, and the provenance cannot show which they were.
+- Planned fix: the release build runs `npm ci` from the release commit's `web/package-lock.json` into the export's own
+  staging folder (offline from a pinned npm cache, so the build stays without outside calls), and stops reusing
+  `node_modules` across candidates. The provenance records the lockfile's sha256 and the installed tree's hash
+  (for example a sorted listing of `node_modules/**/package.json` name@version, hashed).
+- Test: the release build fails if the staging folder's `node_modules` exists before `npm ci` or is a symlink, and
+  the provenance line with the lockfile hash is checked by the release checklist.
