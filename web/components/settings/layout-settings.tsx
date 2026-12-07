@@ -2,11 +2,13 @@
 
 import { useMemo } from 'react';
 import { useTranslations } from 'next-intl';
-import { Check, Folder } from '@/components/icons';
+import { Folder } from '@/components/icons';
+import { CheckboxField } from '@/components/ui/checkbox';
+import { Text } from '@/components/ui/text';
 import { useSettingsStore, effectiveMailLayout, type ToolbarPosition, type MailLayout, type InterfaceLayout } from '@/stores/settings-store';
 import { SettingsSection, SettingItem, RadioGroup, ToggleSwitch } from './settings-section';
 import { LayoutPreview, useOptionPreview } from './layout-preview';
-import { cn, buildMailboxTree } from '@/lib/utils';
+import { buildMailboxTree } from '@/lib/utils';
 import { usePolicyStore } from '@/stores/policy-store';
 import { useAccountStore } from '@/stores/account-store';
 import { useEmailStore } from '@/stores/email-store';
@@ -297,38 +299,29 @@ export function MultipleAccountsSection() {
           With only one, the switch above already is that choice. */}
       {enableUnifiedMailbox && includeGroupInUnified && activeAccountId && sharedMailAccounts.length > 1
         && !isSettingHidden('includeGroupInUnified') && !isSettingLocked('includeGroupInUnified') && (
-        <div className="ms-4 border-s-2 border-border ps-3 space-y-2 py-2" data-testid="unified-shared-account-list">
-          <div>
-            <div className="text-sm font-medium text-foreground">{t('unified_mailbox.include_group.accounts_label')}</div>
-            <div className="text-xs text-muted-foreground">{t('unified_mailbox.include_group.accounts_description')}</div>
-          </div>
-          <div className="space-y-0.5">
+        <SettingItem
+          nested
+          wide
+          label={t('unified_mailbox.include_group.accounts_label')}
+          description={t('unified_mailbox.include_group.accounts_description')}
+        >
+          <div className="space-y-0.5" data-testid="unified-shared-account-list">
             {sharedMailAccounts.map(({ id, name }) => {
               const checked = !unifiedExcludedIds.includes(id);
               return (
-                <button
+                <CheckboxField
                   key={id}
-                  type="button"
-                  onClick={() => updateSetting(
+                  checked={checked}
+                  onCheckedChange={() => updateSetting(
                     'unifiedExcludedSharedAccounts',
                     setSharedMailAccountHidden(unifiedExcludedSharedAccounts, activeAccountId, id, checked),
                   )}
-                  className="w-full flex items-center gap-2.5 py-1.5 px-2 rounded-md hover:bg-muted/50 text-start"
-                  role="checkbox"
-                  aria-checked={checked}
-                >
-                  <span className={cn(
-                    "flex items-center justify-center w-4 h-4 rounded border flex-shrink-0 transition-colors",
-                    checked ? "bg-primary border-primary text-primary-foreground" : "border-border"
-                  )}>
-                    {checked && <Check className="w-3 h-3" />}
-                  </span>
-                  <span className="text-sm text-foreground truncate">{name}</span>
-                </button>
+                  label={<Text truncate>{name}</Text>}
+                />
               );
             })}
           </div>
-        </div>
+        </SettingItem>
       )}
 
       {enableUnifiedMailbox && anyCrossAllowed && crossViews.map(({ setting, value, allowed, labelKey, descKey }) => (
@@ -349,45 +342,32 @@ export function MultipleAccountsSection() {
       ))}
 
       {enableUnifiedMailbox && anyCrossAllowed && anyCrossEnabled && (
-        <div className="ms-4 border-s-2 border-border ps-3 space-y-2 py-2">
-          <div>
-            <div className="text-sm font-medium text-foreground">{t('all_mail.folders_label')}</div>
-            <div className="text-xs text-muted-foreground">{t('all_mail.folders_description')}</div>
+        <SettingItem nested wide label={t('all_mail.folders_label')} description={t('all_mail.folders_description')}>
+          <div className="space-y-2">
             {allMailAccountHint && (
-              <div className="text-xs italic text-muted-foreground mt-0.5">{allMailAccountHint}</div>
+              <Text as="p" size="xs" tone="muted">{allMailAccountHint}</Text>
+            )}
+            {ownMailboxes.length === 0 ? (
+              <Text as="p" size="xs" tone="muted">{t('all_mail.no_folders')}</Text>
+            ) : (
+              <div className="space-y-0.5">
+                {ownMailboxes.map((mb) => (
+                  <CheckboxField
+                    key={mb.id}
+                    checked={allMailSelected.has(mb.id)}
+                    onCheckedChange={() => toggleAllMailFolder(mb.id)}
+                    label={
+                      <span className="inline-flex items-center gap-2 min-w-0">
+                        <Folder className="xs-ic flex-shrink-0" data-tone={mb.role ? 'primary' : 'muted'} aria-hidden="true" />
+                        <Text truncate>{localizeMailboxName(mb.role, mb.name, (k) => tSidebar(`mailboxes.${k}`))}</Text>
+                      </span>
+                    }
+                  />
+                ))}
+              </div>
             )}
           </div>
-          {ownMailboxes.length === 0 ? (
-            <p className="text-xs text-muted-foreground">{t('all_mail.no_folders')}</p>
-          ) : (
-            <div className="space-y-0.5">
-              {ownMailboxes.map((mb) => {
-                const checked = allMailSelected.has(mb.id);
-                return (
-                  <button
-                    key={mb.id}
-                    type="button"
-                    onClick={() => toggleAllMailFolder(mb.id)}
-                    className="w-full flex items-center gap-2.5 py-1.5 px-2 rounded-md hover:bg-muted/50 text-start"
-                    role="checkbox"
-                    aria-checked={checked}
-                  >
-                    <span className={cn(
-                      "flex items-center justify-center w-4 h-4 rounded border flex-shrink-0 transition-colors",
-                      checked ? "bg-primary border-primary text-primary-foreground" : "border-border"
-                    )}>
-                      {checked && <Check className="w-3 h-3" />}
-                    </span>
-                    <Folder className={cn("w-4 h-4 flex-shrink-0", mb.role ? "text-primary" : "text-muted-foreground")} />
-                    <span className="text-sm text-foreground truncate">
-                      {localizeMailboxName(mb.role, mb.name, (k) => tSidebar(`mailboxes.${k}`))}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </div>
+        </SettingItem>
       )}
 
       {/* In unified views a row needs to say which account it came from:

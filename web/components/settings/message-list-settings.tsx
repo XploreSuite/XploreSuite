@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useSettingsStore } from '@/stores/settings-store';
 import { useEffectiveMailLayout } from '@/hooks/use-effective-mail-layout';
@@ -9,11 +9,16 @@ import type { ArchiveMode, HoverAction, MvInboxType, SwipeAction } from '@/store
 import { ALL_HOVER_ACTIONS } from '@/stores/settings-store';
 import { useAuthStore } from '@/stores/auth-store';
 import { useEmailStore } from '@/stores/email-store';
-import { cn } from '@/lib/utils';
 import { SettingsSection, SettingItem, Select, ToggleSwitch } from './settings-section';
 import { MessageListOrderSettings } from './message-list-order-settings';
 import { PrivacyLinkRow } from './privacy-settings';
-import { AlertTriangle, FolderSync, Loader2 } from '@/components/icons';
+import { FolderSync } from '@/components/icons';
+import { Banner } from '@/components/ui/banner';
+import { Button } from '@/components/ui/button';
+import { Chip, ChipGroup } from '@/components/ui/chip';
+import { SegmentedControl } from '@/components/ui/segmented-control';
+import { Spinner } from '@/components/ui/spinner';
+import { Text } from '@/components/ui/text';
 import { usePolicyStore } from '@/stores/policy-store';
 import { allowEmailMove, createMailboxWithHooks, emitEmailMove } from '@/lib/plugin-mail-hooks';
 import type { Mailbox } from '@/lib/jmap/types';
@@ -31,6 +36,7 @@ export function MessageListSettings() {
   const tPage = useTranslations('settings.message_list');
   const tAppearance = useTranslations('settings.appearance');
   const [isReorganizing, setIsReorganizing] = useState(false);
+  const hoverId = useId();
   const [reorganizeResult, setReorganizeResult] = useState<string | null>(null);
   const { isSettingLocked, isSettingHidden, isFeatureEnabled } = usePolicyStore();
   const archiveActionEnabled = isFeatureEnabled('archiveActionEnabled');
@@ -142,11 +148,6 @@ export function MessageListSettings() {
       setIsReorganizing(false);
     }
   };
-
-  const segment = (active: boolean) => cn(
-    'px-3 py-1.5 text-xs rounded-md transition-colors duration-150',
-    active ? 'bg-primary text-primary-foreground font-medium' : 'bg-muted hover:bg-accent text-foreground'
-  );
 
   return (
     <div className="space-y-8">
@@ -274,66 +275,53 @@ export function MessageListSettings() {
       {(isFeatureEnabled('hoverActionsConfigEnabled') || touchDevice) && (
       <SettingsSection id="actions" title={tPage('sections.actions')}>
         {isFeatureEnabled('hoverActionsConfigEnabled') && (
-        <div data-search-label={t('hover_actions.label')} className="py-3 border-b border-border last:border-0 space-y-3">
-          <div>
-            <label className="text-sm font-medium text-foreground">{t('hover_actions.label')}</label>
-            <p className="text-xs text-muted-foreground mt-1">{t('hover_actions.description')}</p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {ALL_HOVER_ACTIONS.filter((action) => archiveActionEnabled || action.id !== 'archive').map((action) => {
-              const isEnabled = hoverActions.includes(action.id);
-              return (
-                <button
-                  key={action.id}
-                  type="button"
-                  onClick={() => {
-                    const newActions = isEnabled
-                      ? hoverActions.filter((a: HoverAction) => a !== action.id)
-                      : [...hoverActions, action.id];
-                    updateSetting('hoverActions', newActions);
-                  }}
-                  className={segment(isEnabled)}
-                >
-                  {t(`hover_actions.${action.labelKey}`)}
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="pt-2 space-y-2">
-            <label className="text-xs font-medium text-foreground">{t('hover_actions.mode_label')}</label>
-            <div className="flex gap-2">
-              {(['inline', 'floating'] as const).map((mode) => (
-                <button
-                  key={mode}
-                  type="button"
-                  onClick={() => updateSetting('hoverActionsMode', mode)}
-                  className={segment(hoverActionsMode === mode)}
-                >
-                  {t(`hover_actions.mode_${mode}`)}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {hoverActionsMode === 'floating' && (
-            <div className="pt-1 space-y-2">
-              <label className="text-xs font-medium text-foreground">{t('hover_actions.corner_label')}</label>
-              <div className="grid grid-cols-2 gap-2 w-48">
-                {(['top-left', 'top-right', 'bottom-left', 'bottom-right'] as const).map((corner) => (
-                  <button
-                    key={corner}
-                    type="button"
-                    onClick={() => updateSetting('hoverActionsCorner', corner)}
-                    className={cn(segment(hoverActionsCorner === corner), 'px-2 text-center')}
+        <SettingItem label={t('hover_actions.label')} description={t('hover_actions.description')} wide>
+          <div className="space-y-3">
+            <ChipGroup label={t('hover_actions.label')}>
+              {ALL_HOVER_ACTIONS.filter((action) => archiveActionEnabled || action.id !== 'archive').map((action) => {
+                const isEnabled = hoverActions.includes(action.id);
+                return (
+                  <Chip
+                    key={action.id}
+                    selected={isEnabled}
+                    onSelectedChange={() => {
+                      const newActions = isEnabled
+                        ? hoverActions.filter((a: HoverAction) => a !== action.id)
+                        : [...hoverActions, action.id];
+                      updateSetting('hoverActions', newActions);
+                    }}
                   >
-                    {t(`hover_actions.corner_${corner}`)}
-                  </button>
-                ))}
-              </div>
+                    {t(`hover_actions.${action.labelKey}`)}
+                  </Chip>
+                );
+              })}
+            </ChipGroup>
+
+            <div className="pt-2 space-y-2">
+              <Text as="p" id={`${hoverId}-mode`} size="xs" weight="medium">{t('hover_actions.mode_label')}</Text>
+              <SegmentedControl
+                size="sm"
+                aria-labelledby={`${hoverId}-mode`}
+                value={hoverActionsMode}
+                onValueChange={(mode) => updateSetting('hoverActionsMode', mode)}
+                options={(['inline', 'floating'] as const).map((mode) => ({ value: mode, label: t(`hover_actions.mode_${mode}`) }))}
+              />
             </div>
-          )}
-        </div>
+
+            {hoverActionsMode === 'floating' && (
+              <div className="pt-1 space-y-2">
+                <Text as="p" id={`${hoverId}-corner`} size="xs" weight="medium">{t('hover_actions.corner_label')}</Text>
+                <SegmentedControl
+                  size="sm"
+                  aria-labelledby={`${hoverId}-corner`}
+                  value={hoverActionsCorner}
+                  onValueChange={(corner) => updateSetting('hoverActionsCorner', corner)}
+                  options={(['top-left', 'top-right', 'bottom-left', 'bottom-right'] as const).map((corner) => ({ value: corner, label: t(`hover_actions.corner_${corner}`) }))}
+                />
+              </div>
+            )}
+          </div>
+        </SettingItem>
         )}
 
         {touchDevice && (
@@ -372,10 +360,9 @@ export function MessageListSettings() {
               ]}
             />
             {deleteAction === 'permanent' && (
-              <div className="flex items-start gap-2 p-2 rounded-md bg-destructive/10 text-destructive text-xs">
-                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-                <span>{t('delete_action.warning')}</span>
-              </div>
+              <Banner variant="danger" layout="callout">
+                {t('delete_action.warning')}
+              </Banner>
             )}
           </div>
         </SettingItem>
@@ -395,20 +382,18 @@ export function MessageListSettings() {
             />
             {archiveMode !== 'single' && (
               <div className="flex flex-col gap-2">
-                <button
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
                   onClick={handleReorganizeArchive}
                   disabled={isReorganizing}
-                  className="flex items-center gap-2 px-3 py-1.5 bg-muted hover:bg-accent rounded-md transition-colors text-sm disabled:opacity-50"
+                  leadingIcon={isReorganizing ? <Spinner size="sm" tone="current" /> : <FolderSync className="xs-ic" aria-hidden="true" />}
                 >
-                  {isReorganizing ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  ) : (
-                    <FolderSync className="w-4 h-4" />
-                  )}
-                  <span>{t('archive_mode.reorganize')}</span>
-                </button>
+                  {t('archive_mode.reorganize')}
+                </Button>
                 {reorganizeResult && (
-                  <p className="text-xs text-muted-foreground">{reorganizeResult}</p>
+                  <Text as="p" size="xs" tone="muted" role="status">{reorganizeResult}</Text>
                 )}
               </div>
             )}

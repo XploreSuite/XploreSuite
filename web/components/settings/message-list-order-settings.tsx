@@ -2,13 +2,17 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { ArrowDown, ArrowUp, GripVertical, Plus, X } from '@/components/icons';
+import { Plus, X } from '@/components/icons';
+import { Button } from '@/components/ui/button';
+import { IconButton } from '@/components/ui/icon-button';
+import { MoveButtons } from '@/components/ui/move-buttons';
+import { SortableList, SortableRow } from '@/components/ui/sortable-row';
+import { Text } from '@/components/ui/text';
 import { useSettingsStore } from '@/stores/settings-store';
 import { useAuthStore } from '@/stores/auth-store';
 import { useEmailStore } from '@/stores/email-store';
 import { usePolicyStore } from '@/stores/policy-store';
 import { SettingItem, Select, ToggleSwitch } from './settings-section';
-import { cn } from '@/lib/utils';
 import {
   MAX_SORT_LEVELS,
   ORDER_PRESETS,
@@ -155,39 +159,37 @@ export function MessageListOrderSettings() {
               ariaLabel={t('tag_label')}
             />
           )}
-          <button
+          <Button
             type="button"
+            variant="link"
+            size="sm"
             onClick={() => setAdvanced((v) => !v)}
-            className="text-xs text-primary hover:underline"
             aria-expanded={advanced}
             data-testid="message-list-order-advanced-toggle"
           >
             {advanced ? t('advanced_hide') : t('advanced_show')}
-          </button>
+          </Button>
         </div>
       </SettingItem>
 
       {advanced && (
-        <div className="py-3 border-b border-border" data-testid="message-list-order-editor">
-          <ol className="flex flex-col gap-2">
+        <div className="py-3" data-testid="message-list-order-editor">
+          <SortableList>
             {messageListOrder.map((level, index) => (
-              <li
+              <SortableRow
                 key={`${level.criterion}-${level.tagId ?? ''}-${index}`}
                 draggable={!locked}
+                grip={locked ? false : 'pointer'}
+                dragging={dragIndex === index}
                 onDragStart={(e) => { setDragIndex(index); e.dataTransfer.effectAllowed = 'move'; }}
                 onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; }}
                 onDrop={(e) => { e.preventDefault(); if (dragIndex !== null) moveLevel(dragIndex, index); setDragIndex(null); }}
                 onDragEnd={() => setDragIndex(null)}
-                className={cn(
-                  'flex flex-wrap items-center gap-2 rounded-md border border-border bg-muted/40 px-2 py-1.5',
-                  dragIndex === index && 'opacity-50',
-                )}
                 data-testid={`message-list-order-level-${index}`}
               >
-                <span className="flex items-center gap-1 text-xs text-muted-foreground w-10 flex-shrink-0">
-                  <GripVertical className="w-4 h-4 cursor-grab" aria-hidden="true" />
+                <Text size="xs" tone="muted" numeric className="w-6 flex-shrink-0">
                   {index + 1}.
-                </span>
+                </Text>
                 <Select
                   value={level.criterion}
                   onChange={(criterion) => updateLevel(index, { criterion: criterion as SortCriterion })}
@@ -212,62 +214,43 @@ export function MessageListOrderSettings() {
                   ariaLabel={t('direction_label', { n: index + 1 })}
                 />
                 <span className="flex items-center gap-0.5 ms-auto">
-                  <button
-                    type="button"
-                    onClick={() => moveLevel(index, index - 1)}
-                    disabled={locked || index === 0}
-                    className="p-1 rounded hover:bg-muted disabled:opacity-40"
-                    aria-label={t('move_up')}
-                    title={t('move_up')}
-                  >
-                    <ArrowUp className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => moveLevel(index, index + 1)}
-                    disabled={locked || index === messageListOrder.length - 1}
-                    className="p-1 rounded hover:bg-muted disabled:opacity-40"
-                    aria-label={t('move_down')}
-                    title={t('move_down')}
-                  >
-                    <ArrowDown className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => removeLevel(index)}
+                  <MoveButtons
+                    index={index}
+                    count={messageListOrder.length}
+                    name={t(`criteria.${level.criterion}`)}
+                    onMove={moveLevel}
                     disabled={locked}
-                    className="p-1 rounded hover:bg-muted disabled:opacity-40"
-                    aria-label={t('remove_level')}
-                    title={t('remove_level')}
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
+                  />
+                  <IconButton label={t('remove_level')} tone="muted" onClick={() => removeLevel(index)} disabled={locked}>
+                    <X aria-hidden="true" />
+                  </IconButton>
                 </span>
-              </li>
+              </SortableRow>
             ))}
-          </ol>
+          </SortableList>
           <div className="flex flex-wrap items-center gap-3 mt-2">
             {messageListOrder.length < MAX_SORT_LEVELS && (
-              <button
+              <Button
                 type="button"
+                variant="link"
+                size="sm"
                 onClick={addLevel}
                 disabled={locked}
-                className="inline-flex items-center gap-1 text-xs text-primary hover:underline disabled:opacity-40"
                 data-testid="message-list-order-add-level"
+                leadingIcon={<Plus className="xs-ic" data-size="xs" aria-hidden="true" />}
               >
-                <Plus className="w-3.5 h-3.5" />
                 {t('add_level')}
-              </button>
+              </Button>
             )}
-            <span className="text-xs text-muted-foreground">{t('tiebreak_note')}</span>
+            <Text size="xs" tone="muted">{t('tiebreak_note')}</Text>
           </div>
         </div>
       )}
 
       {keywordSortUnsupported && messageListOrder.some((l) => isKeywordCriterion(l.criterion)) && (
-        <p className="py-2 text-xs text-warning" role="status">
+        <Text as="p" size="xs" tone="warn" className="py-2" role="status">
           {t('unsupported_note')}
-        </p>
+        </Text>
       )}
 
       <SettingItem label={t('scope.label')} description={t('scope.description')} locked={locked}>

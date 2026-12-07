@@ -6,6 +6,7 @@ import { SettingsSection, SettingItem, Select, ToggleSwitch } from './settings-s
 import { DownloadsSettings } from './downloads-settings';
 import { PrivacyLinkRow } from './privacy-settings';
 import { ChevronRight } from '@/components/icons';
+import { Button } from '@/components/ui/button';
 import { usePolicyStore } from '@/stores/policy-store';
 import { useReturnToListAfterAction } from '@/hooks/use-return-to-list';
 import { usePopoutsAvailable } from '@/hooks/use-popouts-available';
@@ -109,14 +110,15 @@ export function ReadingSettings() {
 
         {/* The plain text font is part of the font settings on Accessibility. */}
         <SettingItem label={tPage('plain_text_font_link.label')} description={tPage('plain_text_font_link.description')}>
-          <button
+          <Button
             type="button"
+            size="sm"
+            variant="secondary"
             onClick={() => window.dispatchEvent(new CustomEvent('settings-tab-change', { detail: { tab: 'accessibility', section: 'text' } }))}
-            className="flex items-center gap-2 px-3 py-1.5 bg-muted hover:bg-accent rounded-md transition-colors"
+            trailingIcon={<ChevronRight className="xs-ic rtl:-scale-x-100" aria-hidden="true" />}
           >
-            <span className="text-sm text-foreground">{tPage('plain_text_font_link.button')}</span>
-            <ChevronRight className="w-4 h-4 text-muted-foreground" />
-          </button>
+            {tPage('plain_text_font_link.button')}
+          </Button>
         </SettingItem>
 
         <SettingItem label={t('always_light_mode.label')} description={t('always_light_mode.description')}>

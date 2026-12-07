@@ -84,7 +84,7 @@ describe('MessageListOrderSettings', () => {
     // Capped at three levels.
     expect(screen.queryByTestId('message-list-order-add-level')).toBeNull();
 
-    fireEvent.click(screen.getAllByLabelText('move_up')[2]);
+    fireEvent.click(screen.getAllByLabelText('move_item_up')[2]);
     expect(useSettingsStore.getState().messageListOrder.map(l => l.criterion)).toEqual(['from', 'starred', 'unread']);
 
     fireEvent.click(screen.getAllByLabelText('remove_level')[0]);
