@@ -270,7 +270,7 @@ export function DirectoryBrowser({
                   <Avatar name={entry.name} email={entry.email} size="sm" />
                 </AvatarCheck>
                 <div className="flex-1 min-w-0">
-                  <Text size="sm" weight="medium" className="flex items-center gap-1.5">
+                  <Text size="md" weight="medium" className="flex items-center gap-1.5">
                     <span className="truncate">{entry.name}</span>
                     {entry.type && entry.type !== "individual" && (
                       <span className="flex-shrink-0" title={t(`type.${entry.type}`)}>

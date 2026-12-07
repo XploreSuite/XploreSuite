@@ -287,7 +287,7 @@ export function ContactsSidebar({
       <div className="px-3 h-14 box-content border-b flex items-center justify-between flex-shrink-0">
         {/* Which account it shows, when there are several: the address, which switches. */}
         <div className="flex min-w-0 flex-col">
-          <Text size="sm" weight="semibold" truncate>{t("title")}</Text>
+          <Text size="md" weight="semibold" truncate>{t("title")}</Text>
           <AccountScopeLabel />
         </div>
         <div className="relative flex-shrink-0">
