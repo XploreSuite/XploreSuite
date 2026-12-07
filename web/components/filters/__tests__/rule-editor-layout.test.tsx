@@ -25,6 +25,21 @@ describe('rule dialog layout', () => {
     expect(value).toHaveAttribute('title', 'filter_values_hint');
   });
 
+  it('keeps a minimum width on the value fields, so a narrow row wraps instead of crushing them', () => {
+    render(
+      <RuleEditor
+        rule={{ ...rule, actions: [{ type: 'forward', value: 'a@b.example' }] }}
+        mailboxes={[]}
+        onSave={vi.fn()}
+        onClose={() => {}}
+      />,
+    );
+    const value = screen.getByLabelText('condition_value');
+    expect(value.parentElement).toHaveClass('flex-1', 'min-w-[10rem]');
+    const forward = screen.getByLabelText('forward_to');
+    expect(forward.parentElement).toHaveClass('flex-1', 'min-w-[12rem]');
+  });
+
   it('keeps Apply to next to Save, out of the scrolling body', async () => {
     const previewMatches = vi.fn().mockResolvedValue({ items: [], total: 4, complete: true, inFolder: 2 });
     render(

@@ -611,6 +611,8 @@ export function RuleEditor({
                       )}
 
                       {!size && !takesNoValue(condition) && (
+                        // The wrapper's minimum width makes a narrow row wrap instead of crushing the field.
+                        <div className="flex-1 min-w-[10rem]">
                         <Input
                           ref={index === 0 ? firstValueRef : undefined}
                           value={valueToInput(condition.value)}
@@ -632,8 +634,8 @@ export function RuleEditor({
                           aria-invalid={invalid}
                           aria-describedby={invalid ? "rule-conditions-error" : undefined}
                           data-rule-error={invalid}
-                          className="flex-1"
                         />
+                        </div>
                       )}
                       {takesNoValue(condition) && <div className="flex-1" />}
                     </div>
@@ -778,6 +780,8 @@ export function RuleEditor({
                 checklist.forward.on,
                 (on) => update({ forward: { ...checklist.forward, on } }),
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                  {/* The wrapper's minimum width makes the row wrap instead of crushing the field. */}
+                  <div className="flex-1 min-w-[12rem]">
                   <Input
                     value={checklist.forward.to}
                     onChange={(e) => update({ forward: { ...checklist.forward, to: e.target.value, on: !forwardLocked && e.target.value.trim() ? true : checklist.forward.on } })}
@@ -786,8 +790,8 @@ export function RuleEditor({
                     title={tWords("filter_values_hint")}
                     aria-invalid={actionInvalid("forward")}
                     data-rule-error={actionInvalid("forward")}
-                    className="flex-1"
                   />
+                  </div>
                   <CheckboxField
                     checked={checklist.forward.keepCopy}
                     onCheckedChange={(v) => update({ forward: { ...checklist.forward, keepCopy: v === true } })}
