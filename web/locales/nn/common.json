@@ -84,7 +84,16 @@
     },
     "recent_accounts": "Nylege kontoar",
     "recent_accounts_hint": "Bruk piltastane opp og ned for å velje ein nyleg konto. Trykk Delete for å fjerne den utheva frå lista.",
-    "remove_account_from_list": "Fjern {username} frå lista"
+    "remove_account_from_list": "Fjern {username} frå lista",
+    "session_save": {
+      "loading_title": "Lastar framleis innlogginga…",
+      "loading_text": "Eininga er oppteken, så nettlesaren brukar lang tid på å hente den lagra innlogginga. Hald sida open; ho held fram så snart nettlesaren svarar.",
+      "slow_title": "Lagrar framleis innlogginga…",
+      "slow_text": "Eininga er oppteken. Du kan arbeide vidare; innlogginga blir lagra så snart nettlesaren tek igjen.",
+      "failed_title": "Kunne ikkje lagre innlogginga",
+      "failed_text": "Denne nettlesaren lét ikkje XploreSuite lagre innlogginga, så ho varer berre medan denne sida er open. Prøv igjen for å lagre ho.",
+      "try_again": "Prøv igjen"
+    }
   },
   "session_limits": {
     "idle_title": "Er du der framleis?",

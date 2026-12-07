@@ -84,7 +84,16 @@
     },
     "recent_accounts": "Contas recentes",
     "recent_accounts_hint": "Use as setas para cima e para baixo para escolher uma conta recente. Pressione Delete para tirar a conta destacada desta lista.",
-    "remove_account_from_list": "Remover {username} desta lista"
+    "remove_account_from_list": "Remover {username} desta lista",
+    "session_save": {
+      "loading_title": "Ainda a carregar o seu início de sessão…",
+      "loading_text": "Este dispositivo está ocupado, por isso o navegador está a demorar a devolver o início de sessão guardado. Mantenha esta página aberta; continuará assim que o navegador responder.",
+      "slow_title": "Ainda a guardar o seu início de sessão…",
+      "slow_text": "Este dispositivo está ocupado. Pode continuar a trabalhar; o início de sessão será guardado assim que o navegador recuperar.",
+      "failed_title": "Não foi possível guardar o início de sessão",
+      "failed_text": "Este navegador não permitiu que o XploreSuite guardasse o seu início de sessão, por isso só dura enquanto esta página estiver aberta. Tente novamente para o guardar.",
+      "try_again": "Tentar novamente"
+    }
   },
   "session_limits": {
     "idle_title": "Você ainda está aí?",

@@ -84,7 +84,16 @@
     },
     "recent_accounts": "Ostatnie konta",
     "recent_accounts_hint": "Strzałkami w górę i w dół wybierz ostatnie konto. Naciśnij Delete, aby usunąć zaznaczone konto z tej listy.",
-    "remove_account_from_list": "Usuń {username} z tej listy"
+    "remove_account_from_list": "Usuń {username} z tej listy",
+    "session_save": {
+      "loading_title": "Nadal wczytujemy Twoje logowanie…",
+      "loading_text": "To urządzenie jest zajęte, więc przeglądarka wolno zwraca zapisane logowanie. Nie zamykaj tej strony; będzie kontynuować, gdy tylko przeglądarka odpowie.",
+      "slow_title": "Nadal zapisujemy Twoje logowanie…",
+      "slow_text": "To urządzenie jest zajęte. Możesz dalej pracować; logowanie zostanie zapisane, gdy tylko przeglądarka nadąży.",
+      "failed_title": "Nie udało się zapisać logowania",
+      "failed_text": "Ta przeglądarka nie pozwoliła XploreSuite zapisać logowania, więc obowiązuje ono tylko, dopóki ta strona jest otwarta. Spróbuj ponownie, aby je zapisać.",
+      "try_again": "Spróbuj ponownie"
+    }
   },
   "session_limits": {
     "idle_title": "Jesteś tam jeszcze?",

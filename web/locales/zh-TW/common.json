@@ -84,7 +84,16 @@
     },
     "recent_accounts": "最近使用的帳號",
     "recent_accounts_hint": "用上下方向鍵選擇最近使用的帳號。按 Delete 鍵可將反白的帳號從此清單中移除。",
-    "remove_account_from_list": "從此清單中移除 {username}"
+    "remove_account_from_list": "從此清單中移除 {username}",
+    "session_save": {
+      "loading_title": "仍在載入您的登入資訊…",
+      "loading_text": "此裝置正忙碌中，瀏覽器傳回已儲存的登入資訊較慢。請保持此頁面開啟；瀏覽器一回應就會繼續。",
+      "slow_title": "仍在儲存您的登入資訊…",
+      "slow_text": "此裝置正忙碌中。您可以繼續工作；瀏覽器一跟上，登入資訊就會儲存。",
+      "failed_title": "無法儲存您的登入資訊",
+      "failed_text": "此瀏覽器不允許 XploreSuite 儲存您的登入資訊，因此僅在此頁面開啟期間有效。請重試以儲存。",
+      "try_again": "重試"
+    }
   },
   "session_limits": {
     "idle_title": "您還在嗎？",

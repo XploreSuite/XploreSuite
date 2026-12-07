@@ -84,7 +84,16 @@
     },
     "recent_accounts": "Senaste konton",
     "recent_accounts_hint": "Använd upp- och nedpiltangenterna för att välja ett senast använt konto. Tryck på Delete för att ta bort det markerade kontot från listan.",
-    "remove_account_from_list": "Ta bort {username} från listan"
+    "remove_account_from_list": "Ta bort {username} från listan",
+    "session_save": {
+      "loading_title": "Läser fortfarande in din inloggning…",
+      "loading_text": "Enheten är upptagen, så webbläsaren är långsam med att lämna tillbaka den sparade inloggningen. Håll sidan öppen; den fortsätter så snart webbläsaren svarar.",
+      "slow_title": "Sparar fortfarande din inloggning…",
+      "slow_text": "Enheten är upptagen. Du kan fortsätta arbeta; inloggningen sparas så snart webbläsaren hinner ikapp.",
+      "failed_title": "Det gick inte att spara inloggningen",
+      "failed_text": "Den här webbläsaren lät inte XploreSuite spara din inloggning, så den gäller bara medan sidan är öppen. Försök igen för att spara den.",
+      "try_again": "Försök igen"
+    }
   },
   "session_limits": {
     "idle_title": "Är du fortfarande kvar?",

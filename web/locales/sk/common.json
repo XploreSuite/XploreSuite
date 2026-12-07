@@ -84,7 +84,16 @@
     },
     "recent_accounts": "Nedávne účty",
     "recent_accounts_hint": "Šípkami nahor a nadol vyberte nedávny účet. Klávesom Delete odstránite označený účet z tohto zoznamu.",
-    "remove_account_from_list": "Odstrániť {username} z tohto zoznamu"
+    "remove_account_from_list": "Odstrániť {username} z tohto zoznamu",
+    "session_save": {
+      "loading_title": "Prihlásenie sa stále načítava…",
+      "loading_text": "Toto zariadenie je vyťažené, a prehliadač preto pomaly vracia uložené prihlásenie. Nechajte túto stránku otvorenú; bude pokračovať, len čo prehliadač odpovie.",
+      "slow_title": "Prihlásenie sa stále ukladá…",
+      "slow_text": "Toto zariadenie je vyťažené. Môžete ďalej pracovať; prihlásenie sa uloží, len čo to prehliadač dobehne.",
+      "failed_title": "Prihlásenie sa nepodarilo uložiť",
+      "failed_text": "Tento prehliadač nedovolil XploreSuite uložiť vaše prihlásenie, takže platí len dovtedy, kým je táto stránka otvorená. Skúste to znova a uložte ho.",
+      "try_again": "Skúsiť znova"
+    }
   },
   "session_limits": {
     "idle_title": "Ste tu ešte?",

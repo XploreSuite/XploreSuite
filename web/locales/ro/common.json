@@ -84,7 +84,16 @@
     },
     "recent_accounts": "Conturi recente",
     "recent_accounts_hint": "Folosiți săgețile sus și jos pentru a alege un cont recent. Apăsați Delete pentru a scoate contul evidențiat din această listă.",
-    "remove_account_from_list": "Scoate {username} din această listă"
+    "remove_account_from_list": "Scoate {username} din această listă",
+    "session_save": {
+      "loading_title": "Autentificarea se încarcă în continuare…",
+      "loading_text": "Acest dispozitiv este ocupat, așa că browserul returnează lent autentificarea salvată. Țineți pagina deschisă; va continua imediat ce browserul răspunde.",
+      "slow_title": "Autentificarea se salvează în continuare…",
+      "slow_text": "Acest dispozitiv este ocupat. Puteți lucra în continuare; autentificarea se salvează imediat ce browserul recuperează.",
+      "failed_title": "Autentificarea nu a putut fi salvată",
+      "failed_text": "Acest browser nu a permis XploreSuite să salveze autentificarea, așa că ea durează doar cât timp această pagină este deschisă. Încercați din nou pentru a o salva.",
+      "try_again": "Încercați din nou"
+    }
   },
   "session_limits": {
     "idle_title": "Mai sunteți aici?",
