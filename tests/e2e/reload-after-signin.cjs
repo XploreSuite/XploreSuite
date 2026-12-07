@@ -12,7 +12,7 @@
 // FAIL: the sign-in page (/login or the app's "Sign in" card) appeared at any step, or a step timed out.
 // The page is starved with CDP CPU throttling (Emulation.setCPUThrottlingRate) at each rate in
 // --rates, set before the first page load and kept on through the reload.
-// Note: neither this throttling nor equal-priority busy loops reproduced the RC2 bug on xs-build
+// Note: neither this throttling nor equal-priority busy loops reproduced the RC2 bug on the build server
 // (0 of 15 each, 6 Dec 2026); it is a regression check, and the unit tests in
 // web/lib/__tests__/lite-tokens-store-wait.test.ts are the proof of the fix. For the release gate,
 // also run it while the office-live load test runs.
