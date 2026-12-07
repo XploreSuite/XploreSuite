@@ -331,6 +331,40 @@ describe('a recipient field', () => {
   });
 });
 
+// The search row of a searchable list (.xs-listbox-search) fills the list's
+// top edge, and the list clips (overflow: hidden, round corners): an outline
+// outside its input lost its top and sides (Settings > Language > Time zone).
+describe('the search row of a list', () => {
+  it('shows the focus round the whole row, drawn inside it, not round the input', () => {
+    const start = css.indexOf('html:root .xs-listbox-search');
+    expect(start).toBeGreaterThan(-1);
+    const rule = css.slice(start, css.indexOf('}', start));
+    expect(rule).toMatch(/\{\s*outline: none !important;\s*$/);
+    const selectors = rule.slice(0, rule.indexOf('{')).split(/,\s*\n/).map((s) => s.trim());
+    // Padded past the global outline, whose :not() lists count.
+    for (const s of selectors) expect(s.match(/:focus(-visible)?/g)!.length).toBeGreaterThanOrEqual(5);
+    const off = selectors.map((s) => s.replace(/(:focus-visible|:focus)+/g, ''));
+    document.body.innerHTML =
+      '<div class="xs-listbox" data-search=""><div class="xs-listbox-search"><input type="text" role="combobox" class="find"></div></div>' +
+      '<input type="text" class="other">';
+    expect(off.some((s) => document.querySelector('.find')!.matches(s))).toBe(true);
+    expect(off.some((s) => document.querySelector('.other')!.matches(s))).toBe(false);
+    document.body.innerHTML = '';
+    // Inside the row (a negative offset of the ring's own width), so the list's clip can't cut it.
+    expect(css).toMatch(/\n\.xs-listbox-search:has\(> input:focus-visible\) \{\s*outline: var\(--focus-ring-width\) solid var\(--focus-ring-color\);\s*outline-offset: calc\(var\(--focus-ring-width\) \* -1\);\s*\}/);
+    expect(forcedBlock()).toMatch(/\.xs-listbox-search:has\(> input:focus-visible\) \{\s*outline-color: Highlight;/);
+    expect(css).toMatch(/html:root\[data-focus-ring="off"\] \.xs-listbox-search:has\(> input:focus-visible\) \{\s*outline: none;/);
+  });
+
+  it("rounds the row's top corners like the list's, so the inside outline keeps its corners (inputs.css)", () => {
+    const lib = readFileSync(path.join(process.cwd(), 'components', 'ui', 'styles', 'inputs.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    // The list clips its content; that is why the outline is drawn inside the row.
+    expect(lib).toMatch(/\.xs-listbox \{[^}]*overflow: hidden;/);
+    expect(lib).toMatch(/\.xs-listbox\[data-search\] \{ padding: 0; \}/);
+    expect(lib).toMatch(/\.xs-listbox\[data-search\] > \.xs-listbox-search \{ border-radius: max\(0px, calc\(var\(--xs-r-card\) - 1px\)\) max\(0px, calc\(var\(--xs-r-card\) - 1px\)\) 0 0; \}/);
+  });
+});
+
 // inline-reply: the editor always matches :focus-visible, and the outline
 // boxed in the typing part alone, with the signature outside it.
 describe("the composer's writing area", () => {

@@ -163,6 +163,20 @@ html:root[data-focus-always="on"] [data-recipient-field] input:focus:focus:focus
 [data-recipient-field]:has(input:focus-visible) {
   outline: var(--focus-ring-width) solid var(--focus-ring-color);
 }
+/* The search row at the top of a list (.xs-listbox-search: the time zone,
+   language and other searchable pickers) fills the list's top edge, and the
+   list clips (overflow: hidden, round corners): an outline outside its input
+   lost its top and sides. The outline goes round the whole row instead,
+   drawn inside it, whose top corners follow the list's (inputs.css). Padded
+   like the rules above. */
+html:root .xs-listbox-search > input:focus-visible:focus-visible:focus-visible:focus-visible:focus-visible,
+html:root[data-focus-always="on"] .xs-listbox-search > input:focus:focus:focus:focus:focus {
+  outline: none !important;
+}
+.xs-listbox-search:has(> input:focus-visible) {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: calc(var(--focus-ring-width) * -1);
+}
 /* Focus outline Off (data-focus-ring="off"), the default: no focus indication
    at all, for people who only use a mouse and find a box round every field
    they click into distracting. It takes off the outline above, the browser's own with
@@ -185,6 +199,10 @@ html:root[data-focus-always="on"] [data-recipient-field] input:focus:focus:focus
   html:root[data-focus-ring="off"] [data-composer-writing]:has(:is(.tiptap, textarea):focus-visible),
   html:root[data-focus-ring="off"] [data-recipient-field]:has(input:focus-visible) {
     box-shadow: none;
+    outline: none;
+  }
+  /* The list's own search row keeps its underline (the library's look). */
+  html:root[data-focus-ring="off"] .xs-listbox-search:has(> input:focus-visible) {
     outline: none;
   }
 }
@@ -469,13 +487,17 @@ html.dark[data-contrast="more"] {
   [data-recipient-field]:has(input:focus-visible) {
     outline-color: Highlight;
   }
+  .xs-listbox-search:has(> input:focus-visible) {
+    outline-color: Highlight;
+  }
   /* Focus outline Off takes the outline off here only when the user chose it. */
   html:root[data-focus-ring="off"][data-focus-ring-chosen] :focus-visible:focus-visible:focus-visible:focus-visible:focus-visible:focus-visible:not([data-keep-focus-outline] *),
   html:root[data-focus-ring="off"][data-focus-ring-chosen] :focus:focus:focus:focus:focus:focus:not([data-keep-focus-outline] *) {
     outline: none !important;
   }
   html:root[data-focus-ring="off"][data-focus-ring-chosen] [data-composer-writing]:has(:is(.tiptap, textarea):focus-visible),
-  html:root[data-focus-ring="off"][data-focus-ring-chosen] [data-recipient-field]:has(input:focus-visible) {
+  html:root[data-focus-ring="off"][data-focus-ring-chosen] [data-recipient-field]:has(input:focus-visible),
+  html:root[data-focus-ring="off"][data-focus-ring-chosen] .xs-listbox-search:has(> input:focus-visible) {
     outline: none;
   }
   :focus-visible:not([tabindex="-1"]:not(a[href], button, input, select, textarea, summary, [contenteditable="true"], [role="button"], [role="link"], [role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"], [role="option"], [role="gridcell"], [role="row"], [role="treeitem"], [role="tab"], [role="radio"], [role="checkbox"], [role="switch"], [role="slider"], [role="spinbutton"], [role="columnheader"], [role="rowheader"])) {

@@ -281,6 +281,9 @@ textarea.xs-input[data-autosize] { resize: none; field-sizing: content; }
 }
 .xs-listbox-search > input::placeholder { color: var(--xs-c-muted); opacity: 1; }
 .xs-listbox-search:focus-within { box-shadow: inset 0 -2px 0 var(--xs-c-focus); }
+/* At the top of a list the row fills its clipped, rounded top edge: its top corners follow the list's inner
+   radius, so a focus outline drawn inside the row (app/accessibility.css) keeps its corners */
+.xs-listbox[data-search] > .xs-listbox-search { border-radius: max(0px, calc(var(--xs-r-card) - 1px)) max(0px, calc(var(--xs-r-card) - 1px)) 0 0; }
 
 /* SearchableSelect / Combobox / TimePicker: the trigger and its in-place list (no portal: a dialog in
  * the desktop app is a window of its own, so the list stays in the trigger's document). */
