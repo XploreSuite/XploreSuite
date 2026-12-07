@@ -76,6 +76,21 @@
 // moilee.png), files-preview-pdf (Tasting menu.pdf), files-preview-eml (the saved quote), files-picker
 // (Mail's composer, Attach > Attach from Files), and at phone width files-phone-list and
 // files-phone-preview (Fish moilee.png).
+// Restore screens (real-only: the states the layout-clash sweep's restores changed; each note says
+// what to look at): mail-compose-templates and settings-templates (the template search fields),
+// contact-form-address (Rajesh Pillai's address card: its remove X and Street field),
+// contacts-merge (the Rajesh Pillai pair's merge preview), filters-rule-editor-phone (390x844) and
+// filters-rule-editor-narrow (700x900, a mouse) (the rule editor's value and forward fields; on the
+// e2e emulator over its seeded Sieve stub),
+// mail-reader-skeleton (a message whose body is held back), mail-reader-offline (a message opened
+// offline: the CloudOff pane), contacts-loading (the contact list's loading rows, the cards held
+// back), mail-compose-image and mail-compose-image-selected (a pasted picture's Add description and
+// ALT buttons), mail-transfer-chip (an import running in the background, its upload held back),
+// mail-import-files (the import dialog with a file chosen), option-rows-phone (Settings > Language &
+// region > Time zone open at 390x844 on a touch screen) and calendar-sidebar-row (a calendar row
+// hovered, its menu button). "Held back": the screen's own page.route leaves those calls unanswered.
+// A screen with its own window (viewport) is a touch screen (hasTouch: a coarse pointer) unless it
+// says touch: false.
 // --clip=pane crops to the screen's pane (the part the mock's matching element shows).
 //
 // Theme and mode, the product's way: before the first load, the theme runtime's keys in
@@ -165,6 +180,7 @@ if (!THEMES.includes(theme)) fail(`unknown theme ${theme} (${THEMES.join(", ")})
 // ---- screens: one entry each ---------------------------------------------------------------
 // path: where it opens. ready: the selector that is there once it has settled. pane: what
 // --clip=pane crops to. steps(page): what to do after it is ready (open a message, a window).
+// viewport: its own window size (a touch screen unless touch: false).
 // a list row: one message (email-list-item) or a conversation (data-thread-keys)
 const ROW = '[data-testid="email-list-item"], [data-thread-keys]';
 const LIST = "main section:not([aria-label])"; // the message list column (the reader is labelled)
@@ -187,6 +203,38 @@ const filesPath = (folders, preview) =>
 const filePreview = (name) => `[role="dialog"][aria-label="${name}"]`;
 /** A phone's window, for the screens drawn at phone width (--width/--height still win). */
 const PHONE = { width: 390, height: 844 };
+/** A narrow desktop window (a tablet, a half-screen window); with `touch: false`, a mouse. */
+const NARROW = { width: 700, height: 900 };
+// Mail's composer; the template picker (its search field); the rule editor (a dialog with the
+// conditions' value fields, marked data-rule-error); the mail import dialog; the time zone field of
+// Settings > Language & region; a calendar row of the calendar sidebar
+const COMPOSER = '[data-testid="email-composer"]';
+const TEMPLATE_PICKER = '[role="dialog"]:has(input[placeholder="Search templates..."])';
+const RULE_EDITOR = '[role="dialog"]:has([data-rule-error])';
+const IMPORT_DIALOG = '[data-testid="mail-import-dialog"]';
+const TIME_ZONE = '[data-search-label="Time zone"]';
+const CALENDAR_ROW = ".xs-sidenav-row:has([data-calendar-name])";
+/** A saved message for the mail import dialog's file input (Playwright's file payload). */
+const IMPORT_EML = {
+  name: "Pepper prices for December.eml",
+  mimeType: "message/rfc822",
+  buffer: Buffer.from([
+    "From: Rajesh Pillai <rajesh@malabarestates.example>",
+    "To: Anitha Nair <admin@example.test>",
+    "Subject: Pepper prices for December",
+    "Date: Thu, 03 Dec 2026 10:15:00 +0530",
+    "Message-ID: <pepper-december@malabarestates.example>",
+    "MIME-Version: 1.0",
+    "Content-Type: text/plain; charset=utf-8",
+    "",
+    "Namaskaram Anitha,",
+    "",
+    "Malabar pepper stays at the quoted rate until 15 December.",
+    "",
+    "Rajesh",
+    "",
+  ].join("\r\n")),
+};
 const SCREENS = {
   "mail-list": {
     path: "/mail", ready: ROW, pane: LIST,
@@ -372,6 +420,150 @@ const SCREENS = {
     realOnly: true, suiteApps: true, path: "/tasks",
     ready: "[data-task-id]", pane: '[data-task-id] >> xpath=ancestor::div[contains(@class,"overflow-y-auto")][1]',
   },
+  // Restores of the layout-clash sweep (real-only, see the header): each screen reaches the state a
+  // restore changed; the note says what to look at.
+  "mail-compose-templates": {
+    realOnly: true, path: "/mail", ready: ROW, pane: TEMPLATE_PICKER,
+    note: "K2 (e17677e2): the composer's Templates > Insert template…: the picker's search box is the library SearchField (its search icon inside the field, the text clear of it)",
+    steps: async (page) => {
+      await openComposer(page);
+      await page.locator(`${COMPOSER} [data-testid="composer-templates-menu"]`).first().click();
+      await page.getByText("Insert template…", { exact: true }).click();
+      // the field's label, which the old plain input and the library SearchField both carry
+      await page.locator(`${TEMPLATE_PICKER} input[placeholder="Search templates..."]`).waitFor({ timeout: 30000 });
+    },
+  },
+  "settings-templates": {
+    realOnly: true, path: "/settings/mail/composing", ready: 'button:has-text("Manage templates")', pane: '[data-testid="template-manager"]',
+    note: "K2 (e17677e2): Settings > Mail > Composing > Manage templates: the manager's search box is the library SearchField (its search icon inside the field, the text clear of it)",
+    steps: async (page) => {
+      await page.locator('button:has-text("Manage templates")').first().click();
+      await page.locator('[data-testid="template-manager"] input[placeholder^="Search"]').waitFor({ timeout: 30000 });
+    },
+  },
+  "contact-form-address": {
+    realOnly: true, suiteApps: true, path: "/contacts/ct-rajesh/edit",
+    ready: CONTACT_ROW, pane: "[data-address-layout]",
+    note: "K2 (e17677e2): Rajesh Pillai's work address in the editor: the card's remove X in its top end corner, the Street field (Spice Board Road 12) ending clear of it",
+    steps: async (page) => {
+      await page.locator('[data-address-layout] input[aria-label="Street"]').first().waitFor({ timeout: 30000 });
+      await page.locator("[data-address-layout]").first().scrollIntoViewIfNeeded();
+    },
+  },
+  "contacts-merge": {
+    realOnly: true, suiteApps: true, path: "/contacts",
+    ready: CONTACT_ROW, pane: '[role="dialog"]:has([data-testid="merge-preview"])',
+    note: "K2 (e17677e2): Possible duplicates > Merge… on the Rajesh Pillai pair: the merge preview's rows inset (12px) inside the box's border",
+    steps: async (page) => {
+      await page.getByRole("button", { name: /^Possible duplicates/ }).click();
+      await page.getByRole("button", { name: "Merge…", exact: true }).first().click();
+      await page.locator('[data-testid="merge-preview"]').waitFor({ timeout: 30000 });
+    },
+  },
+  "filters-rule-editor-phone": {
+    realOnly: true, suiteApps: true, // Sieve: the emulator's seeded stub
+    path: "/settings/mail/filters", viewport: PHONE,
+    ready: 'button[data-search-label="New rule"]', pane: RULE_EDITOR,
+    note: "K2 (f13a02d9): Settings > Mail > Filters > New rule at 390x844: a condition's value field keeps 10rem and the forward address 12rem, the row wraps under them instead of crushing them",
+    steps: (page) => openRuleEditor(page),
+  },
+  "filters-rule-editor-narrow": {
+    realOnly: true, suiteApps: true, // Sieve: the emulator's seeded stub
+    path: "/settings/mail/filters", viewport: NARROW, touch: false,
+    ready: 'button[data-search-label="New rule"]', pane: RULE_EDITOR,
+    note: "K2 (f13a02d9): the same rule editor at 700x900 with a mouse: the value field (10rem minimum) and the forward address (12rem minimum)",
+    steps: (page) => openRuleEditor(page),
+  },
+  "mail-reader-skeleton": {
+    realOnly: true, path: "/mail", ready: ROW, pane: READER,
+    // one message per open: with the conversation view the reader waits for the whole thread and
+    // shows the page skeleton instead, so the viewer's body skeleton never appears
+    settings: { disableThreading: true },
+    note: "K4 (b884eeb4): a message opened while its body is held back (the body fetch never answers): the reader's skeleton lines at their widths (full, 83%, 67%, full, 75%), not all full",
+    steps: async (page) => {
+      // every Email/get that asks for the body stays unanswered
+      await holdJmap(page, "fetchAllBodyValues");
+      await (await singleMessageRow(page)).click();
+      await page.locator(`${READER} [data-slot="skeleton-group"]`).first().waitFor({ timeout: 60000 });
+      await page.mouse.move(2, 2);
+    },
+  },
+  "mail-reader-offline": {
+    realOnly: true, path: "/mail", ready: ROW, pane: READER,
+    note: "K4 (b884eeb4): a message opened with the browser offline (nothing kept on the device): the reader's \"You're offline\" pane, its CloudOff icon at the library xl size (22px)",
+    steps: async (page) => {
+      await page.context().setOffline(true);
+      await (await singleMessageRow(page)).click();
+      await page.locator("[data-reader-open-failure]").waitFor({ timeout: 60000 });
+      await page.mouse.move(2, 2);
+    },
+  },
+  "contacts-loading": {
+    realOnly: true, suiteApps: true, path: "/contacts",
+    ready: CONTACT_ROW, pane: CONTACTS_PANE,
+    note: "contacts K1/K4 (c3d84254): the contacts page reloaded with its cards held back (ContactCard calls never answer): the list's loading rows (the boot skeleton's ContactRowsSkeleton) beside the real sidebar",
+    steps: async (page) => {
+      await holdJmap(page, '"ContactCard/');
+      await page.reload({ waitUntil: "domcontentloaded", timeout: 900000 });
+      await page.locator('[data-testid="contact-list-skeleton"]').first().waitFor({ timeout: 60000 });
+    },
+  },
+  "mail-compose-image": {
+    realOnly: true, path: "/mail", ready: ROW, pane: `${COMPOSER} .ProseMirror`,
+    note: "L4 (e169472d): a picture pasted into a new message: its \"Add description\" button on the picture's bottom start corner",
+    steps: async (page) => {
+      await openComposer(page);
+      await pasteImage(page);
+      await page.mouse.move(2, 2);
+    },
+  },
+  "mail-compose-image-selected": {
+    realOnly: true, path: "/mail", ready: ROW, pane: `${COMPOSER} .ProseMirror`,
+    note: "L4 (e169472d): the pasted picture selected: its ALT button on the picture's top start corner",
+    steps: async (page) => {
+      await openComposer(page);
+      await pasteImage(page);
+      await page.locator(`${COMPOSER} .xs-reader-img img`).first().click();
+      await page.locator(`${COMPOSER} [data-testid="image-alt-edit"]`).waitFor({ timeout: 30000 });
+    },
+  },
+  "mail-transfer-chip": {
+    realOnly: true, path: "/settings/backup", ready: '[data-testid="settings-mail-import"]',
+    pane: '[data-testid="mail-transfer-chip"] >> xpath=..',
+    note: "L4 (e169472d): Settings > Backup > Import… of one .eml, its upload held back (never answered) and Run in background: the progress chip (Importing mail: 0%) floating at the window's bottom end corner",
+    steps: async (page) => {
+      await pickImportFile(page);
+      // the upload never answers, so the import keeps running
+      await page.route((u) => u.pathname.includes("/jmap/upload/"), () => {});
+      await page.locator('[data-testid="mail-import-start"]').click();
+      await page.getByRole("button", { name: "Run in background", exact: true }).click();
+      await page.locator('[data-testid="mail-transfer-chip"]').waitFor({ timeout: 30000 });
+      await page.mouse.move(2, 2);
+    },
+  },
+  "mail-import-files": {
+    realOnly: true, path: "/settings/backup", ready: '[data-testid="settings-mail-import"]', pane: IMPORT_DIALOG,
+    note: "L4 (e169472d): Settings > Backup > Import… with one .eml chosen: the chosen-files list 12px under Choose files…",
+    steps: (page) => pickImportFile(page),
+  },
+  "option-rows-phone": {
+    realOnly: true, path: "/settings/language", viewport: PHONE,
+    ready: `${TIME_ZONE} [aria-haspopup="listbox"]`, pane: `${TIME_ZONE} .xs-listbox`,
+    note: "ea701a66: Settings > Language & region > Time zone opened at 390x844 on a touch screen: each option row 44px tall (.xs-option under a coarse pointer)",
+    steps: async (page) => {
+      await page.locator(`${TIME_ZONE} [aria-haspopup="listbox"]`).first().click();
+      await page.locator(`${TIME_ZONE} [role="listbox"] [role="option"]`).first().waitFor({ timeout: 30000 });
+    },
+  },
+  "calendar-sidebar-row": {
+    realOnly: true, suiteApps: true, get path() { return `/calendar/week/${calendarDay(0)}`; },
+    ready: "[data-calendar-name]", pane: "[data-calendar-name] >> xpath=../..",
+    note: "calendar C3 (a2e9f8f1): the sidebar's calendars with the first row hovered: the rows' start inset, and the row's ⋮ menu button as the row's last item at its end",
+    steps: async (page) => {
+      await page.locator(CALENDAR_ROW).first().hover();
+      await page.locator(`${CALENDAR_ROW} [aria-haspopup="menu"]`).first().waitFor({ timeout: 30000 });
+    },
+  },
 };
 
 
@@ -391,6 +583,70 @@ async function openEventCard(page, title) {
   if ((await card.count()) === 0) fail(`no event "${title}" on the screen`);
   await card.click();
   await page.waitForSelector(eventCard(title), { timeout: 30000 });
+}
+
+/** Opens a new message (C, as a user does) and waits for the composer. */
+async function openComposer(page) {
+  await page.keyboard.press("c");
+  await page.waitForSelector(COMPOSER, { timeout: 30000 });
+}
+/**
+ * Pastes a picture (320x180, drawn here on a canvas: a dish on a plate) into the composer's body,
+ * as a user pastes one, and waits for it with its "Add description" button. The composer uploads
+ * it to the server as an inline image.
+ */
+async function pasteImage(page) {
+  const body = `${COMPOSER} .ProseMirror`;
+  await page.locator(body).first().click();
+  await page.evaluate(async (sel) => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 320;
+    canvas.height = 180;
+    const g = canvas.getContext("2d");
+    g.fillStyle = "#e9dcc4";
+    g.fillRect(0, 0, 320, 180);
+    g.fillStyle = "#f7f3ea";
+    g.beginPath(); g.arc(160, 90, 72, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#d08a2e";
+    g.beginPath(); g.arc(160, 90, 46, 0, Math.PI * 2); g.fill();
+    const blob = await new Promise((ok) => canvas.toBlob(ok, "image/png"));
+    const data = new DataTransfer();
+    data.items.add(new File([blob], "fish-moilee.png", { type: "image/png" }));
+    document.querySelector(sel).dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }));
+  }, body);
+  await page.locator(`${COMPOSER} [data-testid="image-alt-add"]`).waitFor({ timeout: 30000 });
+}
+/**
+ * Leaves every JMAP call whose request body has `marker` unanswered, so the screen stays in its
+ * loading state; every other call goes through.
+ */
+async function holdJmap(page, marker) {
+  await page.route((u) => /\/jmap\/?$/.test(u.pathname), (route) => {
+    if ((route.request().postData() || "").includes(marker)) return; // never answered
+    return route.continue();
+  });
+}
+/** The first list row that holds one message (no conversation count), once the list has settled. */
+async function singleMessageRow(page) {
+  await page.waitForTimeout(1500);
+  const rows = page.locator(ROW);
+  const n = await rows.count();
+  for (let i = 0; i < n; i++) {
+    if (!(await rows.nth(i).locator("[data-thread-count]").count())) return rows.nth(i);
+  }
+  fail("no row with a single message in the inbox");
+}
+/** Settings > Filters > New rule, and waits for the rule editor. */
+async function openRuleEditor(page) {
+  await page.locator('button[data-search-label="New rule"]').first().click();
+  await page.locator(RULE_EDITOR).first().waitFor({ timeout: 30000 });
+  await page.mouse.move(2, 2);
+}
+/** Settings > Backup > Import…, with IMPORT_EML chosen; waits for the chosen-files list. */
+async function pickImportFile(page) {
+  await page.locator('[data-testid="settings-mail-import"]').click();
+  await page.locator(`${IMPORT_DIALOG} [data-testid="mail-import-file"]`).setInputFiles(IMPORT_EML);
+  await page.locator(`${IMPORT_DIALOG} [aria-label="Chosen files"]`).waitFor({ timeout: 30000 });
 }
 
 // --flow=<name>: a screen that only exists after a user action, in place of --screen (same fields).
@@ -667,7 +923,8 @@ async function realShot(out) {
   try {
     const ctx = await browser.newContext({
       viewport: { width: Number(args.width || screen.viewport?.width || 1440), height: Number(args.height || screen.viewport?.height || 900) },
-      ...(screen.viewport ? { hasTouch: true } : {}),
+      // a screen with its own window is a touch screen (a coarse pointer), unless it says touch: false
+      ...(screen.viewport && screen.touch !== false ? { hasTouch: true } : {}),
       deviceScaleFactor: Number(args.scale || 1),
       colorScheme: mode,
       serviceWorkers: "block", // every request through the routes below, none from a worker's cache
@@ -697,14 +954,16 @@ async function realShot(out) {
         await route.fulfill({ response: res, json: { ...policy, organisation: { ...(policy.organisation ?? {}), ...ORG_POLICY } } });
       });
     }
-    if (LIST_SETTINGS) {
+    // a screen's own app settings (screen.settings) go on top of the list settings
+    const appSettings = LIST_SETTINGS || screen.settings ? { ...(LIST_SETTINGS ?? {}), ...(screen.settings ?? {}) } : null;
+    if (appSettings) {
       await ctx.addInitScript((settings) => {
         try {
           const stored = JSON.parse(localStorage.getItem("settings-storage") || "null");
           const state = { ...(stored?.state ?? {}), ...settings };
           localStorage.setItem("settings-storage", JSON.stringify({ state, version: stored?.version ?? 18 }));
         } catch { /* storage off */ }
-      }, LIST_SETTINGS);
+      }, appSettings);
     }
     page = await ctx.newPage();
     page.on("pageerror", (e) => problems.push(`page error: ${e.message.split("\n")[0]}`));
