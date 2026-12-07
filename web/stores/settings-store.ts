@@ -1007,9 +1007,6 @@ interface SettingsState extends AccessibilitySettings {
   toolbarPosition: ToolbarPosition;
   showToolbarLabels: boolean;
   hideAccountSwitcher: boolean;
-  // The account switcher at the head of the folder sidebar. Off leaves the
-  // rail's avatar as the one switcher.
-  sidebarAccountSwitcher: boolean;
   // Where Compose sits on a desktop in the default layout.
   composePlacement: ComposePlacement;
   showRailAccountList: boolean;
@@ -1400,7 +1397,6 @@ const DEFAULT_SETTINGS = {
   toolbarPosition: 'top' as ToolbarPosition,
   showToolbarLabels: true,
   hideAccountSwitcher: false,
-  sidebarAccountSwitcher: true,
   composePlacement: DEFAULT_COMPOSE_PLACEMENT,
   showRailAccountList: false,
   proInterface: false,
@@ -2025,7 +2021,6 @@ export const useSettingsStore = create<SettingsState>()(
           hiddenCompanyCalendars: state.hiddenCompanyCalendars,
           toolbarPosition: state.toolbarPosition,
           hideAccountSwitcher: state.hideAccountSwitcher,
-          sidebarAccountSwitcher: state.sidebarAccountSwitcher,
           composePlacement: state.composePlacement,
           showRailAccountList: state.showRailAccountList,
           showAdvancedSettings: state.showAdvancedSettings,
@@ -2224,6 +2219,7 @@ export const useSettingsStore = create<SettingsState>()(
           migrateTrustedSendersBookDefault(settings);
           migrateFocusOutlineDefault(settings);
           dropAttachmentPosition(settings);
+          migrateSidebarAccountSwitcher(settings);
           migrateUntrackedKeywords(settings);
 
           // A server copy doesn't replace a setting changed here after that
@@ -2733,7 +2729,7 @@ export const useSettingsStore = create<SettingsState>()(
     },
     {
       name: 'settings-storage',
-      version: 18,
+      version: 19,
       migrate: migrateSettings,
       onRehydrateStorage: () => {
         return (state) => {
@@ -2887,6 +2883,8 @@ export function migrateSettings(persisted: unknown, version: number): SettingsSt
           }
           state.emailKeywordsChoiceTracked = true;
         }
+        // v19: after the explicit list above, so an old store's choice is known.
+        migrateSidebarAccountSwitcher(state);
         migrateAnimationsSetting(state);
         return state as unknown as SettingsState;
 }
@@ -2919,6 +2917,29 @@ export function dropAttachmentPosition(state: Record<string, unknown>): void {
   if (Array.isArray(state.explicitSettings)) {
     state.explicitSettings = (state.explicitSettings as unknown[]).filter((key) => key !== 'attachmentPosition');
   }
+}
+
+/**
+ * v19: the account switcher at the head of the folder sidebar is gone (the suite bar's account
+ * menu is the one account control), and its setting with it. A user who chose it (in
+ * explicitSettings) gets the account list on the rail instead, the one opt-in left, unless they
+ * set that list themselves. The stored value and its "chosen" mark are dropped either way, so
+ * nothing writes it back. Its default was on, so an untouched "on" is no choice and changes
+ * nothing; a store from before explicitSettings (v8) can't tell a chosen "on" from the default
+ * and is treated as the default. Imports and server copies go through this too.
+ */
+export function migrateSidebarAccountSwitcher(state: Record<string, unknown>): void {
+  if (!('sidebarAccountSwitcher' in state)) return;
+  const explicit = Array.isArray(state.explicitSettings) ? (state.explicitSettings as unknown[]) : null;
+  const chosen = state.sidebarAccountSwitcher === true && !!explicit?.includes('sidebarAccountSwitcher');
+  delete state.sidebarAccountSwitcher;
+  if (!explicit) return;
+  const kept = explicit.filter((key) => key !== 'sidebarAccountSwitcher');
+  if (chosen && !kept.includes('showRailAccountList')) {
+    state.showRailAccountList = true;
+    kept.push('showRailAccountList');
+  }
+  state.explicitSettings = kept;
 }
 
 /**

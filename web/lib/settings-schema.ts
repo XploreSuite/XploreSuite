@@ -448,10 +448,9 @@ export const DENIED_SETTINGS: readonly string[] = [
   'externalContentPolicy', 'trustedSenders', 'trustedSendersAddressBook',
   // Free text that ends up in file names or in every sent mail.
   'emailDownloadTemplate', 'attachmentDownloadTemplate', 'bundleDownloadTemplate', 'signatureDetails',
-  // Never read by the app (defaultReplyMode; hideAccountSwitcher and sidebarAccountSwitcher: the
-  // sidebar's switcher they governed is gone, the suite bar's account menu has its entries), or
-  // on the account page (the delimiter).
-  'defaultReplyMode', 'hideAccountSwitcher', 'sidebarAccountSwitcher', 'subAddressDelimiter',
+  // Never read by the app (defaultReplyMode, hideAccountSwitcher: the sidebar's
+  // switcher it hid is gone), or on the account page (the delimiter).
+  'defaultReplyMode', 'hideAccountSwitcher', 'subAddressDelimiter',
   // Sends push metadata to another server.
   'pushRelayUrl',
   // Turning proofreading on sends what the user writes to a checker plugin.
