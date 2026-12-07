@@ -13,7 +13,6 @@ const ALLOWED: Record<string, string> = {
   'components/layout/account-switcher.tsx': 'account cards with avatars and storage, not a list of actions',
   'components/layout/mv-top-bar.tsx': "Mountain View's app launcher: a grid of apps, as Gmail has it",
   'components/email/rich-text-editor.tsx': "the editor toolbar's pickers (font, size, colour)",
-  'components/files/import-eml-dialog.tsx': 'a folder list inside the import dialog',
 };
 
 const ROOT = path.resolve(__dirname, '../../..');
