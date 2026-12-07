@@ -669,6 +669,7 @@ function FieldCompositionDemo() {
         <Field label="Code" hint="Hint"><OtpField length={4} /></Field>
         <Field label="File" error="Add the signed quote"><FileDrop /></Field>
         <Field label="Password" hint="The eye shows or hides it"><PasswordInput defaultValue="cardamom-8mm" showLabel="Show password" hideLabel="Hide password" autoComplete="off" /></Field>
+        <Field label="Public key" hint="A value read as code: mono"><Textarea mono rows={2} defaultValue={"-----BEGIN PGP PUBLIC KEY BLOCK-----\nmQINBGV0c2EBEAC4"} /></Field>
         <Field label="New password" error="Use at least 8 characters"><PasswordInput defaultValue="short" showLabel="Show password" hideLabel="Hide password" autoComplete="off" /></Field>
       </div>
     </Pane>
@@ -689,6 +690,6 @@ export const sections: GallerySection[] = [
   { id: "slider", title: "Slider", group: "Inputs", description: "Native range with the filled track, value output, min and max, step marks, disabled.", variants: 5, Demo: SliderDemo },
   { id: "otp-field", title: "OtpField", group: "Inputs", description: "One input under N boxes: paste, one-time-code autofill, auto-advance, Backspace; groups, error, disabled.", variants: 5, Demo: OtpDemo },
   { id: "file-drop", title: "FileDrop", group: "Inputs", description: "Drop zone button, drag-over, type and size checks with a message, file list with sizes and remove; a picker filter only.", variants: 6, Demo: FileDropDemo },
-  { id: "field-composition", title: "Field with every input", group: "Inputs", description: "Each control named by the Field label, its hint or error tied with aria-describedby.", variants: 14, Demo: FieldCompositionDemo, wide: true },
+  { id: "field-composition", title: "Field with every input", group: "Inputs", description: "Each control named by the Field label, its hint or error tied with aria-describedby.", variants: 15, Demo: FieldCompositionDemo, wide: true },
 ];
 

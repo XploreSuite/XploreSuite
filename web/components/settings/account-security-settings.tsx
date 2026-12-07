@@ -512,6 +512,7 @@ function CredentialSection({ icon: Icon, i18nNamespace, entries, onCreate, onRem
             </Field>
             <Field label={t('app_passwords.allowed_ips_label')} hint={t('app_passwords.allowed_ips_hint')}>
               <Textarea
+                mono
                 value={allowedIpsRaw}
                 onChange={(e) => setAllowedIpsRaw(e.target.value)}
                 placeholder={t('app_passwords.allowed_ips_placeholder')}
@@ -720,6 +721,7 @@ function PublicKeysSection() {
                 <TermInfo id="public_key" />
               </div>
               <Textarea
+                mono
                 id={publicKeyId}
                 value={publicKey}
                 onChange={(e) => setPublicKey(e.target.value)}

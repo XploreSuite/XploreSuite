@@ -195,6 +195,7 @@ export function DelegateDialog({
           title={changing && principal ? t("dialog_title_change", { name: principalDisplay(principal).name }) : t("dialog_title_add")}
           closeLabel={tCommon("close")}
           onClose={close}
+          closeDisabled={saving}
           size="full-on-phone"
           scrolling
           className="sm:max-w-lg sm:max-h-[85vh]"

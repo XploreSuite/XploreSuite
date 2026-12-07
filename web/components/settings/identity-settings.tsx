@@ -88,6 +88,7 @@ export function EmailAddressesSection() {
             />
             {!isSupportedSubAddressDelimiter(subAddressDelimiter) && (
               <Input
+                mono
                 type="text"
                 size="sm"
                 maxLength={1}

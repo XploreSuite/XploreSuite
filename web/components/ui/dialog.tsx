@@ -34,6 +34,11 @@ export interface DialogProps {
   preventOutsideClose?: boolean;
   /** Same as preventOutsideClose: the dialog holds unsaved input. */
   dirty?: boolean;
+  /**
+   * Closing is not possible right now (a change is being applied): the close X is drawn disabled, and
+   * Escape and an outside click are ignored, so nobody leaves a half-applied change by accident.
+   */
+  closeDisabled?: boolean;
   /** Where the focus goes on open. Default: the first field, else the first control. */
   initialFocus?: RefObject<HTMLElement | null>;
   /** Wraps body and footer in a form, so Enter in a field submits. */
@@ -84,6 +89,7 @@ export function Dialog({
   showClose = true,
   preventOutsideClose = false,
   dirty = false,
+  closeDisabled = false,
   initialFocus,
   onSubmit,
   className,
@@ -99,7 +105,7 @@ export function Dialog({
   // the first control.
   const panelRef = useFocusTrap({
     isActive: isOpen,
-    onEscape: onClose,
+    onEscape: () => { if (!closeDisabled) onClose(); },
     restoreFocus: true,
     initialFocus: () => initialFocus?.current ?? panelRef.current?.querySelector<HTMLElement>(FIELD_SELECTOR),
   });
@@ -125,6 +131,7 @@ export function Dialog({
       showClose={showClose}
       closeLabel={tCommon("close")}
       onClose={onClose}
+      closeDisabled={closeDisabled}
       onSubmit={onSubmit}
       className={className}
       bodyClassName={bodyClassName}
@@ -148,7 +155,7 @@ export function Dialog({
       onClick={(e) => {
         const outside = pressedOnBackdrop.current && e.target === e.currentTarget;
         pressedOnBackdrop.current = false;
-        if (outside && !blockOutside) onClose();
+        if (outside && !blockOutside && !closeDisabled) onClose();
       }}
     >
       {panel}
@@ -178,6 +185,8 @@ export interface DialogPanelProps {
   /** The close X's name (Dialog passes the translated "Close"). */
   closeLabel?: string;
   onClose?: () => void;
+  /** The close X is drawn disabled (see DialogProps.closeDisabled). */
+  closeDisabled?: boolean;
   onSubmit?: (e: FormEvent<HTMLFormElement>) => void;
   className?: string;
   bodyClassName?: string;
@@ -252,6 +261,7 @@ export const DialogPanel = forwardRef<HTMLDivElement, DialogPanelProps>(function
     showClose = true,
     closeLabel = "Close",
     onClose,
+    closeDisabled = false,
     onSubmit,
     className,
     bodyClassName,
@@ -337,7 +347,7 @@ export const DialogPanel = forwardRef<HTMLDivElement, DialogPanelProps>(function
       </InDialogContext.Provider>
       {showClose && (
         // Last in the tab order, so the focus starts in the content.
-        <IconButton label={closeLabel} onClick={onClose} className="xs-dialog-close">
+        <IconButton label={closeLabel} onClick={onClose} disabled={closeDisabled} className="xs-dialog-close">
           <X className="xs-ic" />
         </IconButton>
       )}
