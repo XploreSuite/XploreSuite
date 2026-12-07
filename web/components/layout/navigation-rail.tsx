@@ -605,7 +605,7 @@ export function NavigationRail({
               onClick={handleRailCompose}
               data-rail-compose=""
               data-tour="compose-button"
-              className={cn("shrink-0", collapsed ? "justify-center w-10 px-0" : "justify-start")}
+              className={cn("shrink-0", collapsed ? "justify-center w-10" : "justify-start")}
               aria-label={t("compose")}
               title={t("compose_hint")}
               leadingIcon={<PenSquare className="xs-ic" />}

@@ -236,7 +236,7 @@ function StackedRow({ i, o }: { i: number; o: RowOptions }) {
       <div className="sk-mcell sk-mcell-min">
         {avatar !== null && (
           <span className={cn("sk-mav", avatar)}>
-            <Skeleton shape="avatar" className="w-10 h-10" style={{ width: 40, height: 40 }} />
+            <Skeleton shape="avatar" style={{ width: 40, height: 40 }} />
           </span>
         )}
         <span className="block flex-1 min-w-0">
@@ -357,7 +357,7 @@ function ListToolbarSkeleton({ embedded }: { embedded: boolean }) {
           {/* The library search field (SearchField, .xs-search), drawn as plain markup. */}
           <span className="xs-search flex-1" data-size="sm">
             <Search className="xs-ic" aria-hidden="true" />
-            <span className="xs-input flex items-center w-full h-8 pe-16">
+            <span className="xs-input flex items-center w-full h-8">
               <TextLine className="flex-1" size="sm" w="6rem" />
             </span>
             <span className="absolute end-1 top-1/2 -translate-y-1/2 flex items-center gap-0.5">

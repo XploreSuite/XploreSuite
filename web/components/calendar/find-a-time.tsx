@@ -288,7 +288,7 @@ export function FindATime({ attendees, start, end, onPick, savedWindow }: FindAT
                     <li key={slot.start.toISOString()}>
                       <Button
                         variant="quiet"
-                        className="min-h-9 w-full justify-start text-start"
+                        className="w-full justify-start text-start"
                         onClick={() => {
                           onPick(slot);
                           setPicked(text);

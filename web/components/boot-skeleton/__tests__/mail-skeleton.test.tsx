@@ -39,7 +39,7 @@ describe('mail skeleton', () => {
     ['comfortable', 16, 32],
   ] as const)('draws %s stacked rows with %i avatars and %i preview lines', (density, avatars, previewLines) => {
     const rows = html(<MailListRowsSkeleton shape="stacked" density={density} preview />);
-    expect(rows.querySelectorAll('.w-10.h-10').length).toBe(avatars);
+    expect(rows.querySelectorAll('.sk-mav').length).toBe(avatars);
     expect(rows.querySelectorAll('.leading-relaxed').length).toBe(previewLines);
   });
 

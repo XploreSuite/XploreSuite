@@ -92,7 +92,7 @@ function ContactsSidebarSkeleton() {
       <div className="flex-1 overflow-hidden py-1">
         {/* All contacts: always first, and selected on arrival. */}
         <div
-          className="xs-sidenav-item w-full flex items-center gap-2 px-3 min-h-8 pointer-coarse:min-h-11"
+          className="xs-sidenav-item w-full flex items-center min-h-8"
           aria-current="true"
           style={SIDEBAR_ROW_PY}
         >

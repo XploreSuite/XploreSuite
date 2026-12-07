@@ -69,29 +69,29 @@ export function ContactSelectionView({ contacts, onSendEmail, onAddToGroup, onMo
           {rest > 0 && <> {t("selection_more", { count: rest })}</>}
         </Text>
         <div className="mt-5 grid grid-cols-1 gap-2 sm:grid-cols-2" data-testid="contact-selection-actions">
-          <Button variant="outline" size="sm" className="gap-2" onClick={onSendEmail} disabled={!anyEmail} data-testid="contact-selection-send">
+          <Button variant="outline" size="sm" onClick={onSendEmail} disabled={!anyEmail} data-testid="contact-selection-send">
             <Mail className="size-4 shrink-0" />
             <span className="truncate">{tContacts("context_menu.send_email")}</span>
           </Button>
           {onAddToGroup && (
-            <Button variant="outline" size="sm" className="gap-2" onClick={onAddToGroup}>
+            <Button variant="outline" size="sm" onClick={onAddToGroup}>
               <Users className="size-4 shrink-0" />
               <span className="truncate">{tMenu("contacts_bulk_add_to_group")}</span>
             </Button>
           )}
           {onMoveTo && (
-            <Button variant="outline" size="sm" className="gap-2" onClick={onMoveTo}>
+            <Button variant="outline" size="sm" onClick={onMoveTo}>
               <FolderInput className="size-4 shrink-0" />
               <span className="truncate">{tContacts("address_books.move_to")}</span>
             </Button>
           )}
           {onMerge && contacts.length > 1 && (
-            <Button variant="outline" size="sm" className="gap-2" onClick={onMerge}>
+            <Button variant="outline" size="sm" onClick={onMerge}>
               <Merge className="size-4 shrink-0" />
               <span className="truncate">{tMerge("merge_selected")}</span>
             </Button>
           )}
-          <Button variant="outline" size="sm" className="gap-2" onClick={onExport} disabled={exporting} aria-busy={exporting}>
+          <Button variant="outline" size="sm" onClick={onExport} disabled={exporting} aria-busy={exporting}>
             <Download className="size-4 shrink-0" />
             <span className="truncate">{tContacts("context_menu.export_vcard")}</span>
           </Button>
@@ -100,7 +100,6 @@ export function ContactSelectionView({ contacts, onSendEmail, onAddToGroup, onMo
               variant="outline"
               size="sm"
               tone="danger"
-              className="gap-2"
               onClick={onDelete}
               title={`${tContacts("context_menu.delete")} (Del)`}
               aria-keyshortcuts="Delete"
@@ -115,7 +114,7 @@ export function ContactSelectionView({ contacts, onSendEmail, onAddToGroup, onMo
           tone="muted"
           size="sm"
           onClick={onClear}
-          className="mt-3 gap-2"
+          className="mt-3"
           aria-keyshortcuts="Escape"
           data-testid="contact-selection-clear"
         >

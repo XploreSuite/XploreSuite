@@ -192,7 +192,6 @@ export const ParticipantInput = forwardRef<ParticipantInputHandle, ParticipantIn
             id="participant-suggestions"
             aria-label={t("title")}
             style={{ position: "fixed", top: listPos.top, left: listPos.left, width: listPos.width }}
-            className="z-[60]"
           >
             {suggestions.map((s, i) => (
               <ComposeSuggestion
@@ -231,7 +230,7 @@ export const ParticipantInput = forwardRef<ParticipantInputHandle, ParticipantIn
           {participants.map((p, i) => (
             <ComposeChip
               key={`${p.email}-${i}`}
-              className="max-w-[260px] cursor-default"
+              className="cursor-default"
             >
               {!disabled ? (
                 <ComposeTextButton

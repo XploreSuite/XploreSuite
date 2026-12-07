@@ -183,7 +183,7 @@ function ToolbarSkeleton({ text }: { text?: CalendarSkeletonText }) {
         <span className={cn("flex w-40 lg:w-56 xl:w-64 me-1 shrink-0", NOT_TASKS)}>
           <span className="xs-search flex-1" data-size="sm">
             <Search className="xs-ic" aria-hidden="true" />
-            <span className="xs-input flex items-center w-full h-8 pe-8">
+            <span className="xs-input flex items-center w-full h-8">
               {text?.search ? (
                 <Text size="sm" tone="muted" truncate>
                   {text.search}

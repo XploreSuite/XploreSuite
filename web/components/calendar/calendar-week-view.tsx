@@ -586,7 +586,7 @@ export function CalendarWeekView({
                 aria-label={isAllDayExpanded ? t("events.show_less") : t("events.show_more")}
                 aria-expanded={isAllDayExpanded}
                 onClick={() => setIsAllDayExpanded((prev) => !prev)}
-                className="self-end mt-auto flex items-center gap-0.5 px-1 py-0.5"
+                className="self-end flex items-center gap-0.5 px-1 py-0.5"
                 title={isAllDayExpanded ? t("events.show_less") : t("events.show_more")}
               >
                 {isAllDayExpanded ? (

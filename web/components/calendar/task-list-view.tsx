@@ -324,7 +324,6 @@ export function TaskListView({
               <TaskCheck
                 done={isCompleted}
                 onClick={(e) => handleToggle(e, task)}
-                className="mt-0.5"
                 label={isCompleted ? t("tasks.mark_incomplete") : t("tasks.mark_complete")}
               />
 

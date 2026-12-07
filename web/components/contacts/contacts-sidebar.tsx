@@ -320,7 +320,7 @@ export function ContactsSidebar({
       </div>
 
       {/* Navigation: the library's side navigation, composed from its parts. */}
-      <SidebarNav label={t("title")} className="flex-1 overflow-y-auto py-1">
+      <SidebarNav label={t("title")} className="flex-1 overflow-y-auto">
         {/* All contacts: marked as the other categories are, the drawer opens on it. */}
         <PlaceRow
           isActive={isAllActive}
@@ -748,7 +748,7 @@ function SidebarRow({
       current={isActive}
       drop={isDragOver ? "ok" : null}
       // 32px rows, 44px on touch (R1: the library row).
-      className="group ps-5 pe-1 select-none"
+      className="group ps-5 select-none"
       style={ROW_STYLE}
     >
       <SidebarNavButton
