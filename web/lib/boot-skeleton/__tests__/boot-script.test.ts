@@ -162,14 +162,15 @@ describe('boot script: layout settings', () => {
     expect(attr('compose')).toBeNull();
   });
 
-  it('marks Compose at the head of the sidebar only when it is set there and the account switcher is off', () => {
+  it('marks Compose at the head of the sidebar when it is set there (the sidebar has no account switcher)', () => {
     settings({ composePlacement: 'sidebar' });
     boot('/en/mail');
-    expect(attr('sidebar-compose')).toBeNull();
-    settings({ composePlacement: 'sidebar', sidebarAccountSwitcher: false });
+    expect(attr('sidebar-compose')).toBe('on');
+    // an old stored switcher setting changes nothing
+    settings({ composePlacement: 'sidebar', sidebarAccountSwitcher: true });
     boot('/en/mail');
     expect(attr('sidebar-compose')).toBe('on');
-    settings({ composePlacement: 'floating', sidebarAccountSwitcher: false });
+    settings({ composePlacement: 'floating' });
     boot('/en/mail');
     expect(attr('sidebar-compose')).toBeNull();
   });

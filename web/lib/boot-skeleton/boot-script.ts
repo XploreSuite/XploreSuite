@@ -182,9 +182,9 @@ export function applyBootLayout(root: HTMLElement, c: BootLayoutConfig): void {
   // has its own button in the folder column.
   var compose = s.composePlacement === 'sidebar' || s.composePlacement === 'rail' ? s.composePlacement : 'floating';
   mark('compose', layout === 'mountain-view' ? null : compose);
-  // In the sidebar, Compose takes the account switcher's place when that is
-  // turned off; otherwise it sits under it.
-  mark('sidebar-compose', compose === 'sidebar' && s.sidebarAccountSwitcher === false ? 'on' : null);
+  // In the sidebar, Compose heads the folders (the sidebar has no account
+  // switcher: the suite bar's account menu is the one account control).
+  mark('sidebar-compose', compose === 'sidebar' ? 'on' : null);
 
   var desktop = false;
   // The desktop layout, compact included (PHONE_BELOW in hooks/use-media-query).

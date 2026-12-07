@@ -2,11 +2,10 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type { Mailbox } from '@/lib/jmap/types';
 
-// The folder sidebar's header holds the account switcher. Compose floats over
-// the message list by default; with composePlacement 'sidebar' it sits under
-// the switcher on a desktop, or in its place with sidebarAccountSwitcher off
-// (usability test 2026-11-04: the switcher was a second one beside the rail's
-// avatar, mail-27).
+// The folder sidebar's header has no account switcher: the suite bar's account
+// menu is the one account control (the mock's .side has none). Compose floats
+// over the message list by default; with composePlacement 'sidebar' it heads
+// the folders on a desktop.
 
 vi.mock('@/components/plugins/plugin-slot', () => ({ PluginSlot: () => null }));
 vi.mock('@/components/tour/tour-provider', () => ({
@@ -49,7 +48,6 @@ describe('folder sidebar header, by default', () => {
     useSettingsStore.setState({
       interfaceLayout: 'default',
       enableUnifiedMailbox: false,
-      sidebarAccountSwitcher: useSettingsStore.getInitialState().sidebarAccountSwitcher,
       composePlacement: useSettingsStore.getInitialState().composePlacement,
     } as never);
     useUIStore.setState({ sidebarCollapsed: false } as never);
@@ -59,10 +57,17 @@ describe('folder sidebar header, by default', () => {
     window.matchMedia = realMatchMedia;
   });
 
-  it('has the account switcher and leaves Compose to the button over the list', () => {
+  it('has no account switcher and leaves Compose to the button over the list', () => {
     render(<Sidebar mailboxes={mailboxes} selectedMailbox="inbox" onCompose={vi.fn()} />);
-    expect(screen.getByTestId('account-switcher')).toBeInTheDocument();
+    expect(screen.queryByTestId('account-switcher')).toBeNull();
+    expect(screen.queryByRole('button', { name: /switch account/i })).toBeNull();
     expect(screen.queryByRole('button', { name: 'compose' })).toBeNull();
+  });
+
+  it('has no account switcher either with an old stored "account switcher in the sidebar" on', () => {
+    useSettingsStore.setState({ sidebarAccountSwitcher: true } as never);
+    render(<Sidebar mailboxes={mailboxes} selectedMailbox="inbox" onCompose={vi.fn()} />);
+    expect(screen.queryByTestId('account-switcher')).toBeNull();
   });
 
   it('has no Compose icon when the sidebar is collapsed', () => {
@@ -75,83 +80,6 @@ describe('folder sidebar header, by default', () => {
     useSettingsStore.setState({ composePlacement: 'rail' } as never);
     render(<Sidebar mailboxes={mailboxes} selectedMailbox="inbox" onCompose={vi.fn()} />);
     expect(screen.queryByRole('button', { name: 'compose' })).toBeNull();
-  });
-});
-
-describe('folder sidebar header, with Compose set to the sidebar', () => {
-  beforeEach(() => {
-    useSettingsStore.setState({
-      interfaceLayout: 'default',
-      enableUnifiedMailbox: false,
-      sidebarAccountSwitcher: true,
-      composePlacement: 'sidebar',
-    } as never);
-    useUIStore.setState({ sidebarCollapsed: false } as never);
-    narrowWindow(false);
-  });
-  afterEach(() => {
-    window.matchMedia = realMatchMedia;
-  });
-
-  it('starts with the account switcher and Compose under it', () => {
-    const onCompose = vi.fn();
-    render(<Sidebar mailboxes={mailboxes} selectedMailbox="inbox" onCompose={onCompose} />);
-    const switcher = screen.getByTestId('account-switcher');
-    const compose = screen.getByRole('button', { name: 'compose' });
-    expect(switcher.compareDocumentPosition(compose) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    fireEvent.click(compose);
-    expect(onCompose).toHaveBeenCalledTimes(1);
-  });
-
-  it('keeps Compose as an icon when the sidebar is collapsed', () => {
-    useUIStore.setState({ sidebarCollapsed: true } as never);
-    const onCompose = vi.fn();
-    render(<Sidebar mailboxes={mailboxes} selectedMailbox="inbox" onCompose={onCompose} />);
-    fireEvent.click(screen.getByRole('button', { name: 'compose' }));
-    expect(onCompose).toHaveBeenCalledTimes(1);
-  });
-
-  it('leaves Compose to the round button where the sidebar is a drawer', () => {
-    narrowWindow(true);
-    render(<Sidebar mailboxes={mailboxes} selectedMailbox="inbox" onCompose={vi.fn()} />);
-    expect(screen.queryByRole('button', { name: 'compose' })).toBeNull();
-  });
-
-  it('has no account switcher where the sidebar is a drawer: the suite bar above has the one account menu', () => {
-    narrowWindow(true);
-    render(<Sidebar mailboxes={mailboxes} selectedMailbox="inbox" onCompose={vi.fn()} />);
-    expect(screen.queryByTestId('account-switcher')).toBeNull();
-  });
-});
-
-describe('folder sidebar header, with Compose set to the sidebar and the switcher off', () => {
-  beforeEach(() => {
-    useSettingsStore.setState({ interfaceLayout: 'default', enableUnifiedMailbox: false, sidebarAccountSwitcher: false, composePlacement: 'sidebar' } as never);
-    useUIStore.setState({ sidebarCollapsed: false } as never);
-    narrowWindow(false);
-  });
-  afterEach(() => {
-    window.matchMedia = realMatchMedia;
-  });
-
-  it('starts with Compose on a desktop', () => {
-    const onCompose = vi.fn();
-    render(<Sidebar mailboxes={mailboxes} selectedMailbox="inbox" onCompose={onCompose} />);
-    fireEvent.click(screen.getByRole('button', { name: 'compose' }));
-    expect(onCompose).toHaveBeenCalledTimes(1);
-  });
-
-  it('keeps Compose as an icon when the sidebar is collapsed', () => {
-    useUIStore.setState({ sidebarCollapsed: true } as never);
-    const onCompose = vi.fn();
-    render(<Sidebar mailboxes={mailboxes} selectedMailbox="inbox" onCompose={onCompose} />);
-    fireEvent.click(screen.getByRole('button', { name: 'compose' }));
-    expect(onCompose).toHaveBeenCalledTimes(1);
-  });
-
-  it('has no account switcher of its own: the rail has the one', () => {
-    render(<Sidebar mailboxes={mailboxes} selectedMailbox="inbox" onCompose={vi.fn()} />);
-    expect(screen.queryByTestId('account-switcher')).toBeNull();
   });
 
   it('names the account the folders belong to when several are signed in, and only then', async () => {
@@ -168,10 +96,40 @@ describe('folder sidebar header, with Compose set to the sidebar and the switche
     expect(screen.queryByTestId('sidebar-account-line')).toBeNull();
     useAccountStore.setState({ accounts: [] } as never);
   });
+});
 
-  it('leaves Compose to the round button where the sidebar is a drawer', () => {
+describe('folder sidebar header, with Compose set to the sidebar', () => {
+  beforeEach(() => {
+    useSettingsStore.setState({ interfaceLayout: 'default', enableUnifiedMailbox: false, composePlacement: 'sidebar' } as never);
+    useUIStore.setState({ sidebarCollapsed: false } as never);
+    narrowWindow(false);
+  });
+  afterEach(() => {
+    window.matchMedia = realMatchMedia;
+  });
+
+  it('starts with Compose on a desktop', () => {
+    const onCompose = vi.fn();
+    render(<Sidebar mailboxes={mailboxes} selectedMailbox="inbox" onCompose={onCompose} />);
+    const compose = screen.getByRole('button', { name: 'compose' });
+    expect(compose.closest('[data-sidebar-head]')).not.toBeNull();
+    fireEvent.click(compose);
+    expect(onCompose).toHaveBeenCalledTimes(1);
+    expect(screen.getAllByRole('button', { name: 'compose' })).toHaveLength(1);
+  });
+
+  it('keeps Compose as an icon when the sidebar is collapsed', () => {
+    useUIStore.setState({ sidebarCollapsed: true } as never);
+    const onCompose = vi.fn();
+    render(<Sidebar mailboxes={mailboxes} selectedMailbox="inbox" onCompose={onCompose} />);
+    fireEvent.click(screen.getByRole('button', { name: 'compose' }));
+    expect(onCompose).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves Compose to the round button where the sidebar is a drawer, with no account switcher', () => {
     narrowWindow(true);
     render(<Sidebar mailboxes={mailboxes} selectedMailbox="inbox" onCompose={vi.fn()} />);
     expect(screen.queryByRole('button', { name: 'compose' })).toBeNull();
+    expect(screen.queryByTestId('account-switcher')).toBeNull();
   });
 });

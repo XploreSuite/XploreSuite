@@ -175,7 +175,6 @@ const ENTRIES: SettingSchemaEntry[] = [
   bool('colorfulSidebarIcons', 'appearance', `${AP}colorful_sidebar_icons.label`),
   bool('showFolderTotalCount', 'appearance', `${AP}show_folder_total_count.label`),
   bool('hideUnsubscribedFolders', 'organize', 'settings.folders.hide_unsubscribed.label'),
-  bool('sidebarAccountSwitcher', 'appearance', `${AP}sidebar_account_switcher.label`),
   choice('composePlacement', 'appearance', `${AP}compose_placement.label`,
     opts(`${AP}compose_placement.`, COMPOSE_PLACEMENTS)),
   bool('showRailAccountList', 'appearance', `${AP}show_rail_account_list.label`),
@@ -449,9 +448,10 @@ export const DENIED_SETTINGS: readonly string[] = [
   'externalContentPolicy', 'trustedSenders', 'trustedSendersAddressBook',
   // Free text that ends up in file names or in every sent mail.
   'emailDownloadTemplate', 'attachmentDownloadTemplate', 'bundleDownloadTemplate', 'signatureDetails',
-  // Never read by the app (defaultReplyMode, hideAccountSwitcher: the sidebar's
-  // switcher it hid is gone), or on the account page (the delimiter).
-  'defaultReplyMode', 'hideAccountSwitcher', 'subAddressDelimiter',
+  // Never read by the app (defaultReplyMode; hideAccountSwitcher and sidebarAccountSwitcher: the
+  // sidebar's switcher they governed is gone, the suite bar's account menu has its entries), or
+  // on the account page (the delimiter).
+  'defaultReplyMode', 'hideAccountSwitcher', 'sidebarAccountSwitcher', 'subAddressDelimiter',
   // Sends push metadata to another server.
   'pushRelayUrl',
   // Turning proofreading on sends what the user writes to a checker plugin.

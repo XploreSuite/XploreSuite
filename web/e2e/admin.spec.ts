@@ -7,15 +7,15 @@
 // schema fixture e2e/support/fixtures/admin-schema.json: Management > Domains
 // (a list), Settings > Server > System (a singleton form)).
 import type { Page } from "@playwright/test";
-import { test, expect, signIn, expectSignedOut, expectMailReady, sharedBar, barThemeSwitch, barSection, consoleToolbar, readablePath } from "./support/fixtures";
+import { test, expect, signIn, expectSignedOut, expectMailReady, sharedBar, barThemeSwitch, barSection, consoleToolbar, readablePath, openBarAccountMenu } from "./support/fixtures";
 
 const DOMAINS = "/Management/x:Domain";
 const SYSTEM = "/Settings/x:SystemSettings";
 
-/** The mail app's sign-out: in its account menu (the "Switch account" button), as "Sign out of <account>". */
+/** The mail app's sign-out: in the suite bar's account menu (the one account control), "Sign out". */
 async function signOutOfMail(page: Page): Promise<void> {
-  await page.getByRole("button", { name: /^switch account/i }).first().click();
-  await page.getByRole("menu", { name: "Switch account" }).getByRole("menuitem", { name: /^sign out/i }).first().click();
+  const menu = await openBarAccountMenu(page);
+  await menu.getByRole("menuitem", { name: /^sign out/i }).first().click();
 }
 
 /** Client-side navigation: the sidebar's section switcher opens Settings at its landing page (System). */

@@ -137,7 +137,7 @@ function SidebarSkeleton({ embedded }: { embedded: boolean }) {
   return (
     // The folder pane (the mock's .side): the library's second surface and its rule.
     <div data-surface="surface2" className="xs-pane relative flex flex-col h-full border-e overflow-hidden">
-      {/* Header: collapse button and account switcher. Hidden in a Pro pane and under Mountain View. */}
+      {/* Header: collapse button (and Compose, when set to the sidebar). Hidden in a Pro pane and under Mountain View. */}
       {!embedded && (
         <div data-surface="none" className="xs-pane border-b desk:mv:hidden">
           <div className="flex items-center h-14 gap-1 px-2 desk:max-lg:justify-center">
@@ -146,25 +146,13 @@ function SidebarSkeleton({ embedded }: { embedded: boolean }) {
               {/* A compact desktop folds the sidebar to its icons (sidebarFolded). */}
               <span className="hidden desk:max-lg:flex"><ChevronsRight className="xs-ic" data-size="sm" data-tone="muted" /></span>
             </span>
-            <span className="flex flex-1 min-w-0 items-center gap-2 px-2 py-1.5 desk:max-lg:hidden desk:boot-sidebar-compose:hidden">
-              <Box w={36} h={36} round />
-              <span className="min-w-0 flex-1">
-                <TextLine size="sm" w="70%" />
-                <TextLine size="xs" w="85%" bar={10} />
-              </span>
-              <ChevronDown className="xs-ic" data-size="xs" data-tone="muted" />
-            </span>
-            {/* Compose in place of the account switcher (sidebarAccountSwitcher off). */}
+            {/* No account switcher (the suite bar's account menu); Compose set to the sidebar heads the folders. */}
             <span className="hidden desk:boot-sidebar-compose:block desk:max-lg:hidden flex-1 min-w-0">
               <Box w="100%" h={36} />
             </span>
           </div>
-          {/* With Compose set to the sidebar: under the account switcher, and
-              the folded sidebar's own button. */}
+          {/* With Compose set to the sidebar: the folded sidebar's own button. */}
           <div className="hidden boot-compose-sidebar:contents">
-            <div className="hidden desk:block desk:max-lg:hidden desk:boot-sidebar-compose:hidden px-2 pb-2">
-              <Box w="100%" h={36} />
-            </div>
             <div className="hidden desk:max-lg:flex justify-center pb-2">
               <Box w={40} h={40} />
             </div>

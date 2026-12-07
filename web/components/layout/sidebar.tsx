@@ -87,7 +87,6 @@ import { trashAndJunkIds, unifiedRoleMailboxIds } from "@/lib/unified-mailbox";
 import { toast } from "@/stores/toast-store";
 import { toastWithUndo, undoLabels, undoMoveAction } from "@/lib/email-action-toast";
 import { debug } from "@/lib/debug";
-import { AccountSwitcher } from "./account-switcher";
 import { useIsEmbedded } from "@/hooks/use-is-embedded";
 import { buildSettingsPath, SCHEDULED_MAILBOX_ID, scopedScheduledMailboxId } from "@/lib/deep-links";
 import { useTour } from "@/components/tour/tour-provider";
@@ -1668,10 +1667,6 @@ function SidebarImpl({
   const selectedKeywordAccountId = useEmailStore(s => s.selectedKeywordAccountId);
   const personalSelectedKeyword = selectedKeywordAccountId ? null : selectedKeyword;
   const isEmbedded = useIsEmbedded();
-  const sidebarAccountSwitcher = useSettingsStore(s => s.sidebarAccountSwitcher);
-  // On a phone the folders are a drawer under the suite bar, whose account menu is the one account
-  // control (the account avatar once): the drawer never heads with a second switcher.
-  const switcherHeadsFolders = sidebarAccountSwitcher && !isDrawer;
   // Compose is in this column only when the setting puts it here; by default
   // it floats over the message list, or it heads the app rail.
   const composeHere = useSettingsStore(s => s.composePlacement === 'sidebar') && !isDrawer && !!onCompose;
@@ -1688,7 +1683,7 @@ function SidebarImpl({
   const accounts = useAccountStore(s => s.accounts);
   const connectedAccounts = accounts.filter(a => a.isConnected);
   const activeAccountEntry = accounts.find((a) => a.id === activeAccountId);
-  const accountLine = !isCollapsed && !sidebarAccountSwitcher && !mvShell && accounts.length > 1 && activeAccountEntry
+  const accountLine = !isCollapsed && !mvShell && accounts.length > 1 && activeAccountEntry
     ? activeAccountEntry.email || activeAccountEntry.username
     : "";
   const hasGroupInboxes = useMemo(() => mailboxes.some(m => m.isShared), [mailboxes]);
@@ -2644,16 +2639,9 @@ function SidebarImpl({
               </IconButton>
             </span>
 
-            {/* The account switcher heads the folders by default. With
-                Compose set to the sidebar it sits under the switcher, or in
-                its place with the switcher off, where the rail's avatar is
-                the one account switcher (usability test 2026-11-04,
-                mail-27). Phones have none here: this pane is a drawer there,
-                under the suite bar, whose account menu is the one account control. */}
-            {!isCollapsed && switcherHeadsFolders && (
-              <AccountSwitcher variant="expanded" className="flex-1" />
-            )}
-            {!isCollapsed && !switcherHeadsFolders && composeHere && (
+            {/* No account switcher here: the suite bar's account menu is the one account control
+                (the mock's .side has none). With Compose set to the sidebar it heads the folders. */}
+            {!isCollapsed && composeHere && (
               <Button
                 onClick={onCompose}
                 variant="primary"
@@ -2667,21 +2655,6 @@ function SidebarImpl({
               </Button>
             )}
           </div>
-          {!isCollapsed && switcherHeadsFolders && composeHere && (
-            <div className="px-2 pb-2">
-              <Button
-                onClick={onCompose}
-                variant="primary"
-                className="w-full min-w-0 justify-start"
-                data-sidebar-compose=""
-                data-tour="compose-button"
-                title={t("compose_hint")}
-                leadingIcon={<PenSquare className="xs-ic" data-size="sm" />}
-              >
-                <span className="truncate">{t("compose")}</span>
-              </Button>
-            </div>
-          )}
           {isCollapsed && composeHere && (
             <div className={cn("flex justify-center pb-2", railLabels && "w-[calc(100%-13rem)]")}>
               <IconButton
