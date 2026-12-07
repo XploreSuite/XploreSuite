@@ -9,7 +9,7 @@ import { useAuthStore } from '@/stores/auth-store';
 import { getActiveAccountSlotHeaders } from '@/lib/auth/active-account-slot';
 import { toast } from '@/stores/toast-store';
 import { SettingsSection, SettingItem, ToggleSwitch } from './settings-section';
-import { Plus, Pencil, Trash2, Calendar as CalendarIcon, Copy, Link, Upload, Globe, RefreshCw, Eraser, Users, Bell, ArrowUp, ArrowDown, GripVertical, MoreVertical, Eye, EyeOff } from '@/components/icons';
+import { Plus, Pencil, Trash2, Calendar as CalendarIcon, Copy, Link, Upload, Globe, RefreshCw, Eraser, Users, Bell, ArrowUp, ArrowDown, MoreVertical, Eye, EyeOff } from '@/components/icons';
 import { usePolicyStore } from '@/stores/policy-store';
 import { IconButton } from '@/components/ui/icon-button';
 import { ContextMenu, ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu';
@@ -34,7 +34,16 @@ import { IS_LITE } from '@/lib/lite';
 import { shareRecipientNames, useShareRecipientLabels } from '@/hooks/use-share-recipient-labels';
 import { calendarAccountKey, moveCalendar } from '@/lib/calendar-sort';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
-import { TOUCH_HIT_AREA } from '@/components/ui/button';
+import { Button, TOUCH_HIT_AREA } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Card } from '@/components/ui/card';
+import { Field } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
+import { SwatchDot } from '@/components/ui/swatch-dot';
+import { ColorWell, SwatchPicker } from '@/components/ui/swatch-picker';
+import { SortableRow } from '@/components/ui/sortable-row';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Text } from '@/components/ui/text';
 import { TermInfo } from '@/components/ui/term';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { useConfig } from '@/hooks/use-config';
@@ -43,12 +52,16 @@ function CalendarColorPicker({
   value,
   onChange,
   allowCustom,
+  label,
 }: {
   value: string;
   onChange: (color: string) => void;
   allowCustom?: boolean;
+  /** The group's name for a screen reader; "Color" by default. */
+  label?: string;
 }) {
-  const selectedIsPreset = CALENDAR_COLORS.includes(value);
+  const t = useTranslations('calendar.management');
+  const tKeywords = useTranslations('settings.keywords');
   const customRef = useRef<HTMLInputElement>(null);
   const onChangeRef = useRef(onChange);
   useEffect(() => { onChangeRef.current = onChange; });
@@ -66,43 +79,19 @@ function CalendarColorPicker({
   useEffect(() => {
     if (customRef.current) customRef.current.value = value || "#3b82f6";
   }, [value]);
+  const rows = useMemo(() => [CALENDAR_COLORS.map((color) => ({ value: color, label: color, color }))], []);
 
+  // followFocus={false}: every caller closes its menu on a choice, so the
+  // arrows only move and Enter, Space or a click choose.
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
-      {CALENDAR_COLORS.map((color) => (
-        <button
-          key={color}
-          type="button"
-          onClick={() => onChange(color)}
-          className={cn(
-            "w-6 h-6 rounded-full transition-transform hover:scale-110 focus-visible:outline-hidden",
-            value === color && "ring-2 ring-offset-2 ring-offset-background ring-foreground"
-          )}
-          style={{ backgroundColor: color }}
-          aria-label={color}
-        />
-      ))}
+    <SwatchPicker label={label ?? t('color')} rows={rows} value={value} onChange={onChange} followFocus={false}>
       {allowCustom && (
-        <label
-          className={cn(
-            "relative w-6 h-6 rounded-full cursor-pointer transition-transform hover:scale-110 overflow-hidden border-2 border-dashed border-muted-foreground/40",
-            !selectedIsPreset && value && "ring-2 ring-offset-2 ring-offset-background ring-foreground"
-          )}
-          style={!selectedIsPreset && value ? { backgroundColor: value } : undefined}
-          title="Custom color"
-        >
-          <input
-            ref={customRef}
-            type="color"
-            defaultValue={value || "#3b82f6"}
-            className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
-          />
-          {(selectedIsPreset || !value) && (
-            <span className="absolute inset-0 flex items-center justify-center text-muted-foreground text-xs font-bold">+</span>
-          )}
-        </label>
+        <div className="flex items-center gap-2" title={tKeywords('custom_color')}>
+          <ColorWell ref={customRef} defaultValue={value || "#3b82f6"} aria-label={tKeywords('custom_color')} />
+          <Text as="span" size="xs" tone="muted" aria-hidden>{tKeywords('custom_color')}</Text>
+        </div>
       )}
-    </div>
+    </SwatchPicker>
   );
 }
 
@@ -141,14 +130,10 @@ export function CalendarEditForm({
   });
 
   return (
-    <div className="space-y-3 p-3 rounded-md border border-primary/30 bg-accent/30">
-      <div>
-        <label className="text-xs font-medium text-muted-foreground mb-1 block">
-          {t('name')}
-        </label>
-        <input
-          aria-label={t('name')}
-          type="text"
+    <Card selected>
+    <div className="flex flex-col gap-3 p-3">
+      <Field label={t('name')}>
+        <Input
           value={name}
           onChange={(e) => setName(e.target.value)}
           onKeyDown={(e) => {
@@ -156,17 +141,16 @@ export function CalendarEditForm({
             if (e.key === 'Escape') onCancel();
           }}
           placeholder={t('name_placeholder')}
-          className="w-full px-3 py-1.5 text-sm rounded-md border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-hidden"
           autoFocus
           disabled={isLoading}
         />
-      </div>
+      </Field>
 
-      <div>
-        <label className="text-xs font-medium text-muted-foreground mb-1 block">
+      <div className="flex flex-col gap-1">
+        <Text as="span" size="xs" tone="muted" weight="medium" aria-hidden>
           {t('color')}
-        </label>
-        <CalendarColorPicker value={color} onChange={setColor} allowCustom />
+        </Text>
+        <CalendarColorPicker value={color} onChange={setColor} allowCustom label={t('color')} />
       </div>
 
       {!initial && chooseKind && (
@@ -175,23 +159,16 @@ export function CalendarEditForm({
 
       {extraActions && <div className="flex flex-wrap items-center gap-2">{extraActions}</div>}
 
-      <div className="flex items-center gap-2 pt-1">
-        <button
-          onClick={() => isValid && submit()}
-          disabled={isLoading || !isValid}
-          className="px-3 py-1.5 text-xs font-medium bg-primary text-primary-foreground rounded-md hover:bg-primary/90 disabled:opacity-50"
-        >
+      <div className="flex items-center gap-2">
+        <Button size="sm" onClick={() => isValid && submit()} disabled={isLoading || !isValid}>
           {initial ? t('save') : t('create')}
-        </button>
-        <button
-          onClick={onCancel}
-          disabled={isLoading}
-          className="px-3 py-1.5 text-xs bg-muted text-foreground rounded-md hover:bg-accent"
-        >
+        </Button>
+        <Button size="sm" variant="secondary" onClick={onCancel} disabled={isLoading}>
           {t('cancel')}
-        </button>
+        </Button>
       </div>
     </div>
+    </Card>
   );
 }
 
@@ -234,16 +211,17 @@ export function CalendarDefaultAlertsForm({
   };
 
   return (
-    <div className="space-y-3 p-3 rounded-md border border-primary/30 bg-accent/30">
+    <Card selected>
+    <div className="flex flex-col gap-3 p-3">
       <div>
-        <h4 className="text-sm font-medium">{t('default_alerts_title', { name: collectionDisplayName(calendar.name, 'calendar', tWording('default_calendar')) })}</h4>
-        <p className="text-xs text-muted-foreground mt-0.5">{t('default_alerts_hint')}</p>
+        <Text as="h4" weight="medium">{t('default_alerts_title', { name: collectionDisplayName(calendar.name, 'calendar', tWording('default_calendar')) })}</Text>
+        <Text as="p" size="xs" tone="muted" className="mt-0.5">{t('default_alerts_hint')}</Text>
       </div>
 
       <div>
-        <label className="text-xs font-medium text-muted-foreground mb-1 block">
+        <Text as="p" size="xs" tone="muted" weight="medium" className="mb-1">
           {t('default_alerts_timed')}
-        </label>
+        </Text>
         <AlertListEditor
           rows={timedRows}
           onChange={setTimedRows}
@@ -253,9 +231,9 @@ export function CalendarDefaultAlertsForm({
       </div>
 
       <div>
-        <label className="text-xs font-medium text-muted-foreground mb-1 block">
+        <Text as="p" size="xs" tone="muted" weight="medium" className="mb-1">
           {t('default_alerts_all_day')}
-        </label>
+        </Text>
         <AlertListEditor
           rows={allDayRows}
           onChange={setAllDayRows}
@@ -264,23 +242,16 @@ export function CalendarDefaultAlertsForm({
         />
       </div>
 
-      <div className="flex items-center gap-2 pt-1">
-        <button
-          onClick={submit}
-          disabled={isLoading}
-          className="px-3 py-1.5 text-xs font-medium bg-primary text-primary-foreground rounded-md hover:bg-primary/90 disabled:opacity-50"
-        >
+      <div className="flex items-center gap-2">
+        <Button size="sm" onClick={submit} disabled={isLoading}>
           {t('save')}
-        </button>
-        <button
-          onClick={onCancel}
-          disabled={isLoading}
-          className="px-3 py-1.5 text-xs bg-muted text-foreground rounded-md hover:bg-accent"
-        >
+        </Button>
+        <Button size="sm" variant="secondary" onClick={onCancel} disabled={isLoading}>
           {t('cancel')}
-        </button>
+        </Button>
       </div>
     </div>
+    </Card>
   );
 }
 
@@ -328,8 +299,8 @@ export function CalendarManagementSettings() {
   const updateSetting = useSettingsStore((s) => s.updateSetting);
   const setCalendarSubscribed = useCalendarStore((s) => s.setCalendarSubscribed);
   const { isSettingHidden, isSettingLocked } = usePolicyStore();
-  const colorPickerRef = useRef<HTMLDivElement>(null);
   const [draggingId, setDraggingId] = useState<string | null>(null);
+  const [dropId, setDropId] = useState<string | null>(null);
   const { contextMenu, openContextMenu, openContextMenuFrom, closeContextMenu, menuRef } = useContextMenu<Calendar>();
   // No right-click on a touch screen, so the hint about it goes there.
   const touch = useMediaQuery('(pointer: coarse)');
@@ -487,24 +458,6 @@ export function CalendarManagementSettings() {
     }
   };
 
-  // Close color picker on click outside
-  useEffect(() => {
-    if (!colorPickerId) return;
-    const handleClick = (e: MouseEvent) => {
-      if (colorPickerRef.current && !colorPickerRef.current.contains(e.target as Node)) {
-        setColorPickerId(null);
-      }
-    };
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setColorPickerId(null);
-    };
-    document.addEventListener('mousedown', handleClick);
-    document.addEventListener('keydown', handleKey);
-    return () => {
-      document.removeEventListener('mousedown', handleClick);
-      document.removeEventListener('keydown', handleKey);
-    };
-  }, [colorPickerId]);
 
   const handleCreate = async (data: { name: string; color: string; components?: CalendarComponentType[] }) => {
     if (!client) return;
@@ -743,9 +696,9 @@ export function CalendarManagementSettings() {
         {calendarGroups.map((group) => (
           <div key={group.key || 'own'} className="space-y-2" data-testid="calendar-settings-group">
             {group.label && (
-              <h4 className="pt-2 text-xs font-semibold text-muted-foreground truncate" data-testid="calendar-settings-account" title={group.label}>
+              <Text as="h4" size="xs" tone="muted" weight="semibold" truncate className="block pt-2" data-testid="calendar-settings-account" title={group.label}>
                 {group.label}
-              </h4>
+              </Text>
             )}
         {group.calendars.map((cal) => {
           const color = (cal.isShared && sharedCalendarColors[sharedCalendarColorKey(cal)]) || cal.color || '#3b82f6';
@@ -767,24 +720,14 @@ export function CalendarManagementSettings() {
                 extraActions={alerts || share ? (
                   <>
                     {alerts && (
-                      <button
-                        type="button"
-                        onClick={() => { setEditingId(null); setAlertsEditingId(cal.id); }}
-                        className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs rounded-md border border-border hover:bg-muted"
-                      >
-                        <Bell className="w-3.5 h-3.5" aria-hidden="true" />
+                      <Button size="sm" variant="outline" leadingIcon={<Bell />} onClick={() => { setEditingId(null); setAlertsEditingId(cal.id); }}>
                         {tUx('default_alerts_open')}
-                      </button>
+                      </Button>
                     )}
                     {share && (
-                      <button
-                        type="button"
-                        onClick={() => setSharingId(cal.id)}
-                        className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs rounded-md border border-border hover:bg-muted"
-                      >
-                        <Users className="w-3.5 h-3.5" aria-hidden="true" />
+                      <Button size="sm" variant="outline" leadingIcon={<Users />} onClick={() => setSharingId(cal.id)}>
                         {tUx('share_open')}
-                      </button>
+                      </Button>
                     )}
                   </>
                 ) : undefined}
@@ -809,8 +752,12 @@ export function CalendarManagementSettings() {
           }
 
           return (
-            <div
+            <SortableRow
               key={cal.id}
+              listItem={false}
+              grip={isOrderable ? "pointer" : false}
+              dragging={draggingId === cal.id}
+              dropTarget={dropId === cal.id && draggingId !== cal.id}
               data-testid="calendar-settings-item"
               data-calendar-name={cal.name}
               draggable={isOrderable}
@@ -820,66 +767,48 @@ export function CalendarManagementSettings() {
                 e.dataTransfer.setData('text/plain', cal.id);
                 e.dataTransfer.effectAllowed = 'move';
               } : undefined}
-              onDragOver={isOrderable && draggingId ? (e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; } : undefined}
-              onDrop={isOrderable && draggingId ? (e) => { e.preventDefault(); void handleMove(draggingId, cal.id); setDraggingId(null); } : undefined}
-              onDragEnd={() => setDraggingId(null)}
+              onDragOver={isOrderable && draggingId ? (e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; if (dropId !== cal.id) setDropId(cal.id); } : undefined}
+              onDragLeave={isOrderable && draggingId ? (e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDropId((id) => (id === cal.id ? null : id)); } : undefined}
+              onDrop={isOrderable && draggingId ? (e) => { e.preventDefault(); void handleMove(draggingId, cal.id); setDraggingId(null); setDropId(null); } : undefined}
+              onDragEnd={() => { setDraggingId(null); setDropId(null); }}
               onContextMenu={(e) => openContextMenu(e, cal)}
-              className={cn(
-                "flex items-center gap-2 sm:gap-3 py-2.5 px-3 rounded-md border border-border bg-background group",
-                draggingId === cal.id && "opacity-50",
-              )}
+              className="group"
             >
-              {isOrderable && (
-                // No HTML drag and drop on touch screens: the ⋮ moves it there.
-                <GripVertical className="w-4 h-4 -me-1.5 text-muted-foreground/60 cursor-grab flex-shrink-0 pointer-coarse:hidden" aria-hidden="true" />
-              )}
-              {/* Color swatch - clickable to change color */}
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={() => setColorPickerId(colorPickerId === cal.id ? null : cal.id)}
-                  className={cn(
-                    "block w-5 h-5 rounded-full shrink-0 transition-transform hover:scale-110 focus-visible:outline-hidden",
-                    TOUCH_HIT_AREA,
-                  )}
-                  style={{ backgroundColor: color }}
-                  title={t('change_color')}
-                  aria-label={t('change_color')}
-                />
+              {/* The grip shows only where a mouse can drag; on a touch screen the ⋮ moves the row. */}
+              {/* The colour: a click opens the palette (the library popover closes on Escape and an outside click). */}
+              <Popover open={colorPickerId === cal.id} onOpenChange={(open) => setColorPickerId(open ? cal.id : null)}>
+                <PopoverTrigger asChild>
+                  <IconButton label={t('change_color')} title={t('change_color')} className={cn("flex-shrink-0", TOUCH_HIT_AREA)}>
+                    <SwatchDot color={color} size="lg" />
+                  </IconButton>
+                </PopoverTrigger>
+                <PopoverContent align="start" className="w-56">
+                  <CalendarColorPicker
+                    value={color}
+                    onChange={(c) => handleColorChange(cal.id, c)}
+                    allowCustom
+                    label={t('change_color')}
+                  />
+                </PopoverContent>
+              </Popover>
 
-                {/* Inline color picker popover */}
-                {colorPickerId === cal.id && (
-                  <div
-                    ref={colorPickerRef}
-                    className="absolute start-0 top-full mt-2 z-50 bg-background border border-border rounded-lg shadow-lg p-3 w-56"
-                  >
-                    <CalendarColorPicker
-                      value={color}
-                      onChange={(c) => handleColorChange(cal.id, c)}
-                      allowCustom
-                    />
-                  </div>
-                )}
-              </div>
-
-              <CalendarIcon className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+              <CalendarIcon className="xs-ic flex-shrink-0" data-tone="muted" aria-hidden="true" />
 
               <div className="flex-1 min-w-0">
-                <span
+                <Text
                   id={`calendar-name-${cal.id}`}
-                  className={cn("text-sm font-medium truncate block", canToggleSubscribed(cal) && cal.isSubscribed === false && "text-muted-foreground")}
+                  weight="medium"
+                  truncate
+                  tone={canToggleSubscribed(cal) && cal.isSubscribed === false ? "muted" : undefined}
+                  className="block"
                   title={calName(cal)}
                   dir="auto"
                 >
                   {calName(cal)}
-                </span>
+                </Text>
               </div>
 
-              {cal.isDefault && (
-                <span className="flex-shrink-0 text-xs text-muted-foreground bg-muted px-2 py-0.5 rounded-full">
-                  {t('default')}
-                </span>
-              )}
+              {cal.isDefault && <Badge variant="secondary">{t('default')}</Badge>}
 
               {(() => {
                 const shareCount = Object.keys(cal.shareWith || {}).length;
@@ -889,15 +818,11 @@ export function CalendarManagementSettings() {
                   ? t('shared_with', { names: names.join(', ') })
                   : t('shared_with_count', { count: shareCount });
                 return (
-                  <span
-                    className="flex flex-shrink-0 items-center gap-1 text-xs text-muted-foreground bg-muted px-2 py-0.5 rounded-full"
-                    title={label}
-                    data-testid="calendar-shared-indicator"
-                  >
-                    <Users className="w-3 h-3" aria-hidden="true" />
+                  <Badge variant="secondary" title={label} data-testid="calendar-shared-indicator">
+                    <Users className="xs-ic" aria-hidden="true" />
                     <span aria-hidden="true">{shareCount}</span>
                     <span className="sr-only">{label}</span>
-                  </span>
+                  </Badge>
                 );
               })()}
 
@@ -908,30 +833,30 @@ export function CalendarManagementSettings() {
                     ? t('subscribe_named', { name: calName(cal) })
                     : t('unsubscribe_named', { name: calName(cal) })}
                   onClick={() => toggleSubscribed(cal)}
-                  className="hidden sm:inline-flex flex-shrink-0 text-muted-foreground"
+                  tone="muted"
+                  className="hidden sm:inline-flex flex-shrink-0"
                 >
                   {cal.isSubscribed === false ? <EyeOff /> : <Eye />}
                 </IconButton>
               )}
-              <button
-                type="button"
+              <Button
+                size="sm"
+                variant="outline"
                 onClick={() => setEditingId(cal.id)}
                 aria-describedby={`calendar-name-${cal.id}`}
-                className={cn(
-                  "flex-shrink-0 px-2.5 py-1 text-xs rounded-md border border-border text-foreground hover:bg-muted",
-                  TOUCH_HIT_AREA,
-                )}
+                className={cn("flex-shrink-0", TOUCH_HIT_AREA)}
               >
                 {tUx('edit_calendar')}
-              </button>
+              </Button>
               <IconButton
                 label={t('row_actions', { name: calName(cal) })}
-                className="flex-shrink-0 text-muted-foreground"
+                tone="muted"
+                className="flex-shrink-0"
                 onClick={(e) => openContextMenuFrom(e.currentTarget, cal, 'end')}
               >
                 <MoreVertical />
               </IconButton>
-            </div>
+            </SortableRow>
           );
         })}
           </div>
@@ -949,37 +874,20 @@ export function CalendarManagementSettings() {
           // narrow for all three in a row (800 px), the last one goes under.
           <div data-testid="calendar-create-buttons" className="flex flex-col sm:flex-row sm:flex-wrap gap-2">
             {mayCreateCalendar && (
-              <button
-                type="button"
-                onClick={() => setIsCreating(true)}
-                className="flex items-center gap-2 flex-1 py-2.5 px-3 text-sm text-muted-foreground hover:text-foreground hover:bg-muted rounded-md border border-dashed border-border transition-colors whitespace-nowrap"
-              >
-                <Plus className="w-4 h-4" />
+              <Button variant="secondary" leadingIcon={<Plus />} onClick={() => setIsCreating(true)} className="flex-1">
                 {t('add_calendar')}
-              </button>
+              </Button>
             )}
             {!demoMode && (
-              <button
-                type="button"
-                data-search-label={tImport('title')}
-                onClick={() => setShowImportModal(true)}
-                className="flex items-center gap-2 py-2.5 px-3 text-sm text-muted-foreground hover:text-foreground hover:bg-muted rounded-md border border-dashed border-border transition-colors whitespace-nowrap"
-              >
-                <Upload className="w-4 h-4" />
+              <Button variant="secondary" leadingIcon={<Upload />} data-search-label={tImport('title')} onClick={() => setShowImportModal(true)}>
                 {tImport('title')}
-              </button>
+              </Button>
             )}
             {/* ICS URL subscriptions refresh via /api/fetch-ical, absent in the static build. */}
             {!IS_LITE && !demoMode && (
-              <button
-                type="button"
-                data-search-label={tSub('title')}
-                onClick={() => setShowSubscriptionModal(true)}
-                className="flex items-center gap-2 py-2.5 px-3 text-sm text-muted-foreground hover:text-foreground hover:bg-muted rounded-md border border-dashed border-border transition-colors whitespace-nowrap"
-              >
-                <Globe className="w-4 h-4" />
+              <Button variant="secondary" leadingIcon={<Globe />} data-search-label={tSub('title')} onClick={() => setShowSubscriptionModal(true)}>
                 {tSub('title')}
-              </button>
+              </Button>
             )}
           </div>
         )}
@@ -987,32 +895,34 @@ export function CalendarManagementSettings() {
 
       {caldavAddresses.length > 0 && (
         <div className="mt-4 space-y-1.5" data-testid="caldav-addresses">
-          <h4 className="text-sm font-medium text-foreground">{tUx('caldav_title')}</h4>
-          <p className="text-xs text-muted-foreground">{tUx('caldav_hint')}</p>
+          <Text as="h4" weight="medium">{tUx('caldav_title')}</Text>
+          <Text as="p" size="xs" tone="muted">{tUx('caldav_hint')}</Text>
           {!caldavShown && (
-            <button
-              type="button"
+            <Button
+              variant="quiet"
+              tone="muted"
+              size="xs"
               aria-expanded={false}
               data-testid="calendar-use-in-other-apps"
+              leadingIcon={<Link />}
               onClick={() => setCaldavShown(true)}
-              className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
             >
-              <Link className="w-3 h-3 flex-shrink-0" aria-hidden="true" />
               {tWording('use_in_other_apps')}
-            </button>
+            </Button>
           )}
           {caldavShown && caldavAddresses.map(({ url, owner }) => (
             <div key={url} className="flex items-center gap-1.5 min-w-0">
-              <Link className="w-3 h-3 text-muted-foreground flex-shrink-0" aria-hidden="true" />
-              {owner && <span className="text-xs text-muted-foreground flex-shrink-0">{tUx('caldav_shared_by', { name: owner })}</span>}
+              <Link className="xs-ic flex-shrink-0" data-tone="muted" aria-hidden="true" />
+              {owner && <Text size="xs" tone="muted" className="flex-shrink-0">{tUx('caldav_shared_by', { name: owner })}</Text>}
               {/* An address reads left to right in Arabic too, cut at its end. */}
-              <span dir="ltr" className="text-xs text-muted-foreground truncate" title={url}>{url}</span>
+              <Text size="xs" tone="muted" truncate dir="ltr" title={url}>{url}</Text>
               <IconButton
                 label={t('copy_url')}
+                tone="muted"
                 onClick={() => handleCopyUrl(url)}
-                className="-my-1.5 flex-shrink-0 text-muted-foreground"
+                className="-my-1.5 flex-shrink-0"
               >
-                <Copy className="w-3.5 h-3.5" />
+                <Copy />
               </IconButton>
             </div>
           ))}
@@ -1023,60 +933,52 @@ export function CalendarManagementSettings() {
       {icalSubscriptions.length > 0 && (
         <div className="mt-6 space-y-2">
           <div className="flex items-center gap-2">
-            <h4 className="text-sm font-medium text-foreground flex items-center gap-2">
-              <Globe className="w-4 h-4 text-muted-foreground" />
+            <Text as="h4" weight="medium" className="flex items-center gap-2">
+              <Globe className="xs-ic" data-tone="muted" aria-hidden="true" />
               {tSub('section_title')}
-            </h4>
+            </Text>
             <TermInfo id="icalendar" />
           </div>
           {icalSubscriptions.map((sub) => {
             return (
-              <div
-                key={sub.id}
-                className="flex items-center gap-3 py-2.5 px-3 rounded-md border border-border bg-background group"
-              >
-                <span
-                  className="w-5 h-5 rounded-full shrink-0"
-                  style={{ backgroundColor: sub.color }}
-                />
-                <Globe className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+              <Card key={sub.id}>
+              <div className="flex items-center gap-3 py-2.5 px-3 group">
+                <SwatchDot color={sub.color} size="lg" />
+                <Globe className="xs-ic flex-shrink-0" data-tone="muted" aria-hidden="true" />
                 <div className="flex-1 min-w-0">
-                  <span className="text-sm font-medium truncate block">{sub.name}</span>
+                  <Text weight="medium" truncate className="block">{sub.name}</Text>
                   {(() => {
                     const safeUrl = redactUrlCredentials(sub.url);
                     return (
-                      <span dir="ltr" className="text-xs text-muted-foreground truncate block rtl:text-right" title={safeUrl}>
+                      <Text size="xs" tone="muted" truncate dir="ltr" className="block rtl:text-right" title={safeUrl}>
                         {safeUrl}
-                      </span>
+                      </Text>
                     );
                   })()}
                   {sub.lastRefreshed && (
-                    <span className="text-xs text-muted-foreground">
+                    <Text size="xs" tone="muted">
                       {tSub('last_refreshed', { time: formatDateTime(sub.lastRefreshed, timeFormat, { month: 'short', day: 'numeric', year: 'numeric' }) })}
-                    </span>
+                    </Text>
                   )}
                 </div>
-                <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100 transition-opacity">
-                  <IconButton label={tSub('edit')} onClick={() => setEditingSubscription(sub)} className="text-muted-foreground">
+                <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100">
+                  <IconButton label={tSub('edit')} tone="muted" onClick={() => setEditingSubscription(sub)}>
                     <Pencil />
                   </IconButton>
                   <IconButton
                     label={tSub('refresh')}
+                    tone="muted"
                     onClick={() => handleRefreshSubscription(sub.id)}
-                    disabled={refreshingSubId === sub.id}
-                    className="text-muted-foreground"
+                    loading={refreshingSubId === sub.id}
                   >
-                    <RefreshCw className={cn("w-4 h-4", refreshingSubId === sub.id && "animate-spin [animation-direction:reverse]")} />
+                    <RefreshCw />
                   </IconButton>
-                  <IconButton
-                    label={tSub('unsubscribe')}
-                    onClick={() => setDeletingSubId(sub.id)}
-                    className="text-muted-foreground hover:text-destructive hover:bg-destructive/10"
-                  >
+                  <IconButton label={tSub('unsubscribe')} tone="danger" onClick={() => setDeletingSubId(sub.id)}>
                     <Trash2 />
                   </IconButton>
                 </div>
               </div>
+              </Card>
             );
           })}
         </div>

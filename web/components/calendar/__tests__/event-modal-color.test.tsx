@@ -31,7 +31,7 @@ describe('EventModal colour', () => {
     const onSave = vi.fn().mockResolvedValue(undefined);
     render(<EventModal calendars={[own]} defaultDate={new Date('2026-11-20T10:00:00')} defaultCalendarId="own" onSave={onSave} onClose={vi.fn()} />);
     expect(screen.getByTestId('event-color-calendar').getAttribute('aria-pressed')).toBe('true');
-    fireEvent.click(screen.getByRole('button', { name: '#ef4444' }));
+    fireEvent.click(screen.getByRole('radio', { name: '#ef4444' }));
     expect(screen.getByTestId('event-color-calendar').getAttribute('aria-pressed')).toBe('false');
 
     const data = await savedData(onSave);

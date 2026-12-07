@@ -28,10 +28,38 @@ async function openColorDialog(onColor = vi.fn()) {
   // The menu listens for outside clicks and blur from the next tick on.
   await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
   fireEvent.mouseEnter(screen.getByTestId('color').parentElement!);
-  const input = screen.getByTitle('Custom color').querySelector('input[type="color"]') as HTMLInputElement;
+  // The custom colour well (translated label; the tests get keys).
+  const input = screen.getByLabelText('custom_color') as HTMLInputElement;
+  expect(input).toHaveAttribute('type', 'color');
   input.focus();
   return { input, onColor };
 }
+
+describe('the calendar color menu from the keyboard', () => {
+  // The menu owns the arrows (they never reach the swatches there): Down
+  // moves to the next swatch and chooses nothing, so the menu stays open.
+  // Enter is the button's own click, which jsdom does not synthesize.
+  it('moves along the swatches with the arrows and keeps the menu open; a choice closes it', async () => {
+    const onColor = vi.fn();
+    render(<ColorMenu onColor={onColor} />);
+    fireEvent.contextMenu(screen.getByText('Work'));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+    fireEvent.mouseEnter(screen.getByTestId('color').parentElement!);
+
+    const radios = screen.getAllByRole('radio');
+    radios[0].focus();
+    fireEvent.keyDown(radios[0], { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(radios[1]);
+    fireEvent.keyDown(radios[1], { key: 'ArrowRight' });
+    expect(onColor).not.toHaveBeenCalled();
+    expect(screen.getByTestId('color')).toBeInTheDocument();
+
+    fireEvent.click(radios[1]);
+    expect(onColor).toHaveBeenCalledTimes(1);
+    expect(onColor).toHaveBeenCalledWith(radios[1].getAttribute('aria-label'));
+    expect(screen.queryByTestId('color')).toBeNull();
+  });
+});
 
 describe('the calendar color menu with the system color dialog (#1366)', () => {
   it('stays open while the dialog has the focus and applies the color picked there', async () => {

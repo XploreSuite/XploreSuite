@@ -1,9 +1,10 @@
 "use client";
 
 import { MoveButtons } from "@/components/ui/move-buttons";
+import { SortableRow } from "@/components/ui/sortable-row";
 import { useState, useCallback, useRef, useId } from "react";
 import { useTranslations } from "next-intl";
-import { Plus, Pencil, Trash2, ExternalLink, PanelRight, GripVertical, Lock } from "@/components/icons";
+import { Plus, Pencil, Trash2, ExternalLink, PanelRight, Lock } from "@/components/icons";
 import { iconForName } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -216,6 +217,7 @@ export function SidebarAppsSettings() {
   const { dialogProps: confirmDialogProps, confirm: confirmDialog } = useConfirmDialog();
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
   const draggedIndexRef = useRef<number | null>(null);
+  const [draggingIndex, setDraggingIndex] = useState<number | null>(null);
 
   const handleAdd = useCallback((data: SidebarAppFormData) => {
     const id = `app-${generateUUID()}`;
@@ -241,6 +243,7 @@ export function SidebarAppsSettings() {
 
   const handleDragStart = useCallback((e: React.DragEvent, index: number) => {
     draggedIndexRef.current = index;
+    setDraggingIndex(index);
     e.dataTransfer.effectAllowed = "move";
     e.dataTransfer.setData("text/plain", String(index));
   }, []);
@@ -263,6 +266,7 @@ export function SidebarAppsSettings() {
   const handleDrop = useCallback((e: React.DragEvent, dropIndex: number) => {
     e.preventDefault();
     setDragOverIndex(null);
+    setDraggingIndex(null);
     const fromIndex = draggedIndexRef.current;
     if (fromIndex === null) return;
     moveApp(fromIndex, dropIndex);
@@ -270,6 +274,7 @@ export function SidebarAppsSettings() {
 
   const handleDragEnd = useCallback(() => {
     draggedIndexRef.current = null;
+    setDraggingIndex(null);
     setDragOverIndex(null);
   }, []);
 
@@ -295,17 +300,17 @@ export function SidebarAppsSettings() {
 
             const AppIcon = iconForName(app.icon);
             return (
-              <Card
+              <SortableRow
                 key={app.id}
-                draggable
-                selected={dragOverIndex === index}
+                listItem={false}
+                grip="pointer"
+                dragging={draggingIndex === index}
+                dropTarget={dragOverIndex === index && draggingIndex !== index}
                 onDragStart={(e) => handleDragStart(e, index)}
                 onDragOver={(e) => handleDragOver(e, index)}
                 onDrop={(e) => handleDrop(e, index)}
                 onDragEnd={handleDragEnd}
               >
-                <div className="flex items-center gap-3 p-3">
-                <GripVertical className="xs-ic flex-shrink-0 cursor-grab active:cursor-grabbing" data-tone="muted" aria-hidden="true" />
                 <AppRowText icon={AppIcon} name={app.name} url={app.url} />
                 <OpenModeBadge inline={app.openMode === "inline"} />
                 <MoveButtons index={index} count={sidebarApps.length} name={app.name} onMove={moveApp} />
@@ -315,8 +320,7 @@ export function SidebarAppsSettings() {
                 <IconButton label={tApps("delete")} tone="danger" onClick={() => handleDelete(app)}>
                   <Trash2 />
                 </IconButton>
-                </div>
-              </Card>
+              </SortableRow>
             );
           })}
 
