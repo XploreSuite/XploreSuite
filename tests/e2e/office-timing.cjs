@@ -108,6 +108,12 @@ async function sealPending(page) {
 }
 
 /**
+ * The app's own sign-in card button, and only it: the server's form has a "Sign in" submit button too (#submit-btn),
+ * disabled while it submits. Clicking that one waited 30 s in run 15 (Sheets), while the page went on to the inbox.
+ */
+const appSignInCard = (page) => page.locator('button:not(#submit-btn)').filter({ hasText: /^\s*sign in\s*$/i });
+
+/**
  * From wherever the page is, through the sign-in steps until the app is open: the app's own
  * sign-in page ("Sign in", to the server), the server's form (#password), its consent (#allow-btn).
  * A server session that is still valid skips the form. Done after 2 s in the app with its session stored (sealed).
@@ -116,10 +122,12 @@ async function finishSignIn(page, user, pw) {
   const deadline = Date.now() + 90000;
   let submitted = false;
   let settled = 0; // polls in a row in the app (the app redirects to its sign-in page after it loads)
+  let cardClicked = null; // when the app's card was clicked, and the address then; cleared once the card goes
   while (Date.now() < deadline) {
     const url = new URL(page.url());
     // The app's own sign-in card ("Sign in", to the server) can show on any app path, not only /login.
-    const signInCard = await page.getByRole('button', { name: /^sign in$/i }).isVisible().catch(() => false);
+    const signInCard = await appSignInCard(page).first().isVisible().catch(() => false);
+    if (!signInCard) cardClicked = null;
     const inApp = url.pathname.startsWith('/webmail') && !url.pathname.includes('oauth') && !url.pathname.includes('/auth/callback') && !url.pathname.includes('/login') && !signInCard;
     if (await page.locator('#password').isVisible().catch(() => false) && !submitted) {
       const u = page.locator('#username');
@@ -130,9 +138,14 @@ async function finishSignIn(page, user, pw) {
     } else if (await page.locator('#allow-btn').isVisible().catch(() => false)) {
       await page.locator('#allow-btn').click();
     } else if (signInCard) {
-      // The card can go away before the click lands (the app moves on by itself); look again rather than wait
-      // 30 s for a button that is gone (run 15: Sheets timed out here and was then in the inbox, signed in).
-      await page.getByRole('button', { name: /^sign in$/i }).click({ timeout: 5000 }).catch(() => {});
+      // Clicked once, at most 5 s for the click (the card can go before it lands); a card that is still there,
+      // on the same address, 15 s after its click is stuck: fail with that rather than wait out the deadline.
+      if (!cardClicked) {
+        await appSignInCard(page).first().click({ timeout: 5000 }).catch(() => {});
+        cardClicked = { at: Date.now(), url: page.url() };
+      } else if (Date.now() - cardClicked.at > 15000 && page.url() === cardClicked.url) {
+        throw new Error(`the app's Sign in card is still shown 15 s after it was clicked, with no navigation: ${page.url()}`);
+      }
     } else if (inApp) {
       // Signed in only once the app has stored the session: its token record has `sealed: null`
       // while it is still being sealed (web/lib/auth/lite-tokens.ts), and a page load before the
@@ -152,7 +165,7 @@ async function finishSignIn(page, user, pw) {
 async function openFiles(page, base, user, pw) {
   await page.goto(`${base}/webmail/files`, { waitUntil: 'load' });
   const signInShown = async () => page.url().includes('/login')
-    || await page.getByRole('button', { name: /^sign in$/i }).isVisible().catch(() => false);
+    || await appSignInCard(page).first().isVisible().catch(() => false);
   await page.waitForTimeout(1000);
   for (let i = 0; i < 2 && await signInShown(); i++) {
     await finishSignIn(page, user, pw);
