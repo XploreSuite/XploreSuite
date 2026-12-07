@@ -10,7 +10,8 @@
 // same day). The seeded week runs Monday 30 November to Sunday 6 December; Wednesday is its middle.
 //
 // On top of the shared guards (no page error, no foreign request): no console error in any test
-// (but the 404 that says the server has no organisation appearance).
+// (but the 404 that says the server has no organisation appearance, the 404s of an absent office
+// bundle under /office/, and the trace recorder's blocked script in a sandboxed srcdoc frame).
 import type { Page } from "@playwright/test";
 import { XS_E2E_ORIGIN } from "./env";
 import { test as base, expect, signIn } from "./fixtures";
@@ -42,6 +43,12 @@ export const test = base.extend<{ consoleErrors: void }>({
         // The contract's "no organisation appearance" (lib/xploresuite/org-appearance.ts): a 404 the
         // browser logs by itself, as against a server without that endpoint.
         if (where.endsWith(ORG_APPEARANCE_PATH) && message.text().includes("status of 404")) return;
+        // The e2e bundle carries no office bundle: Files warms the editor and fetches its blank
+        // documents (components/xploresuite/office), and reads their 404 as "no office" by design.
+        if (where.startsWith(`${XS_E2E_ORIGIN}/office/`) && message.text().includes("status of 404")) return;
+        // Playwright's trace recorder reaching into a frame that runs no script (the .eml preview's
+        // sandbox="" body): Chromium logs the block. Without the trace (--trace off) none is logged.
+        if (message.text().startsWith("Blocked script execution in 'about:srcdoc' because the document's frame is sandboxed")) return;
         errors.push(where ? `${message.text()} (${where.replace(/[?#].*$/, "")})` : message.text());
       });
       await provide();
