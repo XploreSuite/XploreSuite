@@ -228,7 +228,7 @@ export function MiniCalendar({
           <thead>
             <tr>
               {showWeekNumbers && (
-                <th scope="col" className="xs-cal-week-number-header w-5 p-0">
+                <th scope="col" className="xs-cal-week-number-header p-0">
                   <span className="sr-only">{t("views.week")}</span>
                 </th>
               )}
@@ -250,7 +250,7 @@ export function MiniCalendar({
                 {showWeekNumbers && (
                   <th
                     scope="row"
-                    className="xs-cal-week-number w-5 p-0"
+                    className="xs-cal-week-number p-0"
                   >
                     <span aria-hidden="true">{weekNumberOf(week[0])}</span>
                     <span className="sr-only">{t("mini_week_number", { week: weekNumberOf(week[0]) })}</span>

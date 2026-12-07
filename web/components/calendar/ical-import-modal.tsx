@@ -410,7 +410,7 @@ export function ICalImportModal({ calendars: allCalendars, client, onClose, init
                         <span className="flex items-center gap-2 mt-0.5">
                           <span>{formatEventDate(event)}</span>
                           {event.recurrenceRules && event.recurrenceRules.length > 0 && (
-                            <Badge variant="secondary" className="gap-0.5">
+                            <Badge variant="secondary">
                               <RefreshCw className="xs-ic" data-size="sm" aria-hidden="true" />
                               {buildRecurrenceSummary(event.recurrenceRules[0], tCal, locale) ?? tCal("recurrence.custom")}
                             </Badge>

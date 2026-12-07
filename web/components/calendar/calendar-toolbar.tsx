@@ -438,9 +438,12 @@ export function CalendarToolbar({
           </ToolbarButton>
         </>
       )}
-      <h1 className="xs-heading ms-2 truncate select-none" data-level="3" title={getDateLabel()}>
-        {getDateLabel()}
-      </h1>
+      {/* The inset on a wrapper: .xs-heading's own margin: 0 would beat ms-2 on the heading. */}
+      <div className="ms-2 min-w-0">
+        <h1 className="xs-heading truncate select-none" data-level="3" title={getDateLabel()}>
+          {getDateLabel()}
+        </h1>
+      </div>
 
       <div className="flex-1" />
 
@@ -455,7 +458,6 @@ export function CalendarToolbar({
         <Button
           variant="outline"
           size="xs"
-          className="gap-1"
           onClick={(e) => openViewMenuFrom(e.currentTarget, true, "end")}
           aria-haspopup="menu"
           aria-expanded={viewMenu.isOpen}

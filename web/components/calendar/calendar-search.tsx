@@ -143,7 +143,7 @@ export function CalendarSearchResults({
         onClick={(e) => onSelectEvent(ev, e.currentTarget.getBoundingClientRect())}
         onContextMenu={onContextMenuEvent ? (e) => onContextMenuEvent(e, ev) : undefined}
         onKeyDown={handleRowKeyDown}
-        className="w-full px-2 sm:px-4 text-start"
+        className="w-full text-start"
         style={{ paddingBlock: "var(--density-item-py)" }}
       >
         <span className="flex items-start gap-3">

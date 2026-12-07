@@ -369,7 +369,9 @@ export function CalendarSidebarPanel({
     const hasMenu = cal.isCompany ? false : isSubscriptionCalendar(cal.id) ? !!client : true;
 
     return (
-      <SidebarNavRow key={cal.id} className="group/cal">
+      // The start inset is on the row: the library row sets only its end padding, the row's button none
+      // it can lose to. The menu button is the row's last flex item, so the label needs no end reserve.
+      <SidebarNavRow key={cal.id} className="group/cal ps-5">
         <SidebarNavButton
           onClick={onToggle}
           onContextMenu={hasMenu ? (e) => openContextMenu(e, cal) : undefined}
@@ -385,7 +387,7 @@ export function CalendarSidebarPanel({
           data-calendar-name={cal.name}
           data-account={cal.accountName ?? ''}
           data-visible={isVisible}
-          className={cn("ps-5 pe-3 min-h-8 pointer-coarse:min-h-11", hasMenu && "pe-11")}
+          className="min-h-8 pointer-coarse:min-h-11"
           style={{ paddingBlock: 'var(--density-sidebar-py, 4px)' }}
         >
           {/* The library checkbox, filled in the calendar colour (the user's data), empty when hidden. */}
@@ -420,7 +422,6 @@ export function CalendarSidebarPanel({
             aria-haspopup="menu"
             tone="muted"
             className={cn(
-              "absolute end-1 top-1/2 -translate-y-1/2",
               // Hover shows it; keyboard focus and touch screens always do (R7).
               "opacity-0 group-hover/cal:opacity-100 group-focus-within/cal:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100",
               contextMenu.isOpen && contextMenu.data?.id === cal.id && "opacity-100"
@@ -607,10 +608,10 @@ export function CalendarSidebarPanel({
   return (
     <div className="mt-4">
       {enableCalendarTasks && showTasksEntry && (
-        <SidebarNavRow className="mb-2">
+        <SidebarNavRow className="mb-2 ps-3">
           <SidebarNavButton
             onClick={() => setViewMode('tasks')}
-            className="px-3 min-h-8 pointer-coarse:min-h-11"
+            className="min-h-8 pointer-coarse:min-h-11"
             style={{ paddingBlock: 'var(--density-sidebar-py, 4px)' }}
           >
             <span className="xs-sidenav-glyph"><ListTodo className="xs-ic" aria-hidden="true" /></span>

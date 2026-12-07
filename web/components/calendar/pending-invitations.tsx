@@ -124,7 +124,9 @@ export function PendingInvitations({ userEmailsFor, onOpen, onRespond }: Pending
             const organizer = eventOrganizer(event);
             return (
               <li key={event.uid || event.id} className="px-1 py-1.5" data-testid="pending-invitation">
-                <SidebarNavButton onClick={() => onOpen(event)} className="w-full flex-col items-stretch gap-0">
+                <SidebarNavButton onClick={() => onOpen(event)} className="w-full">
+                  {/* The lines stack tight in their own column (the button's own gap would part them). */}
+                  <span className="flex flex-col min-w-0 flex-1">
                   <Text size="sm" weight="medium" truncate className="block">{event.title || tCalendar("events.no_title")}</Text>
                   {summary.start && (
                     <Text size="xs" tone="muted" truncate className="block">
@@ -136,6 +138,7 @@ export function PendingInvitations({ userEmailsFor, onOpen, onRespond }: Pending
                       {t("from", { name: organizer.name || organizer.email })}
                     </Text>
                   )}
+                  </span>
                 </SidebarNavButton>
                 <div className="mt-1 flex flex-wrap gap-1">
                   {answerButton(event, "accepted")}
