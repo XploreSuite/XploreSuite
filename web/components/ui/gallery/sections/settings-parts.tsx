@@ -3,10 +3,12 @@
 // Gallery: parts of the settings pages (settings lane S2): SwatchPicker (a tag's colour out of the
 // palette, rows of shades) and ColorWell (the browser's colour dialog) for a colour of one's own;
 // SortableList / SortableRow (rules, tags and folders in the user's order: drag, or MoveButtons);
-// RuleLines (a filter rule read as "If … Then …").
+// RuleLines (a filter rule read as "If … Then …"); CopyInput (a value to paste into another app).
 "use client";
 
 import * as React from "react";
+import { CopyInput } from "../../copy-input";
+import { Field } from "../../field";
 import { MoveButtons } from "../../move-buttons";
 import { SortableList, SortableRow } from "../../sortable-row";
 import { RuleChip, RuleJoin, RuleLine, RuleLines, RulePart } from "../../rule-summary";
@@ -118,7 +120,27 @@ function RuleSummaryDemo() {
   );
 }
 
+function CopyInputDemo() {
+  const [copied, setCopied] = React.useState<string | null>(null);
+  const copy = (name: string) => { setCopied(name); setTimeout(() => setCopied(null), 2000); };
+  return (
+    <Specimens>
+      <Specimen label="CopyInput in a Field: the Copy button in the trail slot; after a click the tick shows and 'Copied' is read out">
+        <Pane>
+          <Field label="IMAP server" hint="Port 993, SSL/TLS">
+            <CopyInput value="imap.example.org" copied={copied === "imap"} onCopy={() => copy("imap")} copyLabel="Copy IMAP server" copiedLabel="Copied" />
+          </Field>
+          <Field label="User name">
+            <CopyInput value="alice@example.org" copied={copied === "user"} onCopy={() => copy("user")} copyLabel="Copy user name" copiedLabel="Copied" />
+          </Field>
+        </Pane>
+      </Specimen>
+    </Specimens>
+  );
+}
+
 export const sections: GallerySection[] = [
+  { id: "copy-input", title: "Copy input", group: "Inputs", description: "A read-only value with its Copy button at its end (the input's trail slot); the tick and a read-out 'Copied' after a copy.", variants: 1, Demo: CopyInputDemo },
   { id: "rule-summary", title: "Rule summary", group: "Data", description: "A filter rule read as If and Then lines: the keyword in its tone, the parts as small chips on the sunken ground.", variants: 1, Demo: RuleSummaryDemo },
   { id: "sortable-row", title: "Sortable list", group: "Data", description: "Rows in the user's order (filter rules, tags, folders): a drag grip, a drop target, a dimmed row that is off; MoveButtons keep it usable without dragging.", variants: 1, Demo: SortableRowDemo },
   { id: "swatch-picker", title: "Swatch picker", group: "Inputs", description: "One colour out of a palette (a tag's colour): a radio group of round swatches in rows, and a ColorWell for a colour of one's own.", variants: 2, Demo: SwatchPickerDemo },
