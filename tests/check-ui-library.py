@@ -1491,9 +1491,24 @@ def wanted(r):
     return True
 
 
+def resolve_target(t):
+    """A path argument as an absolute path: absolute as given, else repo-relative, else relative to the
+    working directory (the checker run from web/components/files/ with a bare file name). None when it
+    names nothing, so a mistyped or wrong-cwd path is an error, never a silent clean scan."""
+    if os.path.isabs(t):
+        return t if os.path.exists(t) else None
+    for base in (ROOT, os.getcwd()):
+        a = os.path.join(base, t)
+        if os.path.exists(a):
+            return os.path.abspath(a)
+    return None
+
+
 def walk(targets):
     for t in targets:
-        a = t if os.path.isabs(t) else os.path.join(ROOT, t)
+        a = resolve_target(t)
+        if a is None:
+            raise FileNotFoundError(t)
         if os.path.isfile(a):
             if wanted(rel(a)):
                 yield a
@@ -1647,6 +1662,12 @@ def main(argv, files=None, allow_lines=None, strict_lines=None):
     allow = Allow(os.path.join(ROOT, ALLOWLIST), allow_lines)
     problems += allow.errors
     full_scan = not targets
+    if files is None:
+        missing = [t for t in targets if resolve_target(t) is None]
+        if missing:
+            for t in missing:
+                print(f"ui-library: no such file or folder: {t} (paths are taken from the repo root or the current folder)", file=sys.stderr)
+            return 2
     offenders, allowed, unreadable = run(targets or list(SCAN_ROOTS), allow, files)
     problems += unreadable
     unused = []

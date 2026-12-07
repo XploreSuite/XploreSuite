@@ -351,6 +351,32 @@ class DisplayClash(unittest.TestCase):
         self.assertIn("[STRICT]", out)
 
 
+class PathArguments(unittest.TestCase):
+    """A path from another folder used to resolve under the repo root only, find nothing, and report a
+    clean 0 (F3, 07 Dec): it is now taken from the current folder too, and a missing path is an error."""
+
+    def test_a_path_relative_to_the_current_folder_is_scanned(self):
+        old = os.getcwd()
+        try:
+            os.chdir(os.path.join(ui.ROOT, "web", "components", "files"))
+            self.assertEqual(ui.resolve_target("eml-preview.tsx"),
+                             os.path.join(ui.ROOT, "web", "components", "files", "eml-preview.tsx"))
+        finally:
+            os.chdir(old)
+
+    def test_a_repo_relative_path_still_resolves_from_anywhere(self):
+        self.assertEqual(ui.resolve_target("web/components/files"), os.path.join(ui.ROOT, "web", "components", "files"))
+
+    def test_a_missing_path_is_an_error_not_a_clean_scan(self):
+        self.assertIsNone(ui.resolve_target("web/components/files/no-such-file.tsx"))
+        import io, contextlib
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
+            code = ui.main(["web/components/files/no-such-file.tsx"])
+        self.assertEqual(code, 2)
+        self.assertIn("no such file", err.getvalue())
+
+
 class LayoutClash(unittest.TestCase):
     """(e) a layout utility on a library element whose own unlayered library CSS sets that property."""
 
