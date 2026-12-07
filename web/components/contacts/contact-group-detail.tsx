@@ -56,7 +56,7 @@ export function ContactGroupDetail({
             {/* The group's mark in the library avatar, sized as a contact's avatar on its page. */}
             <AvatarFace size={isMobile ? "md" : "lg"} glyph={<Users className="xs-ic" data-size="lg" aria-hidden="true" />} />
             <div>
-              <Text as="h2" size="lg" weight="semibold">{groupName}</Text>
+              <h2 className="xs-heading" data-level={isMobile ? "3" : "2"}>{groupName}</h2>
               <Text as="p" size="sm" tone="muted">
                 {t("groups.member_count", { count: members.length })}
               </Text>
@@ -125,6 +125,7 @@ export function ContactGroupDetail({
                   <ListRow
                     className="flex-1 min-w-0"
                     onClick={() => onSelectMember(member.id)}
+                    dot={false}
                     leading={<Avatar name={mName} email={mEmail} size="sm" />}
                     from={mName}
                     snippet={mEmail || undefined}

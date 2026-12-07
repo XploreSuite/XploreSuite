@@ -157,6 +157,10 @@ button.xs-chip:active:not(:disabled) { transform: scale(var(--xs-press-scale)); 
   transition: background-color var(--xs-dur-base) var(--xs-ease-standard), box-shadow var(--xs-dur-base) var(--xs-ease-standard), transform var(--xs-dur-fast) var(--xs-ease-standard);
 }
 .xs-row[data-leading] { grid-template-columns: 10px auto minmax(0, 1fr) auto; }
+/* no unread-dot column (list-row.tsx dot={false}): the column is 0 wide and the start inset gives back
+   the gap after it, so the first part starts at --xs-row-px */
+.xs-row[data-no-dot] { --xs-row-dot-col: 0px; padding-inline-start: max(0px, calc(var(--xs-row-px) - var(--xs-row-gap))); }
+.xs-row[data-no-dot][data-leading] { grid-template-columns: 0px auto minmax(0, 1fr) auto; }
 .xs-row:hover { background: var(--xs-c-hover); }
 .xs-row:active { transform: scale(var(--xs-press-row)); }
 .xs-row:is([aria-selected="true"], [aria-current]:not([aria-current="false"]), [data-selected]) { background: var(--xs-c-sel); box-shadow: var(--xs-ui-sel-mark); }

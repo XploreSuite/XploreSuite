@@ -118,6 +118,22 @@ function RowStatesDemo() {
           </ListRows>
         </div>
       </Specimen>
+      <Specimen label="No dot column (dot={false}): a group's members, lined up with the text above">
+        <div style={{ background: "var(--xs-c-surface)", width: 340, border: "1px solid var(--xs-c-border)", padding: "8px 0" }}>
+          <p style={{ margin: "0 10px 6px", color: "var(--xs-c-muted)" }}>Members</p>
+          <ListRows mode="buttons" label="Members">
+            {people.slice(0, 2).map((p) => (
+              <ListRow
+                key={p.id}
+                dot={false}
+                leading={<AvatarFace size="sm" tone="person" color={avatarColor(p.name, p.email)} initials={avatarInitials(p.name, p.email)} />}
+                from={p.name}
+                snippet={p.email}
+              />
+            ))}
+          </ListRows>
+        </div>
+      </Specimen>
       <Specimen label="Loading list (skeleton rows)">
         <div style={{ background: "var(--xs-c-surface)", width: 340, border: "1px solid var(--xs-c-border)" }}>
           <SkeletonRows rows={3} label="Loading messages" />
@@ -540,7 +556,7 @@ function MiscDemo() {
 
 export const sections: GallerySection[] = [
   { id: "list", title: "ListHeader, ListRow", group: "Data", description: "The mail list: title with count and filter; rows with unread dot, bold unread, muted snippet, tabular time, selected fill.", variants: 5, Demo: ListDemo },
-  { id: "list-states", title: "ListRow modes and states", group: "Data", description: "Listbox options with avatars; hover, focus, disabled, attachment; loading rows.", variants: 6, Demo: RowStatesDemo, wide: true },
+  { id: "list-states", title: "ListRow modes and states", group: "Data", description: "Listbox options with avatars; hover, focus, disabled, attachment; no dot column; loading rows.", variants: 7, Demo: RowStatesDemo, wide: true },
   { id: "table", title: "Table", group: "Data", description: "Bordered frame, soft header, tabular end-aligned numbers; sortable, selectable, loading, empty, sticky header.", variants: 7, Demo: TableDemo, wide: true },
   { id: "status-pill", title: "StatusPill, Tag, Count, Badge", group: "Data", description: "Status always in a word; outline tags for categories; counts on the selection tint.", variants: 11, Demo: PillsDemo },
   { id: "chip", title: "Chip", group: "Data", description: "Filter chips (aria-pressed), removable chips with a named ×, static chips, disabled.", variants: 5, Demo: ChipsDemo },

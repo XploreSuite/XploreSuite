@@ -289,4 +289,16 @@ describe('ContactDetail plugin hooks', () => {
     expect(opened.mock.calls[0][0]).toMatchObject({ id: '1', fullName: 'Alice Smith', emails: ['alice@example.com'] });
     expect(opened.mock.calls[1][0]).toMatchObject({ id: '2' });
   });
+
+  // The sections' inset sits on a wrapper: the library's .xs-divided sets padding: 0 outside the
+  // utility layer, so a px-* class on the DividedList itself would lose (sections at the pane edge).
+  it('keeps the sections inset on a wrapper, not on the bare DividedList', () => {
+    render(<ContactDetail contact={contact} onEdit={vi.fn()} onDelete={vi.fn()} />);
+    const inset = screen.getByTestId('contact-sections-inset');
+    expect(inset.className).toMatch(/(^|\s)px-(4|6)(\s|$)/);
+    const list = inset.firstElementChild as HTMLElement;
+    expect(list).toHaveAttribute('data-slot', 'divided-list');
+    expect(list).toHaveAttribute('data-bare');
+    expect(list.className).not.toMatch(/(^|\s)p[xl]?-/);
+  });
 });

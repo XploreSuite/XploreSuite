@@ -236,6 +236,7 @@ export function ContactActivity({ contact }: ContactActivityProps) {
                 <ListRow
                   key={email.id}
                   onClick={() => handleOpenEmail(email)}
+                  dot={false}
                   className="touch-manipulation"
                   leading={<Avatar name={sender.name} email={sender.address} size="sm" />}
                   from={sender.name || t("unknown_sender")}

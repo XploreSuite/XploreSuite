@@ -251,8 +251,10 @@ export function ContactDetail({ contact, onEdit, onDelete, onAddToGroup, onMerge
       </div>
       <Separator />
 
-      {/* Hairlines between the sections, no frame (DividedList bare). */}
-      <DividedList as="div" bare className={isMobile ? "px-4" : "px-6"}>
+      {/* Hairlines between the sections, no frame (DividedList bare). The inset is on a wrapper:
+          the library's .xs-divided sets padding: 0 outside the utility layer, so px-* on it loses. */}
+      <div className={isMobile ? "px-4" : "px-6"} data-testid="contact-sections-inset">
+      <DividedList as="div" bare>
         {hasContactDetails && (
           <Section title={t("detail.section_contact")}>
             <div className="space-y-3">
@@ -592,6 +594,7 @@ export function ContactDetail({ contact, onEdit, onDelete, onAddToGroup, onMerge
           </Text>
         )}
       </DividedList>
+      </div>
     </div>
   );
 }

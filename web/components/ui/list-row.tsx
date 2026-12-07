@@ -203,6 +203,11 @@ export interface ListRowProps extends Omit<React.HTMLAttributes<HTMLElement>, "t
   readFill?: boolean;
   /** The row's parts in free layout. */
   children?: React.ReactNode;
+  /**
+   * false: no unread-dot column (a row that is never unread: a group's member, a duplicate card), so
+   * its leading avatar or first line starts at the row's inline inset like the text around it.
+   */
+  dot?: boolean;
 }
 
 /**
@@ -214,14 +219,14 @@ const ListRow = React.forwardRef<HTMLElement, ListRowProps>(
   (
     {
       from, subject, snippet, time, dateTime, meta, leading, unread, unreadLabel = "unread", selected, disabled, href, linkComponent, onSelect, onClick,
-      layout, rowRole, checked, pressed, dragging, readFill, children, className, ...props
+      layout, rowRole, checked, pressed, dragging, readFill, children, dot = true, className, ...props
     },
     ref,
   ) => {
     const { mode } = React.useContext(RowsContext);
     const body = layout === "free" ? children : (
       <>
-        <span className="xs-row-dot" aria-hidden="true" />
+        {dot ? <span className="xs-row-dot" aria-hidden="true" /> : null}
         {leading ? <span className="xs-row-lead">{leading}</span> : null}
         <span className="xs-row-from">
           {from}
@@ -244,6 +249,7 @@ const ListRow = React.forwardRef<HTMLElement, ListRowProps>(
       "data-xs-row": "",
       "data-unread": unread ? "" : undefined,
       "data-leading": leading && layout !== "free" ? "" : undefined,
+      "data-no-dot": !dot && layout !== "free" ? "" : undefined,
       "data-layout": layout,
       "data-checked": checked ? "" : undefined,
       "data-pressed": pressed ? "" : undefined,

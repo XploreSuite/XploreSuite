@@ -32,7 +32,7 @@ export function ContactDuplicatesView({ groups, addressBooks, onMerge, onOpen }:
   return (
     <div className="flex flex-col h-full" data-testid="contact-duplicates">
       <div className="px-6 py-4 border-b">
-        <Text as="h2" size="lg" weight="semibold">{t("duplicates_title")}</Text>
+        <h2 className="xs-heading" data-level="2">{t("duplicates_title")}</h2>
         <Text as="p" size="sm" tone="muted" className="mt-1">{t("duplicates_hint")}</Text>
       </div>
       {groups.length === 0 ? (
@@ -43,7 +43,8 @@ export function ContactDuplicatesView({ groups, addressBooks, onMerge, onOpen }:
             <li key={group.map((c) => c.id).join("|")}>
               {/* One bordered set: its cards (library rows, each a button), then its Merge. */}
               <DividedList as="div">
-                <ul>
+                {/* Hairlines between the cards too (a row's own border would hide the outer list's). */}
+                <DividedList bare>
                   {group.map((card) => {
                     const name = getContactDisplayName(card);
                     const email = getContactPrimaryEmail(card);
@@ -53,13 +54,14 @@ export function ContactDuplicatesView({ groups, addressBooks, onMerge, onOpen }:
                       <li key={card.id}>
                         <ListRow
                           onClick={() => onOpen(card.id)}
+                          dot={false}
                           from={name || email || "-"}
                           snippet={[name ? email : "", phone, book].filter(Boolean).join(" · ")}
                         />
                       </li>
                     );
                   })}
-                </ul>
+                </DividedList>
                 <div className="flex justify-end px-3 py-2">
                   <Button size="sm" variant="secondary" onClick={() => onMerge(group)} leadingIcon={<Merge className="xs-ic" aria-hidden="true" />}>
                     {t("merge_selected")}
