@@ -87,7 +87,8 @@
 // back), mail-compose-image and mail-compose-image-selected (a pasted picture's Add description and
 // ALT buttons), mail-transfer-chip (an import running in the background, its upload held back),
 // mail-import-files (the import dialog with a file chosen), option-rows-phone (Settings > Language &
-// region > Time zone open at 390x844 on a touch screen) and calendar-sidebar-row (a calendar row
+// region > Time zone open at 390x844 on a touch screen), search-picker-desktop (the same list open at
+// 1440x900 with a mouse, its search focused) and calendar-sidebar-row (a calendar row
 // hovered, its menu button). "Held back": the screen's own page.route leaves those calls unanswered.
 // A screen with its own window (viewport) is a touch screen (hasTouch: a coarse pointer) unless it
 // says touch: false.
@@ -553,6 +554,16 @@ const SCREENS = {
     steps: async (page) => {
       await page.locator(`${TIME_ZONE} [aria-haspopup="listbox"]`).first().click();
       await page.locator(`${TIME_ZONE} [role="listbox"] [role="option"]`).first().waitFor({ timeout: 30000 });
+    },
+  },
+  "search-picker-desktop": {
+    realOnly: true, path: "/settings/language", viewport: { width: 1440, height: 900 }, touch: false,
+    ready: `${TIME_ZONE} [aria-haspopup="listbox"]`, pane: `${TIME_ZONE} .xs-listbox`,
+    note: "c72a1e43: the Time zone picker open on a desktop (mouse), its search field focused: the focus ring drawn inside the search row, whole",
+    steps: async (page) => {
+      await page.locator(`${TIME_ZONE} [aria-haspopup="listbox"]`).first().click();
+      await page.locator(`${TIME_ZONE} [role="listbox"] [role="option"]`).first().waitFor({ timeout: 30000 });
+      await page.locator(`${TIME_ZONE} .xs-listbox-search input`).focus();
     },
   },
   "calendar-sidebar-row": {
