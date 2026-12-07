@@ -335,7 +335,7 @@ describe('FileBrowser', () => {
     renderBrowser({ props: { selectedResources: new Set(['notes.txt']) } });
     const row = within(list()).getByText('notes.txt').closest('[role=row]')!;
     fireEvent.click(row);
-    expect(row.className).toContain('ring-ring');
+    expect(row).toHaveAttribute('data-focused');
   });
 
   it('drops the outline once the clicked item is deselected, but keeps it for the keyboard', () => {
@@ -343,11 +343,11 @@ describe('FileBrowser', () => {
     renderBrowser();
     const row = () => within(list()).getByText('notes.txt').closest('[role=row]')!;
     fireEvent.click(row());
-    expect(row().className).not.toContain('ring-ring');
+    expect(row()).not.toHaveAttribute('data-focused');
 
     fireEvent.keyDown(window, { key: 'ArrowUp' });
     fireEvent.keyDown(window, { key: 'ArrowDown' });
-    expect(row().className).toContain('ring-ring');
+    expect(row()).toHaveAttribute('data-focused');
   });
 
   it('replaces the toolbar with selection actions when items are selected', () => {

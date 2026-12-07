@@ -2,16 +2,18 @@
 
 import { useRef } from "react";
 import { useTranslations } from "next-intl";
-import { ArrowUp, ArrowDown, MoreVertical, Download, Share2, Star, Check } from "@/components/icons";
+import { MoreVertical, Download, Share2, Star } from "@/components/icons";
 import { cn } from "@/lib/utils";
 import { IconButton } from "@/components/ui/icon-button";
+import { ColumnSortButton, FileItem, FileItemThumb, ItemCheck } from "@/components/ui/file-list";
+import { ListBar } from "@/components/ui/list-bar";
+import { Text } from "@/components/ui/text";
 import type { FileResource } from "@/stores/file-store";
 import {
   FileSize, MiddleCutName, ResourceIcon, ShareBadge, Thumbnail, canShowThumbnail, formatFullDate, formatShortDate,
   type IconOptions,
 } from "@/components/files/file-item-parts";
 import type { SortDir, SortKey } from "@/components/files/files-header";
-import { TOUCH_HIT_AREA } from "@/components/ui/button";
 import { FILE_LIST_COLUMNS } from "./file-list-layout";
 // XploreSuite: a new office document shows in its folder at once, "Creating…", until the server has it.
 import { isXsPendingId } from "@/components/xploresuite/office/xs-office";
@@ -105,26 +107,16 @@ function SelectBox({ checked, visible, onToggle, label }: {
   label: string;
 }) {
   return (
-    <button
-      type="button"
-      role="checkbox"
-      aria-checked={checked}
-      aria-label={label}
+    <ItemCheck
+      checked={checked}
+      label={label}
+      onToggle={onToggle}
       data-item-action
-      onClick={(e) => { e.stopPropagation(); onToggle(); }}
-      onDoubleClick={(e) => e.stopPropagation()}
-      className={cn(
-        "w-4 h-4 rounded border flex items-center justify-center shrink-0 transition-opacity",
-        // A 44px hit area on touch, as every Button has (R1).
-        TOUCH_HIT_AREA,
-        checked ? "bg-primary border-primary text-primary-foreground" : "border-muted-foreground/50 bg-background",
-        // Shown on hover, and also when the keyboard is in the item or on a
-        // touch screen, where there is no hover (WCAG 2.4.7).
-        visible || checked ? "opacity-100" : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100",
-      )}
-    >
-      {checked && <Check className="w-3 h-3" strokeWidth={3} />}
-    </button>
+      // Shown on hover, and also when the keyboard is in the item or on a
+      // touch screen, where there is no hover (WCAG 2.4.7). The 44px hit area
+      // on touch comes with ItemCheck (R1).
+      className={visible || checked ? "opacity-100" : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"}
+    />
   );
 }
 
@@ -139,14 +131,7 @@ function SortHeader({ label, column, sortKey, sortDir, onSort, className }: {
   const active = sortKey === column;
   return (
     <div role="columnheader" aria-sort={active ? (sortDir === "asc" ? "ascending" : "descending") : "none"} className={className}>
-      <button
-        type="button"
-        onClick={() => onSort(column)}
-        className={cn("inline-flex items-center gap-1 hover:text-foreground transition-colors", active && "text-foreground")}
-      >
-        {label}
-        {active && (sortDir === "asc" ? <ArrowUp className="w-3 h-3" /> : <ArrowDown className="w-3 h-3" />)}
-      </button>
+      <ColumnSortButton label={label} active={active} direction={sortDir} onClick={() => onSort(column)} />
     </div>
   );
 }
@@ -169,10 +154,11 @@ export function FileListView({
   const t = useTranslations("files");
   const selecting = selected.size > 0;
   return (
-    <div role="grid" aria-label={t("file_list")} aria-multiselectable className="text-sm">
-      <div
+    <Text as="div" size="md" role="grid" aria-label={t("file_list")} aria-multiselectable>
+      <ListBar
+        tone="head"
         role="row"
-        className={cn(LIST_COLUMNS, "sticky top-0 z-10 bg-background/95 backdrop-blur border-b border-border px-4 h-9 text-xs font-medium text-muted-foreground")}
+        className={cn(LIST_COLUMNS, "sticky top-0 z-10 px-4 h-9")}
       >
         <div role="columnheader" className="flex items-center">
           <SelectBox
@@ -187,7 +173,7 @@ export function FileListView({
         <SortHeader label={dateLabel ?? t("modified")} column="modified" sortKey={sortKey} sortDir={sortDir} onSort={onSort} className="hidden md:block" />
         <SortHeader label={t("size")} column="size" sortKey={sortKey} sortDir={sortDir} onSort={onSort} className="hidden sm:block text-end" />
         <div role="columnheader" className="w-[4.75rem]"><span className="sr-only">{t("context_menu")}</span></div>
-      </div>
+      </ListBar>
       {resources.map((resource) => isXsPendingId(resource.id) ? (
         <XsPendingFileRow key={resource.id} resource={resource} className={LIST_COLUMNS} touch={touch} icon={<ResourceIcon resource={resource} size="sm" options={iconOptions} />} />
       ) : (
@@ -208,7 +194,7 @@ export function FileListView({
           note={itemNote?.(resource)}
         />
       ))}
-    </div>
+    </Text>
   );
 }
 
@@ -232,7 +218,11 @@ function FileListRow({ resource, isSelected, isFocused, isTabStop, isDropTarget,
   const touchProps = useTouchPress(touch, selecting, resource, handlers);
   const icon = <ResourceIcon resource={resource} size="sm" options={iconOptions} />;
   return (
-    <div
+    <FileItem
+      kind="row"
+      dropTarget={isDropTarget}
+      focused={isFocused}
+      cut={isCut}
       role="row"
       aria-selected={isSelected}
       data-resource={resource.name}
@@ -245,11 +235,8 @@ function FileListRow({ resource, isSelected, isFocused, isTabStop, isDropTarget,
       {...touchProps}
       className={cn(
         LIST_COLUMNS,
-        "group px-4 border-b border-border/60 cursor-default select-none transition-colors outline-none",
+        "group px-4 cursor-default select-none",
         touch ? "min-h-[52px] py-1.5" : "h-10",
-        isSelected ? "bg-selection" : isDropTarget ? "bg-primary/10 ring-1 ring-inset ring-primary/50" : "hover:bg-muted/60",
-        isFocused && "ring-1 ring-inset ring-ring/60",
-        isCut && "opacity-50",
       )}
     >
       <div role="gridcell" className={cn("flex items-center", touch && !selecting && "hidden")}>
@@ -261,7 +248,7 @@ function FileListRow({ resource, isSelected, isFocused, isTabStop, isDropTarget,
             resource={resource}
             getImageUrl={getImageUrl}
             wrapperClassName="w-6 h-6"
-            className="w-6 h-6 rounded object-cover"
+            className="xs-file-thumb w-6 h-6 object-cover"
             fallback={icon}
           />
         ) : icon}
@@ -271,30 +258,32 @@ function FileListRow({ resource, isSelected, isFocused, isTabStop, isDropTarget,
                 the row, a double-click or Enter opens it, a tap on touch opens
                 it (useTouchPress). A link here opened on the first click of a
                 double-click, and the second closed the preview again (pim-3). */}
-            <span
-              className={cn("truncate text-start", resource.isDirectory && "font-medium")}
+            <Text
+              truncate
+              weight={resource.isDirectory ? "medium" : undefined}
+              className="text-start"
               title={note ? `${resource.name}\n${note}` : resource.name}
             >
               {resource.name}
-            </span>
-            {isStarred && <Star className="w-3.5 h-3.5 shrink-0 text-warning fill-warning" aria-label={t("favorites")} />}
+            </Text>
+            {isStarred && <Star className="xs-ic shrink-0" data-size="xs" data-tone="warn" data-fill="" aria-label={t("favorites")} />}
             <ShareBadge resource={resource} t={t} />
           </div>
           {touch && (
-            <div className="text-xs text-muted-foreground truncate">
+            <Text as="div" size="xs" tone="muted" truncate>
               {note && <>{note} · </>}
               {formatShortDate(resource.lastModified)}
               {!resource.isDirectory && !resource.isSymlink && <> · <FileSize bytes={resource.contentLength} /></>}
-            </div>
+            </Text>
           )}
         </div>
       </div>
-      <div role="gridcell" className="hidden md:block text-muted-foreground tabular-nums truncate" title={formatFullDate(resource.lastModified)}>
+      <Text as="div" tone="muted" numeric truncate role="gridcell" className="hidden md:block" title={formatFullDate(resource.lastModified)}>
         {!touch && formatShortDate(resource.lastModified)}
-      </div>
-      <div role="gridcell" className="hidden sm:block text-muted-foreground tabular-nums text-end">
+      </Text>
+      <Text as="div" tone="muted" numeric role="gridcell" className="hidden sm:block text-end">
         {!touch && (resource.isDirectory || resource.isSymlink ? "—" : <FileSize bytes={resource.contentLength} />)}
-      </div>
+      </Text>
       <div role="gridcell" className="flex items-center justify-end gap-0.5 w-[4.75rem]">
         {!touch && !resource.isDirectory && !resource.isSymlink && handlers.onDownload && (
           <RowAction icon={Download} label={t("download")} onClick={() => handlers.onDownload?.(resource)} />
@@ -308,12 +297,12 @@ function FileListRow({ resource, isSelected, isFocused, isTabStop, isDropTarget,
           title={t("context_menu")}
           onClick={(e) => { e.stopPropagation(); handlers.onContextMenu(e, resource); }}
           onDoubleClick={(e) => e.stopPropagation()}
-          className="text-muted-foreground hover:text-foreground"
+          tone="muted"
         >
           <MoreVertical />
         </IconButton>
       </div>
-    </div>
+    </FileItem>
   );
 }
 
@@ -324,7 +313,8 @@ function RowAction({ icon: Icon, label, onClick }: { icon: React.ComponentType<{
       label={label}
       onClick={(e) => { e.stopPropagation(); onClick(); }}
       onDoubleClick={(e) => e.stopPropagation()}
-      className="text-muted-foreground hover:text-foreground opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100"
+      tone="muted"
+      className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100"
     >
       <Icon />
     </IconButton>
@@ -346,7 +336,7 @@ export function FileGridView({
         // The group carries the name, so the visible heading is hidden from
         // screen readers rather than read twice.
         <div role="rowgroup" aria-label={t("folders")}>
-          <h3 aria-hidden="true" className="text-xs font-medium text-muted-foreground mb-2 px-0.5">{t("folders")}</h3>
+          <Text as="h3" size="xs" weight="medium" tone="muted" aria-hidden="true" className="mb-2 px-0.5">{t("folders")}</Text>
           <div role="row" className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-2">
             {folders.map((resource) => (
               <FolderTile
@@ -366,7 +356,7 @@ export function FileGridView({
       )}
       {files.length > 0 && (
         <div role="rowgroup" aria-label={t("files_heading")}>
-          {folders.length > 0 && <h3 aria-hidden="true" className="text-xs font-medium text-muted-foreground mb-2 px-0.5">{t("files_heading")}</h3>}
+          {folders.length > 0 && <Text as="h3" size="xs" weight="medium" tone="muted" aria-hidden="true" className="mb-2 px-0.5">{t("files_heading")}</Text>}
           <div role="row" className="grid grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-3">
             {files.map((resource) => isXsPendingId(resource.id) ? (
               <XsPendingFileTile key={resource.id} resource={resource} icon={<ResourceIcon resource={resource} size="xl" options={iconOptions} />} />
@@ -405,7 +395,11 @@ function FolderTile({ resource, isSelected, isFocused, isTabStop, isDropTarget, 
   const t = useTranslations("files");
   const touchProps = useTouchPress(touch, selecting, resource, handlers);
   return (
-    <div
+    <FileItem
+      kind="folder"
+      dropTarget={isDropTarget}
+      focused={isFocused}
+      cut={isCut}
       role="gridcell"
       aria-selected={isSelected}
       data-resource={resource.name}
@@ -416,12 +410,7 @@ function FolderTile({ resource, isSelected, isFocused, isTabStop, isDropTarget, 
       onDoubleClick={() => handlers.onOpen(resource)}
       onContextMenu={(e) => handlers.onContextMenu(e, resource)}
       {...touchProps}
-      className={cn(
-        "group relative flex items-center gap-2.5 h-11 ps-3 pe-1 rounded-lg border cursor-default select-none transition-colors",
-        isSelected ? "border-primary/60 bg-selection" : isDropTarget ? "border-primary bg-primary/10" : "border-border bg-background hover:bg-muted/60",
-        isFocused && "ring-2 ring-ring/50",
-        isCut && "opacity-50",
-      )}
+      className="group relative flex items-center gap-2.5 h-11 ps-3 pe-1 cursor-default select-none"
     >
       {(selecting || !touch) && (
         <span className={cn("absolute -top-1.5 -start-1.5", !(selecting || isSelected) && "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100")}>
@@ -429,21 +418,22 @@ function FolderTile({ resource, isSelected, isFocused, isTabStop, isDropTarget, 
         </span>
       )}
       <ResourceIcon resource={resource} size="sm" options={iconOptions} />
-      <span className="flex-1 min-w-0 truncate text-start text-sm font-medium" title={resource.name}>
+      <Text size="md" weight="medium" truncate className="flex-1 text-start" title={resource.name}>
         {resource.name}
-      </span>
-      {isStarred && <Star className="w-3.5 h-3.5 shrink-0 text-warning fill-warning" aria-label={t("favorites")} />}
+      </Text>
+      {isStarred && <Star className="xs-ic shrink-0" data-size="xs" data-tone="warn" data-fill="" aria-label={t("favorites")} />}
       <ShareBadge resource={resource} t={t} />
       <IconButton
         data-item-action
         label={t("more_actions", { name: resource.name })}
         onClick={(e) => { e.stopPropagation(); handlers.onContextMenu(e, resource); }}
         onDoubleClick={(e) => e.stopPropagation()}
-        className={cn("text-muted-foreground hover:text-foreground", !touch && "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100")}
+        tone="muted"
+        className={cn(!touch && "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100")}
       >
         <MoreVertical />
       </IconButton>
-    </div>
+    </FileItem>
   );
 }
 
@@ -452,7 +442,10 @@ function FileTile({ resource, isSelected, isFocused, isTabStop, isCut, selecting
   const touchProps = useTouchPress(touch, selecting, resource, handlers);
   const bigIcon = <ResourceIcon resource={resource} size="xl" options={iconOptions} />;
   return (
-    <div
+    <FileItem
+      kind="tile"
+      focused={isFocused}
+      cut={isCut}
       role="gridcell"
       aria-selected={isSelected}
       data-resource={resource.name}
@@ -463,14 +456,9 @@ function FileTile({ resource, isSelected, isFocused, isTabStop, isCut, selecting
       onDoubleClick={() => handlers.onOpen(resource)}
       onContextMenu={(e) => handlers.onContextMenu(e, resource)}
       {...touchProps}
-      className={cn(
-        "group relative flex flex-col rounded-lg border overflow-hidden cursor-default select-none transition-colors",
-        isSelected ? "border-primary/60 bg-selection" : "border-border bg-background hover:bg-muted/60",
-        isFocused && "ring-2 ring-ring/50",
-        isCut && "opacity-50",
-      )}
+      className="group relative flex flex-col overflow-hidden cursor-default select-none"
     >
-      <div className="aspect-[4/3] bg-muted/50 flex items-center justify-center overflow-hidden border-b border-border/60">
+      <FileItemThumb className="aspect-[4/3] flex items-center justify-center overflow-hidden">
         {canShowThumbnail(resource, iconOptions) ? (
           <Thumbnail
             resource={resource}
@@ -480,7 +468,7 @@ function FileTile({ resource, isSelected, isFocused, isTabStop, isCut, selecting
             fallback={bigIcon}
           />
         ) : bigIcon}
-      </div>
+      </FileItemThumb>
       {(selecting || !touch) && (
         <span className={cn("absolute top-2 start-2", !(selecting || isSelected) && "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100")}>
           <SelectBox checked={isSelected} visible onToggle={() => handlers.onToggleSelect(resource)} label={t("select_item", { name: resource.name })} />
@@ -488,24 +476,27 @@ function FileTile({ resource, isSelected, isFocused, isTabStop, isCut, selecting
       )}
       <div className="flex items-center gap-1 ps-2.5 pe-1 py-1.5 min-w-0">
         <div className="min-w-0 flex-1">
-          <MiddleCutName name={resource.name} className="w-full text-start text-sm" />
-          <div className="flex items-center gap-1 text-xs text-muted-foreground min-w-0">
+          <Text as="div" size="md">
+            <MiddleCutName name={resource.name} className="w-full text-start" />
+          </Text>
+          <Text as="div" size="xs" tone="muted" className="flex items-center gap-1 min-w-0">
             <span className="truncate">
               {!resource.isSymlink && <><FileSize bytes={resource.contentLength} /> · </>}{formatShortDate(resource.lastModified)}
             </span>
             <ShareBadge resource={resource} t={t} className="w-3 h-3" />
-          </div>
+          </Text>
         </div>
         <IconButton
           data-item-action
           label={t("more_actions", { name: resource.name })}
           onClick={(e) => { e.stopPropagation(); handlers.onContextMenu(e, resource); }}
           onDoubleClick={(e) => e.stopPropagation()}
-          className={cn("text-muted-foreground hover:text-foreground shrink-0", !touch && "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100")}
+          tone="muted"
+          className={cn("shrink-0", !touch && "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100")}
         >
           <MoreVertical />
         </IconButton>
       </div>
-    </div>
+    </FileItem>
   );
 }

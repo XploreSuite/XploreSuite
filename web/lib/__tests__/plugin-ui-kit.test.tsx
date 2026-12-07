@@ -72,9 +72,6 @@ describe('plugin UI kit components', () => {
       ['components/settings/settings-section.tsx', 'xs-set-row-label'],
       ['components/settings/settings-section.tsx', 'xs-set-row-control'],
       ['components/settings/settings-section.tsx', 'xs-hint'],
-      ['components/files/file-views.tsx', 'w-4 h-4 rounded border flex items-center justify-center shrink-0'],
-      ['components/files/file-views.tsx', 'bg-primary border-primary text-primary-foreground'],
-      ['components/files/file-views.tsx', 'border-muted-foreground/50 bg-background'],
       ['components/calendar/ical-import-modal.tsx', 'flex items-center gap-1.5 px-4 py-2 text-sm font-medium border-b-2 transition-colors'],
       ['components/ui/empty-state.tsx', 'xs-empty'],
       ['components/ui/empty-state.tsx', 'xs-empty-inner'],
@@ -82,7 +79,6 @@ describe('plugin UI kit components', () => {
       ['components/ui/empty-state.tsx', 'xs-empty-title'],
       ['components/ui/empty-state.tsx', 'xs-empty-desc'],
       ['components/ui/empty-state.tsx', 'xs-empty-actions'],
-      ['components/files/file-views.tsx', 'border-b border-border/60'],
       ['components/files/files-header.tsx', 'px-1.5 py-1 rounded-md transition-colors truncate max-w-[16rem]'],
     ];
     const kitSource = source('lib/plugin-sandbox/ui-kit/components.tsx');

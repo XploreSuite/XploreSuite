@@ -27,14 +27,21 @@ export interface FilesSkeletonProps {
   labels?: RailLabels;
 }
 
-const SIDEBAR_ROW = { paddingBlock: "var(--density-sidebar-py, 4px)", paddingInlineStart: "12px" } as const;
-/** An unticked SelectBox (file-views.tsx). */
-const SELECT_BOX = "block w-4 h-4 shrink-0 rounded border border-muted-foreground/50 bg-background";
-/** A row's or tile's ⋮ button (IconButton icon-sm). */
+/** files-sidebar.tsx rowStyle(0): the density's padding, 8px at the start. */
+const SIDEBAR_ROW = { paddingBlock: "var(--density-sidebar-py, 4px)", paddingInlineStart: "8px" } as const;
+/** An unticked SelectBox (file-views.tsx: ItemCheck, the library checkbox). */
+function SelectBox({ className }: { className?: string }) {
+  return (
+    <span className={cn("flex shrink-0", className)}>
+      <span className="xs-checkbox" />
+    </span>
+  );
+}
+/** A row's or tile's ⋮ button (IconButton icon-sm, tone muted). */
 function MoreButton({ className }: { className?: string }) {
   return (
-    <span className={cn("grid place-items-center w-8 h-8 shrink-0 text-muted-foreground", className)}>
-      <MoreVertical className="w-4 h-4" />
+    <span className={cn("grid place-items-center w-8 h-8 shrink-0", className)}>
+      <MoreVertical className="xs-ic" data-size="sm" data-tone="muted" />
     </span>
   );
 }
@@ -46,10 +53,10 @@ function MoreButton({ className }: { className?: string }) {
  */
 function FileListSkeleton({ className }: { className?: string }) {
   return (
-    <div aria-hidden="true" data-testid="files-list-skeleton" className={cn("text-sm", className)}>
-      <div className={cn(FILE_LIST_COLUMNS, "border-b border-border px-4 h-9 text-xs")}>
+    <div aria-hidden="true" data-testid="files-list-skeleton" className={cn("xs-text", className)} data-size="md">
+      <div className={cn("xs-list-bar", FILE_LIST_COLUMNS, "px-4 h-9")} data-tone="head">
         <div className="flex items-center">
-          <span className={SELECT_BOX} />
+          <SelectBox />
         </div>
         <Bar className="h-2.5" w="2.5rem" />
         <div className="hidden md:block">
@@ -61,12 +68,12 @@ function FileListSkeleton({ className }: { className?: string }) {
         <div className="w-[4.75rem]" />
       </div>
       {repeat(18, (i) => (
-        <div className={cn(FILE_LIST_COLUMNS, "px-4 border-b border-border/60 h-10 max-md:pointer-coarse:h-auto max-md:pointer-coarse:min-h-[52px] max-md:pointer-coarse:py-1.5")}>
+        <div className={cn("xs-fileitem", FILE_LIST_COLUMNS, "px-4 h-10 max-md:pointer-coarse:h-auto max-md:pointer-coarse:min-h-[52px] max-md:pointer-coarse:py-1.5")} data-kind="row">
           <div className={"flex items-center max-md:pointer-coarse:hidden"}>
-            <span className={cn(SELECT_BOX, "opacity-0 pointer-coarse:opacity-100")} />
+            <SelectBox className="opacity-0 pointer-coarse:opacity-100" />
           </div>
           <div className={"flex items-center gap-3 min-w-0 max-md:pointer-coarse:col-span-2"}>
-            <Block className="w-5 h-5 rounded" />
+            <Block className="xs-file-thumb w-5 h-5" />
             <div className="min-w-0 flex-1">
               <div className="flex items-center h-5">
                 <Bar className="h-3.5" w={textWidth(i, 25, 35)} />
@@ -101,8 +108,8 @@ function FileGridSkeleton({ className }: { className?: string }) {
         </div>
         <div className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-2">
           {repeat(4, (i) => (
-            <div className="flex items-center gap-2.5 h-11 ps-3 pe-1 rounded-lg border border-border bg-background">
-              <Block className="w-5 h-5 rounded" />
+            <div className="xs-fileitem flex items-center gap-2.5 h-11 ps-3 pe-1" data-kind="folder">
+              <Block className="xs-file-thumb w-5 h-5" />
               <span className="flex-1 min-w-0">
                 <Bar className="h-3.5" w={textWidth(i, 40, 40)} />
               </span>
@@ -117,9 +124,9 @@ function FileGridSkeleton({ className }: { className?: string }) {
         </div>
         <div className="grid grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-3">
           {repeat(8, (i) => (
-            <div className="flex flex-col rounded-lg border border-border bg-background overflow-hidden">
-              <div className="aspect-[4/3] bg-muted/50 flex items-center justify-center border-b border-border/60">
-                <Block className="w-14 h-14 rounded-lg" />
+            <div className="xs-fileitem flex flex-col overflow-hidden" data-kind="tile">
+              <div className="xs-fileitem-thumb aspect-[4/3] flex items-center justify-center">
+                <Block className="w-14 h-14" />
               </div>
               <div className="flex items-center gap-1 ps-2.5 pe-1 py-1.5 min-w-0">
                 <div className="min-w-0 flex-1">
@@ -157,31 +164,37 @@ export function FilesListingSkeleton({ view }: { view?: "list" | "grid" }) {
   );
 }
 
-/** The folder sidebar (files-sidebar.tsx) before its folders are listed: My files and Trash. */
+/**
+ * The folder sidebar (files-sidebar.tsx) before its folders are listed: My
+ * files (current on arrival) and Trash, as the library's SidebarNavRow rows.
+ */
 function FilesSidebarSkeleton() {
-  const row = "w-full flex items-center gap-2 pe-3 text-sm min-h-8 pointer-coarse:min-h-11";
   return (
-    <div className="flex flex-col h-full bg-secondary">
-      <div className="px-3 h-14 box-content border-b border-border flex items-center justify-between flex-shrink-0">
+    <div data-surface="surface2" className="xs-pane flex flex-col h-full">
+      <div className="px-3 h-14 box-content border-b flex items-center justify-between flex-shrink-0">
         <Bar className="h-3.5" w="3rem" />
         <span className="grid place-items-center w-8 h-8 shrink-0">
-          <Plus className="w-4 h-4" />
+          <Plus className="xs-ic" data-size="sm" />
         </span>
       </div>
-      <div className="flex-1 overflow-hidden py-1">
-        <div className={cn(row, "bg-accent text-accent-foreground")} style={SIDEBAR_ROW}>
-          <span className="w-3.5 -ms-1 shrink-0" />
-          <HardDrive className="w-4 h-4 shrink-0" />
-          <span className="flex items-center h-5">
-            <Bar className="h-3" w="4rem" />
+      <div className="xs-sidenav flex-1 overflow-hidden">
+        <div className="xs-sidenav-row" data-current="" style={SIDEBAR_ROW}>
+          <span className="xs-sidenav-twisty-gap" />
+          <span className="xs-sidenav-main self-stretch" aria-current="page">
+            <span className="xs-sidenav-glyph"><HardDrive className="xs-ic" /></span>
+            <span className="flex items-center h-5">
+              <Bar className="h-3" w="4rem" />
+            </span>
           </span>
         </div>
         <div className="mt-3">
-          <div className={cn(row, "text-muted-foreground")} style={SIDEBAR_ROW}>
-            <span className="w-3.5 -ms-1 shrink-0" />
-            <Trash2 className="w-4 h-4 shrink-0" />
-            <span className="flex items-center h-5">
-              <Bar className="h-3" w="2.5rem" />
+          <div className="xs-sidenav-row" style={SIDEBAR_ROW}>
+            <span className="xs-sidenav-twisty-gap" />
+            <span className="xs-sidenav-main self-stretch">
+              <span className="xs-sidenav-glyph"><Trash2 className="xs-ic" /></span>
+              <span className="flex items-center h-5">
+                <Bar className="h-3" w="2.5rem" />
+              </span>
             </span>
           </div>
         </div>
@@ -190,18 +203,33 @@ function FilesSidebarSkeleton() {
   );
 }
 
+/** The list/grid switch (SegmentedControl size sm, icons only) with `on` checked. */
+function ViewSwitchSkeleton({ on }: { on: "list" | "grid" }) {
+  return (
+    <span className="xs-seg" data-size="sm">
+      <span role="radio" aria-checked={on === "list"} className="xs-seg-item" data-icon-only="">
+        <LayoutList className="xs-ic" />
+      </span>
+      <span role="radio" aria-checked={on === "grid"} className="xs-seg-item" data-icon-only="">
+        <LayoutGrid className="xs-ic" />
+      </span>
+    </span>
+  );
+}
+
 /**
  * FilesHeader (files-header.tsx): the drawer button on narrow panes, the
  * breadcrumb, then search (an icon on a phone), sort, the list/grid switch,
  * refresh (not on a phone), the details toggle and the phone actions. The
- * Pro account picker shows the breadcrumb alone.
+ * Pro account picker shows the breadcrumb alone. The boot script's
+ * data-boot-files-view and data-boot-files-details pick the switch's checked
+ * view and whether the details toggle is on.
  */
 function FilesHeaderSkeleton({ picker }: { picker: boolean }) {
-  const on = "bg-primary/10 text-primary";
   return (
-    <div data-window-row-right="" className="flex items-center gap-1 px-3 h-14 box-content border-b border-border min-w-0 flex-shrink-0">
+    <div data-window-row-right="" className="xs-list-bar flex items-center gap-1 px-3 h-14 box-content min-w-0 flex-shrink-0">
       {picker ? null : <ToolIcon icon={Menu} className="lg:hidden" />}
-      <div className="flex-1 min-w-0 flex items-center text-sm">
+      <div className="flex-1 min-w-0 flex items-center">
         <span className="flex items-center px-1.5 py-1 h-7">
           <Bar className="h-3.5" w="4rem" />
         </span>
@@ -211,16 +239,21 @@ function FilesHeaderSkeleton({ picker }: { picker: boolean }) {
           <ToolIcon icon={Search} className="md:hidden" />
           <SearchFieldSkeleton className="hidden md:flex w-56" />
           <ToolIcon icon={ArrowUpDown} />
-          <span className="flex items-center h-8 rounded-md border border-input p-0.5 shrink-0">
-            <span className={cn("h-full w-7 grid place-items-center rounded", on, "boot-files-grid:bg-transparent boot-files-grid:text-muted-foreground")}>
-              <LayoutList className="w-4 h-4" />
-            </span>
-            <span className="h-full w-7 grid place-items-center rounded text-muted-foreground boot-files-grid:bg-primary/10 boot-files-grid:text-primary">
-              <LayoutGrid className="w-4 h-4" />
-            </span>
+          <span className="flex shrink-0 boot-files-grid:hidden">
+            <ViewSwitchSkeleton on="list" />
+          </span>
+          <span className="hidden shrink-0 boot-files-grid:flex">
+            <ViewSwitchSkeleton on="grid" />
           </span>
           <ToolIcon icon={RefreshCw} className="hidden md:grid" />
-          <ToolIcon icon={PanelRight} className="boot-files-details:bg-primary/10 boot-files-details:text-primary" />
+          <span className="flex shrink-0 boot-files-details:hidden">
+            <ToolIcon icon={PanelRight} />
+          </span>
+          <span className="hidden shrink-0 boot-files-details:flex">
+            <span className="xs-icon-btn xs-tbar-btn xs-tbar-on" data-size="sm">
+              <PanelRight className="xs-ic" />
+            </span>
+          </span>
           <PhoneActionsSkeleton className="flex desk:hidden" />
         </div>
       )}
@@ -228,26 +261,20 @@ function FilesHeaderSkeleton({ picker }: { picker: boolean }) {
   );
 }
 
-/** FileDetailsPanel with nothing selected: the open folder's summary. */
-function FileDetailsSkeleton() {
+/** FileDetailsPanel's body with nothing selected: the open folder's summary. */
+function FileDetailsBodySkeleton() {
   return (
-    <div
-      aria-hidden="true"
-      className={cn(
-        "hidden boot-files-details:flex flex-col flex-shrink-0 bg-background border-s border-border",
-        "lg:w-72 max-lg:absolute max-lg:inset-y-0 max-lg:end-0 max-lg:z-30 max-lg:w-80 max-lg:max-w-[85%] max-lg:shadow-xl",
-      )}
-    >
-      <div className="flex items-center justify-between px-4 h-11 border-b border-border flex-shrink-0">
+    <>
+      <div className="xs-list-bar flex items-center justify-between px-4 h-11 flex-shrink-0">
         <Bar className="h-3.5" w="3.5rem" />
-        <span className="grid place-items-center h-7 w-7 -me-1.5 text-muted-foreground">
-          <X className="w-4 h-4" />
+        <span className="grid place-items-center h-7 w-7 -me-1.5">
+          <X className="xs-ic" data-size="sm" data-tone="muted" />
         </span>
       </div>
       <div className="flex-1 overflow-hidden">
         <div className="p-4 space-y-5">
-          <div className="aspect-[4/3] rounded-lg bg-muted/50 flex items-center justify-center">
-            <FolderOpen className="w-14 h-14 text-primary" />
+          <div data-surface="surface2" data-raised="card" className="xs-pane aspect-[4/3] flex items-center justify-center">
+            <FolderOpen className="w-14 h-14 xs-text" data-tone="primary" />
           </div>
           <div>
             <div className="flex items-center h-6">
@@ -271,7 +298,28 @@ function FileDetailsSkeleton() {
           </div>
         </div>
       </div>
-    </div>
+    </>
+  );
+}
+
+/**
+ * FileDetailsPanel when the boot script says it was left open: beside the
+ * listing from lg, over it (raised) below lg.
+ */
+function FileDetailsSkeleton() {
+  return (
+    <>
+      <div aria-hidden="true" className="hidden lg:boot-files-details:flex flex-shrink-0 w-72">
+        <div data-edge="start" className="xs-pane flex flex-col flex-1 min-w-0">
+          <FileDetailsBodySkeleton />
+        </div>
+      </div>
+      <div aria-hidden="true" className="hidden max-lg:boot-files-details:flex absolute inset-y-0 end-0 z-30 w-80 max-w-[85%]">
+        <div data-edge="start" data-raised="" className="xs-pane flex flex-col flex-1 min-w-0">
+          <FileDetailsBodySkeleton />
+        </div>
+      </div>
+    </>
   );
 }
 
@@ -284,7 +332,7 @@ function AccountPickerSkeleton() {
       </div>
       <div className="grid gap-3 grid-cols-[repeat(auto-fill,minmax(14rem,1fr))]">
         {repeat(2, (i) => (
-          <div className="flex items-center gap-3 p-3 rounded-lg border border-border min-w-0">
+          <div className="xs-tile-btn flex items-center gap-3 p-3 min-w-0">
             <Circle className="w-10 h-10" />
             <div className="min-w-0 flex-1">
               <div className="flex items-center h-5">
@@ -316,7 +364,7 @@ export function FilesSkeletonBody({ embedded = false }: { embedded?: boolean }) 
     <div aria-hidden="true" className={cn("flex flex-col flex-1 min-w-0", embedded && "h-full")} data-embedded={embedded ? "" : undefined}>
       <div className="relative flex flex-1 min-h-0 overflow-hidden">
         {embedded ? null : (
-          <div className="hidden lg:block border-e border-border flex-shrink-0 w-[var(--boot-files-sidebar-w,256px)]">
+          <div data-surface="none" data-edge="end" className="xs-pane hidden lg:block flex-shrink-0 w-[var(--boot-files-sidebar-w,256px)]">
             <FilesSidebarSkeleton />
           </div>
         )}
@@ -328,11 +376,16 @@ export function FilesSkeletonBody({ embedded = false }: { embedded?: boolean }) 
             </div>
             {embedded ? null : (
               <>
-                <div className="hidden max-lg:boot-files-details:block absolute inset-0 z-20 bg-scrim" />
+                <div className="hidden max-lg:boot-files-details:block">
+                  <div className="xs-scrim absolute inset-0 z-20" />
+                </div>
                 <FileDetailsSkeleton />
-                <span className="lg:hidden absolute bottom-4 end-4 z-20 grid place-items-center w-11 h-11 rounded-full shadow-lg bg-primary text-primary-foreground">
-                  <Plus className="w-5 h-5" />
-                </span>
+                {/* FileBrowser's create button below lg (Fab md), under the details panel. */}
+                <div className="lg:hidden absolute bottom-0 end-0 z-20">
+                  <span className="xs-btn xs-fab" data-variant="primary" data-size="md" data-folded="">
+                    <Plus className="xs-ic" />
+                  </span>
+                </div>
               </>
             )}
           </div>

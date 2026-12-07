@@ -5,6 +5,11 @@ import { useFocusTrap } from "@/hooks/use-focus-trap";
 import { canPickFolder, isPickerCancelled, pickFolder, type FolderHandle } from "@/lib/attachments/save-to-folder";
 import { useTranslations } from "next-intl";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { AppSurface } from "@/components/ui/app-surface";
+import { DialogPanel } from "@/components/ui/dialog";
+import { Progress } from "@/components/ui/progress";
+import { Spinner } from "@/components/ui/spinner";
+import { Text } from "@/components/ui/text";
 import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
 import { useAuthStore, redirectToLogin, saveRedirectAfterLogin } from '@/stores/auth-store';
 import { useAccountStore } from "@/stores/account-store";
@@ -56,7 +61,7 @@ import { isTrashLocation as isTrashParent } from "@/lib/files-trash";
 import { apiFetch } from "@/lib/browser-navigation";
 import { AppTopBannerSlot } from "@/components/plugins/app-top-banner-slot";
 import { useStrictestDevices } from "@/hooks/use-device-policy";
-import { AlertTriangle, Loader2 } from "@/components/icons";
+import { AlertTriangle } from "@/components/icons";
 import { isFilePreviewable } from "@/lib/file-preview";
 import { isImageFile } from "@/components/files/file-icons";
 import { appPath, buildFilesPath, buildSharedFilesPath, parseFilesPath, type FilesDeepLink } from "@/lib/deep-links";
@@ -1048,7 +1053,8 @@ export function FilesApp({ linkSegments: routeSegments }: FilesAppProps = {}) {
   return (
     <div
       ref={dropRootRef}
-      className={cn("flex flex-col overflow-hidden pt-[var(--app-top-inset)]", mvShell ? "bg-[var(--mv-canvas)]" : "bg-background", isEmbedded ? "h-full" : "h-dvh")}
+      data-canvas={mvShell ? "" : undefined}
+      className={cn("xs-app-ground flex flex-col overflow-hidden pt-[var(--app-top-inset)]", isEmbedded ? "h-full" : "h-dvh")}
       // Files from outside dropped anywhere on the screen go into the folder in view,
       // as the list itself does (pim-p2-6). The list and a folder's row take theirs first.
       onDrop={(e) => {
@@ -1073,7 +1079,7 @@ export function FilesApp({ linkSegments: routeSegments }: FilesAppProps = {}) {
       )}
       <div data-mv-card={mvShell ? "" : undefined} className={cn("flex flex-1 min-h-0 overflow-hidden", mvShell && "mb-4 mx-4")}>
       {!isMobile && !isEmbedded && !mvShell && (
-        <div className="w-14 bg-secondary flex flex-col flex-shrink-0" style={{ borderRight: '1px solid var(--color-border)' }}>
+        <AppSurface surface="surface2" edge="end" className="w-14 flex flex-col flex-shrink-0">
           <NavigationRail
             collapsed
             quota={quota}
@@ -1084,7 +1090,7 @@ export function FilesApp({ linkSegments: routeSegments }: FilesAppProps = {}) {
             onCloseInlineApp={closeInlineApp}
             activeAppId={inlineApp?.id ?? null}
           />
-        </div>
+        </AppSurface>
       )}
 
       <div className="flex flex-col flex-1 min-w-0">
@@ -1097,13 +1103,15 @@ export function FilesApp({ linkSegments: routeSegments }: FilesAppProps = {}) {
               {!filesEnabled ? (
                 <AppMain embedded={isEmbedded} heading={tSidebar("files")} className="flex items-center justify-center h-full">
                   <div className="max-w-lg text-center space-y-3 px-4">
-                    <AlertTriangle className="w-10 h-10 text-warning mx-auto" />
-                    <p className="text-sm font-medium">{t("disabled_title")}</p>
+                    <Text tone="warn" className="block">
+                      <AlertTriangle className="w-10 h-10 mx-auto" />
+                    </Text>
+                    <Text as="p" size="md" weight="medium">{t("disabled_title")}</Text>
                   </div>
                 </AppMain>
               ) : supportsFiles === false ? (
                 <AppMain embedded={isEmbedded} heading={tSidebar("files")} className="flex items-center justify-center h-full">
-                  <p className="text-sm text-muted-foreground">{t("not_available")}</p>
+                  <Text as="p" size="md" tone="muted">{t("not_available")}</Text>
                 </AppMain>
               ) : xsOffice && officeHome ? (
                 <XsOfficeHome
@@ -1297,40 +1305,31 @@ function MigrationOverlay({ title, description, current, total }: { title: strin
   const id = useId();
   const panelRef = useFocusTrap({ isActive: true, restoreFocus: true, initialFocus: () => panelRef.current });
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim backdrop-blur-sm">
-      <div
+    <div className="xs-scrim fixed inset-0 z-50 flex items-center justify-center">
+      <DialogPanel
         ref={panelRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={`${id}-title`}
-        aria-describedby={`${id}-description`}
-        className="w-[22rem] max-w-[90vw] rounded-lg border border-border bg-background p-6 shadow-xl outline-none"
+        title={title}
+        titleId={`${id}-title`}
+        description={description}
+        descriptionId={`${id}-description`}
+        icon={<Spinner size="sm" tone="primary" />}
+        showClose={false}
+        size="sm"
+        className="w-[22rem] max-w-[90vw]"
       >
-        <div className="flex items-center gap-3">
-          <Loader2 className="w-5 h-5 text-primary animate-spin shrink-0" aria-hidden="true" />
-          <div>
-            <p id={`${id}-title`} className="text-sm font-medium">{title}</p>
-            <p id={`${id}-description`} className="text-xs text-muted-foreground">{description}</p>
-          </div>
-        </div>
-        <div
-          role="progressbar"
+        <Progress
+          value={current}
+          max={total}
+          size="sm"
+          label={title}
           aria-labelledby={`${id}-title`}
-          aria-valuemin={0}
-          aria-valuemax={total}
-          aria-valuenow={current}
-          aria-valuetext={`${current} / ${total}`}
-          className="mt-4 h-1.5 bg-primary/20 rounded-full overflow-hidden"
-        >
-          <div
-            className="h-full bg-primary rounded-full transition-all duration-300"
-            style={{ width: total > 0 ? `${(current / total) * 100}%` : '0%' }}
-          />
-        </div>
-        <p className="mt-2 text-xs text-muted-foreground tabular-nums text-end" aria-hidden="true">
+          valueText={`${current} / ${total}`}
+          className="mt-4"
+        />
+        <Text as="p" size="xs" tone="muted" numeric aria-hidden="true" className="mt-2 text-end">
           {current} / {total}
-        </p>
-      </div>
+        </Text>
+      </DialogPanel>
     </div>
   );
 }

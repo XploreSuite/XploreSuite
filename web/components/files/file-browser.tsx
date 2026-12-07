@@ -4,7 +4,7 @@ import { useState, useCallback, useRef, useEffect, useLayoutEffect, useMemo } fr
 import { useTranslations } from "next-intl";
 import {
   Upload, FolderPlus, Download, Trash2, Pencil, Copy, Clipboard, Scissors, Info, Pin, PinOff,
-  FilePlus, CopyPlus, AlertCircle, FolderUp, Share2, SquarePen, Eye, FolderOpen,
+  FilePlus, CopyPlus, FolderUp, Share2, SquarePen, Eye, FolderOpen,
   RefreshCw, Star, StarOff, Plus, CheckSquare, File, RotateCcw, FolderInput, Inbox, Calendar, UserPlus,
 } from "@/components/icons";
 import { useIsFullDesktop, useIsMobile, useMediaQuery } from "@/hooks/use-media-query";
@@ -13,9 +13,12 @@ import { useKeepFileOffline } from "@/hooks/use-keep-file-offline";
 import { useRegisterCommands } from "@/lib/command-registry";
 import { formatShortcutCombo } from "@/lib/shortcut-keys";
 import { Button } from "@/components/ui/button";
+import { AppSurface, Fab } from "@/components/ui/app-surface";
+import { Banner } from "@/components/ui/banner";
+import { DropOverlay, Marquee, TileButton } from "@/components/ui/file-list";
+import { Text } from "@/components/ui/text";
 import { ContextMenu, ContextMenuItem, ContextMenuSeparator } from "@/components/ui/context-menu";
 import { Avatar } from "@/components/ui/avatar";
-import { cn } from "@/lib/utils";
 import { PromptDialog } from "@/components/ui/prompt-dialog";
 import { NewFileDialog } from "@/components/files/new-file-dialog";
 import { FolderPickerDialog } from "@/components/files/folder-picker-dialog";
@@ -1194,29 +1197,29 @@ export function FileBrowser({
     if (accountPickerMode) {
       return accountFolders && accountFolders.length > 0 && onSelectAccount ? (
         <div className="p-4">
-          <h2 className="text-xs font-medium text-muted-foreground mb-2 px-0.5">{t("choose_account")}</h2>
+          <Text as="h2" size="xs" weight="medium" tone="muted" className="block mb-2 px-0.5">{t("choose_account")}</Text>
           <div className="grid gap-3 grid-cols-[repeat(auto-fill,minmax(14rem,1fr))]">
             {accountFolders.map((acc) => (
-              <button
+              <TileButton
                 key={`__account__:${acc.accountId}`}
                 onClick={() => onSelectAccount(acc.accountId)}
                 title={acc.email}
-                className="flex items-center gap-3 p-3 rounded-lg border border-border hover:bg-muted/60 transition-colors text-start min-w-0"
+                className="flex items-center gap-3 p-3 min-w-0"
               >
                 <Avatar name={acc.label} email={acc.email} size="md" fallbackColor={acc.avatarColor} className="shrink-0" />
                 <div className="min-w-0 flex flex-col">
-                  <span className="truncate text-sm font-medium">{acc.label || acc.email}</span>
+                  <Text size="md" weight="medium" truncate>{acc.label || acc.email}</Text>
                   {acc.label && acc.label !== acc.email && (
-                    <span className="truncate text-xs text-muted-foreground">{acc.email}</span>
+                    <Text size="xs" tone="muted" truncate>{acc.email}</Text>
                   )}
                 </div>
-              </button>
+              </TileButton>
             ))}
           </div>
         </div>
       ) : (
         <div className="flex items-center justify-center h-full">
-          <p className="text-sm text-muted-foreground">{t("no_accounts")}</p>
+          <Text as="p" size="md" tone="muted">{t("no_accounts")}</Text>
         </div>
       );
     }
@@ -1302,12 +1305,15 @@ export function FileBrowser({
       onDownload={downloadsOff ? undefined : () => singleSelected && void onDownload(singleSelected.name)}
       onShare={() => singleSelected && setShareTargetId(singleSelected.id)}
       onToggleStar={() => singleSelected && onToggleFavorite(pathOf(singleSelected))}
-      className={cn(
-        "flex-shrink-0",
-        isNarrow ? "absolute inset-y-0 end-0 z-30 w-80 max-w-[85%] shadow-xl" : "w-72",
-      )}
+      className={isNarrow ? "flex-1 min-w-0" : "flex-shrink-0 w-72"}
     />
   );
+  // On a narrow pane the panel lies over the list, raised (the theme's popover shadow).
+  const detailsLayer = detailsPanel && isNarrow ? (
+    <AppSurface surface="none" raised className="absolute inset-y-0 end-0 z-30 w-80 max-w-[85%] flex">
+      {detailsPanel}
+    </AppSurface>
+  ) : detailsPanel;
 
   const selectionActions = selectedList.length > 0 && inTrash ? {
     count: selectedList.length,
@@ -1359,19 +1365,23 @@ export function FileBrowser({
           contained={isEmbedded || mvShell}
           data-testid="files-sidebar-drawer"
           data-pane="sidebar"
-          className="border-e border-border bg-secondary"
+          data-surface="surface2"
+          className="xs-pane border-e"
         >
           {sidebar}
         </EdgeDrawer>
       ) : (
         <>
-          <div
+          <AppSurface
+            surface="none"
+            edge="end"
             data-pane="sidebar"
-            className={cn("border-e border-border flex-shrink-0", !isResizing && "transition-[width] duration-300")}
+            data-motion={isResizing ? undefined : "width"}
+            className="xs-mailapp-motion flex-shrink-0"
             style={{ width: `${sidebarWidth}px` }}
           >
             {sidebar}
-          </div>
+          </AppSurface>
           <ResizeHandle
             pane="sidebar"
             value={sidebarWidth}
@@ -1423,14 +1433,20 @@ export function FileBrowser({
         />
 
         {error && (
-          <div role="alert" className="mx-4 mt-3 px-3 py-2 rounded-md bg-destructive/10 text-destructive text-sm flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0" />
-            <span className="flex-1">{error}</span>
-            <Button variant="ghost" size="xs" className="text-destructive hover:text-destructive shrink-0" onClick={() => void onRefresh()}>
-              <RefreshCw className="w-3.5 h-3.5 me-1" />
-              {t("retry")}
-            </Button>
-          </div>
+          <Banner
+            role="alert"
+            variant="danger"
+            layout="callout"
+            className="mx-4 mt-3"
+          >
+            <span className="flex items-center gap-2">
+              <span className="flex-1">{error}</span>
+              <Button variant="danger-ghost" size="xs" className="shrink-0" onClick={() => void onRefresh()}>
+                <RefreshCw className="w-3.5 h-3.5 me-1" />
+                {t("retry")}
+              </Button>
+            </span>
+          </Banner>
         )}
 
         <div ref={sidePanel.rowRef} className="relative flex flex-1 min-h-0">
@@ -1456,8 +1472,8 @@ export function FileBrowser({
             {listing}
 
             {marquee && (
-              <div
-                className="absolute border border-primary/50 bg-primary/10 pointer-events-none z-20 rounded-sm"
+              <Marquee
+                className="absolute z-20"
                 style={{
                   left: Math.min(marquee.startX, marquee.currentX),
                   top: Math.min(marquee.startY, marquee.currentY),
@@ -1469,29 +1485,27 @@ export function FileBrowser({
           </div>
 
           {isDraggingFiles && (
-            <div className="absolute inset-2 z-30 rounded-xl border-2 border-dashed border-primary bg-primary/5 flex items-center justify-center pointer-events-none">
-              <div className="text-center bg-background/90 rounded-lg px-5 py-4 shadow-sm">
-                <Upload className="w-8 h-8 text-primary mx-auto mb-2" />
-                <p className="text-sm font-medium">{t("drop_to_upload", { folder: folderName })}</p>
-              </div>
-            </div>
+            <DropOverlay className="absolute inset-2 z-30 flex items-center justify-center" icon={<Upload aria-hidden="true" />}>
+              {t("drop_to_upload", { folder: folderName })}
+            </DropOverlay>
           )}
 
           {/* Over the list on a narrow pane: a backdrop that closes it, as for the drawer. */}
           {detailsPanel && isNarrow && (
-            <div className="absolute inset-0 z-20 bg-scrim" aria-hidden onClick={() => toggleDetails(false)} />
+            <div className="xs-scrim absolute inset-0 z-20" aria-hidden onClick={() => toggleDetails(false)} />
           )}
-          {detailsPanel}
+          {detailsLayer}
 
           {isNarrow && canCreate && !selectionActions && (
-            <Button
-              size="icon-lg"
-              className="absolute bottom-4 end-4 z-20 rounded-full shadow-lg"
-              aria-label={t("new")}
-              onClick={(e) => menu.openContextMenuFrom(e.currentTarget, { kind: "new" }, "end")}
-            >
-              <Plus className="w-5 h-5" />
-            </Button>
+            // The Fab places itself at the end corner; this layer keeps it under the details panel (z-30).
+            <div className="absolute bottom-0 end-0 z-20">
+              <Fab
+                icon={<Plus className="xs-ic" />}
+                aria-label={t("new")}
+                title={t("new")}
+                onClick={(e) => menu.openContextMenuFrom(e.currentTarget, { kind: "new" }, "end")}
+              />
+            </div>
           )}
 
           {sidePanel.panel}
@@ -1624,40 +1638,38 @@ function SharedWithMe({ folders, pages, onOpen, iconOptions }: {
   const t = useTranslations("files");
   return (
     <section aria-label={t("shared_with_me")} className="px-4 pt-5 pb-4">
-      <h2 className="text-xs font-medium text-muted-foreground mb-2 px-0.5 flex items-center gap-1.5">
+      <Text as="h2" size="xs" weight="medium" tone="muted" className="mb-2 px-0.5 flex items-center gap-1.5">
         <Share2 className="w-3 h-3" />
         {t("shared_with_me")}
-      </h2>
+      </Text>
       <div className="grid grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-2">
         {folders.map((folder) => (
-          <button
+          <TileButton
             key={folder.id}
-            type="button"
             onClick={() => onOpen(folder)}
             title={folder.ownerName ? t("shared_by", { name: folder.ownerName }) : folder.name}
-            className="flex items-center gap-2.5 h-12 px-3 rounded-lg border border-border hover:bg-muted/60 transition-colors text-start min-w-0"
+            className="flex items-center gap-2.5 h-12 px-3 min-w-0"
           >
-            {iconOptions.showIcons && <FolderOpen className={cn("w-5 h-5 shrink-0", iconOptions.coloredIcons ? "text-primary" : "text-muted-foreground")} />}
+            {iconOptions.showIcons && <FolderOpen className="xs-ic shrink-0" data-size="lg" data-tone={iconOptions.coloredIcons ? "primary" : "muted"} />}
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-medium">{folder.name}</span>
-              {folder.ownerName && <span className="block truncate text-xs text-muted-foreground">{folder.ownerName}</span>}
+              <Text size="md" weight="medium" truncate className="block">{folder.name}</Text>
+              {folder.ownerName && <Text size="xs" tone="muted" truncate className="block">{folder.ownerName}</Text>}
             </span>
-          </button>
+          </TileButton>
         ))}
         {pages.map((page) => (
-          <button
+          <TileButton
             key={page.id}
-            type="button"
             onClick={() => onOpen(page)}
             title={t("shared_by", { name: page.ownerName })}
-            className="flex items-center gap-2.5 h-12 px-3 rounded-lg border border-border hover:bg-muted/60 transition-colors text-start min-w-0"
+            className="flex items-center gap-2.5 h-12 px-3 min-w-0"
           >
-            {iconOptions.showIcons && <File className={cn("w-5 h-5 shrink-0", iconOptions.coloredIcons ? "text-primary" : "text-muted-foreground")} />}
+            {iconOptions.showIcons && <File className="xs-ic shrink-0" data-size="lg" data-tone={iconOptions.coloredIcons ? "primary" : "muted"} />}
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-medium">{page.name}</span>
-              <span className="block truncate text-xs text-muted-foreground">{page.ownerName}</span>
+              <Text size="md" weight="medium" truncate className="block">{page.name}</Text>
+              <Text size="xs" tone="muted" truncate className="block">{page.ownerName}</Text>
             </span>
-          </button>
+          </TileButton>
         ))}
       </div>
     </section>

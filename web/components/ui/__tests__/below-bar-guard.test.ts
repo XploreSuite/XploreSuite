@@ -23,7 +23,7 @@ const UNDER_THE_BAR: Record<string, string> = {
   'components/protocol/protocol-account-picker.tsx::items-center justify-center': 'scrim behind a centred dialog',
   'components/files/file-picker-dialog.tsx::xs-scrim': 'scrim behind a centred dialog',
   'components/tour/tour-overlay.tsx::z-[9998]': "the tour's spotlight layer: dims the whole page, the bar included",
-  'components/files/files-app.tsx::bg-scrim': 'scrim behind a centred dialog',
+  'components/files/files-app.tsx::xs-scrim': 'scrim behind a centred dialog',
   'components/app-lock/lock-screen.tsx::z-[100001]': 'the lock screen',
   'components/email/email-viewer.tsx::"fixed inset-0 sm:hidden"': "the phone More sheet's scrim (the line after its xs-scrim class)",
   'components/email/phishing-report-host.tsx::xs-scrim': 'scrim behind a centred dialog',

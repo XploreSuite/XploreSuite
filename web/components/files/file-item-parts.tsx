@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Share2, Users } from "@/components/icons";
 import { cn, formatFileSize } from "@/lib/utils";
+import { Text } from "@/components/ui/text";
 import { getEffectiveTimeZone } from "@/lib/timezone";
 import { getEffectiveLocale } from "@/i18n/detect-locale";
 import { useSettingsStore } from "@/stores/settings-store";
@@ -111,16 +112,20 @@ export function ShareBadge({ resource, t, className }: {
   if (resource.isShared) {
     const label = resource.ownerName ? t("shared_by", { name: resource.ownerName }) : t("shared_with_me");
     return (
-      <Share2 className={cn("w-3.5 h-3.5 text-muted-foreground shrink-0", className)} aria-label={label}>
-        <title>{label}</title>
-      </Share2>
+      <Text tone="muted" className="flex shrink-0">
+        <Share2 className={cn("w-3.5 h-3.5", className)} aria-label={label}>
+          <title>{label}</title>
+        </Share2>
+      </Text>
     );
   }
   if (sharedOut) {
     return (
-      <Users className={cn("w-3.5 h-3.5 text-muted-foreground shrink-0", className)} aria-label={t("shared")}>
-        <title>{t("shared")}</title>
-      </Users>
+      <Text tone="muted" className="flex shrink-0">
+        <Users className={cn("w-3.5 h-3.5", className)} aria-label={t("shared")}>
+          <title>{t("shared")}</title>
+        </Users>
+      </Text>
     );
   }
   return null;
