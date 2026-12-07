@@ -5,7 +5,8 @@ import { useTranslations } from "next-intl";
 import { Book, Check } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import { cn } from "@/lib/utils";
+import { OptionGroup, OptionList, OptionRow } from "@/components/ui/option-list";
+import { Text } from "@/components/ui/text";
 import type { AddressBook } from "@/lib/jmap/types";
 import { useCollectionNames } from "@/hooks/use-collection-names";
 import { groupCalendarsByAccount } from "@/lib/calendar-targets";
@@ -47,47 +48,48 @@ export function AddressBookPickerDialog({ isOpen, onClose, addressBooks, current
       }}
       footer={
         <>
-          <Button type="button" variant="outline" onClick={onClose}>{t("form.cancel")}</Button>
+          <Button type="button" variant="secondary" onClick={onClose}>{t("form.cancel")}</Button>
           <Button type="submit" disabled={!choice}>{t("address_books.move_here")}</Button>
         </>
       }
     >
-      <div role="radiogroup" aria-label={t("address_books.title")} className="mt-4 max-h-80 overflow-y-auto rounded-md border border-border py-1">
-        {groups.map((group) => (
-          <Fragment key={group.key || "own"}>
-            {group.label && (
-              <div className="px-3 pt-2 pb-1 text-xs font-semibold text-muted-foreground truncate" data-testid="address-book-account" title={group.label}>{group.label}</div>
-            )}
-        {group.calendars.map((book) => {
-          const isCurrent = book.id === currentId;
-          const isSelected = selected === book.id;
-          return (
-            <button
-              key={book.id}
-              type="button"
-              role="radio"
-              aria-checked={isSelected}
-              disabled={isCurrent}
-              onClick={() => setSelected(book.id)}
-              onDoubleClick={() => { if (!isCurrent) { onPick(book); onClose(); } }}
-              className={cn(
-                "w-full flex items-center gap-2 px-3 h-9 text-sm text-start outline-none focus-inset",
-                isSelected ? "bg-selection" : "hover:bg-muted",
-                isCurrent && "text-muted-foreground",
-              )}
+      <OptionList label={t("address_books.title")} className="mt-4 max-h-80 overflow-y-auto">
+        {groups.map((group) => {
+          const rows = group.calendars.map((book) => {
+            const isCurrent = book.id === currentId;
+            const isSelected = selected === book.id;
+            return (
+              <OptionRow
+                key={book.id}
+                icon={<Book className="xs-ic" data-tone="muted" aria-hidden="true" />}
+                selected={isSelected}
+                disabled={isCurrent}
+                onClick={() => setSelected(book.id)}
+                onDoubleClick={() => { if (!isCurrent) { onPick(book); onClose(); } }}
+              >
+                <span className="flex items-center gap-2 min-w-0">
+                  <span className="truncate flex-1" title={shownName.addressBook(book)}>{shownName.addressBook(book)}</span>
+                  {book.isShared && book.accountName && (
+                    <Text size="xs" tone="muted" truncate className="max-w-[40%]" title={book.accountName}>{book.accountName}</Text>
+                  )}
+                  {isSelected && <Check className="xs-ic" data-tone="primary" aria-hidden="true" />}
+                </span>
+              </OptionRow>
+            );
+          });
+          return group.label ? (
+            <OptionGroup
+              key={group.key || "own"}
+              label={group.label}
+              labelProps={{ "data-testid": "address-book-account", title: group.label } as React.HTMLAttributes<HTMLDivElement>}
             >
-              <Book className="w-4 h-4 shrink-0 text-muted-foreground" />
-              <span className="truncate flex-1" title={shownName.addressBook(book)}>{shownName.addressBook(book)}</span>
-              {book.isShared && book.accountName && (
-                <span className="text-xs text-muted-foreground truncate max-w-[40%]" title={book.accountName}>{book.accountName}</span>
-              )}
-              {isSelected && <Check className="w-4 h-4 shrink-0 text-primary" />}
-            </button>
+              {rows}
+            </OptionGroup>
+          ) : (
+            <Fragment key={group.key || "own"}>{rows}</Fragment>
           );
         })}
-          </Fragment>
-        ))}
-      </div>
+      </OptionList>
     </Dialog>
   );
 }

@@ -2,12 +2,14 @@
 
 import { useMemo, useState, useCallback, useRef, type DragEvent } from "react";
 import { useTranslations } from "next-intl";
-import { BookUser, Building2, User, Users, Plus, Share2, Book, BookPlus, ChevronRight, ChevronDown, UserPlus, UsersRound, Upload, Tag, Pencil, Trash2, Settings, Mail, Star, MoreVertical } from "@/components/icons";
+import { BookUser, Building2, User, Users, Plus, Share2, Book, BookPlus, UserPlus, UsersRound, Upload, Tag, Pencil, Trash2, Settings, Mail, Star, MoreVertical } from "@/components/icons";
 import { useRouter } from "@/i18n/navigation";
 import { ContextMenu, ContextMenuItem, ContextMenuSeparator, ContextMenuSubMenu } from "@/components/ui/context-menu";
 import { isContextMenuKey, useContextMenu } from "@/hooks/use-context-menu";
 import { useLongPress } from "@/hooks/use-long-press";
 import { IconButton } from "@/components/ui/icon-button";
+import { SidebarNav, SidebarNavButton, SidebarNavHeader, SidebarNavLabel, SidebarNavRow } from "@/components/ui/sidebar-nav";
+import { Text } from "@/components/ui/text";
 import { cn } from "@/lib/utils";
 import type { ContactCard, AddressBook } from "@/lib/jmap/types";
 import { getContactDisplayName, TRUSTED_SENDERS_BOOK_NAME } from "@/stores/contact-store";
@@ -279,13 +281,13 @@ export function ContactsSidebar({
   }, [groups, individuals]);
 
   return (
-    <div className={cn("flex flex-col h-full bg-secondary", className)}>
+    <div data-surface="surface2" className={cn("xs-pane flex flex-col h-full", className)}>
       {/* Header */}
       {/* Same h-14 box as the mail sidebar's account switcher, so the apps line up. */}
-      <div className="px-3 h-14 box-content border-b border-border flex items-center justify-between flex-shrink-0">
+      <div className="px-3 h-14 box-content border-b flex items-center justify-between flex-shrink-0">
         {/* Which account it shows, when there are several: the address, which switches. */}
         <div className="flex min-w-0 flex-col">
-          <span className="text-sm font-semibold truncate">{t("title")}</span>
+          <Text size="sm" weight="semibold" truncate>{t("title")}</Text>
           <AccountScopeLabel />
         </div>
         <div className="relative flex-shrink-0">
@@ -317,50 +319,29 @@ export function ContactsSidebar({
         </div>
       </div>
 
-      {/* Navigation */}
-      <div className="flex-1 overflow-y-auto py-1">
-        {/* All contacts */}
-        <button
-          onClick={() => onSelectCategory("all")}
-          // Marked as the other categories are: the drawer opens on it.
-          aria-current={isAllActive ? "true" : undefined}
-          className={cn(
-            "w-full flex items-center gap-2 px-3 text-sm transition-colors min-h-8 pointer-coarse:min-h-11",
-            isAllActive
-              ? "bg-accent text-accent-foreground font-medium"
-              : "text-foreground hover:bg-muted"
-          )}
-          style={{ paddingBlock: 'var(--density-sidebar-py, 4px)' }}
-        >
-          <BookUser className="w-4 h-4 flex-shrink-0" />
-          <span className="truncate">{t("tabs.all")}</span>
-          <span className="ms-auto text-xs text-muted-foreground tabular-nums">
-            {individuals.length}
-          </span>
-        </button>
+      {/* Navigation: the library's side navigation, composed from its parts. */}
+      <SidebarNav label={t("title")} className="flex-1 overflow-y-auto py-1">
+        {/* All contacts: marked as the other categories are, the drawer opens on it. */}
+        <PlaceRow
+          isActive={isAllActive}
+          icon={<BookUser className="xs-ic" />}
+          label={t("tabs.all")}
+          count={individuals.length}
+          onSelect={() => onSelectCategory("all")}
+          className="ps-3"
+        />
 
         {/* Company directory (server principals), read-only */}
         {directoryCount !== undefined && (
-          <button
-            onClick={() => onSelectCategory("directory")}
-            aria-current={activeCategory === "directory" ? "true" : undefined}
-            className={cn(
-              "w-full flex items-center gap-2 px-3 text-sm transition-colors min-h-8 pointer-coarse:min-h-11",
-              activeCategory === "directory"
-                ? "bg-accent text-accent-foreground font-medium"
-                : "text-foreground hover:bg-muted"
-            )}
-            style={{ paddingBlock: 'var(--density-sidebar-py, 4px)' }}
-            data-testid="contacts-directory-entry"
-          >
-            <Building2 className="w-4 h-4 flex-shrink-0" />
-            <span className="truncate">{t("directory.title")}</span>
-            {directoryCount > 0 && (
-              <span className="ms-auto text-xs text-muted-foreground tabular-nums">
-                {directoryCount}
-              </span>
-            )}
-          </button>
+          <PlaceRow
+            isActive={activeCategory === "directory"}
+            icon={<Building2 className="xs-ic" />}
+            label={t("directory.title")}
+            count={directoryCount > 0 ? directoryCount : undefined}
+            onSelect={() => onSelectCategory("directory")}
+            className="ps-3"
+            buttonProps={{ "data-testid": "contacts-directory-entry" }}
+          />
         )}
 
         {/* Address Books: per-account groups in multi-account Pro mode, else the
@@ -372,29 +353,18 @@ export function ContactsSidebar({
             const { owned, sharedGroups } = group.split;
             return (
               <div key={group.key} className="mt-2">
-                <div className="flex items-center px-3 py-1 group">
-                  <button
-                    onClick={() => toggleSection(sectionKey)}
-                    className="flex items-center gap-1 flex-1 min-w-0 text-start"
-                  >
-                    {expanded ? (
-                      <ChevronDown className="w-3 h-3 text-muted-foreground" />
-                    ) : (
-                      <ChevronRight className="w-3 h-3 text-muted-foreground" />
-                    )}
-                    <User className="w-3 h-3 text-muted-foreground" />
-                    <span className="text-xs font-semibold text-foreground/90 truncate">
-                      {group.label}
-                    </span>
-                  </button>
-                </div>
+                <SidebarNavHeader
+                  label={group.label}
+                  expanded={expanded}
+                  onToggle={() => toggleSection(sectionKey)}
+                  icon={<User className="xs-ic" data-size="xs" aria-hidden="true" />}
+                  className="px-1"
+                />
                 {expanded && (
                   <div className="ps-2">
                     {owned.length > 0 && (
                       <div className="mt-1">
-                        <div className="px-3 py-0.5 text-[0.6875rem] font-medium text-muted-foreground">
-                          {t("address_books.title")}
-                        </div>
+                        <SidebarNavLabel className="px-1">{t("address_books.title")}</SidebarNavLabel>
                         {owned.map((book) => (
                           <AddressBookItem
                             key={book.id}
@@ -410,10 +380,9 @@ export function ContactsSidebar({
                     )}
                     {sharedGroups.map((sg) => (
                       <div key={`${group.key}-shared-${sg.label}`} className="mt-1">
-                        <div className="px-3 py-0.5 text-[0.6875rem] font-medium text-muted-foreground flex items-center gap-1">
-                          <Share2 className="w-3 h-3" />
+                        <SidebarNavLabel className="px-1" icon={<Share2 className="xs-ic" data-size="xs" aria-hidden="true" />}>
                           {sg.label}
-                        </div>
+                        </SidebarNavLabel>
                         {sg.books.map((book) => (
                           <AddressBookItem
                             key={book.id}
@@ -435,31 +404,25 @@ export function ContactsSidebar({
         ) : (
           personalBooks.length > 0 && (
             <div className="mt-2">
-              <div className="flex items-center px-3 py-1 group">
-                <button
-                  onClick={() => toggleSection("addressBooks")}
-                  className="flex items-center gap-1 flex-1 text-start"
-                >
-                  {collapsed.addressBooks ? (
-                    <ChevronRight className="w-3 h-3 text-muted-foreground" />
-                  ) : (
-                    <ChevronDown className="w-3 h-3 text-muted-foreground" />
-                  )}
-                  <span className="text-xs font-medium text-muted-foreground">
-                    {t("address_books.title")}
-                  </span>
-                </button>
-                <IconButton
-                  label={t("address_books.manage")}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    router.push('/settings/contacts');
-                  }}
-                  className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100 transition-opacity duration-150"
-                >
-                  <Settings className="text-muted-foreground" />
-                </IconButton>
-              </div>
+              <SidebarNavHeader
+                label={t("address_books.title")}
+                expanded={!collapsed.addressBooks}
+                onToggle={() => toggleSection("addressBooks")}
+                className="group px-1"
+                actions={
+                  <IconButton
+                    label={t("address_books.manage")}
+                    tone="muted"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      router.push('/settings/contacts');
+                    }}
+                    className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
+                  >
+                    <Settings />
+                  </IconButton>
+                }
+              />
               {!collapsed.addressBooks && personalBooks.map((book) => (
                 <AddressBookItem
                   key={book.id}
@@ -478,19 +441,12 @@ export function ContactsSidebar({
         {/* Groups section */}
         {sortedGroups.length > 0 && (
           <div className="mt-2">
-            <button
-              onClick={() => toggleSection("groups")}
-              className="flex items-center gap-1 px-3 py-1 w-full text-start group"
-            >
-              {collapsed.groups ? (
-                <ChevronRight className="w-3 h-3 text-muted-foreground" />
-              ) : (
-                <ChevronDown className="w-3 h-3 text-muted-foreground" />
-              )}
-              <span className="text-xs font-medium text-muted-foreground">
-                {t("tabs.groups")}
-              </span>
-            </button>
+            <SidebarNavHeader
+              label={t("tabs.groups")}
+              expanded={!collapsed.groups}
+              onToggle={() => toggleSection("groups")}
+              className="px-1"
+            />
 
             {!collapsed.groups && sortedGroups.map((group) => {
               const isActive = typeof activeCategory === "object" && "groupId" in activeCategory && activeCategory.groupId === group.id;
@@ -501,7 +457,7 @@ export function ContactsSidebar({
                 <SidebarRow
                   key={group.id}
                   isActive={isActive}
-                  icon={<Users className="w-4 h-4 flex-shrink-0" />}
+                  icon={<Users className="xs-ic" />}
                   label={groupName}
                   count={memberCount}
                   onSelect={() => onSelectCategory({ groupId: group.id })}
@@ -515,40 +471,25 @@ export function ContactsSidebar({
         )}
 
         {/* Categories section (from contact keywords) */}
-        <div className="mt-2">
-          <button
-            onClick={() => toggleSection("categories")}
-            className="flex items-center gap-1 px-3 py-1 w-full text-start group"
-          >
-            {collapsed.categories ? (
-              <ChevronRight className="w-3 h-3 text-muted-foreground" />
-            ) : (
-              <ChevronDown className="w-3 h-3 text-muted-foreground" />
-            )}
-            <span className="text-xs font-medium text-muted-foreground">
-              {t("detail.categories")}
-            </span>
-          </button>
+        <div className="mt-2" data-testid="contacts-categories">
+          <SidebarNavHeader
+            label={t("detail.categories")}
+            expanded={!collapsed.categories}
+            onToggle={() => toggleSection("categories")}
+            className="px-1"
+          />
 
           {!collapsed.categories && (
             <>
               {/* No Category item */}
-              <button
-                onClick={() => onSelectCategory("uncategorized")}
-                className={cn(
-                  "w-full flex items-center gap-2 ps-5 pe-3 text-sm transition-colors min-h-8 pointer-coarse:min-h-11",
-                  activeCategory === "uncategorized"
-                    ? "bg-accent text-accent-foreground font-medium"
-                    : "text-foreground hover:bg-muted"
-                )}
-                style={{ paddingBlock: 'var(--density-sidebar-py, 4px)' }}
-              >
-                <Tag className="w-3.5 h-3.5 flex-shrink-0 opacity-50" />
-                <span className="truncate italic">{t("no_category")}</span>
-                <span className="ms-auto text-xs text-muted-foreground tabular-nums">
-                  {uncategorizedCount}
-                </span>
-              </button>
+              <PlaceRow
+                isActive={activeCategory === "uncategorized"}
+                icon={<Tag className="xs-ic" data-tone="muted" />}
+                label={<span className="italic">{t("no_category")}</span>}
+                count={uncategorizedCount}
+                onSelect={() => onSelectCategory("uncategorized")}
+                className="ps-5"
+              />
               {allKeywords.map(([keyword, count]) => {
                 const isActive = typeof activeCategory === "object" && "keyword" in activeCategory && activeCategory.keyword === keyword;
                 return (
@@ -573,32 +514,26 @@ export function ContactsSidebar({
             into per-account groups above (multi-account Pro mode). */}
         {!multiAccountMode && sharedBookGroups.map((group) => (
           <div key={group.accountId} className="mt-2">
-            <div className="flex items-center px-3 py-1 group">
-              <button
-                onClick={() => toggleSection(`shared-${group.accountId}`)}
-                className="flex items-center gap-1 flex-1 min-w-0 text-start"
-              >
-                {collapsed[`shared-${group.accountId}`] ? (
-                  <ChevronRight className="w-3 h-3 text-muted-foreground" />
-                ) : (
-                  <ChevronDown className="w-3 h-3 text-muted-foreground" />
-                )}
-                <Share2 className="w-3 h-3 text-muted-foreground" />
-                <span className="text-xs font-medium text-muted-foreground truncate">
-                  {t("address_books.shared_prefix", { name: group.accountName })}
-                </span>
-              </button>
-              <IconButton
-                label={t("address_books.manage")}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  router.push('/settings/contacts');
-                }}
-                className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100 transition-opacity duration-150"
-              >
-                <Settings className="text-muted-foreground" />
-              </IconButton>
-            </div>
+            <SidebarNavHeader
+              label={t("address_books.shared_prefix", { name: group.accountName })}
+              expanded={!collapsed[`shared-${group.accountId}`]}
+              onToggle={() => toggleSection(`shared-${group.accountId}`)}
+              icon={<Share2 className="xs-ic" data-size="xs" aria-hidden="true" />}
+              className="group px-1"
+              actions={
+                <IconButton
+                  label={t("address_books.manage")}
+                  tone="muted"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    router.push('/settings/contacts');
+                  }}
+                  className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
+                >
+                  <Settings />
+                </IconButton>
+              }
+            />
             {!collapsed[`shared-${group.accountId}`] && group.books.map((book) => (
               <AddressBookItem
                 key={book.id}
@@ -612,7 +547,7 @@ export function ContactsSidebar({
             ))}
           </div>
         ))}
-      </div>
+      </SidebarNav>
 
       {/* Address book context menu */}
       {bookContextMenu.data && hasBookMenu && (() => {
@@ -804,22 +739,19 @@ function SidebarRow({
     if (rowRef.current && onOpenMenu) onOpenMenu(rowRef.current);
   }, !!onOpenMenu);
   return (
-    <div
+    <SidebarNavRow
       ref={rowRef}
       {...rowProps}
       {...dropProps}
       {...(onOpenMenu ? longPress.handlers : {})}
       onContextMenu={onContextMenu}
-      className={cn(
-        // 32px rows, 44px on touch (R1).
-        "group w-full flex items-center ps-5 pe-1 text-sm transition-colors select-none min-h-8 pointer-coarse:min-h-11",
-        isActive ? "bg-accent text-accent-foreground font-medium" : "text-foreground hover:bg-muted",
-        isDragOver && "bg-primary/20 ring-2 ring-primary/50",
-      )}
+      current={isActive}
+      drop={isDragOver ? "ok" : null}
+      // 32px rows, 44px on touch (R1: the library row).
+      className="group ps-5 pe-1 select-none"
       style={ROW_STYLE}
     >
-      <button
-        type="button"
+      <SidebarNavButton
         onClick={onSelect}
         onKeyDown={(e) => {
           if (onOpenMenu && isContextMenuKey(e)) {
@@ -828,24 +760,60 @@ function SidebarRow({
           }
         }}
         aria-current={isActive ? "true" : undefined}
-        className="flex flex-1 min-w-0 items-center gap-2 self-stretch text-start rounded-sm outline-none focus-inset"
+        className="self-stretch"
       >
-        {icon}
-        <span className="truncate" title={label}>{label}</span>
+        <span className="xs-sidenav-glyph">{icon}</span>
+        <span className="xs-sidenav-lbl" title={label}>{label}</span>
         {extra}
-        <span className={cn("pe-2 text-xs text-muted-foreground tabular-nums", !extra && "ms-auto")}>{count}</span>
-      </button>
+        <RowCount count={count} />
+      </SidebarNavButton>
       {onOpenMenu && menuLabel && (
         <IconButton
           label={menuLabel}
           aria-haspopup="menu"
+          tone="muted"
           onClick={(e) => onOpenMenu(e.currentTarget)}
           className="shrink-0 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
         >
           <MoreVertical />
         </IconButton>
       )}
-    </div>
+    </SidebarNavRow>
+  );
+}
+
+/** A row's count, in the library's muted count look. */
+function RowCount({ count }: { count: number }) {
+  return (
+    <span className="xs-sidenav-counts">
+      <span className="xs-sidenav-count">{count}</span>
+    </span>
+  );
+}
+
+/**
+ * A place with no menu of its own (All contacts, the directory, No category):
+ * a library row whose one button selects it.
+ */
+function PlaceRow({
+  isActive, icon, label, count, onSelect, className, buttonProps,
+}: {
+  isActive: boolean;
+  icon: React.ReactNode;
+  label: React.ReactNode;
+  count?: number;
+  onSelect: () => void;
+  className?: string;
+  buttonProps?: Record<string, string>;
+}) {
+  return (
+    <SidebarNavRow current={isActive} className={className} style={ROW_STYLE}>
+      <SidebarNavButton onClick={onSelect} aria-current={isActive ? "true" : undefined} className="self-stretch" {...buttonProps}>
+        <span className="xs-sidenav-glyph">{icon}</span>
+        <span className="xs-sidenav-lbl">{label}</span>
+        {count !== undefined && <RowCount count={count} />}
+      </SidebarNavButton>
+    </SidebarNavRow>
   );
 }
 
@@ -897,7 +865,7 @@ function CategoryItem({
     <SidebarRow
       isActive={isActive}
       isDragOver={isDragOver}
-      icon={<Tag className="w-3.5 h-3.5 flex-shrink-0" />}
+      icon={<Tag className="xs-ic" />}
       label={keyword}
       count={count}
       onSelect={onSelect}
@@ -959,10 +927,10 @@ function AddressBookItem({
     <SidebarRow
       isActive={isActive}
       isDragOver={isDragOver}
-      icon={<Book className="w-4 h-4 flex-shrink-0" />}
+      icon={<Book className="xs-ic" />}
       label={shownName.addressBook(book)}
       count={contactCount}
-      extra={sharedOut ? <Users className="w-3 h-3 text-muted-foreground flex-shrink-0 ms-auto" /> : undefined}
+      extra={sharedOut ? <Users className="xs-ic" data-size="xs" data-tone="muted" aria-hidden="true" /> : undefined}
       onSelect={onSelect}
       onContextMenu={onContextMenu}
       onOpenMenu={onOpenMenu}

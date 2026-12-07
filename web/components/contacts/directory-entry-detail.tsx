@@ -4,6 +4,9 @@ import { useTranslations } from "next-intl";
 import { Mail, UserPlus, BookUser, Printer } from "@/components/icons";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
+import { KeyValueList } from "@/components/ui/key-value";
+import { Text } from "@/components/ui/text";
 import { ToolbarButton } from "@/components/ui/toolbar";
 import type { DirectoryEntry } from "@/stores/contact-store";
 
@@ -22,21 +25,18 @@ export function DirectoryEntryDetail({ entry, onCompose, onAddToContacts, onPrin
 
   if (!entry) {
     return (
-      <div className="flex flex-col items-center justify-center h-full gap-2 text-muted-foreground p-6 text-center">
-        <BookUser className="w-8 h-8" />
-        <p className="text-sm">{t("select_hint")}</p>
-      </div>
+      <EmptyState icon={BookUser} title={t("select_hint")} className="h-full" />
     );
   }
 
   return (
     <div className="h-full overflow-y-auto">
-      <div className="flex flex-col items-center gap-3 px-6 pt-10 pb-6 text-center border-b border-border">
+      <div className="flex flex-col items-center gap-3 px-6 pt-10 pb-6 text-center border-b">
         <Avatar name={entry.name} email={entry.email} size="lg" />
         <div className="min-w-0 max-w-full">
-          <h2 className="text-lg font-semibold break-words">{entry.name}</h2>
+          <Text as="h2" size="lg" weight="semibold" className="break-words">{entry.name}</Text>
           {entry.type && (
-            <p className="text-xs text-muted-foreground mt-0.5">{t(`type.${entry.type}`)}</p>
+            <Text as="p" size="xs" tone="muted" className="mt-0.5">{t(`type.${entry.type}`)}</Text>
           )}
         </div>
         <div className="flex flex-wrap items-center justify-center gap-1.5">
@@ -44,7 +44,7 @@ export function DirectoryEntryDetail({ entry, onCompose, onAddToContacts, onPrin
             <Mail />
             {t("write_email")}
           </Button>
-          <Button size="xs" variant="outline" className="gap-1.5" onClick={() => onAddToContacts(entry)}>
+          <Button size="xs" variant="secondary" className="gap-1.5" onClick={() => onAddToContacts(entry)}>
             <UserPlus />
             {t("add_to_contacts")}
           </Button>
@@ -55,13 +55,12 @@ export function DirectoryEntryDetail({ entry, onCompose, onAddToContacts, onPrin
           )}
         </div>
       </div>
-      <dl className="px-6 py-4 space-y-3 text-sm">
-        <div>
-          <dt className="text-xs text-muted-foreground">{t("email")}</dt>
-          <dd className="break-all select-text">{entry.email}</dd>
-        </div>
-      </dl>
-      <p className="px-6 pb-6 text-xs text-muted-foreground">{t("read_only_note")}</p>
+      <KeyValueList
+        layout="stacked"
+        className="px-6 py-4"
+        items={[{ label: t("email"), value: <span className="break-all select-text">{entry.email}</span> }]}
+      />
+      <Text as="p" size="xs" tone="muted" className="px-6 pb-6">{t("read_only_note")}</Text>
     </div>
   );
 }

@@ -2,9 +2,17 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
-import { Search, RefreshCw, Loader2, Lock, AlertCircle, BookUser, CheckSquare, Square, ChevronLeft, ChevronRight, Menu, Users, MapPin, Box, Printer } from "@/components/icons";
+import { Search, RefreshCw, Lock, AlertCircle, BookUser, CheckSquare, Square, ChevronLeft, ChevronRight, Menu, Users, MapPin, Box, Printer, type AppIcon } from "@/components/icons";
 import { ToolbarButton, ToolbarSearch } from "@/components/ui/toolbar";
 import { Avatar } from "@/components/ui/avatar";
+import { AvatarCheck } from "@/components/ui/avatar-check";
+import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
+import { IconButton } from "@/components/ui/icon-button";
+import { ListRow } from "@/components/ui/list-row";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { Spinner } from "@/components/ui/spinner";
+import { Text } from "@/components/ui/text";
 import { cn } from "@/lib/utils";
 import type { IJMAPClient } from "@/lib/jmap/client-interface";
 import { useContactStore, type DirectoryEntry } from "@/stores/contact-store";
@@ -39,9 +47,9 @@ export function filterDirectoryByType(entries: DirectoryEntry[], filter: Directo
 }
 
 function TypeIcon({ type }: { type: DirectoryEntry["type"] }) {
-  if (type === "group") return <Users className="w-3.5 h-3.5" />;
-  if (type === "location") return <MapPin className="w-3.5 h-3.5" />;
-  if (type === "resource") return <Box className="w-3.5 h-3.5" />;
+  if (type === "group") return <Users className="xs-ic" data-size="xs" data-tone="muted" />;
+  if (type === "location") return <MapPin className="xs-ic" data-size="xs" data-tone="muted" />;
+  if (type === "resource") return <Box className="xs-ic" data-size="xs" data-tone="muted" />;
   return null;
 }
 
@@ -148,28 +156,31 @@ export function DirectoryBrowser({
 
   let placeholder: React.ReactNode = null;
   if (entries.length === 0 && ownEntries) {
-    placeholder = <StatePanel icon={<BookUser className="w-6 h-6" />} title={labels?.emptyTitle ?? t("empty_title")} hint={labels?.emptyHint} />;
+    placeholder = <StatePanel icon={BookUser} title={labels?.emptyTitle ?? t("empty_title")} hint={labels?.emptyHint} />;
   } else if (entries.length === 0) {
     if (loading) {
       placeholder = (
-        <StatePanel icon={<Loader2 className="w-6 h-6 animate-spin" />} title={t("loading")} />
+        <div className="flex flex-col items-center justify-center gap-2 px-6 py-12">
+          <Spinner tone="muted" />
+          <Text size="sm" tone="muted">{t("loading")}</Text>
+        </div>
       );
     } else if (status === "unavailable" || !client) {
-      placeholder = <StatePanel icon={<BookUser className="w-6 h-6" />} title={t("unavailable_title")} hint={t("unavailable_hint")} />;
+      placeholder = <StatePanel icon={BookUser} title={t("unavailable_title")} hint={t("unavailable_hint")} />;
     } else if (status === "forbidden") {
-      placeholder = <StatePanel icon={<Lock className="w-6 h-6" />} title={t("forbidden_title")} hint={t("forbidden_hint")} onRetry={refresh} retryLabel={t("retry")} />;
+      placeholder = <StatePanel icon={Lock} title={t("forbidden_title")} hint={t("forbidden_hint")} onRetry={refresh} retryLabel={t("retry")} />;
     } else if (status === "error") {
-      placeholder = <StatePanel icon={<AlertCircle className="w-6 h-6" />} title={t("error_title")} hint={t("error_hint")} onRetry={refresh} retryLabel={t("retry")} />;
+      placeholder = <StatePanel icon={AlertCircle} title={t("error_title")} hint={t("error_hint")} onRetry={refresh} retryLabel={t("retry")} />;
     } else {
-      placeholder = <StatePanel icon={<BookUser className="w-6 h-6" />} title={t("empty_title")} hint={t("empty_hint")} />;
+      placeholder = <StatePanel icon={BookUser} title={t("empty_title")} hint={t("empty_hint")} />;
     }
   } else if (filtered.length === 0) {
-    placeholder = <StatePanel icon={<Search className="w-6 h-6" />} title={labels?.noMatch ?? t("no_match")} />;
+    placeholder = <StatePanel icon={Search} title={labels?.noMatch ?? t("no_match")} />;
   }
 
   return (
     <div className={cn("flex flex-col h-full min-h-0", className)}>
-      <div className="border-b border-border bg-background">
+      <div className="xs-pane border-b">
         <div className="px-3 h-14 flex items-center gap-1">
           {onMenuClick && (
             <ToolbarButton label={tContacts("open_categories")} onClick={onMenuClick}>
@@ -201,7 +212,7 @@ export function DirectoryBrowser({
               onClick={refresh}
               disabled={!client || status === "loading" || status === "unavailable"}
             >
-              <RefreshCw className={cn(status === "loading" && "animate-spin [animation-direction:reverse]")} />
+              {status === "loading" ? <Spinner size="sm" tone="current" /> : <RefreshCw />}
             </ToolbarButton>
           )}
           {onPrint && (
@@ -211,36 +222,26 @@ export function DirectoryBrowser({
           )}
         </div>
         {offersTypes && (
-          <div role="radiogroup" aria-label={t("filter_label")} className="mx-3 mb-2 inline-flex gap-0.5 rounded-md border border-input p-0.5">
-            {([
-              ["all", t("filter_all")],
-              ["people", t("filter_people")],
-              ["groups", t("filter_groups")],
-            ] as const).map(([value, label]) => (
-              <button
-                key={value}
-                type="button"
-                role="radio"
-                aria-checked={activeType === value}
-                onClick={() => { setTypeFilter(value); setPage(0); }}
-                className={cn(
-                  "flex items-center gap-1.5 px-2.5 py-1 text-xs rounded transition-colors",
-                  activeType === value ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {value === "groups" && <Users className="w-3.5 h-3.5" />}
-                {label}
-              </button>
-            ))}
-          </div>
+          <SegmentedControl
+            size="sm"
+            aria-label={t("filter_label")}
+            className="mx-3 mb-2"
+            value={activeType}
+            onValueChange={(value) => { setTypeFilter(value); setPage(0); }}
+            options={[
+              { value: "all", label: t("filter_all") },
+              { value: "people", label: t("filter_people") },
+              { value: "groups", label: t("filter_groups"), icon: <Users className="xs-ic" aria-hidden="true" /> },
+            ]}
+          />
         )}
         {entries.length > 0 && status === "error" && (
-          <p role="alert" className="px-3 pb-2 -mt-1 text-xs text-destructive">{t("refresh_failed")}</p>
+          <Text as="p" role="alert" size="xs" tone="bad" className="px-3 pb-2 -mt-1">{t("refresh_failed")}</Text>
         )}
         {/* A refused listing (Stalwart 1.0 with directory queries off) still
             holds the principals the user knows; nothing failed to refresh. */}
         {entries.length > 0 && status === "forbidden" && (
-          <p role="status" className="px-3 pb-2 -mt-1 text-xs text-muted-foreground">{t("forbidden_hint")}</p>
+          <Text as="p" role="status" size="xs" tone="muted" className="px-3 pb-2 -mt-1">{t("forbidden_hint")}</Text>
         )}
       </div>
 
@@ -250,103 +251,82 @@ export function DirectoryBrowser({
           const checked = selected.has(key);
           const showEmail = entry.name !== entry.email;
           return (
-            <div
+            <ListRow
               key={key}
-              role="listitem"
-              onClick={() => (onOpen ? onOpen(entry) : toggle(entry))}
-              className={cn(
-                "w-full flex items-center gap-3 px-4 py-2 border-b border-border cursor-pointer select-none transition-colors",
-                activeKey === key ? "bg-selection" : "hover:bg-muted",
-                checked && activeKey !== key && "bg-selection/60",
-              )}
+              rowRole="listitem"
+              layout="free"
+              onSelect={() => (onOpen ? onOpen(entry) : toggle(entry))}
+              data-selected={activeKey === key ? "" : undefined}
+              checked={checked && activeKey !== key}
+              className="select-none"
             >
-              <button
-                type="button"
-                role="checkbox"
-                aria-checked={checked}
-                aria-label={t("select_entry", { name: entry.name })}
-                onClick={(e) => { e.stopPropagation(); toggle(entry); }}
-                className={cn("p-1 rounded flex-shrink-0 hover:bg-muted/50", checked ? "text-primary" : "text-muted-foreground")}
-              >
-                {checked ? <CheckSquare className="w-4 h-4" /> : <Square className="w-4 h-4" />}
-              </button>
-              <Avatar name={entry.name} email={entry.email} size="sm" className="flex-shrink-0" />
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-1.5 text-sm font-medium">
-                  <span className="truncate">{entry.name}</span>
-                  {entry.type && entry.type !== "individual" && (
-                    <span className="text-muted-foreground flex-shrink-0" title={t(`type.${entry.type}`)}>
-                      <TypeIcon type={entry.type} />
-                    </span>
-                  )}
+              <div className="flex items-center gap-3">
+                <AvatarCheck
+                  checked={checked}
+                  label={t("select_entry", { name: entry.name })}
+                  onClick={(e) => { e.stopPropagation(); toggle(entry); }}
+                  className="flex-shrink-0"
+                >
+                  <Avatar name={entry.name} email={entry.email} size="sm" />
+                </AvatarCheck>
+                <div className="flex-1 min-w-0">
+                  <Text size="sm" weight="medium" className="flex items-center gap-1.5">
+                    <span className="truncate">{entry.name}</span>
+                    {entry.type && entry.type !== "individual" && (
+                      <span className="flex-shrink-0" title={t(`type.${entry.type}`)}>
+                        <TypeIcon type={entry.type} />
+                      </span>
+                    )}
+                  </Text>
+                  {showEmail && <Text as="div" size="xs" tone="muted" truncate>{entry.email}</Text>}
                 </div>
-                {showEmail && <div className="text-xs text-muted-foreground truncate">{entry.email}</div>}
               </div>
-            </div>
+            </ListRow>
           );
         })}
       </div>
 
       {filtered.length > 0 && (
-        <div className="flex items-center justify-between gap-2 px-3 py-2 border-t border-border text-xs text-muted-foreground">
-          <span className="tabular-nums">
+        <div className="xs-pane flex items-center justify-between gap-2 px-3 py-2 border-t">
+          <Text size="xs" tone="muted" numeric>
             {t("range", {
               from: currentPage * DIRECTORY_PAGE_SIZE + 1,
               to: currentPage * DIRECTORY_PAGE_SIZE + pageEntries.length,
               total: filtered.length,
             })}
-          </span>
+          </Text>
           {pageCount > 1 && (
             <div className="flex items-center gap-1">
-              <button
-                type="button"
-                onClick={() => setPage(currentPage - 1)}
-                disabled={currentPage === 0}
-                className="p-1.5 rounded-md hover:bg-muted hover:text-foreground disabled:opacity-40 disabled:hover:bg-transparent"
-                aria-label={t("previous_page")}
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-              <span className="tabular-nums">{t("page", { page: currentPage + 1, count: pageCount })}</span>
-              <button
-                type="button"
-                onClick={() => setPage(currentPage + 1)}
-                disabled={currentPage >= pageCount - 1}
-                className="p-1.5 rounded-md hover:bg-muted hover:text-foreground disabled:opacity-40 disabled:hover:bg-transparent"
-                aria-label={t("next_page")}
-              >
-                <ChevronRight className="w-4 h-4" />
-              </button>
+              <IconButton label={t("previous_page")} tone="muted" onClick={() => setPage(currentPage - 1)} disabled={currentPage === 0}>
+                <ChevronLeft />
+              </IconButton>
+              <Text size="xs" tone="muted" numeric>{t("page", { page: currentPage + 1, count: pageCount })}</Text>
+              <IconButton label={t("next_page")} tone="muted" onClick={() => setPage(currentPage + 1)} disabled={currentPage >= pageCount - 1}>
+                <ChevronRight />
+              </IconButton>
             </div>
           )}
         </div>
       )}
-      {printing && <DirectoryListPrint entries={filtered} searchQuery={query} />}
+            {printing && <DirectoryListPrint entries={filtered} searchQuery={query} />}
     </div>
   );
 }
 
 function StatePanel({ icon, title, hint, onRetry, retryLabel }: {
-  icon: React.ReactNode;
+  icon: AppIcon;
   title: string;
   hint?: string;
   onRetry?: () => void;
   retryLabel?: string;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center text-center gap-2 px-6 py-12 text-muted-foreground">
-      {icon}
-      <p className="text-sm font-medium text-foreground">{title}</p>
-      {hint && <p className="text-xs max-w-xs">{hint}</p>}
-      {onRetry && (
-        <button
-          type="button"
-          onClick={onRetry}
-          className="mt-1 text-xs font-medium text-primary hover:underline"
-        >
-          {retryLabel}
-        </button>
-      )}
-    </div>
+    <EmptyState
+      compact
+      icon={icon}
+      title={title}
+      description={hint}
+      actions={onRetry ? <Button variant="secondary" size="sm" onClick={onRetry}>{retryLabel}</Button> : undefined}
+    />
   );
 }

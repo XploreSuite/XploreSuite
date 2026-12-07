@@ -267,6 +267,27 @@ export const SidebarNavHeader = React.forwardRef<HTMLDivElement, SidebarNavHeade
   );
 });
 
+export interface SidebarNavLabelProps extends React.HTMLAttributes<HTMLDivElement> {
+  /** A small icon before the label. */
+  icon?: React.ReactNode;
+}
+
+/** A heading that does not fold: the name of a sub-list inside a section ("Address books", "Shared by
+ *  Asha"), in the sub-section look (.xs-sidenav-hdrow[data-sub] > .xs-sidenav-hd, not set in capitals). */
+export const SidebarNavLabel = React.forwardRef<HTMLDivElement, SidebarNavLabelProps>(function SidebarNavLabel(
+  { icon, children, className, ...rest },
+  ref,
+) {
+  return (
+    <div ref={ref} className={cn("xs-sidenav-hdrow", className)} data-sub="" {...rest}>
+      <div className="xs-sidenav-hd">
+        {icon}
+        <span className="xs-sidenav-hd-lbl">{children}</span>
+      </div>
+    </div>
+  );
+});
+
 /** The row's own button in a composed list (.xs-sidenav-main): opens the item; the keyboard target.
  *  Put aria-current="page" on it for the open item. Children: a .xs-sidenav-glyph, the label
  *  (.xs-sidenav-lbl) and anything else that belongs inside the button. */
