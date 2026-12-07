@@ -158,7 +158,8 @@ describe('pim-17: right-clicking a contact marks whose menu is open', () => {
     fireEvent.contextMenu(row('c2'));
     expect(screen.getByRole('menu')).toBeInTheDocument();
     expect(row('c2')).toHaveAttribute('data-menu-open');
-    expect(row('c2').className).toMatch(/(^|\s)bg-muted(\s|$)/);
+    // The library row (.xs-row[data-menu-open]) keeps the hover fill while its menu is open.
+    expect(row('c2')).toHaveClass('xs-row');
     // The open contact stays as it is.
     expect(row('c1')).not.toHaveAttribute('data-menu-open');
     fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });

@@ -8,6 +8,11 @@ import { useSearchParams } from "next/navigation";
 import { useRouter } from "@/i18n/navigation";
 import { ArrowLeft, Users, UsersRound, AlertTriangle, Plus, UserPlus, Upload, BookPlus, Printer, Merge } from "@/components/icons";
 import { Button } from "@/components/ui/button";
+import { AppSurface, BarButton, Fab } from "@/components/ui/app-surface";
+import { AvatarFace } from "@/components/ui/avatar";
+import { ListBar } from "@/components/ui/list-bar";
+import { ListRow } from "@/components/ui/list-row";
+import { Text } from "@/components/ui/text";
 import { ContextMenuItem } from "@/components/ui/context-menu";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
@@ -1228,52 +1233,53 @@ function ContactsAppContent({ linkSegments: routeSegments }: ContactsAppProps = 
       case "bulk-add-to-group":
         return (
           <div className="flex flex-col h-full">
-            <div className="px-6 py-4 border-b border-border">
-              <h2 className="text-lg font-semibold">{t("bulk.choose_group")}</h2>
-              <p className="text-sm text-muted-foreground mt-1">
+            <ListBar className="px-6 py-4">
+              <Text as="h2" size="lg" weight="semibold">{t("bulk.choose_group")}</Text>
+              <Text as="p" size="md" tone="muted" className="mt-1">
                 {t("bulk.adding_contacts", { count: selectedContactIds.size })}
-              </p>
-            </div>
-            <div className="flex-1 overflow-y-auto divide-y divide-border">
-              <button
-                type="button"
+              </Text>
+            </ListBar>
+            <div className="flex-1 overflow-y-auto">
+              <ListRow
+                layout="free"
                 onClick={handleCreateGroupFromSelection}
-                className="w-full flex items-center gap-3 px-6 py-3 text-start hover:bg-muted transition-colors"
+                style={{ paddingInline: "24px", paddingBlock: "12px" }}
               >
-                <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-                  <UsersRound className="w-4 h-4 text-primary" />
-                </div>
-                <div className="flex-1 min-w-0 text-sm font-medium">{t("bulk.new_group")}</div>
-              </button>
+                <span className="flex items-center gap-3">
+                  <AvatarFace size="sm" glyph={<UsersRound className="xs-ic" data-size="sm" data-tone="primary" aria-hidden="true" />} />
+                  <span className="xs-row-from flex-1 min-w-0">{t("bulk.new_group")}</span>
+                </span>
+              </ListRow>
               {groups.map((group) => {
                 const gName = getContactDisplayName(group);
                 const memberCount = group.members
                   ? Object.values(group.members).filter(Boolean).length
                   : 0;
                 return (
-                  <button
+                  <ListRow
                     key={group.id}
+                    layout="free"
                     onClick={() => handleBulkAddToGroupConfirm(group.id)}
-                    className="w-full flex items-center gap-3 px-6 py-3 text-start hover:bg-muted transition-colors"
+                    style={{ paddingInline: "24px", paddingBlock: "12px" }}
                   >
-                    <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-                      <Users className="w-4 h-4 text-primary" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="text-sm font-medium truncate">{gName}</div>
-                      <div className="text-xs text-muted-foreground">
-                        {t("groups.member_count", { count: memberCount })}
-                      </div>
-                    </div>
-                  </button>
+                    <span className="flex items-center gap-3">
+                      <AvatarFace size="sm" glyph={<Users className="xs-ic" data-size="sm" data-tone="primary" aria-hidden="true" />} />
+                      <span className="flex-1 min-w-0">
+                        <span className="xs-row-from">{gName}</span>
+                        <span className="xs-row-snip">
+                          {t("groups.member_count", { count: memberCount })}
+                        </span>
+                      </span>
+                    </span>
+                  </ListRow>
                 );
               })}
             </div>
-            <div className="px-6 py-4 border-t border-border">
+            <AppSurface edge="top" className="px-6 py-4">
               <Button variant="outline" onClick={handleCancel} className="w-full">
                 {t("form.cancel")}
               </Button>
-            </div>
+            </AppSurface>
           </div>
         );
 
@@ -1312,13 +1318,15 @@ function ContactsAppContent({ linkSegments: routeSegments }: ContactsAppProps = 
 
   if (!contactsEnabled) {
     return (
-      <div className="flex h-dvh items-center justify-center bg-background p-6">
+      <AppSurface className="flex h-dvh items-center justify-center p-6">
         <div className="max-w-lg text-center space-y-3">
-          <AlertTriangle className="w-10 h-10 text-warning mx-auto" />
-          <p className="text-sm font-medium">{t("disabled_title")}</p>
-          <p className="text-xs text-muted-foreground">{t("disabled_description")}</p>
+          <Text tone="warn" className="block">
+            <AlertTriangle className="w-10 h-10 mx-auto" />
+          </Text>
+          <Text as="p" size="md" weight="medium">{t("disabled_title")}</Text>
+          <Text as="p" size="xs" tone="muted">{t("disabled_description")}</Text>
         </div>
-      </div>
+      </AppSurface>
     );
   }
 
@@ -1428,7 +1436,7 @@ function ContactsAppContent({ linkSegments: routeSegments }: ContactsAppProps = 
   };
 
   return (
-    <div className={cn("flex flex-col overflow-hidden pt-[var(--app-top-inset)]", mvShell ? "bg-[var(--mv-canvas)]" : "bg-background", isEmbedded ? "h-full" : "h-dvh")}>
+    <div data-canvas={mvShell ? "" : undefined} className={cn("xs-app-ground flex flex-col overflow-hidden pt-[var(--app-top-inset)]", isEmbedded ? "h-full" : "h-dvh")}>
       {!isEmbedded && <SkipLink>{tShell("skip_to_content")}</SkipLink>}
       <AppTopBannerSlot />
       {refreshIndicator}
@@ -1443,7 +1451,7 @@ function ContactsAppContent({ linkSegments: routeSegments }: ContactsAppProps = 
       <div data-mv-card={mvShell ? "" : undefined} className={cn("flex flex-1 min-h-0 overflow-hidden", isMobile && "flex-col", mvShell && "mb-4 mx-4")}>
       {/* Navigation Rail - desktop only (hidden when embedded in Pro shell) */}
       {!isMobile && !isEmbedded && !mvShell && (
-        <div className="w-14 bg-secondary flex flex-col flex-shrink-0" style={{ borderRight: '1px solid var(--color-border)' }}>
+        <AppSurface surface="surface2" edge="end" className="w-14 flex flex-col flex-shrink-0">
           <NavigationRail
             collapsed
             quota={quota}
@@ -1454,7 +1462,7 @@ function ContactsAppContent({ linkSegments: routeSegments }: ContactsAppProps = 
             onCloseInlineApp={closeInlineApp}
             activeAppId={inlineApp?.id ?? null}
           />
-        </div>
+        </AppSurface>
       )}
 
       <div className="flex flex-col flex-1 min-w-0 min-h-0">
@@ -1472,7 +1480,7 @@ function ContactsAppContent({ linkSegments: routeSegments }: ContactsAppProps = 
               contained={isEmbedded || mvShell}
               data-testid="contacts-sidebar-drawer"
               data-pane="sidebar"
-              className="border-e border-border bg-background"
+              className="xs-pane border-e"
             >
               {contactsSidebar}
             </EdgeDrawer>
@@ -1481,10 +1489,8 @@ function ContactsAppContent({ linkSegments: routeSegments }: ContactsAppProps = 
             <>
               <div
                 data-pane="sidebar"
-                className={cn(
-                  "border-e border-border flex flex-col flex-shrink-0 bg-background",
-                  !isSidebarResizing && "transition-[width] duration-300",
-                )}
+                data-motion={isSidebarResizing ? undefined : "width"}
+                className="xs-pane xs-mailapp-motion border-e flex flex-col flex-shrink-0"
                 style={{ width: `${sidebarWidth}px` }}
               >
                 {contactsSidebar}
@@ -1516,10 +1522,10 @@ function ContactsAppContent({ linkSegments: routeSegments }: ContactsAppProps = 
               {/* Panel 2: Contact list */}
               <div
                 data-tour="contacts-list"
+                data-motion={!isListResizing && !isMobile ? "width" : undefined}
                 className={cn(
-                  "relative border-e border-border bg-background flex flex-col flex-shrink-0",
+                  "xs-pane xs-mailapp-motion relative border-e flex flex-col flex-shrink-0",
                   isMobile ? "w-full" : "",
-                  !isListResizing && !isMobile && "transition-[width] duration-300"
                 )}
                 style={!isMobile ? { width: `${listWidth}px` } : undefined}
               >
@@ -1537,10 +1543,10 @@ function ContactsAppContent({ linkSegments: routeSegments }: ContactsAppProps = 
                       className="flex-1"
                     />
                     {directorySelection.size > 0 && (
-                      <div className="flex items-center gap-2 px-3 py-2 border-t border-border">
-                        <span className="text-xs text-muted-foreground me-auto tabular-nums">
+                      <AppSurface edge="top" className="flex items-center gap-2 px-3 py-2">
+                        <Text size="xs" tone="muted" numeric className="me-auto">
                           {t("directory.selected_count", { count: directorySelection.size })}
-                        </span>
+                        </Text>
                         <Button size="sm" variant="ghost" onClick={() => setDirectorySelection(new Set())}>
                           {t("bulk.clear")}
                         </Button>
@@ -1550,7 +1556,7 @@ function ContactsAppContent({ linkSegments: routeSegments }: ContactsAppProps = 
                         >
                           {t("directory.write_email")}
                         </Button>
-                      </div>
+                      </AppSurface>
                     )}
                   </>
                 ) : (
@@ -1580,14 +1586,14 @@ function ContactsAppContent({ linkSegments: routeSegments }: ContactsAppProps = 
                   onBulkMerge={handleBulkMerge}
                   onBulkCompose={handleBulkCompose}
                   banner={duplicateGroups.length > 0 && view !== "duplicates" ? (
-                    <button
-                      type="button"
-                      onClick={guard(() => setView("duplicates"))}
-                      className="w-full flex items-center gap-2 px-4 py-1.5 border-b border-border text-start text-xs font-medium text-primary hover:bg-muted transition-colors"
-                    >
-                      <Merge className="w-3.5 h-3.5" />
-                      {tMerge("possible_duplicates", { count: duplicateGroups.length })}
-                    </button>
+                    <ListBar className="flex">
+                      <BarButton onClick={guard(() => setView("duplicates"))}>
+                        <Text size="xs" weight="medium" tone="primary" className="inline-flex items-center gap-2">
+                          <Merge className="w-3.5 h-3.5" />
+                          {tMerge("possible_duplicates", { count: duplicateGroups.length })}
+                        </Text>
+                      </BarButton>
+                    </ListBar>
                   ) : undefined}
                   onMoveContacts={canMoveContacts ? handleMoveContacts : undefined}
                   onMenuClick={isNarrow ? () => setNarrowSidebarOpen(true) : undefined}
@@ -1611,15 +1617,13 @@ function ContactsAppContent({ linkSegments: routeSegments }: ContactsAppProps = 
                 )}
                 {/* The phone's create button, as in Mail and Files (R7). */}
                 {isMobile && activeCategory !== "directory" && selectedContactIds.size === 0 && (
-                  <Button
-                    size="icon-lg"
-                    className="absolute bottom-4 end-4 z-20 rounded-full shadow-lg"
+                  <Fab
+                    size="lg"
+                    icon={<Plus className="xs-ic" />}
                     aria-label={t("create_new")}
                     title={t("create_new")}
                     onClick={guard(handleCreateNew)}
-                  >
-                    <Plus className="w-5 h-5" />
-                  </Button>
+                  />
                 )}
               </div>
 
@@ -1648,13 +1652,13 @@ function ContactsAppContent({ linkSegments: routeSegments }: ContactsAppProps = 
           {showRightPanel && (
             <div className="flex-1 min-w-0 flex flex-col" data-contacts-side-panel-column="">
               {sidePanel.docks && (
-                <div className="flex items-center gap-2 h-14 box-content border-b border-border px-2 sm:px-4 lg:px-6 shrink-0" data-contacts-panel-row="">
-                  <div className="flex-1 min-w-0 truncate text-sm font-semibold" title={sidePanelTitle || undefined}>{sidePanelTitle}</div>
+                <ListBar className="flex items-center gap-2 h-14 box-content px-2 sm:px-4 lg:px-6 shrink-0" data-contacts-panel-row="">
+                  <Text as="div" size="md" weight="semibold" truncate className="flex-1 min-w-0" title={sidePanelTitle || undefined}>{sidePanelTitle}</Text>
                   {sidePanel.toggle}
-                </div>
+                </ListBar>
               )}
               {isMobile && (
-                <div className="flex items-center gap-2 px-3 py-2 border-b border-border">
+                <ListBar className="flex items-center gap-2 px-3 py-2">
                   <Button
                     variant="ghost"
                     size="sm"
@@ -1666,7 +1670,7 @@ function ContactsAppContent({ linkSegments: routeSegments }: ContactsAppProps = 
                   </Button>
                   {/* The list's header with its button is hidden while a contact is open. */}
                   <AppSidePanelPhoneButton className="ms-auto" />
-                </div>
+                </ListBar>
               )}
               <div ref={sidePanel.rowRef} className="relative flex flex-1 min-h-0">
                 <div className="flex-1 min-w-0 min-h-0">

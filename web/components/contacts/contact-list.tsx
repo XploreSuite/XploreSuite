@@ -2,9 +2,16 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
-import { Search, BookUser, Trash2, Users, Download, X, UserPlus, CheckSquare, Square, Filter, Mail, Phone, Image as ImageIcon, RotateCcw, Menu, ArrowDownAZ, Loader2, FolderInput, Upload, Printer, Merge } from "@/components/icons";
+import { Search, BookUser, Trash2, Users, Download, X, UserPlus, CheckSquare, Square, Filter, Mail, Phone, Image as ImageIcon, RotateCcw, Menu, ArrowDownAZ, FolderInput, Upload, Printer, Merge } from "@/components/icons";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { AppSurface } from "@/components/ui/app-surface";
+import { Checkbox } from "@/components/ui/checkbox";
+import { CornerCount, FilterPanel, ListLetter, TriStateChip } from "@/components/ui/contacts";
+import { NativeSelect } from "@/components/ui/native-select";
+import { Separator } from "@/components/ui/separator";
+import { Spinner } from "@/components/ui/spinner";
+import { Text } from "@/components/ui/text";
 import { EmptyState } from "@/components/ui/empty-state";
 import { IconButton } from "@/components/ui/icon-button";
 import { ToolbarButton, ToolbarSearch, ToolbarSearchAction } from "@/components/ui/toolbar";
@@ -87,19 +94,9 @@ function getAnniversaryMonth(date: AnniversaryDate): number | null {
 
 function ToggleChip({ icon, label, value, onClick }: { icon: React.ReactNode; label: string; value: TriState; onClick: () => void }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={cn(
-        "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs transition-colors border",
-        value === true && "bg-primary/10 border-primary/30 text-primary",
-        value === false && "bg-muted border-border text-muted-foreground line-through",
-        value === null && "bg-background border-border text-muted-foreground hover:text-foreground hover:border-muted-foreground",
-      )}
-    >
-      {icon}
+    <TriStateChip value={value} icon={icon} onClick={onClick}>
       {label}
-    </button>
+    </TriStateChip>
   );
 }
 
@@ -405,7 +402,7 @@ export function ContactList({
   return (
     <div className={cn("flex flex-col h-full", className)}>
       {/* Toolbar: select / search / filter */}
-      <div className="border-b border-border bg-background">
+      <AppSurface edge="bottom">
         <div className="px-3 h-14 flex items-center">
           <div className="flex items-center gap-1 w-full">
             {onMenuClick && (
@@ -450,11 +447,7 @@ export function ContactList({
                   active={filtersOpen || activeFilters > 0}
                 >
                   <Filter className="w-4 h-4" />
-                  {!filtersOpen && activeFilters > 0 && (
-                    <span className="absolute -top-1 -end-1 flex items-center justify-center w-4 h-4 text-[0.625rem] font-bold rounded-full bg-primary text-primary-foreground">
-                      {activeFilters}
-                    </span>
-                  )}
+                  {!filtersOpen && activeFilters > 0 && <CornerCount value={activeFilters} />}
                 </ToolbarSearchAction>
               }
             />
@@ -467,13 +460,13 @@ export function ContactList({
           </div>
         </div>
 
-      </div>
+      </AppSurface>
 
       {filtersOpen && (
-        <div className="border-b border-border bg-muted/30 animate-in slide-in-from-top-2 fade-in duration-200">
+        <FilterPanel>
           <div className="px-4 py-3 space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-sm font-medium text-foreground">{t("filters.title")}</span>
+              <Text size="md" weight="medium">{t("filters.title")}</Text>
               <div className="flex items-center gap-1">
                 <Button
                   variant="ghost"
@@ -491,63 +484,64 @@ export function ContactList({
 
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="text-xs text-muted-foreground mb-1 block">{t("filters.organization")}</label>
+                <Text as="label" size="xs" tone="muted" className="mb-1 block">{t("filters.organization")}</Text>
                 <Input
                   aria-label={t("filters.organization")}
                   value={filters.organization}
                   onChange={(e) => setFilters((f) => ({ ...f, organization: e.target.value }))}
                   placeholder={t("filters.organization_placeholder")}
-                  className="h-8 text-sm"
+                  size="sm"
                 />
               </div>
               <div>
-                <label className="text-xs text-muted-foreground mb-1 block">{t("filters.job_title")}</label>
+                <Text as="label" size="xs" tone="muted" className="mb-1 block">{t("filters.job_title")}</Text>
                 <Input
                   aria-label={t("filters.job_title")}
                   value={filters.jobTitle}
                   onChange={(e) => setFilters((f) => ({ ...f, jobTitle: e.target.value }))}
                   placeholder={t("filters.job_title_placeholder")}
-                  className="h-8 text-sm"
+                  size="sm"
                 />
               </div>
             </div>
 
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="text-xs text-muted-foreground mb-1 block">{t("filters.location")}</label>
+                <Text as="label" size="xs" tone="muted" className="mb-1 block">{t("filters.location")}</Text>
                 <Input
                   aria-label={t("filters.location")}
                   value={filters.location}
                   onChange={(e) => setFilters((f) => ({ ...f, location: e.target.value }))}
                   placeholder={t("filters.location_placeholder")}
-                  className="h-8 text-sm"
+                  size="sm"
                 />
               </div>
               <div>
-                <label className="text-xs text-muted-foreground mb-1 block">{t("filters.email_domain")}</label>
+                <Text as="label" size="xs" tone="muted" className="mb-1 block">{t("filters.email_domain")}</Text>
                 <Input
                   aria-label={t("filters.email_domain")}
                   value={filters.emailDomain}
                   onChange={(e) => setFilters((f) => ({ ...f, emailDomain: e.target.value }))}
                   placeholder={t("filters.email_domain_placeholder")}
-                  className="h-8 text-sm"
+                  size="sm"
                 />
               </div>
             </div>
 
             <div>
-              <label className="text-xs text-muted-foreground mb-1 block">{t("filters.birthday_month")}</label>
-              <select
+              <Text as="label" size="xs" tone="muted" className="mb-1 block">{t("filters.birthday_month")}</Text>
+              <NativeSelect
                 value={filters.birthdayMonth ?? ""}
                 onChange={(e) => setFilters((f) => ({ ...f, birthdayMonth: e.target.value === "" ? null : Number(e.target.value) }))}
-                className="h-8 w-full text-sm rounded-md border border-input bg-background px-2"
+                size="sm"
+                wrapperClassName="w-full"
                 aria-label={t("filters.birthday_month")}
               >
                 <option value="">{t("filters.any_month")}</option>
                 {monthNames.map((name, i) => (
                   <option key={i} value={i + 1}>{name}</option>
                 ))}
-              </select>
+              </NativeSelect>
             </div>
 
             <div className="flex items-center gap-2 flex-wrap">
@@ -572,11 +566,12 @@ export function ContactList({
             </div>
 
             {/* Sort order (persisted setting, also on /settings/contacts) */}
-            <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-border/50">
-              <span className="text-xs text-muted-foreground inline-flex items-center gap-1">
+            <Separator />
+            <div className="flex flex-wrap items-center gap-2">
+              <Text size="xs" tone="muted" className="inline-flex items-center gap-1">
                 <ArrowDownAZ className="w-3.5 h-3.5" />
                 {t("filters.sort_by")}
-              </span>
+              </Text>
               <ToggleChip
                 icon={null}
                 label={t("filters.sort_first_name")}
@@ -591,37 +586,30 @@ export function ContactList({
               />
             </div>
           </div>
-        </div>
+        </FilterPanel>
       )}
 
       {/* Bulk action bar */}
       {hasSelection && (
         // One line at any width: below 28rem the buttons show only their icons.
-        <div className="@container px-3 py-1.5 border-b border-border bg-accent/30 flex items-center gap-1 flex-nowrap min-w-0">
-          <button
-            type="button"
-            role="checkbox"
-            aria-checked={allSelected ? true : "mixed"}
-            aria-label={allSelected ? t("bulk.clear") : t("bulk.select_all")}
-            title={allSelected ? t("bulk.clear") : t("bulk.select_all")}
-            onClick={() => {
-              if (allSelected) {
-                onClearSelection();
-              } else {
-                onSelectAll(sortedIds);
-              }
-            }}
-            className="p-1 rounded hover:bg-muted/50 transition-colors"
-          >
-            {allSelected ? (
-              <CheckSquare className="w-4 h-4 text-primary" />
-            ) : (
-              <Square className="w-4 h-4 text-muted-foreground" />
-            )}
-          </button>
-          <span className="text-xs font-medium text-foreground whitespace-nowrap">
-            {t("bulk.selected", { count: selectedContactIds.size })}
+        <div className="xs-selbar @container px-3 py-1.5 flex items-center gap-1 flex-nowrap min-w-0">
+          <span className="flex flex-shrink-0 p-1">
+            <Checkbox
+              checked={allSelected ? true : "indeterminate"}
+              aria-label={allSelected ? t("bulk.clear") : t("bulk.select_all")}
+              title={allSelected ? t("bulk.clear") : t("bulk.select_all")}
+              onClick={() => {
+                if (allSelected) {
+                  onClearSelection();
+                } else {
+                  onSelectAll(sortedIds);
+                }
+              }}
+            />
           </span>
+          <Text size="xs" weight="medium" className="whitespace-nowrap">
+            {t("bulk.selected", { count: selectedContactIds.size })}
+          </Text>
           <div className="flex-1" />
           <Button variant="ghost" size="xs" onClick={onBulkAddToGroup} aria-label={t("bulk.add_to_group")} title={t("bulk.add_to_group")} className="shrink-0">
             <Users className="w-3.5 h-3.5 @md:me-1" />
@@ -641,17 +629,17 @@ export function ContactList({
           )}
           <Button variant="ghost" size="xs" onClick={onBulkExport} disabled={exporting} aria-busy={exporting} aria-label={t("bulk.export")} title={t("bulk.export")} className="shrink-0">
             {exporting
-              ? <Loader2 className="w-3.5 h-3.5 @md:me-1 animate-spin" />
+              ? <span className="inline-flex @md:me-1"><Spinner size="sm" tone="current" /></span>
               : <Download className="w-3.5 h-3.5 @md:me-1" />}
             <span className="hidden @md:inline">{exporting ? t("export.exporting") : t("bulk.export")}</span>
           </Button>
           <Button
-            variant="ghost"
+            variant="danger-ghost"
             size="xs"
             onClick={onBulkDelete}
             aria-label={t("bulk.delete")}
             title={t("bulk.delete")}
-            className="shrink-0 text-destructive hover:text-destructive hover:bg-destructive/10"
+            className="shrink-0"
           >
             <Trash2 className="w-3.5 h-3.5 @md:me-1" />
             <span className="hidden @md:inline">{t("bulk.delete")}</span>
@@ -770,15 +758,15 @@ export function ContactList({
               <div>
                 {groupedSections.map(({ letter, items }) => (
                   <section key={letter} role="group" aria-label={letter}>
-                    <div aria-hidden className="sticky top-0 z-10 px-4 py-0.5 bg-background/90 backdrop-blur-sm text-[0.6875rem] font-medium text-muted-foreground">
+                    <ListLetter className="sticky top-0 z-10 px-4 py-0.5">
                       {letter}
-                    </div>
-                    {items.map(renderItem)}
+                    </ListLetter>
+                    <div className="xs-rows">{items.map(renderItem)}</div>
                   </section>
                 ))}
               </div>
             ) : (
-              <div>{sorted.map(renderItem)}</div>
+              <div className="xs-rows">{sorted.map(renderItem)}</div>
             );
           })()
         )}

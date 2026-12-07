@@ -50,9 +50,12 @@ describe('ContactListItem', () => {
   });
 
   it('applies selected styling', () => {
+    // The library row (.xs-row) draws the selection fill from aria-selected.
     const { container } = render(<ContactListItem contact={contact} {...baseProps} isSelected={true} />);
     const div = container.firstElementChild;
-    expect(div?.className).toContain('bg-selection');
+    expect(div).toHaveClass('xs-row');
+    expect(div).toHaveAttribute('role', 'option');
+    expect(div).toHaveAttribute('aria-selected', 'true');
   });
 
   it('shows email as display name when no name exists', () => {
