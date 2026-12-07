@@ -104,6 +104,7 @@ impl RegistryGet for Server {
             | ObjectType::Cache
             | ObjectType::Calendar
             | ObjectType::CalendarAlarm
+            | ObjectType::XsAppearance
             | ObjectType::CalendarScheduling
             | ObjectType::Certificate
             | ObjectType::ExternalPublicKey

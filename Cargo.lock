@@ -11508,6 +11508,7 @@ dependencies = [
  "lz4_flex 0.14.2",
  "mail-auth",
  "serde",
+ "serde_json",
  "smtp-report",
  "tokio",
  "trc",

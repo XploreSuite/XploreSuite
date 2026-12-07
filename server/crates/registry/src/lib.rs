@@ -11,3 +11,4 @@ pub mod pickle;
 pub mod schema;
 pub mod types;
 pub mod utils;
+pub mod xs_appearance; // XploreSuite: organisation appearance (x:XsAppearance)

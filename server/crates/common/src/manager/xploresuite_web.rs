@@ -94,9 +94,63 @@ pub fn is_embedded(url: &str) -> bool {
     embedded(url).is_some()
 }
 
+/// Where an embedded bundle is served, as a mount path (`"/office/"`): its zip is in the binary
+/// (`zip_present`), an enabled Application has its `embedded://` URL (`enabled`: URL and
+/// normalized prefixes of every enabled Application) and one of that Application's prefixes is
+/// routed (unpacked and in service). `None` when any of these is missing. The JMAP session
+/// advertises the office editor (`urn:xploresuite:office`) only when this is `Some`.
+pub fn served_mount<'a>(
+    app: &EmbeddedApp,
+    zip_present: bool,
+    enabled: impl IntoIterator<Item = (&'a str, &'a [String])>,
+    is_routed: impl Fn(&str) -> bool,
+) -> Option<String> {
+    if !zip_present {
+        return None;
+    }
+    enabled
+        .into_iter()
+        .filter(|(url, _)| *url == app.url)
+        .flat_map(|(_, prefixes)| prefixes.iter())
+        .find(|prefix| !prefix.is_empty() && is_routed(prefix))
+        .map(|prefix| format!("/{prefix}/"))
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{OFFICE, WEB, install_bundles};
+    use super::{OFFICE, WEB, install_bundles, served_mount};
+
+    #[test]
+    fn served_mount_needs_the_zip_an_enabled_app_and_a_route() {
+        let office = vec!["office".to_string()];
+        let web = vec!["webmail".to_string(), "admin".to_string()];
+        let apps = [(WEB.url, web.as_slice()), (OFFICE.url, office.as_slice())];
+        let routed = |p: &str| p == "office" || p == "webmail";
+        // present: zip in the binary, Application enabled, prefix routed
+        assert_eq!(
+            served_mount(&OFFICE, true, apps, routed).as_deref(),
+            Some("/office/")
+        );
+        // no office zip in this binary
+        assert_eq!(served_mount(&OFFICE, false, apps, routed), None);
+        // the office Application is disabled (only enabled ones are listed)
+        assert_eq!(
+            served_mount(&OFFICE, true, [(WEB.url, web.as_slice())], routed),
+            None
+        );
+        // enabled but not unpacked / not in service
+        assert_eq!(served_mount(&OFFICE, true, apps, |p: &str| p == "webmail"), None);
+        // another Application at /office does not count
+        let other = [("https://example.test/app.zip", office.as_slice())];
+        assert_eq!(served_mount(&OFFICE, true, other, routed), None);
+        // an admin-chosen prefix is reported as it is served
+        let moved = vec!["docs".to_string()];
+        assert_eq!(
+            served_mount(&OFFICE, true, [(OFFICE.url, moved.as_slice())], |p: &str| p == "docs")
+                .as_deref(),
+            Some("/docs/")
+        );
+    }
 
     #[test]
     fn bundles_are_empty_until_installed_and_installed_once() {

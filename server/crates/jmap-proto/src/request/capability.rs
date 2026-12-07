@@ -32,6 +32,12 @@ pub const XS_JMAP_CAPABILITY: &str = "urn:xploresuite:jmap";
 /// the new name (same value), so clients written for the old name keep working for one release.
 pub const LEGACY_XS_JMAP_CAPABILITY: &str = "urn:stalwart:jmap";
 
+/// XploreSuite: the office editor is installed and served here. Session-level only, with the
+/// editor's base URL (`{"url": "/office/"}`); listed only when the binary embeds the office bundle
+/// and its Application is enabled and in service. Informational: it names no methods, so it is
+/// not accepted in a request's `using`.
+pub const XS_OFFICE_CAPABILITY: &str = "urn:xploresuite:office";
+
 /// Serializes a capability-keyed map (session `capabilities`, `primaryAccounts`, an account's
 /// `accountCapabilities`) and, when it holds the server's own capability, the same entry again
 /// under its old name (LEGACY_XS_JMAP_CAPABILITY).
@@ -140,6 +146,9 @@ pub enum Capability {
     Metadata = 1 << 20,
     #[serde(rename(serialize = "urn:ietf:params:jmap:mdn"))]
     Mdn = 1 << 21,
+    // XploreSuite: XS_OFFICE_CAPABILITY (session only; not in all_capabilities, not in `using`).
+    #[serde(rename(serialize = "urn:xploresuite:office"))]
+    XsOffice = 1 << 22,
 }
 
 #[derive(Debug, Clone, Copy, Default)]
@@ -180,7 +189,16 @@ pub enum Capabilities {
     FileNode(FileNodeCapabilities),
     WebPush(WebPushCapabilities),
     Metadata(MetadataCapabilities),
+    XsOffice(XsOfficeCapabilities),
     Empty(EmptyCapabilities),
+}
+
+/// XploreSuite: the value of XS_OFFICE_CAPABILITY.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct XsOfficeCapabilities {
+    /// Where the editor is served: a path on this server, with its closing slash.
+    #[serde(rename(serialize = "url"))]
+    pub url: String,
 }
 
 #[derive(Debug, Clone, serde::Serialize)]
@@ -399,6 +417,7 @@ impl Capability {
             Capability::EmailPush => "urn:ietf:params:jmap:emailpush",
             Capability::Metadata => "urn:ietf:params:jmap:metadata",
             Capability::Mdn => "urn:ietf:params:jmap:mdn",
+            Capability::XsOffice => XS_OFFICE_CAPABILITY,
         }
     }
 
@@ -739,6 +758,34 @@ mod xs_capability_alias_tests {
             assert_eq!(map.get(XS_JMAP_CAPABILITY), map.get(LEGACY_XS_JMAP_CAPABILITY));
         }
         assert!(json["capabilities"].get("urn:ietf:params:jmap:core").is_some());
+    }
+
+    #[test]
+    fn office_capability_is_session_level_with_its_url() {
+        let base = BaseCapabilities::default();
+        let mut session = Session::new("https://example.test", &base);
+        session.capabilities.append(
+            Capability::XsOffice,
+            Capabilities::XsOffice(XsOfficeCapabilities {
+                url: "/office/".to_string(),
+            }),
+        );
+        let json = serde_json::to_value(&session).unwrap();
+        assert_eq!(
+            json["capabilities"][XS_OFFICE_CAPABILITY],
+            serde_json::json!({ "url": "/office/" })
+        );
+        assert_eq!(Capability::XsOffice.as_str(), XS_OFFICE_CAPABILITY);
+        // informational: never iterated as a request or account capability
+        assert!(!Capability::all_capabilities().contains(&Capability::XsOffice));
+        let json = serde_json::to_value(Session::new("https://example.test", &base)).unwrap();
+        assert!(json["capabilities"].get(XS_OFFICE_CAPABILITY).is_none());
+    }
+
+    #[test]
+    fn office_capability_is_not_accepted_in_using() {
+        let req = requested(r#"["urn:ietf:params:jmap:core","urn:xploresuite:office"]"#);
+        assert_eq!(req.unknown.as_deref(), Some("urn:xploresuite:office"));
     }
 
     #[test]

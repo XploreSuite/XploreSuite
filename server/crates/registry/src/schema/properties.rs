@@ -130,6 +130,7 @@ pub enum ObjectInner {
     Tracer(Box<Tracer>),
     WebDav(Box<WebDav>),
     WebHook(Box<WebHook>),
+    XsAppearance(Box<XsAppearance>),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -255,6 +256,7 @@ pub enum ObjectType {
     Tracer = 116,
     WebDav = 118,
     WebHook = 119,
+    XsAppearance = 130,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -1343,4 +1345,6 @@ pub enum Property {
     Zone = 501,
     ZoneIpV4 = 112,
     ZoneIpV6 = 113,
+    DefaultTheme = 1160,
+    LockTheme = 1161,
 }

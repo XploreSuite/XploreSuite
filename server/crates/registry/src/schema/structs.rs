@@ -583,6 +583,17 @@ pub struct Calendar {
     pub share_free_busy: bool,
 }
 
+// XploreSuite: the organisation appearance (registry singleton x:XsAppearance; see
+// crate::xs_appearance). Hand-added in the generated style: ObjectType 130, properties 1160-1161.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct XsAppearance {
+    #[serde(rename = "defaultTheme")]
+    pub default_theme: Option<String>,
+    #[serde(rename = "lockTheme")]
+    pub lock_theme: bool,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct CalendarAlarm {

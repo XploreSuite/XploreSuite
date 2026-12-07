@@ -6,10 +6,12 @@
 
 pub mod diagnose;
 pub mod xs_ops; // XploreSuite: admin dashboard + live tracing
+pub mod xs_appearance; // XploreSuite: public organisation appearance
 
 use crate::{
     api::diagnose::{DeliveryStage, DeliveryTarget, spawn_delivery_diagnose},
     api::xs_ops::XsOpsApi,
+    api::xs_appearance::XsAppearanceApi,
     auth::{
         authenticate::{Authenticator, HttpAuthenticated},
         oauth::{auth::OAuthApiHandler, request_origin},
@@ -227,6 +229,10 @@ impl ManagementApi for Server {
             }
             // XploreSuite: admin dashboard + live tracing (docs/dashboard.md)
             "xs" => self.handle_xs_request(req, session, &path).await,
+            // XploreSuite: the organisation appearance, public (no sign-in; xs_appearance.rs)
+            "xploresuite" if path.get(1).copied() == Some("appearance") && path.len() == 2 => {
+                self.handle_xs_appearance(req).await
+            }
             _ => Err(trc::ResourceEvent::NotFound.into_err()),
         }
     }

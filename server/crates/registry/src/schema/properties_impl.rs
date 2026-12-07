@@ -33,6 +33,7 @@ impl EnumImpl for ObjectType {
             b"Cache" => ObjectType::Cache,
             b"Calendar" => ObjectType::Calendar,
             b"CalendarAlarm" => ObjectType::CalendarAlarm,
+            b"XsAppearance" => ObjectType::XsAppearance,
             b"CalendarScheduling" => ObjectType::CalendarScheduling,
             b"CalendarSettings" => ObjectType::CalendarSettings,
             b"Certificate" => ObjectType::Certificate,
@@ -159,6 +160,7 @@ impl EnumImpl for ObjectType {
             ObjectType::Cache => "Cache",
             ObjectType::Calendar => "Calendar",
             ObjectType::CalendarAlarm => "CalendarAlarm",
+            ObjectType::XsAppearance => "XsAppearance",
             ObjectType::CalendarScheduling => "CalendarScheduling",
             ObjectType::CalendarSettings => "CalendarSettings",
             ObjectType::Certificate => "Certificate",
@@ -288,6 +290,7 @@ impl EnumImpl for ObjectType {
             19 => Some(ObjectType::Cache),
             20 => Some(ObjectType::Calendar),
             21 => Some(ObjectType::CalendarAlarm),
+            130 => Some(ObjectType::XsAppearance),
             22 => Some(ObjectType::CalendarScheduling),
             126 => Some(ObjectType::CalendarSettings),
             23 => Some(ObjectType::Certificate),
@@ -392,7 +395,7 @@ impl EnumImpl for ObjectType {
         }
     }
 
-    const COUNT: usize = 130;
+    const COUNT: usize = 131;
 }
 
 impl serde::Serialize for ObjectType {
@@ -1102,6 +1105,8 @@ impl EnumImpl for Property {
             b"minRetryWait" => Property::MinRetryWait,
             b"minSpamSamples" => Property::MinSpamSamples,
             b"minTriggerInterval" => Property::MinTriggerInterval,
+            b"defaultTheme" => Property::DefaultTheme,
+            b"lockTheme" => Property::LockTheme,
             b"minUidBatchSize" => Property::MinUidBatchSize,
             b"minute" => Property::Minute,
             b"mode" => Property::Mode,
@@ -2191,6 +2196,8 @@ impl EnumImpl for Property {
             Property::MinRetryWait => "minRetryWait",
             Property::MinSpamSamples => "minSpamSamples",
             Property::MinTriggerInterval => "minTriggerInterval",
+            Property::DefaultTheme => "defaultTheme",
+            Property::LockTheme => "lockTheme",
             Property::MinUidBatchSize => "minUidBatchSize",
             Property::Minute => "minute",
             Property::Mode => "mode",
@@ -3283,6 +3290,8 @@ impl EnumImpl for Property {
             751 => Some(Property::MinRetryWait),
             874 => Some(Property::MinSpamSamples),
             204 => Some(Property::MinTriggerInterval),
+            1160 => Some(Property::DefaultTheme),
+            1161 => Some(Property::LockTheme),
             510 => Some(Property::MinUidBatchSize),
             229 => Some(Property::Minute),
             662 => Some(Property::Mode),
@@ -3687,7 +3696,7 @@ impl EnumImpl for Property {
         }
     }
 
-    const COUNT: usize = 1160;
+    const COUNT: usize = 1162;
 }
 
 impl serde::Serialize for Property {
@@ -3732,6 +3741,7 @@ impl ObjectType {
             ObjectType::Cache => Cache::FLAGS,
             ObjectType::Calendar => Calendar::FLAGS,
             ObjectType::CalendarAlarm => CalendarAlarm::FLAGS,
+            ObjectType::XsAppearance => XsAppearance::FLAGS,
             ObjectType::CalendarScheduling => CalendarScheduling::FLAGS,
             ObjectType::CalendarSettings => CalendarSettings::FLAGS,
             ObjectType::Certificate => Certificate::FLAGS,
@@ -4110,6 +4120,7 @@ impl ObjectType {
             ObjectType::Cache => Permission::SysCacheGet,
             ObjectType::Calendar => Permission::SysCalendarGet,
             ObjectType::CalendarAlarm => Permission::SysCalendarAlarmGet,
+            ObjectType::XsAppearance => Permission::SysSystemSettingsGet,
             ObjectType::CalendarScheduling => Permission::SysCalendarSchedulingGet,
             ObjectType::CalendarSettings => Permission::SysCalendarSettingsGet,
             ObjectType::Certificate => Permission::SysCertificateGet,
@@ -4302,6 +4313,7 @@ impl ObjectType {
             ObjectType::Cache => Permission::SysCacheUpdate,
             ObjectType::Calendar => Permission::SysCalendarUpdate,
             ObjectType::CalendarAlarm => Permission::SysCalendarAlarmUpdate,
+            ObjectType::XsAppearance => Permission::SysSystemSettingsUpdate,
             ObjectType::CalendarScheduling => Permission::SysCalendarSchedulingUpdate,
             ObjectType::CalendarSettings => Permission::SysCalendarSettingsUpdate,
             ObjectType::Certificate => Permission::SysCertificateCreate,
@@ -4427,6 +4439,7 @@ impl ObjectType {
             ObjectType::Cache => Permission::SysCacheUpdate,
             ObjectType::Calendar => Permission::SysCalendarUpdate,
             ObjectType::CalendarAlarm => Permission::SysCalendarAlarmUpdate,
+            ObjectType::XsAppearance => Permission::SysSystemSettingsUpdate,
             ObjectType::CalendarScheduling => Permission::SysCalendarSchedulingUpdate,
             ObjectType::CalendarSettings => Permission::SysCalendarSettingsUpdate,
             ObjectType::Certificate => Permission::SysCertificateUpdate,
@@ -4552,6 +4565,7 @@ impl ObjectType {
             ObjectType::Cache => Permission::SysCacheUpdate,
             ObjectType::Calendar => Permission::SysCalendarUpdate,
             ObjectType::CalendarAlarm => Permission::SysCalendarAlarmUpdate,
+            ObjectType::XsAppearance => Permission::SysSystemSettingsUpdate,
             ObjectType::CalendarScheduling => Permission::SysCalendarSchedulingUpdate,
             ObjectType::CalendarSettings => Permission::SysCalendarSettingsUpdate,
             ObjectType::Certificate => Permission::SysCertificateDestroy,
@@ -4719,6 +4733,7 @@ impl ObjectInner {
             ObjectInner::Cache(obj) => obj.to_pickled_vec(),
             ObjectInner::Calendar(obj) => obj.to_pickled_vec(),
             ObjectInner::CalendarAlarm(obj) => obj.to_pickled_vec(),
+            ObjectInner::XsAppearance(obj) => obj.to_pickled_vec(),
             ObjectInner::CalendarScheduling(obj) => obj.to_pickled_vec(),
             ObjectInner::CalendarSettings(obj) => obj.to_pickled_vec(),
             ObjectInner::Certificate(obj) => obj.to_pickled_vec(),
@@ -4870,6 +4885,9 @@ impl ObjectInner {
             }
             ObjectType::CalendarAlarm => {
                 Pickle::unpickle(stream).map(|obj| ObjectInner::CalendarAlarm(Box::new(obj)))
+            }
+            ObjectType::XsAppearance => {
+                Pickle::unpickle(stream).map(|obj| ObjectInner::XsAppearance(Box::new(obj)))
             }
             ObjectType::CalendarScheduling => {
                 Pickle::unpickle(stream).map(|obj| ObjectInner::CalendarScheduling(Box::new(obj)))
@@ -5207,6 +5225,8 @@ impl ObjectInner {
             }
             ObjectType::CalendarAlarm => CalendarAlarm::deserialize(deserializer)
                 .map(|obj| ObjectInner::CalendarAlarm(Box::new(obj))),
+            ObjectType::XsAppearance => XsAppearance::deserialize(deserializer)
+                .map(|obj| ObjectInner::XsAppearance(Box::new(obj))),
             ObjectType::CalendarScheduling => CalendarScheduling::deserialize(deserializer)
                 .map(|obj| ObjectInner::CalendarScheduling(Box::new(obj))),
             ObjectType::CalendarSettings => CalendarSettings::deserialize(deserializer)
@@ -5492,6 +5512,7 @@ impl Object {
             ObjectInner::Cache(_) => Cache::FLAGS,
             ObjectInner::Calendar(_) => Calendar::FLAGS,
             ObjectInner::CalendarAlarm(_) => CalendarAlarm::FLAGS,
+            ObjectInner::XsAppearance(_) => XsAppearance::FLAGS,
             ObjectInner::CalendarScheduling(_) => CalendarScheduling::FLAGS,
             ObjectInner::CalendarSettings(_) => CalendarSettings::FLAGS,
             ObjectInner::Certificate(_) => Certificate::FLAGS,
@@ -5617,6 +5638,7 @@ impl Object {
             ObjectInner::Cache(_) => ObjectType::Cache,
             ObjectInner::Calendar(_) => ObjectType::Calendar,
             ObjectInner::CalendarAlarm(_) => ObjectType::CalendarAlarm,
+            ObjectInner::XsAppearance(_) => ObjectType::XsAppearance,
             ObjectInner::CalendarScheduling(_) => ObjectType::CalendarScheduling,
             ObjectInner::CalendarSettings(_) => ObjectType::CalendarSettings,
             ObjectInner::Certificate(_) => ObjectType::Certificate,
@@ -5766,6 +5788,7 @@ impl Object {
             ObjectInner::Cache(obj) => obj.validate(errors),
             ObjectInner::Calendar(obj) => obj.validate(errors),
             ObjectInner::CalendarAlarm(obj) => obj.validate(errors),
+            ObjectInner::XsAppearance(obj) => obj.validate(errors),
             ObjectInner::CalendarScheduling(obj) => obj.validate(errors),
             ObjectInner::CalendarSettings(obj) => obj.validate(errors),
             ObjectInner::Certificate(obj) => obj.validate(errors),
@@ -5891,6 +5914,7 @@ impl Object {
             ObjectInner::Cache(obj) => obj.index(i),
             ObjectInner::Calendar(obj) => obj.index(i),
             ObjectInner::CalendarAlarm(obj) => obj.index(i),
+            ObjectInner::XsAppearance(obj) => obj.index(i),
             ObjectInner::CalendarScheduling(obj) => obj.index(i),
             ObjectInner::CalendarSettings(obj) => obj.index(i),
             ObjectInner::Certificate(obj) => obj.index(i),
@@ -6020,6 +6044,7 @@ impl Object {
             ObjectInner::Cache(obj) => obj.patch(pointer, value),
             ObjectInner::Calendar(obj) => obj.patch(pointer, value),
             ObjectInner::CalendarAlarm(obj) => obj.patch(pointer, value),
+            ObjectInner::XsAppearance(obj) => obj.patch(pointer, value),
             ObjectInner::CalendarScheduling(obj) => obj.patch(pointer, value),
             ObjectInner::CalendarSettings(obj) => obj.patch(pointer, value),
             ObjectInner::Certificate(obj) => obj.patch(pointer, value),
@@ -6151,6 +6176,7 @@ impl IntoValue for Object {
             ObjectInner::Cache(obj) => (*obj).into_value_with(opts),
             ObjectInner::Calendar(obj) => (*obj).into_value_with(opts),
             ObjectInner::CalendarAlarm(obj) => (*obj).into_value_with(opts),
+            ObjectInner::XsAppearance(obj) => (*obj).into_value_with(opts),
             ObjectInner::CalendarScheduling(obj) => (*obj).into_value_with(opts),
             ObjectInner::CalendarSettings(obj) => (*obj).into_value_with(opts),
             ObjectInner::Certificate(obj) => (*obj).into_value_with(opts),
@@ -6278,6 +6304,7 @@ impl From<ObjectType> for ObjectInner {
             ObjectType::Cache => ObjectInner::Cache(Box::default()),
             ObjectType::Calendar => ObjectInner::Calendar(Box::default()),
             ObjectType::CalendarAlarm => ObjectInner::CalendarAlarm(Box::default()),
+            ObjectType::XsAppearance => ObjectInner::XsAppearance(Box::default()),
             ObjectType::CalendarScheduling => ObjectInner::CalendarScheduling(Box::default()),
             ObjectType::CalendarSettings => ObjectInner::CalendarSettings(Box::default()),
             ObjectType::Certificate => ObjectInner::Certificate(Box::default()),
@@ -6675,10 +6702,25 @@ impl From<CalendarAlarm> for ObjectInner {
     }
 }
 
+impl From<XsAppearance> for ObjectInner {
+    fn from(value: XsAppearance) -> Self {
+        ObjectInner::XsAppearance(Box::new(value))
+    }
+}
+
 impl From<Object> for CalendarAlarm {
     fn from(obj: Object) -> Self {
         match obj.inner {
             ObjectInner::CalendarAlarm(obj) => *obj,
+            _ => unreachable!(),
+        }
+    }
+}
+
+impl From<Object> for XsAppearance {
+    fn from(obj: Object) -> Self {
+        match obj.inner {
+            ObjectInner::XsAppearance(obj) => *obj,
             _ => unreachable!(),
         }
     }

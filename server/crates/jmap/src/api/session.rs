@@ -10,7 +10,7 @@ use common::{
 };
 use jmap_proto::request::capability::{
     Account, BaseCapabilities, Capabilities, Capability, CapabilityIds, EmptyCapabilities,
-    PrincipalOwnerCapabilities, Session,
+    PrincipalOwnerCapabilities, Session, XsOfficeCapabilities,
 };
 use registry::schema::enums::Permission;
 use std::future::Future;
@@ -168,6 +168,20 @@ impl SessionHandler for Server {
             session.capabilities.remove(&Capability::Metadata);
         }
 
+        // XploreSuite: the office editor, only when this server serves it (urn:xploresuite:office)
+        if access_token.allows_oauth_scopes(capability_scopes(Capability::XsOffice))
+            && let Some(url) = self
+                .inner
+                .data
+                .applications
+                .embedded_mount(&common::manager::xploresuite_web::OFFICE)
+        {
+            session.capabilities.append(
+                Capability::XsOffice,
+                Capabilities::XsOffice(XsOfficeCapabilities { url }),
+            );
+        }
+
         Ok(session)
     }
 }
@@ -217,7 +231,8 @@ impl AccountCapabilities for AccessToken {
                     Capability::Core
                     | Capability::PrincipalsOwner
                     | Capability::WebPushVapid
-                    | Capability::Metadata => {
+                    | Capability::Metadata
+                    | Capability::XsOffice => {
                         return false;
                     }
                 };
@@ -249,7 +264,7 @@ pub fn capability_scopes(capability: Capability) -> OAuthScopes {
         Capability::Calendars | Capability::CalendarsParse | Capability::PrincipalsAvailability => {
             OAuthScopes::CALENDARS
         }
-        Capability::FileNode => OAuthScopes::FILES,
+        Capability::FileNode | Capability::XsOffice => OAuthScopes::FILES,
         Capability::Stalwart => OAuthScopes::STALWART,
     }
 }

@@ -1025,6 +1025,125 @@ def t_office_bundle_delivery(ctx):
     check(status == 304 and not body, "If-None-Match with the brotli ETag -> %s (want 304)" % status)
 
 
+APPEARANCE_PATH = "/api/xploresuite/appearance"
+NO_APPEARANCE = {"defaultTheme": None, "lockTheme": False}
+
+
+def appearance_set(ctx, auth, value):
+    """x:XsAppearance/set update singleton; returns (updated?, notUpdated entry or method error)."""
+    st, _, data = http_req(
+        ctx.cfg, "POST", "/jmap/",
+        json.dumps({"using": USING_ADMIN,
+                    "methodCalls": [["x:XsAppearance/set", {"update": {"singleton": value}}, "s"]]}),
+        {"Content-Type": "application/json", "Authorization": auth},
+    )
+    check(st == 200, "x:XsAppearance/set HTTP %d" % st)
+    name, args, _ = json.loads(data)["methodResponses"][0]
+    if name == "error":
+        return False, args
+    if (args.get("notUpdated") or {}).get("singleton"):
+        return False, args["notUpdated"]["singleton"]
+    return "singleton" in (args.get("updated") or {}), args
+
+
+def appearance_get_public(ctx, headers=None):
+    st, hdrs, body = http_req(ctx.cfg, "GET", APPEARANCE_PATH, headers=headers or {})
+    check(st == 200, "GET %s without sign-in -> %d (want 200)" % (APPEARANCE_PATH, st))
+    check(hdrs.get("content-type", "").startswith("application/json"), "content-type %r" % hdrs.get("content-type"))
+    check("no-cache" in hdrs.get("cache-control", ""), "cache-control %r (want no-cache)" % hdrs.get("cache-control"))
+    value = json.loads(body)
+    check(isinstance(value, dict) and sorted(value) == ["defaultTheme", "lockTheme"],
+          "the answer must hold exactly defaultTheme and lockTheme: %r" % value)
+    return value
+
+
+def t_xs_appearance(ctx):
+    """GET /api/xploresuite/appearance needs no sign-in and holds only {defaultTheme, lockTheme};
+    an admin sets it through x:XsAppearance (unknown themes refused), a user cannot."""
+    adm = basic(ctx.creds["ADMIN_EMAIL"], ctx.creds["ADMIN_PASSWORD"])
+    check(appearance_get_public(ctx) == NO_APPEARANCE, "a new install has no organisation appearance")
+    # a sign-in header (even a wrong one) changes nothing: the endpoint never reads it
+    check(appearance_get_public(ctx, {"Authorization": basic("nobody", "wrong")}) == NO_APPEARANCE,
+          "an invalid Authorization header must not matter")
+    st, hdrs, body = http_req(ctx.cfg, "HEAD", APPEARANCE_PATH)
+    check(st == 200 and not body, "HEAD -> %d with %d body bytes" % (st, len(body)))
+    for method in ("POST", "PUT", "DELETE"):
+        st, hdrs, _ = http_req(ctx.cfg, method, APPEARANCE_PATH, "{}", {"Content-Type": "application/json"})
+        check(st == 405 and hdrs.get("allow") == "GET, HEAD", "%s -> %d allow %r (want 405, GET, HEAD)" % (method, st, hdrs.get("allow")))
+    st, _, _ = http_req(ctx.cfg, "GET", APPEARANCE_PATH + "/extra")
+    check(st == 404, "a longer path -> %d (want 404)" % st)
+    try:
+        ok, res = appearance_set(ctx, adm, {"defaultTheme": "bold-navy", "lockTheme": True})
+        check(ok, "admin x:XsAppearance/set: %r" % res)
+        check(appearance_get_public(ctx) == {"defaultTheme": "bold-navy", "lockTheme": True},
+              "the public answer follows the console at once")
+        r = jmap(ctx.cfg, adm, USING_ADMIN, [["x:XsAppearance/get", {"ids": ["singleton"]}, "g"]])
+        got = r[0][1]["list"][0]
+        check(got.get("defaultTheme") == "bold-navy" and got.get("lockTheme") is True, "x:XsAppearance/get %r" % got)
+        ok, res = appearance_set(ctx, adm, {"defaultTheme": "neon"})
+        check(not ok and "invalidProperties" in json.dumps(res), "an unknown theme was not refused: %r" % res)
+        check(appearance_get_public(ctx)["defaultTheme"] == "bold-navy", "a refused update changed the answer")
+        ok, res = appearance_set(ctx, ctx.auth("alice"), {"defaultTheme": "paper-ink"})
+        check(not ok, "a user without the SystemSettings permission set the organisation appearance: %r" % res)
+        check(appearance_get_public(ctx)["defaultTheme"] == "bold-navy", "a user's refused update changed the answer")
+        ok, res = appearance_set(ctx, adm, {"defaultTheme": None, "lockTheme": True})
+        check(ok, "admin clears the default theme: %r" % res)
+        check(appearance_get_public(ctx) == NO_APPEARANCE, "a lock without a default theme locks nothing")
+    finally:
+        appearance_set(ctx, adm, {"defaultTheme": None, "lockTheme": False})
+    check(appearance_get_public(ctx) == NO_APPEARANCE, "restored")
+
+
+OFFICE_CAPABILITY = "urn:xploresuite:office"
+
+
+def office_app(ctx, adm):
+    r = jmap(ctx.cfg, adm, USING_ADMIN, [
+        ["x:Application/query", {}, "q"],
+        ["x:Application/get", {"#ids": {"resultOf": "q", "name": "x:Application/query", "path": "/ids"},
+                               "properties": ["resourceUrl", "enable", "urlPrefix"]}, "g"]])
+    apps = [a for a in r[1][1]["list"] if a.get("resourceUrl") == "embedded://xploresuite-office"]
+    return apps[0] if apps else None
+
+
+def office_enable(ctx, adm, app_id, enable):
+    r = jmap(ctx.cfg, adm, USING_ADMIN, [
+        ["x:Application/set", {"update": {app_id: {"enable": enable}}}, "a"],
+        ["x:Action/set", {"create": {"up": {"@type": "UpdateApps"}}}, "x"]])
+    set_ok(r)
+
+
+def t_jmap_office_capability(ctx):
+    """The session lists urn:xploresuite:office ({"url": "/office/"}) exactly when the editor is
+    served here: the binary embeds the office bundle and its Application is enabled."""
+    adm = basic(ctx.creds["ADMIN_EMAIL"], ctx.creds["ADMIN_PASSWORD"])
+    st, _, page = http_req(ctx.cfg, "GET", "/office/index.html")
+    served = st == 200 and b"<html" in page.lower()
+    caps = jmap_session(ctx, ctx.auth("alice"))["capabilities"]
+    if not served:
+        check(OFFICE_CAPABILITY not in caps, "no office bundle is served, yet the session lists %s" % OFFICE_CAPABILITY)
+        raise Skip("this binary embeds no office bundle: absent case checked, present case not")
+    check(caps.get(OFFICE_CAPABILITY) == {"url": "/office/"}, "session %s = %r" % (OFFICE_CAPABILITY, caps.get(OFFICE_CAPABILITY)))
+    app = office_app(ctx, adm)
+    check(app and app.get("enable") is True, "the embedded office Application: %r" % app)
+    try:
+        office_enable(ctx, adm, app["id"], False)
+        st, _, _ = http_req(ctx.cfg, "GET", "/office/index.html")
+        check(st != 200, "the disabled office Application is still served (%d)" % st)
+        caps = jmap_session(ctx, ctx.auth("alice"))["capabilities"]
+        check(OFFICE_CAPABILITY not in caps, "the office Application is disabled, yet the session lists %s" % OFFICE_CAPABILITY)
+    finally:
+        office_enable(ctx, adm, app["id"], True)
+    deadline = time.time() + 30
+    while True:
+        st, _, _ = http_req(ctx.cfg, "GET", "/office/index.html")
+        caps = jmap_session(ctx, ctx.auth("alice"))["capabilities"]
+        if st == 200 and caps.get(OFFICE_CAPABILITY) == {"url": "/office/"}:
+            break
+        check(time.time() < deadline, "office not back after re-enabling: /office/ %d, capability %r" % (st, caps.get(OFFICE_CAPABILITY)))
+        time.sleep(0.5)
+
+
 TESTS = [
     ("smtp_submission_auth_plain", t_smtp_submission_plain),
     ("smtp_submission_starttls_auth_login", t_smtp_submission_starttls_login),
@@ -1041,6 +1160,8 @@ TESTS = [
     ("web_bundles_embedded_and_served", t_web_bundles),
     ("web_bundles_cache_revalidate", t_web_bundle_caching),
     ("office_bundle_hashed_precompressed", t_office_bundle_delivery),
+    ("xs_appearance_public_and_admin_only", t_xs_appearance),
+    ("jmap_office_capability_present_and_absent", t_jmap_office_capability),
 ] + ops_push_tests.make_tests(sys.modules[__name__]) + [
     ("neg_jmap_wrong_password", t_neg_jmap),
     ("neg_imap_wrong_password", t_neg_imap),

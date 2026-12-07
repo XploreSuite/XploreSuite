@@ -709,6 +709,7 @@ impl RegistrySet for Server {
             | ObjectType::Cache
             | ObjectType::Calendar
             | ObjectType::CalendarAlarm
+            | ObjectType::XsAppearance
             | ObjectType::CalendarScheduling
             | ObjectType::Coordinator
             | ObjectType::DataRetention

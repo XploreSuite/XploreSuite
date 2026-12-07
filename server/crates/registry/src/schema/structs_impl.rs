@@ -6336,6 +6336,110 @@ impl RegistryJsonPropertyPatch for CalendarAlarm {
     }
 }
 
+// XploreSuite: the organisation appearance singleton (see crate::xs_appearance); hand-added in
+// the generated style, with the same permissions as SystemSettings.
+impl ObjectImpl for XsAppearance {
+    const FLAGS: u64 = OBJ_SINGLETON;
+    const VERSION: u8 = 0;
+    const OBJECT: ObjectType = ObjectType::XsAppearance;
+
+    fn validate(&self, errors: &mut Vec<ValidationError>) -> bool {
+        let neb = errors.len();
+        if let Some(value) = &self.default_theme {
+            if !crate::xs_appearance::is_theme_id(value) {
+                errors.push(ValidationError::invalid(Property::DefaultTheme, value));
+            }
+        }
+        errors.len() == neb
+    }
+
+    fn index<'x>(&'x self, _: &mut IndexBuilder<'x>) {}
+}
+
+impl Pickle for XsAppearance {
+    fn pickle(&self, out: &mut Vec<u8>) {
+        let mut bitmap = 0u64;
+        if self.default_theme.is_some() {
+            bitmap |= 1 << 0;
+        }
+        if self.lock_theme {
+            bitmap |= 1 << 1;
+        }
+        let block = crate::pickle::begin_block(out, 2, 2, bitmap);
+        if let Some(value) = &self.default_theme {
+            value.pickle(out);
+        }
+        crate::pickle::end_block(out, block);
+    }
+
+    fn unpickle(stream: &mut crate::pickle::PickledStream<'_>) -> Option<Self> {
+        if stream.version() > Self::VERSION {
+            return None;
+        }
+        let block = stream.open_block()?;
+        let field0: Option<String> = if block.has(0) {
+            if block.flag(0) {
+                Some(Pickle::unpickle(stream)?)
+            } else {
+                None
+            }
+        } else {
+            Default::default()
+        };
+        let field1: bool = if block.has(1) { block.flag(1) } else { false };
+        stream.close_block(block);
+        Some(Self {
+            default_theme: field0,
+            lock_theme: field1,
+        })
+    }
+}
+
+impl Default for XsAppearance {
+    fn default() -> Self {
+        Self {
+            default_theme: None,
+            lock_theme: false,
+        }
+    }
+}
+
+impl IntoValue for XsAppearance {
+    fn into_value(self) -> JmapValue<'static> {
+        self.into_value_with(ValueOptions::default())
+    }
+
+    fn into_value_with(self, opts: ValueOptions) -> JmapValue<'static> {
+        let mut map = jmap_tools::Map::with_capacity(2);
+        map.insert_unchecked(
+            Property::DefaultTheme,
+            self.default_theme.into_value_with(opts),
+        );
+        map.insert_unchecked(Property::LockTheme, self.lock_theme.into_value_with(opts));
+        JmapValue::Object(map)
+    }
+}
+
+impl RegistryJsonPropertyPatch for XsAppearance {
+    fn patch_property<'x>(
+        &mut self,
+        mut pointer: JsonPointerPatch<'_>,
+        value: JmapValue<'x>,
+    ) -> PatchResult<'x> {
+        match pointer.next_property() {
+            Some(Property::DefaultTheme) => self
+                .default_theme
+                .patch(pointer.with_validators(&[StringValidator::Trim]), value),
+            Some(Property::LockTheme) => self.lock_theme.patch(pointer, value),
+            Some(Property::Type) => Ok(MaybeUnpatched::Unpatched {
+                property: Property::Type,
+                value,
+            }),
+            _ => Err(PatchError::new(pointer, "Invalid property")),
+        }
+    }
+}
+
 impl ObjectImpl for CalendarScheduling {
     const FLAGS: u64 = OBJ_SINGLETON;
     const VERSION: u8 = 0;

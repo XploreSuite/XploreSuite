@@ -231,6 +231,22 @@ impl WebApplications {
         self.routes.load().contains_key(prefix)
     }
 
+    /// XploreSuite: the mount path (`"/office/"`) an embedded bundle is served at, if its zip is in
+    /// the binary, its Application is enabled and the bundle is in service
+    /// (`xploresuite_web::served_mount`).
+    pub fn embedded_mount(&self, app: &xploresuite_web::EmbeddedApp) -> Option<String> {
+        let routes = self.routes.load();
+        let applications = self.applications.load();
+        xploresuite_web::served_mount(
+            app,
+            !app.zip().is_empty(),
+            applications
+                .iter()
+                .map(|manager| (manager.url.as_str(), manager.prefixes.as_slice())),
+            |prefix| routes.contains_key(prefix),
+        )
+    }
+
     pub fn is_application_client_id(&self, client_id: &str) -> bool {
         self.applications
             .load()
