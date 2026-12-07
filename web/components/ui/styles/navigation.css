@@ -9,7 +9,7 @@
  *
  *   <div class="xs-tabs-list" role="tablist" data-size="sm|md" [data-orientation] [data-overflow="scroll"]>
  *     <button class="xs-tab" role="tab" data-state="active|inactive">  <div class="xs-tabs-panel">
- *   <div class="xs-seg" role="radiogroup" data-size="sm|md|lg" [data-block] [data-thumb]>
+ *   <div class="xs-seg" role="radiogroup" data-size="sm|md|lg" [data-block] [data-columns] [data-thumb]>
  *     <span class="xs-seg-thumb">  <button class="xs-seg-item" role="radio" aria-checked>
  *   <nav class="xs-crumbs"><ol> <li class="xs-crumb"> <a class="xs-crumb-link" [aria-current="page"]>
  *   <nav class="xs-pager" [data-compact]> .xs-pager-range .xs-pager-pages .xs-pager-btn[aria-current] .xs-pager-size
@@ -118,6 +118,13 @@
 }
 .xs-seg:not([data-thumb]) > .xs-seg-thumb { display: none; }
 .xs-seg[data-thumb="instant"] > .xs-seg-thumb { transition: none; }
+/* columns: the options in a grid (four corners as a 2 x 2); the thumb moves in both directions */
+.xs-seg[data-columns] { display: inline-grid; grid-template-columns: repeat(var(--xs-seg-cols, 2), minmax(0, 1fr)); gap: 2px; }
+.xs-seg[data-columns][data-block] { display: grid; }
+.xs-seg[data-columns] > .xs-seg-thumb {
+  top: 0; bottom: auto; height: var(--xs-seg-h, 0px);
+  transform: translate(var(--xs-seg-x, 0px), var(--xs-seg-y, 0px));
+}
 .xs-seg-item {
   position: relative; z-index: 1;
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;

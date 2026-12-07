@@ -5,9 +5,9 @@
 "use client";
 
 import * as React from "react";
-import { BellRinging, Pause, Pointer, Volume2, X, Image as ImageIcon } from "@/components/icons";
+import { BellRinging, Calendar, Mail, Menu, Pause, Pointer, Volume2, X, Image as ImageIcon } from "@/components/icons";
 import {
-  SketchBadge, SketchBar, SketchDot, SketchFrame, SketchIcon, SketchLink, SketchPanel, SketchRow, SketchSample, SketchTab,
+  SketchBadge, SketchBar, SketchButton, SketchDot, SketchFrame, SketchIcon, SketchLink, SketchPanel, SketchRow, SketchSample, SketchTab,
 } from "../../sketch";
 import { Specimen, Specimens } from "../demo";
 import type { GallerySection } from "../types";
@@ -68,10 +68,50 @@ function SketchDemo() {
           </SketchFrame>
         </span>
       </Specimen>
+      <Specimen label="Wide frame: a whole screen (rail, sidebar with Compose, ruled list, pill search)" wide>
+        <span aria-hidden="true" className="block max-w-[360px]">
+          <SketchFrame wide>
+            <SketchPanel edge="end" className="w-5 flex-col items-center gap-1.5 pt-2">
+              <SketchIcon size={8} tone="accent"><Mail /></SketchIcon><SketchIcon size={8}><Calendar /></SketchIcon>
+            </SketchPanel>
+            <SketchPanel edge="end" className="w-16 flex-col gap-1 p-1">
+              <SketchButton className="h-3" />
+              <SketchRow selected className="h-2.5 gap-1 px-1"><SketchDot size={4} /><SketchBar width={30} /></SketchRow>
+              <SketchRow className="h-2.5 gap-1 px-1"><SketchDot size={4} /><SketchBar width={22} /></SketchRow>
+            </SketchPanel>
+            <span className="flex min-w-0 flex-1 flex-col">
+              <SketchRow rule className="h-5 px-1.5"><SketchPanel pill ground="page" className="h-3 flex-1" /></SketchRow>
+              <SketchRow rule className="gap-1.5 px-2 py-[5px]"><SketchBar width={22} tone="strong" /><SketchBar width={46} /></SketchRow>
+              <SketchRow rule selected className="gap-1.5 px-2 py-[5px]"><SketchBar width={18} tone="strong" /><SketchBar width={36} /></SketchRow>
+              <SketchRow rule className="gap-1.5 px-2 py-[5px]"><SketchBar width={26} tone="strong" /><SketchBar width={40} /></SketchRow>
+            </span>
+          </SketchFrame>
+        </span>
+      </Specimen>
+      <Specimen label="Sunken ground: a card on a canvas, soft Compose, pill-end open folder" wide>
+        <span aria-hidden="true" className="block max-w-[360px]">
+          <SketchFrame wide ground="sunken" className="flex-col">
+            <span className="flex h-6 items-center gap-1.5 px-1.5">
+              <SketchIcon size={8} tone="strong"><Menu /></SketchIcon>
+              <SketchPanel pill ground="page" className="h-3.5 w-1/2" />
+            </span>
+            <span className="flex min-h-0 flex-1">
+              <span className="flex w-16 flex-col gap-1 pe-1">
+                <SketchButton tone="soft" className="ms-1 h-3.5 w-10" />
+                <SketchRow selected pill="end" className="h-2.5 gap-1 px-1"><SketchDot size={4} /><SketchBar width={30} /></SketchRow>
+              </span>
+              <SketchPanel ground="page" className="flex-1 flex-col">
+                <SketchRow rule className="gap-1.5 px-2 py-[5px]"><SketchBar width={22} tone="strong" /><SketchBar width={46} /></SketchRow>
+                <SketchRow rule className="gap-1.5 px-2 py-[5px]"><SketchBar width={18} tone="strong" /><SketchBar width={36} /></SketchRow>
+              </SketchPanel>
+            </span>
+          </SketchFrame>
+        </span>
+      </Specimen>
     </Specimens>
   );
 }
 
 export const sections: GallerySection[] = [
-  { id: "sketch", title: "Sketch", group: "Data", description: "Tiny drawings of the app that show what a setting does (accessibility presets, layouts): px sizes, theme colours, hidden from screen readers.", variants: 6, Demo: SketchDemo },
+  { id: "sketch", title: "Sketch", group: "Data", description: "Tiny drawings of the app that show what a setting does (accessibility presets, layouts): px sizes, theme colours, hidden from screen readers.", variants: 8, Demo: SketchDemo },
 ];

@@ -12,7 +12,10 @@
  *     <span class="xs-sketch-bar" data-tone="soft|strong|accent|lit" [data-thick] [data-grow]>  a line of text
  *     <span class="xs-sketch-dot" [data-tone="accent"]>  an avatar (soft) or a marker
  *     <span class="xs-sketch-link">                   an underlined link
- *     <span class="xs-sketch-panel" [data-edge="end|bottom"] [data-raised]>  a solid panel, a side column, a toast
+ *     (frame: [data-wide] a whole screen, full width x 128; [data-ground="sunken"] the second surface)
+ *     <span class="xs-sketch-panel" [data-edge="end|bottom"] [data-raised] [data-ground="page"] [data-pill]>  a solid panel, a side column, a toast, a card, a field
+ *     (row: [data-rule] a hairline under it; [data-pill="end"] rounded at the end)
+ *     <span class="xs-sketch-btn" [data-tone="soft"]>  a button (Compose)
  *     <span class="xs-sketch-tab">                    a lit browser tab
  *     <span class="xs-sketch-sample" data-kind="large|dyslexia">  a text sample
  *     <span class="xs-sketch-ic" [data-tone] [data-fill]>, <span class="xs-sketch-badge">  an icon, an icon on a disc
@@ -22,6 +25,9 @@
   border: 1px solid var(--xs-c-border); border-radius: var(--xs-r-check); background: var(--xs-c-bg); color: var(--xs-c-text);
   pointer-events: none; user-select: none;
 }
+
+.xs-sketch[data-wide] { width: 100%; height: 128px; }
+.xs-sketch[data-ground="sunken"] { background: var(--xs-c-surface2); }
 
 .xs-sketch-bar { display: block; flex: none; height: 3px; border-radius: var(--xs-ui-mark-r); background: var(--xs-c-muted); opacity: .35; }
 .xs-sketch-bar[data-tone="strong"] { background: var(--xs-c-text); opacity: .7; }
@@ -38,6 +44,9 @@
 /* the focus outline as the theme draws it: inset (the usual row focus) or thick (a low-vision preset) */
 .xs-sketch-row[data-focus="inset"] { outline: 2px solid var(--xs-c-focus); outline-offset: -2px; }
 .xs-sketch-row[data-focus="thick"] { outline: 2.5px solid var(--xs-c-focus); outline-offset: 0; }
+.xs-sketch-row[data-rule] { flex: none; border-radius: 0; border-bottom: 1px solid var(--xs-c-border); }
+.xs-sketch-row[data-rule]:last-child { border-bottom: 0; }
+.xs-sketch-row[data-pill="end"] { border-start-start-radius: 0; border-end-start-radius: 0; border-start-end-radius: 999px; border-end-end-radius: 999px; }
 
 .xs-sketch-link { display: block; flex: none; border-bottom: 2px solid var(--xs-c-primary); padding-bottom: 1px; }
 
@@ -46,6 +55,12 @@
 .xs-sketch-panel[data-edge="end"] { border-inline-end: 1px solid var(--xs-c-border); }
 .xs-sketch-panel[data-edge="bottom"] { border-bottom: 1px solid var(--xs-c-border); }
 .xs-sketch-panel[data-raised] { border: 1px solid var(--xs-c-border); box-shadow: var(--xs-shadow-pop); }
+.xs-sketch-panel[data-ground="page"] { background: var(--xs-c-bg); }
+.xs-sketch-panel[data-ground="page"]:not([data-edge]) { border: 1px solid var(--xs-c-border); }
+.xs-sketch-panel[data-pill] { border-radius: var(--xs-r-search); }
+
+.xs-sketch-btn { display: block; flex: none; border-radius: var(--xs-r-check); background: var(--xs-c-primary); }
+.xs-sketch-btn[data-tone="soft"] { background: color-mix(in srgb, var(--xs-c-primary) 25%, transparent); }
 
 .xs-sketch-tab {
   display: flex; align-items: center; min-width: 0;

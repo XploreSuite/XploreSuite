@@ -16,9 +16,16 @@ import { cn } from "@/lib/cn";
 
 type SpanProps = Omit<React.HTMLAttributes<HTMLSpanElement>, "children"> & { children?: React.ReactNode };
 
+export interface SketchFrameProps extends SpanProps {
+  /** As wide as its container and 128 px tall: a whole screen (a layout) rather than one detail. */
+  wide?: boolean;
+  /** The second surface instead of the page (a canvas the drawing's cards sit on). */
+  ground?: "sunken";
+}
+
 /** The drawing's frame: 104 x 68 px, the page ground, a hairline border. */
-export function SketchFrame({ className, ...props }: SpanProps) {
-  return <span data-slot="sketch" className={cn("xs-sketch", className)} {...props} />;
+export function SketchFrame({ wide, ground, className, ...props }: SketchFrameProps) {
+  return <span data-slot="sketch" className={cn("xs-sketch", className)} data-wide={wide ? "" : undefined} data-ground={ground} {...props} />;
 }
 
 export interface SketchBarProps extends SpanProps {
@@ -56,11 +63,24 @@ export interface SketchRowProps extends SpanProps {
   selected?: boolean;
   /** The theme's focus outline: inset (a focused row) or thick (the low-vision preset's outline). */
   focus?: "inset" | "thick";
+  /** A hairline under the row (the last one in its group has none), square corners: a mail list. */
+  rule?: boolean;
+  /** Rounded at the end only, square at the start: an open folder in a sidebar of pills. */
+  pill?: "end";
 }
 
 /** A list row. */
-export function SketchRow({ selected, focus, className, ...props }: SketchRowProps) {
-  return <span className={cn("xs-sketch-row", className)} data-sel={selected ? "" : undefined} data-focus={focus} {...props} />;
+export function SketchRow({ selected, focus, rule, pill, className, ...props }: SketchRowProps) {
+  return (
+    <span
+      className={cn("xs-sketch-row", className)}
+      data-sel={selected ? "" : undefined}
+      data-focus={focus}
+      data-rule={rule ? "" : undefined}
+      data-pill={pill}
+      {...props}
+    />
+  );
 }
 
 /** An underlined link: put a SketchBar tone="accent" inside. */
@@ -73,11 +93,29 @@ export interface SketchPanelProps extends SpanProps {
   edge?: "end" | "bottom";
   /** A floating panel (a toast): hairline border and the popover shadow. */
   raised?: boolean;
+  /** The page ground with a hairline instead of the second surface: a card or a field on a canvas. */
+  ground?: "page";
+  /** The theme's search-field rounding (a pill in the rounded themes): a search field. */
+  pill?: boolean;
 }
 
 /** A solid panel on the second surface: an image placeholder, a side column, a strip, a toast. */
-export function SketchPanel({ edge, raised, className, ...props }: SketchPanelProps) {
-  return <span className={cn("xs-sketch-panel", className)} data-edge={edge} data-raised={raised ? "" : undefined} {...props} />;
+export function SketchPanel({ edge, raised, ground, pill, className, ...props }: SketchPanelProps) {
+  return (
+    <span
+      className={cn("xs-sketch-panel", className)}
+      data-edge={edge}
+      data-raised={raised ? "" : undefined}
+      data-ground={ground}
+      data-pill={pill ? "" : undefined}
+      {...props}
+    />
+  );
+}
+
+/** A button: solid (the primary action, Compose) or soft (a tinted one). Its size is the caller's. */
+export function SketchButton({ tone = "solid", className, ...props }: SpanProps & { tone?: "solid" | "soft" }) {
+  return <span className={cn("xs-sketch-btn", className)} data-tone={tone === "soft" ? "soft" : undefined} {...props} />;
 }
 
 /** A browser tab lit in the primary colour (the tab title flashes instead of a sound). */

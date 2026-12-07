@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { SketchBar, SketchDot, SketchFrame, SketchIcon, SketchPanel, SketchRow, SketchSample } from "../sketch";
+import { SketchBar, SketchButton, SketchDot, SketchFrame, SketchIcon, SketchPanel, SketchRow, SketchSample } from "../sketch";
 
 const css = readFileSync(path.resolve(__dirname, "../styles/sketch.css"), "utf8");
 
@@ -44,6 +44,38 @@ describe("Sketch parts", () => {
     expect(container.querySelector(".xs-sketch-bar")).not.toHaveAttribute("data-tone");
     expect(container.querySelector(".xs-sketch-dot")).not.toHaveAttribute("data-tone");
     expect(container.querySelector(".xs-sketch-ic")).not.toHaveAttribute("data-tone");
+  });
+
+  it("draws a whole screen: wide frame, sunken ground, ruled and pill rows, page and pill panels, buttons", () => {
+    const { container } = render(
+      <SketchFrame wide ground="sunken">
+        <SketchButton className="h-3" />
+        <SketchButton tone="soft" />
+        <SketchRow rule selected />
+        <SketchRow pill="end" />
+        <SketchPanel ground="page" pill />
+      </SketchFrame>,
+    );
+    const frame = container.querySelector(".xs-sketch")!;
+    expect(frame).toHaveAttribute("data-wide", "");
+    expect(frame).toHaveAttribute("data-ground", "sunken");
+    const [solid, soft] = container.querySelectorAll(".xs-sketch-btn");
+    expect(solid).not.toHaveAttribute("data-tone");
+    expect(soft).toHaveAttribute("data-tone", "soft");
+    const [ruled, pill] = container.querySelectorAll(".xs-sketch-row");
+    expect(ruled).toHaveAttribute("data-rule", "");
+    expect(ruled).not.toHaveAttribute("data-pill");
+    expect(pill).toHaveAttribute("data-pill", "end");
+    const panel = container.querySelector(".xs-sketch-panel")!;
+    expect(panel).toHaveAttribute("data-ground", "page");
+    expect(panel).toHaveAttribute("data-pill", "");
+    // the default frame stays the 104 x 68 detail
+    const { container: plain } = render(<SketchFrame />);
+    expect(plain.querySelector(".xs-sketch")).not.toHaveAttribute("data-wide");
+    expect(plain.querySelector(".xs-sketch")).not.toHaveAttribute("data-ground");
+    expect(css).toMatch(/\.xs-sketch\[data-wide\]\s*\{\s*width:\s*100%;\s*height:\s*128px;/);
+    expect(css).toMatch(/\.xs-sketch-panel\[data-pill\]\s*\{\s*border-radius:\s*var\(--xs-r-search\)/);
+    expect(css).toMatch(/\.xs-sketch-btn\s*\{[^}]*background:\s*var\(--xs-c-primary\)/);
   });
 
   it("styles: theme colours, the theme focus outline, the dyslexia preset's font", () => {

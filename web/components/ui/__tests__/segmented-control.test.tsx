@@ -93,4 +93,31 @@ describe('SegmentedControl', () => {
     render(<SegmentedControl aria-label="View" block defaultValue="day" options={OPTIONS} />);
     expect(screen.getByRole('radiogroup')).toHaveAttribute('data-block', '');
   });
+
+  it('columns lays the options in a grid and keeps the arrows in reading order', () => {
+    const corners = [
+      { value: 'top-left', label: 'Top left' },
+      { value: 'top-right', label: 'Top right' },
+      { value: 'bottom-left', label: 'Bottom left' },
+      { value: 'bottom-right', label: 'Bottom right' },
+    ];
+    const onValueChange = vi.fn();
+    render(<SegmentedControl aria-label="Corner" columns={2} defaultValue="top-right" options={corners} onValueChange={onValueChange} />);
+    const group = screen.getByRole('radiogroup', { name: 'Corner' });
+    expect(group).toHaveAttribute('data-columns', '2');
+    expect(group.style.getPropertyValue('--xs-seg-cols')).toBe('2');
+    expect(screen.getAllByRole('radio').map((r) => r.textContent)).toEqual(['Top left', 'Top right', 'Bottom left', 'Bottom right']);
+    const topRight = screen.getByRole('radio', { name: 'Top right' });
+    topRight.focus();
+    fireEvent.keyDown(topRight, { key: 'ArrowRight' });
+    expect(onValueChange).toHaveBeenLastCalledWith('bottom-left');
+    expect(screen.getByRole('radio', { name: 'Bottom left' })).toHaveFocus();
+    fireEvent.keyDown(screen.getByRole('radio', { name: 'Bottom left' }), { key: 'ArrowUp' });
+    expect(onValueChange).toHaveBeenLastCalledWith('top-right');
+  });
+
+  it('one column or none leaves the row layout alone', () => {
+    render(<SegmentedControl aria-label="View" defaultValue="day" options={OPTIONS} />);
+    expect(screen.getByRole('radiogroup')).not.toHaveAttribute('data-columns');
+  });
 });

@@ -11,7 +11,9 @@
 //   <SegmentedControl aria-label="Mode" value={pref} onValueChange={setPref}
 //     options={[{ value: "light", label: "Light", icon: <Sun className="xs-ic" /> }, …]} />
 //   uncontrolled: defaultValue="week"; size="sm|md|lg"; block (full width, equal shares) or
-//   block="fit" (full width, each option as wide as its label plus a share of the rest); disabled.
+//   block="fit" (full width, each option as wide as its label plus a share of the rest); disabled;
+//   columns={2}: the options in a grid of that many columns, for a choice that is spatial (four
+//   corners as a 2 x 2). Arrows still move in reading order; the thumb slides in both directions.
 //   On a touch screen (pointer: coarse) every option is at least 44px tall.
 import * as React from "react";
 import { cn } from "@/lib/cn";
@@ -41,19 +43,24 @@ export interface SegmentedControlProps<V extends string = string>
    */
   block?: boolean | "fit";
   disabled?: boolean;
+  /**
+   * Lay the options out in a grid of this many columns (four corners as a 2 x 2), in reading order.
+   * The arrow keys keep moving through them in that order.
+   */
+  columns?: number;
   /** Name of the group, when no visible label names it with aria-labelledby. */
   "aria-label"?: string;
 }
 
 function SegmentedControlInner<V extends string>(
-  { options, value, defaultValue, onValueChange, size = "md", block, disabled, className, onKeyDown, ...rest }: SegmentedControlProps<V>,
+  { options, value, defaultValue, onValueChange, size = "md", block, disabled, columns, className, onKeyDown, ...rest }: SegmentedControlProps<V>,
   ref: React.ForwardedRef<HTMLDivElement>,
 ) {
   const [inner, setInner] = React.useState<V | undefined>(defaultValue ?? options.find((o) => !o.disabled)?.value);
   const current = value !== undefined ? value : inner;
   const rootRef = React.useRef<HTMLDivElement | null>(null);
   const itemRefs = React.useRef<Array<HTMLButtonElement | null>>([]);
-  const [thumb, setThumb] = React.useState<{ x: number; w: number; animate: boolean } | null>(null);
+  const [thumb, setThumb] = React.useState<{ x: number; y: number; w: number; h: number; animate: boolean } | null>(null);
   const measured = React.useRef(false);
 
   const setRefs = (el: HTMLDivElement | null) => {
@@ -77,14 +84,14 @@ function SegmentedControlInner<V extends string>(
       setThumb(null);
       return;
     }
-    const next = { x: el.offsetLeft, w: el.offsetWidth, animate: measured.current };
+    const next = { x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight, animate: measured.current };
     measured.current = true;
-    setThumb((prev) => (prev && prev.x === next.x && prev.w === next.w ? prev : next));
+    setThumb((prev) => (prev && prev.x === next.x && prev.y === next.y && prev.w === next.w && prev.h === next.h ? prev : next));
   }, [selectedIndex]);
 
   React.useLayoutEffect(() => {
     place();
-  }, [place, options.length, size, block]);
+  }, [place, options.length, size, block, columns]);
 
   // Labels change width with the font loading and the container with the window.
   React.useEffect(() => {
@@ -120,8 +127,13 @@ function SegmentedControlInner<V extends string>(
   // The one tab stop: the checked option, or the first enabled one when none is checked.
   const tabStop = selectedIndex >= 0 && !options[selectedIndex].disabled ? selectedIndex : enabledIndexes[0];
 
-  const style = thumb
-    ? ({ ...rest.style, "--xs-seg-x": `${thumb.x}px`, "--xs-seg-w": `${thumb.w}px` } as React.CSSProperties)
+  const grid = columns && columns > 1 ? { "--xs-seg-cols": columns } : null;
+  const style = thumb || grid
+    ? ({
+        ...rest.style,
+        ...grid,
+        ...(thumb ? { "--xs-seg-x": `${thumb.x}px`, "--xs-seg-y": `${thumb.y}px`, "--xs-seg-w": `${thumb.w}px`, "--xs-seg-h": `${thumb.h}px` } : null),
+      } as React.CSSProperties)
     : rest.style;
 
   return (
@@ -132,6 +144,7 @@ function SegmentedControlInner<V extends string>(
       data-slot="segmented-control"
       data-size={size}
       data-block={block === "fit" ? "fit" : block ? "" : undefined}
+      data-columns={grid ? columns : undefined}
       data-thumb={thumb ? (thumb.animate ? "" : "instant") : undefined}
       className={cn("xs-seg", className)}
       onKeyDown={handleKeyDown}
