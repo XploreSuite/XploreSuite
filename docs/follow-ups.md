@@ -76,3 +76,16 @@ came from, what goes wrong, and the planned fix.
   (for example a sorted listing of `node_modules/**/package.json` name@version, hashed).
 - Test: the release build fails if the staging folder's `node_modules` exists before `npm ci` or is a symlink, and
   the provenance line with the lockfile hash is checked by the release checklist.
+
+## Office cold create: the create POST waits behind the prewarm's main-thread work
+
+- From: the office timing passes on run15 and RC4 of 0.1.0-alpha.1, 7 December 2026 (`tools/perf/office-timing-pass.sh`).
+- What happens: when "New" is clicked while the prewarmed editor is still loading, the create request (`POST /jmap/`)
+  takes far longer than the server does. RC4 pptx cold: 854 ms total against 171 ms on the server (prewarm ready
+  870 ms after the click; editable 2024 ms). run15 docx cold: 885 ms against 171. The request stalled only 1 ms, so
+  the time is not spent on the network: the request waits behind the prewarm's main-thread work. When the prewarm is
+  ready before the click, the same request takes 154–165 ms (RC4 docx and xlsx cold: editable in 820 and 983 ms).
+- Planned fix: send the create request before the prewarm starts its heavy work, or have the prewarm yield to the
+  main thread between steps, so a click during the prewarm is not queued behind it.
+- Test: a timing row where the prewarm is still loading at the click shows the create POST within about 250 ms of its
+  server time.
