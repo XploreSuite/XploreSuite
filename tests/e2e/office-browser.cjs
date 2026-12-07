@@ -67,10 +67,19 @@ function zipText(buf, re, label) {
 
 // ---- browser helpers ----
 async function signIn(page, user, pw) {
+  // The sign-in page hides its form while it looks up the OAuth client (/api/auth/client), then
+  // shows it again. Wait for the lookup's answer and the form shown after it: an isVisible() check
+  // in the hidden window skipped the username, and the click then sent an empty one.
+  const clientLookup = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/auth/client', { timeout: 60000 });
+  clientLookup.catch(() => {}); // awaited below; no unhandled rejection if goto fails first
   await page.goto(`${BASE}/webmail/`, { waitUntil: 'load' });
-  await page.waitForSelector('#password', { timeout: 30000 });
+  await clientLookup;
+  await page.waitForFunction(() => {
+    const f = document.getElementById('login-form');
+    return !!f && !f.hidden && f.offsetParent !== null;
+  }, null, { timeout: 30000, polling: 250 });
   const u = page.locator('#username');
-  if (await u.isVisible() && !(await u.inputValue())) await u.fill(user);
+  if (!(await u.inputValue())) await u.fill(user);
   await page.locator('#password').fill(pw);
   await page.locator('#submit-btn').click();
   try { await page.waitForSelector('#allow-btn', { timeout: 4000 }); await page.locator('#allow-btn').click(); } catch { /* no consent */ }
