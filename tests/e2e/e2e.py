@@ -1081,7 +1081,9 @@ def t_xs_appearance(ctx):
         got = r[0][1]["list"][0]
         check(got.get("defaultTheme") == "bold-navy" and got.get("lockTheme") is True, "x:XsAppearance/get %r" % got)
         ok, res = appearance_set(ctx, adm, {"defaultTheme": "neon"})
-        check(not ok and "invalidProperties" in json.dumps(res), "an unknown theme was not refused: %r" % res)
+        check(not ok and res.get("type") == "validationFailed"
+              and any(e.get("property") == "defaultTheme" for e in res.get("validationErrors", [])),
+              "an unknown theme was not refused on defaultTheme: %r" % res)
         check(appearance_get_public(ctx)["defaultTheme"] == "bold-navy", "a refused update changed the answer")
         ok, res = appearance_set(ctx, ctx.auth("alice"), {"defaultTheme": "paper-ink"})
         check(not ok, "a user without the SystemSettings permission set the organisation appearance: %r" % res)
