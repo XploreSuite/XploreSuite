@@ -1,11 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //
 // Gallery: parts of the settings pages (settings lane S2): SwatchPicker (a tag's colour out of the
-// palette, rows of shades) and ColorWell (the browser's colour dialog) for a colour of one's own.
+// palette, rows of shades) and ColorWell (the browser's colour dialog) for a colour of one's own;
+// SortableList / SortableRow (rules, tags and folders in the user's order: drag, or MoveButtons).
 "use client";
 
 import * as React from "react";
+import { MoveButtons } from "../../move-buttons";
+import { SortableList, SortableRow } from "../../sortable-row";
 import { ColorWell, SwatchPicker, type SwatchOption } from "../../swatch-picker";
+import { Switch } from "../../switch";
 import { Text } from "../../text";
 import { Pane, Specimen, Specimens } from "../demo";
 import type { GallerySection } from "../types";
@@ -41,6 +45,49 @@ function SwatchPickerDemo() {
   );
 }
 
+function SortableRowDemo() {
+  const [items, setItems] = React.useState([
+    { id: "a", name: "Newsletters to Reading", on: true },
+    { id: "b", name: "Invoices from Acme", on: false },
+    { id: "c", name: "Team updates", on: true },
+  ]);
+  const [dragged, setDragged] = React.useState<number | null>(null);
+  const [over, setOver] = React.useState<number | null>(null);
+  const move = (from: number, to: number) => setItems((list) => {
+    const next = [...list];
+    const [item] = next.splice(from, 1);
+    next.splice(to, 0, item);
+    return next;
+  });
+  return (
+    <Specimens>
+      <Specimen label="SortableRow: rest, off (dimmed); drag one onto another (drop target ringed, dragged row faded); MoveButtons for the keyboard">
+        <Pane>
+          <SortableList label="Rules">
+            {items.map((item, i) => (
+              <SortableRow
+                key={item.id}
+                dimmed={!item.on}
+                dragging={dragged === i}
+                dropTarget={over === i && dragged !== i}
+                onDragStart={() => setDragged(i)}
+                onDragOver={(e) => { e.preventDefault(); setOver(i); }}
+                onDrop={() => { if (dragged !== null) move(dragged, i); setDragged(null); setOver(null); }}
+                onDragEnd={() => { setDragged(null); setOver(null); }}
+              >
+                <Switch checked={item.on} aria-label={item.name} onCheckedChange={(on) => setItems((list) => list.map((x) => (x.id === item.id ? { ...x, on } : x)))} />
+                <Text size="sm" weight="medium" truncate className="flex-1 min-w-0">{item.name}</Text>
+                <MoveButtons index={i} count={items.length} name={item.name} onMove={move} />
+              </SortableRow>
+            ))}
+          </SortableList>
+        </Pane>
+      </Specimen>
+    </Specimens>
+  );
+}
+
 export const sections: GallerySection[] = [
+  { id: "sortable-row", title: "Sortable list", group: "Data", description: "Rows in the user's order (filter rules, tags, folders): a drag grip, a drop target, a dimmed row that is off; MoveButtons keep it usable without dragging.", variants: 1, Demo: SortableRowDemo },
   { id: "swatch-picker", title: "Swatch picker", group: "Inputs", description: "One colour out of a palette (a tag's colour): a radio group of round swatches in rows, and a ColorWell for a colour of one's own.", variants: 2, Demo: SwatchPickerDemo },
 ];

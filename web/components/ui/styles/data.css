@@ -14,7 +14,10 @@
  *   <svg class="xs-spinner" data-size="sm|md|lg">   <svg class="xs-progress-ring">
  *   <dl class="xs-kv" data-layout="grid|stacked">   <ul class="xs-tree" role="tree">
  *   <div class="xs-card" [data-interactive]>   <div class="xs-empty">   <div class="xs-stat">
- *   <span class="xs-avatar" data-size="xs|sm|top|md|lg" data-tone="theme|person|warning">  */
+ *   <span class="xs-avatar" data-size="xs|sm|top|md|lg" data-tone="theme|person|warning">
+ *   <div class="xs-sort-list" role="list"> <div class="xs-sort-row" role="listitem" draggable [data-dragging]
+ *        [data-drop] [data-dim] [data-bare] [data-selected]> <svg class="xs-sort-grip" [data-pointer-only]>
+ *                                                                                    SortableList / SortableRow  */
 
 /* ---------------------------------------------------------------- list header (.lh) */
 .xs-list-hd {
@@ -509,3 +512,24 @@ html:root[data-focus-always="on"] .xs-tree-item:focus:focus:focus:focus:focus { 
   .xs-row-dot, .xs-tree-twisty, .xs-disclosure > .xs-ic { transition: none; }
   .xs-collapsible[data-state="open"] { animation: none; }
 }
+
+/* ---------------------------------------------------------------- sortable list (user-ordered rows) */
+.xs-sort-list { display: flex; flex-direction: column; gap: 6px; }
+.xs-sort-row {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-width: 0;
+  padding: 10px 12px; border: 1px solid var(--xs-c-border); border-radius: var(--xs-r-row);
+  background: var(--xs-c-surface); color: var(--xs-c-text);
+  transition: background var(--xs-dur-fast) var(--xs-ease-standard), opacity var(--xs-dur-fast) var(--xs-ease-standard);
+}
+@media (min-width: 640px) { .xs-sort-row { flex-wrap: nowrap; } }
+.xs-sort-row:hover { background: var(--xs-c-hover); }
+.xs-sort-row[data-drop] { background: var(--xs-c-sel); box-shadow: inset 0 0 0 1px var(--xs-c-primary); border-color: var(--xs-c-primary); }
+.xs-sort-row[data-dim] { opacity: 0.6; }
+.xs-sort-row[data-dragging] { opacity: 0.4; }
+.xs-sort-row[data-bare] { flex-wrap: nowrap; border-color: transparent; background: transparent; padding-block: 6px; }
+.xs-sort-row[data-bare]:hover { background: var(--xs-c-hover); }
+.xs-sort-row[data-selected], .xs-sort-row[data-selected]:hover { background: var(--xs-c-sel); }
+.xs-sort-grip { flex: none; color: var(--xs-c-muted); cursor: grab; }
+.xs-sort-row:active .xs-sort-grip { cursor: grabbing; }
+.xs-sort-row:hover .xs-sort-grip { color: var(--xs-c-text); }
+@media (pointer: coarse) { .xs-sort-grip[data-pointer-only] { display: none; } }
