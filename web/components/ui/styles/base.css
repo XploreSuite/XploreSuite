@@ -78,6 +78,8 @@
 /* DividedList (divided-list.tsx): a plain bordered list of rows (a summary, a list of files): hairlines between rows. */
 .xs-divided { margin: 0; padding: 0; list-style: none; border: 1px solid var(--xs-c-border); border-radius: var(--xs-r-card); }
 .xs-divided > * + * { border-top: 1px solid var(--xs-c-border); }
+/* bare: only the hairlines between rows (sections of a form), no frame */
+.xs-divided[data-bare] { border: 0; border-radius: 0; }
 /* Mark (mark.tsx): highlighted words (a search match inside a snippet). */
 .xs-mark { background: var(--xs-c-warn-bg); color: inherit; border-radius: var(--xs-ui-mark-r); }
 

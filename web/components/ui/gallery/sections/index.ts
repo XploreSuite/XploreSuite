@@ -24,6 +24,7 @@ import { sections as editorToolbarSections } from "./editor-toolbar";
 import { sections as conversation } from "./conversation";
 import { sections as tasks } from "./tasks";
 import { sections as calendarEditor } from "./calendar-editor";
+import { sections as contactsEditor } from "./contacts-editor";
 import { sections as calendarGrid } from "./calendar-grid";
 
-export const GALLERY_SECTIONS: GallerySection[] = [...brand, ...shell, ...actions, ...inputs, ...data, ...overlays, ...navigation, ...office, ...listParts, ...listToolbars, ...tasks, ...listPickers, ...panes, ...reader, ...textRoles, ...compose, ...mailDialogs, ...mailApp, ...mailShell, ...composeForms, ...editorToolbarSections, ...conversation, ...calendarEditor, ...calendarGrid];
+export const GALLERY_SECTIONS: GallerySection[] = [...brand, ...shell, ...actions, ...inputs, ...data, ...overlays, ...navigation, ...office, ...listParts, ...listToolbars, ...tasks, ...listPickers, ...panes, ...reader, ...textRoles, ...compose, ...mailDialogs, ...mailApp, ...mailShell, ...composeForms, ...editorToolbarSections, ...conversation, ...calendarEditor, ...calendarGrid, ...contactsEditor];
