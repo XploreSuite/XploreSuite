@@ -22,7 +22,7 @@ const UNDER_THE_BAR: Record<string, string> = {
   'components/file-drop/file-drop-host.tsx::bg-background/85': 'the drop target: a see-through layer with its message centred',
   'components/contacts/directory-picker-dialog.tsx::bg-scrim': 'scrim behind a centred dialog',
   'components/protocol/protocol-account-picker.tsx::items-center justify-center': 'scrim behind a centred dialog',
-  'components/files/file-picker-dialog.tsx::bg-scrim': 'scrim behind a centred dialog',
+  'components/files/file-picker-dialog.tsx::xs-scrim': 'scrim behind a centred dialog',
   'components/tour/tour-overlay.tsx::z-[9998]': "the tour's spotlight layer: dims the whole page, the bar included",
   'components/files/files-app.tsx::bg-scrim': 'scrim behind a centred dialog',
   'components/app-lock/lock-screen.tsx::z-[100001]': 'the lock screen',
