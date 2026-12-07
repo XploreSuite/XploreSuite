@@ -3,7 +3,14 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { SettingsSection, SettingItem, ToggleSwitch, Select } from './settings-section';
+import { Badge } from '@/components/ui/badge';
+import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { EditorFrame } from '@/components/ui/compose-forms';
+import { Input } from '@/components/ui/input';
+import { Spinner } from '@/components/ui/spinner';
+import { Text } from '@/components/ui/text';
 import { RichTextEditor } from '@/components/email/rich-text-editor';
 import { VacationFiltersError, useVacationStore, type VacationForwardSettings } from '@/stores/vacation-store';
 import { useAuthStore } from '@/stores/auth-store';
@@ -15,9 +22,8 @@ import { ownDomains } from '@/lib/sieve/vacation-audience';
 import { sanitizeEmailHtml } from '@/lib/email-sanitization';
 import { htmlToPlainText } from '@/lib/html-to-text';
 import { isValidEmail } from '@/lib/validation';
-import { Loader2, AlertTriangle, Eye, EyeOff, Check } from '@/components/icons';
+import { AlertTriangle, Eye, EyeOff, Check } from '@/components/icons';
 import { toast } from '@/stores/toast-store';
-import { cn } from '@/lib/utils';
 import { VacationCalendarBlock, VacationFilterWarning } from './vacation-calendar-block';
 import { VacationTemplatePicker } from './vacation-template-picker';
 import type { FilledVacationTemplate } from '@/lib/vacation-templates';
@@ -63,13 +69,9 @@ function StatusSwitch({ checked, onChange, activeLabel, inactiveLabel }: {
 }) {
   return (
     <div className="flex items-center gap-3">
-      <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${
-        checked
-          ? 'bg-success-soft text-success'
-          : 'bg-muted text-muted-foreground'
-      }`}>
+      <Badge variant={checked ? 'success' : 'secondary'}>
         {checked ? activeLabel : inactiveLabel}
-      </span>
+      </Badge>
       <ToggleSwitch checked={checked} onChange={onChange} />
     </div>
   );
@@ -81,9 +83,6 @@ function utcToLocalDatetime(utcIso: string, timeZone: string): string {
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${w.year}-${pad(w.month)}-${pad(w.day)}T${pad(w.hour)}:${pad(w.minute)}`;
 }
-
-const DATE_FIELD =
-  'max-w-full px-3 py-1.5 text-sm rounded-md bg-muted border border-border text-foreground focus:outline-hidden transition-colors duration-150 hover:border-muted-foreground';
 
 // The latest moment the date fields offer: a later year has no room in the
 // four digits a stored date has.
@@ -506,9 +505,9 @@ export function VacationSettings() {
   if (!isSupported) {
     return (
       <SettingsSection title={t('title')} description={t('description')}>
-        <div className="text-sm text-muted-foreground py-4">
+        <Text as="div" size="sm" tone="muted" className="py-4">
           {t('not_supported')}
-        </div>
+        </Text>
       </SettingsSection>
     );
   }
@@ -516,10 +515,10 @@ export function VacationSettings() {
   if (isLoading) {
     return (
       <SettingsSection title={t('title')} description={t('description')}>
-        <div className="flex items-center gap-2 py-4 text-sm text-muted-foreground">
-          <Loader2 className="w-4 h-4 animate-spin" />
+        <Text as="div" size="sm" tone="muted" className="flex items-center gap-2 py-4">
+          <Spinner size="sm" />
           {t('loading')}
-        </div>
+        </Text>
       </SettingsSection>
     );
   }
@@ -527,30 +526,34 @@ export function VacationSettings() {
   if (error) {
     return (
       <SettingsSection title={t('title')} description={t('description')}>
-        <div className="text-sm text-destructive py-4">
+        <Text as="div" size="sm" tone="bad" className="py-4">
           {t('fetch_error')}
-        </div>
+        </Text>
       </SettingsSection>
     );
   }
 
   return (
     <div className="space-y-6">
-      <div role="status" aria-live="polite" className="flex justify-end items-center gap-1.5 min-h-4 -mb-4 text-xs text-muted-foreground">
+      <Text as="div" size="xs" tone="muted" role="status" aria-live="polite" className="flex justify-end items-center gap-1.5 min-h-4 -mb-4">
         {isSaving ? (
-          <><Loader2 className="w-3.5 h-3.5 animate-spin" />{t('saving')}</>
+          <><Spinner size="sm" />{t('saving')}</>
         ) : savedOnce && !userChanges ? (
-          <><Check className="w-3.5 h-3.5" />{t('saved')}</>
+          <><Check className="xs-ic" data-size="xs" aria-hidden="true" />{t('saved')}</>
         ) : null}
-      </div>
+      </Text>
       {notRunning && (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md bg-warning/10 px-3 py-2 text-sm text-warning">
-          <AlertTriangle className="w-4 h-4 flex-shrink-0" />
-          <span className="flex-1 min-w-0">{t('warnings.not_running')}</span>
-          <Button size="xs" variant="outline" onClick={() => void handleSave()} disabled={isSaving || hasBlockingError}>
-            {t('save')}
-          </Button>
-        </div>
+        <Banner
+          variant="warning"
+          layout="callout"
+          actions={(
+            <Button size="sm" variant="secondary" onClick={() => void handleSave()} disabled={isSaving || hasBlockingError}>
+              {t('save')}
+            </Button>
+          )}
+        >
+          {t('warnings.not_running')}
+        </Banner>
       )}
       {/* The switch first, then who gets it and when; the period applies to forwarding too. */}
       <SettingsSection id="reply" title={t('title')} description={t('status.description')}>
@@ -580,7 +583,7 @@ export function VacationSettings() {
           label={tx('from_label')}
           description={tx('from_description')}
         >
-          <input
+          <Input
             ref={fromRef}
             type={dateFieldType('from')}
             max={dateFieldType('from') === 'datetime-local' ? DATE_INPUT_MAX : undefined}
@@ -592,7 +595,6 @@ export function VacationSettings() {
             aria-label={tx('from_label')}
             aria-invalid={!!fromError}
             aria-describedby={fromError ? 'vacation-from-error' : undefined}
-            className={cn(DATE_FIELD, fromError && 'border-destructive hover:border-destructive')}
           />
         </SettingItem>
         <FieldMessage id="vacation-from-error" text={fromError} />
@@ -601,7 +603,7 @@ export function VacationSettings() {
           label={tx('until_label')}
           description={tx('until_description')}
         >
-          <input
+          <Input
             ref={toRef}
             type={dateFieldType('to')}
             max={dateFieldType('to') === 'datetime-local' ? DATE_INPUT_MAX : undefined}
@@ -613,7 +615,6 @@ export function VacationSettings() {
             aria-label={tx('until_label')}
             aria-invalid={!!toError}
             aria-describedby={toError ? 'vacation-to-error' : undefined}
-            className={cn(DATE_FIELD, toError && 'border-destructive hover:border-destructive')}
           />
         </SettingItem>
         <FieldMessage id="vacation-to-error" text={toError} />
@@ -639,25 +640,19 @@ export function VacationSettings() {
           label={t('message.subject_label')}
           description={t('message.subject_description')}
         >
-          <input
+          <Input
             type="text"
             value={localSubject}
             onChange={(e) => changeTyped(setLocalSubject)(e.target.value)}
             placeholder={t('message.subject_placeholder')}
             aria-label={t('message.subject_label')}
             aria-invalid={oversize.subject}
-            className="w-64 max-w-full px-3 py-1.5 text-sm rounded-md bg-muted border border-border text-foreground placeholder:text-muted-foreground focus:outline-hidden transition-colors duration-150 hover:border-muted-foreground"
+            className="w-64 max-w-full"
           />
         </SettingItem>
         <FieldMessage text={oversize.subject && sizeLimits ? t('warnings.subject_too_long', { max: sizeLimits.subject }) : null} />
-        <div className="py-3" data-search-label={tx('message_label')}>
-          <span id="vacation-body-label" className="text-sm font-medium text-foreground block mb-1">
-            {tx('message_label')}
-          </span>
-          <p className="text-xs text-muted-foreground mb-2">
-            {tx('message_description')}
-          </p>
-          <div className={cn('rounded-md border overflow-hidden', bodyError ? 'border-destructive' : 'border-border')}>
+        <SettingItem label={tx('message_label')} description={tx('message_description')} wide>
+          <EditorFrame invalid={!!bodyError}>
             <RichTextEditor
               content={localBody}
               onChange={editBody}
@@ -666,9 +661,9 @@ export function VacationSettings() {
               ariaInvalid={!!bodyError}
               ariaDescribedBy={bodyError ? 'vacation-body-error' : undefined}
             />
-          </div>
-          <FieldMessage id="vacation-body-error" text={bodyError} />
-        </div>
+          </EditorFrame>
+        </SettingItem>
+        <FieldMessage id="vacation-body-error" text={bodyError} />
       </SettingsSection>
 
       {(() => {
@@ -676,22 +671,27 @@ export function VacationSettings() {
         if (bodyEmpty) return null;
         return (
           <SettingsSection title={t('preview.title')}>
-            <button
-              type="button"
-              onClick={() => setShowPreview(!showPreview)}
-              className="flex items-center gap-2 text-sm text-primary hover:underline"
-            >
-              {showPreview ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-              {showPreview ? t('preview.hide') : t('preview.show')}
-            </button>
+            <div>
+              <Button
+                type="button"
+                variant="link"
+                onClick={() => setShowPreview(!showPreview)}
+                aria-expanded={showPreview}
+                leadingIcon={showPreview ? <EyeOff className="xs-ic" aria-hidden="true" /> : <Eye className="xs-ic" aria-hidden="true" />}
+              >
+                {showPreview ? t('preview.hide') : t('preview.show')}
+              </Button>
+            </div>
             {showPreview && (
-              <div className="mt-3 p-4 rounded border border-border bg-background">
+              <Card className="mt-3 p-4">
                 {localSubject && (
-                  <p className="font-medium text-foreground mb-2">{localSubject}</p>
+                  <Text as="p" weight="medium" className="mb-2">{localSubject}</Text>
                 )}
                 {showHtmlPreview ? (
-                  <div
-                    className="text-sm text-foreground [&_a]:text-primary [&_a]:underline"
+                  <Text
+                    as="div"
+                    size="sm"
+                    className="xs-prose"
                     // Preview renders into the app's own DOM. Intercept anchor
                     // clicks so following a link doesn't navigate the whole app
                     // away (and lose the unsaved responder), opening a new tab.
@@ -705,9 +705,9 @@ export function VacationSettings() {
                     dangerouslySetInnerHTML={{ __html: payload.sanitizedHtml ?? '' }}
                   />
                 ) : (
-                  <p className="text-sm text-muted-foreground whitespace-pre-wrap">{payload.textBody}</p>
+                  <Text as="p" size="sm" tone="muted" className="whitespace-pre-wrap">{payload.textBody}</Text>
                 )}
-              </div>
+              </Card>
             )}
           </SettingsSection>
         );
@@ -725,14 +725,14 @@ export function VacationSettings() {
           </SettingItem>
           {/* The address shows while forwarding is off, so it can be filled in before switching on. */}
           <SettingItem label={t('forward.to_label')}>
-            <input
+            <Input
               type="email"
               value={forwardTo}
               onChange={(e) => changeTyped(setForwardTo)(e.target.value)}
               placeholder={t('forward.to_placeholder')}
               aria-label={t('forward.to_label')}
               aria-invalid={forwardInvalid || (needAddress && !isValidEmail(forwardTo))}
-              className="w-64 max-w-full px-3 py-1.5 text-sm rounded-md bg-muted border border-border text-foreground placeholder:text-muted-foreground focus:outline-hidden transition-colors duration-150 hover:border-muted-foreground"
+              className="w-64 max-w-full"
             />
           </SettingItem>
           <FieldMessage
@@ -759,15 +759,9 @@ export function VacationSettings() {
 function FieldMessage({ id, text, warning = false }: { id?: string; text: string | null; warning?: boolean }) {
   if (!text) return null;
   return (
-    <p
-      id={id}
-      className={cn(
-        'flex items-start gap-1.5 -mt-1 pb-2 text-xs',
-        warning ? 'text-warning' : 'text-destructive',
-      )}
-    >
-      <AlertTriangle className="w-3.5 h-3.5 mt-px flex-shrink-0" />
+    <Text as="p" id={id} size="xs" tone={warning ? 'warn' : 'bad'} className="flex items-start gap-1.5 -mt-1 pb-2">
+      <AlertTriangle className="xs-ic mt-px flex-shrink-0" data-size="xs" aria-hidden="true" />
       <span>{text}</span>
-    </p>
+    </Text>
   );
 }

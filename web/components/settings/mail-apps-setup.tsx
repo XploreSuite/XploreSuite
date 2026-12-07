@@ -2,7 +2,13 @@
 
 import { useEffect, useId, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Check, Copy, Loader2, Monitor } from '@/components/icons';
+import { Check, Copy, Monitor } from '@/components/icons';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Field } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
+import { Spinner } from '@/components/ui/spinner';
+import { Text } from '@/components/ui/text';
 import { useAuthStore } from '@/stores/auth-store';
 import { useIdentityStore } from '@/stores/identity-store';
 import { fetchMailClientConfig, type MailClientConfig, type MailSocketSecurity } from '@/lib/mail-client-config';
@@ -30,27 +36,21 @@ function CopyRow({ label, value, detail }: { label: string; value: string; detai
 
   return (
     <div data-testid="mail-apps-row">
-      <label htmlFor={id} className="mb-1 block text-xs text-muted-foreground">{label}</label>
-      <div className="flex rounded-lg">
-        <input
-          id={id}
-          type="text"
-          readOnly
-          dir="ltr"
-          value={value}
-          className="py-2 px-3 block w-full min-w-0 bg-background border border-border border-e-transparent rounded-s-lg text-sm text-foreground focus:z-10 focus:border-ring"
-        />
-        <button
+      <Field label={label} hint={detail}>
+        <Input id={id} type="text" readOnly dir="ltr" value={value} />
+      </Field>
+      <div className="mt-1">
+        <Button
           type="button"
+          size="sm"
+          variant="secondary"
           onClick={copy}
           aria-label={t('copy_label', { name: label })}
-          className="h-[38px] px-3 shrink-0 inline-flex items-center gap-1.5 rounded-e-lg border border-border bg-muted text-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground focus:outline-hidden"
+          leadingIcon={copied ? <Check className="xs-ic" data-size="xs" aria-hidden="true" /> : <Copy className="xs-ic" data-size="xs" aria-hidden="true" />}
         >
-          {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
           <span aria-hidden="true">{copied ? tSecurity('email_client.copied') : tSecurity('email_client.copy')}</span>
-        </button>
+        </Button>
       </div>
-      {detail && <p className="mt-1 text-xs text-muted-foreground">{detail}</p>}
     </div>
   );
 }
@@ -90,13 +90,13 @@ export function MailAppsSetup() {
   return (
     <div className="space-y-3">
       <div className="flex items-center gap-2">
-        <Monitor className="w-4 h-4 text-muted-foreground" />
-        <h4 data-search-label={tSecurity('email_client.title')} className="text-sm font-medium text-foreground">
+        <Text tone="muted"><Monitor className="xs-ic" data-size="sm" aria-hidden="true" /></Text>
+        <Text as="h4" size="sm" weight="medium" data-search-label={tSecurity('email_client.title')}>
           {tSecurity('email_client.title')}
-        </h4>
+        </Text>
       </div>
-      <p className="text-xs text-muted-foreground">{tSecurity('email_client.description')}</p>
-      <div className="p-3 bg-muted/70 dark:bg-muted/40 rounded-md space-y-3">
+      <Text as="p" size="xs" tone="muted">{tSecurity('email_client.description')}</Text>
+      <Card ground="sunken" className="p-3 space-y-3">
         <CopyRow label={tSecurity('email_client.jmap_username_label')} value={config?.username || username} />
         {config?.imap && (
           <CopyRow
@@ -115,15 +115,15 @@ export function MailAppsSetup() {
         {config?.caldav && <CopyRow label={t('caldav')} value={config.caldav} />}
         {config?.carddav && <CopyRow label={t('carddav')} value={config.carddav} />}
         {loading ? (
-          <p className="flex items-center gap-1.5 text-xs text-muted-foreground" role="status">
-            <Loader2 className="size-3.5 animate-spin" />
+          <Text as="p" size="xs" tone="muted" role="status" className="flex items-center gap-1.5">
+            <Spinner size="sm" />
             {t('loading')}
-          </p>
+          </Text>
         ) : !config ? (
-          <p className="text-xs text-muted-foreground" data-testid="mail-apps-not-found">{t('not_found')}</p>
+          <Text as="p" size="xs" tone="muted" data-testid="mail-apps-not-found">{t('not_found')}</Text>
         ) : null}
-        <p className="text-xs text-muted-foreground pt-1">{tSecurity('email_client.password_instructions')}</p>
-      </div>
+        <Text as="p" size="xs" tone="muted" className="pt-1">{tSecurity('email_client.password_instructions')}</Text>
+      </Card>
     </div>
   );
 }

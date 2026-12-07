@@ -3,7 +3,10 @@
 import { useEffect, useId, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
+import { CheckboxField } from '@/components/ui/checkbox';
+import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { Text } from '@/components/ui/text';
 import { useAuthStore } from '@/stores/auth-store';
 import { usePolicyStore } from '@/stores/policy-store';
 import { useConfig } from '@/hooks/use-config';
@@ -104,9 +107,9 @@ export function AccountArchiveSettings() {
 
   return (
     <SettingsSection id="backup" advanced title={t('title')} description={t(passwordsAllowed ? 'description_passwords' : 'description')}>
-      <p className="text-sm text-muted-foreground">
+      <Text as="p" size="sm" tone="muted">
         {saved === null ? '…' : t(saved ? 'status_saved' : 'status_none', { account: toUnicodeEmail(owner.username) })}
-      </p>
+      </Text>
       {mode === null ? (
         <div className="flex flex-wrap gap-2">
           <Button type="button" size="sm" onClick={() => open('save')}>{t('save')}</Button>
@@ -118,34 +121,27 @@ export function AccountArchiveSettings() {
           className="space-y-3 max-w-md"
           onSubmit={e => { e.preventDefault(); void (mode === 'save' ? save() : restore()); }}
         >
-          <label className="block text-sm font-medium" htmlFor={`${id}-password`}>{t('password')}</label>
-          <Input
-            id={`${id}-password`} type="password" value={password} required autoFocus
-            minLength={mode === 'save' ? ARCHIVE_MIN_PASSWORD : undefined}
-            autoComplete={mode === 'save' ? 'new-password' : 'current-password'}
-            aria-describedby={`${id}-hint`} onChange={e => setPassword(e.target.value)}
-          />
-          <p id={`${id}-hint`} className="text-xs text-muted-foreground">
-            {t(mode === 'save' ? 'password_hint' : 'restore_hint')}
-          </p>
+          <Field label={t('password')} hint={t(mode === 'save' ? 'password_hint' : 'restore_hint')}>
+            <Input
+              id={`${id}-password`} type="password" value={password} required autoFocus
+              minLength={mode === 'save' ? ARCHIVE_MIN_PASSWORD : undefined}
+              autoComplete={mode === 'save' ? 'new-password' : 'current-password'}
+              onChange={e => setPassword(e.target.value)}
+            />
+          </Field>
           {mode === 'save' && (
             <>
-              <label className="block text-sm font-medium" htmlFor={`${id}-confirm`}>{t('confirm')}</label>
-              <Input
-                id={`${id}-confirm`} type="password" value={confirmation} required autoComplete="new-password"
-                onChange={e => setConfirmation(e.target.value)}
-              />
+              <Field label={t('confirm')}>
+                <Input
+                  id={`${id}-confirm`} type="password" value={confirmation} required autoComplete="new-password"
+                  onChange={e => setConfirmation(e.target.value)}
+                />
+              </Field>
               {passwordsAllowed && (
-                <div className="space-y-1">
-                  <label className="flex items-center gap-2 text-sm">
-                    <input
-                      type="checkbox" checked={includePasswords} aria-describedby={`${id}-passwords-hint`}
-                      onChange={e => setIncludePasswords(e.target.checked)}
-                    />
-                    {t('include_passwords')}
-                  </label>
-                  <p id={`${id}-passwords-hint`} className="text-xs text-muted-foreground ps-6">{t('include_passwords_hint')}</p>
-                </div>
+                <CheckboxField
+                  label={t('include_passwords')} description={t('include_passwords_hint')}
+                  checked={includePasswords} onCheckedChange={(next) => setIncludePasswords(next === true)}
+                />
               )}
             </>
           )}
@@ -156,9 +152,9 @@ export function AccountArchiveSettings() {
         </form>
       )}
       {message && (
-        <p role={message.error ? 'alert' : 'status'} className={message.error ? 'text-sm text-destructive' : 'text-sm text-foreground'}>
+        <Text as="p" size="sm" tone={message.error ? 'bad' : 'default'} role={message.error ? 'alert' : 'status'}>
           {message.text}
-        </p>
+        </Text>
       )}
       <ConfirmDialog {...confirmProps} />
     </SettingsSection>

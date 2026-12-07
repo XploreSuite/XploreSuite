@@ -13,7 +13,10 @@ import { PrivacyLinkRow } from './privacy-settings';
 import { SignaturesSection } from './signatures-section';
 import { ProtocolHandlerSettings } from './protocol-handler-settings';
 import { IS_LITE } from '@/lib/lite';
-import { X } from '@/components/icons';
+import { Button } from '@/components/ui/button';
+import { Chip, ChipGroup } from '@/components/ui/chip';
+import { Input } from '@/components/ui/input';
+import { Text } from '@/components/ui/text';
 
 /**
  * The Composing page: the editor, replying, what happens before a send,
@@ -205,7 +208,7 @@ export function ComposingSettings() {
               }))}
             />
             {sendDelaySeconds > 0 && !delayedSendSupported && (
-              <p className="max-w-64 text-end text-xs text-warning">{t('send_delay.unsupported')}</p>
+              <Text as="p" size="xs" tone="warn" className="max-w-64 text-end">{t('send_delay.unsupported')}</Text>
             )}
           </div>
         </SettingItem>
@@ -217,54 +220,47 @@ export function ComposingSettings() {
           />
         </SettingItem>
         {attachmentReminderEnabled && (
-          <div className="py-3 border-b border-border space-y-2">
-            <div>
-              <label className="text-sm font-medium text-foreground">{t('attachment_reminder.keywords_label')}</label>
-              <p className="text-xs text-muted-foreground mt-1">{t('attachment_reminder.keywords_description')}</p>
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              {attachmentReminderKeywords.map((kw) => (
-                <span key={kw} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs bg-muted text-foreground">
-                  {kw}
-                  <button
-                    type="button"
-                    aria-label={t('attachment_reminder.remove')}
-                    onClick={() => updateSetting('attachmentReminderKeywords', attachmentReminderKeywords.filter(k => k !== kw))}
-                    className="text-muted-foreground hover:text-foreground"
+          <SettingItem label={t('attachment_reminder.keywords_label')} description={t('attachment_reminder.keywords_description')} nested wide>
+            <div className="flex flex-col gap-2">
+              <ChipGroup>
+                {attachmentReminderKeywords.map((kw) => (
+                  <Chip
+                    key={kw}
+                    size="sm"
+                    removeLabel={t('attachment_reminder.remove')}
+                    onRemove={() => updateSetting('attachmentReminderKeywords', attachmentReminderKeywords.filter(k => k !== kw))}
                   >
-                    <X className="w-3 h-3" />
-                  </button>
-                </span>
-              ))}
-            </div>
-            <form
-              className="flex gap-2"
-              onSubmit={(e) => {
-                e.preventDefault();
-                const trimmed = newKeyword.trim().toLowerCase();
-                if (trimmed && !attachmentReminderKeywords.includes(trimmed)) {
-                  updateSetting('attachmentReminderKeywords', [...attachmentReminderKeywords, trimmed]);
-                }
-                setNewKeyword('');
-              }}
-            >
-              <input
-                aria-label={t('attachment_reminder.add_placeholder')}
-                type="text"
-                value={newKeyword}
-                onChange={(e) => setNewKeyword(e.target.value)}
-                placeholder={t('attachment_reminder.add_placeholder')}
-                className="flex-1 min-w-0 px-2 py-1 text-sm bg-background border border-border rounded-md focus:outline-hidden"
-              />
-              <button
-                type="submit"
-                disabled={!newKeyword.trim()}
-                className="px-3 py-1 text-sm bg-muted hover:bg-accent rounded-md disabled:opacity-50 disabled:cursor-not-allowed"
+                    {kw}
+                  </Chip>
+                ))}
+              </ChipGroup>
+              <form
+                className="flex gap-2"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const trimmed = newKeyword.trim().toLowerCase();
+                  if (trimmed && !attachmentReminderKeywords.includes(trimmed)) {
+                    updateSetting('attachmentReminderKeywords', [...attachmentReminderKeywords, trimmed]);
+                  }
+                  setNewKeyword('');
+                }}
               >
-                {t('attachment_reminder.add')}
-              </button>
-            </form>
-          </div>
+                <div className="flex-1 min-w-0">
+                  <Input
+                    size="sm"
+                    aria-label={t('attachment_reminder.add_placeholder')}
+                    type="text"
+                    value={newKeyword}
+                    onChange={(e) => setNewKeyword(e.target.value)}
+                    placeholder={t('attachment_reminder.add_placeholder')}
+                  />
+                </div>
+                <Button type="submit" size="sm" variant="secondary" disabled={!newKeyword.trim()}>
+                  {t('attachment_reminder.add')}
+                </Button>
+              </form>
+            </div>
+          </SettingItem>
         )}
 
         <SettingItem label={t('empty_subject_warning.label')} description={t('empty_subject_warning.description')}>

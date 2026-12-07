@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { AlertTriangle } from '@/components/icons';
-import { SettingItem } from './settings-section';
+import { SettingItem, ToggleSwitch } from './settings-section';
+import { Text } from '@/components/ui/text';
 import { useAuthStore } from '@/stores/auth-store';
 import { useSettingsStore } from '@/stores/settings-store';
 import { useVacationStore } from '@/stores/vacation-store';
@@ -27,7 +28,6 @@ export function VacationCalendarBlock({ hasDates, accountId }: { hasDates: boole
   // The same resolution as the sync (lib/vacation-calendar.ts).
   const { value: checked, locked, hidden } = resolveBlockSetting(restriction, policyDefault, setting);
   const [access, setAccess] = useState<{ key: string; ok: boolean } | null>(null);
-  const id = useId();
   const key = accountId ?? '';
   // Stand-in clients (tests, the demo) may not say.
   const supported = typeof client?.supportsCalendars === 'function' && client.supportsCalendars();
@@ -46,9 +46,9 @@ export function VacationCalendarBlock({ hasDates, accountId }: { hasDates: boole
   if (!client || !supported || !hasDates || hidden) return null;
   if (access?.key === key && !access.ok) {
     return (
-      <p className="pb-2 text-xs text-muted-foreground" data-testid="vacation-block-no-access">
+      <Text as="p" size="xs" tone="muted" className="pb-2" data-testid="vacation-block-no-access">
         {t(accountId ? 'no_access_managed' : 'no_calendar')}
-      </p>
+      </Text>
     );
   }
 
@@ -60,15 +60,7 @@ export function VacationCalendarBlock({ hasDates, accountId }: { hasDates: boole
 
   return (
     <SettingItem label={t('label')} description={t('description')} locked={locked}>
-      <input
-        id={id}
-        type="checkbox"
-        aria-label={t('label')}
-        className="h-5 w-5 rounded border-input accent-primary"
-        checked={checked}
-        onChange={(e) => onChange(e.target.checked)}
-        data-testid="vacation-block-calendar"
-      />
+      <ToggleSwitch checked={checked} onChange={onChange} testId="vacation-block-calendar" />
     </SettingItem>
   );
 }
@@ -96,9 +88,9 @@ export function VacationFilterWarning({ accountId }: { accountId?: string }) {
 
   if (!stops || stops.key !== key || !stops.value) return null;
   return (
-    <p className="flex items-start gap-1.5 -mt-1 pb-2 text-xs text-warning" data-testid="vacation-filter-warning">
-      <AlertTriangle className="mt-px h-3.5 w-3.5 flex-shrink-0" aria-hidden="true" />
+    <Text as="p" size="xs" tone="warn" className="flex items-start gap-1.5 -mt-1 pb-2" data-testid="vacation-filter-warning">
+      <AlertTriangle className="xs-ic mt-px flex-shrink-0" data-size="xs" aria-hidden="true" />
       <span>{t('filter_warning')}</span>
-    </p>
+    </Text>
   );
 }

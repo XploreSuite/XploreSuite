@@ -4,6 +4,7 @@ import { useState, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import { SettingsSection } from './settings-section';
 import { Button } from '@/components/ui/button';
+import { Text } from '@/components/ui/text';
 import { TemplateManagerModal } from '@/components/templates/template-manager-modal';
 import { personalTemplatesFor } from '@/lib/templates/personal-templates';
 import { useTemplateSources } from '@/hooks/use-template-sources';
@@ -83,12 +84,12 @@ export function TemplateSettings() {
     <div className="space-y-8">
       <SettingsSection id="templates" title={t('title')} description={t('description')}>
         <div className="flex items-center justify-between py-3">
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <FileText className="w-4 h-4" />
+          <Text as="div" size="sm" tone="muted" className="flex items-center gap-2">
+            <FileText className="xs-ic" data-size="sm" aria-hidden="true" />
             <span>
               {t('count', { count: total })}
             </span>
-          </div>
+          </Text>
           <Button
             variant="outline"
             size="sm"

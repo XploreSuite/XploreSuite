@@ -4,6 +4,9 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import type { Identity } from '@/lib/jmap/types';
 import { SettingsSection } from './settings-section';
+import { Label } from '@/components/ui/label';
+import { NativeSelect } from '@/components/ui/native-select';
+import { Text } from '@/components/ui/text';
 import { SignatureEditor, SIGNATURE_MAX_BYTES, signatureBytes, type SignatureChange } from '@/components/identity/signature-editor';
 import { LockedSignature, SharedSignatureNote } from '@/components/identity/identity-form';
 import { useOrgSignatureSetup } from '@/hooks/use-org-signature';
@@ -39,7 +42,7 @@ export function SignaturesSection() {
   return (
     <SettingsSection id="signatures" title={t('title')} description={t('description')}>
       {identities.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{t('no_addresses')}</p>
+        <Text as="p" size="sm" tone="muted">{t('no_addresses')}</Text>
       ) : (
         <div className="space-y-6">
           {identities.map((identity) => (
@@ -95,25 +98,26 @@ function AddressSignature({ identity, identities }: { identity: Identity; identi
   return (
     <div data-testid="address-signature" data-address={identity.email}>
       {identities.length > 1 && (
-        <p className="text-sm font-medium text-foreground mb-2 wrap-anywhere" dir="auto">
+        <Text as="p" size="sm" weight="medium" className="mb-2 wrap-anywhere" dir="auto">
           {addressLabel(identity)}
-        </p>
+        </Text>
       )}
       {canShare && (
         <div className="mb-2 flex flex-wrap items-center gap-2">
-          <label htmlFor={pickId} className="text-sm text-muted-foreground">{t('use_label')}</label>
-          <select
+          <Label htmlFor={pickId}>{t('use_label')}</Label>
+          <NativeSelect
             id={pickId}
+            size="sm"
             data-testid="signature-source"
             value={source?.id ?? OWN_SIGNATURE}
             onChange={(e) => void pickSource(e.target.value)}
-            className="min-w-0 max-w-full flex-1 rounded-md border border-input bg-background px-2 py-1 text-sm text-foreground"
+            wrapperClassName="min-w-0 max-w-full flex-1"
           >
             <option value={OWN_SIGNATURE}>{t('own')}</option>
             {sources.map((other) => (
               <option key={other.id} value={other.id} dir="auto">{t('same_as', { address: addressLabel(other) })}</option>
             ))}
-          </select>
+          </NativeSelect>
         </div>
       )}
       {locked ? (
@@ -130,10 +134,10 @@ function AddressSignature({ identity, identities }: { identity: Identity; identi
       ) : (
         <OwnSignatureEditor identity={identity} onStatus={setStatus} />
       )}
-      <p className="text-xs mt-1 min-h-4" role="status" aria-live="polite">
-        {status === 'saved' && <span className="text-muted-foreground">{t('saved')}</span>}
-        {status === 'error' && <span className="text-destructive">{t('error')}</span>}
-      </p>
+      <Text as="p" size="xs" tone={status === 'error' ? 'bad' : 'muted'} className="mt-1 min-h-4" role="status" aria-live="polite">
+        {status === 'saved' && t('saved')}
+        {status === 'error' && t('error')}
+      </Text>
     </div>
   );
 }

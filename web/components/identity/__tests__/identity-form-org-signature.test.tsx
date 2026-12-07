@@ -85,7 +85,10 @@ describe('Your details', () => {
     useIdentityStore.setState({ identities: [ALICE] });
     render(<SignatureDetailsSection />);
     expect(screen.getByTestId('signature-detail-phone')).toBeInTheDocument();
-    expect(screen.getByTestId('signature-details-preview').innerHTML).toBe('<p class="text-xs font-medium text-muted-foreground mb-1">preview</p><div class="p-3 border border-border rounded-md bg-muted/40 text-sm break-words min-w-0"><div><b>Own</b></div></div>');
+    const preview = screen.getByTestId('signature-details-preview');
+    expect(preview.querySelector('p')).toHaveTextContent('preview');
+    // The own signature alone, in the library's sunken card.
+    expect(preview.querySelector('.xs-card[data-ground="sunken"]')?.innerHTML).toBe('<div><b>Own</b></div>');
   });
 
   it('asks for what the signature of a group address uses too', () => {

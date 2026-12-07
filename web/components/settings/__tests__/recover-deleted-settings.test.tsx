@@ -277,7 +277,7 @@ describe('RecoverDeletedSettings: restoring', () => {
     const rows = screen.getAllByTestId('recover-deleted-row');
     expect(rows).toHaveLength(1);
     expect(rows[0].textContent).toContain('Mid report');
-    expect((within(rows[0]).getByRole('checkbox') as HTMLInputElement).checked).toBe(true);
+    expect(within(rows[0]).getByRole('checkbox')).toHaveAttribute('aria-checked', 'true');
     // Refresh: a new list, without the old failure note.
     fireEvent.click(screen.getByRole('button', { name: 'refresh' }));
     await waitFor(() => expect(client.listArchivedEmails).toHaveBeenCalledTimes(2));
@@ -340,6 +340,6 @@ describe('RecoverDeletedSettings: switching accounts', () => {
     await act(async () => finishRestore(['new', 'mid', 'old'].map((id) => ({ id, ok: true }))));
     expect(rowTexts()).toHaveLength(3);
     expect(success).not.toHaveBeenCalled();
-    expect((screen.getByTestId('recover-deleted-select-all') as HTMLInputElement).checked).toBe(false);
+    expect(screen.getByTestId('recover-deleted-select-all')).toHaveAttribute('aria-checked', 'false');
   });
 });

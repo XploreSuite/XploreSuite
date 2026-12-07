@@ -3,7 +3,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
-import { Loader2, RefreshCw, Undo } from "@/components/icons";
+import { RefreshCw, Undo } from "@/components/icons";
+import { Checkbox, CheckboxField } from "@/components/ui/checkbox";
+import { DividedList } from "@/components/ui/divided-list";
+import { Spinner } from "@/components/ui/spinner";
+import { Text } from "@/components/ui/text";
 import { SettingsSection } from "@/components/settings/settings-section";
 import { usePolicyStore } from "@/stores/policy-store";
 import { useRecoveryStore } from "@/stores/recovery-store";
@@ -156,20 +160,20 @@ export function RecoverDeletedSettings() {
 
   return (
     <SettingsSection id="recover-deleted" title={t("title")} description={t("description")}>
-      <p className="text-sm text-muted-foreground" data-testid="recover-deleted-range">
+      <Text as="p" size="sm" tone="muted" data-testid="recover-deleted-range">
         {days > 0 ? t("range_days", { days }) : t("range_all")}
-      </p>
+      </Text>
 
       {list.status === "loading" && (
-        <p className="flex items-center gap-2 text-sm text-muted-foreground" role="status" data-testid="recover-deleted-loading">
-          <Loader2 className="h-4 w-4 animate-spin" />
+        <Text as="p" size="sm" tone="muted" className="flex items-center gap-2" role="status" data-testid="recover-deleted-loading">
+          <Spinner size="sm" />
           {t("loading")}
-        </p>
+        </Text>
       )}
 
       {list.status === "error" && (
-        <div className="flex flex-wrap items-center gap-2 text-sm text-destructive" role="alert" data-testid="recover-deleted-error">
-          <span>{t("load_failed")}</span>
+        <div className="flex flex-wrap items-center gap-2" role="alert" data-testid="recover-deleted-error">
+          <Text size="sm" tone="bad">{t("load_failed")}</Text>
           <Button variant="outline" size="sm" onClick={() => void load()}>{t("retry")}</Button>
         </div>
       )}
@@ -177,28 +181,33 @@ export function RecoverDeletedSettings() {
       {list.status === "ready" && (
         <div className="space-y-3">
           {/* Always there, so what a restore did is read out while focus stays on the button. */}
-          <div role="status" className="space-y-1 text-sm" data-testid="recover-deleted-status">
-            {outcomeLines.map((line) => <p key={line} className="text-muted-foreground">{line}</p>)}
+          <div role="status" className="space-y-1" data-testid="recover-deleted-status">
+            {outcomeLines.map((line) => <Text as="p" size="sm" tone="muted" key={line}>{line}</Text>)}
             {outcome.failed > 0 && (
-              <p className="text-destructive" data-testid="recover-deleted-partial">{t("restore_partial", { count: outcome.failed })}</p>
+              <Text as="p" size="sm" tone="bad" data-testid="recover-deleted-partial">{t("restore_partial", { count: outcome.failed })}</Text>
             )}
           </div>
 
           {items.length === 0 ? (
             <div className="space-y-1" data-testid="recover-deleted-empty">
-              <p className="text-sm text-muted-foreground">{t("empty")}</p>
-              <p className="text-xs text-muted-foreground">{t("empty_hint")}</p>
+              <Text as="p" size="sm" tone="muted">{t("empty")}</Text>
+              <Text as="p" size="xs" tone="muted">{t("empty_hint")}</Text>
             </div>
           ) : (
             <>
               <div className="flex flex-wrap items-center gap-2">
-                <label className="flex min-h-11 items-center gap-2 pe-2 text-sm sm:min-h-0">
-                  <input type="checkbox" checked={allSelected} onChange={toggleAll} data-testid="recover-deleted-select-all" />
-                  <span>{selected.size > 0 ? t("selected", { count: selected.size }) : t("select_all")}</span>
-                </label>
+                {/* A finger's 44px on a phone. */}
+                <div className="flex min-h-11 items-center pe-2 sm:min-h-0">
+                  <CheckboxField
+                    label={selected.size > 0 ? t("selected", { count: selected.size }) : t("select_all")}
+                    checked={allSelected}
+                    onCheckedChange={toggleAll}
+                    data-testid="recover-deleted-select-all"
+                  />
+                </div>
                 <div className="ms-auto flex gap-2">
                   <Button variant="outline" size="sm" onClick={() => void load()} disabled={restoring} aria-label={t("refresh")}>
-                    <RefreshCw className="h-4 w-4 sm:me-2" />
+                    <RefreshCw className="xs-ic sm:me-2" data-size="sm" aria-hidden="true" />
                     <span className="hidden sm:inline">{t("refresh")}</span>
                   </Button>
                   {/* Never `disabled`: the button keeps focus through a restore. */}
@@ -210,45 +219,46 @@ export function RecoverDeletedSettings() {
                     className={cn((restoring || nothingSelected) && "cursor-not-allowed opacity-50")}
                     data-testid="recover-deleted-restore"
                   >
-                    {restoring ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : <Undo className="me-2 h-4 w-4" />}
+                    {restoring ? <Spinner size="sm" tone="current" className="me-2" /> : <Undo className="xs-ic me-2" data-size="sm" aria-hidden="true" />}
                     {t("restore")}
                   </Button>
                 </div>
               </div>
 
-              <ul className="divide-y divide-border rounded-md border border-border" data-testid="recover-deleted-list">
+              <DividedList data-testid="recover-deleted-list">
                 {items.map((item) => {
                   const sender = item.fromName || item.fromEmail || t("unknown_sender");
                   const checkboxId = `recover-${item.id}`;
                   return (
                     <li key={item.id} className="flex items-start gap-3 px-3 py-3" data-testid="recover-deleted-row">
-                      <input
-                        id={checkboxId}
-                        type="checkbox"
-                        className="mt-1 shrink-0"
-                        checked={selected.has(item.id)}
-                        onChange={() => toggle(item.id)}
-                        disabled={restoring}
-                      />
-                      <label htmlFor={checkboxId} className="min-w-0 flex-1 cursor-pointer">
+                      <div className="mt-1 shrink-0">
+                        <Checkbox
+                          id={checkboxId}
+                          checked={selected.has(item.id)}
+                          onCheckedChange={() => toggle(item.id)}
+                          disabled={restoring}
+                          aria-labelledby={`${checkboxId}-name`}
+                        />
+                      </div>
+                      <label htmlFor={checkboxId} id={`${checkboxId}-name`} className="min-w-0 flex-1 cursor-pointer">
                         <div className="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-3">
-                          <span className="truncate text-sm font-medium" title={item.fromEmail || undefined}>{sender}</span>
-                          {item.receivedAt && <span className="shrink-0 text-xs text-muted-foreground sm:ms-auto">{dateOf(item.receivedAt)}</span>}
+                          <Text size="sm" weight="medium" truncate title={item.fromEmail || undefined}>{sender}</Text>
+                          {item.receivedAt && <Text size="xs" tone="muted" className="shrink-0 sm:ms-auto">{dateOf(item.receivedAt)}</Text>}
                         </div>
-                        <div className="truncate text-sm">{item.subject || t("no_subject")}</div>
-                        <div className="text-xs text-muted-foreground">{t("deleted_on", { date: dateOf(item.archivedAt) })}</div>
+                        <Text as="div" size="sm" truncate>{item.subject || t("no_subject")}</Text>
+                        <Text as="div" size="xs" tone="muted">{t("deleted_on", { date: dateOf(item.archivedAt) })}</Text>
                       </label>
                     </li>
                   );
                 })}
-              </ul>
-              <p className="text-xs text-muted-foreground">{t("restore_hint")}</p>
+              </DividedList>
+              <Text as="p" size="xs" tone="muted">{t("restore_hint")}</Text>
             </>
           )}
 
           {list.nextPosition !== null && (
             <Button variant="outline" size="sm" onClick={() => void showOlder()} disabled={list.loadingOlder} data-testid="recover-deleted-show-older">
-              {list.loadingOlder && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
+              {list.loadingOlder && <Spinner size="sm" tone="current" className="me-2" />}
               {t("show_older")}
             </Button>
           )}

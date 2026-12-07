@@ -2,7 +2,9 @@
 
 import { useMemo } from 'react';
 import { useTranslations } from 'next-intl';
+import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { Text } from '@/components/ui/text';
 import { SettingsSection, SettingItem } from './settings-section';
 import { DEFAULT_ORGANISATION_POLICY, SIGNATURE_FIELDS, type SignatureField } from '@/lib/admin/organisation-policy';
 import { effectiveSignatureIdentity, signatureFieldsToAsk, signatureFieldsUsed } from '@/lib/org-signature';
@@ -85,12 +87,12 @@ export function SignatureDetailsSection() {
       ))}
       {preview && (
         <div data-testid="signature-details-preview">
-          <p className="text-xs font-medium text-muted-foreground mb-1">{t('preview')}</p>
-          <div className="p-3 border border-border rounded-md bg-muted/40 text-sm break-words min-w-0">
+          <Text as="p" size="xs" weight="medium" tone="muted" className="mb-1">{t('preview')}</Text>
+          <Card ground="sunken" className="p-3 break-words min-w-0">
             {'html' in preview
               ? <div dangerouslySetInnerHTML={{ __html: preview.html ?? '' }} />
               : <div className="whitespace-pre-wrap">{preview.text}</div>}
-          </div>
+          </Card>
         </div>
       )}
     </SettingsSection>
