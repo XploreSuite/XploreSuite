@@ -463,7 +463,7 @@ describe('lite tokens replaced by a new sign-in (#1571)', () => {
   it('revokes the token the slot held before and keeps the new one', async () => {
     saveLiteRefreshToken(0, { serverUrl: SERVER, username: 'a', refreshToken: 'old', revocationEndpoint: REVOKE }, true);
 
-    await replaceLiteRefreshToken(0, { serverUrl: SERVER, username: 'a', refreshToken: 'new', revocationEndpoint: REVOKE }, true, true);
+    await (await replaceLiteRefreshToken(0, { serverUrl: SERVER, username: 'a', refreshToken: 'new', revocationEndpoint: REVOKE }, true, true)).retired;
 
     expect(revoked()).toEqual(['old']);
     expect(readLiteRefreshToken(0)?.refreshToken).toBe('new');
@@ -472,22 +472,22 @@ describe('lite tokens replaced by a new sign-in (#1571)', () => {
   it('revokes a Stalwart OAuth token, whose endpoints are on the server origin', async () => {
     saveLiteRefreshToken(0, { serverUrl: SERVER, username: 'a', refreshToken: 'old', tokenEndpoint: `${SERVER}/auth/token`, revocationEndpoint: REVOKE }, true);
 
-    await replaceLiteRefreshToken(0, { serverUrl: SERVER, username: '', refreshToken: 'new' }, true, true);
+    await (await replaceLiteRefreshToken(0, { serverUrl: SERVER, username: '', refreshToken: 'new' }, true, true)).retired;
 
     expect(revoked()).toEqual(['old']);
   });
 
   it('revokes nothing for the same token, with revocation off, or for an external provider', async () => {
     saveLiteRefreshToken(0, { serverUrl: SERVER, username: 'a', refreshToken: 'same', revocationEndpoint: REVOKE }, true);
-    await replaceLiteRefreshToken(0, { serverUrl: SERVER, username: 'a', refreshToken: 'same', revocationEndpoint: REVOKE }, true, true);
+    await (await replaceLiteRefreshToken(0, { serverUrl: SERVER, username: 'a', refreshToken: 'same', revocationEndpoint: REVOKE }, true, true)).retired;
 
-    await replaceLiteRefreshToken(0, { serverUrl: SERVER, username: 'a', refreshToken: 'next', revocationEndpoint: REVOKE }, true, false);
+    await (await replaceLiteRefreshToken(0, { serverUrl: SERVER, username: 'a', refreshToken: 'next', revocationEndpoint: REVOKE }, true, false)).retired;
 
     saveLiteRefreshToken(1, {
       serverUrl: SERVER, username: 'b', refreshToken: 'sso',
       tokenEndpoint: 'https://id.example.org/token', revocationEndpoint: 'https://id.example.org/revoke',
     }, true);
-    await replaceLiteRefreshToken(1, { serverUrl: SERVER, username: 'b', refreshToken: 'sso-2' }, true, true);
+    await (await replaceLiteRefreshToken(1, { serverUrl: SERVER, username: 'b', refreshToken: 'sso-2' }, true, true)).retired;
 
     expect(fetchMock).not.toHaveBeenCalled();
     expect(readLiteRefreshToken(0)?.refreshToken).toBe('next');

@@ -511,6 +511,19 @@ function liteErrorStatus(err: LiteLoginError): number {
   }
 }
 
+/**
+ * Waits for a Lite sign-in's token writes: the sign-in only counts once a
+ * page load can find the session (a reload or a full navigation straight
+ * after sign-in otherwise lands on the sign-in form). A browser that could
+ * not store the tokens keeps the session in this page, as it always did.
+ */
+async function liteSessionStored(slot: number, writes: Promise<boolean>[]): Promise<void> {
+  const stored = await Promise.all(writes.map((write) => write.catch(() => false)));
+  if (stored.includes(false)) {
+    console.warn(`[auth] Could not store the session of slot ${slot} in this browser; it lasts until this page is closed or reloaded`);
+  }
+}
+
 /** POST /api/auth/totp-token-exchange - password (+ optional TOTP) to bearer tokens for `slot`. */
 async function exchangePasswordForTokens(params: {
   serverUrl: string;
@@ -536,12 +549,16 @@ async function exchangePasswordForTokens(params: {
     // "Remember me" keeps the refresh token across browser restarts
     // (localStorage); otherwise it lives with the tab (sessionStorage).
     // Signing in again to an account replaces its slot's token: that one is revoked (#1571).
+    const writes: Promise<boolean>[] = [];
     if (tokens.refreshToken) {
-      void replaceLiteRefreshToken(slot, { serverUrl, username, refreshToken: tokens.refreshToken, clientId: tokens.clientId ?? getLiteClientId() }, rememberMe, liteRevokesTokens());
+      writes.push(replaceLiteRefreshToken(slot, { serverUrl, username, refreshToken: tokens.refreshToken, clientId: tokens.clientId ?? getLiteClientId() }, rememberMe, liteRevokesTokens())
+        .then(({ stored, retired }) => { void retired; return stored; }));
     } else {
+      // Forgets the slot's old tokens at once; only the revocation runs on.
       void retireLiteRefreshToken(slot, liteRevokesTokens());
     }
-    saveLiteAccessToken(slot, tokens.accessToken, tokens.expiresIn, rememberMe);
+    writes.push(saveLiteAccessToken(slot, tokens.accessToken, tokens.expiresIn, rememberMe));
+    await liteSessionStored(slot, writes);
     return jsonResponse({ access_token: tokens.accessToken, expires_in: tokens.expiresIn, has_refresh_token: !!tokens.refreshToken });
   } catch (err) {
     if (err instanceof LiteLoginError) return jsonResponse({ error: err.code }, liteErrorStatus(err));
@@ -592,19 +609,22 @@ async function exchangeOAuthCode(params: {
     });
     // The username is filled in once the session names the account
     // (nameLiteRefreshToken in loginWithOAuth).
+    const writes: Promise<boolean>[] = [];
     if (tokens.refreshToken) {
-      void replaceLiteRefreshToken(slot, {
+      writes.push(replaceLiteRefreshToken(slot, {
         serverUrl,
         username: '',
         refreshToken: tokens.refreshToken,
         clientId: flow.clientId,
         tokenEndpoint: flow.tokenEndpoint,
         revocationEndpoint: flow.revocationEndpoint,
-      }, flow.persistent, liteRevokesTokens());
+      }, flow.persistent, liteRevokesTokens()).then(({ stored, retired }) => { void retired; return stored; }));
     } else {
+      // Forgets the slot's old tokens at once; only the revocation runs on.
       void retireLiteRefreshToken(slot, liteRevokesTokens());
     }
-    saveLiteAccessToken(slot, tokens.accessToken, tokens.expiresIn, flow.persistent);
+    writes.push(saveLiteAccessToken(slot, tokens.accessToken, tokens.expiresIn, flow.persistent));
+    await liteSessionStored(slot, writes);
     return jsonResponse({ access_token: tokens.accessToken, expires_in: tokens.expiresIn });
   } catch (err) {
     if (err instanceof LiteLoginError) return jsonResponse({ error: err.code }, liteErrorStatus(err));

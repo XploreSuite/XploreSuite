@@ -389,6 +389,8 @@ function fromBase64(text: string): Uint8Array<ArrayBuffer> {
 function seal(text: string): Promise<string | null> {
   if (!canSeal()) return Promise.resolve(null);
   return inKeyQueue(async () => {
+    // The key database failed while this seal waited its turn: don't wait on it again.
+    if (!canSeal()) return null;
     const key = await tokenKey(true);
     if (!key) return null;
     const iv = crypto.getRandomValues(new Uint8Array(12));
@@ -461,8 +463,10 @@ function newRecordId(): string {
 /**
  * Stores a slot's token: the record without it at once, so the slot is taken
  * and a copy from before is gone, then the sealed token once it is sealed, if
- * the record is still this one. Resolves when that is done. Without sealing,
- * the token stays in this page only.
+ * the record is still this one. Resolves when that is done: true once the
+ * sealed token is in web storage (or a later write or a sign-out took the
+ * slot over), false when this browser could not store it and the token stays
+ * in this page only. A page load before it resolves finds no usable token.
  */
 function storeSealed<T>(
   prefix: string,
@@ -472,23 +476,24 @@ function storeSealed<T>(
   secret: string,
   fields: object,
   persistent: boolean,
-): Promise<void> {
+): Promise<boolean> {
   const key = `${prefix}${slot}`;
   const store = storage(persistent ? 'local' : 'session');
   const id = newRecordId();
   removeRecords(prefix, slot);
   if (!canSeal() || !writeJson(store, key, { ...fields, id, sealed: null })) {
     held.set(slot, { id, value, persistent, pageOnly: true });
-    return Promise.resolve();
+    return Promise.resolve(false);
   }
   held.set(slot, { id, value, persistent });
   return seal(secret).then((sealed) => {
     const current = readJson<Record<string, unknown>>(store, key);
-    if (current?.id !== id) return;
-    if (sealed && writeJson(store, key, { ...current, sealed })) return;
+    if (current?.id !== id) return true;
+    if (sealed && writeJson(store, key, { ...current, sealed })) return true;
     remove(store, key);
     const mine = held.get(slot);
     if (mine?.id === id) mine.pageOnly = true;
+    return false;
   });
 }
 
@@ -533,16 +538,18 @@ function sealPlainTokens(): void {
 /**
  * Persists a refresh token for an account slot. `persistent` (remember me)
  * survives browser restarts; otherwise the token lives with the tab.
+ * Resolves once it is stored sealed (true) or could only be kept in this
+ * page (false); see {@link storeSealed}.
  */
 export function saveLiteRefreshToken(
   slot: number,
   entry: StoredRefreshToken,
   persistent: boolean,
-): void {
-  void storeRefreshToken(slot, entry, persistent);
+): Promise<boolean> {
+  return storeRefreshToken(slot, entry, persistent);
 }
 
-function storeRefreshToken(slot: number, entry: StoredRefreshToken, persistent: boolean): Promise<void> {
+function storeRefreshToken(slot: number, entry: StoredRefreshToken, persistent: boolean): Promise<boolean> {
   const value = { ...entry, serverUrl: trimUrl(entry.serverUrl) };
   const { refreshToken, ...fields } = value;
   return storeSealed(REFRESH_KEY_PREFIX, heldRefresh, slot, value, refreshToken, fields, persistent);
@@ -662,12 +669,13 @@ export function clearLiteRefreshToken(slot: number): void {
  * and a refused renewal ends the session (#552). `persistent` follows the
  * refresh token: a remembered session reopened in a new tab needs it too.
  * Stored sealed like the refresh token; this page keeps it in memory.
+ * Resolves like {@link saveLiteRefreshToken}.
  */
-export function saveLiteAccessToken(slot: number, accessToken: string, expiresIn: number, persistent: boolean): void {
-  void storeAccessToken(slot, accessToken, expiresIn, persistent);
+export function saveLiteAccessToken(slot: number, accessToken: string, expiresIn: number, persistent: boolean): Promise<boolean> {
+  return storeAccessToken(slot, accessToken, expiresIn, persistent);
 }
 
-function storeAccessToken(slot: number, accessToken: string, expiresIn: number, persistent: boolean): Promise<void> {
+function storeAccessToken(slot: number, accessToken: string, expiresIn: number, persistent: boolean): Promise<boolean> {
   const value: StoredAccessToken = { accessToken, expiresAt: Math.floor(Date.now() / 1000) + expiresIn };
   return storeSealed(ACCESS_KEY_PREFIX, heldAccess, slot, value, accessToken, { expiresAt: value.expiresAt }, persistent);
 }
@@ -830,18 +838,20 @@ function retireRefreshToken(entry: StoredRefreshToken | null, revoke: boolean, k
 /**
  * {@link saveLiteRefreshToken} for a new sign-in: the token the slot held
  * before (the same account signing in again) is revoked. `revoke` is
- * config.json `oauthRevokeOnSignOut`.
+ * config.json `oauthRevokeOnSignOut`. Resolves once the new token is stored
+ * (`stored` as saveLiteRefreshToken resolves); `retired` resolves once the
+ * old one is revoked, which a sign-in need not wait for.
  */
 export async function replaceLiteRefreshToken(
   slot: number,
   entry: StoredRefreshToken,
   persistent: boolean,
   revoke: boolean,
-): Promise<void> {
+): Promise<{ stored: boolean; retired: Promise<void> }> {
   const previous = takeLiteRefreshToken(slot);
-  const stored = storeRefreshToken(slot, entry, persistent);
-  const [replaced] = await Promise.all([previous, stored]);
-  return retireRefreshToken(replaced, revoke, entry.refreshToken);
+  const stored = await storeRefreshToken(slot, entry, persistent);
+  const retired = previous.then((replaced) => retireRefreshToken(replaced, revoke, entry.refreshToken));
+  return { stored, retired };
 }
 
 /** {@link clearLiteRefreshToken}, revoking the token it forgets. */
