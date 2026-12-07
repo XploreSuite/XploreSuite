@@ -136,7 +136,8 @@ describe('FilePreviewModal printing other files', () => {
     const doc = printedDocument();
     expect(doc).toMatch(/<h1[^>]*>Title<\/h1>/);
     expect(doc).toMatch(/<li[^>]*>item <strong>bold<\/strong><\/li>/);
-    expect(doc).toMatch(/<blockquote[^>]*>quoted<\/blockquote>/);
+    // the preview's quote carries its muted Text inside; the print stylesheet styles the blockquote itself
+    expect(doc).toMatch(/<blockquote[^>]*>(?:<span[^>]*>)?quoted(?:<\/span>)?<\/blockquote>/);
   });
 
   it('prints an HTML attachment sanitised, with remote content blocked', async () => {
