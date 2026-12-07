@@ -161,9 +161,24 @@ export function fileKind(name?: string | null, type?: string | null): FileKind {
   return KIND_BY_EXT.get(ext) ?? (isTextFile(base) ? "text" : "other");
 }
 
+// Each class written out whole: the plugin kit's stylesheet is built from the class names it finds here
+// (scripts/build-plugin-kit-library-css.mjs).
+const KIND_CLASS: Record<FileKind, string> = {
+  image: "xs-ftype-image",
+  video: "xs-ftype-video",
+  audio: "xs-ftype-audio",
+  pdf: "xs-ftype-pdf",
+  sheet: "xs-ftype-sheet",
+  slides: "xs-ftype-slides",
+  doc: "xs-ftype-doc",
+  text: "xs-ftype-text",
+  archive: "xs-ftype-archive",
+  other: "xs-ftype-other",
+};
+
 /** The library class that colours a kind's icon (styles/reader.css). */
 export function fileKindClass(kind: FileKind): string {
-  return `xs-ftype-${kind}`;
+  return KIND_CLASS[kind];
 }
 
 // The type's own glyph; its colour is its kind's.
