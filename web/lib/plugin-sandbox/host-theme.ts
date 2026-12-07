@@ -128,6 +128,13 @@ const THEME_TOKENS: readonly string[] = [
   '--xs-c-unread',
   '--xs-c-warn-bg',
   '--xs-c-warn-fg',
+  // The file-type icon colours (.xs-ftype-*): the app accents image, video and audio use, and the brand's
+  // own text and slides colours when it sets them.
+  '--xs-c-app-indigo',
+  '--xs-c-app-red',
+  '--xs-c-app-saffron',
+  '--xs-brand-ftype-text',
+  '--xs-brand-ftype-slides',
   '--xs-cell-py',
   '--xs-dur-base',
   '--xs-dur-slow',
