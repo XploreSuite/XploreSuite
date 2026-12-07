@@ -17,7 +17,8 @@
  *   is discarded; the next acquire starts a fresh one.
  */
 
-import { XS_OFFICE_HEADER_H, XS_OFFICE_URL, type OfficeExt } from "./xs-office";
+import { XS_OFFICE_HEADER_H, type OfficeExt } from "./xs-office";
+import { officeBaseUrl } from "./xs-office-availability";
 import type { OfficeFailureReason } from "./xs-office-jmap";
 
 // ---- the editor's host interface (office/www/office-host.d.ts + build/office-perf/CONTRACT.md), the part used here ----
@@ -93,7 +94,7 @@ export function buildEditorOptions({ userName, downloadsOff }: EditorOptionsInpu
 let hostModule: Promise<HostModule> | null = null;
 let hostModuleOverridden = false;
 let hostModuleLoader: () => Promise<HostModule> = () =>
-  import(/* webpackIgnore: true */ /* turbopackIgnore: true */ `${XS_OFFICE_URL}office-host.js`) as Promise<HostModule>;
+  import(/* webpackIgnore: true */ /* turbopackIgnore: true */ `${officeBaseUrl()}office-host.js`) as Promise<HostModule>;
 
 function loadHostModule(): Promise<HostModule> {
   hostModule ??= hostModuleLoader().catch((e) => {
@@ -217,7 +218,7 @@ function poolMark(what: "frame-start" | "frame-ready" | "frame-replaced", detail
 function startFrame(options: Record<string, unknown>, optionsKey: string, extraQuery = "", testId = "xs-office-frame"): Entry {
   serial += 1;
   const iframe = document.createElement("iframe");
-  iframe.src = `${XS_OFFICE_URL}index.html?host=1&fd=0${extraQuery}`;
+  iframe.src = `${officeBaseUrl()}index.html?host=1&fd=0${extraQuery}`;
   iframe.title = "Editor";
   iframe.allow = "clipboard-read; clipboard-write";
   iframe.dataset.testid = testId;
@@ -484,7 +485,7 @@ function changedOptions(fromKey: string, toKey: string): string[] {
  * idle time, not on the click; an editor showing a document is left alone.
  */
 export function prewarmEditor(options: Record<string, unknown>, nav?: Parameters<typeof canPrewarm>[0]): boolean {
-  if (typeof document === "undefined" || (!XS_OFFICE_URL && !hostModuleOverridden)) return false;
+  if (typeof document === "undefined" || (!officeBaseUrl() && !hostModuleOverridden)) return false;
   if (!canPrewarm(nav)) return false;
   if (current && current.state !== "broken" && (acquiring > 0 || current.lease?.active || current.optionsKey === JSON.stringify(options))) return true;
   ensure(options);
@@ -530,5 +531,5 @@ export function setHostModuleLoaderForTest(loader: (() => Promise<HostModule>) |
   discardEditor();
   hostModule = null;
   hostModuleOverridden = !!loader;
-  hostModuleLoader = loader ?? (() => import(/* webpackIgnore: true */ /* turbopackIgnore: true */ `${XS_OFFICE_URL}office-host.js`) as Promise<HostModule>);
+  hostModuleLoader = loader ?? (() => import(/* webpackIgnore: true */ /* turbopackIgnore: true */ `${officeBaseUrl()}office-host.js`) as Promise<HostModule>);
 }

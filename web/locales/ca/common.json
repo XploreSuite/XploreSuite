@@ -6281,6 +6281,7 @@
     "skip": "Omet",
     "apply_to_all": "{count, plural, one {Fes el mateix amb el conflicte} other {Fes el mateix amb els # conflictes}}",
     "no_preview": "No hi ha previsualització per a aquest tipus de fitxer.",
+    "office_unavailable": "L'edició de documents d'oficina no està disponible en aquest servidor. Baixa el fitxer per obrir-lo al teu dispositiu.",
     "shared_with": "{name} ara està compartit amb {person}.",
     "send_message": "Envia un missatge",
     "share_mail_subject": "He compartit {name} amb tu",

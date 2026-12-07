@@ -21,6 +21,7 @@ vi.mock('../xs-office-frame-pool', () => ({
   buildEditorOptions: () => ({}),
 }));
 vi.mock('../xs-office-templates', () => ({ blankTemplate: async () => new ArrayBuffer(300) }));
+vi.mock('../xs-office-availability', () => ({ officeAvailable: async () => true }));
 vi.mock('../xs-office-drafts', () => ({ getDraft: async () => null, putDraft: async () => undefined, deleteDraft: async () => undefined }));
 vi.mock('@/components/settings/share-collection-dialog', () => ({ ShareCollectionDialog: () => null }));
 vi.mock('../xs-office-jmap', async (importOriginal) => {

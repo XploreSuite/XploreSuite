@@ -44,9 +44,13 @@ import {
   acquireEditor, blankFromEngine, buildEditorOptions, type ChromeState, type HostFailure, type XsOfficeEvent, type Lease, type SessionHost,
 } from "./xs-office-frame-pool";
 import { blankTemplate } from "./xs-office-templates";
+import { officeAvailable } from "./xs-office-availability";
 import { XsOfficeHeader, type SaveState } from "./xs-office-header";
 
 const READ_ONLY_SHARED = "This file is shared with you read-only. You can download a copy.";
+/** A server without the office bundle (xs-office-availability.ts). */
+export const UNAVAILABLE = "Office editing isn't available on this server.";
+const UNAVAILABLE_NEW = `${UNAVAILABLE} New documents can't be made here.`;
 const READ_ONLY_ODF = "OpenDocument files open read-only here. Download the file to keep a copy.";
 /** Unsaved edits are copied into this browser this often (and on every failed save). */
 const DRAFT_EVERY_MS = 60_000;
@@ -56,7 +60,7 @@ const SAVE_KEY_WAIT_MS = 2_000;
 type Phase =
   | { kind: "starting"; step: "creating" | "opening"; loaded?: number; total?: number }
   | { kind: "ready" }
-  | { kind: "failed"; reason: OfficeFailureReason | "tooBig" | "unsupported" | "editor"; message: string };
+  | { kind: "failed"; reason: OfficeFailureReason | "tooBig" | "unsupported" | "editor" | "unavailable"; message: string };
 
 type Ask =
   | { kind: "conflict"; bytes: ArrayBuffer }
@@ -382,8 +386,12 @@ export function XsOfficeEditor({ target, client, onBound, onChanged, onClose, sh
       }
     };
 
-    // The editor gets ready while the file is made or fetched.
-    const leaseP = acquireEditor(editorOptions, { host, onEvent }, abort.signal);
+    // The editor gets ready while the file is made or fetched, on a server that has it
+    // (xs-office-availability.ts); elsewhere it is never asked for.
+    const available = officeAvailable(client);
+    const leaseP = available.then((ok) => (ok && !abort.signal.aborted
+      ? acquireEditor(editorOptions, { host, onEvent }, abort.signal)
+      : Promise.reject(new DOMException("no editor", "AbortError"))));
     leaseP.then((lease) => {
       if (cancelled) lease.release({ discard: engineDirtyRef.current });
       else mark("editor-ready");
@@ -414,6 +422,12 @@ export function XsOfficeEditor({ target, client, onBound, onChanged, onClose, sh
       try {
         if (isNew && target.mode === "new") {
           const fileName = target.name || UNTITLED[target.ext];
+          if (!(await available)) {
+            if (cancelled) return;
+            finishCreating(requestId);
+            setPhase({ kind: "failed", reason: "unavailable", message: UNAVAILABLE_NEW });
+            return;
+          }
           store.addPending({ requestId, name: fileName, ext: target.ext, parentStoreId: target.parentStoreId, startedAt: Date.now() });
           mark("row");
           // Made even when the page closed meanwhile (the click asked for a file, and Files lists
@@ -454,6 +468,13 @@ export function XsOfficeEditor({ target, client, onBound, onChanged, onClose, sh
           infoRef.current = node;
           setInfo(node);
           setPhase({ kind: "failed", reason: "tooBig", message: `${node.name} is ${mb(node.size)}, too large to edit in the browser (up to ${mb(MAX_OPEN_BYTES)}). Download it instead.` });
+          return;
+        }
+        if (!(await available)) {
+          if (cancelled) return;
+          infoRef.current = node;
+          setInfo(node);
+          setPhase({ kind: "failed", reason: "unavailable", message: `${UNAVAILABLE} Download ${node.name} to open it on your device.` });
           return;
         }
         bind(node);
@@ -733,7 +754,7 @@ export function XsOfficeEditor({ target, client, onBound, onChanged, onClose, sh
                     <Button variant="default" size="sm" onClick={() => { saveRedirectAfterLogin(); redirectToLogin(); }} data-testid="xs-office-signin">
                       <LogIn aria-hidden="true" /> Sign in again
                     </Button>
-                  ) : failedReason !== "unsupported" && failedReason !== "tooBig" && failedReason !== "notFound" && (
+                  ) : failedReason !== "unsupported" && failedReason !== "tooBig" && failedReason !== "notFound" && failedReason !== "unavailable" && (
                     <Button variant="default" size="sm" onClick={() => setAttempt((n) => n + 1)} data-testid="xs-office-try-again">
                       <RefreshCw aria-hidden="true" /> Try again
                     </Button>

@@ -6281,6 +6281,7 @@
     "skip": "Preskočiť",
     "apply_to_all": "{count, plural, other {Urobiť to isté pri všetkých konfliktoch ({count})}}",
     "no_preview": "Pre tento typ súboru nie je náhľad.",
+    "office_unavailable": "Úprava kancelárskych dokumentov nie je na tomto serveri dostupná. Stiahnite si súbor a otvorte ho vo svojom zariadení.",
     "shared_with": "{name} je teraz zdieľaný s {person}.",
     "send_message": "Poslať správu",
     "share_mail_subject": "Zdieľal som s vami {name}",

@@ -6296,6 +6296,7 @@
     "skip": "Hoppa över",
     "apply_to_all": "{count, plural, other {Gör detta för alla # konflikter}}",
     "no_preview": "Det finns ingen förhandsgranskning för den här typen av fil.",
+    "office_unavailable": "Redigering av kontorsdokument är inte tillgänglig på den här servern. Ladda ned filen för att öppna den på din enhet.",
     "shared_with": "{name} är nu delad med {person}.",
     "send_message": "Skicka ett meddelande",
     "share_mail_subject": "Jag har delat {name} med dig",

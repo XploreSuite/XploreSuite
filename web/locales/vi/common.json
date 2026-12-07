@@ -6293,6 +6293,7 @@
     "skip": "Bỏ qua",
     "apply_to_all": "{count, plural, other {Làm vậy cho cả # xung đột}}",
     "no_preview": "Không có bản xem trước cho loại tệp này.",
+    "office_unavailable": "Máy chủ này không hỗ trợ chỉnh sửa tài liệu văn phòng. Hãy tải tệp xuống để mở trên thiết bị của bạn.",
     "shared_with": "{name} giờ đã được chia sẻ với {person}.",
     "send_message": "Gửi tin nhắn",
     "share_mail_subject": "Tôi đã chia sẻ {name} với bạn",

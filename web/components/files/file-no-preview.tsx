@@ -19,7 +19,7 @@ const ICON_OPTIONS = { showIcons: true, coloredIcons: true };
  * the preview's, with the folder's previous and next file; Download is in
  * the body only, once (pim-p2-18).
  */
-export function FileNoPreview({ resource, onClose, onDownload, appAction, neighbours }: {
+export function FileNoPreview({ resource, onClose, onDownload, appAction, neighbours, officeUnavailable }: {
   resource: FileResource;
   onClose: () => void;
   /** Left out when a device policy turned downloads off. */
@@ -27,6 +27,8 @@ export function FileNoPreview({ resource, onClose, onDownload, appAction, neighb
   /** What the app itself does with this kind of file: "Import into contacts…" (pim-p2-7). */
   appAction?: { label: string; onRun: () => void };
   neighbours?: PreviewNeighbours;
+  /** An office document on a server without the office editor: say so instead of "no preview". */
+  officeUnavailable?: boolean;
 }) {
   const t = useTranslations("files");
   const tUx = useTranslations("ux_pim_files");
@@ -43,7 +45,9 @@ export function FileNoPreview({ resource, onClose, onDownload, appAction, neighb
           <ResourceIcon resource={resource} size="xl" options={ICON_OPTIONS} />
           <Text as="p" size="sm" weight="medium" className="break-all" dir="auto">{resource.name}</Text>
           <Text as="p" size="xs" tone="muted"><FileSize bytes={resource.contentLength} /></Text>
-          <Text as="p" size="sm" tone="muted">{tUx("no_preview")}</Text>
+          <Text as="p" size="sm" tone="muted" data-testid={officeUnavailable ? "file-office-unavailable" : undefined}>
+            {tUx(officeUnavailable ? "office_unavailable" : "no_preview")}
+          </Text>
           <div className="flex flex-wrap justify-center gap-2 pt-1">
             {appAction && (
               <Button size="sm" onClick={appAction.onRun} data-testid="file-app-action">

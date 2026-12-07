@@ -6281,6 +6281,7 @@
     "skip": "Hopp over",
     "apply_to_all": "{count, plural, one {Gjør det samme for konflikten} other {Gjør det samme for alle # konfliktene}}",
     "no_preview": "Det finnes ingen forhåndsvisning for denne filtypen.",
+    "office_unavailable": "Redigering av kontordokumenter er ikke tilgjengelig på denne serveren. Last ned filen for å åpne den på enheten din.",
     "shared_with": "{name} er nå delt med {person}.",
     "send_message": "Send en melding",
     "share_mail_subject": "Jeg har delt {name} med deg",

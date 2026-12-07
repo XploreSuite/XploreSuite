@@ -5966,6 +5966,7 @@
     "skip": "Omitir",
     "apply_to_all": "{count, plural, one {Hacer lo mismo con el conflicto} other {Hacer lo mismo con los # conflictos}}",
     "no_preview": "No hay vista previa para este tipo de archivo.",
+    "office_unavailable": "La edición de documentos de oficina no está disponible en este servidor. Descarga el archivo para abrirlo en tu dispositivo.",
     "shared_with": "{name} ahora está compartido con {person}.",
     "send_message": "Enviar un mensaje",
     "share_mail_subject": "He compartido {name} contigo",

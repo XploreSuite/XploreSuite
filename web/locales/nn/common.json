@@ -6289,6 +6289,7 @@
     "skip": "Hopp over",
     "apply_to_all": "{count, plural, other {Gjer dette for alle # konfliktane}}",
     "no_preview": "Det finst ingen førehandsvising for denne filtypen.",
+    "office_unavailable": "Redigering av kontordokument er ikkje tilgjengeleg på denne tenaren. Last ned fila for å opne ho på eininga di.",
     "shared_with": "{name} er no delt med {person}.",
     "send_message": "Send ei melding",
     "share_mail_subject": "Eg delte {name} med deg",

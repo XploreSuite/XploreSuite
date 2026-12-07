@@ -6281,6 +6281,7 @@
     "skip": "Atla",
     "apply_to_all": "{count, plural, other {Tüm # çakışma için bunu yap}}",
     "no_preview": "Bu dosya türü için önizleme yok.",
+    "office_unavailable": "Ofis belgesi düzenleme bu sunucuda kullanılamıyor. Dosyayı cihazınızda açmak için indirin.",
     "shared_with": "{name} artık {person} ile paylaşılıyor.",
     "send_message": "Mesaj gönder",
     "share_mail_subject": "{name} dosyasını seninle paylaştım",

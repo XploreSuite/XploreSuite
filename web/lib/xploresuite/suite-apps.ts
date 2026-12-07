@@ -19,6 +19,7 @@ import { usePolicyStore } from "@/stores/policy-store";
 import { useSettingsStore } from "@/stores/settings-store";
 import { useStalwartAdmin } from "@/hooks/use-stalwart-admin";
 import { isXsOfficeEnabled } from "@/components/xploresuite/office/xs-office";
+import { useOfficeAvailable } from "@/components/xploresuite/office/use-office-available";
 
 /** What the rule reads. */
 export interface SuiteAppInputs {
@@ -83,11 +84,13 @@ export function useSuiteAppAvailability(): SuiteAppAvailability {
     })),
   );
   const isStalwartAdmin = useStalwartAdmin();
+  // Docs, Sheets and Slides: the build has the editor and the server was not found without it.
+  const office = useOfficeAvailable();
   return suiteAppAvailability({
     supportsCalendar,
     supportsContacts: client?.supportsContacts() ?? false,
     supportsFiles: client?.supportsFiles() ?? false,
-    officeEnabled: isXsOfficeEnabled(),
+    officeEnabled: isXsOfficeEnabled() && office !== "absent",
     isStalwartAdmin,
     ...gates,
   });

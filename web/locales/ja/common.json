@@ -5966,6 +5966,7 @@
     "skip": "スキップ",
     "apply_to_all": "{count, plural, other {# 件すべての競合に適用}}",
     "no_preview": "この種類のファイルはプレビューできません。",
+    "office_unavailable": "このサーバーではオフィス文書を編集できません。ファイルをダウンロードして端末で開いてください。",
     "shared_with": "{name} を {person} と共有しました。",
     "send_message": "メッセージを送信",
     "share_mail_subject": "{name} を共有しました",

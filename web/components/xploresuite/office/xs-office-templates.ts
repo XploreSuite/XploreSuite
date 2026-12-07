@@ -7,7 +7,8 @@
  */
 
 import { resolvePaperSize } from "@/lib/paper-size";
-import { XS_OFFICE_URL, type OfficeExt } from "./xs-office";
+import { type OfficeExt } from "./xs-office";
+import { officeBaseUrl } from "./xs-office-availability";
 
 const cache = new Map<string, Promise<ArrayBuffer | null>>();
 
@@ -18,7 +19,7 @@ const browserLetter = (): boolean => resolvePaperSize("auto", null) === "letter"
 const MIN_TEMPLATE_BYTES = 200;
 
 function fetchTemplate(file: string, fetcher: typeof fetch): Promise<ArrayBuffer | null> {
-  return fetcher(`${XS_OFFICE_URL}templates/${file}`, { credentials: "same-origin" })
+  return fetcher(`${officeBaseUrl()}templates/${file}`, { credentials: "same-origin" })
     .then(async (res) => {
       if (res.status === 404 || res.status === 410) return null;
       if (!res.ok) throw new Error(`template ${file}: HTTP ${res.status}`);

@@ -5966,6 +5966,7 @@
     "skip": "Ignorar",
     "apply_to_all": "{count, plural, other {Aplicar a todos os conflitos (#)}}",
     "no_preview": "Não há visualização para este tipo de arquivo.",
+    "office_unavailable": "A edição de documentos de escritório não está disponível neste servidor. Transfira o ficheiro para o abrir no seu dispositivo.",
     "shared_with": "{name} agora está compartilhado com {person}.",
     "send_message": "Enviar uma mensagem",
     "share_mail_subject": "Compartilhei {name} com você",

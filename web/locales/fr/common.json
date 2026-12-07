@@ -5966,6 +5966,7 @@
     "skip": "Ignorer",
     "apply_to_all": "{count, plural, one {Faire de même pour le conflit} other {Faire de même pour les # conflits}}",
     "no_preview": "Aucun aperçu pour ce type de fichier.",
+    "office_unavailable": "La modification des documents bureautiques n'est pas disponible sur ce serveur. Téléchargez le fichier pour l'ouvrir sur votre appareil.",
     "shared_with": "{name} est maintenant partagé avec {person}.",
     "send_message": "Envoyer un message",
     "share_mail_subject": "J’ai partagé {name} avec vous",

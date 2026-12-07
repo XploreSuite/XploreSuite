@@ -5966,6 +5966,7 @@
     "skip": "Přeskočit",
     "apply_to_all": "{count, plural, other {Udělat totéž u všech konfliktů ({count})}}",
     "no_preview": "Pro tento typ souboru není náhled.",
+    "office_unavailable": "Úpravy kancelářských dokumentů nejsou na tomto serveru k dispozici. Stáhněte si soubor a otevřete ho ve svém zařízení.",
     "shared_with": "{name} je teď sdílen s {person}.",
     "send_message": "Poslat zprávu",
     "share_mail_subject": "Sdílel jsem s vámi {name}",

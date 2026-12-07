@@ -68,9 +68,12 @@ export function mimeOf(name: string): string {
   return MIME[extOf(name)] ?? "application/octet-stream";
 }
 
-/** The status Files reads for its "Edit" action and its "New file" formats: ours when the editor is there. */
-export function useXsOfficeStatus(upstream: WopiStatus | null): WopiStatus | null {
-  if (!isXsOfficeEnabled()) return upstream;
+/**
+ * The status Files reads for its "Edit" action and its "New file" formats: ours when the editor is
+ * there (`enabled`: the build has it and the server was not found without it, use-office-available.ts).
+ */
+export function useXsOfficeStatus(upstream: WopiStatus | null, enabled = isXsOfficeEnabled()): WopiStatus | null {
+  if (!enabled) return upstream;
   return { enabled: true, editExtensions: [...EDIT_EXTENSIONS], viewExtensions: [...VIEW_EXTENSIONS], newExtensions: [...EDIT_EXTENSIONS] };
 }
 
@@ -215,8 +218,8 @@ export function stemOf(name: string): string {
  * "New file" of an office format: the editor makes the empty document and it is saved into
  * `parentStoreId` as `name`. False for any other name (Files makes it as before).
  */
-export function createInXsOffice(name: string, parentStoreId: string | null): boolean {
-  if (!isXsOfficeEnabled()) return false;
+export function createInXsOffice(name: string, parentStoreId: string | null, enabled = isXsOfficeEnabled()): boolean {
+  if (!enabled) return false;
   const ext = extOf(name);
   if (!(EDIT_EXTENSIONS as string[]).includes(ext)) return false;
   useXsOfficeStore.getState().open({ mode: "new", ext: ext as OfficeExt, name, parentStoreId });

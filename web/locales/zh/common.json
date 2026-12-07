@@ -5966,6 +5966,7 @@
     "skip": "跳过",
     "apply_to_all": "{count, plural, other {对全部 # 个冲突执行此操作}}",
     "no_preview": "此类文件无法预览。",
+    "office_unavailable": "此服务器不支持编辑办公文档。请下载文件，在您的设备上打开。",
     "shared_with": "{name} 已与 {person} 共享。",
     "send_message": "发送消息",
     "share_mail_subject": "我与你共享了 {name}",

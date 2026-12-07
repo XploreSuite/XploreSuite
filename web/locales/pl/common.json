@@ -5966,6 +5966,7 @@
     "skip": "Pomiń",
     "apply_to_all": "{count, plural, other {Zrób tak dla wszystkich konfliktów ({count})}}",
     "no_preview": "Dla tego typu pliku nie ma podglądu.",
+    "office_unavailable": "Edycja dokumentów biurowych nie jest dostępna na tym serwerze. Pobierz plik, aby otworzyć go na swoim urządzeniu.",
     "shared_with": "{name} jest teraz udostępniony dla {person}.",
     "send_message": "Wyślij wiadomość",
     "share_mail_subject": "Udostępniłem Ci {name}",

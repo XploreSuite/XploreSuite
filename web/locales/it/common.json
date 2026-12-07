@@ -5966,6 +5966,7 @@
     "skip": "Salta",
     "apply_to_all": "{count, plural, one {Fai lo stesso per il conflitto} other {Fai lo stesso per tutti i # conflitti}}",
     "no_preview": "Nessuna anteprima per questo tipo di file.",
+    "office_unavailable": "La modifica dei documenti d'ufficio non è disponibile su questo server. Scarica il file per aprirlo sul tuo dispositivo.",
     "shared_with": "{name} ora è condiviso con {person}.",
     "send_message": "Invia un messaggio",
     "share_mail_subject": "Ho condiviso {name} con te",

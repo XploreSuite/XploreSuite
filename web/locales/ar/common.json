@@ -6281,6 +6281,7 @@
     "skip": "تخطي",
     "apply_to_all": "{count, plural, other {تطبيق ذلك على كل التعارضات ({count})}}",
     "no_preview": "لا توجد معاينة لهذا النوع من الملفات.",
+    "office_unavailable": "تحرير المستندات المكتبية غير متاح على هذا الخادم. نزّل الملف لفتحه على جهازك.",
     "shared_with": "أصبح {name} مشتركًا مع {person}.",
     "send_message": "إرسال رسالة",
     "share_mail_subject": "شاركت {name} معك",

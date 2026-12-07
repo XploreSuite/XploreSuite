@@ -5966,6 +5966,7 @@
     "skip": "Izlaist",
     "apply_to_all": "{count, plural, other {Darīt tāpat visiem # konfliktiem}}",
     "no_preview": "Šim faila tipam nav priekšskatījuma.",
+    "office_unavailable": "Biroja dokumentu rediģēšana šajā serverī nav pieejama. Lejupielādējiet failu, lai to atvērtu savā ierīcē.",
     "shared_with": "{name} tagad ir koplietots ar {person}.",
     "send_message": "Sūtīt ziņu",
     "share_mail_subject": "Es koplietoju ar jums {name}",

@@ -6281,6 +6281,7 @@
     "skip": "Kihagyás",
     "apply_to_all": "{count, plural, other {Ugyanez mind a(z) # ütközésnél}}",
     "no_preview": "Ehhez a fájltípushoz nincs előnézet.",
+    "office_unavailable": "Az irodai dokumentumok szerkesztése nem érhető el ezen a szerveren. Töltsd le a fájlt, és nyisd meg a saját eszközödön.",
     "shared_with": "{name} most már meg van osztva vele: {person}.",
     "send_message": "Üzenet küldése",
     "share_mail_subject": "Megosztottam veled: {name}",

@@ -6281,6 +6281,7 @@
     "skip": "Skip",
     "apply_to_all": "{count, plural, other {Do this for all # conflicts}}",
     "no_preview": "There is no preview for this type of file.",
+    "office_unavailable": "Office editing isn't available on this server. Download the file to open it on your device.",
     "shared_with": "{name} is now shared with {person}.",
     "send_message": "Send a message",
     "share_mail_subject": "I shared {name} with you",

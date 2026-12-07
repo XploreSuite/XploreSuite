@@ -21,6 +21,7 @@ import { listRecentOfficeFiles, type OfficeNodeInfo, type RecentOfficeFile } fro
 import { XsOfficeEditor, newDocumentIsLetter, useXsOfficeEditorOptions, type XsOfficeShareProps } from "./xs-office-editor";
 import { prewarmEditor } from "./xs-office-frame-pool";
 import { prefetchBlankTemplates } from "./xs-office-templates";
+import { officeAvailable } from "./xs-office-availability";
 
 /** What, under the pointer or the focus, means an office document is about to open: New, an office file's row. */
 function aboutToOpen(el: Element | null): boolean {
@@ -33,19 +34,24 @@ function aboutToOpen(el: Element | null): boolean {
 /**
  * The page's editor started ahead of the first click: in idle time once Files is open, and at once
  * when the pointer or the focus reaches New or an office file (the pool skips it on Save-Data, 2G
- * or a small device: there it starts on demand). The blank documents are fetched alongside.
+ * or a small device: there it starts on demand). The blank documents are fetched alongside. Only on a
+ * server that has the editor (xs-office-availability.ts): elsewhere nothing is asked for.
  */
-function usePrewarm(enabled: boolean): void {
+function usePrewarm(client: IJMAPClient | null): void {
   const options = useXsOfficeEditorOptions();
   useEffect(() => {
-    if (!enabled) return;
+    if (!client) return;
     let done = false;
+    let gone = false;
     const warm = () => {
       if (done) return;
-      if (prewarmEditor(options)) {
-        done = true;
-        prefetchBlankTemplates(fetch, newDocumentIsLetter());
-      }
+      void officeAvailable(client).then((ok) => {
+        if (!ok || done || gone) return;
+        if (prewarmEditor(options)) {
+          done = true;
+          prefetchBlankTemplates(fetch, newDocumentIsLetter());
+        }
+      });
     };
     type IdleWindow = Window & { requestIdleCallback?(cb: () => void, o?: { timeout: number }): number; cancelIdleCallback?(id: number): void };
     const w = window as IdleWindow;
@@ -57,17 +63,18 @@ function usePrewarm(enabled: boolean): void {
     document.addEventListener("pointerover", onIntent, { passive: true });
     document.addEventListener("focusin", onIntent);
     return () => {
+      gone = true;
       if (viaIdle) w.cancelIdleCallback(idle);
       else window.clearTimeout(idle);
       document.removeEventListener("pointerover", onIntent);
       document.removeEventListener("focusin", onIntent);
     };
-  }, [enabled, options]);
+  }, [client, options]);
 }
 
 /** The editor of the Files page, and the ?edit= address that reopens it (a reload, a link, a sign-in again). */
 export function XsOfficeHost({ client, onChanged, share }: { client: IJMAPClient | null; onChanged(): void; share?: XsOfficeShareProps }) {
-  usePrewarm(!!client);
+  usePrewarm(client);
   const target = useXsOfficeStore((s) => s.target);
   const open = useXsOfficeStore((s) => s.open);
   const close = useXsOfficeStore((s) => s.close);

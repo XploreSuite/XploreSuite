@@ -6281,6 +6281,7 @@
     "skip": "Jäta vahele",
     "apply_to_all": "{count, plural, one {Tee sama konfliktiga} other {Tee sama kõigi # konfliktiga}}",
     "no_preview": "Seda tüüpi failil pole eelvaadet.",
+    "office_unavailable": "Kontoridokumentide muutmine pole selles serveris saadaval. Laadi fail alla, et see oma seadmes avada.",
     "shared_with": "{name} on nüüd jagatud kasutajaga {person}.",
     "send_message": "Saada sõnum",
     "share_mail_subject": "Jagasin sinuga faili {name}",

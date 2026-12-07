@@ -6281,6 +6281,7 @@
     "skip": "略過",
     "apply_to_all": "{count, plural, other {對全部 # 個衝突執行此動作}}",
     "no_preview": "此類檔案無法預覽。",
+    "office_unavailable": "此伺服器不支援編輯辦公文件。請下載檔案，在您的裝置上開啟。",
     "shared_with": "{name} 已與 {person} 共用。",
     "send_message": "傳送訊息",
     "share_mail_subject": "我與你共用了 {name}",

@@ -53,10 +53,11 @@ import { useCalendarStore } from "@/stores/calendar-store";
 import { resolveConflictsInTurn, type ConflictAnswer, type UploadConflictResolver } from "@/lib/files-upload-conflicts";
 import { useWopiStatus, canWopiOpen, fileExtension } from "@/hooks/use-wopi-status";
 // XploreSuite: office documents open in the XploreSuite editor inside Files (no WOPI).
-import { createInXsOffice, isXsOfficeEnabled, openInXsOffice, useXsOfficeStatus, useXsOfficeStore, withOfficeParams } from "@/components/xploresuite/office/xs-office";
+import { createInXsOffice, isOfficeName, isXsOfficeEnabled, openInXsOffice, useXsOfficeStatus, useXsOfficeStore, withOfficeParams } from "@/components/xploresuite/office/xs-office";
 import { settledPending, withPendingRows } from "@/components/xploresuite/office/xs-office-pending";
 import type { XsOfficeShareProps } from "@/components/xploresuite/office/xs-office-editor";
 import { XsOfficeHome, XsOfficeHost, XsOfficeNewBar, useXsOfficeHome } from "@/components/xploresuite/office/xs-office-host";
+import { useOfficeAvailable } from "@/components/xploresuite/office/use-office-available";
 import { isTrashLocation as isTrashParent } from "@/lib/files-trash";
 import { apiFetch } from "@/lib/browser-navigation";
 import { AppTopBannerSlot } from "@/components/plugins/app-top-banner-slot";
@@ -176,8 +177,12 @@ export function FilesApp({ linkSegments: routeSegments }: FilesAppProps = {}) {
   const [infoFile, setInfoFile] = useState<string | null>(null);
   // WOPI document editing (#425): name of the file open in the editor overlay.
   const [editFile, setEditFile] = useState<string | null>(null);
-  const wopiStatus = useXsOfficeStatus(useWopiStatus(filesEnabled));
-  const xsOffice = isXsOfficeEnabled();
+  // The build names the office editor's place (xsOfficeBuild); xsOffice: and this server was not found
+  // without it (use-office-available.ts): New, Docs/Sheets/Slides and "Edit" only then.
+  const officeAvailability = useOfficeAvailable();
+  const xsOfficeBuild = isXsOfficeEnabled();
+  const xsOffice = xsOfficeBuild && officeAvailability !== "absent";
+  const wopiStatus = useXsOfficeStatus(useWopiStatus(filesEnabled), xsOffice);
   const [officeHome, setOfficeHome] = useXsOfficeHome();
   const isOfficeEditable = useCallback((name: string) => canWopiOpen(wopiStatus, name), [wopiStatus]);
   // XploreSuite: "Edit" of a document in the list opens it in the XploreSuite editor, by its node.
@@ -681,7 +686,7 @@ export function FilesApp({ linkSegments: routeSegments }: FilesAppProps = {}) {
   // and opens in the editor (#1393); any other name is an empty text file.
   const handleCreateFile = useCallback(async (name: string) => {
     // XploreSuite: a new document, spreadsheet or presentation is made by the editor and saved here.
-    if (createInXsOffice(name, useFileStore.getState().currentParentId)) return;
+    if (createInXsOffice(name, useFileStore.getState().currentParentId, xsOffice)) return;
     try {
       const ext = fileExtension(name);
       let template: Blob | undefined;
@@ -697,7 +702,7 @@ export function FilesApp({ linkSegments: routeSegments }: FilesAppProps = {}) {
       console.error("Failed to create file:", err);
       toast.error(t("create_file_error"), failureReason(err));
     }
-  }, [createFile, wopiStatus, isOfficeEditable, t, failureReason]);
+  }, [createFile, wopiStatus, isOfficeEditable, t, failureReason, xsOffice]);
 
   const handleDuplicate = useCallback(async (name: string) => {
     try {
@@ -1244,12 +1249,14 @@ export function FilesApp({ linkSegments: routeSegments }: FilesAppProps = {}) {
             onDownload={filesDownloadsOff ? undefined : () => void handleDownload(infoFile)}
             appAction={appActionFor(resource) ?? undefined}
             neighbours={previewNeighbours}
+            officeUnavailable={xsOfficeBuild && !xsOffice && isOfficeName(resource.name)}
           />
         );
       })()}
 
-      {/* XploreSuite: the office editor of this page (and its ?edit= address). */}
-      {xsOffice && <XsOfficeHost client={storeClient} onChanged={() => void refresh()} share={xsOfficeShare} />}
+      {/* XploreSuite: the office editor of this page (and its ?edit= address, which on a server
+          without the editor shows why it does not open, with Download). */}
+      {xsOfficeBuild && <XsOfficeHost client={storeClient} onChanged={() => void refresh()} share={xsOfficeShare} />}
 
       {/* WOPI document editor overlay (#425) */}
       {editFile && !xsOffice && (() => {

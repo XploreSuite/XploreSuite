@@ -6281,6 +6281,7 @@
     "skip": "Omite",
     "apply_to_all": "{count, plural, other {Fă la fel pentru toate cele # conflicte}}",
     "no_preview": "Nu există previzualizare pentru acest tip de fișier.",
+    "office_unavailable": "Editarea documentelor de birou nu este disponibilă pe acest server. Descarcă fișierul pentru a-l deschide pe dispozitivul tău.",
     "shared_with": "{name} este acum partajat cu {person}.",
     "send_message": "Trimite un mesaj",
     "share_mail_subject": "Am partajat {name} cu tine",

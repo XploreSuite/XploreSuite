@@ -5966,6 +5966,7 @@
     "skip": "Überspringen",
     "apply_to_all": "{count, plural, other {Für alle # Konflikte so machen}}",
     "no_preview": "Für diese Art von Datei gibt es keine Vorschau.",
+    "office_unavailable": "Die Bearbeitung von Office-Dokumenten ist auf diesem Server nicht verfügbar. Lade die Datei herunter, um sie auf deinem Gerät zu öffnen.",
     "shared_with": "{name} ist jetzt für {person} freigegeben.",
     "send_message": "Nachricht senden",
     "share_mail_subject": "Ich habe {name} für Sie freigegeben",

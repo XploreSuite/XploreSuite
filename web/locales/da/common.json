@@ -6281,6 +6281,7 @@
     "skip": "Spring over",
     "apply_to_all": "{count, plural, one {Gør det samme for konflikten} other {Gør det samme for alle # konflikter}}",
     "no_preview": "Der er ingen forhåndsvisning af denne filtype.",
+    "office_unavailable": "Redigering af kontordokumenter er ikke tilgængelig på denne server. Download filen for at åbne den på din enhed.",
     "shared_with": "{name} er nu delt med {person}.",
     "send_message": "Send en besked",
     "share_mail_subject": "Jeg har delt {name} med dig",

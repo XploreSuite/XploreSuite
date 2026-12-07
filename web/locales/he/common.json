@@ -5828,6 +5828,7 @@
     "skip": "דילוג",
     "apply_to_all": "{count, plural, other {לעשות כך לכל # ההתנגשויות}}",
     "no_preview": "אין תצוגה מקדימה לסוג קובץ זה.",
+    "office_unavailable": "עריכת מסמכי Office אינה זמינה בשרת הזה. הורידו את הקובץ כדי לפתוח אותו במכשיר שלכם.",
     "shared_with": "{name} משותף עכשיו עם {person}.",
     "send_message": "שליחת הודעה",
     "share_mail_subject": "שיתפתי איתך את {name}",
