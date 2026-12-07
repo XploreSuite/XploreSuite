@@ -11,6 +11,7 @@ import { getEffectiveLocale } from '@/i18n/detect-locale';
 import { getEffectiveTimeZone } from '@/lib/timezone';
 import { SettingsSection, SettingItem, Select, RadioGroup } from './settings-section';
 import { TimeZonePicker } from './time-zone-picker';
+import { Text } from '@/components/ui/text';
 
 export function LanguageSettings() {
   const t = useTranslations('settings.language_region');
@@ -99,20 +100,20 @@ export function LanguageSettings() {
               { value: 'full', label: withExample(t('date_format.full'), preview.dateFormat.full) },
             ]}
           />
-          <div className="text-xs text-muted-foreground text-end space-y-0.5 font-mono">
+          <Text as="div" size="xs" tone="muted" mono className="text-end space-y-0.5">
             <div>
               <span className="opacity-70">{t('date_format.preview_today')} </span>
-              <span className="text-foreground/90">{preview.today}</span>
+              <Text tone="default">{preview.today}</Text>
             </div>
             <div>
               <span className="opacity-70">{t('date_format.preview_this_week')} </span>
-              <span className="text-foreground/90">{preview.thisWeek}</span>
+              <Text tone="default">{preview.thisWeek}</Text>
             </div>
             <div>
               <span className="opacity-70">{t('date_format.preview_older')} </span>
-              <span className="text-foreground/90">{preview.older}</span>
+              <Text tone="default">{preview.older}</Text>
             </div>
-          </div>
+          </Text>
         </div>
       </SettingItem>
 
@@ -147,10 +148,10 @@ export function LanguageSettings() {
         <div className="flex flex-col items-end gap-2">
           <TimeZonePicker value={timeZone} onChange={(value) => updateSetting('timeZone', value)} />
           {timeZonePreview && (
-            <div className="text-xs text-muted-foreground text-end font-mono">
+            <Text as="div" size="xs" tone="muted" mono className="text-end">
               <span className="opacity-70">{t('time_zone.preview_now')} </span>
-              <span className="text-foreground/90">{timeZonePreview}</span>
-            </div>
+              <Text tone="default">{timeZonePreview}</Text>
+            </Text>
           )}
         </div>
       </SettingItem>

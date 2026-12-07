@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { SearchableSelect, type SearchableOption } from '@/components/ui/searchable-select';
+import { Text } from '@/components/ui/text';
 import { AUTO_TIME_ZONE, getBrowserTimeZone, listTimeZones } from '@/lib/timezone';
 import { timeZoneChoices, timeZoneCity, timeZoneSearchRank, type TimeZoneChoice } from '@/lib/time-zone-choices';
 import { getEffectiveLocale } from '@/i18n/detect-locale';
@@ -87,7 +88,7 @@ export function TimeZonePicker({
       renderValue={(option) => (
         <span className="flex-1 truncate text-start">
           {option ? option.label : timeZoneCity(value)}
-          {option?.hint && <span className="ms-2 text-xs text-muted-foreground">{option.hint}</span>}
+          {option?.hint && <Text size="xs" tone="muted" className="ms-2">{option.hint}</Text>}
         </span>
       )}
     />

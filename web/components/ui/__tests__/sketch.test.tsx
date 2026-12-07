@@ -50,6 +50,10 @@ describe("Sketch parts", () => {
     expect(css).toMatch(/\.xs-sketch-row\[data-focus="thick"\]\s*\{\s*outline:\s*2\.5px solid var\(--xs-c-focus\)/);
     expect(css).toMatch(/\.xs-sketch-row\[data-focus="inset"\]\s*\{\s*outline:\s*2px solid var\(--xs-c-focus\);\s*outline-offset:\s*-2px/);
     expect(css).toMatch(/\.xs-sketch-sample\[data-kind="dyslexia"\][^}]*"Atkinson Hyperlegible Next"/);
+    // exactly the dyslexia preset's letter spacing (letterSpacing "wide" = .05em in app/accessibility.css)
+    expect(css).toMatch(/\.xs-sketch-sample\[data-kind="dyslexia"\]\s*\{[^}]*letter-spacing:\s*\.05em;/);
+    const a11y = readFileSync(path.resolve(__dirname, "../../../app/accessibility.css"), "utf8");
+    expect(a11y).toMatch(/\[data-letter-spacing="wide"\]\s*\{\s*--a11y-letter-spacing:\s*0\.05em;/);
     const xs = readFileSync(path.resolve(__dirname, "../styles/xs-ui.css"), "utf8");
     expect(xs).toMatch(/@import "\.\/sketch\.css";/);
   });

@@ -24,8 +24,8 @@ export function SketchFrame({ className, ...props }: SpanProps) {
 export interface SketchBarProps extends SpanProps {
   /** px or a percentage of the row. */
   width: number | string;
-  /** soft (default): a muted line; strong: a line of text; accent: a link; accent-solid: a lit tab's title. */
-  tone?: "soft" | "strong" | "accent" | "accent-solid";
+  /** soft (default): a muted line; strong: a line of text; accent: a link; lit: a lit tab's title. */
+  tone?: "soft" | "strong" | "accent" | "lit";
   /** 4px instead of 3px (bigger text). */
   thick?: boolean;
   /** Takes the room left in its row. */

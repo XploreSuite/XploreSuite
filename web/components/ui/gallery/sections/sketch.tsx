@@ -57,7 +57,7 @@ function SketchDemo() {
             <SketchBar width="80%" tone="strong" />
           </SketchFrame>
           <SketchFrame className="flex-col">
-            <SketchPanel edge="bottom" className="items-end h-[14px] ps-1.5"><SketchTab className="w-[46px] h-[9px] px-1"><SketchBar width="100%" tone="accent-solid" /></SketchTab></SketchPanel>
+            <SketchPanel edge="bottom" className="items-end h-[14px] ps-1.5"><SketchTab className="w-[46px] h-[9px] px-1"><SketchBar width="100%" tone="lit" /></SketchTab></SketchPanel>
             <SketchPanel raised className="absolute bottom-1.5 inset-x-1.5 items-center gap-1 px-1 py-[3px]">
               <SketchIcon size={12} tone="accent"><BellRinging /></SketchIcon><SketchBar width="100%" tone="strong" grow /><SketchIcon size={10}><X /></SketchIcon>
             </SketchPanel>

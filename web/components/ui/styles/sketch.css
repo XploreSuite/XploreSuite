@@ -9,7 +9,7 @@
  *
  *   <span class="xs-sketch">                          the frame (104 x 68)
  *     <span class="xs-sketch-row" [data-sel] [data-focus="inset|thick"]>   a list row; focus = the theme focus outline
- *     <span class="xs-sketch-bar" data-tone="soft|strong|accent|accent-solid" [data-thick] [data-grow]>  a line of text
+ *     <span class="xs-sketch-bar" data-tone="soft|strong|accent|lit" [data-thick] [data-grow]>  a line of text
  *     <span class="xs-sketch-dot" [data-tone="accent"]>  an avatar (soft) or a marker
  *     <span class="xs-sketch-link">                   an underlined link
  *     <span class="xs-sketch-panel" [data-edge="end|bottom"] [data-raised]>  a solid panel, a side column, a toast
@@ -26,7 +26,7 @@
 .xs-sketch-bar { display: block; flex: none; height: 3px; border-radius: var(--xs-ui-mark-r); background: var(--xs-c-muted); opacity: .35; }
 .xs-sketch-bar[data-tone="strong"] { background: var(--xs-c-text); opacity: .7; }
 .xs-sketch-bar[data-tone="accent"] { background: var(--xs-c-primary); opacity: .7; }
-.xs-sketch-bar[data-tone="accent-solid"] { background: var(--xs-c-primary); opacity: 1; }
+.xs-sketch-bar[data-tone="lit"] { background: var(--xs-c-primary); opacity: 1; }
 .xs-sketch-bar[data-thick] { height: 4px; }
 .xs-sketch-bar[data-grow] { flex: 1; }
 
@@ -56,9 +56,10 @@
 .xs-sketch-sample { display: block; line-height: 1; color: var(--xs-c-text); }
 .xs-sketch-sample[data-kind="large"] { font-size: 20px; font-weight: 700; }
 /* The dyslexia preset's font as the preset applies it (app/accessibility.css, data-app-font="atkinson"):
-   no token carries it on its own, so it is named here, once. Letter spacing is the preset's "wider" step. */
+   no token carries it on its own, so it is named here, once. Letter spacing is exactly the preset's
+   ("wide", .05em): a drawing never shows more than the preset does; the sample is larger to read. */
 .xs-sketch-sample[data-kind="dyslexia"] {
-  font-size: 14px; letter-spacing: .12em;
+  font-size: 16px; letter-spacing: .05em;
   font-family: "Atkinson Hyperlegible Next", var(--xs-font-ui); /* literal-ok: the dyslexia preset's own font, see the note above */
 }
 

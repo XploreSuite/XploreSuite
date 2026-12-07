@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { Lock } from "@/components/icons";
+import { Text } from "@/components/ui/text";
 import { cn } from "@/lib/utils";
 
 /**
@@ -13,9 +14,9 @@ import { cn } from "@/lib/utils";
 export function OrgLockedNote({ className }: { className?: string }) {
   const t = useTranslations("settings");
   return (
-    <p className={cn("flex items-center gap-1 text-xs text-muted-foreground", className)} data-org-locked="">
-      <Lock className="w-3 h-3 shrink-0" aria-hidden="true" />
+    <Text as="p" size="xs" tone="muted" className={cn("flex items-center gap-1", className)} data-org-locked="">
+      <Lock className="xs-ic" data-size="xs" aria-hidden="true" />
       <span>{t("org_locked")}</span>
-    </p>
+    </Text>
   );
 }

@@ -6,6 +6,8 @@ import { useSettingsStore } from '@/stores/settings-store';
 import { usePolicyStore } from '@/stores/policy-store';
 import { SettingsSection, SettingItem, RadioGroup, Select, ToggleSwitch } from './settings-section';
 import { Button } from '@/components/ui/button';
+import { Card, CardButton } from '@/components/ui/card';
+import { Text } from '@/components/ui/text';
 import { ChevronRight, Keyboard } from '@/components/icons';
 import { useAuthStore } from '@/stores/auth-store';
 import { openKeyboardShortcuts } from '@/lib/app-commands';
@@ -134,34 +136,31 @@ export function AccessibilitySettings() {
       <SettingsSection id="presets" title={t('presets.title')} description={t('presets.description')}>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2" role="group" aria-label={t('presets.title')}>
           {ACCESSIBILITY_PRESET_IDS.map((id) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => applyPreset(id)}
-              className="flex items-start gap-3 text-start rounded-md border border-border px-3 py-2.5 hover:bg-muted transition-colors"
-            >
-              <AccessibilityPresetPreview id={id} />
-              <span className="min-w-0 wrap-anywhere">
-                <span className="block text-sm font-medium text-foreground">{t(`presets.${id}.label`)}</span>
-                <span className="block text-xs text-muted-foreground mt-0.5">{t(`presets.${id}.description`)}</span>
+            <CardButton key={id} onClick={() => applyPreset(id)}>
+              <span className="flex items-start gap-3 px-3 py-2.5">
+                <AccessibilityPresetPreview id={id} />
+                <span className="min-w-0 wrap-anywhere">
+                  <Text size="md" weight="medium" className="block">{t(`presets.${id}.label`)}</Text>
+                  <Text size="xs" tone="muted" className="block mt-0.5">{t(`presets.${id}.description`)}</Text>
+                </span>
               </span>
-            </button>
+            </CardButton>
           ))}
         </div>
         <div role="status" aria-live="polite">
           {applied && (
-            <div className="rounded-md border border-border bg-muted/40 px-3 py-2.5 space-y-2" data-testid="preset-summary">
-              <p className="text-sm font-medium text-foreground">
+            <Card ground="sunken" className="px-3 py-2.5 space-y-2" data-testid="preset-summary">
+              <Text as="p" size="md" weight="medium">
                 {applied.changes.length === 0
                   ? t('presets.nothing_changed', { name: t(`presets.${applied.id}.label`) })
                   : t('presets.applied', { name: t(`presets.${applied.id}.label`), count: applied.changes.length })}
-              </p>
+              </Text>
               {applied.changes.length > 0 && (
-                <ul className="text-xs text-muted-foreground list-disc ps-5 space-y-0.5">
+                <Text as="div" size="xs" tone="muted"><ul className="list-disc ps-5 space-y-0.5">
                   {applied.changes.map((change) => (
                     <li key={change.key}>{PRESET_SETTING_LABELS[change.key] ? tRoot(PRESET_SETTING_LABELS[change.key]) : change.key}</li>
                   ))}
-                </ul>
+                </ul></Text>
               )}
               <div className="flex flex-wrap gap-2">
                 {applied.changes.length > 0 && (
@@ -173,7 +172,7 @@ export function AccessibilitySettings() {
                   </Button>
                 )}
               </div>
-            </div>
+            </Card>
           )}
         </div>
         <SettingItem label={t('quick_button.label')} description={t('quick_button.description')}>
@@ -522,7 +521,7 @@ export function AccessibilitySettings() {
         <SettingItem label={t('reset.label')} description={t('reset.description')}>
           <div className="flex flex-col items-end gap-1">
             <Button variant="outline" size="sm" onClick={resetAll}>{t('reset.button')}</Button>
-            <p role="status" className="text-xs text-muted-foreground">{resetDone ? t('reset.done') : ''}</p>
+            <Text as="p" role="status" size="xs" tone="muted">{resetDone ? t('reset.done') : ''}</Text>
           </div>
         </SettingItem>
       </SettingsSection>

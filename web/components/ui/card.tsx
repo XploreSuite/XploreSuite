@@ -54,4 +54,15 @@ function CardLink({ className, ...props }: React.ComponentProps<"a">) {
   return <a data-slot="card-link" className={cn("xs-card-link", className)} {...props} />;
 }
 
-export { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter, CardLink };
+/**
+ * A card that is one action as a whole (apply a preset): a native button drawn as an interactive card,
+ * named by everything in it. Lay its content out inside (the card is a column, without padding).
+ */
+const CardButton = React.forwardRef<HTMLButtonElement, React.ComponentProps<"button">>(function CardButton(
+  { className, type = "button", ...props },
+  ref,
+) {
+  return <button ref={ref} type={type} data-slot="card-button" data-interactive="" className={cn("xs-card", className)} {...props} />;
+});
+
+export { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter, CardLink, CardButton };

@@ -19,7 +19,7 @@ import {
 import { AvatarFace, avatarColor, avatarInitials } from "../../avatar";
 import { Badge } from "../../badge";
 import { Button } from "../../button";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardLink, CardTitle } from "../../card";
+import { Card, CardButton, CardContent, CardDescription, CardFooter, CardHeader, CardLink, CardTitle } from "../../card";
 import { Chip, ChipGroup } from "../../chip";
 import { Collapsible, CollapsibleContent, DisclosureTrigger } from "../../collapsible";
 import { EmptyState } from "../../empty-state";
@@ -478,6 +478,12 @@ function CardDemo() {
           <Card ground="sunken">
             <CardContent>Sunken card on a surface</CardContent>
           </Card>
+          <CardButton>
+            <CardHeader>
+              <CardTitle>Low vision</CardTitle>
+              <CardDescription>A card that is one action: bigger text, a thicker focus outline</CardDescription>
+            </CardHeader>
+          </CardButton>
         </div>
       </Specimen>
     </Specimens>
@@ -566,7 +572,7 @@ export const sections: GallerySection[] = [
   { id: "progress", title: "Progress, Spinner", group: "Data", description: "Linear determinate / indeterminate in four tones and three sizes, circular, spinners.", variants: 12, Demo: ProgressDemo },
   { id: "key-value", title: "KeyValueList", group: "Data", description: "Description list: muted label, value, tabular numbers; grid or stacked.", variants: 2, Demo: KeyValueDemo },
   { id: "tree", title: "Tree", group: "Data", description: "Folders with expand and collapse, counts, ARIA tree with arrow keys and type-ahead.", variants: 4, Demo: TreeDemo },
-  { id: "card", title: "Card", group: "Data", description: "Surface with header, content, footer; interactive (link), hover, selected, sunken.", variants: 5, Demo: CardDemo },
+  { id: "card", title: "Card", group: "Data", description: "Surface with header, content, footer; interactive (link), hover, selected, sunken; CardButton (the card is one action).", variants: 6, Demo: CardDemo },
   { id: "empty-state", title: "EmptyState", group: "Data", description: "Icon in a soft tile, title, one line, one action, in the brand voice.", variants: 3, Demo: EmptyDemo },
   { id: "data-misc", title: "Separator, ScrollArea, Collapsible", group: "Data", description: "Rules, a themed scroll region, a disclosure.", variants: 5, Demo: MiscDemo },
 ];
