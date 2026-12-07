@@ -3,7 +3,8 @@
 // (/api/xploresuite/appearance) or the office editor (/office/...), and the page reads the
 // appearance answer (200, JSON). Headless Chromium against a throwaway instance on 127.0.0.1
 // (tests/e2e/office-instance.py: the same provisioning as the protocol e2e). The sign-in page
-// (/login, signed out) must get 204 from /logo: no custom logo, no redirect to /logo/, no 404.
+// (/login, signed out) must get 204 from /logo: no custom logo, no redirect to /logo/, no 404, and
+// show the default logo (inline SVG in #logo-wrap) with no broken image (screenshot login.png).
 //
 //   node tests/e2e/console-404.cjs
 //
@@ -90,6 +91,7 @@ async function finishSignIn(page, user, pw) {
   const inst = await instance();
   const browser = await chromium.launch();
   const notFound = []; const appearance = []; const logo = []; const visited = [];
+  let loginLogo = null;
   let failed = false;
   try {
     const context = await browser.newContext();
@@ -111,6 +113,13 @@ async function finishSignIn(page, user, pw) {
     await page.goto(`${inst.base}/webmail/`, { waitUntil: 'load' });
     await page.waitForTimeout(3000);
     visited.push(`${page.url()} (signed out)`);
+    // The sign-in page's logo: the default (an inline SVG) in #logo-wrap, and no broken image anywhere.
+    loginLogo = await page.evaluate(() => {
+      const wrap = document.getElementById('logo-wrap');
+      const imgs = Array.from(document.images).map((i) => ({ src: i.currentSrc || i.src, ok: i.complete && i.naturalWidth > 0 }));
+      return { found: !!wrap, svg: !!(wrap && wrap.querySelector('svg')), wrapImgs: wrap ? wrap.querySelectorAll('img').length : 0, broken: imgs.filter((i) => !i.ok) };
+    });
+    await page.screenshot({ path: path.join(OUT, 'login.png') });
     await finishSignIn(page, inst.creds.ALICE_EMAIL, inst.creds.ALICE_PASSWORD);
     for (const p of ['/webmail/', '/webmail/files', '/webmail/calendar', '/webmail/settings']) {
       await page.goto(inst.base + p, { waitUntil: 'load' });
@@ -131,7 +140,7 @@ async function finishSignIn(page, user, pw) {
   }
   const watched404 = notFound.filter((n) => WATCHED.some((re) => re.test(n.path)) || /appearance|\/office\/|\/logo/.test(n.text || ''));
   const read = appearance.filter((a) => a.status === 200 && a.type.startsWith('application/json'));
-  const results = { visited, appearance, logo, notFound, watched404 };
+  const results = { visited, appearance, logo, loginLogo, notFound, watched404 };
   fs.writeFileSync(path.join(OUT, 'results.json'), JSON.stringify(results, null, 2));
   for (const v of visited) console.log(`visited ${v}`);
   console.log(`appearance requests: ${appearance.length} (${appearance.map((a) => a.status).join(', ') || 'none'})`);
@@ -140,6 +149,8 @@ async function finishSignIn(page, user, pw) {
   for (const n of notFound) console.log(`  404 ${n.kind} ${n.method || ''} ${n.path} ${n.text || ''}`.replace(/\s+$/, ''));
   if (!read.length) { console.log('FAIL: the page never read /api/xploresuite/appearance (200, application/json)'); failed = true; }
   if (!logo.some((l) => l.status === 204 && l.page.includes('/login'))) { console.log('FAIL: the sign-in page did not get 204 (no custom logo) from /logo'); failed = true; }
+  console.log(`sign-in logo: ${JSON.stringify(loginLogo)} (screenshot ${path.join(OUT, 'login.png')})`);
+  if (!loginLogo || !loginLogo.svg || loginLogo.wrapImgs || loginLogo.broken.length) { console.log('FAIL: the sign-in page does not show the default logo, or shows a broken image'); failed = true; }
   if (watched404.length) failed = true;
   console.log(`console-404: ${failed ? 'FAIL' : 'PASS'} (results ${path.join(OUT, 'results.json')})`);
   process.exit(failed ? 1 : 0);
