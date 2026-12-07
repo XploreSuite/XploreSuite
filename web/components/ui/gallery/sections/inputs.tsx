@@ -106,6 +106,11 @@ function TextFieldDemo() {
           <Input size="sm" aria-label="Small" defaultValue="Small" style={{ marginTop: 8 }} />
           <Input size="lg" aria-label="Large" defaultValue="Large" style={{ marginTop: 8 }} />
         </Specimen>
+        <Specimen label="Mono (a value read as code: a template, a path)">
+          <Field label="File name template" hint="Tokens: {date} {sender} {subject}">
+            <Input mono defaultValue="{date}_{sender}_{subject}.eml" />
+          </Field>
+        </Specimen>
       </Specimens>
     </Pane>
   );

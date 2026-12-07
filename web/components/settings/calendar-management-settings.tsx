@@ -87,7 +87,8 @@ function CalendarColorPicker({
     <SwatchPicker label={label ?? t('color')} rows={rows} value={value} onChange={onChange} followFocus={false}>
       {allowCustom && (
         <div className="flex items-center gap-2" title={tKeywords('custom_color')}>
-          <ColorWell ref={customRef} defaultValue={value || "#3b82f6"} aria-label={tKeywords('custom_color')} />
+          {/* The name carries the colour it holds: a custom colour is shown by the well, not by a ring. */}
+          <ColorWell ref={customRef} defaultValue={value || "#3b82f6"} aria-label={`${tKeywords('custom_color')}, ${value || "#3b82f6"}`} />
           <Text as="span" size="xs" tone="muted" aria-hidden>{tKeywords('custom_color')}</Text>
         </div>
       )}

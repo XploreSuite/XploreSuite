@@ -29,7 +29,8 @@ async function openColorDialog(onColor = vi.fn()) {
   await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
   fireEvent.mouseEnter(screen.getByTestId('color').parentElement!);
   // The custom colour well (translated label; the tests get keys).
-  const input = screen.getByLabelText('custom_color') as HTMLInputElement;
+  // Its name carries the colour it holds.
+  const input = screen.getByLabelText('custom_color, #3b82f6') as HTMLInputElement;
   expect(input).toHaveAttribute('type', 'color');
   input.focus();
   return { input, onColor };
