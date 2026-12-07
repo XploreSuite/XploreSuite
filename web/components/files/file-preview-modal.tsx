@@ -10,6 +10,10 @@ import { ZoomableImage } from "@/components/files/zoomable-image";
 import { getFilePreviewKind, imageBlobUrl, imageDataUrl, isInlineSafeBlob, previewBlobType, toInertBlob } from "@/lib/file-preview";
 import dynamic from "next/dynamic";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Code } from "@/components/ui/code";
+import { Separator } from "@/components/ui/separator";
+import { Text } from "@/components/ui/text";
 import { EmlPreview, emlPrintFields, type EmlAttachment, type ParsedEml } from "@/components/files/eml-preview";
 import { FilePreviewPluginSection } from "@/components/files/file-preview-plugin-section";
 import { canOpenUrlInNewWindow } from "@/lib/standalone-display";
@@ -54,7 +58,7 @@ function htmlAttachmentBody(html: string, blockRemote: boolean, linksOff?: Links
 }
 
 function htmlAttachmentFrameDocument(body: string, blockRemote: boolean): string {
-  return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${emailIframeCsp(blockRemote)}"><meta name="referrer" content="no-referrer"></head><body>${body}</body></html>`;
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${emailIframeCsp(blockRemote)}"><meta name="referrer" content="no-referrer"><style>html { background: #ffffff; color-scheme: light; }</style></head><body>${body}</body></html>`;
 }
 
 // pdf.js-based inline viewer for mobile (no native inline PDF viewer). Loaded
@@ -120,19 +124,19 @@ function SimpleMarkdown({ content, containerRef }: { content: string; containerR
 
     // Headers
     if (line.startsWith("### ")) {
-      elements.push(<h3 key={i} className="text-lg font-semibold mt-4 mb-2">{processInline(line.slice(4))}</h3>);
+      elements.push(<div key={i} className="mt-4 mb-2"><h3 className="xs-heading" data-level="3">{processInline(line.slice(4))}</h3></div>);
     } else if (line.startsWith("## ")) {
-      elements.push(<h2 key={i} className="text-xl font-semibold mt-5 mb-2">{processInline(line.slice(3))}</h2>);
+      elements.push(<div key={i} className="mt-5 mb-2"><h2 className="xs-heading" data-level="2">{processInline(line.slice(3))}</h2></div>);
     } else if (line.startsWith("# ")) {
-      elements.push(<h1 key={i} className="text-2xl font-bold mt-6 mb-3">{processInline(line.slice(2))}</h1>);
+      elements.push(<div key={i} className="mt-6 mb-3"><h1 className="xs-heading" data-level="1">{processInline(line.slice(2))}</h1></div>);
     } else if (line.startsWith("---") || line.startsWith("***")) {
-      elements.push(<hr key={i} className="my-4 border-border" />);
+      elements.push(<div key={i} className="my-4"><Separator /></div>);
     } else if (line.startsWith("- ") || line.startsWith("* ")) {
       elements.push(<li key={i} className="ms-4 list-disc">{processInline(line.slice(2))}</li>);
     } else if (/^\d+\. /.test(line)) {
       elements.push(<li key={i} className="ms-4 list-decimal">{processInline(line.replace(/^\d+\. /, ""))}</li>);
     } else if (line.startsWith("> ")) {
-      elements.push(<blockquote key={i} className="border-s-4 border-border ps-4 italic text-muted-foreground my-2">{processInline(line.slice(2))}</blockquote>);
+      elements.push(<blockquote key={i} className="border-s-4 ps-4 italic my-2"><Text tone="muted">{processInline(line.slice(2))}</Text></blockquote>);
     } else if (line.startsWith("```")) {
       // Code block - collect until closing ```
       const codeLines: string[] = [];
@@ -142,9 +146,9 @@ function SimpleMarkdown({ content, containerRef }: { content: string; containerR
         i++;
       }
       elements.push(
-        <pre key={i} className="bg-muted rounded p-3 my-2 overflow-x-auto text-sm font-mono">
-          <code>{codeLines.join("\n")}</code>
-        </pre>
+        <div key={i} className="my-2">
+          <Code block>{codeLines.join("\n")}</Code>
+        </div>
       );
     } else if (line.trim() === "") {
       elements.push(<div key={i} className="h-2" />);
@@ -191,7 +195,7 @@ function processInline(text: string): React.ReactNode {
     if (first.type === "bold") {
       parts.push(<strong key={key++}>{first.match[1]}</strong>);
     } else if (first.type === "code") {
-      parts.push(<code key={key++} className="bg-muted px-1 py-0.5 rounded text-sm font-mono">{first.match[1]}</code>);
+      parts.push(<Code key={key++}>{first.match[1]}</Code>);
     } else {
       parts.push(<em key={key++}>{first.match[1]}</em>);
     }
@@ -500,29 +504,34 @@ export function FilePreviewModal({ name, onClose, onDownload, getFileContent, fi
       )}
     >
       <div className="relative flex-1 min-h-0 flex items-center justify-center overflow-auto p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pl-[calc(1rem+env(safe-area-inset-left))] pr-[calc(1rem+env(safe-area-inset-right))]">
-        {loading && <Spinner label={t("loading")} className="w-8 h-8 text-white/80" />}
+        {/* On the viewer's dark ground: the spinner takes its fg (currentColor); the error sits on a card. */}
+        {loading && <Spinner size="lg" tone="current" label={t("loading")} />}
         {!loading && !error && <Watermark text={watermark} />}
 
         {error && (
-          <p className="text-sm text-destructive">{t("preview_error")}</p>
+          <Card className="px-4 py-3">
+            <Text as="p" size="sm" tone="bad">{t("preview_error")}</Text>
+          </Card>
         )}
 
         {!loading && !error && (fileType === "text") && content !== null && (
-          <pre
-            className="bg-background rounded-lg p-6 max-w-4xl w-full max-h-full overflow-auto text-sm font-mono whitespace-pre-wrap break-words"
+          <Card
+            className="p-6 max-w-4xl w-full max-h-full overflow-auto"
             onClick={(e) => e.stopPropagation()}
           >
-            {content}
-          </pre>
+            <Text as="div" size="sm" mono className="whitespace-pre-wrap break-words">{content}</Text>
+          </Card>
         )}
 
         {!loading && !error && fileType === "markdown" && content !== null && (
-          <div
-            className="bg-background rounded-lg p-6 max-w-4xl w-full max-h-full overflow-auto text-sm"
+          <Card
+            className="p-6 max-w-4xl w-full max-h-full overflow-auto"
             onClick={(e) => e.stopPropagation()}
           >
-            <SimpleMarkdown content={content} containerRef={markdownRef} />
-          </div>
+            <Text as="div" size="sm">
+              <SimpleMarkdown content={content} containerRef={markdownRef} />
+            </Text>
+          </Card>
         )}
 
         {!loading && !error && fileType === "eml" && emlContent && (
@@ -536,25 +545,27 @@ export function FilePreviewModal({ name, onClose, onDownload, getFileContent, fi
         )}
 
         {!loading && !error && fileType === "html" && htmlBody !== null && (
-          <iframe
-            srcDoc={htmlAttachmentFrameDocument(htmlBody, blockRemote)}
-            sandbox=""
-            className="w-full max-w-5xl h-full rounded-lg bg-white"
-            title={name}
-            onClick={(e) => e.stopPropagation()}
-          />
+          <Card className="w-full max-w-5xl h-full overflow-hidden" onClick={(e) => e.stopPropagation()}>
+            <iframe
+              srcDoc={htmlAttachmentFrameDocument(htmlBody, blockRemote)}
+              sandbox=""
+              className="w-full flex-1 min-h-0 border-0"
+              title={name}
+            />
+          </Card>
         )}
 
         {!loading && !error && fileType === "pdf" && objectUrl && pdfInlineSupported && !pdfViaPdfJs && (
           // <iframe> renders PDFs reliably across desktop Chromium, Firefox,
           // and Safari from a blob: URL. <object> was prone to falling back to
           // a silent download when the blob's Content-Type wasn't recognised.
-          <iframe
-            src={objectUrl}
-            className="w-full max-w-5xl h-full rounded-lg bg-white"
-            title={name}
-            onClick={(e) => e.stopPropagation()}
-          />
+          <Card className="w-full max-w-5xl h-full overflow-hidden" onClick={(e) => e.stopPropagation()}>
+            <iframe
+              src={objectUrl}
+              className="w-full flex-1 min-h-0 border-0"
+              title={name}
+            />
+          </Card>
         )}
 
         {!loading && !error && fileType === "pdf" && objectUrl && pdfBlob && (!pdfInlineSupported || pdfViaPdfJs) && (
@@ -562,19 +573,20 @@ export function FilePreviewModal({ name, onClose, onDownload, getFileContent, fi
           // blank frame / silent download; iOS: only the first page), so render
           // it with pdf.js (canvas) instead. The header's open-in-new-tab /
           // download actions are the fallback if pdf.js can't render the doc.
-          <div
-            className="w-full max-w-3xl h-full overflow-auto rounded-lg bg-muted p-2"
+          <Card
+            ground="sunken"
+            className="w-full max-w-3xl h-full overflow-auto p-2"
             onClick={(e) => e.stopPropagation()}
           >
             <PdfMobileViewer url={objectUrl} blob={pdfBlob} allowNewTab={!downloadsOff} />
-          </div>
+          </Card>
         )}
 
         {!loading && !error && fileType === "audio" && objectUrl && (
-          <div className="bg-background rounded-lg p-8 max-w-lg w-full" onClick={(e) => e.stopPropagation()}>
-            <p className="text-sm font-medium mb-4 text-center">{name}</p>
+          <Card className="p-8 max-w-lg w-full" onClick={(e) => e.stopPropagation()}>
+            <Text as="p" size="sm" weight="medium" className="mb-4 text-center">{name}</Text>
             <audio controls className="w-full" src={objectUrl} controlsList={downloadsOff ? "nodownload" : undefined} onContextMenu={downloadsOff ? (e) => e.preventDefault() : undefined} />
-          </div>
+          </Card>
         )}
 
         {!loading && !error && fileType === "video" && objectUrl && (
@@ -583,7 +595,7 @@ export function FilePreviewModal({ name, onClose, onDownload, getFileContent, fi
             controlsList={downloadsOff ? "nodownload" : undefined}
             disablePictureInPicture={downloadsOff || undefined}
             onContextMenu={downloadsOff ? (e) => e.preventDefault() : undefined}
-            className="max-w-4xl max-h-full rounded-lg"
+            className="max-w-4xl max-h-full"
             src={objectUrl}
             onClick={(e) => e.stopPropagation()}
           />

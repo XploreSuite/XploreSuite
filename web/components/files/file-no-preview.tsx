@@ -3,6 +3,8 @@
 import { useTranslations } from "next-intl";
 import { Download } from "@/components/icons";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Text } from "@/components/ui/text";
 import { PreviewShell, type PreviewNeighbours } from "@/components/files/preview-shell";
 import { FileSize, ResourceIcon } from "@/components/files/file-item-parts";
 import { useCloseOnBack } from "@/hooks/use-close-on-back";
@@ -32,15 +34,16 @@ export function FileNoPreview({ resource, onClose, onDownload, appAction, neighb
   return (
     <PreviewShell name={resource.name} onClose={onClose} neighbours={neighbours}>
       <div className="flex-1 min-h-0 flex items-center justify-center p-4">
-        <div
+        {/* The library card (surface, hairline, radius); it lays its children out in a column. */}
+        <Card
           data-testid="file-no-preview"
-          className="bg-background rounded-lg p-8 max-w-sm w-full flex flex-col items-center gap-3 text-center"
+          className="p-8 max-w-sm w-full items-center gap-3 text-center"
           onClick={(e) => e.stopPropagation()}
         >
           <ResourceIcon resource={resource} size="xl" options={ICON_OPTIONS} />
-          <p className="text-sm font-medium break-all" dir="auto">{resource.name}</p>
-          <p className="text-xs text-muted-foreground"><FileSize bytes={resource.contentLength} /></p>
-          <p className="text-sm text-muted-foreground">{tUx("no_preview")}</p>
+          <Text as="p" size="sm" weight="medium" className="break-all" dir="auto">{resource.name}</Text>
+          <Text as="p" size="xs" tone="muted"><FileSize bytes={resource.contentLength} /></Text>
+          <Text as="p" size="sm" tone="muted">{tUx("no_preview")}</Text>
           <div className="flex flex-wrap justify-center gap-2 pt-1">
             {appAction && (
               <Button size="sm" onClick={appAction.onRun} data-testid="file-app-action">
@@ -48,13 +51,12 @@ export function FileNoPreview({ resource, onClose, onDownload, appAction, neighb
               </Button>
             )}
             {onDownload && (
-              <Button size="sm" variant={appAction ? "outline" : "default"} onClick={onDownload} className="gap-1.5">
-                <Download className="w-4 h-4" />
+              <Button size="sm" variant={appAction ? "outline" : "default"} onClick={onDownload} leadingIcon={<Download className="xs-ic" aria-hidden="true" />}>
                 {t("download")}
               </Button>
             )}
           </div>
-        </div>
+        </Card>
       </div>
     </PreviewShell>
   );

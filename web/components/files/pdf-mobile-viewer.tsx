@@ -2,8 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Loader2, ExternalLink } from "@/components/icons";
+import { ExternalLink } from "@/components/icons";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
+import { Text } from "@/components/ui/text";
 import { liteMountedAssetUrl } from "@/lib/lite";
 import { isInlineSafeBlob } from "@/lib/file-preview";
 import { canOpenUrlInNewWindow } from "@/lib/standalone-display";
@@ -91,7 +93,6 @@ export function PdfMobileViewer({ url, blob, allowNewTab = true }: { url: string
           canvas.style.height = "auto";
           canvas.style.display = "block";
           canvas.style.margin = "0 auto 8px";
-          canvas.style.background = "#fff";
           pages.appendChild(canvas);
           await page.render({ canvas, viewport }).promise;
         }
@@ -213,7 +214,7 @@ export function PdfMobileViewer({ url, blob, allowNewTab = true }: { url: string
     >
       {status === "loading" && (
         <div className="flex justify-center py-10">
-          <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+          <Spinner />
         </div>
       )}
       {status === "error" && (
@@ -232,7 +233,7 @@ export function PdfMobileViewer({ url, blob, allowNewTab = true }: { url: string
               {t("open_in_new_tab")}
             </Button>
           ) : (
-            <p className="text-sm text-destructive">{t("preview_error")}</p>
+            <Text as="p" size="sm" tone="bad">{t("preview_error")}</Text>
           )}
         </div>
       )}

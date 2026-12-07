@@ -31,6 +31,17 @@ function Surfaces() {
           </AppSurface>
         </AppSurface>
       </Specimen>
+      <Specimen label="Viewer: the media preview's opaque dark ground, its bar on surface, a moved image">
+        <AppSurface surface="viewer" style={{ display: "flex", flexDirection: "column", width: 320, height: 180 }}>
+          <AppSurface surface="surface" edge="bottom" style={{ padding: "8px 12px" }}>
+            <Text size="sm" weight="medium">Cardamom lot 14.jpg</Text>
+          </AppSurface>
+          <div style={{ flex: 1, display: "grid", placeItems: "center", gap: 8 }}>
+            <div className="xs-viewer-stage" data-animate="" style={{ width: 96, height: 64, background: "var(--xs-c-surface2)", transform: "scale(1.1)" }} />
+            <Spinner size="sm" tone="current" label="Loading" />
+          </div>
+        </AppSurface>
+      </Specimen>
       <Specimen label="Strip under a list header (surface2, bottom edge)">
         <AppSurface surface="surface2" edge="bottom" style={{ width: 320, padding: "6px 16px" }}>
           <Text as="div" size="xs" tone="muted">12 results in Inbox</Text>
@@ -127,7 +138,7 @@ function Misc() {
 }
 
 export const sections: GallerySection[] = [
-  { id: "app-surface", title: "App surfaces", group: "App shell", description: "Pane grounds and hairline edges (the mock's .list, .read, .side), app bars in the flow.", variants: 9, Demo: Surfaces, wide: true },
+  { id: "app-surface", title: "App surfaces", group: "App shell", description: "Pane grounds and hairline edges (the mock's .list, .read, .side), app bars in the flow; the media viewer's dark ground.", variants: 10, Demo: Surfaces, wide: true },
   { id: "bar-button", title: "Bar button", group: "App shell", description: "A whole strip as one button, with its own actions beside it.", variants: 2, Demo: BarButtons },
   { id: "fab", title: "Floating action button", group: "App shell", description: "Primary, over a list's end corner; folds to its icon while the list scrolls.", variants: 4, Demo: Fabs },
   { id: "app-layout-misc", title: "Skip link and native select", group: "App shell", description: "The skip link past an app's navigation; the platform select drawn as the library field.", variants: 4, Demo: Misc },

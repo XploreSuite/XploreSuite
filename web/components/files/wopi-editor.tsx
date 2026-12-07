@@ -2,7 +2,11 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Loader2, X } from "@/components/icons";
+import { X } from "@/components/icons";
+import { AppSurface } from "@/components/ui/app-surface";
+import { IconButton } from "@/components/ui/icon-button";
+import { Spinner } from "@/components/ui/spinner";
+import { Text } from "@/components/ui/text";
 import { getActiveAccountSlotHeaders } from "@/lib/auth/active-account-slot";
 import { apiFetch } from "@/lib/browser-navigation";
 import { useCloseOnBack } from "@/hooks/use-close-on-back";
@@ -119,37 +123,33 @@ export function WopiEditor({ target, accountId, slot, onClose, closeOnBack = fal
   }, [onClose]);
 
   return (
-    <div
+    // The library pane surface (its ground and text colour), as a full-screen dialog layer.
+    <AppSurface
       ref={editorRef}
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
-      className="fixed inset-0 xs-below-bar z-[100] bg-background flex flex-col pt-[var(--titlebar-inset)]"
+      className="fixed inset-0 xs-below-bar z-[100] flex flex-col pt-[var(--titlebar-inset)]"
     >
-      <div className="flex items-center justify-between gap-3 px-4 h-12 border-b border-border shrink-0">
-        <h2 id={titleId} className="text-sm font-medium text-foreground truncate">{target.name}</h2>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label={t("office_close")}
-          className="p-1.5 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
-        >
-          <X className="w-4 h-4" aria-hidden="true" />
-        </button>
-      </div>
+      <AppSurface edge="bottom" className="flex items-center justify-between gap-3 px-4 h-12 shrink-0">
+        <Text as="h2" id={titleId} size="sm" weight="medium" tone="default" truncate>{target.name}</Text>
+        <IconButton tone="muted" onClick={onClose} label={t("office_close")}>
+          <X aria-hidden="true" />
+        </IconButton>
+      </AppSurface>
 
       <div className="relative flex-1 min-h-0">
         {error ? (
-          <div role="alert" className="absolute inset-0 flex items-center justify-center px-6 text-center text-sm text-muted-foreground">
+          <Text as="div" role="alert" size="sm" tone="muted" className="absolute inset-0 flex items-center justify-center px-6 text-center">
             {error}
-          </div>
+          </Text>
         ) : (
           <>
             {!frameLoaded && (
-              <div role="status" className="absolute inset-0 flex items-center justify-center gap-2 text-sm text-muted-foreground">
-                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+              <Text as="div" role="status" size="sm" tone="muted" className="absolute inset-0 flex items-center justify-center gap-2">
+                <Spinner size="sm" />
                 {t("office_loading")}
-              </div>
+              </Text>
             )}
             <iframe
               name="wopi-editor-frame"
@@ -175,6 +175,6 @@ export function WopiEditor({ target, accountId, slot, onClose, closeOnBack = fal
           </>
         )}
       </div>
-    </div>
+    </AppSurface>
   );
 }

@@ -14,8 +14,9 @@ import { Button, type ButtonProps } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 
 /** bg: the app ground; surface: a list or reading pane; surface2: a side panel; sel: a selection-tinted
- *  strip; rail: the app rail's column; none: transparent (edges only). */
-export type AppSurfaceTone = "bg" | "surface" | "surface2" | "sel" | "rail" | "none";
+ *  strip; rail: the app rail's column; viewer: the media viewer's opaque near-black lightbox (styles/overlays.css);
+ *  none: transparent (edges only). */
+export type AppSurfaceTone = "bg" | "surface" | "surface2" | "sel" | "rail" | "viewer" | "none";
 export type AppSurfaceEdge = "top" | "end" | "bottom" | "start";
 
 /** The data attributes of a surface, for an element that is not an AppSurface (a <section> with refs). */

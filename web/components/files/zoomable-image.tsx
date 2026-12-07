@@ -4,6 +4,10 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { useTranslations } from "next-intl";
 import { ZoomIn, ZoomOut, RotateCw, Maximize2 } from "@/components/icons";
 import { cn } from "@/lib/utils";
+import { AppSurface } from "@/components/ui/app-surface";
+import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/icon-button";
+import { Separator } from "@/components/ui/separator";
 
 const MAX_SCALE = 10;
 const BUTTON_STEP = 1.5;
@@ -280,10 +284,11 @@ export function ZoomableImage({ src, alt, onBackgroundClick, className, imageCla
         alt={alt}
         draggable={false}
         onLoad={(e) => setNatural({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })}
+        // .xs-viewer-stage[data-animate] eases a button zoom or pan (styles/overlays.css); dropped on transitionend
+        data-animate={animate ? "" : undefined}
         className={cn(
-          "absolute left-1/2 top-1/2 max-w-none",
+          "xs-viewer-stage absolute left-1/2 top-1/2 max-w-none",
           zoomed ? "" : "cursor-zoom-in",
-          animate && "transition-transform duration-200 ease-out",
           !ready && "invisible",
           imageClassName,
         )}
@@ -295,39 +300,40 @@ export function ZoomableImage({ src, alt, onBackgroundClick, className, imageCla
         onTransitionEnd={() => setAnimate(false)}
       />
 
-      <div
+      {/* A raised card over the image (the theme's card border, radius and popover shadow). */}
+      <AppSurface
         data-viewer-controls
-        className={cn(
-          "absolute bottom-[calc(1rem+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 flex items-center gap-0.5 p-1 rounded-md",
-          // The same card as toasts and menus.
-          "bg-popover text-popover-foreground border border-border",
-          "shadow-[0_6px_16px_rgb(0,0,0,0.1)] dark:shadow-[0_6px_16px_rgb(0,0,0,0.4)]",
-        )}
+        raised="card"
+        className="absolute bottom-[calc(1rem+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 flex items-center gap-0.5 p-1"
         onPointerDown={(e) => e.stopPropagation()}
       >
         <ControlButton label={t("zoom_out")} onClick={() => zoomBy(1 / BUTTON_STEP)} disabled={!zoomed}>
           <ZoomOut className="w-4 h-4" />
         </ControlButton>
-        <button
-          type="button"
+        <Button
+          variant="quiet"
+          tone="muted"
+          size="sm"
           onClick={resetView}
-          className="min-w-[3.5rem] h-8 px-2 rounded-md text-xs font-medium tabular-nums text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+          className="min-w-[3.5rem] tabular-nums"
           title={t("zoom_reset")}
           aria-label={t("zoom_reset")}
         >
           {percent}%
-        </button>
+        </Button>
         <ControlButton label={t("zoom_in")} onClick={() => zoomBy(BUTTON_STEP)} disabled={view.scale >= MAX_SCALE}>
           <ZoomIn className="w-4 h-4" />
         </ControlButton>
-        <span className="w-px h-5 bg-border mx-1" aria-hidden />
+        <span className="flex h-5 mx-1" aria-hidden>
+          <Separator orientation="vertical" />
+        </span>
         <ControlButton label={t("zoom_reset")} onClick={resetView} disabled={!zoomed}>
           <Maximize2 className="w-4 h-4" />
         </ControlButton>
         <ControlButton label={t("rotate")} onClick={rotate}>
           <RotateCw className="w-4 h-4" />
         </ControlButton>
-      </div>
+      </AppSurface>
     </div>
   );
 }
@@ -339,15 +345,8 @@ function ControlButton({ label, onClick, disabled, children }: {
   children: React.ReactNode;
 }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      aria-label={label}
-      title={label}
-      className="h-8 w-8 flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted disabled:opacity-40 disabled:pointer-events-none transition-colors"
-    >
+    <IconButton label={label} tone="muted" size="icon" onClick={onClick} disabled={disabled}>
       {children}
-    </button>
+    </IconButton>
   );
 }

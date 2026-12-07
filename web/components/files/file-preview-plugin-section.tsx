@@ -16,7 +16,9 @@ export function FilePreviewPluginSection({ file }: { file?: FileResourceView | n
   return (
     // The overlay closes on a click; the panel is not part of the backdrop.
     <div
-      className="max-h-[40vh] w-full flex-shrink-0 overflow-y-auto border-t border-border bg-background pb-[env(safe-area-inset-bottom)]"
+      // The reader band's surface and top hairline (styles/reader.css).
+      className="xs-reader-band max-h-[40vh] w-full flex-shrink-0 overflow-y-auto pb-[env(safe-area-inset-bottom)]"
+      data-edge="top"
       onClick={(e) => e.stopPropagation()}
     >
       <PluginSlot name="file-preview-section" className="w-full" extraProps={extraProps} />

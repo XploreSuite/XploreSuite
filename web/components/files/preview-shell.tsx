@@ -4,6 +4,8 @@ import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 
 import { useTranslations } from "next-intl";
 import { ChevronLeft, ChevronRight, Download, Puzzle, X } from "@/components/icons";
 import { IconButton } from "@/components/ui/icon-button";
+import { AppSurface } from "@/components/ui/app-surface";
+import { Text } from "@/components/ui/text";
 import { useFocusTrap } from "@/hooks/use-focus-trap";
 import { useCloseBesideControls } from "@/hooks/use-close-beside-controls";
 
@@ -127,34 +129,37 @@ export function PreviewShell({ name, onClose, onDownload, actions, neighbours, c
   }, [onClose, neighbours, shellRef]);
 
   return (
-    <div
+    <AppSurface
       ref={shellRef}
+      surface="viewer"
       role="dialog"
       aria-modal="true"
       aria-label={name}
       aria-describedby={source ? sourceId : undefined}
-      className={`fixed inset-0 xs-below-bar ${LAYER_CLASS[layer]} flex flex-col bg-black/80`}
+      className={`fixed inset-0 xs-below-bar ${LAYER_CLASS[layer]} flex flex-col`}
       onClick={closeOnBackdrop ? closeFromBackdrop : undefined}
     >
       {/* Full-screen under `viewport-fit=cover`: the bar pads itself out of
           the iOS status bar (#936). The insets are physical, so pl/pr. */}
-      <div
+      <AppSurface
         ref={setBar}
+        surface="surface"
+        edge="bottom"
         data-window-top-row=""
-        className="flex items-center justify-between gap-2 pl-[calc(1rem+env(safe-area-inset-left))] pr-[calc(1rem+env(safe-area-inset-right))] pt-[calc(0.75rem+var(--app-top-inset))] pb-3 bg-background/90 backdrop-blur border-b border-border"
+        className="flex items-center justify-between gap-2 pl-[calc(1rem+env(safe-area-inset-left))] pr-[calc(1rem+env(safe-area-inset-right))] pt-[calc(0.75rem+var(--app-top-inset))] pb-3"
         onClick={(e) => e.stopPropagation()}
       >
         {closeFirst && close}
         {source ? (
           <div className="min-w-0">
-            <h3 className="text-sm font-medium truncate" title={name}>{name}</h3>
-            <p id={sourceId} className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground" data-preview-source="">
+            <Text as="h3" size="sm" weight="medium" className="truncate" title={name}>{name}</Text>
+            <Text as="p" size="xs" tone="muted" id={sourceId} className="flex min-w-0 items-center gap-1" data-preview-source="">
               <Puzzle className="h-3 w-3 flex-shrink-0" aria-hidden="true" />
               <span className="truncate">{source}</span>
-            </p>
+            </Text>
           </div>
         ) : (
-          <h3 className="text-sm font-medium truncate" title={name}>{name}</h3>
+          <Text as="h3" size="sm" weight="medium" className="truncate" title={name}>{name}</Text>
         )}
         <div className="flex items-center gap-1 shrink-0 ms-auto">
           {neighbours && (
@@ -175,8 +180,8 @@ export function PreviewShell({ name, onClose, onDownload, actions, neighbours, c
           )}
         </div>
         {!closeFirst && close}
-      </div>
+      </AppSurface>
       {children}
-    </div>
+    </AppSurface>
   );
 }

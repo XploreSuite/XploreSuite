@@ -129,6 +129,17 @@
   transform-origin: var(--radix-popover-content-transform-origin, top left);
 }
 .xs-popover[data-fill] { border-radius: 0; border: 0; box-shadow: none; }
+/* the media viewer's ground (AppSurface surface="viewer"): an opaque near-black lightbox in every theme, so
+   images, video and PDF pages read on it; text and spinners on it take its fg through currentColor.
+   Tracked: the pair moves into brand/brand.json (--xs-brand-viewer-bg / -fg) with the next brand job. */
+.xs-pane[data-surface="viewer"] {
+  --xs-c-viewer-bg: var(--xs-brand-viewer-bg, #0e0f14);
+  --xs-c-viewer-fg: var(--xs-brand-viewer-fg, #f3f4f7);
+  background: var(--xs-c-viewer-bg); color: var(--xs-c-viewer-fg);
+}
+/* the viewer's moved element (zoomable-image): eases to a new zoom or pan from a button; the screen drops
+   data-animate on transitionend, so a drag or pinch follows the pointer with no lag */
+.xs-viewer-stage[data-animate] { transition: transform var(--xs-dur-base) var(--xs-ease-standard); }
 .xs-popover[data-state="open"] { animation: xs-pop-in var(--xs-dur-base) var(--xs-ease-enter) both; }
 .xs-popover[data-state="closed"] { animation: xs-pop-out var(--xs-dur-fast) var(--xs-ease-exit) both; }
 .xs-popover-title { margin: 0 0 4px; font-family: var(--xs-font-display); font-weight: var(--xs-h-weight); font-size: calc(var(--xs-fs) + 1px); }

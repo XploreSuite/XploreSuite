@@ -10,6 +10,11 @@ import { formatDateTime } from "@/lib/utils";
 import { stripBidiControls } from "@/lib/bidi";
 import { isFilePreviewable } from "@/lib/file-preview";
 import { useSettingsStore, type TimeFormat } from "@/stores/settings-store";
+import { Card } from "@/components/ui/card";
+import { Text } from "@/components/ui/text";
+import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/icon-button";
+import { AttachmentChipButton, ReaderSubject } from "@/components/ui/reader";
 import type { MessagePrintFields } from "@/components/email/message-print";
 import { useRemoteContentHeldBackAnywhere } from "@/hooks/use-third-party-mode";
 import { useRemoteContentProxyBase } from "@/hooks/use-remote-content-proxy";
@@ -88,7 +93,7 @@ export function EmlPreview({ message, onOpenAttachment, linksOff, downloadsOff =
       : "";
   // The reader's font (.email-content), for a plain-text body and as the
   // default under an HTML one.
-  const bodyStyle = `<style>body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:0.9375rem;line-height:1.6;color:#1a1a1a}</style>`;
+  const bodyStyle = `<style>body{margin:0;background:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:0.9375rem;line-height:1.6;color:#1a1a1a}</style>`;
   // The strict CSP is the network backstop for whatever the DOM walk misses.
   const bodyDoc = body
     ? `<!DOCTYPE html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${emailIframeCsp(blockRemote)}"><meta name="referrer" content="no-referrer">${bodyStyle}</head><body>${body}</body></html>`
@@ -111,111 +116,113 @@ export function EmlPreview({ message, onOpenAttachment, linksOff, downloadsOff =
   };
 
   return (
-    <div
-      className="w-full max-w-3xl max-h-full self-start overflow-auto rounded-lg border border-border bg-background shadow-2xl p-4"
+    // The library card (its surface, hairline and radius), over the preview's backdrop.
+    <Card
+      className="w-full max-w-3xl max-h-full self-start overflow-auto p-4"
       onClick={(e) => e.stopPropagation()}
     >
-      <h2 className="text-lg font-semibold text-foreground break-words">{message.subject || ""}</h2>
-      <div className="mt-2 space-y-0.5 text-sm text-muted-foreground border-b border-border pb-3">
-        {message.from && (
-          <div><span className="font-medium text-foreground">{t("from")}: </span><bdi>{formatAddress(message.from)}</bdi></div>
-        )}
-        {message.to && message.to.length > 0 && (
-          <div><span className="font-medium text-foreground">{t("to")}: </span><bdi>{message.to.map(formatAddress).join(", ")}</bdi></div>
-        )}
-        {message.date && (
-          <div><span className="font-medium text-foreground">{t("date")}: </span>{formatDateTime(message.date, timeFormat, { weekday: "short", year: "numeric", month: "short", day: "numeric" })}</div>
-        )}
+      <ReaderSubject>{message.subject || ""}</ReaderSubject>
+      {/* The header lines over the reader band's hairline. */}
+      <div className="xs-reader-band mt-2 pb-3" data-edge="bottom">
+        <Text as="div" size="sm" tone="muted" className="space-y-0.5">
+          {message.from && (
+            <div><Text weight="medium" tone="default">{t("from")}: </Text><bdi>{formatAddress(message.from)}</bdi></div>
+          )}
+          {message.to && message.to.length > 0 && (
+            <div><Text weight="medium" tone="default">{t("to")}: </Text><bdi>{message.to.map(formatAddress).join(", ")}</bdi></div>
+          )}
+          {message.date && (
+            <div><Text weight="medium" tone="default">{t("date")}: </Text>{formatDateTime(message.date, timeFormat, { weekday: "short", year: "numeric", month: "short", day: "numeric" })}</div>
+          )}
+        </Text>
       </div>
       {/* The message's own attachments, right under its header and above
-          the body, on one line; the rest behind "Show N more". */}
+          the body, on one line; the rest behind "Show N more". The mail
+          reader's attachment chips. */}
       {attachments.length > 0 && (
-        <div className="border-b border-border py-3" data-eml-attachments="">
-          <div className="text-xs font-medium text-muted-foreground mb-2">{t("attachments")}</div>
+        <div className="xs-reader-band py-3" data-edge="bottom" data-eml-attachments="">
+          <Text as="div" size="xs" weight="medium" tone="muted" className="mb-2">{t("attachments")}</Text>
           <div ref={row.ref} className="flex flex-wrap items-center gap-2">
             {shown.map((att, i) => {
               const name = att.filename ? stripBidiControls(att.filename) : "attachment";
               const opens = !!onOpenAttachment && !!att.content && isFilePreviewable(att.filename, att.mimeType);
               if (!opens && downloadsOff) {
                 return (
-                  <span key={i} {...rowItem} className="flex items-center gap-2 px-3 py-1.5 rounded-md text-sm bg-muted text-muted-foreground">
-                    <Paperclip className="w-3 h-3 flex-shrink-0" />
-                    <span className="max-w-[200px] truncate">{name}</span>
+                  // Not openable and downloads are off: a chip in muted text (icon and name), no action.
+                  <span key={i} {...rowItem} className="xs-att-chip">
+                    <Paperclip className="xs-ic" data-tone="muted" aria-hidden="true" />
+                    <Text tone="muted" truncate className="max-w-[200px]">{name}</Text>
                   </span>
                 );
               }
               if (!opens) {
                 return (
-                  <button
+                  <AttachmentChipButton
                     key={i}
                     {...rowItem}
-                    type="button"
                     onClick={() => downloadAttachment(att)}
                     title={t("download")}
-                    className="flex items-center gap-2 px-3 py-1.5 rounded-md text-sm bg-muted text-foreground hover:bg-muted/70"
                   >
-                    <Paperclip className="w-3 h-3 flex-shrink-0" />
+                    <Paperclip aria-hidden="true" />
                     <span className="max-w-[200px] truncate">{name}</span>
-                    <Download className="w-3 h-3 flex-shrink-0 text-muted-foreground" />
-                  </button>
+                    <Download aria-hidden="true" />
+                  </AttachmentChipButton>
                 );
               }
               return (
-                <div key={i} {...rowItem} className="flex items-center rounded-md text-sm bg-muted text-foreground">
-                  <button
-                    type="button"
+                <div key={i} {...rowItem} className="flex items-center gap-0.5">
+                  <AttachmentChipButton
                     onClick={() => onOpenAttachment(att)}
                     title={tFiles("preview")}
-                    className="flex items-center gap-2 ps-3 pe-2 py-1.5 rounded-s-md hover:bg-muted/70"
                   >
-                    <Paperclip className="w-3 h-3 flex-shrink-0" />
+                    <Paperclip aria-hidden="true" />
                     <span className="max-w-[200px] truncate">{name}</span>
-                  </button>
+                  </AttachmentChipButton>
                   {!downloadsOff && (
-                  <button
-                    type="button"
-                    onClick={() => downloadAttachment(att)}
-                    title={t("download")}
-                    aria-label={`${t("download")} ${name}`}
-                    className="ps-1 pe-3 py-1.5 rounded-e-md hover:bg-muted/70"
-                  >
-                    <Download className="w-3 h-3 text-muted-foreground" />
-                  </button>
+                    <IconButton
+                      tone="muted"
+                      onClick={() => downloadAttachment(att)}
+                      title={t("download")}
+                      label={`${t("download")} ${name}`}
+                    >
+                      <Download aria-hidden="true" />
+                    </IconButton>
                   )}
                 </div>
               );
             })}
             {hidden.length > 0 && (
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="sm"
                 {...{ [ROW_MORE_ATTR]: "" }}
                 onClick={() => setExpanded(true)}
-                className="px-3 py-1.5 rounded-md text-sm text-primary hover:bg-muted"
               >
                 {t("attachments_show_more", { count: hidden.length })}
-              </button>
+              </Button>
             )}
             {expanded && (
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="sm"
                 onClick={() => setExpanded(false)}
-                className="px-3 py-1.5 rounded-md text-sm text-primary hover:bg-muted"
               >
                 {t("attachments_show_fewer")}
-              </button>
+              </Button>
             )}
           </div>
         </div>
       )}
       {bodyDoc && (
+        // The body paints its own white page (body background in bodyStyle), as the reader's light canvas.
         <iframe
           title={message.subject || "email"}
           sandbox=""
           srcDoc={bodyDoc}
-          className="w-full min-h-[55vh] mt-3 rounded bg-white"
+          className="w-full min-h-[55vh] mt-3"
         />
       )}
-    </div>
+    </Card>
   );
 }
 

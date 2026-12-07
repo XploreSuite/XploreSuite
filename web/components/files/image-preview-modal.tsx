@@ -2,6 +2,8 @@
 
 import { useState, useEffect } from "react";
 import { Spinner } from "@/components/ui/spinner";
+import { Card } from "@/components/ui/card";
+import { Text } from "@/components/ui/text";
 import { PreviewShell, useBackdropClose, type PreviewNeighbours } from "@/components/files/preview-shell";
 import { useTranslations } from "next-intl";
 import { ZoomableImage } from "@/components/files/zoomable-image";
@@ -68,12 +70,14 @@ export function ImagePreviewModal({ name, onClose, onDownload, getImageUrl, file
       <div className="relative flex-1 min-h-0" {...noMediaSavingProps(downloadsOff)}>
         {loading && (
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-            <Spinner label={t("loading")} className="w-8 h-8 text-white/80" />
+            <Spinner size="lg" tone="current" label={t("loading")} />
           </div>
         )}
         {error && (
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-            <p className="text-white/70 text-sm">{t("preview_error")}</p>
+            <Card className="px-4 py-3">
+              <Text as="p" size="sm" tone="bad">{t("preview_error")}</Text>
+            </Card>
           </div>
         )}
         {imageUrl && !error && (
