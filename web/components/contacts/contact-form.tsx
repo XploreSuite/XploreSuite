@@ -956,8 +956,8 @@ export function ContactForm({ contact, addressBooks, allKeywords, allOrganizatio
                   tone="muted"
                   size="xs"
                   onClick={handlePhotoRemove}
+                  row
                   leadingIcon={<Trash2 className="w-3 h-3" />}
-                  className="self-start"
                 >
                   {t("remove_photo")}
                 </Button>
