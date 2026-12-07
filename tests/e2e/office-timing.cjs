@@ -130,7 +130,9 @@ async function finishSignIn(page, user, pw) {
     } else if (await page.locator('#allow-btn').isVisible().catch(() => false)) {
       await page.locator('#allow-btn').click();
     } else if (signInCard) {
-      await page.getByRole('button', { name: /^sign in$/i }).click();
+      // The card can go away before the click lands (the app moves on by itself); look again rather than wait
+      // 30 s for a button that is gone (run 15: Sheets timed out here and was then in the inbox, signed in).
+      await page.getByRole('button', { name: /^sign in$/i }).click({ timeout: 5000 }).catch(() => {});
     } else if (inApp) {
       // Signed in only once the app has stored the session: its token record has `sealed: null`
       // while it is still being sealed (web/lib/auth/lite-tokens.ts), and a page load before the
