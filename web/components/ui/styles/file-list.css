@@ -1,0 +1,138 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+ * XploreSuite component library: the parts of a file list (../file-list.tsx), drawn so any app that lists
+ * items as rows and tiles can use them. See base.css for the conventions.
+ *
+ *   <div class="xs-fileitem" data-kind="row|folder|tile" [aria-selected="true"] [data-drop] [data-focused] [data-cut]>
+ *   <div class="xs-fileitem-thumb">                          a tile's preview area
+ *   <img class="xs-file-thumb">                              a small picture in place of an item's icon
+ *   <button class="xs-item-check" role="checkbox" aria-checked> <span class="xs-checkbox">   ItemCheck
+ *   <button class="xs-sort-btn" [data-active]>               ColumnSortButton: a column title that sorts
+ *   <button class="xs-tile-btn">                             TileButton: a bordered card that is one button
+ *   <div class="xs-drop-overlay"> <div class="xs-drop-overlay-card"> <svg> <p>   DropOverlay
+ *   <div class="xs-marquee">                                 the rubber band of a drag-select
+ *
+ * This sheet is not in a cascade layer: a size, padding or position set here would win over a screen's
+ * layout utility, so these rules set only colours, edges, corners, rings and motion (and the hit area
+ * of the select box, which is a pseudo-element). Screens own the layout. */
+
+/* ---------------------------------------------------------------- items */
+.xs-fileitem {
+  color: var(--xs-c-text);
+  outline: none;
+  transition:
+    background-color var(--xs-dur-fast) var(--xs-ease-standard),
+    border-color var(--xs-dur-fast) var(--xs-ease-standard);
+}
+.xs-fileitem[data-cut] { opacity: .5; }
+
+/* row: a line of a list, a hairline under it */
+.xs-fileitem[data-kind="row"] { border-block-end: 1px solid var(--xs-c-row-line); }
+.xs-fileitem[data-kind="row"]:hover:not([aria-selected="true"], [data-drop]) { background: var(--xs-c-hover); }
+.xs-fileitem[data-kind="row"][aria-selected="true"] { background: var(--xs-c-sel); }
+.xs-fileitem[data-kind="row"][data-drop]:not([aria-selected="true"]) {
+  background: color-mix(in srgb, var(--xs-c-primary) 10%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--xs-c-primary) 50%, transparent);
+}
+.xs-fileitem[data-kind="row"][data-focused] { outline: 1px solid var(--xs-c-focus); outline-offset: -1px; }
+
+/* folder and tile: a card with an edge */
+.xs-fileitem:is([data-kind="folder"], [data-kind="tile"]) {
+  border: 1px solid var(--xs-c-border);
+  border-radius: var(--xs-r-card);
+  background: var(--xs-c-surface);
+}
+.xs-fileitem:is([data-kind="folder"], [data-kind="tile"]):hover:not([aria-selected="true"], [data-drop]) { background: var(--xs-c-hover); }
+.xs-fileitem:is([data-kind="folder"], [data-kind="tile"])[aria-selected="true"] {
+  border-color: color-mix(in srgb, var(--xs-c-primary) 60%, transparent);
+  background: var(--xs-c-sel);
+}
+.xs-fileitem:is([data-kind="folder"], [data-kind="tile"])[data-drop]:not([aria-selected="true"]) {
+  border-color: var(--xs-c-primary);
+  background: color-mix(in srgb, var(--xs-c-primary) 10%, transparent);
+}
+.xs-fileitem:is([data-kind="folder"], [data-kind="tile"])[data-focused] {
+  outline: 2px solid color-mix(in srgb, var(--xs-c-focus) 50%, transparent);
+  outline-offset: 0;
+}
+
+/* a tile's preview area: the sunken ground, a hairline under it */
+.xs-fileitem-thumb {
+  background: var(--xs-c-surface2);
+  border-block-end: 1px solid var(--xs-c-row-line);
+}
+/* a small picture in place of an item's icon */
+.xs-file-thumb { border-radius: var(--xs-r-check); }
+
+/* ---------------------------------------------------------------- select box */
+.xs-item-check {
+  position: relative;
+  display: inline-grid; place-items: center; flex: none;
+  padding: 0; border: 0; background: none; color: inherit; font: inherit;
+  border-radius: var(--xs-r-check);
+  cursor: pointer;
+  transition: opacity var(--xs-dur-fast) var(--xs-ease-standard);
+}
+.xs-item-check > .xs-checkbox { margin: 0; }
+.xs-item-check:hover > .xs-checkbox:not([data-state="checked"]) { border-color: var(--xs-c-text); }
+.xs-item-check:focus-visible { outline: 2px solid var(--xs-c-focus); outline-offset: 2px; }
+/* a finger-sized hit area around the drawn box (WCAG 2.5.5), as the library buttons have */
+@media (pointer: coarse) {
+  .xs-item-check::before { content: ""; position: absolute; top: 50%; left: 50%; width: 44px; height: 44px; transform: translate(-50%, -50%); }
+}
+:root[data-large-targets="on"] .xs-item-check::before { content: ""; position: absolute; top: 50%; left: 50%; width: 44px; height: 44px; transform: translate(-50%, -50%); }
+
+/* ---------------------------------------------------------------- column titles */
+.xs-sort-btn {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 0; border: 0; background: none;
+  color: inherit; font: inherit; text-align: start;
+  cursor: pointer;
+  transition: color var(--xs-dur-fast) var(--xs-ease-standard);
+}
+.xs-sort-btn:hover, .xs-sort-btn[data-active] { color: var(--xs-c-text); }
+.xs-sort-btn:focus-visible { outline: 2px solid var(--xs-c-focus); outline-offset: 2px; border-radius: var(--xs-r-check); }
+.xs-sort-btn > svg { flex: none; width: 12px; height: 12px; }
+
+/* ---------------------------------------------------------------- tile button */
+.xs-tile-btn {
+  box-sizing: border-box;
+  border: 1px solid var(--xs-c-border);
+  border-radius: var(--xs-r-card);
+  background: transparent;
+  color: var(--xs-c-text); font: inherit; text-align: start;
+  cursor: pointer;
+  transition: background-color var(--xs-dur-fast) var(--xs-ease-standard);
+}
+.xs-tile-btn:hover { background: var(--xs-c-hover); }
+.xs-tile-btn:focus-visible { outline: 2px solid var(--xs-c-focus); outline-offset: 2px; }
+
+/* ---------------------------------------------------------------- drop overlay */
+.xs-drop-overlay {
+  border: 2px dashed var(--xs-c-primary);
+  border-radius: var(--xs-r-frame);
+  background: color-mix(in srgb, var(--xs-c-primary) 5%, transparent);
+  pointer-events: none;
+}
+.xs-drop-overlay-card {
+  padding: 16px 20px;
+  border-radius: var(--xs-r-card);
+  background: color-mix(in srgb, var(--xs-c-surface) 90%, transparent);
+  box-shadow: var(--xs-shadow-pop);
+  color: var(--xs-c-text);
+  font-family: var(--xs-font-ui); font-size: var(--xs-fs); font-weight: 500; line-height: 1.45;
+  text-align: center;
+}
+.xs-drop-overlay-card > svg { display: block; width: 32px; height: 32px; margin: 0 auto 8px; color: var(--xs-c-link); }
+.xs-drop-overlay-card > p { margin: 0; }
+
+/* ---------------------------------------------------------------- marquee */
+.xs-marquee {
+  border: 1px solid color-mix(in srgb, var(--xs-c-primary) 50%, transparent);
+  border-radius: var(--xs-r-check);
+  background: color-mix(in srgb, var(--xs-c-primary) 10%, transparent);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xs-fileitem, .xs-item-check, .xs-sort-btn, .xs-tile-btn { transition: none; }
+}
