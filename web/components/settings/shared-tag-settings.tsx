@@ -2,14 +2,21 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Check, Loader2, Pencil, Plus, Trash2, Users, X } from "@/components/icons";
+import { Check, Pencil, Plus, Trash2, Users, X } from "@/components/icons";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { DividedList } from "@/components/ui/divided-list";
+import { Field } from "@/components/ui/field";
+import { IconButton } from "@/components/ui/icon-button";
+import { Input } from "@/components/ui/input";
+import { Spinner } from "@/components/ui/spinner";
+import { Text } from "@/components/ui/text";
 import { TagBadge } from "@/components/email/tag-badge";
 import { useAccountTags, useInboxRights, maySetSharedTags, TagScopeContext, clientForLogin, type TagScope } from "@/hooks/use-account-tags";
 import { useRestriction } from "@/hooks/use-restriction";
 import { MetadataTooLargeError } from "@/lib/jmap/bulwark-metadata";
 import { chooseKeywordId, isKeywordNameTaken, MAX_KEYWORD_ID_LENGTH } from "@/lib/keyword-nesting";
 import { MAX_SHARED_TAG_LABEL, groupAccountTags, knownSharedTagColor, type SharedTagChange } from "@/lib/shared-tags";
-import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth-store";
 import { useEmailStore } from "@/stores/email-store";
 import { useSettingsStore, type KeywordDefinition } from "@/stores/settings-store";
@@ -57,26 +64,21 @@ function SharedTagForm({
   };
 
   return (
-    <div className="space-y-3 rounded-md border border-primary/30 bg-accent/30 p-3" data-testid="shared-tag-form">
-      <div>
-        <label className="mb-1 block text-xs font-medium text-muted-foreground" htmlFor={`shared-tag-label-${fixedId ?? "new"}`}>
-          {t("name")}
-        </label>
-        <input
+    <Card ground="sunken" className="space-y-3 p-3" data-testid="shared-tag-form">
+      <Field label={t("name")} error={duplicate ? t("exists") : tooLong ? t("too_long") : undefined}>
+        <Input
           id={`shared-tag-label-${fixedId ?? "new"}`}
+          size="sm"
           type="text"
           value={label}
           onChange={(e) => setLabel(e.target.value)}
           maxLength={MAX_SHARED_TAG_LABEL}
           autoFocus
           onKeyDown={onKeyDown}
-          className="w-full rounded-md border border-border bg-background px-2.5 py-1.5 text-sm focus:outline-hidden"
         />
-        {duplicate && <p className="mt-1 text-xs text-destructive">{t("exists")}</p>}
-        {tooLong && <p className="mt-1 text-xs text-destructive">{t("too_long")}</p>}
-      </div>
+      </Field>
       <div>
-        <p className="mb-1.5 text-xs font-medium text-muted-foreground">{t("color")}</p>
+        <Text as="p" size="xs" weight="medium" tone="muted" className="mb-1.5">{t("color")}</Text>
         <KeywordColorPicker
           value={color}
           onChange={(next) => { setColor(next); setColorPicked(true); }}
@@ -86,29 +88,22 @@ function SharedTagForm({
         />
       </div>
       <div className="flex flex-wrap items-center justify-end gap-2">
-        <button
-          type="button"
-          onClick={onCancel}
-          className="flex min-h-[44px] items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs transition-colors hover:bg-muted sm:min-h-0"
-        >
-          <X className="h-3.5 w-3.5" />
+        <Button type="button" size="sm" variant="secondary" onClick={onCancel} leadingIcon={<X className="xs-ic" data-size="xs" aria-hidden="true" />}>
           {t("cancel")}
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
+          size="sm"
           onClick={save}
           disabled={!valid || saving}
-          className="flex min-h-[44px] items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50 sm:min-h-0"
+          leadingIcon={saving ? <Spinner size="sm" tone="current" /> : <Check className="xs-ic" data-size="xs" aria-hidden="true" />}
         >
-          {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
           {t("save")}
-        </button>
+        </Button>
       </div>
-    </div>
+    </Card>
   );
 }
-
-const ICON_BUTTON = "grid h-11 w-11 place-items-center rounded-md text-muted-foreground hover:bg-muted sm:h-8 sm:w-8";
 
 /**
  * The shared tags of one group account. Read-only with "Set by your
@@ -172,8 +167,8 @@ function SharedAccountTagEditor({ scope, name }: { scope: TagScope; name: string
 
   const heading = (
     <div className="flex min-w-0 items-center gap-2">
-      <Users className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-      <span className="truncate text-sm font-medium text-foreground">{toUnicodeEmail(name)}</span>
+      <Text tone="muted" className="flex shrink-0"><Users className="xs-ic" data-size="sm" aria-hidden="true" /></Text>
+      <Text size="sm" weight="medium" truncate>{toUnicodeEmail(name)}</Text>
     </div>
   );
 
@@ -181,10 +176,10 @@ function SharedAccountTagEditor({ scope, name }: { scope: TagScope; name: string
     return (
       <div className="space-y-2" data-testid="shared-tags-account" data-status="loading">
         {heading}
-        <p className="flex items-center gap-2 text-xs text-muted-foreground">
-          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+        <Text as="p" size="xs" tone="muted" className="flex items-center gap-2">
+          <Spinner size="sm" />
           {t("loading")}
-        </p>
+        </Text>
       </div>
     );
   }
@@ -193,7 +188,7 @@ function SharedAccountTagEditor({ scope, name }: { scope: TagScope; name: string
     return (
       <div className="space-y-2" data-testid="shared-tags-account" data-status={status}>
         {heading}
-        <p className="text-xs text-muted-foreground" data-testid={`shared-tags-${status}`}>{t(status)}</p>
+        <Text as="p" size="xs" tone="muted" data-testid={`shared-tags-${status}`}>{t(status)}</Text>
       </div>
     );
   }
@@ -222,54 +217,52 @@ function SharedAccountTagEditor({ scope, name }: { scope: TagScope; name: string
     return (
       <div
         key={tag.id}
-        className="flex min-h-[44px] flex-wrap items-center gap-2 rounded-md border border-border bg-background px-3 py-1.5 sm:min-h-0 sm:flex-nowrap"
+        className="flex min-h-[44px] flex-wrap items-center gap-2 px-3 py-1.5 sm:min-h-0 sm:flex-nowrap"
         data-testid="shared-tag-row"
         data-tag-id={tag.id}
       >
         <div className="flex min-w-0 flex-1 items-center gap-2">
-          <TagBadge tagId={tag.id} variant="badge" className="text-xs" />
-          {found && <span className="truncate text-xs text-muted-foreground">{t("found_on_messages")}</span>}
+          <TagBadge tagId={tag.id} variant="badge" />
+          {found && <Text size="xs" tone="muted" truncate>{t("found_on_messages")}</Text>}
         </div>
         {confirming ? (
           <div className="flex basis-full flex-wrap items-center justify-end gap-1 sm:basis-auto sm:flex-nowrap" data-testid="shared-tag-delete-confirm">
-            <span className="text-xs text-muted-foreground">{t("delete_confirm")}</span>
-            <button
+            <Text size="xs" tone="muted">{t("delete_confirm")}</Text>
+            <Button
               type="button"
+              size="sm"
+              variant="danger-ghost"
               onClick={async () => { if (await save({ id: tag.id, value: null })) setConfirmDelete(null); }}
-              className="min-h-[44px] rounded-md px-3 py-1 text-xs text-destructive hover:bg-destructive/10 sm:min-h-0"
             >
               {t("delete")}
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
+              size="sm"
+              variant="quiet"
               onClick={() => { setConfirmDelete(null); setFocusId(tag.id); }}
-              className="min-h-[44px] rounded-md px-3 py-1 text-xs hover:bg-muted sm:min-h-0"
             >
               {t("cancel")}
-            </button>
+            </Button>
           </div>
         ) : editable && (
           <div className="flex shrink-0 items-center gap-1">
-            <button
-              type="button"
+            <IconButton
               ref={(el) => { if (el) editButtons.current.set(tag.id, el); else editButtons.current.delete(tag.id); }}
               onClick={() => { setEditing({ id: tag.id }); setConfirmDelete(null); }}
-              className={cn(ICON_BUTTON, "hover:text-foreground")}
-              title={found ? t("name_it", { name: tag.id }) : t("edit_tag", { name: tag.label })}
-              aria-label={found ? t("name_it", { name: tag.id }) : t("edit_tag", { name: tag.label })}
+              tone="muted"
+              label={found ? t("name_it", { name: tag.id }) : t("edit_tag", { name: tag.label })}
             >
-              {found ? <Plus className="h-4 w-4" /> : <Pencil className="h-4 w-4" />}
-            </button>
+              {found ? <Plus className="xs-ic" aria-hidden="true" /> : <Pencil className="xs-ic" aria-hidden="true" />}
+            </IconButton>
             {!found && (
-              <button
-                type="button"
+              <IconButton
                 onClick={() => { setConfirmDelete(tag.id); setEditing(null); }}
-                className={cn(ICON_BUTTON, "hover:text-destructive")}
-                title={t("delete_tag", { name: tag.label })}
-                aria-label={t("delete_tag", { name: tag.label })}
+                tone="danger"
+                label={t("delete_tag", { name: tag.label })}
               >
-                <Trash2 className="h-4 w-4" />
-              </button>
+                <Trash2 className="xs-ic" aria-hidden="true" />
+              </IconButton>
             )}
           </div>
         )}
@@ -281,20 +274,23 @@ function SharedAccountTagEditor({ scope, name }: { scope: TagScope; name: string
     <TagScopeContext.Provider value={scope}>
       <div className="space-y-2" data-testid="shared-tags-account" data-status="ready" data-editable={editable || undefined}>
         {heading}
-        {shared.length === 0 && discovered.length === 0 && (
-          <p className="text-xs text-muted-foreground">{t("empty")}</p>
+        {shared.length === 0 && discovered.length === 0 ? (
+          <Text as="p" size="xs" tone="muted">{t("empty")}</Text>
+        ) : (
+          <DividedList as="div">
+            {shared.map((tag) => row(tag, false))}
+            {discovered.map((tag) => row(tag, true))}
+          </DividedList>
         )}
-        {shared.map((tag) => row(tag, false))}
-        {discovered.map((tag) => row(tag, true))}
         {(entry?.pending.length ?? 0) > 0 && (
-          <p className="text-xs text-muted-foreground" data-testid="shared-tags-pending">{t("save_pending")}</p>
+          <Text as="p" size="xs" tone="muted" data-testid="shared-tags-pending">{t("save_pending")}</Text>
         )}
         {locked ? (
           <OrgLockedNote />
         ) : !canWrite ? (
-          <p className="text-xs text-muted-foreground" data-testid="shared-tags-no-rights">
+          <Text as="p" size="xs" tone="muted" data-testid="shared-tags-no-rights">
             {rights === undefined ? t("loading") : t("no_rights")}
-          </p>
+          </Text>
         ) : editing && !editing.id ? (
           <SharedTagForm
             taken={taken}
@@ -303,17 +299,15 @@ function SharedAccountTagEditor({ scope, name }: { scope: TagScope; name: string
             onSave={async (id, value) => { if (await save({ id, value })) { setEditing(null); setFocusId(id); } }}
           />
         ) : (
-          <button
+          <Button
             type="button"
+            size="sm"
+            variant="secondary"
             onClick={() => { setEditing({}); setConfirmDelete(null); }}
-            className={cn(
-              "flex min-h-[44px] items-center gap-1.5 rounded-md border border-dashed border-border px-3 py-1.5 text-xs text-muted-foreground transition-colors sm:min-h-0",
-              "hover:border-primary hover:bg-accent hover:text-foreground",
-            )}
+            leadingIcon={<Plus className="xs-ic" data-size="xs" aria-hidden="true" />}
           >
-            <Plus className="h-3.5 w-3.5" />
             {t("add")}
-          </button>
+          </Button>
         )}
       </div>
     </TagScopeContext.Provider>

@@ -1,7 +1,7 @@
 "use client";
 
 import { MoveButtons } from "@/components/ui/move-buttons";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useId, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "@/stores/toast-store";
 import {
@@ -16,10 +16,21 @@ import { useAuthStore } from "@/stores/auth-store";
 import { useEmailStore } from "@/stores/email-store";
 import { useFilterStore } from "@/stores/filter-store";
 import { SettingsSection, SettingItem, ToggleSwitch, Select, AdvancedOnly } from './settings-section';
-import { Plus, Pencil, Trash2, GripVertical, Check, X, Loader2, Search, ArrowDownAZ } from "@/components/icons";
+import { Plus, Pencil, Trash2, Check, X, Search, ArrowDownAZ } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
-import { cn } from "@/lib/utils";
+import { Banner } from "@/components/ui/banner";
+import { Card } from "@/components/ui/card";
+import { DividedList } from "@/components/ui/divided-list";
+import { Field } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/native-select";
+import { SortableRow } from "@/components/ui/sortable-row";
+import { ColorWell, SwatchPicker, type SwatchOption } from "@/components/ui/swatch-picker";
+import { Separator } from "@/components/ui/separator";
+import { Spinner } from "@/components/ui/spinner";
+import { SwatchDot } from "@/components/ui/swatch-dot";
+import { Text } from "@/components/ui/text";
 import { KEYWORD_PREFIX } from "@/lib/thread-utils";
 import { findUnrecognizedKeywords, type UnrecognizedKeyword } from "@/lib/keyword-discovery";
 import {
@@ -36,6 +47,11 @@ import {
 import { formatKeyword } from "@/lib/keyword-format";
 import { TagBadge } from "@/components/email/tag-badge";
 import { isHexTagColor, parseHexColor } from "@/lib/tag-hex-color";
+
+/** The palette as library swatches: one row per shade, each named by its key. */
+const SWATCH_ROWS: SwatchOption[][] = KEYWORD_PALETTE_ROWS.map((row) =>
+  row.map((colorKey) => ({ value: colorKey, label: colorKey, paletteClassName: KEYWORD_PALETTE[colorKey].dot })),
+);
 
 /**
  * Lighter, base and darker shade of each hue, one row per shade. With
@@ -64,39 +80,28 @@ export function KeywordColorPicker({
   // A native colour input can't be empty, so it keeps its last colour.
   const [nativeValue, setNativeValue] = useState(isHex ? value : "#000000");
   const invalid = code.trim().length > 0 && parseHexColor(code) === null;
+  const codeId = useId();
 
   useEffect(() => {
     onInvalidChange?.(invalid);
   }, [invalid, onInvalidChange]);
 
   return (
-    <div className="space-y-1.5">
-      {KEYWORD_PALETTE_ROWS.map((row, index) => (
-        <div key={index} className="flex flex-wrap gap-1.5">
-          {row.map((colorKey) => (
-            <button
-              key={colorKey}
-              type="button"
-              onClick={() => {
-                setCode("");
-                onChange(colorKey);
-              }}
-              className={cn(
-                "w-6 h-6 rounded-full transition-transform hover:scale-110 focus-visible:outline-hidden",
-                KEYWORD_PALETTE[colorKey].dot,
-                value === colorKey && "ring-2 ring-offset-2 ring-offset-background ring-foreground"
-              )}
-              aria-label={colorKey}
-            />
-          ))}
-        </div>
-      ))}
+    <div className="space-y-2">
+      <SwatchPicker
+        label={t("color_field")}
+        rows={SWATCH_ROWS}
+        value={value}
+        onChange={(colorKey) => {
+          setCode("");
+          onChange(colorKey);
+        }}
+      />
       {allowCustom && (
         <div className="pt-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs text-muted-foreground">{t("custom_color")}</span>
-            <input
-              type="color"
+            <Text size="xs" tone="muted">{t("custom_color")}</Text>
+            <ColorWell
               aria-label={t("pick_custom_color")}
               data-testid="tag-color-native"
               value={isHex ? value : nativeValue}
@@ -107,38 +112,37 @@ export function KeywordColorPicker({
                 setCode(hex);
                 onChange(hex);
               }}
-              className="h-8 w-10 shrink-0 cursor-pointer rounded-md border border-border bg-background p-0.5"
             />
-            <input
-              type="text"
-              aria-label={t("color_code")}
-              aria-invalid={invalid || undefined}
-              data-testid="tag-color-hex"
-              placeholder="#1a73e8"
-              spellCheck={false}
-              autoComplete="off"
-              maxLength={7}
-              value={code}
-              onChange={(e) => {
-                setCode(e.target.value);
-                const hex = parseHexColor(e.target.value);
-                if (hex) {
-                  setNativeValue(hex);
-                  onChange(hex);
-                }
-              }}
-              onBlur={() => {
-                const hex = parseHexColor(code);
-                if (hex) setCode(hex);
-              }}
-              onKeyDown={onCodeKeyDown}
-              className={cn(
-                "w-28 px-2.5 py-1.5 text-sm font-mono rounded-md border bg-background focus:outline-hidden",
-                invalid ? "border-destructive" : "border-border",
-              )}
-            />
+            <div className="w-28">
+              <Input
+                size="sm"
+                type="text"
+                aria-label={t("color_code")}
+                aria-invalid={invalid || undefined}
+                aria-describedby={invalid ? `${codeId}-error` : undefined}
+                data-testid="tag-color-hex"
+                placeholder="#1a73e8"
+                spellCheck={false}
+                autoComplete="off"
+                maxLength={7}
+                value={code}
+                onChange={(e) => {
+                  setCode(e.target.value);
+                  const hex = parseHexColor(e.target.value);
+                  if (hex) {
+                    setNativeValue(hex);
+                    onChange(hex);
+                  }
+                }}
+                onBlur={() => {
+                  const hex = parseHexColor(code);
+                  if (hex) setCode(hex);
+                }}
+                onKeyDown={onCodeKeyDown}
+              />
+            </div>
           </div>
-          {invalid && <p className="text-xs text-destructive mt-1">{t("invalid_color")}</p>}
+          {invalid && <Text as="p" size="xs" tone="bad" id={`${codeId}-error`} className="mt-1">{t("invalid_color")}</Text>}
         </div>
       )}
     </div>
@@ -189,37 +193,33 @@ function KeywordRow({
   ];
 
   return (
-    <div
-      draggable
+    <SortableRow
+      grip="pointer"
       onDragStart={onDragStart}
       onDragOver={onDragOver}
       onDrop={onDrop}
       onDragEnd={onDragEnd}
-      className={cn(
-        "flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5 px-3 rounded-md border bg-background group transition-opacity sm:flex-nowrap",
-        isDragging ? "opacity-40" : "opacity-100",
-        isDragOver ? "border-primary" : "border-border"
-      )}
+      dragging={isDragging}
+      dropTarget={isDragOver}
+      className="group"
     >
-      <GripVertical className="w-4 h-4 text-muted-foreground opacity-0 group-hover:opacity-50 cursor-grab max-sm:hidden" />
       {/* On a phone the name gets a line of its own, the controls wrap under it. */}
       <div
         className="flex min-w-0 flex-1 max-sm:basis-full"
         title={showAdvanced ? KEYWORD_PREFIX + keyword.id : undefined}
       >
-        <TagBadge tagId={keyword.id} variant="badge" className="text-xs" />
+        <TagBadge tagId={keyword.id} variant="badge" />
       </div>
       <Select
         value={getKeywordVisibility(keyword)}
         onChange={(value) => onVisibilityChange(value as KeywordVisibility)}
         options={visibilityOptions}
         ariaLabel={t("visibility_field")}
-        className="text-xs py-1"
       />
       {/* The order without dragging; always shown, not only on hover. */}
       <MoveButtons index={index} count={count} name={tagLabel} onMove={onMove} />
-      <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100 transition-opacity">
-        <IconButton label={t("edit_tag", { name: tagLabel })} title={t("edit")} onClick={onEdit} className="text-muted-foreground">
+      <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100">
+        <IconButton label={t("edit_tag", { name: tagLabel })} title={t("edit")} onClick={onEdit} tone="muted">
           <Pencil />
         </IconButton>
         <IconButton
@@ -227,12 +227,12 @@ function KeywordRow({
           title={hasChildren ? t("has_children_delete") : t("delete")}
           onClick={onDelete}
           disabled={hasChildren}
-          className="text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+          tone="danger"
         >
           <Trash2 />
         </IconButton>
       </div>
-    </div>
+    </SortableRow>
   );
 }
 
@@ -313,59 +313,50 @@ function KeywordEditForm({
   };
 
   return (
-    <div className="space-y-3 p-3 rounded-md border border-primary/30 bg-accent/30">
+    <Card ground="sunken" className="space-y-3 p-3">
       {nestedTags && (
-        <div>
-          <label className="text-xs font-medium text-muted-foreground mb-1 block">
-            {t("parent_field")}
-          </label>
-          <Select
+        <Field label={t("parent_field")}>
+          <NativeSelect
+            size="sm"
             value={parentId}
-            onChange={setParentId}
-            options={parentOptions}
+            onChange={(e) => setParentId(e.target.value)}
             disabled={isLocked}
-            ariaLabel={t("parent_field")}
-            className="w-full"
-          />
-        </div>
+            wrapperClassName="w-full"
+          >
+            {parentOptions.map((option) => (
+              <option key={option.value} value={option.value}>{option.label}</option>
+            ))}
+          </NativeSelect>
+        </Field>
       )}
-      <div>
-        <label className="text-xs font-medium text-muted-foreground mb-1 block">
-          {t("label_field")}
-        </label>
-        <input
-          aria-label={t("label_field")}
+      <Field
+        label={t("label_field")}
+        error={isDuplicate ? t("name_exists") : isTooLong ? t("too_long", { max: MAX_KEYWORD_ID_LENGTH }) : undefined}
+        hint={(nestedTags && normalizedId.length > 0) || isLocked ? (
+          <>
+            {nestedTags && normalizedId.length > 0 && (
+              <Text as="span" className="block break-all" mono>{KEYWORD_PREFIX + normalizedId}</Text>
+            )}
+            {isLocked && <span className="block">{t("has_children_locked")}</span>}
+          </>
+        ) : undefined}
+      >
+        <Input
+          size="sm"
           type="text"
           value={label}
           onChange={(e) => setLabel(e.target.value)}
           disabled={isLocked}
-          className="w-full px-2.5 py-1.5 text-sm rounded-md border border-border bg-background focus:outline-hidden disabled:opacity-60"
           placeholder={t("label_placeholder")}
           autoFocus
           maxLength={30}
           onKeyDown={handleKeyDown}
         />
-        {nestedTags && normalizedId.length > 0 && (
-          <p className="text-xs text-muted-foreground font-mono mt-1 break-all">
-            {KEYWORD_PREFIX + normalizedId}
-          </p>
-        )}
-        {isLocked && (
-          <p className="text-xs text-muted-foreground mt-1">{t("has_children_locked")}</p>
-        )}
-        {isDuplicate && (
-          <p className="text-xs text-destructive mt-1">{t("name_exists")}</p>
-        )}
-        {isTooLong && (
-          <p className="text-xs text-destructive mt-1">
-            {t("too_long", { max: MAX_KEYWORD_ID_LENGTH })}
-          </p>
-        )}
-      </div>
+      </Field>
       <div>
-        <label className="text-xs font-medium text-muted-foreground mb-1.5 block">
+        <Text as="p" size="xs" weight="medium" tone="muted" className="mb-1.5">
           {t("color_field")}
-        </label>
+        </Text>
         <KeywordColorPicker
           value={color}
           onChange={setColor}
@@ -375,25 +366,14 @@ function KeywordEditForm({
         />
       </div>
       <div className="flex items-center gap-2 justify-end">
-        <button
-          type="button"
-          onClick={onCancel}
-          className="flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-md border border-border hover:bg-muted transition-colors"
-        >
-          <X className="w-3.5 h-3.5" />
+        <Button type="button" size="sm" variant="secondary" onClick={onCancel} leadingIcon={<X className="xs-ic" data-size="xs" aria-hidden="true" />}>
           {t("cancel")}
-        </button>
-        <button
-          type="button"
-          onClick={handleSave}
-          disabled={!isValid}
-          className="flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-md bg-primary text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-50"
-        >
-          <Check className="w-3.5 h-3.5" />
+        </Button>
+        <Button type="button" size="sm" onClick={handleSave} disabled={!isValid} leadingIcon={<Check className="xs-ic" data-size="xs" aria-hidden="true" />}>
           {isEditing ? t("save") : t("add")}
-        </button>
+        </Button>
       </div>
-    </div>
+    </Card>
   );
 }
 
@@ -420,45 +400,38 @@ function UnrecognizedKeywordRow({
   const canAdd = draft.label.trim().length > 0;
 
   return (
-    <div className="space-y-2 py-2.5 px-3 rounded-md border border-border bg-background">
+    <div className="space-y-2 py-2.5 px-3">
       <div className="flex items-center gap-2">
-        <button
-          type="button"
-          onClick={() => setPickingColor((open) => !open)}
-          className={cn(
-            "w-5 h-5 shrink-0 rounded-full transition-transform hover:scale-110 focus-visible:outline-hidden",
-            KEYWORD_PALETTE[draft.color]?.dot ?? KEYWORD_PALETTE.gray.dot,
-          )}
-          aria-label={t("color_field")}
+        <IconButton
+          label={t("color_field")}
           aria-expanded={pickingColor}
-        />
-        <input
-          type="text"
-          value={draft.label}
-          onChange={(e) => onChange({ ...draft, label: e.target.value })}
-          className="min-w-0 flex-1 px-2.5 py-1.5 text-sm rounded-md border border-border bg-background focus:outline-hidden"
-          placeholder={t("label_placeholder")}
-          maxLength={30}
-          aria-label={t("label_field")}
-          onKeyDown={(e) => e.key === "Enter" && canAdd && onAdd()}
-        />
-        <button
-          type="button"
-          onClick={onAdd}
-          disabled={!canAdd}
-          className="flex shrink-0 items-center gap-1.5 px-3 py-1.5 text-xs rounded-md bg-primary text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-50"
+          onClick={() => setPickingColor((open) => !open)}
         >
-          <Plus className="w-3.5 h-3.5" />
+          <SwatchDot size="lg" paletteClassName={KEYWORD_PALETTE[draft.color]?.dot ?? KEYWORD_PALETTE.gray.dot} />
+        </IconButton>
+        <div className="min-w-0 flex-1">
+          <Input
+            size="sm"
+            type="text"
+            value={draft.label}
+            onChange={(e) => onChange({ ...draft, label: e.target.value })}
+            placeholder={t("label_placeholder")}
+            maxLength={30}
+            aria-label={t("label_field")}
+            onKeyDown={(e) => e.key === "Enter" && canAdd && onAdd()}
+          />
+        </div>
+        <Button type="button" size="sm" onClick={onAdd} disabled={!canAdd} leadingIcon={<Plus className="xs-ic" data-size="xs" aria-hidden="true" />}>
           {t("add")}
-        </button>
+        </Button>
       </div>
-      <div className="flex items-center gap-2 text-xs text-muted-foreground">
-        <span className="min-w-0 truncate font-mono" title={entry.keyword}>
+      <Text as="div" size="xs" tone="muted" className="flex items-center gap-2">
+        <Text mono truncate className="min-w-0" title={entry.keyword}>
           {entry.keyword}
-        </span>
+        </Text>
         <span aria-hidden="true">·</span>
         <span className="shrink-0">{t("unrecognized.messages", { count: entry.count })}</span>
-      </div>
+      </Text>
       {pickingColor && (
         <KeywordColorPicker
           value={draft.color}
@@ -551,67 +524,70 @@ function UnrecognizedKeywords() {
   const addable = pending.filter((entry) => (drafts[entry.id]?.label ?? entry.label).trim().length > 0);
 
   return (
-    <div className="space-y-3 pt-4 mt-4 border-t border-border">
+    <div className="space-y-3 pt-4 mt-4">
+      <Separator />
       <div>
-        <h4 className="text-sm font-medium">{t("unrecognized.title")}</h4>
-        <p className="text-xs text-muted-foreground mt-0.5">{t("unrecognized.description")}</p>
+        <Text as="h4" size="sm" weight="medium">{t("unrecognized.title")}</Text>
+        <Text as="p" size="xs" tone="muted" className="mt-0.5">{t("unrecognized.description")}</Text>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <button
+        <Button
           type="button"
+          size="sm"
+          variant="secondary"
           onClick={handleScan}
           disabled={isScanning || !client}
-          className="flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-md border border-border hover:bg-muted transition-colors disabled:opacity-50"
+          leadingIcon={isScanning ? <Spinner size="sm" tone="current" /> : <Search className="xs-ic" data-size="xs" aria-hidden="true" />}
         >
-          {isScanning ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Search className="w-3.5 h-3.5" />}
           {scan && !isScanning ? t("unrecognized.rescan") : t("unrecognized.scan")}
-        </button>
+        </Button>
         {isScanning && (
-          <span className="text-xs text-muted-foreground" role="status">
+          <Text size="xs" tone="muted" role="status">
             {t("unrecognized.scanning", { scanned: progress.scanned, total: progress.total })}
-          </span>
+          </Text>
         )}
         {isScanning && (
-          <button
+          <Button
             type="button"
+            size="sm"
+            variant="secondary"
             onClick={() => {
               abortRef.current?.abort();
               setIsScanning(false);
             }}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-md border border-border hover:bg-muted transition-colors"
+            leadingIcon={<X className="xs-ic" data-size="xs" aria-hidden="true" />}
           >
-            <X className="w-3.5 h-3.5" />
             {t("cancel")}
-          </button>
+          </Button>
         )}
         {pending.length > 1 && !isScanning && (
-          <button
+          <Button
             type="button"
+            size="sm"
             onClick={() => handleAdd(addable)}
             disabled={addable.length === 0}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-md bg-primary text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-50"
+            leadingIcon={<Plus className="xs-ic" data-size="xs" aria-hidden="true" />}
           >
-            <Plus className="w-3.5 h-3.5" />
             {t("unrecognized.add_all", { count: addable.length })}
-          </button>
+          </Button>
         )}
       </div>
 
-      {error && <p className="text-xs text-destructive">{t("unrecognized.error")}</p>}
+      {error && <Text as="p" size="xs" tone="bad">{t("unrecognized.error")}</Text>}
 
       {scan && !isScanning && !scan.complete && (
-        <p className="text-xs text-muted-foreground">
+        <Text as="p" size="xs" tone="muted">
           {t("unrecognized.partial", { scanned: scan.scanned, total: scan.total })}
-        </p>
+        </Text>
       )}
 
       {scan && !isScanning && pending.length === 0 && !error && (
-        <p className="text-xs text-muted-foreground">{t("unrecognized.none")}</p>
+        <Text as="p" size="xs" tone="muted">{t("unrecognized.none")}</Text>
       )}
 
       {pending.length > 0 && (
-        <div className="space-y-2">
+        <DividedList as="div">
           {pending.map((entry) => (
             <UnrecognizedKeywordRow
               key={entry.id}
@@ -621,7 +597,7 @@ function UnrecognizedKeywords() {
               onAdd={() => handleAdd([entry])}
             />
           ))}
-        </div>
+        </DividedList>
       )}
     </div>
   );
@@ -799,13 +775,12 @@ export function KeywordSettings() {
 
       <div className="space-y-2">
         {isMigrating && (
-          <div className="flex items-center gap-2 p-2 text-xs text-muted-foreground bg-accent/50 rounded-md">
-            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+          <Banner variant="info" layout="callout" role="status" icon={<Spinner size="sm" tone="current" />}>
             {t("migrating")}
-          </div>
+          </Banner>
         )}
         {emailKeywords.length === 0 && !isAdding && (
-          <p className="text-sm text-muted-foreground">{t("empty")}</p>
+          <Text as="p" size="sm" tone="muted">{t("empty")}</Text>
         )}
         {emailKeywords.map((keyword, index) =>
           editingId === keyword.id ? (
@@ -853,15 +828,14 @@ export function KeywordSettings() {
         ) : (
           <div className="flex flex-wrap items-center gap-2 pt-1">
             <Button
-              variant="outline"
+              variant="secondary"
               size="sm"
               onClick={() => {
                 setIsAdding(true);
                 setEditingId(null);
               }}
-              className="border-dashed text-muted-foreground hover:text-foreground"
+              leadingIcon={<Plus className="xs-ic" aria-hidden="true" />}
             >
-              <Plus />
               {t("add_keyword")}
             </Button>
             {emailKeywords.length > 1 && (
@@ -870,10 +844,10 @@ export function KeywordSettings() {
                 size="sm"
                 onClick={handleSort}
                 disabled={alreadySorted}
-                className="text-muted-foreground hover:text-foreground"
+                tone="muted"
                 data-testid="tags-sort-az"
+                leadingIcon={<ArrowDownAZ className="xs-ic" aria-hidden="true" />}
               >
-                <ArrowDownAZ />
                 {t("sort_az")}
               </Button>
             )}

@@ -13,16 +13,24 @@ import {
   Inbox, Send, FileText, Trash, ShieldAlert, Archive,
   Star, Heart, Bookmark, Tag, Flag, Briefcase, Users,
   Bell, Zap, Globe, Lock, Eye, MessageSquare, Mail,
-  AlertTriangle, NotebookPen, CalendarClock, BellOff, CheckSquare, Square,
+  AlertTriangle, NotebookPen, CalendarClock, BellOff,
   MoreVertical, Palette, ListOrdered, EyeOff,
   type AppIcon,
 } from '@/components/icons';
 import { IconButton } from '@/components/ui/icon-button';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
+import { EmptyState } from '@/components/ui/empty-state';
+import { Input } from '@/components/ui/input';
+import { SortableRow } from '@/components/ui/sortable-row';
+import { Text } from '@/components/ui/text';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { useConfirmDialog } from '@/hooks/use-confirm-dialog';
 import { ContextMenu, ContextMenuItem, ContextMenuSeparator, ContextMenuSubMenu } from '@/components/ui/context-menu';
 import { useContextMenu } from '@/hooks/use-context-menu';
-import { cn, buildMailboxTree, flattenMailboxTree, type MailboxNode } from '@/lib/utils';
+import { buildMailboxTree, flattenMailboxTree, type MailboxNode } from '@/lib/utils';
 import { jmapErrorType } from '@/lib/jmap/jmap-error';
 import {
   flattenVisibleTree, removeSubtree, getProjection, getDropPlan,
@@ -110,25 +118,14 @@ function IconPicker({ currentIcon, onSelect, onClose }: {
   }, [onClose]);
 
   return (
-    <div
-      ref={ref}
-      className="absolute start-0 top-full mt-1 z-50 bg-background border border-border rounded-lg shadow-lg p-2 grid grid-cols-6 gap-1 w-52"
-    >
-      {ICON_CHOICES.map(({ name, icon: Icon }) => (
-        <button
-          key={name}
-          onClick={() => onSelect(name)}
-          className={cn(
-            "p-1.5 rounded-md transition-colors flex items-center justify-center",
-            currentIcon === name
-              ? "bg-primary text-primary-foreground"
-              : "hover:bg-accent text-muted-foreground hover:text-foreground"
-          )}
-          title={name}
-        >
-          <Icon className="w-4 h-4" />
-        </button>
-      ))}
+    <div ref={ref} className="absolute start-0 top-full mt-1 z-50 w-52">
+      <div className="xs-popover p-2 grid grid-cols-6 gap-1">
+        {ICON_CHOICES.map(({ name, icon: Icon }) => (
+          <IconButton key={name} label={name} pressed={currentIcon === name} tone="muted" onClick={() => onSelect(name)}>
+            <Icon className="xs-ic" aria-hidden="true" />
+          </IconButton>
+        ))}
+      </div>
     </div>
   );
 }
@@ -148,17 +145,13 @@ function SortableFolderRow({ id, title, children }: { id: string; title: string;
     position: isDragging ? 'relative' : undefined,
   };
   return (
-    <div ref={setNodeRef} style={style} className="flex items-stretch">
-      <button
-        type="button"
-        {...attributes}
-        {...listeners}
-        className="flex items-center px-1 text-muted-foreground/40 hover:text-foreground cursor-grab active:cursor-grabbing touch-none rounded-md focus:outline-hidden flex-shrink-0"
-        title={title}
-        aria-label={title}
-      >
-        <GripVertical className="w-3.5 h-3.5" />
-      </button>
+    <div ref={setNodeRef} style={style} className="flex items-center">
+      {/* The drag library's handle: focusable, so the keyboard sensor can move the folder too. */}
+      <span className="flex-shrink-0 touch-none">
+        <IconButton {...attributes} {...listeners} label={title} tone="muted" size="icon-sm">
+          <GripVertical className="xs-ic" data-size="xs" aria-hidden="true" />
+        </IconButton>
+      </span>
       <div className="flex-1 min-w-0">{children}</div>
     </div>
   );
@@ -525,18 +518,17 @@ export function FolderSettings() {
     const parent = parentId ? ownMailboxes.find(m => m.id === parentId) : undefined;
     const parentName = parent ? folderName(parent) : null;
     return (
-      <div
-        className="flex flex-wrap items-center gap-2 mt-1 p-2.5 bg-muted/30 rounded-md border border-border"
-        style={{ marginInlineStart: depth * 16 }}
-      >
-        <FolderPlus className="w-4 h-4 text-primary flex-shrink-0" />
+      <div className="mt-1" style={{ marginInlineStart: depth * 16 }}>
+      <Card ground="sunken" className="flex flex-wrap items-center gap-2 p-2.5">
+        <Text tone="primary" className="flex flex-shrink-0"><FolderPlus className="xs-ic" aria-hidden="true" /></Text>
         <div className="flex-1 basis-40 min-w-0 flex flex-col gap-1">
           {parentName && (
-            <span className="text-xs text-muted-foreground">
+            <Text size="xs" tone="muted">
               {t('subfolder_of', { name: parentName })}
-            </span>
+            </Text>
           )}
-          <input
+          <Input
+            size="sm"
             aria-label={parentId ? t('subfolder_name') : t('new_folder_name')}
             type="text"
             value={newFolderName}
@@ -550,28 +542,26 @@ export function FolderSettings() {
               }
             }}
             placeholder={parentId ? t('subfolder_name') : t('new_folder_name')}
-            className="flex-1 min-w-0 px-2 py-1 text-sm rounded border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-hidden"
             autoFocus
             disabled={isLoading}
           />
         </div>
-        <button
-          onClick={handleCreate}
-          disabled={isLoading || !newFolderName.trim()}
-          className="px-3 py-1 text-xs font-medium bg-primary text-primary-foreground rounded-md hover:bg-primary/90 disabled:opacity-50"
-        >
+        <Button type="button" size="sm" onClick={handleCreate} disabled={isLoading || !newFolderName.trim()}>
           {t('create')}
-        </button>
-        <button
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant="secondary"
           onClick={() => {
             setIsCreating(false);
             setNewFolderName('');
             setCreatingParentId(null);
           }}
-          className="px-3 py-1 text-xs bg-muted text-foreground rounded-md hover:bg-accent"
         >
           {t('cancel')}
-        </button>
+        </Button>
+      </Card>
       </div>
     );
   };
@@ -590,8 +580,9 @@ export function FolderSettings() {
       return (
         <div key={mb.id}>
         <div className="flex items-center gap-2 py-2 px-3" style={{ paddingInlineStart: 12 + depth * 16 }}>
-          <Icon className="w-4 h-4 text-muted-foreground flex-shrink-0" />
-          <input
+          <Text tone="muted" className="flex flex-shrink-0"><Icon className="xs-ic" aria-hidden="true" /></Text>
+          <Input
+            size="sm"
             aria-label={t('new_folder_name')}
             type="text"
             value={editingName}
@@ -600,25 +591,15 @@ export function FolderSettings() {
               if (e.key === 'Enter') handleRename(mb.id);
               if (e.key === 'Escape') cancelEdit();
             }}
-            className="flex-1 min-w-0 px-2 py-1 text-sm rounded border border-border bg-background text-foreground focus:outline-hidden"
             autoFocus
             disabled={isLoading}
           />
-          <button
-            onClick={() => handleRename(mb.id)}
-            disabled={isLoading || !editingName.trim()}
-            className="p-1.5 text-primary hover:bg-accent rounded-md disabled:opacity-50"
-            title={t('rename')}
-          >
-            <Check className="w-4 h-4" />
-          </button>
-          <button
-            onClick={cancelEdit}
-            className="p-1.5 text-muted-foreground hover:bg-accent rounded-md"
-            title={t('cancel')}
-          >
-            <X className="w-4 h-4" />
-          </button>
+          <IconButton label={t('rename')} onClick={() => handleRename(mb.id)} disabled={isLoading || !editingName.trim()}>
+            <Check className="xs-ic" aria-hidden="true" />
+          </IconButton>
+          <IconButton label={t('cancel')} tone="muted" onClick={cancelEdit}>
+            <X className="xs-ic" aria-hidden="true" />
+          </IconButton>
         </div>
         </div>
       );
@@ -628,11 +609,13 @@ export function FolderSettings() {
     return (
       <div key={mb.id}>
         <SortableFolderRow id={mb.id} title={t('reorder')}>
-        <div
-          className={cn(
-            "flex items-center justify-between gap-1 py-2 px-3 rounded-md hover:bg-muted/50",
-            isSelected && "bg-selection",
-          )}
+        <SortableRow
+          bare
+          selected={isSelected}
+          grip={false}
+          draggable={false}
+          listItem={false}
+          className="justify-between"
           style={{ paddingInlineStart: 12 + depth * 16 }}
           onContextMenu={(e) => {
             if ((e.target as HTMLElement).closest('input, select')) return;
@@ -641,25 +624,15 @@ export function FolderSettings() {
         >
           <div className="flex items-center gap-2.5 min-w-0">
             {mb.myRights?.mayRename ? (
-              <button
-                type="button"
-                role="checkbox"
-                aria-checked={isSelected}
+              <Checkbox
+                checked={isSelected}
                 aria-label={t('select_folder', { name: folderName(mb) })}
                 title={t('select_hint')}
                 // Keep Shift+click from selecting the page text in between.
                 onMouseDown={(e) => { if (e.shiftKey) e.preventDefault(); }}
-                onClick={(e) => handleSelectClick(mb.id, e)}
-                className={cn(
-                  "p-0.5 rounded flex-shrink-0 transition-colors hover:bg-accent focus:outline-hidden",
-                  isSelected ? "text-primary" : "text-muted-foreground",
-                )}
-              >
-                {isSelected
-                  ? <CheckSquare className="w-4 h-4" />
-                  : <Square className="w-4 h-4 opacity-60" />
-                }
-              </button>
+                // The click decides (Shift picks a range); the box only shows the result.
+                onClick={(e) => { e.preventDefault(); handleSelectClick(mb.id, e); }}
+              />
             ) : (
               <span className="w-5 flex-shrink-0" />
             )}
@@ -669,11 +642,11 @@ export function FolderSettings() {
                 label={isExpanded ? t('collapse', { name: folderName(mb) }) : t('expand', { name: folderName(mb) })}
                 aria-expanded={isExpanded}
                 onClick={() => toggleExpanded(mb.id)}
-                className="h-5 w-5 text-muted-foreground flex-shrink-0"
+                tone="muted"
               >
                 {isExpanded
-                  ? <ChevronDown className="w-3.5 h-3.5" />
-                  : <ChevronRight className="w-3.5 h-3.5" />
+                  ? <ChevronDown className="xs-ic" data-size="xs" aria-hidden="true" />
+                  : <ChevronRight className="xs-ic rtl:-scale-x-100" data-size="xs" aria-hidden="true" />
                 }
               </IconButton>
             ) : (
@@ -681,28 +654,16 @@ export function FolderSettings() {
             )}
             <div className="relative flex-shrink-0">
               {folderIconsAllowed ? (
-                <button
+                <IconButton
+                  label={t('change_icon')}
+                  pressed={iconPickerId === mb.id}
+                  aria-expanded={iconPickerId === mb.id}
                   onClick={() => setIconPickerId(iconPickerId === mb.id ? null : mb.id)}
-                  className={cn(
-                    "p-1 rounded-md transition-colors",
-                    iconPickerId === mb.id
-                      ? "bg-accent"
-                      : "hover:bg-accent"
-                  )}
-                  title={t('change_icon')}
                 >
-                  <Icon className={cn(
-                    "w-4 h-4",
-                    mb.role ? "text-primary" : "text-muted-foreground"
-                  )} />
-                </button>
+                  <Text tone={mb.role ? 'primary' : 'muted'} className="flex"><Icon className="xs-ic" aria-hidden="true" /></Text>
+                </IconButton>
               ) : (
-                <span className="p-1">
-                  <Icon className={cn(
-                    "w-4 h-4",
-                    mb.role ? "text-primary" : "text-muted-foreground"
-                  )} />
-                </span>
+                <Text tone={mb.role ? 'primary' : 'muted'} className="flex p-1"><Icon className="xs-ic" aria-hidden="true" /></Text>
               )}
               {folderIconsAllowed && iconPickerId === mb.id && (
                 <IconPicker
@@ -715,34 +676,38 @@ export function FolderSettings() {
                 />
               )}
             </div>
-            <span
-              className={cn("text-sm truncate", canToggleShown(mb) && mb.isSubscribed === false ? "text-muted-foreground" : "text-foreground")}
+            <Text
+              size="sm"
+              truncate
+              tone={canToggleShown(mb) && mb.isSubscribed === false ? 'muted' : 'default'}
               title={folderName(mb)}
               dir="auto"
             >
               {folderName(mb)}
-            </span>
+            </Text>
             {mb.unreadEmails > 0 && (
-              <span className="text-xs tabular-nums px-1.5 py-0.5 rounded-full bg-primary text-primary-foreground font-medium flex-shrink-0">
+              <Badge variant="count" className="flex-shrink-0">
                 {mb.unreadEmails}
-              </span>
+              </Badge>
             )}
           </div>
           {/* Phone: the counter and the row actions don't fit next to the
               name, so they sit behind a ⋮ (right-click opens it too). */}
-          <IconButton
-            label={t('actions', { name: folderName(mb) })}
-            className="sm:hidden flex-shrink-0 text-muted-foreground"
-            onClick={(e) => openContextMenuFrom(e.currentTarget, mb, 'end')}
-          >
-            <MoreVertical />
-          </IconButton>
+          <span className="sm:hidden flex-shrink-0">
+            <IconButton
+              label={t('actions', { name: folderName(mb) })}
+              tone="muted"
+              onClick={(e) => openContextMenuFrom(e.currentTarget, mb, 'end')}
+            >
+              <MoreVertical />
+            </IconButton>
+          </span>
           <div className="hidden sm:flex items-center gap-0.5 flex-shrink-0">
             <Select
               value={folderCountModes?.[mb.id] ?? ''}
               onChange={(value) => setCountMode(mb.id, value)}
               ariaLabel={t('count_mode', { name: folderName(mb) })}
-              className="px-1.5 py-0.5 text-xs max-w-[9rem] pointer-coarse:max-w-[12rem]"
+              className="max-w-[9rem] pointer-coarse:max-w-[12rem]"
               options={countModeOptions}
             />
             {canToggleShown(mb) && (
@@ -751,7 +716,7 @@ export function FolderSettings() {
                   ? t('show_folder_named', { name: folderName(mb) })
                   : t('hide_folder_named', { name: folderName(mb) })}
                 onClick={() => toggleShown(mb)}
-                className="text-muted-foreground"
+                tone="muted"
               >
                 {mb.isSubscribed === false ? <EyeOff /> : <Eye />}
               </IconButton>
@@ -760,7 +725,7 @@ export function FolderSettings() {
               <IconButton
                 label={t('create_subfolder')}
                 onClick={() => startCreateSubfolder(mb.id)}
-                className="text-muted-foreground"
+                tone="muted"
               >
                 <FolderPlus />
               </IconButton>
@@ -769,7 +734,7 @@ export function FolderSettings() {
               <IconButton
                 label={t('rename')}
                 onClick={() => startEdit(mb)}
-                className="text-muted-foreground"
+                tone="muted"
               >
                 <Pencil />
               </IconButton>
@@ -778,13 +743,13 @@ export function FolderSettings() {
               <IconButton
                 label={t('delete')}
                 onClick={() => void handleDelete(mb)}
-                className="text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+                tone="danger"
               >
                 <Trash2 />
               </IconButton>
             )}
           </div>
-        </div>
+        </SortableRow>
         </SortableFolderRow>
         {/* Inline subfolder creation (children follow as flattened rows) */}
         {renderCreateInline(mb.id, depth + 1)}
@@ -877,10 +842,11 @@ export function FolderSettings() {
           </SettingItem>
         )}
         {selectedCount > 0 && (
-          <div className="sticky top-0 z-20 flex flex-wrap items-center gap-2 p-2.5 rounded-md border border-border bg-background">
-            <span className="text-sm text-foreground me-auto">
+          <div className="sticky top-0 z-20">
+          <Card className="flex flex-wrap items-center gap-2 p-2.5">
+            <Text size="sm" className="me-auto">
               {t('selected_count', { count: selectedCount })}
-            </span>
+            </Text>
             <Select
               value={moveTarget}
               onChange={setMoveTarget}
@@ -893,28 +859,18 @@ export function FolderSettings() {
                 ...moveTargetOptions,
               ]}
             />
-            <button
-              onClick={handleMoveSelected}
-              disabled={isMoving || !moveTarget}
-              className="px-3 py-1.5 text-xs font-medium bg-primary text-primary-foreground rounded-md hover:bg-primary/90 disabled:opacity-50"
-            >
+            <Button type="button" size="sm" onClick={handleMoveSelected} disabled={isMoving || !moveTarget}>
               {t('move')}
-            </button>
-            <button
-              onClick={clearSelection}
-              disabled={isMoving}
-              className="px-3 py-1.5 text-xs bg-muted text-foreground rounded-md hover:bg-accent disabled:opacity-50"
-            >
+            </Button>
+            <Button type="button" size="sm" variant="secondary" onClick={clearSelection} disabled={isMoving}>
               {t('clear_selection')}
-            </button>
+            </Button>
+          </Card>
           </div>
         )}
         <div className="space-y-0.5">
           {folderTree.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-8 text-center">
-              <Folder className="w-10 h-10 text-muted-foreground/40 mb-3" />
-              <p className="text-sm text-muted-foreground">{t('no_folders')}</p>
-            </div>
+            <EmptyState icon={Folder} title={t('no_folders')} compact />
           ) : (
             <DndContext
               sensors={sensors}
@@ -936,13 +892,17 @@ export function FolderSettings() {
         {/* Create top-level folder */}
         {renderCreateInline(null, 0)}
         {!isCreating && (
-          <button
-            onClick={() => { setIsCreating(true); setCreatingParentId(null); setNewFolderName(''); }}
-            className="flex items-center gap-2 mt-3 px-3 py-2 text-sm text-primary hover:bg-primary/5 rounded-md transition-colors w-full border border-dashed border-primary/30 hover:border-primary/50"
-          >
-            <Plus className="w-4 h-4" />
-            {t('create_folder')}
-          </button>
+          <div className="mt-3">
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              onClick={() => { setIsCreating(true); setCreatingParentId(null); setNewFolderName(''); }}
+              leadingIcon={<Plus className="xs-ic" aria-hidden="true" />}
+            >
+              {t('create_folder')}
+            </Button>
+          </div>
         )}
       </SettingsSection>
 

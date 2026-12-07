@@ -639,7 +639,7 @@ describe('KeywordSettings custom colors', () => {
     openAddForm();
     const field = screen.getByTestId('tag-color-hex');
     fireEvent.change(field, { target: { value: '#1a73e8' } });
-    fireEvent.click(screen.getByRole('button', { name: 'teal' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'teal' }));
     expect(field).toHaveValue('');
     fireEvent.click(screen.getByText('add'));
     expect(added()?.color).toBe('teal');
@@ -651,7 +651,7 @@ describe('KeywordSettings custom colors', () => {
     fireEvent.click(screen.getByTitle('edit'));
     expect(screen.getByTestId('tag-color-hex')).toHaveValue('#1a73e8');
     expect(screen.getByTestId('tag-color-native')).toHaveValue('#1a73e8');
-    expect(document.querySelector('.ring-2')).toBeNull();
+    expect(screen.getAllByRole('radio').some((swatch) => swatch.getAttribute('aria-checked') === 'true')).toBe(false);
   });
 
   it('offers no custom row on a tag found on messages', async () => {
@@ -661,7 +661,7 @@ describe('KeywordSettings custom colors', () => {
     fireEvent.click(screen.getByText('unrecognized.scan'));
     await screen.findByDisplayValue('Q3 Invoices');
     fireEvent.click(screen.getByRole('button', { name: 'color_field' }));
-    expect(screen.getByRole('button', { name: 'teal' })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'teal' })).toBeInTheDocument();
     expect(screen.queryByTestId('tag-color-hex')).toBeNull();
     expect(screen.queryByTestId('tag-color-native')).toBeNull();
     useAuthStore.setState({ client: null });

@@ -7,6 +7,15 @@ import { SettingsSection, ToggleSwitch, useAdvancedVisibility } from "./settings
 import { Button } from "@/components/ui/button";
 import { TermInfo } from "@/components/ui/term";
 import { IconButton } from "@/components/ui/icon-button";
+import { Badge } from "@/components/ui/badge";
+import { Banner } from "@/components/ui/banner";
+import { Card } from "@/components/ui/card";
+import { Code as CodeBlock } from "@/components/ui/code";
+import { EmptyState } from "@/components/ui/empty-state";
+import { SortableList, SortableRow } from "@/components/ui/sortable-row";
+import { Spinner } from "@/components/ui/spinner";
+import { RuleChip, RuleJoin, RuleLine, RuleLines, RulePart } from "@/components/ui/rule-summary";
+import { Text } from "@/components/ui/text";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
 import { RuleEditor } from "@/components/filters/rule-editor";
@@ -31,11 +40,9 @@ import { resolveMailboxRuleTarget } from "@/lib/filters/quick-rule-target";
 import { localizeMailboxName } from "@/lib/mailbox-label";
 import {
   Plus,
-  GripVertical,
   Trash2,
   Code,
-  AlertTriangle,
-  Loader2,
+  ChevronRight,
   Filter,
   RotateCcw,
   PalmtreeIcon,
@@ -100,17 +107,17 @@ export function RuleSummary({ rule }: { rule: FilterRule }) {
   });
 
   return (
-    <div className="text-xs text-muted-foreground break-words">
+    <Text as="div" size="xs" tone="muted" className="break-words">
       <span className="inline">
         {conditions.map((cond, i) => (
           <span key={i}>
-            {i > 0 && <span className="italic opacity-70"> {joiner} </span>}
+            {i > 0 && <RuleJoin> {joiner} </RuleJoin>}
             {cond}
           </span>
         ))}
         {extra}
       </span>
-      {" "}<span className="mx-0.5 opacity-50">→</span>{" "}
+      {" "}<span className="mx-0.5" aria-hidden="true">→</span>{" "}
       <span className="inline">
         {actions.map((act, i) => (
           <span key={i}>
@@ -120,7 +127,7 @@ export function RuleSummary({ rule }: { rule: FilterRule }) {
         ))}
       </span>
       {period && <span className="ms-1">· {period.range}{period.status && ` (${period.status})`}</span>}
-    </div>
+    </Text>
   );
 }
 
@@ -132,11 +139,8 @@ export function VisualRuleSummary({ rule }: { rule: FilterRule }) {
   const matchLabel = rule.matchType === "all" ? t("match_all_conditions") : t("match_any_condition");
 
   return (
-    <div className="mt-1.5 space-y-1 text-xs">
-      <div className="flex items-baseline gap-1.5 flex-wrap">
-        <span className="text-[0.6875rem] font-semibold text-info">
-          {t("if")}
-        </span>
+    <RuleLines>
+      <RuleLine keyword={t("if")} tone="info">
         {rule.conditions.map((c, i) => {
           const field = t(`condition_fields.${c.field}`);
           // "All messages" says it all: no comparator, no value.
@@ -144,70 +148,54 @@ export function VisualRuleSummary({ rule }: { rule: FilterRule }) {
           const comparator = everyMessage ? null : t(`comparators.${c.comparator}`);
           return (
             <span key={i} className="contents">
-              {i > 0 && (
-                <span className="text-[0.625rem] text-muted-foreground italic">{joiner}</span>
-              )}
-              <span className="inline-flex min-w-0 max-w-full items-baseline gap-1 px-1.5 py-px rounded-sm bg-muted/60 text-foreground">
-                <span className="shrink-0 font-medium text-info">{field}</span>
-                {!everyMessage && <span className="shrink-0 text-muted-foreground">{comparator}</span>}
+              {i > 0 && <RuleJoin>{joiner}</RuleJoin>}
+              <RuleChip>
+                <RulePart tone="info">{field}</RulePart>
+                {!everyMessage && <RulePart muted>{comparator}</RulePart>}
                 {!everyMessage && !(c.field === "attachment" && c.comparator === "has_any") && (
                   // The values of one condition stay in its chip, where "or"
                   // cannot be mistaken for the joiner between conditions. They
                   // wrap between each other under the first value, the "or"
                   // leading the next line; a single value too long for any
                   // line breaks inside itself instead of leaving the card.
-                  <span className="flex min-w-0 flex-wrap items-baseline gap-x-1 text-foreground">
+                  <span className="flex min-w-0 flex-wrap items-baseline gap-x-1">
                     {(Array.isArray(c.value) ? c.value : [c.value]).map((v, k) => (
                       <span key={k} className="min-w-0 wrap-anywhere">
-                        {k > 0 && (
-                          <span className="text-muted-foreground italic">{t("or")} </span>
-                        )}
+                        {k > 0 && <RuleJoin>{t("or")} </RuleJoin>}
                         “{v}”
                       </span>
                     ))}
                   </span>
                 )}
-              </span>
+              </RuleChip>
             </span>
           );
         })}
-        <span className="text-[0.625rem] text-muted-foreground italic">({matchLabel})</span>
-      </div>
+        <RuleJoin>({matchLabel})</RuleJoin>
+      </RuleLine>
 
-      <div className="flex items-baseline gap-1.5 flex-wrap">
-        <span className="text-[0.6875rem] font-semibold text-success">
-          {t("then")}
-        </span>
+      <RuleLine keyword={t("then")} tone="ok">
         {rule.actions.map((a, i) => {
           const action = t(`action_types.${a.type}`);
           return (
             <span key={i} className="contents">
-              {i > 0 && (
-                <span className="text-muted-foreground">›</span>
-              )}
-              <span className="inline-flex min-w-0 max-w-full items-baseline gap-1 px-1.5 py-px rounded-sm bg-muted/60 text-foreground">
-                <span className="shrink-0 font-medium text-success">{action}</span>
-                {a.value && <span className="min-w-0 wrap-anywhere text-muted-foreground">“{a.value}”</span>}
-              </span>
+              {i > 0 && <RulePart muted aria-hidden="true">›</RulePart>}
+              <RuleChip>
+                <RulePart tone="ok">{action}</RulePart>
+                {a.value && <RulePart muted className="min-w-0 wrap-anywhere">“{a.value}”</RulePart>}
+              </RuleChip>
             </span>
           );
         })}
-      </div>
+      </RuleLine>
 
       {period && (
-        <div className="flex items-baseline gap-1.5 flex-wrap">
-          <span className="text-[0.6875rem] font-semibold text-primary">
-            {t("period_title")}
-          </span>
-          <span className="min-w-0 max-w-full px-1.5 py-px rounded-sm bg-muted/60 text-foreground wrap-anywhere">
-            {period.range}
-          </span>
-          {period.status && (
-            <span className="text-[0.625rem] text-muted-foreground italic">({period.status})</span>
-          )}
-        </div>
+        <RuleLine keyword={t("period_title")} tone="primary">
+          <RuleChip>{period.range}</RuleChip>
+          {period.status && <RuleJoin>({period.status})</RuleJoin>}
+        </RuleLine>
       )}
-    </div>
+    </RuleLines>
   );
 }
 
@@ -540,9 +528,9 @@ export function FilterSettings() {
   if (!isSupported) {
     return (
       <SettingsSection title={t("title")} description={t("description")}>
-        <div className="text-sm text-muted-foreground py-4">
+        <Text as="div" size="sm" tone="muted" className="py-4">
           {t("not_supported")}
-        </div>
+        </Text>
       </SettingsSection>
     );
   }
@@ -555,10 +543,10 @@ export function FilterSettings() {
   if (isLoading && !editing) {
     return (
       <SettingsSection title={t("title")} description={t("description")}>
-        <div className="flex items-center gap-2 py-4 text-sm text-muted-foreground">
-          <Loader2 className="w-4 h-4 animate-spin" />
+        <Text as="div" size="sm" tone="muted" className="flex items-center gap-2 py-4">
+          <Spinner size="sm" />
           {t("loading")}
-        </div>
+        </Text>
       </SettingsSection>
     );
   }
@@ -566,9 +554,9 @@ export function FilterSettings() {
   if (error && !editing) {
     return (
       <SettingsSection title={t("title")} description={t("description")}>
-        <div className="text-sm text-destructive py-4">
+        <Text as="div" size="sm" tone="bad" className="py-4">
           {t("fetch_error")}
-        </div>
+        </Text>
       </SettingsSection>
     );
   }
@@ -577,97 +565,89 @@ export function FilterSettings() {
     <div className="space-y-6">
       <SettingsSection id="rules" title={t("title")} description={t("description")}>
         {isOpaque && (
-          <div className="flex items-start gap-2 p-3 rounded-md bg-warning-soft border border-warning/40 text-sm text-warning">
-            <AlertTriangle className="w-4 h-4 mt-0.5 flex-shrink-0" />
-            <div className="flex-1">
-              <p>{t("opaque_warning")}</p>
-              <div className="flex gap-3 mt-2">
-                <button
-                  type="button"
-                  onClick={() => setShowSieveEditor(true)}
-                  className="text-primary hover:underline font-medium"
-                >
+          <Banner
+            variant="warning"
+            layout="callout"
+            actions={(
+              <>
+                <Button type="button" size="sm" variant="secondary" onClick={() => setShowSieveEditor(true)}>
                   {t("open_sieve_editor")}
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
+                  size="sm"
+                  variant="danger-ghost"
                   onClick={() => void handleResetToVisual()}
-                  className="text-destructive hover:underline font-medium flex items-center gap-1"
+                  leadingIcon={<RotateCcw className="xs-ic" data-size="xs" aria-hidden="true" />}
                 >
-                  <RotateCcw className="w-3.5 h-3.5" />
                   {t("reset_to_visual")}
-                </button>
-              </div>
-            </div>
-          </div>
+                </Button>
+              </>
+            )}
+          >
+            {t("opaque_warning")}
+          </Banner>
         )}
 
         {/* Shown so nothing in the filters script runs out of the user's sight. */}
         {!isOpaque && serverRules && (
-          <div
-            className="flex items-start gap-3 p-3 rounded-md border border-border"
-            data-testid="server-rules"
-          >
-            <div className="pt-0.5 text-muted-foreground" aria-hidden="true">
-              <Lock className="w-4 h-4" />
-            </div>
+          <Card className="flex items-start gap-3 p-3" data-testid="server-rules">
+            <Text tone="muted" className="flex pt-0.5" aria-hidden="true">
+              <Lock className="xs-ic" aria-hidden="true" />
+            </Text>
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-foreground">{t("server_rules")}</p>
-              <p className="text-xs text-muted-foreground">{t("server_rules_description")}</p>
-              <pre dir="ltr" className="mt-1.5 text-xs font-mono whitespace-pre-wrap break-all text-muted-foreground bg-muted rounded p-2 max-h-32 overflow-y-auto">
+              <Text as="p" size="sm" weight="medium">{t("server_rules")}</Text>
+              <Text as="p" size="xs" tone="muted">{t("server_rules_description")}</Text>
+              <CodeBlock block dir="ltr" className="mt-1.5 max-h-32 overflow-y-auto">
                 {serverRules}
-              </pre>
+              </CodeBlock>
             </div>
-          </div>
+          </Card>
         )}
 
         {!isOpaque && vacationEnabled && (
-          <button
-            type="button"
-            onClick={() => {
-              try { localStorage.setItem('settings-active-tab', 'vacation'); } catch { /* ignore */ }
-              window.dispatchEvent(new CustomEvent('settings-tab-change', { detail: 'vacation' }));
-            }}
-            className="flex items-center gap-3 w-full p-3 rounded-md border border-success/40 bg-success-soft hover:bg-success-soft transition-colors text-start"
+          <Banner
+            variant="success"
+            layout="callout"
+            icon={<PalmtreeIcon className="xs-ic" aria-hidden="true" />}
+            title={t("vacation_active")}
+            actions={(
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                onClick={() => {
+                  try { localStorage.setItem('settings-active-tab', 'vacation'); } catch { /* ignore */ }
+                  window.dispatchEvent(new CustomEvent('settings-tab-change', { detail: 'vacation' }));
+                }}
+                trailingIcon={<ChevronRight className="xs-ic rtl:-scale-x-100" data-size="xs" aria-hidden="true" />}
+              >
+                {t("vacation_configure")}
+              </Button>
+            )}
           >
-            <div className="flex items-center justify-center w-8 h-8 rounded-full bg-success-soft">
-              <PalmtreeIcon className="w-4 h-4 text-success" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-success">
-                {t("vacation_active")}
-              </p>
-              <p className="text-xs text-success/70">
-                {t("vacation_active_description")}
-              </p>
-            </div>
-            <span className="text-xs text-success font-medium">
-              {t("vacation_configure")} &rarr;
-            </span>
-          </button>
+            {t("vacation_active_description")}
+          </Banner>
         )}
 
         {!isOpaque && rules.length === 0 && !vacationEnabled && (
-          <div className="flex flex-col items-center py-8 text-muted-foreground">
-            <Filter className="w-10 h-10 mb-3 opacity-40" />
-            <p className="text-sm">{t("no_rules")}</p>
-          </div>
+          <EmptyState icon={Filter} title={t("no_rules")} compact />
         )}
 
         {!isOpaque && forwardsIgnored && (
-          <p className="text-xs text-warning">
+          <Text as="p" size="xs" tone="warn">
             {t("forward_unavailable")}
-          </p>
+          </Text>
         )}
 
         {!isOpaque && tooManyForwards && (
-          <p className="text-xs text-warning">
+          <Text as="p" size="xs" tone="warn">
             {t("forward_limit", { count: redirectLimit })}
-          </p>
+          </Text>
         )}
 
         {!isOpaque && rules.length > 0 && (
-          <div className="space-y-1" role="list" aria-label={t("rule_list")}>
+          <SortableList label={t("rule_list")}>
             {rules.map((rule, index) => {
               const readonly = isReadonlyRule(rule);
 
@@ -679,24 +659,19 @@ export function FilterSettings() {
                   rule.conditions.length > 0 &&
                   rule.actions.length > 0;
                 return (
-                  <div
-                    key={rule.id}
-                    role="listitem"
-                    className="flex items-start gap-3 p-3 rounded-md border border-border"
-                    title={tooltip}
-                  >
-                    <div className="pt-0.5 text-muted-foreground" aria-label={tooltip}>
-                      <Lock className="w-4 h-4" />
-                    </div>
+                  <SortableRow key={rule.id} grip={false} draggable={false} title={tooltip}>
+                    <Text tone="muted" className="flex self-start pt-0.5" role="img" aria-label={tooltip}>
+                      <Lock className="xs-ic" aria-hidden="true" />
+                    </Text>
 
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <p className="text-sm font-medium text-foreground truncate">
+                        <Text as="p" size="sm" weight="medium" truncate>
                           {rule.name}
-                        </p>
-                        <span className="inline-flex items-baseline px-1.5 py-px rounded-sm bg-muted/60 text-muted-foreground text-[0.625rem]">
+                        </Text>
+                        <Badge variant="secondary">
                           {label}
-                        </span>
+                        </Badge>
                       </div>
                       {hasStructuredSummary ? (
                         expandedFilterView ? (
@@ -705,37 +680,26 @@ export function FilterSettings() {
                           <RuleSummary rule={rule} />
                         )
                       ) : rule.rawBlock ? (
-                        <pre className="mt-1.5 text-xs font-mono whitespace-pre-wrap break-all text-muted-foreground bg-muted rounded p-2 max-h-32 overflow-y-auto">
+                        <CodeBlock block className="mt-1.5 max-h-32 overflow-y-auto">
                           {rule.rawBlock.trim()}
-                        </pre>
+                        </CodeBlock>
                       ) : null}
                     </div>
-                  </div>
+                  </SortableRow>
                 );
               }
 
               return (
-                <div
+                <SortableRow
                   key={rule.id}
-                  role="listitem"
-                  draggable
                   onDragStart={(e) => handleDragStart(e, index)}
                   onDragOver={(e) => handleDragOver(e, index)}
                   onDrop={(e) => handleDrop(e, index)}
                   onDragEnd={handleDragEnd}
-                  className={`flex flex-wrap items-start gap-x-3 gap-y-1 p-3 rounded-md border transition-colors sm:flex-nowrap ${
-                    dragOverIndex === index
-                      ? "border-primary bg-primary/5"
-                      : "border-border hover:bg-muted/50"
-                  } ${!rule.enabled ? "opacity-60" : ""}`}
+                  dropTarget={dragOverIndex === index}
+                  dimmed={!rule.enabled}
+                  title={t("drag_to_reorder")}
                 >
-                  <div
-                    className="cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground pt-0.5"
-                    aria-label={t("drag_to_reorder")}
-                  >
-                    <GripVertical className="w-4 h-4" />
-                  </div>
-
                   <div className="pt-0.5">
                     <ToggleSwitch
                       checked={rule.enabled}
@@ -761,9 +725,9 @@ export function FilterSettings() {
                       }
                     }}
                   >
-                    <p className="text-sm font-medium text-foreground truncate">
+                    <Text as="p" size="sm" weight="medium" truncate>
                       {rule.name}
-                    </p>
+                    </Text>
                     {expandedFilterView ? (
                       <VisualRuleSummary rule={rule} />
                     ) : (
@@ -782,14 +746,14 @@ export function FilterSettings() {
                   <IconButton
                     label={t("delete_rule")}
                     onClick={() => void handleDelete(rule.id)}
-                    className="text-muted-foreground hover:text-destructive"
+                    tone="danger"
                   >
                     <Trash2 />
                   </IconButton>
-                </div>
+                </SortableRow>
               );
             })}
-          </div>
+          </SortableList>
         )}
       </SettingsSection>
 
@@ -804,8 +768,8 @@ export function FilterSettings() {
                 setEditingRule(undefined);
                 setShowRuleModal(true);
               }}
+              leadingIcon={<Plus className="xs-ic" aria-hidden="true" />}
             >
-              <Plus className="w-4 h-4 me-1" />
               {t("add_rule")}
             </Button>
           )}
@@ -817,8 +781,8 @@ export function FilterSettings() {
                 {...rawEditor.marker}
                 data-search-label={t("raw_editor")}
                 onClick={() => setShowSieveEditor(true)}
+                leadingIcon={<Code className="xs-ic" aria-hidden="true" />}
               >
-                <Code className="w-4 h-4 me-1" />
                 {t("raw_editor")}
               </Button>
               <TermInfo id="sieve" />
@@ -828,14 +792,14 @@ export function FilterSettings() {
 
         <div className="flex items-center gap-3">
           {isSaving && (
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Loader2 className="w-4 h-4 animate-spin" />
+            <Text as="div" size="sm" tone="muted" className="flex items-center gap-2" role="status">
+              <Spinner size="sm" />
               {t("saving")}
-            </div>
+            </Text>
           )}
           {!isOpaque && rules.length > 0 && (
             <div className="flex items-center gap-2">
-              <span className="text-xs text-muted-foreground">{t("show_rule_details")}</span>
+              <Text size="xs" tone="muted">{t("show_rule_details")}</Text>
               <ToggleSwitch
                 checked={expandedFilterView}
                 onChange={(v) => updateSetting("expandedFilterView", v)}
