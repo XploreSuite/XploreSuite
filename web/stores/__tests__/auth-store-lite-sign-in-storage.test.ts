@@ -15,7 +15,7 @@ import { JMAPClient } from '@/lib/jmap/client';
 import * as browserNavigation from '@/lib/browser-navigation';
 import { useAuthStore } from '../auth-store';
 import { useAccountStore } from '../account-store';
-import { forgetLiteTokenMemory, liteRefreshTokens, readLiteAccessToken, readLiteRefreshToken, settleLiteTokenStorage } from '@/lib/auth/lite-tokens';
+import { forgetLiteTokenMemory, liteRefreshTokens, readLiteAccessToken, readLiteRefreshToken, replaceLiteRefreshToken, saveLiteAccessToken, saveLiteRefreshToken, settleLiteTokenStorage } from '@/lib/auth/lite-tokens';
 import { saveLiteOAuthFlow } from '@/lib/auth/lite-oauth';
 
 type FetchInput = Parameters<typeof fetch>[0];
@@ -224,4 +224,159 @@ describe('a Lite sign-in resolves only once the session is stored', () => {
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('[auth] Could not store the session of slot 0'));
     expect(JSON.stringify(warn.mock.calls)).not.toContain('made-up-');
   });
+});
+
+/** Web Locks with one holder at a time and waiters in order, like the browser's (one lock manager for every "tab"). */
+function fakeLocks() {
+  const queues = new Map<string, Promise<unknown>>();
+  const held = new Set<string>();
+  return {
+    request(name: string, options: { signal?: AbortSignal; ifAvailable?: boolean }, callback: (lock: unknown) => unknown) {
+      if (options.ifAvailable && held.has(name)) return Promise.resolve(callback(null));
+      const previous = queues.get(name) ?? Promise.resolve();
+      const run = new Promise((resolve, reject) => {
+        let aborted = false;
+        options.signal?.addEventListener('abort', () => {
+          aborted = true;
+          reject(Object.assign(new Error('aborted'), { name: 'AbortError' }));
+        });
+        void previous.catch(() => {}).then(() => {
+          if (aborted) return;
+          held.add(name);
+          Promise.resolve(callback({})).then(resolve, reject).finally(() => held.delete(name));
+        });
+      });
+      queues.set(name, run.catch(() => {}));
+      return run;
+    },
+  };
+}
+
+function stubLocks(locks: unknown) {
+  Object.defineProperty(navigator, 'locks', { value: locks, configurable: true });
+}
+
+/**
+ * An account signed in on an earlier visit, with "remember me": listed, and
+ * its tokens stored sealed. This page has nothing in memory yet.
+ */
+async function signedInEarlier(): Promise<void> {
+  const accountStore = useAccountStore.getState();
+  accountStore.addAccount({
+    label: 'alice@example.com',
+    serverUrl: SERVER,
+    username: 'alice@example.com',
+    authMode: 'oauth',
+    rememberMe: true,
+    displayName: 'alice@example.com',
+    email: 'alice@example.com',
+    lastLoginAt: Date.now(),
+    isConnected: false,
+    hasError: false,
+    isDefault: true,
+  });
+  expect(useAccountStore.getState().accounts[0].cookieSlot).toBe(0);
+  expect(await saveLiteRefreshToken(0, { serverUrl: SERVER, username: 'alice@example.com', refreshToken: 'made-up-refresh-1' }, true)).toBe(true);
+  expect(await saveLiteAccessToken(0, 'made-up-access-1', 3600, true)).toBe(true);
+  reload();
+}
+
+describe('a Lite page load and a sign-in another tab has not finished storing', () => {
+  let seals: ReturnType<typeof holdSeals> | null = null;
+
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    sessionStorage.clear();
+    localStorage.clear();
+    forgetLiteTokenMemory();
+    window.history.pushState({}, '', '/en/login');
+    useAccountStore.setState({ accounts: [], activeAccountId: null, defaultAccountId: null });
+    signedOutState();
+    vi.spyOn(JMAPClient.prototype, 'connect').mockResolvedValue(undefined);
+    vi.spyOn(JMAPClient.prototype, 'getIdentities').mockResolvedValue([]);
+    vi.spyOn(JMAPClient.prototype, 'getSessionUsername').mockReturnValue('alice@example.com');
+    vi.spyOn(JMAPClient.prototype, 'getUsername').mockReturnValue('alice@example.com');
+    vi.spyOn(browserNavigation, 'replaceWindowLocation').mockImplementation(() => {});
+  });
+
+  afterEach(async () => {
+    seals?.release();
+    seals = null;
+    await settleLiteTokenStorage();
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 404 })));
+    await useAuthStore.getState().logoutAll();
+    vi.unstubAllGlobals();
+    stubLocks(undefined);
+  });
+
+  for (const withLocks of [true, false]) {
+    it(`a record a closed tab left half-stored is cleared at once: no pause, the signed-out state (${withLocks ? 'Web Locks' : 'no Web Locks'})`, async () => {
+      stalwartFetch();
+      if (withLocks) stubLocks(fakeLocks());
+      await signedInEarlier();
+
+      // The account signed in again in a tab that was closed a second later,
+      // before its tokens were sealed: the records it started are all that is left.
+      for (const kind of ['refresh', 'access'] as const) {
+        const key = `xploresuite-lite:${kind}:0`;
+        const record = JSON.parse(localStorage.getItem(key)!) as Record<string, unknown>;
+        localStorage.setItem(key, JSON.stringify({ ...record, id: `closed-tab-${kind}`, sealed: null, sealingSince: Date.now() - 60_000 }));
+      }
+
+      reload();
+      const started = performance.now();
+      await useAuthStore.getState().checkAuth();
+      const took = performance.now() - started;
+
+      // Before: every page load waited 2 s on the record, then signed out.
+      expect(took).toBeLessThan(1000);
+      expect(useAuthStore.getState().isAuthenticated).toBe(false);
+      expect(useAuthStore.getState().client).toBeNull();
+      expect(liteStorageKeys()).toEqual([]);
+
+      // And the next page load has nothing to wait on.
+      reload();
+      const again = performance.now();
+      await useAuthStore.getState().checkAuth();
+      expect(performance.now() - again).toBeLessThan(1000);
+      expect(useAuthStore.getState().isAuthenticated).toBe(false);
+    });
+  }
+
+  it('a page load while another tab is still sealing its new sign-in waits for it, past 2 s, and resumes with it', async () => {
+    const calls = stalwartFetch();
+    stubLocks(fakeLocks());
+    await signedInEarlier();
+
+    // Tab A signs the account in again, on a busy machine: its seal takes 3 s.
+    seals = holdSeals();
+    const tabA = Promise.all([
+      replaceLiteRefreshToken(0, { serverUrl: SERVER, username: 'alice@example.com', refreshToken: 'made-up-refresh-A' }, true, false),
+      saveLiteAccessToken(0, 'made-up-access-A', 3600, true),
+    ]);
+    await vi.waitFor(() => expect(seals!.waiting).toBeGreaterThan(0));
+
+    // Tab B loads meanwhile.
+    reload();
+    calls.length = 0;
+    let restored = false;
+    const restore = useAuthStore.getState().checkAuth().then(() => { restored = true; });
+    await new Promise((resolve) => setTimeout(resolve, 3000));
+
+    // Tab B neither gave up nor cleared the slot tab A is writing.
+    expect(restored).toBe(false);
+    expect(sealedOnDisk('refresh')).toBeNull();
+    expect(sealedOnDisk('access')).toBeNull();
+    expect(useAccountStore.getState().accounts).toHaveLength(1);
+
+    seals.release();
+    expect((await tabA)[0].stored).toBe(true);
+    await restore;
+
+    expect(useAuthStore.getState().isAuthenticated).toBe(true);
+    expect(useAuthStore.getState().client?.getAuthHeader()).toBe('Bearer made-up-access-A');
+    expect(await storedRefreshToken()).toBe('made-up-refresh-A');
+    // Resumed with tab A's tokens: no renewal of its own.
+    expect(calls).toEqual([]);
+  }, 15_000);
 });

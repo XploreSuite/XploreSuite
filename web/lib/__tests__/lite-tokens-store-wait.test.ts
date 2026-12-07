@@ -118,3 +118,95 @@ describe('Lite token saves resolve once the token is stored', () => {
     expect(tokens.readLiteRefreshToken(0)?.refreshToken).toBe('made-up-refresh-0005');
   });
 });
+
+/** A record a tab started and never finished: the token was never sealed into it. */
+function halfStored(kind: 'refresh' | 'access', extra: Record<string, unknown>, slot = 0): void {
+  const fields = kind === 'refresh' ? { serverUrl: SERVER, username: 'alice' } : { expiresAt: Math.floor(Date.now() / 1000) + 3600 };
+  localStorage.setItem(`xploresuite-lite:${kind}:${slot}`, JSON.stringify({ ...fields, id: `half-${kind}`, sealed: null, ...extra }));
+}
+
+describe('a page load and a token record that is not sealed yet', () => {
+  beforeEach(() => {
+    vi.resetModules();
+    localStorage.clear();
+    sessionStorage.clear();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it('clears a record whose writer is long gone, at once', async () => {
+    const tokens = await import('@/lib/auth/lite-tokens');
+    halfStored('refresh', { sealingSince: Date.now() - 60_000 });
+
+    const started = performance.now();
+    await expect(tokens.liteRefreshTokens(0)).rejects.toMatchObject({ code: 'refresh_rejected' });
+    expect(performance.now() - started).toBeLessThan(500);
+    expect(localStorage.getItem('xploresuite-lite:refresh:0')).toBeNull();
+  });
+
+  it('gives a record from before writers were stamped the old 2 s, then clears it', async () => {
+    vi.useFakeTimers();
+    const tokens = await import('@/lib/auth/lite-tokens');
+    halfStored('refresh', {});
+
+    let settled = false;
+    const load = tokens.liteRefreshTokens(0).catch((error: unknown) => { settled = true; return error; });
+    await vi.advanceTimersByTimeAsync(1500);
+    expect(settled).toBe(false);
+    await vi.advanceTimersByTimeAsync(600);
+    expect(await load).toMatchObject({ code: 'refresh_rejected' });
+    expect(localStorage.getItem('xploresuite-lite:refresh:0')).toBeNull();
+  });
+
+  it('without Web Locks, never clears a record a live tab may still be sealing: an outage, then the session', async () => {
+    const tokens = await import('@/lib/auth/lite-tokens');
+    const seals = holdSeals();
+    const save = tokens.saveLiteRefreshToken(0, { serverUrl: SERVER, username: 'alice', refreshToken: 'made-up-refresh-0006' }, true);
+    await vi.waitFor(() => expect(seals.waiting).toBeGreaterThan(0));
+    tokens.forgetLiteTokenMemory();
+
+    // An outage (the caller keeps the account), not a sign-out.
+    const error = await tokens.liteRefreshTokens(0).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(tokens.LiteLoginError);
+    expect(error).toMatchObject({ code: 'token_exchange_failed', status: 503 });
+    expect(sealedOnDisk('refresh')).toBeNull();
+
+    seals.release();
+    expect(await save).toBe(true);
+    tokens.forgetLiteTokenMemory();
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ access_token: 'made-up-access-0006', expires_in: 3600 }), { status: 200 })));
+    expect((await tokens.liteRefreshTokens(0)).refreshToken).toBe('made-up-refresh-0006');
+  }, 10_000);
+
+  it('a seal stuck behind a key database that stopped answering gives up at its limit: the record goes, the page keeps the token', async () => {
+    const tokens = await import('@/lib/auth/lite-tokens');
+    for (const slot of [1, 2, 3, 4, 5]) await tokens.saveLiteRefreshToken(slot, { serverUrl: SERVER, username: `user${slot}`, refreshToken: `made-up-refresh-01${slot}` }, true);
+    tokens.forgetLiteTokenMemory();
+    vi.useFakeTimers();
+    // Five sign-outs queue an unseal each; each waits out the key database's 5 s limit.
+    vi.stubGlobal('indexedDB', silentIndexedDb());
+    for (const slot of [1, 2, 3, 4, 5]) void tokens.retireLiteRefreshToken(slot, false);
+    const save = track(tokens.saveLiteRefreshToken(0, { serverUrl: SERVER, username: 'alice', refreshToken: 'made-up-refresh-0007' }, true));
+
+    await vi.advanceTimersByTimeAsync(19_500);
+    expect(save.done).toBe(false);
+    expect(sealedOnDisk('refresh')).toBeNull();
+    // A writer never keeps its record unsealed past the limit, so a page load
+    // can tell a record older than that was abandoned.
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(save).toMatchObject({ done: true, value: false });
+    expect(sealedOnDisk('refresh')).toBeUndefined();
+    expect(tokens.readLiteRefreshToken(0)?.refreshToken).toBe('made-up-refresh-0007');
+    await vi.advanceTimersByTimeAsync(10_000);
+  });
+
+  it('a sealed record keeps none of the sealing stamp', async () => {
+    const tokens = await import('@/lib/auth/lite-tokens');
+    await tokens.saveLiteRefreshToken(0, { serverUrl: SERVER, username: 'alice', refreshToken: 'made-up-refresh-0008' }, true);
+    expect(Object.keys(JSON.parse(localStorage.getItem('xploresuite-lite:refresh:0')!)).sort()).toEqual(['id', 'sealed', 'serverUrl', 'username']);
+  });
+});
