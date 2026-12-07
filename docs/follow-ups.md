@@ -34,3 +34,16 @@ came from, what goes wrong, and the planned fix.
   an abandoned unsealed record whose id matches a recent renewal (stamped in the record) and show the notice instead
   of clearing it, so Try again or a sign-in decides. Test: rotate with the seal held, reload, expect the notice and
   no sign-in page.
+
+## Sign-in page: the form shows, hides and shows again on a slow device
+
+- From: the RC3 reload-after-sign-in gate, 7 December 2026 (a harness race it exposed; the harness is fixed).
+- What happens: `server/resources/html-templates/login.html` renders the login form visible; on DOMContentLoaded
+  `ui.js` `startAuthorization()` hides it (`el.hidden`) while it looks up the OAuth client (`GET /api/auth/client`,
+  subtitle "Loading..."), then shows it again (`showLoginForm()`). On a slow or CPU-starved device the form is
+  visible long enough to start typing, then disappears and comes back. Typed values are kept (nothing is lost or
+  sent), but it flashes and can confuse.
+- Planned fix: render the form hidden (or with a loading state and the inputs and Sign in button disabled) until
+  the client lookup completes, so it never shows before it can be used; keep a no-script fallback message.
+- Test: a browser test with CPU throttling that records the form's visibility from first paint to the end of the
+  lookup and asserts it is never shown and then hidden again.
