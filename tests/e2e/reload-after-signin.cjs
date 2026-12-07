@@ -16,7 +16,11 @@
 // (0 of 15 each, 6 Dec 2026); it is a regression check, and the unit tests in
 // web/lib/__tests__/lite-tokens-store-wait.test.ts are the proof of the fix. For the release gate,
 // also run it while the office-live load test runs.
-// "[auth]" console lines are printed with their time since the sign-in click. Reads
+// Each run has a time limit of max(240 s, 15 s x rate): a run that hangs fails with that limit
+// instead of stalling the gate. A failed run records what the page showed (path, heading, the
+// sign-in page's alert text, the sign-in save notice's state) and a screenshot under
+// build/e2e-reload/<timestamp>/, plus every sign-in/token response and any 429 (method, path and
+// status only). "[auth]" console lines are printed with their time since the sign-in click. Reads
 // run/credentials.env without printing it. Exit 0 only if every run passed; 2 if instance A is down.
 'use strict';
 const fs = require('fs');
@@ -35,6 +39,8 @@ const C = {};
 for (const l of fs.readFileSync(path.join(ROOT, 'run/credentials.env'), 'utf8').split('\n')) {
   const m = l.match(/^([A-Z_]+)='?(.*?)'?$/); if (m) C[m[1]] = m[2];
 }
+const SHOTS = path.join(ROOT, 'build/e2e-reload', new Date().toISOString().replace(/[-:]/g, '').replace(/\..*/, 'Z'));
+fs.mkdirSync(SHOTS, { recursive: true });
 const load = () => { try { return fs.readFileSync('/proc/loadavg', 'utf8').split(' ').slice(0, 3).join(' '); } catch { return 'n/a'; } };
 
 async function onSignIn(page) {
@@ -70,13 +76,41 @@ async function run(rate, label) {
   let t0 = Date.now();
   const at = () => ((Date.now() - t0) / 1000).toFixed(1);
   page.on('console', (m) => { const t = m.text(); if (/\[auth\]/.test(t)) auth.push(`${at()}s ${t.slice(0, 160)}`); });
-  let ok = false, detail = '';
+  // Sign-in and token traffic, and any 429: method, path and status only (never bodies or queries).
+  const net = [];
+  page.on('response', (r) => {
+    const p = new URL(r.url()).pathname;
+    if (/^\/api\/auth|^\/auth\/token|oauth|^\/\.well-known\/oauth/.test(p) || r.status() === 429) net.push(`${at()}s ${r.request().method()} ${p} ${r.status()}`);
+  });
+  let ok = false, detail = '', capped = false;
   const steps = [];
+  // On a failure: what the page shows (screenshot, path, heading, alert, save notice).
+  const capture = async () => {
+    const shot = path.join(SHOTS, `${label}.png`);
+    await page.screenshot({ path: shot, timeout: 30000 }).catch(() => {});
+    const s = await page.evaluate(() => {
+      const t = (sel) => { const e = document.querySelector(sel); return e ? (e.textContent || '').trim().slice(0, 120) : null; };
+      const n = document.querySelector('[data-testid=xs-session-save-notice]');
+      return { title: t('#title') || t('h1'), alert: t('#alert-msg'), notice: n ? n.getAttribute('data-state') || 'shown' : 'none', ready: document.readyState };
+    }).catch((e) => ({ error: e.message.split('\n')[0] }));
+    return `page ${new URL(page.url()).pathname} ${JSON.stringify(s)} screenshot ${shot}`;
+  };
+  const CAP_S = Math.max(240, 15 * rate); // a normal run takes ~40 s at 1x, ~100 s at 20x
+  const cap = setTimeout(async () => { capped = true; detail = `time limit ${CAP_S}s reached; ${await capture()}`; await browser.close().catch(() => {}); }, CAP_S * 1000);
   try {
+    const clientLookup = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/auth/client', { timeout: 120000 * SLOW });
+    clientLookup.catch(() => {}); // awaited below; no unhandled rejection if an earlier step fails
     await page.goto(`${BASE}/webmail/`, { waitUntil: 'load', timeout: 60000 * SLOW });
-    await page.waitForSelector('#password', { timeout: 60000 * SLOW });
+    // The sign-in page hides its form while it looks up the OAuth client (/api/auth/client), then
+    // shows it again: wait for the lookup's answer and the form shown after it, so neither field is
+    // filled (or skipped) in the hidden window.
+    await clientLookup;
+    await page.waitForFunction(() => {
+      const f = document.getElementById('login-form');
+      return !!f && !f.hidden && f.offsetParent !== null;
+    }, null, { timeout: 60000 * SLOW, polling: 250 });
     const u = page.locator('#username');
-    if (await u.isVisible() && !(await u.inputValue())) await u.fill(C.RAHUL_EMAIL);
+    if (!(await u.inputValue())) await u.fill(C.RAHUL_EMAIL);
     await page.locator('#password').fill(C.RAHUL_PASSWORD);
     t0 = Date.now();
     await page.locator('#submit-btn').click();
@@ -103,10 +137,16 @@ async function run(rate, label) {
     steps.push(`reload ${files2} ${at()}s`);
     if (files2 === 'files') ok = true;
     else detail = `after reload: ${files2} (${new URL(page.url()).pathname})`;
-  } catch (e) { detail = 'error: ' + e.message.split('\n')[0]; }
-  await browser.close();
+  } catch (e) { if (!capped) detail = `error: ${e.message.split('\n')[0]}; ${await capture()}`; }
+  if (!ok && !capped && !detail.includes('screenshot')) detail += `; ${await capture()}`;
+  clearTimeout(cap);
+  await browser.close().catch(() => {});
+  if (capped) ok = false;
   console.log(`${ok ? 'PASS' : 'FAIL'} ${label} cpu-throttle ${rate}x load ${load()} - ${steps.join(', ')}${detail ? ' - ' + detail : ''}`);
   for (const a of auth) console.log(`  console ${a}`);
+  const n429 = net.filter((l) => / 429$/.test(l)).length;
+  if (!ok || n429) for (const l of net) console.log(`  net ${l}`);
+  else console.log(`  net ${net.length} sign-in/token responses, none 429`);
   return ok;
 }
 
