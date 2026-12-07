@@ -434,7 +434,9 @@ function ContactsAppContent({ linkSegments: routeSegments }: ContactsAppProps = 
   const individuals = useMemo(() => contacts.filter(c => c.kind !== 'group'), [contacts]);
   const selectedContact = contacts.find((c) => c.id === selectedContactId) || null;
   const selectedGroup = selectedGroupId ? contacts.find(c => c.id === selectedGroupId) || null : null;
-  const selectedGroupMembers = useMemo(() => selectedGroupId ? getGroupMembers(selectedGroupId) : [], [selectedGroupId, getGroupMembers]);
+  // getGroupMembers reads the store's contacts: worked out again when they change (a member removed or added).
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- contacts is read through getGroupMembers
+  const selectedGroupMembers = useMemo(() => selectedGroupId ? getGroupMembers(selectedGroupId) : [], [selectedGroupId, getGroupMembers, contacts]);
 
   // The plugin side panel (app-side-panel), with the contact the user opened
   // and how many are ticked. On desktop it sits under a row of its own with

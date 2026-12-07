@@ -445,4 +445,24 @@ describe('ContactsApp', () => {
     expect(document.querySelector('[data-contact-id="c-alice"]')).toHaveAttribute('aria-selected', 'false');
     expect(document.querySelectorAll('[data-contact-id][aria-selected="true"]')).toHaveLength(0);
   });
+
+  // e2e/contacts.spec.ts found the group's page still listing a removed member: its members were
+  // worked out once per group, not again when the contacts changed.
+  it("shows a member removed from or added to the open group at once", async () => {
+    const carol: ContactCard = { id: 'c-carol', addressBookIds: {}, name: { full: 'Carol White' }, emails: { e0: { address: 'carol@example.com' } } };
+    const team: ContactCard = { id: 'g-team', addressBookIds: {}, kind: 'group', name: { full: 'Team' }, members: { 'c-alice': true, 'c-bob': true } };
+    renderContacts([alice, bob, carol, team]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'open_categories' })[0]);
+    fireEvent.click(within(drawer()).getByText('Team'));
+    const removeButtons = () => screen.queryAllByRole('button', { name: /groups\.remove_member/ });
+    expect(removeButtons()).toHaveLength(2);
+
+    fireEvent.click(removeButtons()[1]);
+    await waitFor(() => expect(removeButtons()).toHaveLength(1));
+    expect(Object.keys(useContactStore.getState().contacts.find((c) => c.id === 'g-team')!.members!)).toHaveLength(1);
+
+    await act(() => useContactStore.getState().addMembersToGroup(null, 'g-team', ['c-carol']));
+    expect(removeButtons()).toHaveLength(2);
+    expect(Object.keys(useContactStore.getState().contacts.find((c) => c.id === 'g-team')!.members!)).toHaveLength(2);
+  });
 });
