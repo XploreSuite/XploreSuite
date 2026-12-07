@@ -74,8 +74,28 @@ async function signIn(page, user, pw) {
   await page.locator('#password').fill(pw);
   await page.locator('#submit-btn').click();
   try { await page.waitForSelector('#allow-btn', { timeout: 4000 }); await page.locator('#allow-btn').click(); } catch { /* no consent */ }
-  await page.waitForURL((x) => x.pathname.startsWith('/webmail') && !x.pathname.includes('oauth'), { timeout: 30000 });
-  await page.waitForTimeout(3000);
+  await waitSignedIn(page);
+}
+/**
+ * Signed in: the address has left the sign-in steps (the server's form, the OAuth callback
+ * /webmail/<locale>/auth/callback/ that is still exchanging the code, the app's /login), no
+ * "Sign in" button shows, and the mail view's folder list is there (components/layout/sidebar.tsx,
+ * data-testid=folder-row: rendered only once the session has loaded the mailboxes).
+ */
+async function waitSignedIn(page, ms = 90000) {
+  const signingIn = (p) => !p.startsWith('/webmail') || /oauth|\/auth\/callback\/?$|\/login\/?$/.test(p);
+  const t0 = Date.now();
+  for (;;) {
+    const p = new URL(page.url()).pathname;
+    const card = await page.getByRole('button', { name: /^sign in$/i }).isVisible().catch(() => false);
+    const folders = await page.locator('[data-testid=folder-row]').first().isVisible().catch(() => false);
+    if (!signingIn(p) && !card && folders) return;
+    if (Date.now() - t0 > ms) {
+      throw new Error(`sign-in did not reach the mail view in ${ms / 1000}s: at ${page.url()}`
+        + (signingIn(p) ? ' (still a sign-in step)' : card ? ' (the app shows its Sign in page)' : ' (no mail folder list)'));
+    }
+    await page.waitForTimeout(250);
+  }
 }
 const editor = (page) => page.locator('[data-testid=xs-office-editor]');
 async function waitPhase(page, want = 'ready', ms = 120000) {
