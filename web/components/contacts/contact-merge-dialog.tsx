@@ -2,10 +2,14 @@
 
 import { useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Search } from "@/components/icons";
+import { AppSurface } from "@/components/ui/app-surface";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import { DividedList } from "@/components/ui/divided-list";
+import { KeyValueList } from "@/components/ui/key-value";
+import { PickerRow } from "@/components/ui/picker-row";
+import { SearchField } from "@/components/ui/search-field";
+import { Text } from "@/components/ui/text";
 import { formatAddressLines } from "@/lib/address-format";
 import { formatContactDate } from "@/lib/contact-dates";
 import { cn } from "@/lib/utils";
@@ -37,14 +41,12 @@ function PickRow({ card, onPick }: { card: ContactCard; onPick: () => void }) {
   const name = getContactDisplayName(card);
   const email = getContactPrimaryEmail(card);
   return (
-    <button
-      type="button"
-      onClick={onPick}
-      className="w-full flex flex-col items-start px-3 py-2 text-start hover:bg-muted transition-colors"
-    >
-      <span className="text-sm font-medium truncate max-w-full">{name || email || "-"}</span>
-      {name && email && <span className="text-xs text-muted-foreground truncate max-w-full">{email}</span>}
-    </button>
+    <PickerRow role="button" onClick={onPick} className="w-full">
+      <span className="flex min-w-0 flex-col">
+        <Text weight="medium" truncate>{name || email || "-"}</Text>
+        {name && email && <Text size="xs" tone="muted" truncate>{email}</Text>}
+      </span>
+    </PickerRow>
   );
 }
 
@@ -84,35 +86,31 @@ export function ContactMergeDialog({ cards: initialCards, pickFor, candidates = 
         footer={<Button variant="outline" onClick={onClose}>{tc("form.cancel")}</Button>}
       >
         <div className="space-y-3 pt-4">
-          <div className="relative">
-            <Search className="w-4 h-4 absolute start-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={t("pick_search")}
-              aria-label={t("pick_search")}
-              className="ps-8"
-            />
-          </div>
-          <div className="border rounded-md max-h-80 overflow-y-auto divide-y divide-border" data-testid="merge-pick-list">
+          <SearchField
+            value={query}
+            onValueChange={setQuery}
+            placeholder={t("pick_search")}
+            aria-label={t("pick_search")}
+          />
+          <DividedList as="div" className="max-h-80 overflow-y-auto" data-testid="merge-pick-list">
             {suggested.length > 0 && !query.trim() && (
               <div>
-                <div className="px-3 py-1 text-xs font-medium text-muted-foreground bg-muted/40">{t("pick_suggested")}</div>
+                <AppSurface surface="surface2" className="px-3 py-1"><Text as="div" size="xs" weight="medium" tone="muted">{t("pick_suggested")}</Text></AppSurface>
                 {suggested.map((card) => <PickRow key={card.id} card={card} onPick={() => pick(card)} />)}
               </div>
             )}
             {filtered.length > 0 && (
               <div>
                 {suggested.length > 0 && !query.trim() && (
-                  <div className="px-3 py-1 text-xs font-medium text-muted-foreground bg-muted/40">{t("pick_all")}</div>
+                  <AppSurface surface="surface2" className="px-3 py-1"><Text as="div" size="xs" weight="medium" tone="muted">{t("pick_all")}</Text></AppSurface>
                 )}
                 {filtered.map((card) => <PickRow key={card.id} card={card} onPick={() => pick(card)} />)}
               </div>
             )}
             {filtered.length === 0 && (suggested.length === 0 || query.trim()) && (
-              <p className="px-3 py-6 text-sm text-center text-muted-foreground">{t("pick_none")}</p>
+              <Text as="p" size="sm" tone="muted" className="px-3 py-6 text-center">{t("pick_none")}</Text>
             )}
-          </div>
+          </DividedList>
         </div>
       </Dialog>
     );
@@ -200,19 +198,19 @@ export function ContactMergeDialog({ cards: initialCards, pickFor, candidates = 
       }
     >
       <div className="space-y-3 pt-4" data-testid="merge-preview">
-        <dl className="border rounded-md divide-y divide-border max-h-96 overflow-y-auto">
-          {rows.map((row) => (
-            <div key={row.label} className="grid grid-cols-[8rem_1fr] gap-3 px-3 py-2 text-sm">
-              <dt className="text-muted-foreground">{row.label}</dt>
-              <dd className="min-w-0">
-                {row.values.map((value, i) => (
-                  <div key={i} className={cn("break-words", row.multiline && "whitespace-pre-line")}>{value}</div>
-                ))}
-              </dd>
-            </div>
-          ))}
-        </dl>
-        <p className="text-sm text-muted-foreground">{t("preview_deleted", { names: otherNames })}</p>
+        <DividedList as="div" className="max-h-96 overflow-y-auto p-3">
+          <KeyValueList
+            dividers
+            items={rows.map((row) => ({
+              id: row.label,
+              label: row.label,
+              value: row.values.map((value, i) => (
+                <div key={i} className={cn("break-words", row.multiline && "whitespace-pre-line")}>{value}</div>
+              )),
+            }))}
+          />
+        </DividedList>
+        <Text as="p" size="sm" tone="muted">{t("preview_deleted", { names: otherNames })}</Text>
       </div>
     </Dialog>
   );

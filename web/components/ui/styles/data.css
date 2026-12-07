@@ -467,6 +467,23 @@ html:root[data-focus-always="on"] .xs-tree-item:focus:focus:focus:focus:focus { 
 .xs-avatar[data-initials]::before { content: attr(data-initials); }
 .xs-avatar > img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .xs-avatar[data-kind="logo"] { box-shadow: inset 0 0 0 1px var(--xs-c-border); }
+/* PhotoButton: an avatar that picks a new photo; a dark veil with a camera and a word on hover and focus */
+.xs-photo-btn {
+  position: relative; display: inline-flex; flex: none; padding: 0; margin: 0;
+  border: 0; border-radius: 50%; background: transparent; color: inherit; cursor: pointer;
+}
+.xs-photo-btn:disabled { opacity: .6; cursor: default; }
+.xs-photo-btn:focus-visible { outline: 2px solid var(--xs-c-focus); outline-offset: 2px; }
+.xs-photo-btn-veil {
+  position: absolute; inset: 0; border-radius: 50%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  background: color-mix(in srgb, var(--xs-c-toast-bg) 75%, transparent); color: var(--xs-c-toast-fg);
+  font-size: 10px; font-weight: 500; line-height: 1;
+  opacity: 0; transition: opacity var(--xs-dur-fast) var(--xs-ease-standard);
+}
+.xs-photo-btn-veil > .xs-ic { width: 20px; height: 20px; }
+.xs-photo-btn:is(:hover, :focus-visible):not(:disabled) > .xs-photo-btn-veil { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .xs-photo-btn-veil { transition: none; } }
 .xs-avatar > .xs-ic { width: 55%; height: 55%; }
 /* Sizes (and the spinner colour) sit in the components layer, so a screen that still sizes an avatar or a
  * spinner with a utility (w-6 h-6, text-current) keeps it: unlayered rules would beat every utility. */

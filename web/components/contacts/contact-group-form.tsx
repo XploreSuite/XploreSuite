@@ -2,11 +2,16 @@
 
 import { useState, useMemo, useEffect } from "react";
 import { useTranslations } from "next-intl";
-import { Search, Check, X } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Avatar } from "@/components/ui/avatar";
-import { cn } from "@/lib/utils";
+import { AppSurface } from "@/components/ui/app-surface";
+import { Banner } from "@/components/ui/banner";
+import { Chip } from "@/components/ui/chip";
+import { DividedList } from "@/components/ui/divided-list";
+import { PickerRow } from "@/components/ui/picker-row";
+import { SearchField } from "@/components/ui/search-field";
+import { Text } from "@/components/ui/text";
 import { useBottomControls } from "@/hooks/use-bottom-controls";
 import type { ContactCard } from "@/lib/jmap/types";
 import { getContactDisplayName, getContactPrimaryEmail } from "@/stores/contact-store";
@@ -88,23 +93,23 @@ export function ContactGroupForm({
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col h-full">
-      <div data-window-top-row="" className="px-6 py-4 border-b border-border">
-        <h2 className="text-lg font-semibold">
+      <AppSurface surface="none" edge="bottom" data-window-top-row="" className="px-6 py-4">
+        <Text as="h2" size="lg" weight="semibold">
           {isEditing ? t("groups.edit") : t("groups.create")}
-        </h2>
-      </div>
+        </Text>
+      </AppSurface>
 
       <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
         {error && (
-          <div role="alert" className="text-sm text-destructive bg-destructive/10 px-3 py-2 rounded-md">
+          <Banner role="alert" variant="danger" layout="callout">
             {error}
-          </div>
+          </Banner>
         )}
 
         <div>
-          <label className="text-sm text-muted-foreground mb-1 block">
+          <Text as="label" size="sm" tone="muted" className="mb-1 block">
             {t("groups.name_label")}
-          </label>
+          </Text>
           <Input
             aria-label={t("groups.name_label")}
             value={name}
@@ -115,61 +120,48 @@ export function ContactGroupForm({
         </div>
 
         <div>
-          <label className="text-sm text-muted-foreground mb-2 block">
+          <Text as="label" size="sm" tone="muted" className="mb-2 block">
             {t("groups.members_label")} ({selectedIds.size})
-          </label>
-          <div className="relative mb-2">
-            <Search className="absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <Input
-              aria-label={t("groups.search_members")}
-              placeholder={t("groups.search_members")}
-              value={memberSearch}
-              onChange={(e) => setMemberSearch(e.target.value)}
-              className="ps-9"
-            />
-          </div>
+          </Text>
+          <SearchField
+            aria-label={t("groups.search_members")}
+            placeholder={t("groups.search_members")}
+            value={memberSearch}
+            onValueChange={setMemberSearch}
+            wrapperClassName="mb-2"
+          />
 
-          <div className="border rounded-md max-h-64 overflow-y-auto divide-y divide-border">
+          <DividedList as="div" className="max-h-64 overflow-y-auto">
             {filteredIndividuals.length === 0 ? (
-              <div className="px-4 py-6 text-sm text-muted-foreground text-center">
+              <Text as="div" size="sm" tone="muted" className="px-4 py-6 text-center">
                 {t("empty_search")}
-              </div>
+              </Text>
             ) : (
               filteredIndividuals.map((contact) => {
                 const cName = getContactDisplayName(contact);
                 const cEmail = getContactPrimaryEmail(contact);
                 const isSelected = selectedIds.has(contact.id);
                 return (
-                  <button
+                  <PickerRow
                     key={contact.id}
-                    type="button"
+                    role="button"
+                    aria-pressed={isSelected}
+                    mark={isSelected ? "check" : undefined}
                     onClick={() => toggleMember(contact.id)}
-                    className={cn(
-                      "w-full flex items-center gap-3 px-3 py-2.5 text-start transition-colors",
-                      "hover:bg-muted",
-                      isSelected && "bg-primary/5"
-                    )}
+                    icon={<Avatar name={cName} email={cEmail} size="sm" />}
+                    className="w-full"
                   >
-                    <div className={cn(
-                      "w-5 h-5 rounded border flex items-center justify-center flex-shrink-0 transition-colors",
-                      isSelected
-                        ? "bg-primary border-primary text-primary-foreground"
-                        : "border-border"
-                    )}>
-                      {isSelected && <Check className="w-3 h-3" />}
-                    </div>
-                    <Avatar name={cName} email={cEmail} size="sm" />
-                    <div className="flex-1 min-w-0">
-                      <div className="text-sm font-medium truncate">{cName}</div>
+                    <span className="flex min-w-0 flex-col">
+                      <Text weight="medium" truncate>{cName}</Text>
                       {cEmail && (
-                        <div className="text-xs text-muted-foreground truncate">{cEmail}</div>
+                        <Text size="xs" tone="muted" truncate>{cEmail}</Text>
                       )}
-                    </div>
-                  </button>
+                    </span>
+                  </PickerRow>
                 );
               })
             )}
-          </div>
+          </DividedList>
         </div>
 
         {selectedIds.size > 0 && (
@@ -178,21 +170,13 @@ export function ContactGroupForm({
               const contact = individuals.find((c) => c.id === id);
               if (!contact) return null;
               return (
-                <span
+                <Chip
                   key={id}
-                  className="inline-flex items-center gap-1 px-2 py-1 text-xs rounded-full bg-primary/10 text-primary"
+                  onRemove={() => toggleMember(id)}
+                  removeLabel={t("groups.remove_member", { name: getContactDisplayName(contact) })}
                 >
                   {getContactDisplayName(contact)}
-                  <button
-                    type="button"
-                    onClick={() => toggleMember(id)}
-                    aria-label={t("groups.remove_member", { name: getContactDisplayName(contact) })}
-                    title={t("groups.remove_member", { name: getContactDisplayName(contact) })}
-                    className="hover:text-destructive"
-                  >
-                    <X className="w-3 h-3" />
-                  </button>
-                </span>
+                </Chip>
               );
             })}
           </div>
@@ -200,14 +184,14 @@ export function ContactGroupForm({
       </div>
 
       {/* Toasts sit above Save and Cancel, not on them. */}
-      <div ref={footerRef} className="flex items-center justify-end gap-2 px-6 py-4 border-t border-border">
+      <AppSurface ref={footerRef} surface="none" edge="top" className="flex items-center justify-end gap-2 px-6 py-4">
         <Button type="button" variant="outline" onClick={onCancel} disabled={isSaving}>
           {t("form.cancel")}
         </Button>
         <Button type="submit" disabled={isSaving}>
           {isSaving ? (isEditing ? t("form.updating") : t("form.creating")) : t("form.save")}
         </Button>
-      </div>
+      </AppSurface>
     </form>
   );
 }

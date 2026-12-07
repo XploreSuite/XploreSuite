@@ -2,10 +2,19 @@
 
 import { useState, useRef, useCallback, useEffect } from "react";
 import { useTranslations } from "next-intl";
-import { Upload, FileText, AlertTriangle, Check } from "@/components/icons";
+import { FileText, AlertTriangle, Check } from "@/components/icons";
+import { Badge } from "@/components/ui/badge";
+import { Banner } from "@/components/ui/banner";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import { cn } from "@/lib/utils";
+import { DividedList } from "@/components/ui/divided-list";
+import { EmptyState } from "@/components/ui/empty-state";
+import { FileDrop } from "@/components/ui/file-drop";
+import { NativeSelect } from "@/components/ui/native-select";
+import { PickerRow } from "@/components/ui/picker-row";
+import { Radio, RadioGroup } from "@/components/ui/radio-group";
+import { Table } from "@/components/ui/table";
+import { Text } from "@/components/ui/text";
 import { parseVCard, detectDuplicates } from "@/lib/vcard";
 import {
   CSV_TARGET_GROUPS, csvToContacts, decodeCsvBytes, isCsvFile, matchColumns, readCsv,
@@ -76,7 +85,6 @@ export function ContactImportDialog({
   const shownName = useCollectionNames();
   const tCsv = useTranslations("ux_pim_cimport");
   const tLaunch = useTranslations("pwaLaunch");
-  const fileRef = useRef<HTMLInputElement>(null);
   const [parsed, setParsed] = useState<ContactCard[]>([]);
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [duplicates, setDuplicates] = useState<Map<number, string>>(new Map());
@@ -146,11 +154,6 @@ export function ContactImportDialog({
       setError(t("import.parse_error"));
     }
   }, [t, tCsv, showCards]);
-
-  const handleFileChange = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) await readFile(file);
-  }, [readFile]);
 
   const initialFileRead = useRef(false);
   useEffect(() => {
@@ -253,10 +256,9 @@ export function ContactImportDialog({
   };
 
   const errorBanner = error && (
-    <div role="alert" className="text-sm text-destructive bg-destructive/10 px-3 py-2 rounded-md flex items-center gap-2">
-      <AlertTriangle className="w-4 h-4 flex-shrink-0" />
+    <Banner role="alert" variant="danger" layout="callout" icon={<AlertTriangle className="xs-ic" />}>
       {error}
-    </div>
+    </Banner>
   );
 
   const groupLabel = (id: string) => tCsv(`group_${id.replace(".", "_")}`);
@@ -283,9 +285,9 @@ export function ContactImportDialog({
           {tCsv("back")}
         </Button>
       )}
-      <p className="text-sm text-muted-foreground me-auto self-center">
+      <Text as="p" size="sm" tone="muted" className="me-auto self-center">
         {t("import.selected", { count: selected.size })}
-      </p>
+      </Text>
       <Button variant="outline" onClick={onClose} disabled={isImporting}>
         {t("form.cancel")}
       </Button>
@@ -307,86 +309,86 @@ export function ContactImportDialog({
     >
       <div className="space-y-4 pt-4">
         {result !== null ? (
-          <div className="flex flex-col items-center justify-center py-12">
-            <div className="w-12 h-12 rounded-full bg-success-soft flex items-center justify-center mb-4">
-              <Check className="w-6 h-6 text-success" />
-            </div>
-            <p className="text-sm font-medium">{t("import.success", { count: result })}</p>
-            <Button variant="outline" size="sm" onClick={onClose} className="mt-4">
-              {t("import.close")}
-            </Button>
-          </div>
+          <EmptyState
+            icon={Check}
+            title={t("import.success", { count: result })}
+            actions={
+              <Button variant="outline" size="sm" onClick={onClose}>
+                {t("import.close")}
+              </Button>
+            }
+          />
         ) : matching && csv ? (
           <>
             {errorBanner}
             <div>
-              <h3 className="text-sm font-medium">{tCsv("columns_title")}</h3>
-              <p className="text-sm text-muted-foreground mt-1">{tCsv("columns_hint", { file: csv.fileName })}</p>
+              <Text as="h3" size="sm" weight="medium">{tCsv("columns_title")}</Text>
+              <Text as="p" size="sm" tone="muted" className="mt-1">{tCsv("columns_hint", { file: csv.fileName })}</Text>
             </div>
-            <div className="border rounded-md max-h-96 overflow-y-auto" data-testid="csv-columns">
-              <table className="w-full text-sm">
-                <thead className="sticky top-0 bg-background">
-                  <tr className="border-b text-start text-xs text-muted-foreground">
-                    <th scope="col" className="px-3 py-2 font-medium text-start">{tCsv("column")}</th>
-                    <th scope="col" className="px-3 py-2 font-medium text-start">{tCsv("sample")}</th>
-                    <th scope="col" className="px-3 py-2 font-medium text-start">{tCsv("field")}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {columns.map((col) => (
-                    <tr key={col.index} className={cn(col.target === "skip" && "text-muted-foreground")}>
-                      <th scope="row" className="px-3 py-1.5 font-normal text-start max-w-[12rem] truncate" title={col.header}>
-                        {col.header || "-"}
-                      </th>
-                      <td className="px-3 py-1.5 max-w-[12rem] truncate" title={col.sample}>{col.sample}</td>
-                      <td className="px-3 py-1.5">
-                        <select
-                          aria-label={col.header}
-                          value={col.target}
-                          onChange={(e) => setTarget(col.index, e.target.value as CsvTarget)}
-                          className="w-full text-sm bg-transparent border border-input rounded-md px-2 py-1 text-foreground focus:outline-hidden hover:border-muted-foreground/50 transition-colors"
-                        >
-                          <option value="skip">{tCsv("skip")}</option>
-                          {CSV_TARGET_GROUPS.map((group) => (
-                            <optgroup key={group.id} label={groupLabel(group.id)}>
-                              {group.targets.map((target) => (
-                                <option key={target} value={target}>{optionLabel(group.id, target)}</option>
-                              ))}
-                            </optgroup>
+            <Table
+              data-testid="csv-columns"
+              caption={tCsv("columns_title")}
+              captionHidden
+              stickyHeader
+              maxHeight="24rem"
+              manualSort
+              rows={columns}
+              rowKey={(col) => String(col.index)}
+              columns={[
+                {
+                  key: "column",
+                  header: tCsv("column"),
+                  rowHeader: true,
+                  width: "12rem",
+                  cell: (col) => (
+                    <Text tone={col.target === "skip" ? "muted" : "inherit"} truncate title={col.header}>{col.header || "-"}</Text>
+                  ),
+                },
+                {
+                  key: "sample",
+                  header: tCsv("sample"),
+                  width: "12rem",
+                  cell: (col) => (
+                    <Text tone={col.target === "skip" ? "muted" : "inherit"} truncate title={col.sample}>{col.sample}</Text>
+                  ),
+                },
+                {
+                  key: "field",
+                  header: tCsv("field"),
+                  cell: (col) => (
+                    <NativeSelect
+                      size="sm"
+                      aria-label={col.header}
+                      value={col.target}
+                      onChange={(e) => setTarget(col.index, e.target.value as CsvTarget)}
+                      wrapperClassName="w-full"
+                    >
+                      <option value="skip">{tCsv("skip")}</option>
+                      {CSV_TARGET_GROUPS.map((group) => (
+                        <optgroup key={group.id} label={groupLabel(group.id)}>
+                          {group.targets.map((target) => (
+                            <option key={target} value={target}>{optionLabel(group.id, target)}</option>
                           ))}
-                        </select>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            {!anyColumnMatched && <p className="text-sm text-muted-foreground">{tCsv("no_columns")}</p>}
+                        </optgroup>
+                      ))}
+                    </NativeSelect>
+                  ),
+                },
+              ]}
+            />
+            {!anyColumnMatched && <Text as="p" size="sm" tone="muted">{tCsv("no_columns")}</Text>}
           </>
         ) : parsed.length === 0 ? (
           <>
-            <input
-              ref={fileRef}
-              type="file"
+            <FileDrop
+              files={[]}
               accept=".vcf,.vcard,.csv,text/csv"
-              onChange={handleFileChange}
-              className="hidden"
+              filterOnly
+              hideList
+              title={tCsv("file_hint")}
+              description={tCsv("file_types")}
+              onFilesChange={(files) => { if (files[0]) void readFile(files[0]); }}
             />
-
-            <button
-              type="button"
-              onClick={() => fileRef.current?.click()}
-              className={cn(
-                "w-full border-2 border-dashed rounded-lg py-12 px-4",
-                "flex flex-col items-center gap-3 transition-colors",
-                "hover:border-primary hover:bg-primary/5",
-                "text-muted-foreground"
-              )}
-            >
-              <Upload className="w-8 h-8" />
-              <p className="text-sm font-medium">{tCsv("file_hint")}</p>
-              <p className="text-xs">{tCsv("file_types")}</p>
-            </button>
 
             {errorBanner}
           </>
@@ -395,25 +397,26 @@ export function ContactImportDialog({
             {errorBanner}
 
             {addressBooks.length > 1 && (
-              <label className="flex items-center gap-3 text-sm">
-                <span className="font-medium shrink-0">{tCsv("import_into")}</span>
-                <select
+              <Text as="label" size="sm" className="flex items-center gap-3">
+                <Text weight="medium" className="shrink-0">{tCsv("import_into")}</Text>
+                <NativeSelect
+                  size="sm"
                   value={bookId}
                   onChange={(e) => setBookId(e.target.value)}
-                  className="flex-1 min-w-0 text-sm bg-transparent border border-input rounded-md px-2.5 py-1.5 text-foreground focus:outline-hidden hover:border-muted-foreground/50 transition-colors"
+                  wrapperClassName="flex-1 min-w-0"
                 >
                   <AccountGroupedOptions
                     items={addressBooks}
                     label={(book) => (book.isShared && book.accountName ? `${shownName.addressBook(book)} (${book.accountName})` : shownName.addressBook(book))}
                   />
-                </select>
-              </label>
+                </NativeSelect>
+              </Text>
             )}
 
             <div className="flex items-center justify-between">
-              <p className="text-sm text-muted-foreground">
+              <Text as="p" size="sm" tone="muted">
                 {t("import.found", { count: parsed.length })}
-              </p>
+              </Text>
               <div className="flex gap-2">
                 <Button variant="ghost" size="sm" onClick={selectAll}>
                   {t("import.select_all")}
@@ -425,21 +428,20 @@ export function ContactImportDialog({
             </div>
 
             {onUpdateExisting && existingDupes.length > 0 && (
-              <fieldset className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm" data-testid="import-duplicates-choice">
-                <legend className="sr-only">{tPc("dupes_legend", { count: existingDupes.length })}</legend>
-                <span aria-hidden="true" className="font-medium">{tPc("dupes_legend", { count: existingDupes.length })}</span>
-                <label className="flex items-center gap-1.5">
-                  <input type="radio" name="import-dupes" checked={dupeMode === "skip"} onChange={() => chooseDupeMode("skip")} />
-                  {tPc("dupes_skip")}
-                </label>
-                <label className="flex items-center gap-1.5">
-                  <input type="radio" name="import-dupes" checked={dupeMode === "update"} onChange={() => chooseDupeMode("update")} />
-                  {tPc("dupes_update")}
-                </label>
-              </fieldset>
+              <RadioGroup
+                data-testid="import-duplicates-choice"
+                label={tPc("dupes_legend", { count: existingDupes.length })}
+                orientation="horizontal"
+                name="import-dupes"
+                value={dupeMode}
+                onValueChange={(mode) => chooseDupeMode(mode as typeof dupeMode)}
+              >
+                <Radio value="skip" label={tPc("dupes_skip")} />
+                <Radio value="update" label={tPc("dupes_update")} />
+              </RadioGroup>
             )}
 
-            <div className="border rounded-md divide-y divide-border max-h-96 overflow-y-auto">
+            <DividedList as="div" className="max-h-96 overflow-y-auto">
               {parsed.map((contact, idx) => {
                 const cName = getContactDisplayName(contact);
                 const cEmail = getContactPrimaryEmail(contact);
@@ -447,37 +449,32 @@ export function ContactImportDialog({
                 const isSelected = selected.has(idx);
 
                 return (
-                  <button
+                  <PickerRow
                     key={idx}
-                    type="button"
+                    role="button"
+                    aria-pressed={isSelected}
+                    mark={isSelected ? "check" : undefined}
                     onClick={() => toggleSelect(idx)}
-                    className={cn(
-                      "w-full flex items-center gap-3 px-3 py-2.5 text-start transition-colors hover:bg-muted",
-                      isSelected && "bg-primary/5"
-                    )}
+                    icon={<FileText className="xs-ic" data-tone="muted" aria-hidden />}
+                    className="w-full"
                   >
-                    <div className={cn(
-                      "w-5 h-5 rounded border flex items-center justify-center flex-shrink-0 transition-colors",
-                      isSelected ? "bg-primary border-primary text-primary-foreground" : "border-border"
-                    )}>
-                      {isSelected && <Check className="w-3 h-3" />}
-                    </div>
-                    <FileText className="w-4 h-4 text-muted-foreground flex-shrink-0" />
-                    <div className="flex-1 min-w-0">
-                      <div className="text-sm font-medium truncate">{cName || cEmail || "-"}</div>
-                      {cEmail && cName && (
-                        <div className="text-xs text-muted-foreground truncate">{cEmail}</div>
-                      )}
-                    </div>
-                    {isDupe && (
-                      <span className="text-xs px-1.5 py-0.5 rounded bg-warning/15 text-warning flex-shrink-0">
-                        {isSelected && updatesExisting(idx) ? tPc("dupes_updates") : t("import.duplicate")}
+                    <span className="flex min-w-0 items-center gap-3">
+                      <span className="flex min-w-0 flex-1 flex-col">
+                        <Text weight="medium" truncate>{cName || cEmail || "-"}</Text>
+                        {cEmail && cName && (
+                          <Text size="xs" tone="muted" truncate>{cEmail}</Text>
+                        )}
                       </span>
-                    )}
-                  </button>
+                      {isDupe && (
+                        <Badge variant="warning" className="flex-shrink-0">
+                          {isSelected && updatesExisting(idx) ? tPc("dupes_updates") : t("import.duplicate")}
+                        </Badge>
+                      )}
+                    </span>
+                  </PickerRow>
                 );
               })}
-            </div>
+            </DividedList>
           </>
         )}
       </div>
