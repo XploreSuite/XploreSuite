@@ -27,6 +27,11 @@ export interface SwatchPickerProps {
   className?: string;
   /** More under the rows, inside the group: a custom colour's ColorWell and code field. */
   children?: React.ReactNode;
+  /**
+   * The arrows choose as they move (default true). false: they move the focus only, and Enter,
+   * Space or a click choose. For a picker in a menu or popover that closes when a colour is chosen.
+   */
+  followFocus?: boolean;
 }
 
 /**
@@ -38,7 +43,7 @@ export interface SwatchPickerProps {
  * <SwatchPicker label={t("color")} rows={rows} value={color} onChange={setColor} />
  * ```
  */
-export function SwatchPicker({ label, rows, value, onChange, className, children }: SwatchPickerProps) {
+export function SwatchPicker({ label, rows, value, onChange, className, children, followFocus = true }: SwatchPickerProps) {
   const flat = React.useMemo(() => rows.flat(), [rows]);
   const refs = React.useRef(new Map<string, HTMLButtonElement>());
   const chosen = flat.findIndex((option) => option.value === value);
@@ -47,7 +52,7 @@ export function SwatchPicker({ label, rows, value, onChange, className, children
   const go = (index: number) => {
     const option = flat[(index + flat.length) % flat.length];
     if (!option) return;
-    onChange(option.value);
+    if (followFocus) onChange(option.value);
     refs.current.get(option.value)?.focus();
   };
 
@@ -57,6 +62,7 @@ export function SwatchPicker({ label, rows, value, onChange, className, children
     if (next !== undefined) go(index + next);
     else if (event.key === "Home") go(0);
     else if (event.key === "End") go(flat.length - 1);
+    else if (!followFocus && (event.key === "Enter" || event.key === " ")) onChange(flat[index].value);
     else return;
     event.preventDefault();
   };

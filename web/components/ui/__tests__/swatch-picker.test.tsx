@@ -9,9 +9,9 @@ const ROWS: SwatchOption[][] = [
   [{ value: '#00ff00', label: 'Green', color: '#00ff00' }],
 ];
 
-function Harness({ initial = 'blue', onChange }: { initial?: string; onChange?: (v: string) => void }) {
+function Harness({ initial = 'blue', onChange, followFocus }: { initial?: string; onChange?: (v: string) => void; followFocus?: boolean }) {
   const [value, setValue] = useState(initial);
-  return <SwatchPicker label="Colour" rows={ROWS} value={value} onChange={(v) => { setValue(v); onChange?.(v); }} />;
+  return <SwatchPicker label="Colour" rows={ROWS} value={value} followFocus={followFocus} onChange={(v) => { setValue(v); onChange?.(v); }} />;
 }
 
 describe('SwatchPicker', () => {
@@ -47,6 +47,41 @@ describe('SwatchPicker', () => {
     fireEvent.keyDown(document.activeElement!, { key: 'Home' });
     expect(onChange).toHaveBeenLastCalledWith('red');
     expect(screen.getByRole('radio', { name: 'Red' })).toHaveAttribute('aria-checked', 'true');
+  });
+
+  it('by default the arrow chooses as it moves: one onChange per arrow', () => {
+    const onChange = vi.fn();
+    render(<Harness onChange={onChange} />);
+    fireEvent.keyDown(screen.getByRole('radio', { name: 'Blue' }), { key: 'ArrowRight' });
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenLastCalledWith('#00ff00');
+    expect(screen.getByRole('radio', { name: 'Green' })).toHaveAttribute('aria-checked', 'true');
+  });
+
+  it('with followFocus={false} the arrows move the focus only, and Enter, Space or a click choose', () => {
+    const onChange = vi.fn();
+    render(<Harness onChange={onChange} followFocus={false} />);
+    fireEvent.keyDown(screen.getByRole('radio', { name: 'Blue' }), { key: 'ArrowRight' });
+    expect(document.activeElement).toBe(screen.getByRole('radio', { name: 'Green' }));
+    fireEvent.keyDown(document.activeElement!, { key: 'ArrowLeft' });
+    fireEvent.keyDown(document.activeElement!, { key: 'Home' });
+    expect(document.activeElement).toBe(screen.getByRole('radio', { name: 'Red' }));
+    expect(onChange).not.toHaveBeenCalled();
+    expect(screen.getByRole('radio', { name: 'Blue' })).toHaveAttribute('aria-checked', 'true');
+
+    fireEvent.keyDown(document.activeElement!, { key: 'Enter' });
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenLastCalledWith('red');
+    expect(screen.getByRole('radio', { name: 'Red' })).toHaveAttribute('aria-checked', 'true');
+
+    fireEvent.keyDown(screen.getByRole('radio', { name: 'Red' }), { key: 'End' });
+    fireEvent.keyDown(document.activeElement!, { key: ' ' });
+    expect(onChange).toHaveBeenCalledTimes(2);
+    expect(onChange).toHaveBeenLastCalledWith('#00ff00');
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Blue' }));
+    expect(onChange).toHaveBeenCalledTimes(3);
+    expect(onChange).toHaveBeenLastCalledWith('blue');
   });
 
   it('with a value of its own (a custom code) checks none and keeps the first swatch reachable', () => {
