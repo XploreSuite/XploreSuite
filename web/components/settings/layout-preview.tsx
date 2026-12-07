@@ -1,29 +1,31 @@
 "use client";
 
 import { useState, type FocusEvent, type PointerEvent } from 'react';
-import { cn } from '@/lib/utils';
+import { Calendar, Folder, Mail, Menu, MoreVertical, Square, Users } from '@/components/icons';
+import { Card } from '@/components/ui/card';
+import { SketchBar, SketchButton, SketchDot, SketchFrame, SketchIcon, SketchPanel, SketchRow } from '@/components/ui/sketch';
+import { Text } from '@/components/ui/text';
 import type { InterfaceLayout, MailLayout } from '@/stores/settings-store';
 
 /*
  * The small drawn screens under the Layout section's choices: Interface
  * layout and Mail layout share one drawing, so each shows the other's
- * current choice around its own. Bars and dots, not screenshots, with the
- * same sample senders in both.
+ * current choice around its own. Bars and dots (ui/sketch), not
+ * screenshots, with the same sample rows in both.
  */
 
+// Sender and subject widths (px) of the sample rows; the second is the open one.
 const ROWS = [
-  { sender: 'Alice', subject: 'Quarterly roadmap', selected: false },
-  { sender: 'Nadia', subject: 'Design sync', selected: true },
-  { sender: 'Billing', subject: 'Invoice 1042', selected: false },
+  { sender: 22, subject: 46, selected: false },
+  { sender: 18, subject: 36, selected: true },
+  { sender: 26, subject: 40, selected: false },
 ];
 
 const ROWS_FULL_WIDTH = [
   ...ROWS,
-  { sender: 'Sam', subject: 'Lunch?', selected: false },
-  { sender: 'Newsletter', subject: 'Weekly digest', selected: false },
+  { sender: 14, subject: 30, selected: false },
+  { sender: 30, subject: 52, selected: false },
 ];
-
-const BAR = 'rounded bg-foreground/10';
 
 /**
  * Which option a preview draws: the one under the pointer, else the one with
@@ -49,61 +51,51 @@ export function useOptionPreview<T extends string>(selected: T) {
   };
 }
 
-function ListRow({ sender, subject, selected, inline }: { sender: string; subject: string; selected: boolean; inline: boolean }) {
+type Row = (typeof ROWS)[number];
+
+function ListRow({ sender, subject, selected, inline }: Row & { inline: boolean }) {
   return (
-    <div className={cn('border-b border-border px-2 text-[0.625rem] last:border-b-0', inline ? 'py-1' : 'py-1.5', selected && 'bg-primary/10')}>
-      {inline ? (
-        <div className="truncate text-foreground">
-          <bdi className="font-medium">{sender}</bdi>
-          <bdi className="mx-1.5 text-muted-foreground">{subject}</bdi>
-        </div>
-      ) : (
-        <>
-          <div className="truncate font-medium text-foreground"><bdi>{sender}</bdi></div>
-          <div className="truncate text-muted-foreground"><bdi>{subject}</bdi></div>
-        </>
-      )}
-    </div>
+    <SketchRow rule selected={selected} className={inline ? 'gap-1.5 px-2 py-[5px]' : 'flex-col items-start gap-[3px] px-2 py-[6px]'}>
+      <SketchBar width={sender} tone="strong" />
+      <SketchBar width={subject} />
+    </SketchRow>
   );
 }
 
 /** The open message: a subject bar over a few lines of text. */
 function Reader({ short }: { short?: boolean }) {
   return (
-    <div className="flex-1 bg-background px-3 py-2" data-part="reader">
-      <div className={cn('h-2.5 w-20', BAR)} />
-      <div className={cn('mt-2 h-2 w-full', BAR)} />
-      <div className={cn('mt-1.5 h-2 w-5/6', BAR)} />
-      {!short && <div className={cn('mt-1.5 h-2 w-2/3', BAR)} />}
-    </div>
+    <span className="flex min-w-0 flex-1 flex-col gap-[5px] px-3 py-2" data-part="reader">
+      <SketchBar width={40} tone="strong" thick className="mb-[3px]" />
+      <SketchBar width="100%" />
+      <SketchBar width="83%" />
+      {!short && <SketchBar width="66%" />}
+    </span>
   );
 }
 
 /** The default layout's list header: select box, search field, menu. */
 function ListHeader() {
   return (
-    <div className="flex h-5 shrink-0 items-center gap-1 border-b border-border px-1.5" data-part="search">
-      <div className="size-1.5 shrink-0 rounded-sm border border-foreground/30" />
-      <div className="h-3 flex-1 rounded border border-border bg-muted/60" />
-      <div className="h-1.5 w-0.5 shrink-0 rounded bg-foreground/30" />
-    </div>
+    <SketchRow rule className="h-5 gap-1 px-1.5" data-part="search">
+      <SketchIcon size={7}><Square /></SketchIcon>
+      <SketchPanel pill ground="page" className="h-3 flex-1" />
+      <SketchIcon size={8}><MoreVertical /></SketchIcon>
+    </SketchRow>
   );
 }
 
 /** Folder rows: the first is the open one. */
 function Folders({ pill }: { pill: boolean }) {
   return (
-    <div className="mt-1.5 space-y-1">
-      {['w-8', 'w-6', 'w-7', 'w-5'].map((width, i) => (
-        <div
-          key={width}
-          className={cn('flex h-2.5 items-center gap-1 px-1', i === 0 && 'bg-primary/15', i === 0 && (pill ? 'rounded-e-full' : 'rounded-sm'))}
-        >
-          <div className="size-1 shrink-0 rounded-full bg-foreground/30" />
-          <div className={cn('h-1', width, BAR, 'bg-foreground/20')} />
-        </div>
+    <span className="mt-1.5 flex flex-col gap-1">
+      {[32, 24, 28, 20].map((width, i) => (
+        <SketchRow key={width} selected={i === 0} pill={i === 0 && pill ? 'end' : undefined} className="h-2.5 gap-1 px-1">
+          <SketchDot size={4} />
+          <SketchBar width={width} />
+        </SketchRow>
       ))}
-    </div>
+    </span>
   );
 }
 
@@ -112,30 +104,31 @@ function MailArea({ mail, header }: { mail: MailLayout; header: boolean }) {
   if (mail === 'split') {
     return (
       <>
-        <div className="flex w-24 shrink-0 flex-col border-e border-border bg-background" data-part="list">
+        <SketchPanel edge="end" ground="page" className="w-24 flex-shrink-0 flex-col" data-part="list">
           {header && <ListHeader />}
-          {ROWS.map((row) => <ListRow key={row.subject} {...row} inline={false} />)}
-        </div>
+          {ROWS.map((row, i) => <ListRow key={i} {...row} inline={false} />)}
+        </SketchPanel>
         <Reader />
       </>
     );
   }
   if (mail === 'horizontal') {
     return (
-      <div className="flex flex-1 flex-col bg-background" data-part="list">
+      <span className="flex min-w-0 flex-1 flex-col" data-part="list">
         {header && <ListHeader />}
-        <div className="border-b border-border">
-          {ROWS.slice(0, 2).map((row) => <ListRow key={row.subject} {...row} inline />)}
-        </div>
+        <span className="flex flex-col">
+          {ROWS.slice(0, 2).map((row, i) => <ListRow key={i} {...row} inline />)}
+          <SketchRow rule />
+        </span>
         <Reader short />
-      </div>
+      </span>
     );
   }
   return (
-    <div className="flex-1 bg-background" data-part="list">
+    <span className="flex min-w-0 flex-1 flex-col" data-part="list">
       {header && <ListHeader />}
-      {ROWS_FULL_WIDTH.map((row) => <ListRow key={row.subject} {...row} inline />)}
-    </div>
+      {ROWS_FULL_WIDTH.map((row, i) => <ListRow key={i} {...row} inline />)}
+    </span>
   );
 }
 
@@ -149,50 +142,53 @@ function MailArea({ mail, header }: { mail: MailLayout; header: boolean }) {
 export function LayoutMock({ shell, mail }: { shell: InterfaceLayout; mail: MailLayout }) {
   if (shell === 'mountain-view') {
     return (
-      <div className="flex h-32 flex-col bg-muted/50" data-shell="mountain-view" data-mail={mail}>
-        <div className="flex h-6 shrink-0 items-center gap-1.5 px-1.5" data-part="search">
-          <div className="h-1.5 w-2 shrink-0 rounded-sm border-y border-foreground/40" />
-          <div className={cn('h-1.5 w-7 shrink-0', BAR, 'bg-foreground/25')} />
-          <div className="h-3.5 w-1/2 rounded-full bg-foreground/[0.07]" />
-          <div className="flex-1" />
-          <div className="size-1.5 shrink-0 rounded-full bg-foreground/25" />
-          <div className="size-1.5 shrink-0 rounded-full bg-foreground/25" />
-          <div className="size-2.5 shrink-0 rounded-full bg-primary/60" />
-        </div>
-        <div className="flex min-h-0 flex-1">
-          <div className="w-16 shrink-0 pe-1" data-part="folders">
-            <div className="ms-1 h-3.5 w-10 rounded-md bg-primary/25" />
+      <SketchFrame wide ground="sunken" className="flex-col" data-shell="mountain-view" data-mail={mail}>
+        <span className="flex h-6 flex-shrink-0 items-center gap-1.5 px-1.5" data-part="search">
+          <SketchIcon size={8} tone="strong"><Menu /></SketchIcon>
+          <SketchBar width={28} tone="strong" thick />
+          <SketchPanel pill ground="page" className="h-3.5 w-1/2" />
+          <span className="flex-1" />
+          <SketchDot size={6} />
+          <SketchDot size={6} />
+          <SketchDot size={10} tone="accent" />
+        </span>
+        <span className="flex min-h-0 flex-1">
+          <span className="flex w-16 flex-shrink-0 flex-col pe-1" data-part="folders">
+            <SketchButton tone="soft" className="ms-1 h-3.5 w-10" />
             <Folders pill />
-          </div>
-          <div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-t-lg border border-b-0 border-border bg-background">
-            <div className="flex h-4 shrink-0 items-center gap-1.5 border-b border-border px-2">
-              <div className="size-1.5 rounded-sm border border-foreground/30" />
-              <div className="size-1.5 rounded-full bg-foreground/20" />
-            </div>
-            <div className="flex min-h-0 flex-1">
+          </span>
+          <SketchPanel ground="page" className="min-h-0 flex-1 flex-col overflow-hidden" >
+            <SketchRow rule className="h-4 flex-shrink-0 gap-1.5 px-2">
+              <SketchIcon size={7}><Square /></SketchIcon>
+              <SketchDot size={6} />
+            </SketchRow>
+            <span className="flex min-h-0 flex-1">
               <MailArea mail={mail} header={false} />
-            </div>
-          </div>
-          <div className="flex w-4 shrink-0 flex-col items-center gap-1.5 pt-2" data-part="apps">
-            {[0, 1, 2].map((i) => <div key={i} className="size-1.5 rounded-sm bg-foreground/25" />)}
-          </div>
-        </div>
-      </div>
+            </span>
+          </SketchPanel>
+          <span className="flex w-4 flex-shrink-0 flex-col items-center gap-1.5 pt-2" data-part="apps">
+            <SketchIcon size={7}><Calendar /></SketchIcon>
+            <SketchIcon size={7}><Users /></SketchIcon>
+            <SketchIcon size={7}><Folder /></SketchIcon>
+          </span>
+        </span>
+      </SketchFrame>
     );
   }
   return (
-    <div className="flex h-32" data-shell="default" data-mail={mail}>
-      <div className="flex w-5 shrink-0 flex-col items-center gap-1.5 border-e border-border bg-muted/40 pt-2" data-part="apps">
-        {[0, 1, 2, 3].map((i) => (
-          <div key={i} className={cn('size-2 rounded-sm', i === 0 ? 'bg-primary/60' : 'bg-foreground/20')} />
-        ))}
-      </div>
-      <div className="w-16 shrink-0 border-e border-border bg-muted/20 p-1" data-part="folders">
-        <div className="h-3 rounded bg-primary" />
+    <SketchFrame wide data-shell="default" data-mail={mail}>
+      <SketchPanel edge="end" className="w-5 flex-shrink-0 flex-col items-center gap-1.5 pt-2" data-part="apps">
+        <SketchIcon size={8} tone="accent"><Mail /></SketchIcon>
+        <SketchIcon size={8}><Calendar /></SketchIcon>
+        <SketchIcon size={8}><Users /></SketchIcon>
+        <SketchIcon size={8}><Folder /></SketchIcon>
+      </SketchPanel>
+      <SketchPanel edge="end" className="w-16 flex-shrink-0 flex-col p-1" data-part="folders">
+        <SketchButton className="h-3" />
         <Folders pill={false} />
-      </div>
+      </SketchPanel>
       <MailArea mail={mail} header />
-    </div>
+    </SketchFrame>
   );
 }
 
@@ -221,14 +217,14 @@ export function LayoutPreview({
 }) {
   return (
     <>
-      <div className="mt-3 rounded-xl border border-border bg-background p-3" data-testid={testId} data-option={option} aria-hidden="true">
-        <div className="text-sm font-medium text-foreground">{title}</div>
-        <div className="mt-1 text-xs text-muted-foreground">{description}</div>
-        <div className="mt-3 overflow-hidden rounded-lg border border-border bg-muted/20">
+      <Card className="mt-3 gap-1 p-3" data-testid={testId} data-option={option} aria-hidden="true">
+        <Text as="div" size="sm" weight="medium">{title}</Text>
+        <Text as="div" size="xs" tone="muted">{description}</Text>
+        <div className="mt-2">
           <LayoutMock shell={shell} mail={mail} />
         </div>
-      </div>
-      <p className="sr-only" aria-live="polite" data-testid={`${testId}-status`}>{selectedTitle}</p>
+      </Card>
+      <p className="xs-sr" aria-live="polite" data-testid={`${testId}-status`}>{selectedTitle}</p>
     </>
   );
 }

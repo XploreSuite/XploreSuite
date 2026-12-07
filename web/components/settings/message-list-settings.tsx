@@ -314,6 +314,7 @@ export function MessageListSettings() {
                 <SegmentedControl
                   size="sm"
                   aria-labelledby={`${hoverId}-corner`}
+                  columns={2}
                   value={hoverActionsCorner}
                   onValueChange={(corner) => updateSetting('hoverActionsCorner', corner)}
                   options={(['top-left', 'top-right', 'bottom-left', 'bottom-right'] as const).map((corner) => ({ value: corner, label: t(`hover_actions.corner_${corner}`) }))}
