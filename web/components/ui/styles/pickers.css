@@ -11,6 +11,9 @@
  *   <div class="xs-swatches" role="radiogroup"> <div class="xs-swatch-row"> <button class="xs-swatch" role="radio"
  *        aria-checked> <span class="xs-dot">                                                                    SwatchPicker
  *   <input type="color" class="xs-color-well">                                                                ColorWell
+ *   <div class="xs-rule"> <div class="xs-rule-line"> <span class="xs-rule-key" data-tone="info|ok|primary">
+ *        <span class="xs-rule-chip"> <span class="xs-rule-part" [data-tone] [data-muted]> <span class="xs-rule-join">
+ *                                                                                               RuleLines / RuleLine / RuleChip
  *   <div class="xs-results"> <button class="xs-results-title" aria-pressed> <button class="xs-result"
  *        [data-compact] aria-current> <div class="xs-results-bar">                                               ResultsBlock parts
  *
@@ -157,3 +160,21 @@
 .xs-color-well::-webkit-color-swatch-wrapper { padding: 0; }
 .xs-color-well::-webkit-color-swatch { border: 0; border-radius: calc(var(--xs-r-input) - 2px); }
 .xs-color-well::-moz-color-swatch { border: 0; border-radius: calc(var(--xs-r-input) - 2px); }
+
+/* ---------- Rule summary: a filter rule read as "If … Then …" lines of small chips ---------- */
+.xs-rule { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; font-size: calc(var(--xs-fs) - 2px); color: var(--xs-c-text); }
+.xs-rule-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; min-width: 0; }
+.xs-rule-key { font-size: calc(var(--xs-fs) - 3px); font-weight: 600; }
+.xs-rule-key[data-tone="info"], .xs-rule-part[data-tone="info"] { color: var(--xs-c-link); }
+.xs-rule-key[data-tone="ok"], .xs-rule-part[data-tone="ok"] { color: var(--xs-c-ok-fg); }
+.xs-rule-key[data-tone="primary"], .xs-rule-part[data-tone="primary"] { color: var(--xs-c-primary); }
+.xs-rule-chip {
+  display: inline-flex; align-items: baseline; gap: 4px; min-width: 0; max-width: 100%;
+  padding: 1px 6px; border-radius: var(--xs-r-badge); background: var(--xs-c-surface2); color: var(--xs-c-text);
+  overflow-wrap: anywhere;
+}
+.xs-rule-part { flex: none; }
+.xs-rule-part[data-tone] { font-weight: 500; }
+.xs-rule-part[data-muted] { color: var(--xs-c-muted); }
+.xs-rule-join { font-size: calc(var(--xs-fs) - 4px); font-style: italic; color: var(--xs-c-muted); }
+.xs-rule-chip .xs-rule-join { font-size: inherit; }

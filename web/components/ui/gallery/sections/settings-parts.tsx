@@ -2,12 +2,14 @@
 //
 // Gallery: parts of the settings pages (settings lane S2): SwatchPicker (a tag's colour out of the
 // palette, rows of shades) and ColorWell (the browser's colour dialog) for a colour of one's own;
-// SortableList / SortableRow (rules, tags and folders in the user's order: drag, or MoveButtons).
+// SortableList / SortableRow (rules, tags and folders in the user's order: drag, or MoveButtons);
+// RuleLines (a filter rule read as "If … Then …").
 "use client";
 
 import * as React from "react";
 import { MoveButtons } from "../../move-buttons";
 import { SortableList, SortableRow } from "../../sortable-row";
+import { RuleChip, RuleJoin, RuleLine, RuleLines, RulePart } from "../../rule-summary";
 import { ColorWell, SwatchPicker, type SwatchOption } from "../../swatch-picker";
 import { Switch } from "../../switch";
 import { Text } from "../../text";
@@ -87,7 +89,37 @@ function SortableRowDemo() {
   );
 }
 
+function RuleSummaryDemo() {
+  return (
+    <Specimens>
+      <Specimen label="RuleLines: conditions (info), actions (ok), a period (primary); joiners muted and italic">
+        <Pane>
+          <Text as="p" size="sm" weight="medium">Vendor reports</Text>
+          <RuleLines>
+            <RuleLine keyword="If" tone="info">
+              <RuleChip><RulePart tone="info">From</RulePart><RulePart muted>contains</RulePart>“reports@acme.example”</RuleChip>
+              <RuleJoin>and</RuleJoin>
+              <RuleChip><RulePart tone="info">Subject</RulePart><RulePart muted>contains</RulePart>“Monthly”</RuleChip>
+              <RuleJoin>(all conditions)</RuleJoin>
+            </RuleLine>
+            <RuleLine keyword="Then" tone="ok">
+              <RuleChip><RulePart tone="ok">Move to</RulePart><RulePart muted>“Vendors”</RulePart></RuleChip>
+              <RulePart muted aria-hidden="true">›</RulePart>
+              <RuleChip><RulePart tone="ok">Mark as read</RulePart></RuleChip>
+            </RuleLine>
+            <RuleLine keyword="Active" tone="primary">
+              <RuleChip>5 Oct 2026, 08:00 – 16 Oct 2026, 18:00</RuleChip>
+              <RuleJoin>(running)</RuleJoin>
+            </RuleLine>
+          </RuleLines>
+        </Pane>
+      </Specimen>
+    </Specimens>
+  );
+}
+
 export const sections: GallerySection[] = [
+  { id: "rule-summary", title: "Rule summary", group: "Data", description: "A filter rule read as If and Then lines: the keyword in its tone, the parts as small chips on the sunken ground.", variants: 1, Demo: RuleSummaryDemo },
   { id: "sortable-row", title: "Sortable list", group: "Data", description: "Rows in the user's order (filter rules, tags, folders): a drag grip, a drop target, a dimmed row that is off; MoveButtons keep it usable without dragging.", variants: 1, Demo: SortableRowDemo },
   { id: "swatch-picker", title: "Swatch picker", group: "Inputs", description: "One colour out of a palette (a tag's colour): a radio group of round swatches in rows, and a ColorWell for a colour of one's own.", variants: 2, Demo: SwatchPickerDemo },
 ];
