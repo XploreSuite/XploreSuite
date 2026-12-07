@@ -8,6 +8,9 @@
  *   <div class="xs-optlist" role="listbox"> <button class="xs-option xs-optrow" role="option" data-size="touch">  OptionList / OptionRow
  *   <button class="xs-pick-trigger" [data-swatch] [data-empty] [aria-invalid]>                                   PickerTrigger
  *   <span class="xs-bars" role="img"> <i data-on>                                                                ScoreBars
+ *   <div class="xs-swatches" role="radiogroup"> <div class="xs-swatch-row"> <button class="xs-swatch" role="radio"
+ *        aria-checked> <span class="xs-dot">                                                                    SwatchPicker
+ *   <input type="color" class="xs-color-well">                                                                ColorWell
  *   <div class="xs-results"> <button class="xs-results-title" aria-pressed> <button class="xs-result"
  *        [data-compact] aria-current> <div class="xs-results-bar">                                               ResultsBlock parts
  *
@@ -125,3 +128,32 @@
 .xs-result-title { font-weight: 500; color: var(--xs-c-text); }
 .xs-results-bar { border-block: 1px solid var(--xs-c-border); background: var(--xs-c-surface2); color: var(--xs-c-muted); }
 .xs-results-bar > .xs-results-title { padding-inline: 12px; }
+
+/* ---------- SwatchPicker: one colour out of a palette, the chosen one ringed ---------- */
+.xs-swatches { display: flex; flex-direction: column; gap: 6px; }
+.xs-swatch-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.xs-swatch {
+  position: relative; display: inline-grid; place-items: center; flex: none;
+  width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%;
+  background: transparent; cursor: pointer;
+}
+.xs-swatch > .xs-dot {
+  width: 100%; height: 100%;
+  transition: transform var(--xs-dur-fast) var(--xs-ease-standard);
+}
+.xs-swatch:hover > .xs-dot { transform: scale(1.1); }
+.xs-swatch[aria-checked="true"] { box-shadow: 0 0 0 2px var(--xs-c-surface), 0 0 0 4px var(--xs-c-text); }
+/* Bigger and further apart for a finger (hit areas that overlap would pick the neighbour). */
+@media (pointer: coarse) {
+  .xs-swatches, .xs-swatch-row { gap: 10px; }
+  .xs-swatch { width: 32px; height: 32px; }
+}
+
+/* ---------- ColorWell: the browser's colour dialog as a small framed well ---------- */
+.xs-color-well {
+  flex: none; box-sizing: border-box; width: 40px; height: 32px; padding: 2px; cursor: pointer;
+  border: 1px solid var(--xs-c-border); border-radius: var(--xs-r-input); background: var(--xs-c-surface);
+}
+.xs-color-well::-webkit-color-swatch-wrapper { padding: 0; }
+.xs-color-well::-webkit-color-swatch { border: 0; border-radius: calc(var(--xs-r-input) - 2px); }
+.xs-color-well::-moz-color-swatch { border: 0; border-radius: calc(var(--xs-r-input) - 2px); }
