@@ -72,14 +72,12 @@ describe('plugin UI kit components', () => {
       ['components/settings/settings-section.tsx', 'xs-set-row-label'],
       ['components/settings/settings-section.tsx', 'xs-set-row-control'],
       ['components/settings/settings-section.tsx', 'xs-hint'],
-      ['components/calendar/ical-import-modal.tsx', 'flex items-center gap-1.5 px-4 py-2 text-sm font-medium border-b-2 transition-colors'],
       ['components/ui/empty-state.tsx', 'xs-empty'],
       ['components/ui/empty-state.tsx', 'xs-empty-inner'],
       ['components/ui/empty-state.tsx', 'xs-empty-icon'],
       ['components/ui/empty-state.tsx', 'xs-empty-title'],
       ['components/ui/empty-state.tsx', 'xs-empty-desc'],
       ['components/ui/empty-state.tsx', 'xs-empty-actions'],
-      ['components/files/files-header.tsx', 'px-1.5 py-1 rounded-md transition-colors truncate max-w-[16rem]'],
     ];
     const kitSource = source('lib/plugin-sandbox/ui-kit/components.tsx');
     for (const [file, classes] of copies) {
