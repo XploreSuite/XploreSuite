@@ -2,13 +2,15 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations, useFormatter } from "next-intl";
-import { Loader2 } from "@/components/icons";
 import { useRouter } from "@/i18n/navigation";
 import { useAuthStore } from "@/stores/auth-store";
 import { useEmailStore } from "@/stores/email-store";
 import { useCalendarStore } from "@/stores/calendar-store";
 import { useSettingsStore } from "@/stores/settings-store";
 import { Avatar } from "@/components/ui/avatar";
+import { ListRow } from "@/components/ui/list-row";
+import { Spinner } from "@/components/ui/spinner";
+import { Text } from "@/components/ui/text";
 import { cleanPreview } from "@/lib/utils";
 import { emailDisplayDate } from "@/lib/email-date";
 import { Section } from "./contact-detail";
@@ -222,40 +224,25 @@ export function ContactActivity({ contact }: ContactActivityProps) {
         {emailsLoading ? (
           <LoadingRow />
         ) : emailsError ? (
-          <p className="text-sm text-muted-foreground">{t("load_failed")}</p>
+          <Text as="p" size="sm" tone="muted">{t("load_failed")}</Text>
         ) : !emails || emails.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t("no_emails")}</p>
+          <Text as="p" size="sm" tone="muted">{t("no_emails")}</Text>
         ) : (
           <div className="-mx-2">
             {emails.map((email) => {
               const sender = getEmailSender(email);
               return (
-                <button
+                // The mail list's own row: sender and date, subject, preview.
+                <ListRow
                   key={email.id}
-                  type="button"
                   onClick={() => handleOpenEmail(email)}
-                  className="w-full text-start flex items-start gap-3 px-2 py-2 rounded-md hover:bg-muted/60 transition-colors touch-manipulation"
-                >
-                  <Avatar name={sender.name} email={sender.address} size="sm" />
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-baseline justify-between gap-2">
-                      <span className="text-sm font-medium truncate">
-                        {sender.name || t("unknown_sender")}
-                      </span>
-                      <span className="text-xs text-muted-foreground flex-shrink-0">
-                        {formatEmailDate(emailDisplayDate(email))}
-                      </span>
-                    </div>
-                    <div className="text-sm truncate">
-                      {email.subject || t("no_subject")}
-                    </div>
-                    {cleanPreview(email.preview) && (
-                      <p className="text-xs text-muted-foreground truncate mt-0.5">
-                        {cleanPreview(email.preview)}
-                      </p>
-                    )}
-                  </div>
-                </button>
+                  className="touch-manipulation"
+                  leading={<Avatar name={sender.name} email={sender.address} size="sm" />}
+                  from={sender.name || t("unknown_sender")}
+                  time={formatEmailDate(emailDisplayDate(email))}
+                  subject={email.subject || t("no_subject")}
+                  snippet={cleanPreview(email.preview) || undefined}
+                />
               );
             })}
           </div>
@@ -266,31 +253,34 @@ export function ContactActivity({ contact }: ContactActivityProps) {
         {eventsLoading ? (
           <LoadingRow />
         ) : eventsError ? (
-          <p className="text-sm text-muted-foreground">{t("load_failed")}</p>
+          <Text as="p" size="sm" tone="muted">{t("load_failed")}</Text>
         ) : !events || events.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t("no_events")}</p>
+          <Text as="p" size="sm" tone="muted">{t("no_events")}</Text>
         ) : (
           <div className="space-y-4">
             {eventGroups.map(([dateKey, group]) => (
               <div key={dateKey}>
-                <div className="text-xs font-medium text-muted-foreground mb-1.5">
+                <Text as="div" size="xs" weight="medium" tone="muted" className="mb-1.5">
                   {formatEventDateHeader(dateKey)}
-                </div>
+                </Text>
                 <div className="-mx-2">
                   {group.map((event) => (
-                    <button
+                    // A library row laid out as time, then title.
+                    <ListRow
                       key={event.id}
-                      type="button"
+                      layout="free"
                       onClick={() => handleOpenEvent(event)}
-                      className="w-full text-start flex items-baseline gap-3 px-2 py-2 rounded-md hover:bg-muted/60 transition-colors touch-manipulation"
+                      className="touch-manipulation"
                     >
-                      <span className="text-xs text-muted-foreground tabular-nums w-20 flex-shrink-0">
-                        {formatEventTime(event)}
+                      <span className="flex items-baseline gap-3">
+                        <Text size="xs" tone="muted" numeric className="w-20 flex-shrink-0">
+                          {formatEventTime(event)}
+                        </Text>
+                        <Text size="sm" truncate className="flex-1 min-w-0">
+                          {event.title || t("no_title")}
+                        </Text>
                       </span>
-                      <span className="text-sm truncate flex-1 min-w-0">
-                        {event.title || t("no_title")}
-                      </span>
-                    </button>
+                    </ListRow>
                   ))}
                 </div>
               </div>
@@ -304,8 +294,8 @@ export function ContactActivity({ contact }: ContactActivityProps) {
 
 function LoadingRow() {
   return (
-    <div className="flex items-center gap-2 text-sm text-muted-foreground">
-      <Loader2 className="w-4 h-4 animate-spin" />
+    <div className="flex items-center gap-2">
+      <Spinner size="sm" />
     </div>
   );
 }

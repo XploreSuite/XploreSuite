@@ -4,9 +4,11 @@ import { useTranslations } from "next-intl";
 import { Users, Pencil, Trash2, UserMinus, Mail, MoreVertical, Printer } from "@/components/icons";
 import { ContextMenu, ContextMenuItem, ContextMenuSeparator } from "@/components/ui/context-menu";
 import { useContextMenu } from "@/hooks/use-context-menu";
-import { Avatar } from "@/components/ui/avatar";
+import { Avatar, AvatarFace } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
+import { ListRow } from "@/components/ui/list-row";
+import { Text } from "@/components/ui/text";
 import { ToolbarButton } from "@/components/ui/toolbar";
 import { cn } from "@/lib/utils";
 import type { ContactCard } from "@/lib/jmap/types";
@@ -48,17 +50,16 @@ export function ContactGroupDetail({
 
   return (
     <div className={cn("flex flex-col h-full overflow-y-auto", className)}>
-      <div data-window-top-row="" className={cn("border-b border-border", isMobile ? "px-4 py-4" : "px-6 py-6")}>
+      <div data-window-top-row="" className={cn("border-b", isMobile ? "px-4 py-4" : "px-6 py-6")}>
         <div className={cn("flex gap-4", isMobile ? "flex-col" : "items-start justify-between")}>
           <div className="flex items-center gap-4">
-            <div className={cn("rounded-full bg-primary/10 flex items-center justify-center", isMobile ? "w-12 h-12" : "w-14 h-14")}>
-              <Users className={cn("text-primary", isMobile ? "w-6 h-6" : "w-7 h-7")} />
-            </div>
+            {/* The group's mark in the library avatar, sized as a contact's avatar on its page. */}
+            <AvatarFace size={isMobile ? "md" : "lg"} glyph={<Users className="xs-ic" data-size="lg" aria-hidden="true" />} />
             <div>
-              <h2 className={cn("font-semibold", isMobile ? "text-lg" : "text-xl")}>{groupName}</h2>
-              <p className="text-sm text-muted-foreground">
+              <Text as="h2" size="lg" weight="semibold">{groupName}</Text>
+              <Text as="p" size="sm" tone="muted">
                 {t("groups.member_count", { count: members.length })}
-              </p>
+              </Text>
             </div>
           </div>
           <div className="flex items-center gap-1.5">
@@ -86,8 +87,8 @@ export function ContactGroupDetail({
         </div>
         {onComposeGroup && hasEmailMembers && (
           <div className="flex flex-wrap items-center gap-2 mt-4">
-            <Mail className="w-4 h-4 text-muted-foreground" aria-hidden />
-            <span className="text-sm text-muted-foreground">{t("groups.send_email")}</span>
+            <Mail className="xs-ic" data-size="sm" data-tone="muted" aria-hidden />
+            <Text size="sm" tone="muted">{t("groups.send_email")}</Text>
             <div className="inline-flex gap-1">
               {(["to", "cc", "bcc"] as const).map((field) => (
                 <Button
@@ -106,41 +107,35 @@ export function ContactGroupDetail({
       </div>
 
       <div className="px-6 py-4">
-        <h3 className="text-sm font-medium text-muted-foreground mb-3">
+        <Text as="h3" size="sm" weight="medium" tone="muted" className="mb-3">
           {t("groups.members_label")}
-        </h3>
+        </Text>
         {members.length === 0 ? (
-          <p className="text-sm text-muted-foreground py-4 text-center">
+          <Text as="p" size="sm" tone="muted" className="py-4 text-center">
             {t("groups.no_members")}
-          </p>
+          </Text>
         ) : (
           <div className="space-y-1">
             {members.map((member) => {
               const mName = getContactDisplayName(member);
               const mEmail = getContactPrimaryEmail(member);
               return (
-                <div
-                  key={member.id}
-                  className="flex items-center gap-3 px-3 py-2.5 rounded-md hover:bg-muted group transition-colors"
-                >
-                  <button
-                    className="flex items-center gap-3 flex-1 min-w-0 text-start"
+                <div key={member.id} className="flex items-center gap-1">
+                  {/* The member opens from a library row (a button); Remove sits beside it, not inside. */}
+                  <ListRow
+                    className="flex-1 min-w-0"
                     onClick={() => onSelectMember(member.id)}
-                  >
-                    <Avatar name={mName} email={mEmail} size="sm" />
-                    <div className="flex-1 min-w-0">
-                      <div className="text-sm font-medium truncate">{mName}</div>
-                      {mEmail && (
-                        <div className="text-xs text-muted-foreground truncate">{mEmail}</div>
-                      )}
-                    </div>
-                  </button>
+                    leading={<Avatar name={mName} email={mEmail} size="sm" />}
+                    from={mName}
+                    snippet={mEmail || undefined}
+                  />
                   {/* Always shown: this list is where members are managed (#pim-18). */}
                   <IconButton
                     label={t("groups.remove_member", { name: mName })}
+                    tone="muted"
                     onClick={() => onRemoveMember(member.id)}
                   >
-                    <UserMinus className="text-muted-foreground" />
+                    <UserMinus />
                   </IconButton>
                 </div>
               );
