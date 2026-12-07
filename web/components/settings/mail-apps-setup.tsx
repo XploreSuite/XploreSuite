@@ -3,7 +3,7 @@
 import { useEffect, useId, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Check, Copy, Monitor } from '@/components/icons';
-import { Button } from '@/components/ui/button';
+import { IconButton } from '@/components/ui/icon-button';
 import { Card } from '@/components/ui/card';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
@@ -37,20 +37,43 @@ function CopyRow({ label, value, detail }: { label: string; value: string; detai
   return (
     <div data-testid="mail-apps-row">
       <Field label={label} hint={detail}>
-        <Input id={id} type="text" readOnly dir="ltr" value={value} />
+        <CopyInput
+          id={id}
+          value={value}
+          copied={copied}
+          onCopy={copy}
+          copyLabel={t('copy_label', { name: label })}
+          copiedLabel={tSecurity('email_client.copied')}
+        />
       </Field>
-      <div className="mt-1">
-        <Button
-          type="button"
-          size="sm"
-          variant="secondary"
-          onClick={copy}
-          aria-label={t('copy_label', { name: label })}
-          leadingIcon={copied ? <Check className="xs-ic" data-size="xs" aria-hidden="true" /> : <Copy className="xs-ic" data-size="xs" aria-hidden="true" />}
-        >
-          <span aria-hidden="true">{copied ? tSecurity('email_client.copied') : tSecurity('email_client.copy')}</span>
-        </Button>
-      </div>
+    </div>
+  );
+}
+
+/**
+ * The read-only value with its Copy button in the library input's trail slot
+ * (.xs-input-wrap, as PasswordInput), so the action reads as part of the
+ * field. Field hands it the id and descriptions for the input.
+ */
+function CopyInput({ value, copied, onCopy, copyLabel, copiedLabel, ...inputProps }: {
+  id?: string;
+  'aria-describedby'?: string;
+  value: string;
+  copied: boolean;
+  onCopy: () => void;
+  copyLabel: string;
+  copiedLabel: string;
+}) {
+  return (
+    <div className="xs-input-wrap" data-has-trail="">
+      <Input {...inputProps} type="text" readOnly dir="ltr" value={value} />
+      <span data-slot="trail">
+        <IconButton label={copyLabel} tone="muted" onClick={onCopy}>
+          {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
+        </IconButton>
+      </span>
+      {/* The tick is not the only sign: "Copied" is read out too. */}
+      <span className="xs-sr" role="status">{copied ? copiedLabel : ''}</span>
     </div>
   );
 }

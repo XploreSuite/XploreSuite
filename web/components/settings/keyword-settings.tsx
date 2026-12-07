@@ -116,6 +116,7 @@ export function KeywordColorPicker({
             <div className="w-28">
               <Input
                 size="sm"
+                mono
                 type="text"
                 aria-label={t("color_code")}
                 aria-invalid={invalid || undefined}
