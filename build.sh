@@ -42,9 +42,9 @@ while [ $# -gt 0 ]; do
 done
 
 LOGS="$ROOT/build/logs"; mkdir -p "$LOGS" "$ROOT/build/web" "$ROOT/bin"
-export CARGO_PROFILE_RELEASE_DEBUG="${CARGO_PROFILE_RELEASE_DEBUG:-0}"
-# release builds are not incremental (the profile says so too); the fast profile is
-[ "$FAST" = 1 ] || export CARGO_INCREMENTAL="${CARGO_INCREMENTAL:-0}"
+# Cargo settings live in one place: tools/build-server.sh and the root Cargo.toml profiles (release:
+# no debug info, not incremental). Nothing is exported here, so ./build.sh, tools/build-server.sh
+# (docs/deployment.md, the container build) and release builds share one configuration and one cache.
 VERSION="$(python3 -I -c 'import json,sys;print(json.load(open(sys.argv[1]))["version"])' "$ROOT/brand/brand.json")"
 export PATH="/opt/homebrew/bin:$PATH" COREPACK_ENABLE_DOWNLOAD_PROMPT=0 NEXT_TELEMETRY_DISABLED=1
 
