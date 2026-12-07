@@ -42,6 +42,17 @@ describe('fileKind', () => {
     expect(fileKind('model.stl')).toBe('other');
   });
 
+  it('keeps calendar invites and contact cards out of text', () => {
+    for (const type of ['text/calendar', 'text/calendar; method=REQUEST', 'text/x-vcalendar', 'text/vcard', 'text/x-vcard', 'text/directory']) {
+      expect(fileKind('invite', type)).toBe('other');
+    }
+    expect(fileKind('invite.ics', 'text/calendar')).toBe('other');
+    expect(fileKind('invite.ics')).toBe('other');
+    expect(fileKind('card.vcf', 'text/vcard')).toBe('other');
+    expect(fileKind('card.vcf')).toBe('other');
+    expect(fileKind('notes', 'text/plain')).toBe('text');
+  });
+
   it('names the library class for a kind', () => {
     expect(fileKindClass('slides')).toBe('xs-ftype-slides');
   });

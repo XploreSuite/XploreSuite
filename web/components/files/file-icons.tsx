@@ -134,6 +134,8 @@ const KIND_BY_MIME: ReadonlyArray<readonly [RegExp, FileKind]> = [
   [/spreadsheet|excel|numbers/, "sheet"],
   [/zip|compress|x-tar|rar|7z|bzip|xz|zstd/, "archive"],
   [/word|opendocument|rtf/, "doc"],
+  // calendar invites and contact cards travel as text/* but are not text to read: the neutral colour
+  [/^text\/(?:calendar|x-vcalendar|vcard|x-vcard|directory)\b/, "other"],
   [/^text\/|json|xml|yaml|csv|javascript|x-sh/, "text"],
 ];
 
