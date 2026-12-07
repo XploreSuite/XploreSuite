@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, it, expect } from 'vitest';
 import { SettingItem, ToggleSwitch, RadioGroup, Select, SectionNav, SettingsSection } from '../settings-section';
 
@@ -77,6 +77,62 @@ describe('SettingItem controls', () => {
     );
 
     expect(screen.getByRole('combobox', { name: 'Time format' })).toBeTruthy();
+  });
+
+  it("draws the select as the library's NativeSelect and reports the picked value", () => {
+    const picked: string[] = [];
+    const { container } = render(
+      <SettingItem label="Time format">
+        <Select
+          value="24h"
+          className="w-40"
+          onChange={(v) => picked.push(v)}
+          options={[{ value: '24h', label: '24 hour' }, { value: '12h', label: '12 hour' }]}
+        />
+      </SettingItem>
+    );
+
+    const wrapper = container.querySelector('[data-slot="native-select"]');
+    expect(wrapper).toHaveClass('xs-select-native', 'w-40');
+    const select = screen.getByRole('combobox', { name: 'Time format' });
+    expect(wrapper).toContainElement(select);
+    expect(select).toHaveClass('xs-input');
+    fireEvent.change(select, { target: { value: '12h' } });
+    expect(picked).toEqual(['12h']);
+  });
+
+  it('a wide row marks itself data-wide; a plain row does not', () => {
+    const { container } = render(
+      <>
+        <SettingItem label="File name template" wide>
+          <input defaultValue="{date} {subject}" />
+        </SettingItem>
+        <SettingItem label="Time format">
+          <Select value="24h" onChange={() => {}} options={[{ value: '24h', label: '24 hour' }]} />
+        </SettingItem>
+      </>
+    );
+
+    const [wide, plain] = container.querySelectorAll('.xs-set-row');
+    expect(wide).toHaveAttribute('data-wide', '');
+    expect(plain).not.toHaveAttribute('data-wide');
+    // the wide row's field still takes the row's label as its name
+    expect(screen.getByRole('textbox', { name: 'File name template' })).toBeTruthy();
+    const css = readFileSync(join(process.cwd(), 'components/settings/settings.css'), 'utf8').replace(/\s+/g, ' ');
+    expect(css).toContain('.xs-set-row[data-wide] { flex-direction: column; align-items: stretch; }');
+    expect(css).toContain('.xs-set-row[data-wide] .xs-set-row-control { max-width: none; }');
+    expect(css).toContain('.xs-set-row[data-wide] .xs-set-row-text { padding-inline-end: 0; }');
+  });
+
+  it('an own aria-label wins over the row label', () => {
+    render(
+      <SettingItem label="Time format">
+        <Select value="24h" onChange={() => {}} ariaLabel="Clock" options={[{ value: '24h', label: '24 hour' }]} />
+      </SettingItem>
+    );
+
+    const select = screen.getByRole('combobox', { name: 'Clock' });
+    expect(select).not.toHaveAttribute('aria-labelledby');
   });
 
   it('works standalone, outside a SettingItem', () => {

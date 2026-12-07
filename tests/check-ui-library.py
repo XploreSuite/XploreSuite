@@ -250,8 +250,6 @@ UPSTREAM_UI = {
         "upstream console's own list spinner"),
     "web/admin/components/forms/widgets/LocalTimeInput": (None, "ui/time-field",
         "upstream console's own time input built from raw <input>s"),
-    "web/components/settings/settings-section": ({"ToggleSwitch": "ui/switch", "Select": "ui/select"}, None,
-        "settings' own switch (raw <button>) / select (raw <select>)"),
     "web/components/admin/badge": (None, "ui/badge", "second Badge implementation"),
     "web/components/admin/empty-state": (None, "ui/empty-state", "second EmptyState implementation"),
     "web/lib/plugin-sandbox/ui-kit": (None, "ui/* (the plugin kit should re-export the library)",

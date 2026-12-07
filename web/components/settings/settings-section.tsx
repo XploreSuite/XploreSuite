@@ -3,12 +3,12 @@
 import { ReactNode, createContext, useContext, useEffect, useId, useState, useCallback, useMemo, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import { OrgLockedNote } from './org-locked-note';
-import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { ButtonGroup } from '@/components/ui/button-group';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
+import { NativeSelect } from '@/components/ui/native-select';
 import { TermInfo, type GlossaryId } from '@/components/ui/term';
 import { Text } from '@/components/ui/text';
 import { useSettingsStore } from '@/stores/settings-store';
@@ -312,6 +312,12 @@ interface SettingItemProps {
    * row's control keeps the label alone as its name.
    */
   term?: GlossaryId;
+  /**
+   * The label and description above the control, the control as wide as the row (the theme
+   * picker, a template editor, a list editor). Without it the control sits beside the label from
+   * 640px up.
+   */
+  wide?: boolean;
 }
 
 /** A field that has a name of its own: aria-label, aria-labelledby or a <label>. */
@@ -321,7 +327,7 @@ function hasOwnName(el: HTMLElement): boolean {
   return !!el.id && !!el.ownerDocument.querySelector(`label[for="${CSS.escape(el.id)}"]`);
 }
 
-export function SettingItem({ label, description, children, locked, advanced, nested, term }: SettingItemProps) {
+export function SettingItem({ label, description, children, locked, advanced, nested, term, wide }: SettingItemProps) {
   const labelId = useId();
   const { visible, marker } = useAdvancedVisibility(advanced);
   // A row with one text field, select or textarea and nothing naming it
@@ -339,7 +345,7 @@ export function SettingItem({ label, description, children, locked, advanced, ne
   });
   if (!visible) return null;
   return (
-    <div data-search-label={label} {...marker} className="xs-set-row" data-nested={nested ? '' : undefined}>
+    <div data-search-label={label} {...marker} className="xs-set-row" data-nested={nested ? '' : undefined} data-wide={wide ? '' : undefined}>
       <div className="xs-set-row-text">
         <div className="xs-set-row-label">
           <label id={labelId} className="xs-label">{label}</label>
@@ -420,27 +426,24 @@ interface SelectProps {
   ariaLabel?: string;
 }
 
-/** A native select drawn as the library's field (styles/inputs.css .xs-select-native). */
+/** The library's NativeSelect, labelled by its row (SettingLabelContext). */
 export function Select({ value, onChange, options, disabled, className, ariaLabel }: SelectProps) {
   const labelledBy = useContext(SettingLabelContext);
   return (
-    <span className={cn('xs-select-native', className)}>
-      <select
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        disabled={disabled}
-        aria-label={ariaLabel}
-        aria-labelledby={ariaLabel ? undefined : labelledBy}
-        dir="auto"
-        className="xs-input"
-      >
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
-      <svg className="xs-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
-    </span>
+    <NativeSelect
+      wrapperClassName={className}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      disabled={disabled}
+      aria-label={ariaLabel}
+      aria-labelledby={ariaLabel ? undefined : labelledBy}
+      dir="auto"
+    >
+      {options.map((option) => (
+        <option key={option.value} value={option.value}>
+          {option.label}
+        </option>
+      ))}
+    </NativeSelect>
   );
 }

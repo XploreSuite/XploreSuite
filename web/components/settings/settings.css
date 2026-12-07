@@ -107,5 +107,10 @@
 :root[data-large-targets="on"] .xs-set-row-control .xs-switch::after { content: ""; position: absolute; inset: 50% auto auto 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); }
 :root[data-large-targets="on"] .xs-set-row-control .xs-select-native > select.xs-input { min-height: 44px; }
 
-/* A row whose control is the whole width (the theme picker's cards). */
-@media (min-width: 640px) { .xs-set-row[data-wide] { flex-direction: column; align-items: stretch; } }
+/* A row whose control is the whole width, under its label (SettingItem wide: the theme picker's
+   cards, a template editor, a list editor). */
+@media (min-width: 640px) {
+  .xs-set-row[data-wide] { flex-direction: column; align-items: stretch; }
+  .xs-set-row[data-wide] .xs-set-row-text { padding-inline-end: 0; }
+  .xs-set-row[data-wide] .xs-set-row-control { max-width: none; }
+}
