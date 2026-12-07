@@ -10,14 +10,12 @@
 // same day). The seeded week runs Monday 30 November to Sunday 6 December; Wednesday is its middle.
 //
 // On top of the shared guards (no page error, no foreign request): no console error in any test
-// (but the 404 that says the server has no organisation appearance, the 404s of an absent office
-// bundle under /office/, and the trace recorder's blocked script in a sandboxed srcdoc frame).
+// (but the 404s of an absent office bundle under /office/ and the trace recorder's blocked script in a
+// sandboxed srcdoc frame). The emulator answers the organisation appearance (none set), so a 404
+// there is an error again.
 import type { Page } from "@playwright/test";
 import { XS_E2E_ORIGIN } from "./env";
 import { test as base, expect, signIn } from "./fixtures";
-
-/** ORG_APPEARANCE_PATH of lib/xploresuite/org-appearance.ts (whose "@/" imports the e2e loader need not resolve). */
-const ORG_APPEARANCE_PATH = "/api/xploresuite/appearance";
 
 /** 11:30 IST on Saturday 5 Dec 2026. */
 export const SEED_NOW = Date.parse("2026-12-05T06:00:00Z");
@@ -40,11 +38,9 @@ export const test = base.extend<{ consoleErrors: void }>({
       page.on("console", (message) => {
         if (message.type() !== "error") return;
         const where = message.location().url;
-        // The contract's "no organisation appearance" (lib/xploresuite/org-appearance.ts): a 404 the
-        // browser logs by itself, as against a server without that endpoint.
-        if (where.endsWith(ORG_APPEARANCE_PATH) && message.text().includes("status of 404")) return;
-        // The e2e bundle carries no office bundle: Files warms the editor and fetches its blank
-        // documents (components/xploresuite/office), and reads their 404 as "no office" by design.
+        // The e2e bundle carries no office bundle: Files asks once whether the editor is there (a HEAD
+        // of office-host.js, components/xploresuite/office/xs-office-availability.ts) and reads its 404
+        // as "no office" by design.
         if (where.startsWith(`${XS_E2E_ORIGIN}/office/`) && message.text().includes("status of 404")) return;
         // Playwright's trace recorder reaching into a frame that runs no script (the .eml preview's
         // sandbox="" body): Chromium logs the block. Without the trace (--trace off) none is logged.

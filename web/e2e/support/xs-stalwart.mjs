@@ -76,6 +76,9 @@
 //                                      started with
 //   POST /__xs-mock/files              suite apps on and the Files seed (mock-files.ts) with its quota,
 //                                      for this test; the next reset puts back what the server started with
+//   POST /__xs-mock/appearance         the organisation appearance GET /api/xploresuite/appearance answers
+//                                      (JSON {defaultTheme, lockTheme}; missing keys: null / false) for
+//                                      this test; the next reset puts back none set
 //   POST /__xs-mock/calendar?now=<ms>  suite apps on and the calendar seed (mock-calendar.ts) built around
 //                                      that clock, for this test (the browser's clock is set to the same
 //                                      instant); the next reset puts back what the server started with
@@ -86,6 +89,10 @@
 // and a patch below an entry that does not exist is refused with invalidPatch. The web app keeps
 // settings there that follow the user across browsers (the light/dark mode among them). Reset
 // with everything else.
+//
+// The organisation appearance (web/lib/xploresuite/org-appearance.ts, the server contract):
+// GET /api/xploresuite/appearance, no authentication, Cache-Control: no-cache, application/json
+// {"defaultTheme": string | null, "lockTheme": boolean}; none set ({null, false}) unless a test sets it.
 //
 // Scenarios: "admin" (a set-up server, full rights), "setup" (a server that
 // waits for its first-run setup: only the bootstrap object is visible),
@@ -814,6 +821,19 @@ function readBodyBytes(req) {
   });
 }
 
+/** ORG_APPEARANCE_PATH of web/lib/xploresuite/org-appearance.ts. */
+export const APPEARANCE_PATH = "/api/xploresuite/appearance";
+const NO_APPEARANCE = Object.freeze({ defaultTheme: null, lockTheme: false });
+
+/** A test's appearance in the contract's shape: a theme id string or null, a boolean lock. */
+export function appearanceOf(raw) {
+  const r = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+  return {
+    defaultTheme: typeof r.defaultTheme === "string" && r.defaultTheme ? r.defaultTheme : null,
+    lockTheme: r.lockTheme === true,
+  };
+}
+
 function sendJson(res, status, body, headers = {}) {
   res.writeHead(status, { "content-type": "application/json", "cache-control": "no-store", ...headers });
   res.end(JSON.stringify(body));
@@ -845,6 +865,7 @@ export function createXsStalwart({ entries, prefixes, oauthClientId, suiteApps =
     refresh: new Map(),
     revoked: [],
     log: [],
+    appearance: { ...NO_APPEARANCE },
   };
 
   function reset() {
@@ -855,6 +876,7 @@ export function createXsStalwart({ entries, prefixes, oauthClientId, suiteApps =
     state.refresh.clear();
     state.revoked.length = 0;
     state.log.length = 0;
+    state.appearance = { ...NO_APPEARANCE };
     resetMetadata();
     restoreStartingMailbox();
   }
@@ -908,6 +930,10 @@ ${hidden}
   async function stalwartRoute(req, res, url, origin) {
     const path = url.pathname;
     const method = req.method ?? "GET";
+
+    if ((method === "GET" || method === "HEAD") && path === APPEARANCE_PATH) {
+      return sendJson(res, 200, state.appearance, { "cache-control": "no-cache" });
+    }
 
     if (method === "GET" && (path === "/.well-known/oauth-authorization-server" || path === "/.well-known/openid-configuration")) {
       return sendJson(res, 200, {
@@ -1073,6 +1099,11 @@ ${hidden}
       state.access.clear();
       state.refresh.clear();
       return sendJson(res, 200, { ok: true });
+    }
+    if (path === "/appearance" && req.method === "POST") {
+      const body = JSON.parse((await readBodyBytes(req)).toString("utf8") || "{}");
+      state.appearance = appearanceOf(body);
+      return sendJson(res, 200, state.appearance);
     }
     if (path === "/metadata" && req.method === "GET") {
       return sendJson(res, 200, metadataStore);
