@@ -30,6 +30,13 @@ describe("AppSurface viewer", () => {
   });
 });
 
+describe("heading level 5", () => {
+  it("is a heading at the theme's body size (the viewer bar's file name)", () => {
+    const base = readFileSync(path.resolve(__dirname, "../styles/base.css"), "utf8");
+    expect(base).toMatch(/\.xs-heading\[data-level="5"\]\s*\{\s*font-size:\s*var\(--xs-fs\);\s*\}/);
+  });
+});
+
 describe("viewer stage", () => {
   it("eases transform only while data-animate is set, from the motion tokens", () => {
     expect(overlays).toMatch(

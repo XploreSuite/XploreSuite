@@ -34,7 +34,7 @@ function Surfaces() {
       <Specimen label="Viewer: the media preview's opaque dark ground, its bar on surface, a moved image">
         <AppSurface surface="viewer" style={{ display: "flex", flexDirection: "column", width: 320, height: 180 }}>
           <AppSurface surface="surface" edge="bottom" style={{ padding: "8px 12px" }}>
-            <Text size="sm" weight="medium">Cardamom lot 14.jpg</Text>
+            <h3 className="xs-heading truncate" data-level="5">Cardamom lot 14.jpg</h3>
           </AppSurface>
           <div style={{ flex: 1, display: "grid", placeItems: "center", gap: 8 }}>
             <div className="xs-viewer-stage" data-animate="" style={{ width: 96, height: 64, background: "var(--xs-c-surface2)", transform: "scale(1.1)" }} />

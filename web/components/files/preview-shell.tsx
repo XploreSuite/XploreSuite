@@ -152,14 +152,14 @@ export function PreviewShell({ name, onClose, onDownload, actions, neighbours, c
         {closeFirst && close}
         {source ? (
           <div className="min-w-0">
-            <Text as="h3" size="sm" weight="medium" className="truncate" title={name}>{name}</Text>
+            <h3 className="xs-heading truncate" data-level="5" title={name}>{name}</h3>
             <Text as="p" size="xs" tone="muted" id={sourceId} className="flex min-w-0 items-center gap-1" data-preview-source="">
               <Puzzle className="h-3 w-3 flex-shrink-0" aria-hidden="true" />
               <span className="truncate">{source}</span>
             </Text>
           </div>
         ) : (
-          <Text as="h3" size="sm" weight="medium" className="truncate" title={name}>{name}</Text>
+          <h3 className="xs-heading truncate" data-level="5" title={name}>{name}</h3>
         )}
         <div className="flex items-center gap-1 shrink-0 ms-auto">
           {neighbours && (

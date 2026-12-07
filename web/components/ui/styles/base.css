@@ -31,6 +31,7 @@
 .xs-heading[data-level="2"] { font-size: calc(var(--xs-fs) + 6px); }
 .xs-heading[data-level="3"] { font-size: calc(var(--xs-fs) + 2px); }
 .xs-heading[data-level="4"] { font-size: calc(var(--xs-fs) + 1px); }
+.xs-heading[data-level="5"] { font-size: var(--xs-fs); }
 .xs-num { font-variant-numeric: tabular-nums; }
 /* Text roles (Text component, text.tsx): size, tone and weight from the theme, never a screen's own */
 .xs-text { font-family: inherit; }

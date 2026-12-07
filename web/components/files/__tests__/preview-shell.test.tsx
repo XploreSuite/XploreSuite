@@ -23,4 +23,12 @@ describe('one preview frame for images and other files', () => {
     render(<ImagePreviewModal name="c.png" onClose={vi.fn()} onDownload={async () => {}} getImageUrl={() => new Promise(() => {})} neighbours={neighbours} />);
     expect(screen.getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(textButtons);
   });
+
+  it('names the file in the bar with the library heading at body size (display font, heading weight)', () => {
+    render(<FilePreviewModal name="b.txt" onClose={vi.fn()} onDownload={vi.fn()} getFileContent={() => new Promise(() => {})} />);
+    const title = screen.getByRole('heading', { level: 3, name: 'b.txt' });
+    expect(title).toHaveClass('xs-heading');
+    expect(title).toHaveAttribute('data-level', '5');
+    expect(title).toHaveAttribute('title', 'b.txt');
+  });
 });
