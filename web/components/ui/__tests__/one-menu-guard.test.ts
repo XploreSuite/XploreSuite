@@ -11,7 +11,6 @@ const ALLOWED: Record<string, string> = {
   'components/ui/context-menu.tsx': 'the shared menu itself',
   'components/ui/dropdown-menu.tsx': "the library's Menu: MenuPanel draws the same .xs-menu open in place (gallery, previews)",
   'components/layout/account-switcher.tsx': 'account cards with avatars and storage, not a list of actions',
-  'components/layout/mv-top-bar.tsx': "Mountain View's app launcher: a grid of apps, as Gmail has it",
   'components/email/rich-text-editor.tsx': "the editor toolbar's pickers (font, size, colour)",
 };
 
