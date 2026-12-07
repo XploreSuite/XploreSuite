@@ -32,7 +32,7 @@ describe('mock-contacts seed', () => {
   });
 
   it('puts every card in a seeded address book, people with and without a photo', () => {
-    const books = new Set(seed.fixtures.AddressBook.map((b) => b.id));
+    const books = new Set<string>(seed.fixtures.AddressBook.map((b) => b.id));
     for (const card of cards()) expect(Object.keys(card.addressBookIds).every((id) => books.has(id))).toBe(true);
     const withPhoto = cards().filter((c) => c.media);
     expect(withPhoto.length).toBeGreaterThanOrEqual(5);
@@ -77,7 +77,8 @@ describe('the emulator with the contacts seed', () => {
   it('offers the directory in the session only with suite apps on and principals seeded', () => {
     const on = server.jmapSession({ suiteApps: true });
     expect(on.capabilities).toHaveProperty(['urn:ietf:params:jmap:principals']);
-    expect(on.primaryAccounts['urn:ietf:params:jmap:principals']).toBe('c1');
+    // The directory key is spread in only when offered, so the inferred type does not name it.
+    expect((on.primaryAccounts as Record<string, string>)['urn:ietf:params:jmap:principals']).toBe('c1');
     expect(server.jmapSession({ suiteApps: false }).capabilities).not.toHaveProperty(['urn:ietf:params:jmap:principals']);
   });
 
