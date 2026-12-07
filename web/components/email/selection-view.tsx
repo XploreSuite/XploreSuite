@@ -188,7 +188,7 @@ export function SelectionView({ title, unread, entries, shortcutOf, onMove, onMo
       variant="outline"
       size="sm"
       style={{ width: cell }}
-      className="gap-2 min-w-0 justify-center"
+      className="min-w-0 justify-center"
       aria-haspopup="menu"
       data-testid="pane-batch-more"
       disabled={disabled}
@@ -226,7 +226,7 @@ export function SelectionView({ title, unread, entries, shortcutOf, onMove, onMo
         onClick={onClear}
         disabled={disabled}
         tone="muted"
-        className="mt-3 gap-2"
+        className="mt-3"
         aria-keyshortcuts="Escape"
         data-testid="selection-clear"
       >

@@ -70,7 +70,7 @@ export function RuleFolderPicker({ mailboxes, value, missingLabel, onPick, inval
         data-value={value}
         title={label || undefined}
         onClick={(e) => menu.openContextMenuFrom(e.currentTarget, null, "start")}
-        className={cn("gap-2 text-start", className)}
+        className={cn("text-start", className)}
       >
         {label && <Icon className="xs-ic" data-size="sm" aria-hidden="true" />}
         <Text tone={label ? undefined : "muted"} truncate className="flex-1" dir="auto">

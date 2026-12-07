@@ -228,7 +228,7 @@ export function TagPicker({
             {renderBranch(tree)}
             {unknownIds.length > 0 && (
               <>
-                {keywords.length > 0 && <Separator className="my-1" />}
+                {keywords.length > 0 && <Separator />}
                 {unknownIds.map((id) => renderRow(id, tagName(id)))}
               </>
             )}
@@ -237,14 +237,14 @@ export function TagPicker({
       </div>
       {mayCreate && !creating && (
         <>
-          <Separator className="my-1" />
+          <Separator />
           <PickerRow muted size={rowSize} icon={<Plus className="xs-ic" />} onClick={() => setCreating(true)} data-testid="tag-picker-new">
             {t("new_tag")}
           </PickerRow>
         </>
       )}
       </ContextMenuItems>
-      {mayCreate && creating && <Separator className="my-1" />}
+      {mayCreate && creating && <Separator />}
       {mayCreate && creating && (
         <div className={cn(touch ? "px-3 pb-2" : "px-2 pb-1")}>
           <Input

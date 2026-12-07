@@ -2,14 +2,14 @@
 
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { FileText, Pencil, Trash2, Star, Copy, CopyPlus, Search, Eye } from '@/components/icons';
+import { FileText, Pencil, Trash2, Star, Copy, CopyPlus, Eye } from '@/components/icons';
 import { Text } from '@/components/ui/text';
 import { Card } from '@/components/ui/card';
 import { Tag } from '@/components/ui/status-pill';
 import { TabStrip, TabButton, TabPanel, TabsCount } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/icon-button';
-import { Input } from '@/components/ui/input';
+import { SearchField } from '@/components/ui/search-field';
 import { Dialog } from '@/components/ui/dialog';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -199,16 +199,13 @@ export function TemplateManagerModal({ isOpen, onClose, accountId }: TemplateMan
 
         {source && !formOpen && (
           <div className="flex flex-wrap items-center gap-3 mb-4">
-            <div className="flex-1 min-w-40 relative">
-              <Search className="xs-ic absolute start-3 top-1/2 -translate-y-1/2" data-size="sm" data-tone="muted" aria-hidden />
-              <Input
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={t('search_placeholder')}
-                aria-label={t('search_placeholder')}
-                className="ps-9"
-              />
-            </div>
+            <SearchField
+              value={searchQuery}
+              onValueChange={setSearchQuery}
+              placeholder={t('search_placeholder')}
+              aria-label={t('search_placeholder')}
+              wrapperClassName="flex-1 min-w-40"
+            />
             {editable && (
               <Button onClick={() => { setIsCreating(true); setError(null); }} size="sm">
                 {tSettings('add')}
@@ -302,7 +299,6 @@ export function TemplateManagerModal({ isOpen, onClose, accountId }: TemplateMan
                         label={tSettings('edit')}
                         onClick={() => { setEditingId(template.id); setIsCreating(false); setError(null); }}
                         disabled={formOpen}
-                        className="pointer-coarse:h-11 pointer-coarse:w-11"
                       >
                         <Pencil />
                       </IconButton>
@@ -310,7 +306,6 @@ export function TemplateManagerModal({ isOpen, onClose, accountId }: TemplateMan
                         label={t('duplicate')}
                         onClick={() => void run(() => actions.duplicate(source, template.id, t('copy_suffix')), () => {})}
                         disabled={formOpen || busy}
-                        className="pointer-coarse:h-11 pointer-coarse:w-11"
                       >
                         <CopyPlus />
                       </IconButton>
@@ -318,7 +313,6 @@ export function TemplateManagerModal({ isOpen, onClose, accountId }: TemplateMan
                         label={tCommon('delete')}
                         onClick={() => void handleDelete(template)}
                         disabled={formOpen || busy}
-                        className="pointer-coarse:h-11 pointer-coarse:w-11"
                       >
                         <Trash2 />
                       </IconButton>
@@ -329,7 +323,6 @@ export function TemplateManagerModal({ isOpen, onClose, accountId }: TemplateMan
                         label={t('preview')}
                         onClick={() => setPreviewId(previewId === template.id ? null : template.id)}
                         aria-expanded={previewId === template.id}
-                        className="pointer-coarse:h-11 pointer-coarse:w-11"
                       >
                         <Eye />
                       </IconButton>
@@ -338,7 +331,6 @@ export function TemplateManagerModal({ isOpen, onClose, accountId }: TemplateMan
                           label={tOrg('copy_to_personal')}
                           onClick={() => void run(() => actions.copyToPersonal(template), () => {})}
                           disabled={busy}
-                          className="pointer-coarse:h-11 pointer-coarse:w-11"
                         >
                           <Copy />
                         </IconButton>

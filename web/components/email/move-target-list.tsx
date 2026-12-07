@@ -211,7 +211,7 @@ export function MoveFolderList({
 
   const recent = !filtering && !noRecent ? model.recent : [];
   const nothing = nodes.length === 0 && others.length === 0;
-  const separator = panel ? <Separator decorative={false} className="my-1" /> : dialog ? <OptionSeparator /> : <ContextMenuSeparator />;
+  const separator = panel ? <Separator decorative={false} /> : dialog ? <OptionSeparator /> : <ContextMenuSeparator />;
   const groupLabel = (text: string, opts: { title?: string; dir?: "auto"; icon?: React.ReactNode } = {}) =>
     panel ? (
       <Text as="div" size="xs" weight="medium" tone="muted" truncate className="px-4 pt-3 pb-1 flex items-center gap-1.5" dir={opts.dir} title={opts.title}>

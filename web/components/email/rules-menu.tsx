@@ -696,7 +696,7 @@ function PanelContent({
       return (
         <>
           {back}
-          <Separator className="my-1" />
+          <Separator />
           <SenderRulePanelItems
             target={target}
             senders={senders}
@@ -711,7 +711,7 @@ function PanelContent({
       return (
         <>
           {back}
-          <Separator className="my-1" />
+          <Separator />
           {model.tags.map((tag) => (
             <PickerRow
               key={tag.id}
@@ -753,9 +753,9 @@ function PanelContent({
     return (
       <>
         {back}
-        <Separator className="my-1" />
+        <Separator />
         {render(model.tree)}
-        <Separator className="my-1" />
+        <Separator />
         <PanelButton
           variant={variant}
           icon={FolderPlus}
@@ -862,7 +862,7 @@ function PanelContent({
           onClick={() => act(() => model.junk && model.run({ kind: "block", junk: toRuleMailbox(target.mailboxes, model.junk) }))}
         />
       )}
-      {(hasSenders || subject.listId) && <Separator className="my-1" />}
+      {(hasSenders || subject.listId) && <Separator />}
       <PanelButton
         variant={variant}
         icon={Plus}

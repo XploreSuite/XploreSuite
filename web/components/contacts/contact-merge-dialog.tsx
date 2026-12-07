@@ -198,17 +198,20 @@ export function ContactMergeDialog({ cards: initialCards, pickFor, candidates = 
       }
     >
       <div className="space-y-3 pt-4" data-testid="merge-preview">
-        <DividedList as="div" className="max-h-96 overflow-y-auto p-3">
-          <KeyValueList
-            dividers
-            items={rows.map((row) => ({
-              id: row.label,
-              label: row.label,
-              value: row.values.map((value, i) => (
-                <div key={i} className={cn("break-words", row.multiline && "whitespace-pre-line")}>{value}</div>
-              )),
-            }))}
-          />
+        <DividedList as="div" className="max-h-96 overflow-y-auto">
+          {/* The rows' inset inside the box's border. */}
+          <div className="p-3">
+            <KeyValueList
+              dividers
+              items={rows.map((row) => ({
+                id: row.label,
+                label: row.label,
+                value: row.values.map((value, i) => (
+                  <div key={i} className={cn("break-words", row.multiline && "whitespace-pre-line")}>{value}</div>
+                )),
+              }))}
+            />
+          </div>
         </DividedList>
         <Text as="p" size="sm" tone="muted">{t("preview_deleted", { names: otherNames })}</Text>
       </div>

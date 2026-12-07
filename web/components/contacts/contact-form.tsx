@@ -1244,11 +1244,16 @@ export function ContactForm({ contact, addressBooks, allKeywords, allOrganizatio
                 );
                 return (
                   <Card key={addr.key ?? `new-${i}`} data-address-layout={style.town} ground="sunken" className="p-3 space-y-2 relative">
-                    <IconButton label={t("remove_entry")} onClick={() => setAddresses(addresses.filter((_, j) => j !== i))} className="absolute top-1 end-1">
-                      <X />
-                    </IconButton>
+                    {/* The remove button sits in the card's top corner; the street field keeps clear of it. */}
+                    <div className="absolute top-1 end-1">
+                      <IconButton label={t("remove_entry")} onClick={() => setAddresses(addresses.filter((_, j) => j !== i))}>
+                        <X />
+                      </IconButton>
+                    </div>
                     {/* Street and house number in one field, in the order the country writes them. */}
-                    <Input value={addr.street} onChange={set("street")} placeholder={t("street")} aria-label={t("street")} className="pe-10" />
+                    <div className="pe-10">
+                      <Input value={addr.street} onChange={set("street")} placeholder={t("street")} aria-label={t("street")} />
+                    </div>
                     {style.town === "postcode-city" ? (
                       <>
                         <div className="grid grid-cols-3 gap-2">
@@ -1343,7 +1348,7 @@ export function ContactForm({ contact, addressBooks, allKeywords, allOrganizatio
 
           {/* Fields most cards don't use, collapsed unless one has a value. */}
           <FormSection icon={MoreHorizontal} title={tx("more_fields")} collapsible defaultOpen={hasMoreFields}>
-            <DividedList as="div" bare className="-my-5">
+            <DividedList as="div" bare>
             {/* Online Services */}
             <FormSection icon={Globe} title={t("online_services")}>
               <div className="space-y-2">
@@ -1549,7 +1554,7 @@ function OrganizationInput({
         <ComposeSuggestions
           id={listId}
           aria-labelledby={id}
-          className="start-0 end-0 top-full mt-1 z-50"
+          className="start-0 end-0 top-full z-50"
           onMouseDown={(e) => e.preventDefault()}
         >
           {suggestions.map((name, index) => (
@@ -1674,7 +1679,7 @@ function CategoryComboBox({
       {isOpen && (suggestions.length > 0 || canAddNew) && (
         <ComposeSuggestions
           aria-label={t("categories")}
-          className="start-0 end-0 top-[calc(100%-1.5rem)] mt-1 z-50"
+          className="start-0 end-0 top-[calc(100%-1.5rem)] z-50"
           onMouseDown={(e) => e.preventDefault()}
           actions={<>
             {suggestions.map(kw => (

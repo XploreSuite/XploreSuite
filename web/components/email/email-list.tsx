@@ -1582,7 +1582,7 @@ export function EmailList({
                 className="flex-nowrap"
               />
             )}
-            <Separator orientation="vertical" className={cn("h-6", batchNarrow ? "mx-0.5" : "mx-1")} />
+            <Separator orientation="vertical" className="h-6" />
             {/* The bar's buttons share one height (R1): 32px icons, and the
                 text button at xs when there is room for it. */}
             {batchNarrow ? (

@@ -149,7 +149,7 @@ export function SieveEditorModal({
                 setValidationResult(null);
               }}
               onKeyDown={handleKeyDown}
-              className="xs-text flex-1 h-full py-2 resize-none leading-[1.5rem]"
+              className="xs-text flex-1 h-full resize-none leading-[1.5rem]"
               data-mono=""
               spellCheck={false}
               aria-label={t("script_content")}

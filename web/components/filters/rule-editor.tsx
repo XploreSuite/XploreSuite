@@ -459,7 +459,7 @@ export function RuleEditor({
   };
 
   const numberBadge = (n: number) => (
-    <Badge aria-hidden variant="outline" className="w-7 h-7 justify-center tabular-nums">
+    <Badge aria-hidden variant="outline" className="h-7 justify-center tabular-nums">
       {n}
     </Badge>
   );
@@ -507,7 +507,7 @@ export function RuleEditor({
       >
         <div className="pt-4 space-y-7">
           <section>
-            <h3 className="xs-heading flex flex-wrap items-center gap-2 mb-3" data-level="3">
+            <h3 className="xs-heading flex flex-wrap items-center gap-2" data-level="3">
               {tEditor("if")}
               <NativeSelect
                 value={matchType}
@@ -632,7 +632,7 @@ export function RuleEditor({
                           aria-invalid={invalid}
                           aria-describedby={invalid ? "rule-conditions-error" : undefined}
                           data-rule-error={invalid}
-                          className="flex-1 min-w-[10rem]"
+                          className="flex-1"
                         />
                       )}
                       {takesNoValue(condition) && <div className="flex-1" />}
@@ -688,7 +688,7 @@ export function RuleEditor({
               </div>
             </div>
             {previewOpen && previewCurrent && previewCurrent.items.length > 0 && (
-              <DividedList className="mt-2 ms-9 max-h-56 overflow-y-auto" data-testid="rule-preview">
+              <DividedList className="max-h-56 overflow-y-auto" data-testid="rule-preview">
                 {previewCurrent.items.map((item) => (
                   <li key={item.id} className="flex items-baseline gap-3 px-3 py-1.5">
                     <Text weight="medium" truncate className="w-32 flex-shrink-0" dir="auto">{item.from}</Text>
@@ -704,7 +704,7 @@ export function RuleEditor({
           </section>
 
           <section>
-            <h3 className="xs-heading mb-2" data-level="3">{t("then")}</h3>
+            <h3 className="xs-heading" data-level="3">{t("then")}</h3>
             <div className="divide-y">
               {thenRow("markRead", checklist.markRead, (on) => update({ markRead: on }))}
               {thenRow("star", checklist.star, (on) => update({ star: on }))}
@@ -786,12 +786,12 @@ export function RuleEditor({
                     title={tWords("filter_values_hint")}
                     aria-invalid={actionInvalid("forward")}
                     data-rule-error={actionInvalid("forward")}
-                    className="flex-1 min-w-[12rem]"
+                    className="flex-1"
                   />
                   <CheckboxField
                     checked={checklist.forward.keepCopy}
                     onCheckedChange={(v) => update({ forward: { ...checklist.forward, keepCopy: v === true } })}
-                    className="items-center gap-1.5"
+                    className="items-center"
                     label={t("forward_keep_copy")}
                   />
                 </div>,
@@ -822,7 +822,7 @@ export function RuleEditor({
                 <CheckboxField
                   checked={!stopProcessing}
                   onCheckedChange={(v) => setStopProcessing(v !== true)}
-                  className="items-center gap-2.5 min-h-9"
+                  className="items-center gap-2.5"
                   label={tEditor("continue_rules")}
                 />
               </div>
@@ -900,7 +900,7 @@ export function RuleEditor({
 function FieldError({ id, text: message }: { id?: string; text: string | null }) {
   if (!message) return null;
   return (
-    <p id={id} role="alert" className="xs-error mt-1.5">
+    <p id={id} role="alert" className="xs-error">
       {message}
     </p>
   );

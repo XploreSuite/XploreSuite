@@ -2,8 +2,8 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslations, useLocale } from 'next-intl';
-import { Search, Star, FileText, Settings } from '@/components/icons';
-import { Input } from '@/components/ui/input';
+import { Star, FileText, Settings } from '@/components/icons';
+import { SearchField } from '@/components/ui/search-field';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { ListRow } from '@/components/ui/list-row';
@@ -103,7 +103,7 @@ export function TemplatePicker({ isOpen, onClose, onSelect, accountId }: Templat
       key={`${source.key}:${template.id}`}
       layout="free"
       onClick={() => handleSelectTemplate(template, source)}
-      className="text-start p-3"
+      className="text-start"
     >
       <div className="flex items-center gap-2 min-w-0">
         {source.kind === 'personal' && template.isFavorite && source !== examplesSource && (
@@ -233,7 +233,7 @@ export function TemplatePicker({ isOpen, onClose, onSelect, accountId }: Templat
         className="max-h-[70vh]"
         bodyClassName="px-0 pb-0 mt-3 border-t"
         footer={
-          <Button variant="outline" size="sm" className="me-auto mt-3 gap-2" onClick={() => setShowManager(true)}>
+          <Button variant="outline" size="sm" className="me-auto mt-3" onClick={() => setShowManager(true)}>
             <Settings className="xs-ic" aria-hidden />
             {t('manage')}
           </Button>
@@ -243,17 +243,13 @@ export function TemplatePicker({ isOpen, onClose, onSelect, accountId }: Templat
         <div onKeyDown={(e) => e.stopPropagation()}>
 
           <div className="px-4 py-2 border-b">
-            <div className="relative">
-              <Search className="xs-ic absolute start-3 top-1/2 -translate-y-1/2" data-size="sm" data-tone="muted" aria-hidden />
-              <Input
-                aria-label={t('search_placeholder')}
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={t('search_placeholder')}
-                className="ps-9 h-9"
-                autoFocus
-              />
-            </div>
+            <SearchField
+              aria-label={t('search_placeholder')}
+              value={searchQuery}
+              onValueChange={setSearchQuery}
+              placeholder={t('search_placeholder')}
+              autoFocus
+            />
           </div>
 
           <div className="overflow-y-auto max-h-[calc(70vh-120px)] p-2">
