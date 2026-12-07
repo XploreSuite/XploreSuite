@@ -36,6 +36,9 @@
 // `mediaType`, its blob's size and server dates; onExists "rename" numbers a clashing name; a folder with
 // children is destroyed only with onDestroyRemoveChildren), and an upload's bytes are kept as a blob
 // (until the next reset), so a test can upload a file and open it.
+// --suite-apps=seeded also offers Sieve (urn:ietf:params:jmap:sieve, with Stalwart's extensions) over an
+// empty script list: SieveScript/get lists, /set keeps (create, update, destroy) until the next reset and
+// /validate accepts every script, enough for Settings > Filters and its rule editor (ui-real-shots).
 // CalendarEvent/set, ContactCard/set, AddressBook/set (and FileNode/set, above) keep what they are sent (create, update by JMAP patch, destroy) until the next
 // reset, with utcStart/utcEnd worked out for created and moved events, so a test can create, edit,
 // answer and delete events and tasks and see the result after a reload.
@@ -174,6 +177,21 @@ const SUITE_APP_CAPABILITIES = {
 /** The directory capability, offered while Principal records are seeded (mock-contacts.ts). */
 const PRINCIPALS_CAPABILITY = "urn:ietf:params:jmap:principals";
 
+/** Sieve, offered while SieveScript records are seeded (an empty list under --suite-apps=seeded). */
+const SIEVE_CAPABILITY = "urn:ietf:params:jmap:sieve";
+const SIEVE_ACCOUNT_CAPABILITY = {
+  implementation: "Stalwart", maxSizeScriptName: 512, maxSizeScript: 102400, maxNumberScripts: 256, maxNumberRedirects: 1,
+  sieveExtensions: [
+    "body", "comparator-i;ascii-casemap", "comparator-i;ascii-numeric", "comparator-i;octet", "convert", "copy", "date",
+    "duplicate", "editheader", "enclose", "encoded-character", "enotify", "envelope", "envelope-deliverby", "envelope-dsn",
+    "environment", "ereject", "extlists", "extracttext", "fcc", "fileinto", "foreverypart", "ihave", "imap4flags",
+    "imapsieve", "include", "index", "mailbox", "mailboxid", "mboxmetadata", "mime", "redirect-deliverby", "redirect-dsn",
+    "regex", "reject", "relational", "replace", "servermetadata", "spamtest", "spamtestplus", "special-use", "subaddress",
+    "vacation", "vacation-seconds", "variables", "virustest",
+  ],
+  notificationMethods: ["mailto"], externalLists: null,
+};
+
 /** The quota capability, offered while a Quota record is seeded (mock-files.ts). */
 const QUOTA_CAPABILITY = "urn:ietf:params:jmap:quota";
 
@@ -183,6 +201,7 @@ export function jmapSession({ suiteApps = false } = {}) {
     ...(suiteApps && recordsOf("Principal").length > 0 ? { [PRINCIPALS_CAPABILITY]: {} } : {}),
     ...(suiteApps && recordsOf("Quota").length > 0 ? { [QUOTA_CAPABILITY]: {} } : {}),
   };
+  const sieve = suiteApps && FIXTURES.SieveScript !== undefined;
   const mailCapability = {
     maxMailboxesPerEmail: null, maxMailboxDepth: 10, maxSizeMailboxName: 255,
     maxSizeAttachmentsPerEmail: 50_000_000, emailQuerySortOptions: ["receivedAt", "from", "to", "subject", "size"],
@@ -201,6 +220,7 @@ export function jmapSession({ suiteApps = false } = {}) {
       "urn:ietf:params:jmap:metadata": {},
       ...(suiteApps ? SUITE_APP_CAPABILITIES : {}),
       ...seeded,
+      ...(sieve ? { [SIEVE_CAPABILITY]: {} } : {}),
     },
     accounts: {
       [E2E_ACCOUNT_ID]: {
@@ -215,6 +235,7 @@ export function jmapSession({ suiteApps = false } = {}) {
           "urn:ietf:params:jmap:metadata": { dataTypes: { Mailbox: { supportsVendorNamespaces: true, supportsPrivate: true } } },
           ...(suiteApps ? SUITE_APP_CAPABILITIES : {}),
           ...seeded,
+          ...(sieve ? { [SIEVE_CAPABILITY]: SIEVE_ACCOUNT_CAPABILITY } : {}),
         },
       },
     },
@@ -224,7 +245,7 @@ export function jmapSession({ suiteApps = false } = {}) {
       "urn:ietf:params:jmap:submission": E2E_ACCOUNT_ID,
       "urn:ietf:params:jmap:vacationresponse": E2E_ACCOUNT_ID,
       "urn:stalwart:jmap": E2E_ACCOUNT_ID,
-      ...(suiteApps ? Object.fromEntries([...Object.keys(SUITE_APP_CAPABILITIES), ...Object.keys(seeded)].map((c) => [c, E2E_ACCOUNT_ID])) : {}),
+      ...(suiteApps ? Object.fromEntries([...Object.keys(SUITE_APP_CAPABILITIES), ...Object.keys(seeded), ...(sieve ? [SIEVE_CAPABILITY] : [])].map((c) => [c, E2E_ACCOUNT_ID])) : {}),
     },
     username: E2E_USER,
     apiUrl: "/jmap/",
@@ -465,7 +486,21 @@ export function eventUtcBounds(record) {
 }
 
 /** The types whose /set the emulator keeps until the next reset (see the header). */
-const KEPT_TYPES = new Set(["CalendarEvent", "ContactCard", "AddressBook"]);
+const KEPT_TYPES = new Set(["CalendarEvent", "ContactCard", "AddressBook", "SieveScript"]);
+
+/** SieveScript/set: kept as the other kept types, then RFC 9661's activation on success. */
+function setSieveScripts(args, accountId) {
+  const result = setKeptRecords("SieveScript", args, accountId);
+  const scripts = FIXTURES.SieveScript;
+  for (const script of scripts) script.isActive ??= false;
+  if (args.onSuccessDeactivateScript) for (const script of scripts) script.isActive = false;
+  const ref = args.onSuccessActivateScript;
+  if (typeof ref === "string") {
+    const id = ref.startsWith("#") ? result.created?.[ref.slice(1)]?.id : ref;
+    if (id) for (const script of scripts) script.isActive = script.id === id;
+  }
+  return result;
+}
 
 /** A FileNode/query filter over one node: parentId (null: the root) and name (contains, any case). */
 function fileNodeMatches(filter, node) {
@@ -590,7 +625,7 @@ function setKeptRecords(type, args, accountId) {
   const records = (FIXTURES[type] ??= []);
   const created = {};
   for (const [key, value] of Object.entries(args.create ?? {})) {
-    const id = `${type === "CalendarEvent" ? "new" : type === "ContactCard" ? "new-card" : "new-book"}-${++setCounter}`;
+    const id = `${type === "CalendarEvent" ? "new" : type === "ContactCard" ? "new-card" : type === "SieveScript" ? "new-script" : "new-book"}-${++setCounter}`;
     const record = { ...structuredClone(value), id };
     if (record["@type"] === "Event") record.baseEventId ??= id;
     Object.assign(record, eventUtcBounds(record));
@@ -680,6 +715,8 @@ function answer(type, method, args) {
     }
     case "getAvailability":
       return { accountId, list: [] };
+    case "validate":
+      return { accountId, error: null };
     case "changes":
       return {
         accountId, oldState: args.sinceState ?? "s1", newState: "s1", hasMoreChanges: false,
@@ -689,6 +726,7 @@ function answer(type, method, args) {
       return { accountId, oldQueryState: args.sinceQueryState ?? "q1", newQueryState: "q1", added: [], removed: [], total: recordsOf(type).length };
     case "set": {
       if (type === "FileNode") return setFileNodes(args, accountId);
+      if (type === "SieveScript") return setSieveScripts(args, accountId);
       if (KEPT_TYPES.has(type)) return setKeptRecords(type, args, accountId);
       const created = {};
       for (const key of Object.keys(args.create ?? {})) created[key] = { id: `new-${++setCounter}` };
@@ -1131,6 +1169,7 @@ async function main() {
     seedMailbox(await import(pathToFileURL(join(HERE, "mock-calendar.ts")).href));
     seedMailbox(await import(pathToFileURL(join(HERE, "mock-contacts.ts")).href));
     seedMailbox(await import(pathToFileURL(join(HERE, "mock-files.ts")).href));
+    seedMailbox({ fixtures: { SieveScript: [] } });
   }
   if (!bundle) {
     console.error("[xs-stalwart] --bundle=<zip or unpacked export> is required");

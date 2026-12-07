@@ -155,3 +155,27 @@ describe('the emulator with the Files seed', () => {
     expect(left).toContain('fn-invoices');
   });
 });
+
+describe('the emulator\'s Sieve stub (--suite-apps=seeded)', () => {
+  it('offers Sieve only with SieveScript records seeded, with Stalwart\'s extensions', () => {
+    expect(server.jmapSession({ suiteApps: true }).capabilities).not.toHaveProperty(['urn:ietf:params:jmap:sieve']);
+    server.seedMailbox({ fixtures: { SieveScript: [] } });
+    const session = server.jmapSession({ suiteApps: true });
+    expect(session.capabilities).toHaveProperty(['urn:ietf:params:jmap:sieve']);
+    const caps = (session.accounts.c1.accountCapabilities as Record<string, unknown>)['urn:ietf:params:jmap:sieve'] as { sieveExtensions: string[] };
+    expect(caps.sieveExtensions).toEqual(expect.arrayContaining(['include', 'fileinto', 'copy', 'envelope', 'vacation']));
+    expect((session.primaryAccounts as Record<string, string>)['urn:ietf:params:jmap:sieve']).toBe('c1');
+    expect(server.jmapSession({ suiteApps: false }).capabilities).not.toHaveProperty(['urn:ietf:params:jmap:sieve']);
+  });
+
+  it('keeps a script, activates it on success and validates anything', () => {
+    server.seedMailbox({ fixtures: { SieveScript: [] } });
+    const [, set] = call('SieveScript/set', { create: { s: { name: 'managed', blobId: 'b1' } }, onSuccessActivateScript: '#s' });
+    const id = set.created.s.id as string;
+    const [, got] = call('SieveScript/get', {});
+    expect(got.list).toEqual([expect.objectContaining({ id, name: 'managed', blobId: 'b1', isActive: true })]);
+    call('SieveScript/set', { onSuccessDeactivateScript: true });
+    expect(call('SieveScript/get', {})[1].list[0].isActive).toBe(false);
+    expect(call('SieveScript/validate', { blobId: 'b1' })[1]).toEqual({ accountId: 'c1', error: null });
+  });
+});
