@@ -92,6 +92,12 @@
 // region > Time zone open at 390x844 on a touch screen), search-picker-desktop (the same list open at
 // 1440x900 with a mouse, its search focused) and calendar-sidebar-row (a calendar row
 // hovered, its menu button). "Held back": the screen's own page.route leaves those calls unanswered.
+// Settings screens (real-only: the mock has no settings screen; before/after shots of the settings
+// phase): settings-<page> for each page of the nav at 1440 wide (account, appearance, language,
+// notifications, security, message-list, reading, composing, organize, filters, vacation, recovery,
+// calendar, contacts, files, office, privacy, sharing, accessibility, offline, addons, backup,
+// troubleshooting, about), settings-nav-phone and settings-appearance-phone (390x844); each grows
+// the window to the page's whole height.
 // A screen with its own window (viewport) is a touch screen (hasTouch: a coarse pointer) unless it
 // says touch: false.
 // --clip=pane crops to the screen's pane (the part the mock's matching element shows).
@@ -238,6 +244,65 @@ const IMPORT_EML = {
     "",
   ].join("\r\n")),
 };
+// ---- Settings screens (real-only: the mock has no settings screen): settings-<page> for each page
+// of the nav (lib/settings-routes.ts SETTINGS_NAV) at 1440 wide, settings-nav-phone (the page list
+// at 390x844) and settings-appearance-phone (one page at 390x844). Each grows the window to the
+// page's whole height first (fullHeight), so one picture holds the whole page; --clip=pane crops to
+// the settings shell.
+/** Settings pages: screen name -> address under /settings (a Mail page under /settings/mail). */
+const SETTINGS_PAGES = {
+  account: "account", appearance: "appearance", language: "language", notifications: "notifications",
+  security: "security", "message-list": "mail/message_list", reading: "mail/reading", composing: "mail/composing",
+  organize: "mail/organize", filters: "mail/filters", vacation: "mail/vacation", recovery: "mail/recovery",
+  calendar: "calendar", contacts: "contacts", files: "files", office: "office", privacy: "privacy",
+  sharing: "sharing", accessibility: "accessibility", offline: "offline", addons: "addons", backup: "backup",
+  troubleshooting: "troubleshooting", about: "about",
+};
+const SETTINGS_SHELL = ".xs-set-shell";
+/** The settled page: its body drawn, the nav's entries there (desktop: the nav beside it). */
+const SETTINGS_READY = '.xs-set-page-body > *, nav.xs-set-nav[data-phone] [data-testid^="settings-tab-"]';
+/**
+ * The window grown by what the shell's scrolling columns hide (at most 8000px tall), so the shot
+ * holds the whole page and the whole nav, then no busy or loading parts left in it.
+ */
+async function fullHeight(page) {
+  const grow = await page.evaluate(() => {
+    // the page's <main> and the nav's own scroller, whichever needs more
+    const scrollers = [...document.querySelectorAll(".xs-set-shell *")].filter((el) => {
+      const y = getComputedStyle(el).overflowY;
+      return (y === "auto" || y === "scroll") && el.scrollHeight > el.clientHeight;
+    });
+    return Math.max(0, ...scrollers.map((el) => el.scrollHeight - el.clientHeight));
+  });
+  const size = page.viewportSize();
+  if (grow > 0) await page.setViewportSize({ width: size.width, height: Math.min(8000, size.height + grow + 8) });
+  await page.waitForFunction(
+    () => !document.querySelector('.xs-set-shell [aria-busy="true"], .xs-set-shell .animate-pulse, .xs-set-shell [data-skeleton]'),
+    null, { timeout: 30000 },
+  ).catch(() => {});
+}
+function settingsScreens() {
+  const screens = {};
+  for (const [name, address] of Object.entries(SETTINGS_PAGES)) {
+    screens[`settings-${name}`] = {
+      realOnly: true, suiteApps: true, path: `/settings/${address}`, viewport: { width: 1440, height: 900 }, touch: false,
+      ready: SETTINGS_READY, pane: SETTINGS_SHELL, steps: fullHeight,
+      note: `Settings > ${name} at 1440 wide, the window grown to the whole page`,
+    };
+  }
+  screens["settings-nav-phone"] = {
+    realOnly: true, suiteApps: true, path: "/settings", viewport: PHONE,
+    ready: 'nav.xs-set-nav[data-phone] [data-testid^="settings-tab-"]', pane: SETTINGS_SHELL, steps: fullHeight,
+    note: "Settings' page list at 390x844 on a touch screen, the window grown to the whole list",
+  };
+  screens["settings-appearance-phone"] = {
+    realOnly: true, suiteApps: true, path: "/settings/appearance", viewport: PHONE,
+    ready: ".xs-set-page-body > *, [data-testid=\"xs-theme-picker\"]", pane: SETTINGS_SHELL, steps: fullHeight,
+    note: "Settings > Appearance at 390x844 on a touch screen, the window grown to the whole page",
+  };
+  return screens;
+}
+
 const SCREENS = {
   "mail-list": {
     path: "/mail", ready: ROW, pane: LIST,
@@ -588,7 +653,9 @@ const SCREENS = {
       await page.locator(`${CALENDAR_ROW} [aria-haspopup="menu"]`).first().waitFor({ timeout: 30000 });
     },
   },
+  ...settingsScreens(),
 };
+
 
 
 /** The run's today in IST (the e2e clock; the real date elsewhere), `days` on, as YYYY-MM-DD. */

@@ -11,7 +11,10 @@
 //                   Renders brand/style-options/index.html (the five style mocks; --theme 1..5 in
 //                   page order: calm-indigo, crisp-grid, friendly-rounded, bold-navy, paper-ink) and
 //                   crops the element inside that theme's light or dark mock.
-//   side by side:   node scripts/ui-shots.mjs pair --left=a.png --right=b.png --out=c.png --label="..."
+//   side by side:   node scripts/ui-shots.mjs pair --left=a.png --right=b.png --out=c.png --label="..." \
+//                        [--left-label=BEFORE --right-label=AFTER]
+//                   Each picture's caption is its side's label and --label (MOCK / LIBRARY unless
+//                   --left-label/--right-label say otherwise: BEFORE / AFTER for a before/after pair).
 //
 // Uses the Playwright Chromium already installed for the web e2e suite. Local files and 127.0.0.1 only,
 // except the mock page's Google Fonts stylesheet.
@@ -105,11 +108,15 @@ async function mock() {
 async function pair() {
   const a = readFileSync(resolve(args.left)).toString("base64");
   const b = readFileSync(resolve(args.right)).toString("base64");
-  const label = args.label || "";
+  // captions are text: escaped, never markup
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const label = esc(args.label || "");
+  const leftLabel = esc(args["left-label"] || "MOCK");
+  const rightLabel = esc(args["right-label"] || "LIBRARY");
   const html = `<!doctype html><body style="margin:0;font:13px system-ui;background:#888">
 <div style="display:flex;gap:16px;padding:12px;align-items:flex-start">
-<figure style="margin:0;background:#fff;padding:8px"><figcaption>MOCK ${label}</figcaption><img style="display:block;max-width:900px" src="data:image/png;base64,${a}"></figure>
-<figure style="margin:0;background:#fff;padding:8px"><figcaption>LIBRARY ${label}</figcaption><img style="display:block;max-width:900px" src="data:image/png;base64,${b}"></figure>
+<figure style="margin:0;background:#fff;padding:8px"><figcaption>${leftLabel} ${label}</figcaption><img style="display:block;max-width:900px" src="data:image/png;base64,${a}"></figure>
+<figure style="margin:0;background:#fff;padding:8px"><figcaption>${rightLabel} ${label}</figcaption><img style="display:block;max-width:900px" src="data:image/png;base64,${b}"></figure>
 </div></body>`;
   await withPage(2000, async (page) => {
     await page.setContent(html);
