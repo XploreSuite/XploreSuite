@@ -383,6 +383,9 @@ textarea.xs-input[data-autosize] { resize: none; field-sizing: content; }
 .xs-timepicker > .xs-listbox { min-width: 100%; width: max-content; }
 .xs-timepicker .xs-listbox-viewport { max-height: 240px; }
 .xs-timepicker .xs-option { min-height: 30px; padding-block: 6px; font-variant-numeric: tabular-nums; }
+/* a finger-sized target on a touch screen, as .xs-menu-item and .xs-seg-item; after the sized option rules
+   and as specific as them, so time-picker rows keep it too */
+@media (pointer: coarse) { .xs-option, .xs-timepicker .xs-option { min-height: 44px; } }
 
 /* SearchField parts */
 .xs-search > .xs-input { padding-inline-end: 36px; }

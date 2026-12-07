@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
+import * as fs from "fs";
+import * as path from "path";
 import { OptionGroup, OptionList, OptionRow, OptionSeparator } from "../option-list";
 
 function folders(onPick = vi.fn()) {
@@ -91,5 +93,23 @@ describe("OptionList", () => {
     expect(screen.getByRole("option", { name: "Inbox" })).toHaveAttribute("aria-selected", "true");
     screen.getByRole("option", { name: "Archive" }).focus();
     expect(screen.getByRole("option", { name: "Inbox" })).toHaveAttribute("aria-selected", "true");
+  });
+});
+
+// jsdom can't match `pointer: coarse`, so this reads the rule from the stylesheet: every option row,
+// time-picker rows included, is 44px tall on a touch screen, and no later sized rule undoes it.
+describe("option rows on a touch screen", () => {
+  it("get a 44px minimum height under a coarse pointer, after and as specific as the sized option rules", () => {
+    const css = fs.readFileSync(path.join(__dirname, "..", "styles", "inputs.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+    const coarse = css.match(/@media \(pointer: coarse\) \{\s*([^{}]+)\{\s*min-height: 44px;\s*\}\s*\}/);
+    expect(coarse).not.toBeNull();
+    const selectors = coarse![1].split(",").map((s) => s.trim());
+    expect(selectors).toEqual(expect.arrayContaining([".xs-option", ".xs-timepicker .xs-option"]));
+    const at = css.indexOf(coarse![0]);
+    for (const sized of css.matchAll(/([^{}]*\.xs-option[^{}]*)\{[^}]*min-height/g)) {
+      if (sized.index! >= at && sized.index! < at + coarse![0].length) continue; // the touch rule itself
+      if (sized.index! > at) throw new Error(`sized option rule after the touch rule: ${sized[1].trim()}`);
+      for (const sel of sized[1].split(",").map((s) => s.trim())) expect(selectors).toContain(sel);
+    }
   });
 });
