@@ -7,18 +7,75 @@
 // --suite-apps=seeded or that control call, in memory, per run or per test.
 //
 // - three address books: Kovalam Spice (default), Suppliers, Personal
-// - people with and without a photo (Stalwart 1.0's shape: a `blobId`, served at /jmap/download),
+// - people with and without a photo (Stalwart 1.0's shape: a `blobId`, served at /jmap/download; a
+//   small PNG portrait drawn here, as the app shows raster photos only: an SVG one stays inert),
 //   with work and private details, an organisation card, one with a phone only
 // - groups: Kitchen team, Spice suppliers, Family (members keyed by the cards' uids)
 // - one duplicate pair: Rajesh Pillai in Suppliers and in Personal (the same name and phone)
 // - the directory (RFC 9670 principals): the restaurant's people, a group address and a room
-// All people and addresses are fictional, on .example domains; the portraits are the demo's own
-// (web/public/demo/portraits).
+// All people and addresses are fictional, on .example domains.
 //
 // Plain data with erasable types only: node loads this file directly (type stripping).
-import { readFileSync } from "node:fs";
+import { deflateSync } from "node:zlib";
 
-const PORTRAITS = new URL("../../public/demo/portraits/", import.meta.url);
+/** A portrait's colours: background, skin, hair, clothes (#rrggbb). */
+type Palette = [string, string, string, string];
+
+const CRC_TABLE = Array.from({ length: 256 }, (_, n) => {
+  let c = n;
+  for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+  return c >>> 0;
+});
+function crc32(bytes: Uint8Array): number {
+  let c = 0xffffffff;
+  for (const b of bytes) c = CRC_TABLE[(c ^ b) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+function chunk(type: string, data: Uint8Array): Buffer {
+  const head = Buffer.alloc(8);
+  head.writeUInt32BE(data.length, 0);
+  head.write(type, 4, "latin1");
+  const crc = Buffer.alloc(4);
+  crc.writeUInt32BE(crc32(Buffer.concat([head.subarray(4), data])), 0);
+  return Buffer.concat([head, data, crc]);
+}
+const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+
+/** A 96x96 PNG head-and-shoulders portrait in four flat colours (antialiased edges). */
+function portrait([bg, skin, hair, clothes]: Palette): Buffer {
+  const size = 96;
+  const [B, S, H, C] = [bg, skin, hair, clothes].map(rgb);
+  const raw = Buffer.alloc(size * (size * 3 + 1));
+  const inside = (x: number, y: number, cx: number, cy: number, rx: number, ry: number) =>
+    ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1;
+  for (let y = 0; y < size; y++) {
+    raw[y * (size * 3 + 1)] = 0;
+    for (let x = 0; x < size; x++) {
+      // 2x2 supersampling for soft edges
+      const sum = [0, 0, 0];
+      for (const [dx, dy] of [[0.25, 0.25], [0.75, 0.25], [0.25, 0.75], [0.75, 0.75]]) {
+        const px = x + dx, py = y + dy;
+        let c = B;
+        if (inside(px, py, 48, 104, 38, 30)) c = C; // shoulders
+        if (inside(px, py, 48, 70, 9, 10)) c = S; // neck
+        if (inside(px, py, 48, 44, 18, 21)) c = S; // face
+        if (inside(px, py, 48, 34, 20, 15) && py < 38) c = H; // hair
+        for (let i = 0; i < 3; i++) sum[i] += c[i];
+      }
+      const o = y * (size * 3 + 1) + 1 + x * 3;
+      for (let i = 0; i < 3; i++) raw[o + i] = Math.round(sum[i] / 4);
+    }
+  }
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(size, 0);
+  ihdr.writeUInt32BE(size, 4);
+  ihdr[8] = 8; // bit depth
+  ihdr[9] = 2; // RGB
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk("IHDR", ihdr), chunk("IDAT", deflateSync(raw)), chunk("IEND", new Uint8Array(0)),
+  ]);
+}
 
 type Book = "ab-team" | "ab-suppliers" | "ab-personal";
 
@@ -28,7 +85,7 @@ interface SeedContact {
   email?: string; email2?: string; phone?: string; mobile?: string;
   org?: string; unit?: string; title?: string;
   address?: { street: string; locality: string; region?: string; postcode: string; country: string };
-  note?: string; birthday?: string; portrait?: string; keywords?: string[];
+  note?: string; birthday?: string; portrait?: Palette; keywords?: string[];
 }
 
 const uid = (id: string) => `urn:uuid:7c1e${id.replace(/[^a-z0-9]/g, "").padEnd(28, "0").slice(0, 28)}`;
@@ -36,13 +93,13 @@ const uid = (id: string) => `urn:uuid:7c1e${id.replace(/[^a-z0-9]/g, "").padEnd(
 const CONTACTS: SeedContact[] = [
   // the restaurant (Kovalam Spice)
   { id: "ct-priya", given: "Priya", surname: "Menon", book: "ab-team", email: "priya@kovalamspice.example",
-    mobile: "+91 94470 10101", org: "Kovalam Spice", unit: "Kitchen", title: "Head chef", portrait: "priya-sharma",
+    mobile: "+91 94470 10101", org: "Kovalam Spice", unit: "Kitchen", title: "Head chef", portrait: ["#f3d9c4", "#a86b4a", "#1f1a17", "#b4411f"],
     keywords: ["Kitchen"] },
   { id: "ct-arun", given: "Arun", surname: "Thomas", book: "ab-team", email: "arun@kovalamspice.example",
-    mobile: "+91 94470 10202", org: "Kovalam Spice", unit: "Kitchen", title: "Sous chef", portrait: "david-park",
+    mobile: "+91 94470 10202", org: "Kovalam Spice", unit: "Kitchen", title: "Sous chef", portrait: ["#d6e4ef", "#8d5a3b", "#191512", "#2f5d8a"],
     keywords: ["Kitchen"] },
   { id: "ct-leela", given: "Leela", surname: "Varma", book: "ab-team", email: "leela@kovalamspice.example",
-    phone: "+91 471 248 0303", org: "Kovalam Spice", title: "Front of house manager", portrait: "maria-lopez" },
+    phone: "+91 471 248 0303", org: "Kovalam Spice", title: "Front of house manager", portrait: ["#e7dcf2", "#b9805c", "#2b211c", "#6b3f8f"] },
   { id: "ct-meera", given: "Meera", surname: "Nambiar", book: "ab-team", email: "meera@kovalamspice.example",
     org: "Kovalam Spice", unit: "Kitchen", title: "Pastry chef", keywords: ["Kitchen"] },
   { id: "ct-joseph", given: "Joseph", surname: "Kurian", book: "ab-team", email: "accounts@kovalamspice.example",
@@ -50,7 +107,7 @@ const CONTACTS: SeedContact[] = [
     note: "GST returns by the 20th of each month." },
   // suppliers
   { id: "ct-rajesh", given: "Rajesh", surname: "Pillai", book: "ab-suppliers", email: "rajesh@malabarestates.example",
-    phone: "+91 484 266 0505", org: "Malabar Estates", title: "Sales manager", portrait: "ahmed-hassan",
+    phone: "+91 484 266 0505", org: "Malabar Estates", title: "Sales manager", portrait: ["#dcebd8", "#7a4b2f", "#242424", "#3f6b3a"],
     address: { street: "Spice Board Road 12", locality: "Kochi", region: "Kerala", postcode: "682003", country: "India" },
     note: "Cardamom 8 mm bold; December lot booked." },
   { id: "ct-fatima", given: "Fatima", surname: "Rahman", book: "ab-suppliers", email: "fatima@cochinseafood.example",
@@ -66,13 +123,13 @@ const CONTACTS: SeedContact[] = [
   { id: "ct-rajesh-personal", given: "Rajesh", surname: "Pillai", book: "ab-personal", mobile: "0484 266 0505",
     email: "rajesh.pillai@mail.example", note: "From the Kochi spice fair." },
   { id: "ct-saraswathi", given: "Saraswathi", surname: "Nair", book: "ab-personal", mobile: "+91 94470 41010",
-    birthday: "1958-12-06", portrait: "lena-hoffmann",
+    birthday: "1958-12-06", portrait: ["#f6e7c8", "#c08d6b", "#d9d6d2", "#a2652f"],
     address: { street: "TC 14/220, Vazhuthacaud", locality: "Thiruvananthapuram", region: "Kerala", postcode: "695014", country: "India" } },
   { id: "ct-deepa", given: "Deepa", surname: "Krishnan", book: "ab-personal", email: "deepa.k@mail.example",
     mobile: "+91 98460 51111" },
   { id: "ct-suresh", prefix: "Dr.", given: "Suresh", surname: "Babu", book: "ab-personal", phone: "+91 471 232 1212",
     org: "Vazhuthacaud Dental Clinic", title: "Dentist" },
-  { id: "ct-kavya", given: "Kavya", surname: "Raman", book: "ab-personal", email: "kavya@mail.example", portrait: "sofia-russo" },
+  { id: "ct-kavya", given: "Kavya", surname: "Raman", book: "ab-personal", email: "kavya@mail.example", portrait: ["#f5d6dc", "#c58f6e", "#3a2418", "#c2546e"] },
 ];
 
 const GROUPS: Array<{ id: string; name: string; book: Book; members: string[] }> = [
@@ -113,7 +170,7 @@ function card(c: SeedContact) {
     ] } } } : {}),
     ...(c.note ? { notes: { n1: { "@type": "Note", note: c.note, created: STAMP } } } : {}),
     ...(c.birthday ? { anniversaries: { b1: { "@type": "Anniversary", kind: "birth", date: { "@type": "PartialDate", year: Number(c.birthday.slice(0, 4)), month: Number(c.birthday.slice(5, 7)), day: Number(c.birthday.slice(8, 10)) } } } } : {}),
-    ...(c.portrait ? { media: { m1: { "@type": "Media", kind: "photo", blobId: `blob-${c.id}`, mediaType: "image/svg+xml" } } } : {}),
+    ...(c.portrait ? { media: { m1: { "@type": "Media", kind: "photo", blobId: `blob-${c.id}`, mediaType: "image/png" } } } : {}),
     ...(c.keywords ? { keywords: Object.fromEntries(c.keywords.map((k) => [k, true])) } : {}),
   };
 }
@@ -131,7 +188,7 @@ function book(id: Book, name: string, sortOrder: number, isDefault = false) {
   return { id, name, description: null, sortOrder, isDefault, isSubscribed: true, myRights: { ...RIGHTS, mayDelete: !isDefault }, shareWith: null };
 }
 
-const principal = (id: string, type: string, name: string, email: string | null, description: string | null = null) =>
+const principal = (id: string, type: string, name: string, email: string | null, description: string) =>
   ({ id, type, name, description, email, timeZone: "Asia/Kolkata" });
 
 /** The seed: {fixtures, blobs} as the emulator's --seed and POST /__xs-mock/seed take them. */
@@ -141,20 +198,21 @@ export function contactsSeed() {
       AddressBook: [book("ab-team", "Kovalam Spice", 1, true), book("ab-suppliers", "Suppliers", 2), book("ab-personal", "Personal", 3)],
       ContactCard: [...CONTACTS.map(card), ...GROUPS.map(group)],
       Principal: [
-        principal("pr-anitha", "individual", "Anitha Nair", "admin@example.test", "Owner"),
-        principal("pr-priya", "individual", "Priya Menon", "priya@kovalamspice.example", "Head chef"),
-        principal("pr-arun", "individual", "Arun Thomas", "arun@kovalamspice.example", "Sous chef"),
-        principal("pr-leela", "individual", "Leela Varma", "leela@kovalamspice.example", "Front of house manager"),
-        principal("pr-meera", "individual", "Meera Nambiar", "meera@kovalamspice.example", "Pastry chef"),
-        principal("pr-joseph", "individual", "Joseph Kurian", "accounts@kovalamspice.example", "Accounts"),
-        principal("pr-sanjay", "individual", "Sanjay Warrier", "sanjay@kovalamspice.example", "IT and bookings"),
-        principal("pr-nisha", "individual", "Nisha Paul", "nisha@kovalamspice.example", "Marketing"),
-        principal("pr-kitchen", "group", "Kitchen", "kitchen@kovalamspice.example", "Everyone in the kitchen"),
-        principal("pr-tasting", "location", "Tasting room", null, "First floor, seats 8"),
+        // Stalwart's shape: `name` is the login, `description` the person's (or the room's) name.
+        principal("pr-anitha", "individual", "admin", "admin@example.test", "Anitha Nair"),
+        principal("pr-priya", "individual", "priya", "priya@kovalamspice.example", "Priya Menon"),
+        principal("pr-arun", "individual", "arun", "arun@kovalamspice.example", "Arun Thomas"),
+        principal("pr-leela", "individual", "leela", "leela@kovalamspice.example", "Leela Varma"),
+        principal("pr-meera", "individual", "meera", "meera@kovalamspice.example", "Meera Nambiar"),
+        principal("pr-joseph", "individual", "accounts", "accounts@kovalamspice.example", "Joseph Kurian"),
+        principal("pr-sanjay", "individual", "sanjay", "sanjay@kovalamspice.example", "Sanjay Warrier"),
+        principal("pr-nisha", "individual", "nisha", "nisha@kovalamspice.example", "Nisha Paul"),
+        principal("pr-kitchen", "group", "kitchen", "kitchen@kovalamspice.example", "Kitchen"),
+        principal("pr-tasting", "location", "tasting-room", null, "Tasting room"),
       ],
     },
     blobs: Object.fromEntries(CONTACTS.filter((c) => c.portrait).map((c) => [
-      `blob-${c.id}`, { type: "image/svg+xml", data: readFileSync(new URL(`${c.portrait}.svg`, PORTRAITS), "utf8") },
+      `blob-${c.id}`, { type: "image/png", data: portrait(c.portrait!) },
     ])),
   };
 }

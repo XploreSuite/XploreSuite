@@ -276,7 +276,8 @@ const SCREENS = {
     note: "the company directory (the emulator's principals: people, a group address, a room)",
     steps: async (page) => {
       await page.locator('[data-testid="contacts-directory-entry"]').click();
-      await page.getByText("Sanjay Warrier").first().waitFor({ timeout: 30000 });
+      // its list, once the directory has answered (empty or not: the screen as it comes)
+      await page.locator('main [role="list"]').first().waitFor({ timeout: 30000 });
     },
   },
   "contacts-phone-list": {

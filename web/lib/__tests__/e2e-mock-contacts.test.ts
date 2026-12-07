@@ -39,8 +39,9 @@ describe('mock-contacts seed', () => {
     expect(cards().filter((c) => c.kind === 'individual' && !c.media).length).toBeGreaterThanOrEqual(5);
     for (const card of withPhoto) {
       const blobId = Object.values(card.media!)[0].blobId!;
-      expect(seed.blobs[blobId]?.type).toBe('image/svg+xml');
-      expect(seed.blobs[blobId].data).toMatch(/^<svg[\s>]/);
+      expect(seed.blobs[blobId]?.type).toBe('image/png');
+      expect([...seed.blobs[blobId].data.subarray(0, 8)]).toEqual([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+      expect(seed.blobs[blobId].data.length).toBeGreaterThan(500);
     }
   });
 
@@ -93,7 +94,8 @@ describe('the emulator with the contacts seed', () => {
   it('lists the directory with Principal/query and answers availability with no busy time', () => {
     const ids = (filter?: unknown) => call('Principal/query', filter ? { filter } : {})[1].ids as string[];
     expect(ids()).toHaveLength(10);
-    expect(ids({ text: 'chef' })).toEqual(['pr-priya', 'pr-arun', 'pr-meera']);
+    expect(ids({ text: 'nambiar' })).toEqual(['pr-meera']);
+    expect(ids({ name: 'kitchen' })).toEqual(['pr-kitchen']);
     expect(ids({ email: 'PRIYA@kovalamspice.example' })).toEqual(['pr-priya']);
     expect(ids({ type: 'location' })).toEqual(['pr-tasting']);
     expect(call('Principal/getAvailability', { id: 'pr-priya' })[1]).toEqual({ accountId: 'c1', list: [] });
