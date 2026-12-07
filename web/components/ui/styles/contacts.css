@@ -1,0 +1,69 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+ * XploreSuite component library: the contacts app's parts (../contacts.tsx), drawn so any list app can
+ * use them: the app ground, Mountain View's content card, a list row whose menu is open, the sticky
+ * letter heading of an A-Z list, the folding filter panel under a list toolbar, a three-state filter
+ * chip and the count at a button's corner. See base.css for the conventions.
+ *
+ *   <div class="xs-app-ground" [data-canvas]>                 an app's ground (Mountain View: its canvas)
+ *   <div class="xs-app-card">                                  Mountain View's content card on a desktop
+ *   <div class="xs-row" data-layout="free" [data-menu-open]>   a row whose context menu is open
+ *   <div class="xs-list-letter">                               ListLetter: the letter over an A-Z group
+ *   <div class="xs-filter-panel"> <hr class="xs-sep">          FilterPanel: a list's filters, folding open
+ *   <button class="xs-chip" data-tri="on|off">                 TriStateChip: must have / must not have / any
+ *   <span class="xs-corner-count">                             CornerCount: a small count on a button's corner
+ *
+ * Screens own the layout (position, size, padding, gaps); colours, type, corners and motion come from here. */
+
+/* ---------------------------------------------------------------- app frame */
+.xs-app-ground { background: var(--xs-c-surface); color: var(--xs-c-text); }
+/* Mountain View: the canvas behind its cards, faintly tinted with the primary colour */
+.xs-app-ground[data-canvas] { background: color-mix(in oklab, var(--xs-c-primary) 4%, var(--xs-c-surface)); }
+/* The content card Mountain View lays on its canvas on a desktop (the page skeletons' row; the running
+ * app marks its row data-mv-card). The screen sets the card's margins. */
+@media (min-width: 37.5rem) {
+  :where([data-interface-layout="mountain-view"]) .xs-app-card {
+    border-radius: var(--mv-card-radius, var(--xs-r-frame));
+    background: var(--xs-c-surface);
+  }
+}
+
+/* ---------------------------------------------------------------- list rows */
+/* A row whose context menu is open keeps the hover fill, so it is clear whose menu it is. */
+.xs-row[data-menu-open]:not([aria-selected="true"], [aria-current="true"], [data-checked]) { background: var(--xs-c-hover); }
+
+/* ListLetter: the letter over a group of an A-Z list; it sticks to the top while its rows scroll under it. */
+.xs-list-letter {
+  background: color-mix(in srgb, var(--xs-c-surface) 90%, transparent);
+  -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+  color: var(--xs-c-muted);
+  font-size: 11px; font-weight: 500; line-height: 1.5;
+}
+
+/* ---------------------------------------------------------------- filters */
+/* FilterPanel: a list's filters under its toolbar, on the sunken ground; it slides in as it opens. */
+.xs-filter-panel {
+  border-block-end: 1px solid var(--xs-c-border);
+  background: var(--xs-c-surface2); color: var(--xs-c-text);
+  animation: xs-view-in var(--xs-dur-base) var(--xs-ease-enter) both;
+}
+
+/* TriStateChip: a filter chip with three states: on (must have), off (must not have: struck through), any. */
+.xs-chip[data-tri="on"] { background: var(--xs-c-sel); border-color: var(--xs-c-primary); color: var(--xs-c-link); }
+.xs-chip[data-tri="on"]:hover:not(:disabled) { background: var(--xs-c-sel); }
+.xs-chip[data-tri="off"] { background: var(--xs-c-surface2); color: var(--xs-c-muted); text-decoration: line-through; }
+.xs-chip:not([data-tri]) { color: var(--xs-c-muted); }
+button.xs-chip:not([data-tri]):hover:not(:disabled) { color: var(--xs-c-text); }
+
+/* CornerCount: a small count on a button's top end corner (how many filters are on). */
+.xs-corner-count {
+  position: absolute; inset-block-start: -4px; inset-inline-end: -4px;
+  display: inline-grid; place-items: center; width: 16px; height: 16px;
+  border-radius: 50%;
+  background: var(--xs-c-primary); color: var(--xs-c-on-primary);
+  font-size: 10px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xs-filter-panel { animation: none; }
+}

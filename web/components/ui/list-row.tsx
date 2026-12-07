@@ -189,8 +189,10 @@ export interface ListRowProps extends Omit<React.HTMLAttributes<HTMLElement>, "t
    * and keyboard props); not an option, link or button. Selection then reads aria-selected/aria-current.
    * "listitem": an item of a plain role="list" that holds controls of its own (a checkbox, a menu
    * button); a click on the row runs onSelect. Mark the open one with data-selected.
+   * "option": an option of a listbox the list around it manages (its own roving focus and keys, not
+   * ListRows); the caller passes aria-selected and tabIndex.
    */
-  rowRole?: "row" | "listitem";
+  rowRole?: "row" | "listitem" | "option";
   /** Ticked for a batch action: the selection fill and a ring inside the edge. */
   checked?: boolean;
   /** Held down (a long press on touch): the hover fill, pressed in. */
@@ -258,7 +260,7 @@ const ListRow = React.forwardRef<HTMLElement, ListRowProps>(
       },
       ...props,
     };
-    if (rowRole === "row" || rowRole === "listitem") {
+    if (rowRole === "row" || rowRole === "listitem" || rowRole === "option") {
       return (
         <div ref={ref as React.Ref<HTMLDivElement>} role={rowRole} aria-disabled={disabled || undefined} {...common}>
           {body}

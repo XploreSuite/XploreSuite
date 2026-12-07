@@ -29,5 +29,6 @@
 @import "./proofreading.css";
 @import "./tasks.css";
 @import "./calendar-grid.css";
+@import "./contacts.css";
 /* last: a screen's show/hide utilities (md:hidden, max-desk:flex) on library elements */
 @import "./display.css";
