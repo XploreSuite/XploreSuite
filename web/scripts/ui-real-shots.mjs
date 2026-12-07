@@ -64,6 +64,12 @@
 // its attendees and reply buttons), calendar-event-modal (an event opened for editing), tasks-list.
 // On the e2e emulator they use the seeded calendar (--suite-apps=seeded, on by themselves); on
 // instance A they open on the account's own calendar, today.
+// Contacts screens (real-only too: the mock has no contacts screen; on the e2e emulator the seeded
+// address books, groups, duplicate pair and directory of web/e2e/support/mock-contacts.ts):
+// contacts-list, contact-detail (Priya Menon, with her photo), contact-form (Rajesh Pillai, edited),
+// group-detail (Kitchen team), contacts-duplicates (the Rajesh Pillai pair), contacts-directory, and
+// at phone width (390x844, unless --width/--height say otherwise) contacts-phone-list and
+// contacts-phone-detail.
 // --clip=pane crops to the screen's pane (the part the mock's matching element shows).
 //
 // Theme and mode, the product's way: before the first load, the theme runtime's keys in
@@ -161,6 +167,11 @@ const READER = 'section[aria-label="Reading pane"]';
 // after the event)
 const GRID_EVENT = "[data-time-column] [data-event-id], [data-all-day] [data-event-id], [data-testid=all-day-grid] [data-event-id]";
 const eventCard = (title) => `[role="dialog"][aria-label^="${title}"]`;
+// a contact row in the list; the contacts app below the suite bar: its sidebar, list and open pane
+const CONTACT_ROW = "[data-contact-id]";
+const CONTACTS_PANE = 'main[data-pane="main"] >> xpath=..';
+/** A phone's window, for the screens drawn at phone width (--width/--height still win). */
+const PHONE = { width: 390, height: 844 };
 const SCREENS = {
   "mail-list": {
     path: "/mail", ready: ROW, pane: LIST,
@@ -229,6 +240,52 @@ const SCREENS = {
       await page.keyboard.press("e");
       await page.waitForSelector('[data-testid="event-panel"]', { timeout: 30000 });
     },
+  },
+  // Contacts (real-only, see the header): the sidebar, the list and the open pane together.
+  "contacts-list": {
+    realOnly: true, suiteApps: true, path: "/contacts",
+    ready: CONTACT_ROW, pane: CONTACTS_PANE,
+  },
+  "contact-detail": {
+    realOnly: true, suiteApps: true, path: "/contacts/ct-priya",
+    ready: CONTACT_ROW, pane: CONTACTS_PANE,
+    note: "Priya Menon (Kovalam Spice, Head chef): her photo, work e-mail and mobile",
+    steps: (page) => page.getByText("priya@kovalamspice.example").last().waitFor({ timeout: 30000 }),
+  },
+  "contact-form": {
+    realOnly: true, suiteApps: true, path: "/contacts/ct-rajesh/edit",
+    ready: CONTACT_ROW, pane: CONTACTS_PANE,
+    note: "Rajesh Pillai (Suppliers) opened for editing",
+    steps: (page) => page.waitForSelector('input[value="rajesh@malabarestates.example"]', { timeout: 30000 }),
+  },
+  "group-detail": {
+    realOnly: true, suiteApps: true, path: "/contacts",
+    ready: CONTACT_ROW, pane: CONTACTS_PANE,
+    note: "the Kitchen team group (Priya Menon, Arun Thomas, Meera Nambiar), picked in the sidebar",
+    steps: (page) => page.locator('[data-pane="sidebar"]').getByText("Kitchen team", { exact: true }).first().click(),
+  },
+  "contacts-duplicates": {
+    realOnly: true, suiteApps: true, path: "/contacts",
+    ready: CONTACT_ROW, pane: CONTACTS_PANE,
+    note: "the possible duplicates: Rajesh Pillai in Suppliers and in Personal",
+    steps: (page) => page.getByRole("button", { name: /^Possible duplicates/ }).click(),
+  },
+  "contacts-directory": {
+    realOnly: true, suiteApps: true, path: "/contacts",
+    ready: CONTACT_ROW, pane: CONTACTS_PANE,
+    note: "the company directory (the emulator's principals: people, a group address, a room)",
+    steps: async (page) => {
+      await page.locator('[data-testid="contacts-directory-entry"]').click();
+      await page.getByText("Sanjay Warrier").first().waitFor({ timeout: 30000 });
+    },
+  },
+  "contacts-phone-list": {
+    realOnly: true, suiteApps: true, path: "/contacts", viewport: PHONE,
+    ready: CONTACT_ROW, // the whole window
+  },
+  "contacts-phone-detail": {
+    realOnly: true, suiteApps: true, path: "/contacts/ct-priya", viewport: PHONE,
+    ready: "text=priya@kovalamspice.example", // the contact fills the window; no list row shows
   },
   "tasks-list": {
     realOnly: true, suiteApps: true, path: "/tasks",
@@ -528,7 +585,8 @@ async function realShot(out) {
   let accountTheme = null;
   try {
     const ctx = await browser.newContext({
-      viewport: { width: Number(args.width || 1440), height: Number(args.height || 900) },
+      viewport: { width: Number(args.width || screen.viewport?.width || 1440), height: Number(args.height || screen.viewport?.height || 900) },
+      ...(screen.viewport ? { hasTouch: true } : {}),
       deviceScaleFactor: Number(args.scale || 1),
       colorScheme: mode,
       serviceWorkers: "block", // every request through the routes below, none from a worker's cache
@@ -670,7 +728,7 @@ function caption(sel) {
     ? `app settings: density ${LIST_SETTINGS.density}, attachment chips off, tag chips ${LIST_SETTINGS.showTagChips ? "ON (--tag-chips=on)" : "off"}${LIST_SETTINGS.emailAlwaysLightMode ? ", light paper ON (--light-paper=on)" : ""}, onboarding done`
     : "app settings: defaults")
     + (ORG_POLICY ? " · org policy demo (--org-policy=demo): external-sender label + warning (internal: kovalamspice.example), label Confidential" : "")
-    + (SUITE_APPS === "seeded" ? " · suite apps ON, calendar seeded (--suite-apps=seeded): a week of events and tasks round the clock"
+    + (SUITE_APPS === "seeded" ? " · suite apps ON, seeded (--suite-apps=seeded): a week of events and tasks round the clock, address books, contacts, groups and the directory"
       : SUITE_APPS ? " · suite apps ON (--suite-apps=on): calendars, contacts and files offered, empty" : ""));
   const note = !args.url && (args.flow ? FLOWS[args.flow]?.note : SCREENS[args.screen]?.note);
   if (note) lines.push(note);

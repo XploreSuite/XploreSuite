@@ -24,7 +24,12 @@
 // an invitation with attendees in every reply state; tasks due today, overdue, upcoming, done).
 // CalendarEvent/query honours `inCalendar` (Stalwart's singular condition, under AND/OR/NOT), so the
 // Tasks calendar reads as tasks-only; other conditions match all and the client expands recurrences.
-// CalendarEvent/set keeps what it is sent (create, update by JMAP patch, destroy) until the next
+// --suite-apps=seeded also seeds the contacts (e2e/support/mock-contacts.ts: address books, people with
+// and without photos, groups, a duplicate pair) and the directory: with Principal records seeded the
+// session offers urn:ietf:params:jmap:principals, Principal/query lists them (text, name, email and
+// type conditions) and Principal/getAvailability answers with no busy time. ContactCard/query honours
+// inAddressBook and text (name, e-mail, phone, organisation), under AND/OR/NOT.
+// CalendarEvent/set, ContactCard/set and AddressBook/set keep what they are sent (create, update by JMAP patch, destroy) until the next
 // reset, with utcStart/utcEnd worked out for created and moved events, so a test can create, edit,
 // answer and delete events and tasks and see the result after a reload.
 //
@@ -56,6 +61,9 @@
 //   POST /__xs-mock/metadata           replaces it (JSON body of the same shape; missing parts empty)
 //   POST /__xs-mock/seed               seeds the mailbox for this test (JSON {fixtures, blobs}, as --seed
 //                                      takes); the next reset puts back the mailbox the server started with
+//   POST /__xs-mock/contacts           suite apps on and the contacts seed (mock-contacts.ts) with its
+//                                      directory, for this test; the next reset puts back what the server
+//                                      started with
 //   POST /__xs-mock/calendar?now=<ms>  suite apps on and the calendar seed (mock-calendar.ts) built around
 //                                      that clock, for this test (the browser's clock is set to the same
 //                                      instant); the next reset puts back what the server started with
@@ -154,7 +162,11 @@ const SUITE_APP_CAPABILITIES = {
   "urn:ietf:params:jmap:filenode": {},
 };
 
-function jmapSession({ suiteApps = false } = {}) {
+/** The directory capability, offered while Principal records are seeded (mock-contacts.ts). */
+const PRINCIPALS_CAPABILITY = "urn:ietf:params:jmap:principals";
+
+export function jmapSession({ suiteApps = false } = {}) {
+  const directory = suiteApps && recordsOf("Principal").length > 0 ? { [PRINCIPALS_CAPABILITY]: {} } : {};
   const mailCapability = {
     maxMailboxesPerEmail: null, maxMailboxDepth: 10, maxSizeMailboxName: 255,
     maxSizeAttachmentsPerEmail: 50_000_000, emailQuerySortOptions: ["receivedAt", "from", "to", "subject", "size"],
@@ -172,6 +184,7 @@ function jmapSession({ suiteApps = false } = {}) {
       "urn:stalwart:jmap": {},
       "urn:ietf:params:jmap:metadata": {},
       ...(suiteApps ? SUITE_APP_CAPABILITIES : {}),
+      ...directory,
     },
     accounts: {
       [E2E_ACCOUNT_ID]: {
@@ -185,6 +198,7 @@ function jmapSession({ suiteApps = false } = {}) {
           "urn:stalwart:jmap": {},
           "urn:ietf:params:jmap:metadata": { dataTypes: { Mailbox: { supportsVendorNamespaces: true, supportsPrivate: true } } },
           ...(suiteApps ? SUITE_APP_CAPABILITIES : {}),
+          ...directory,
         },
       },
     },
@@ -194,7 +208,7 @@ function jmapSession({ suiteApps = false } = {}) {
       "urn:ietf:params:jmap:submission": E2E_ACCOUNT_ID,
       "urn:ietf:params:jmap:vacationresponse": E2E_ACCOUNT_ID,
       "urn:stalwart:jmap": E2E_ACCOUNT_ID,
-      ...(suiteApps ? Object.fromEntries(Object.keys(SUITE_APP_CAPABILITIES).map((c) => [c, E2E_ACCOUNT_ID])) : {}),
+      ...(suiteApps ? Object.fromEntries([...Object.keys(SUITE_APP_CAPABILITIES), ...Object.keys(directory)].map((c) => [c, E2E_ACCOUNT_ID])) : {}),
     },
     username: E2E_USER,
     apiUrl: "/jmap/",
@@ -254,6 +268,49 @@ function calendarEventMatches(filter, record) {
   if (filter.operator === "OR") return conditions.some((c) => calendarEventMatches(c, record));
   if (filter.operator === "NOT") return !conditions.some((c) => calendarEventMatches(c, record));
   if (filter.inCalendar && !record.calendarIds?.[filter.inCalendar]) return false;
+  return true;
+}
+
+/** Folded text for the text conditions: lower case, no accents. */
+const fold = (value) => String(value ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+
+/** A card's searchable text: names, e-mail addresses, phones, organisations, titles, notes. */
+function contactText(card) {
+  const parts = [card.name?.full, ...(card.name?.components ?? []).map((c) => c.value)];
+  for (const e of Object.values(card.emails ?? {})) parts.push(e?.address);
+  for (const p of Object.values(card.phones ?? {})) parts.push(p?.number);
+  for (const o of Object.values(card.organizations ?? {})) parts.push(o?.name, ...(o?.units ?? []).map((u) => u?.name));
+  for (const t of Object.values(card.titles ?? {})) parts.push(t?.name);
+  for (const n of Object.values(card.notes ?? {})) parts.push(n?.note);
+  return fold(parts.filter(Boolean).join(" "));
+}
+
+/** A ContactCard/query filter over one card: AND/OR/NOT, inAddressBook, text, name, email, kind. */
+function contactMatches(filter, card) {
+  if (!filter) return true;
+  const conditions = filter.conditions ?? [];
+  if (filter.operator === "AND") return conditions.every((c) => contactMatches(c, card));
+  if (filter.operator === "OR") return conditions.some((c) => contactMatches(c, card));
+  if (filter.operator === "NOT") return !conditions.some((c) => contactMatches(c, card));
+  if (filter.inAddressBook && !card.addressBookIds?.[filter.inAddressBook]) return false;
+  if (filter.kind && card.kind !== filter.kind) return false;
+  for (const key of ["text", "name", "email"]) {
+    if (typeof filter[key] === "string" && !contactText(card).includes(fold(filter[key]))) return false;
+  }
+  return true;
+}
+
+/** A Principal/query filter over one principal: AND/OR/NOT, text, name, email, type. */
+function principalMatches(filter, principal) {
+  if (!filter) return true;
+  const conditions = filter.conditions ?? [];
+  if (filter.operator === "AND") return conditions.every((c) => principalMatches(c, principal));
+  if (filter.operator === "OR") return conditions.some((c) => principalMatches(c, principal));
+  if (filter.operator === "NOT") return !conditions.some((c) => principalMatches(c, principal));
+  if (filter.type && principal.type !== filter.type) return false;
+  if (typeof filter.email === "string" && fold(principal.email) !== fold(filter.email)) return false;
+  if (typeof filter.name === "string" && !fold(principal.name).includes(fold(filter.name))) return false;
+  if (typeof filter.text === "string" && !fold(`${principal.name} ${principal.email ?? ""} ${principal.description ?? ""}`).includes(fold(filter.text))) return false;
   return true;
 }
 
@@ -391,13 +448,16 @@ export function eventUtcBounds(record) {
   return { utcStart: iso(start), utcEnd: iso(start + ms) };
 }
 
-/** CalendarEvent/set over the seeded records: kept until the next reset (see the header). */
-function setCalendarEvents(args, accountId) {
+/** The types whose /set the emulator keeps until the next reset (see the header). */
+const KEPT_TYPES = new Set(["CalendarEvent", "ContactCard", "AddressBook"]);
+
+/** A kept type's /set over the seeded records: kept until the next reset (see the header). */
+function setKeptRecords(type, args, accountId) {
   rememberStartingMailbox();
-  const records = (FIXTURES.CalendarEvent ??= []);
+  const records = (FIXTURES[type] ??= []);
   const created = {};
   for (const [key, value] of Object.entries(args.create ?? {})) {
-    const id = `new-${++setCounter}`;
+    const id = `${type === "CalendarEvent" ? "new" : type === "ContactCard" ? "new-card" : "new-book"}-${++setCounter}`;
     const record = { ...structuredClone(value), id };
     if (record["@type"] === "Event") record.baseEventId ??= id;
     Object.assign(record, eventUtcBounds(record));
@@ -473,6 +533,8 @@ function answer(type, method, args) {
       const role = type === "Mailbox" ? args.filter?.role : undefined;
       const all = type === "Email" ? queryEmails(args)
         : type === "CalendarEvent" ? recordsOf(type).filter((r) => calendarEventMatches(args.filter, r)).map((r) => r.id)
+        : type === "ContactCard" ? recordsOf(type).filter((r) => contactMatches(args.filter, r)).map((r) => r.id)
+        : type === "Principal" ? recordsOf(type).filter((r) => principalMatches(args.filter, r)).map((r) => r.id)
         : recordsOf(type).filter((r) => role === undefined || r.role === role).map((r) => r.id);
       const position = Math.max(0, Number(args.position ?? 0));
       const limit = args.limit == null ? all.length : Number(args.limit);
@@ -482,6 +544,8 @@ function answer(type, method, args) {
         ...(args.calculateTotal ? { total: all.length } : {}),
       };
     }
+    case "getAvailability":
+      return { accountId, list: [] };
     case "changes":
       return {
         accountId, oldState: args.sinceState ?? "s1", newState: "s1", hasMoreChanges: false,
@@ -490,7 +554,7 @@ function answer(type, method, args) {
     case "queryChanges":
       return { accountId, oldQueryState: args.sinceQueryState ?? "q1", newQueryState: "q1", added: [], removed: [], total: recordsOf(type).length };
     case "set": {
-      if (type === "CalendarEvent") return setCalendarEvents(args, accountId);
+      if (KEPT_TYPES.has(type)) return setKeptRecords(type, args, accountId);
       const created = {};
       for (const key of Object.keys(args.create ?? {})) created[key] = { id: `new-${++setCounter}` };
       const updated = {};
@@ -851,6 +915,13 @@ ${hidden}
       seedForTest(body);
       return sendJson(res, 200, { ok: true, types: Object.keys(body.fixtures) });
     }
+    if (path === "/contacts" && req.method === "POST") {
+      const { contactsSeed } = await import(pathToFileURL(join(HERE, "mock-contacts.ts")).href);
+      const { fixtures, blobs } = contactsSeed();
+      seedForTest({ fixtures, blobs });
+      state.suiteApps = true;
+      return sendJson(res, 200, { ok: true, cards: fixtures.ContactCard.length, principals: fixtures.Principal.length });
+    }
     if (path === "/calendar" && req.method === "POST") {
       const now = Number(url.searchParams.get("now"));
       if (!Number.isFinite(now) || now <= 0) return sendJson(res, 400, { error: "now=<ms since the epoch> is required" });
@@ -904,7 +975,10 @@ async function main() {
   const oauthClientId = argValue(argv, "oauth-client-id") ?? "xploresuite-web";
   const suiteAppsSeeded = argValue(argv, "suite-apps") === "seeded";
   const suiteApps = suiteAppsSeeded || argv.includes("--suite-apps") || argValue(argv, "suite-apps") === "on";
-  if (suiteAppsSeeded) seedMailbox(await import(pathToFileURL(join(HERE, "mock-calendar.ts")).href));
+  if (suiteAppsSeeded) {
+    seedMailbox(await import(pathToFileURL(join(HERE, "mock-calendar.ts")).href));
+    seedMailbox(await import(pathToFileURL(join(HERE, "mock-contacts.ts")).href));
+  }
   if (!bundle) {
     console.error("[xs-stalwart] --bundle=<zip or unpacked export> is required");
     process.exit(2);
@@ -926,7 +1000,7 @@ async function main() {
     process.exit(1);
   });
   server.listen(port, HOST, () => {
-    console.log(`[xs-stalwart] ${bundle} (${entries.size} entries) at ${prefixes.map((p) => `http://${HOST}:${port}${p}/`).join(", ")}, client id ${oauthClientId}${suiteApps ? `, suite apps (calendars, contacts, files${suiteAppsSeeded ? "; calendar seeded" : ""})` : ""}`);
+    console.log(`[xs-stalwart] ${bundle} (${entries.size} entries) at ${prefixes.map((p) => `http://${HOST}:${port}${p}/`).join(", ")}, client id ${oauthClientId}${suiteApps ? `, suite apps (calendars, contacts, files${suiteAppsSeeded ? "; calendar, contacts and directory seeded" : ""})` : ""}`);
   });
 }
 
