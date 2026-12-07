@@ -75,7 +75,9 @@
 // files-details (Menus, Tasting menu.pdf picked, the details panel open), files-preview-image (Fish
 // moilee.png), files-preview-pdf (Tasting menu.pdf), files-preview-eml (the saved quote), files-picker
 // (Mail's composer, Attach > Attach from Files), and at phone width files-phone-list and
-// files-phone-preview (Fish moilee.png).
+// files-phone-preview (Fish moilee.png). files-office-unavailable: an office document opened on a server
+// without the office editor (the e2e bundle has none): the no-preview card's "Office editing isn't
+// available" line with Download.
 // Restore screens (real-only: the states the layout-clash sweep's restores changed; each note says
 // what to look at): mail-compose-templates and settings-templates (the template search fields),
 // contact-form-address (Rajesh Pillai's address card: its remove X and Street field),
@@ -416,6 +418,17 @@ const SCREENS = {
     realOnly: true, suiteApps: true, path: filesPath(["Menus", "Dish photos"], "Fish moilee.png"), viewport: PHONE,
     ready: filePreview("Fish moilee.png"),
     steps: (page) => page.locator(`${filePreview("Fish moilee.png")} img`).first().waitFor({ timeout: 30000 }),
+  },
+  "files-office-unavailable": {
+    realOnly: true, suiteApps: true, path: filesPath(["Menus"]),
+    ready: `${FILE_ITEM}[data-resource="Winter menu 2026.docx"]`, pane: '[data-testid="file-no-preview"]',
+    note: "63039b87: Winter menu 2026.docx opened where the server has no office editor: the no-preview card says office editing isn't available on this server, with Download (no editor frame)",
+    steps: async (page) => {
+      // the one availability check (a HEAD of office-host.js) has answered: the New office bar is gone
+      await page.waitForFunction(() => !document.querySelector('[data-testid="xs-office-newbar"]'), null, { timeout: 30000 });
+      await page.locator(`${FILE_ITEM}[data-resource="Winter menu 2026.docx"]`).first().dblclick();
+      await page.locator('[data-testid="file-office-unavailable"]').waitFor({ timeout: 30000 });
+    },
   },
   "tasks-list": {
     realOnly: true, suiteApps: true, path: "/tasks",
