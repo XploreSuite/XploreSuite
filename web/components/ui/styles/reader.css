@@ -222,6 +222,12 @@ button.xs-att-chip:focus-visible { outline: 2px solid var(--xs-c-focus); outline
 .xs-ftype-sheet { color: var(--xs-c-ok-fg); }
 .xs-ftype-archive { color: var(--xs-c-warn-fg); }
 .xs-ftype-doc { color: var(--xs-c-link); }
+/* plain text (txt, csv, md, logs, code): the theme's warning amber; presentations: an orange between that
+   amber and the error red, so slides, PDFs and documents stay apart. The brand file may set its own pair
+   (--xs-brand-ftype-text / --xs-brand-ftype-slides). Both keep 3:1 on the row grounds in every theme
+   (ui/__tests__/ftype-contrast.test.ts). */
+.xs-ftype-text { color: var(--xs-brand-ftype-text, var(--xs-c-warn-fg, #8a4a00)); }
+.xs-ftype-slides { color: var(--xs-brand-ftype-slides, color-mix(in srgb, var(--xs-c-warn-fg, #8a4a00) 55%, var(--xs-c-bad-fg, #b0202a))); }
 .xs-ftype-other { color: var(--xs-c-muted); }
 
 /* the tag colours of a More panel row (up to three overlapping dots; the dot colour is the tag's) */

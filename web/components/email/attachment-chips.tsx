@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { FileText, FileSpreadsheet, FileImage, FileVideo, FileAudio, FileArchive, File as FileIcon } from "@/components/icons";
+import { FileText, FileSpreadsheet, FileImage, FileVideo, FileAudio, FileArchive, Presentation, File as FileIcon } from "@/components/icons";
+import { fileKind, fileKindClass, type FileKind } from "@/components/files/file-icons";
 import { cn } from "@/lib/utils";
 import { AttachmentChipButton } from "@/components/ui/reader";
 import { stripBidiControls } from "@/lib/bidi";
@@ -26,28 +27,40 @@ export function realAttachments(attachments?: Attachment[]): Attachment[] {
 
 // `className` colours the type's icon and `badge` fills the square Mountain View draws behind a
 // light glyph, as Gmail does: both are the library's file-type colours (styles/reader.css .xs-ftype-*).
-// The MIME type decides first; the extension catches parts sent as
-// application/octet-stream. Only the extension is matched, so a name like
-// "startup.docx" is not taken for a tar archive.
-const ICON_BY_TYPE: { mime: RegExp; ext: string[]; icon: typeof FileIcon; className: string; badge: string }[] = [
-  { mime: /^image\//, ext: ["jpg", "jpeg", "png", "gif", "svg", "webp", "bmp", "heic", "avif"], icon: FileImage, className: "xs-ftype-image", badge: "xs-ftype-pdf" },
-  { mime: /^video\//, ext: ["mp4", "avi", "mov", "wmv", "mkv", "webm"], icon: FileVideo, className: "xs-ftype-video", badge: "xs-ftype-pdf" },
-  { mime: /^audio\//, ext: ["mp3", "wav", "ogg", "flac", "m4a", "aac", "opus"], icon: FileAudio, className: "xs-ftype-audio", badge: "xs-ftype-pdf" },
-  { mime: /pdf/, ext: ["pdf"], icon: FileText, className: "xs-ftype-pdf", badge: "xs-ftype-pdf" },
-  { mime: /sheet|excel|csv/, ext: ["xls", "xlsx", "ods", "csv", "tsv", "numbers"], icon: FileSpreadsheet, className: "xs-ftype-sheet", badge: "xs-ftype-sheet" },
-  { mime: /zip|compress|x-tar|rar|7z|bzip|xz|zstd/, ext: ["zip", "rar", "7z", "tar", "gz", "tgz", "bz2", "xz", "zst"], icon: FileArchive, className: "xs-ftype-archive", badge: "xs-ftype-other" },
-  { mime: /word|presentation|powerpoint|opendocument|rtf|^text\//, ext: ["doc", "docx", "odt", "rtf", "ppt", "pptx", "odp", "txt", "md"], icon: FileText, className: "xs-ftype-doc", badge: "xs-ftype-doc" },
-];
+// The kind comes from the Files app's table (files/file-icons.tsx fileKind), so a file has the same
+// colour in a mail, the Files list and the file picker: the MIME type decides first, the extension
+// catches parts sent as application/octet-stream (only the extension: "startup.docx" is no tar).
+const ICON_BY_KIND: Record<FileKind, typeof FileIcon> = {
+  image: FileImage,
+  video: FileVideo,
+  audio: FileAudio,
+  pdf: FileText,
+  sheet: FileSpreadsheet,
+  slides: Presentation,
+  doc: FileText,
+  text: FileText,
+  archive: FileArchive,
+  other: FileIcon,
+};
 
-const OTHER_ICON = { icon: FileIcon, className: "xs-ftype-other", badge: "xs-ftype-other" };
+// The badge's fill: media on the red square, an archive on the neutral one, the rest in their own colour.
+const BADGE_BY_KIND: Record<FileKind, FileKind> = {
+  image: "pdf",
+  video: "pdf",
+  audio: "pdf",
+  pdf: "pdf",
+  sheet: "sheet",
+  slides: "slides",
+  doc: "doc",
+  text: "text",
+  archive: "other",
+  other: "other",
+};
 
 /** The icon and its colours for an attachment, shared by the list chips and the reader. */
 export function attachmentIcon(type?: string | null, name?: string | null): { icon: typeof FileIcon; className: string; badge: string } {
-  const mime = (type || "").toLowerCase();
-  const dot = (name || "").lastIndexOf(".");
-  const ext = dot >= 0 ? (name || "").slice(dot + 1).toLowerCase() : "";
-  const byMime = mime && mime !== "application/octet-stream" ? ICON_BY_TYPE.find((e) => e.mime.test(mime)) : undefined;
-  return byMime ?? ICON_BY_TYPE.find((e) => e.ext.includes(ext)) ?? OTHER_ICON;
+  const kind = fileKind(name, type);
+  return { icon: ICON_BY_KIND[kind], className: fileKindClass(kind), badge: fileKindClass(BADGE_BY_KIND[kind]) };
 }
 
 /** Long names are unreadable truncated at the tail — the extension is the

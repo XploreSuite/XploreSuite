@@ -18,7 +18,7 @@ const TEXT_EXTENSIONS = new Set([
   "txt", "md", "markdown", "json", "xml", "html", "htm", "css", "js", "ts",
   "jsx", "tsx", "py", "rb", "java", "c", "cpp", "h", "hpp", "go", "rs",
   "sh", "bash", "zsh", "yaml", "yml", "toml", "ini", "cfg", "conf", "env",
-  "log", "csv", "sql", "graphql", "vue", "svelte", "astro", "php", "pl",
+  "log", "csv", "tsv", "sql", "graphql", "vue", "svelte", "astro", "php", "pl",
   "swift", "kt", "scala", "r", "lua", "vim",
 ]);
 
@@ -80,7 +80,7 @@ function isArchiveFile(name: string): boolean {
   return ARCHIVE_EXTENSIONS.has(ext);
 }
 
-const SPREADSHEET_EXTENSIONS = new Set(["xls", "xlsx", "ods", "numbers", "tsv"]);
+const SPREADSHEET_EXTENSIONS = new Set(["xls", "xlsx", "ods", "numbers"]);
 function isSpreadsheetFile(name: string): boolean {
   const ext = name.split(".").pop()?.toLowerCase() || "";
   return SPREADSHEET_EXTENSIONS.has(ext);
@@ -116,24 +116,74 @@ export type FileIconSize = "xs" | "sm" | "md" | "lg" | "xl";
 const ICON_SIZE_PX: Record<FileIconSize, number> = { xs: 16, sm: 20, md: 24, lg: 40, xl: 56 };
 const sizeStyle = (size: FileIconSize) => ({ width: ICON_SIZE_PX[size], height: ICON_SIZE_PX[size] });
 
-// The type's colour: the library's file type colours (.xs-ftype-*, as the mail attachment chips),
-// so every theme recolours them.
+/**
+ * What kind of file it is, for its colour (.xs-ftype-<kind>): one table for the Files list, the file
+ * picker and the mail attachment chips. The type (MIME) wins when it says something; the extension
+ * otherwise. Plain text (txt, md, csv, tsv, logs, code and config) is "text"; presentations are
+ * "slides"; word-processor documents are "doc".
+ */
+export type FileKind = "image" | "video" | "audio" | "pdf" | "sheet" | "slides" | "doc" | "text" | "archive" | "other";
+
+// In order: the first that matches wins (a presentation's or sheet's OOXML type also says "xml").
+const KIND_BY_MIME: ReadonlyArray<readonly [RegExp, FileKind]> = [
+  [/^image\//, "image"],
+  [/^video\//, "video"],
+  [/^audio\//, "audio"],
+  [/pdf/, "pdf"],
+  [/presentation|powerpoint|keynote/, "slides"],
+  [/spreadsheet|excel|numbers/, "sheet"],
+  [/zip|compress|x-tar|rar|7z|bzip|xz|zstd/, "archive"],
+  [/word|opendocument|rtf/, "doc"],
+  [/^text\/|json|xml|yaml|csv|javascript|x-sh/, "text"],
+];
+
+const KIND_BY_EXT = new Map<string, FileKind>([
+  ...[...IMAGE_EXTENSIONS, ...VECTOR_EXTENSIONS, "heic"].map((e) => [e, "image"] as const),
+  ...[...VIDEO_EXTENSIONS, "wmv"].map((e) => [e, "video"] as const),
+  ...[...AUDIO_EXTENSIONS].map((e) => [e, "audio"] as const),
+  ...[...PDF_EXTENSIONS].map((e) => [e, "pdf"] as const),
+  ...[...SPREADSHEET_EXTENSIONS].map((e) => [e, "sheet"] as const),
+  ...[...PRESENTATION_EXTENSIONS].map((e) => [e, "slides"] as const),
+  ...[...WORD_DOCUMENT_EXTENSIONS].map((e) => [e, "doc"] as const),
+  ...[...TEXT_EXTENSIONS].map((e) => [e, "text"] as const),
+  ...[...ARCHIVE_EXTENSIONS].map((e) => [e, "archive"] as const),
+]);
+
+export function fileKind(name?: string | null, type?: string | null): FileKind {
+  const mime = (type || "").toLowerCase();
+  if (mime && mime !== "application/octet-stream") {
+    const hit = KIND_BY_MIME.find(([pattern]) => pattern.test(mime));
+    if (hit) return hit[1];
+  }
+  const base = (name || "").toLowerCase();
+  const dot = base.lastIndexOf(".");
+  const ext = dot > 0 ? base.slice(dot + 1) : "";
+  return KIND_BY_EXT.get(ext) ?? (isTextFile(base) ? "text" : "other");
+}
+
+/** The library class that colours a kind's icon (styles/reader.css). */
+export function fileKindClass(kind: FileKind): string {
+  return `xs-ftype-${kind}`;
+}
+
+// The type's own glyph; its colour is its kind's.
 function fileIconFor(name: string): [typeof File, string] {
-  if (isVectorFile(name)) return [PenTool, "xs-ftype-image"];
-  if (is3DFile(name)) return [Box, "xs-ftype-other"];
-  if (isImageFile(name)) return [ImageIcon, "xs-ftype-image"];
-  if (isAudioFile(name)) return [FileAudio, "xs-ftype-audio"];
-  if (isVideoFile(name)) return [FileVideo, "xs-ftype-video"];
-  if (isArchiveFile(name)) return [FileArchive, "xs-ftype-archive"];
-  if (isExecutableFile(name)) return [TerminalIcon, "xs-ftype-other"];
-  if (isSpreadsheetFile(name)) return [FileSpreadsheet, "xs-ftype-sheet"];
-  if (isPresentationFile(name)) return [Presentation, "xs-ftype-doc"];
-  if (isWordDocumentFile(name)) return [FileText, "xs-ftype-doc"];
-  if (isFontFile(name)) return [TypeIcon, "xs-ftype-other"];
-  if (isDatabaseFile(name)) return [Database, "xs-ftype-other"];
-  if (isPdfFile(name)) return [FileText, "xs-ftype-pdf"];
-  if (isTextFile(name)) return [FileCode, "xs-ftype-doc"];
-  return [File, "xs-ftype-other"];
+  const color = fileKindClass(fileKind(name));
+  if (isVectorFile(name)) return [PenTool, color];
+  if (is3DFile(name)) return [Box, color];
+  if (isImageFile(name)) return [ImageIcon, color];
+  if (isAudioFile(name)) return [FileAudio, color];
+  if (isVideoFile(name)) return [FileVideo, color];
+  if (isArchiveFile(name)) return [FileArchive, color];
+  if (isExecutableFile(name)) return [TerminalIcon, color];
+  if (isSpreadsheetFile(name)) return [FileSpreadsheet, color];
+  if (isPresentationFile(name)) return [Presentation, color];
+  if (isWordDocumentFile(name)) return [FileText, color];
+  if (isFontFile(name)) return [TypeIcon, color];
+  if (isDatabaseFile(name)) return [Database, color];
+  if (isPdfFile(name)) return [FileText, color];
+  if (isTextFile(name)) return [FileCode, color];
+  return [File, color];
 }
 
 /** The icon for a file name; `colored: false` draws every type in the muted text colour. */
