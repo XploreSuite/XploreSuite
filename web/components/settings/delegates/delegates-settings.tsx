@@ -5,8 +5,12 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Avatar } from "@/components/ui/avatar";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { BookUser, Calendar, FileText, Folder, Loader2, UserPlus, X } from "@/components/icons";
-import { IconButton } from "@/components/ui/icon-button";
+import { BookUser, Calendar, FileText, Folder, UserPlus } from "@/components/icons";
+import { Badge } from "@/components/ui/badge";
+import { Chip } from "@/components/ui/chip";
+import { DividedList } from "@/components/ui/divided-list";
+import { Spinner } from "@/components/ui/spinner";
+import { Text } from "@/components/ui/text";
 import { localizeMailboxName } from "@/lib/mailbox-label";
 import { SettingsSection } from "@/components/settings/settings-section";
 import { useAuthStore } from "@/stores/auth-store";
@@ -189,26 +193,25 @@ export function DelegatesSettings() {
   return (
     <SettingsSection id="delegates" title={t("title")} description={t("description")} term="delegation">
       <div>
-        <Button onClick={() => setDialog({ mode: "add" })} disabled={!targets} data-testid="delegates-give-access">
-          <UserPlus className="me-2 h-4 w-4" />
+        <Button onClick={() => setDialog({ mode: "add" })} disabled={!targets} data-testid="delegates-give-access" leadingIcon={<UserPlus />}>
           {t("give_access")}
         </Button>
       </div>
 
       <div className="space-y-2">
-        <h4 className="text-sm font-medium">{t("who_has_access")}</h4>
+        <h4 className="xs-heading" data-level="5">{t("who_has_access")}</h4>
         {incomplete && (
-          <div className="flex flex-wrap items-center gap-2 text-xs text-destructive" role="status" data-testid="delegates-read-failed">
-            <span>{t("read_failed")}</span>
+          <div className="flex flex-wrap items-center gap-2" role="status" data-testid="delegates-read-failed">
+            <Text size="xs" tone="bad">{t("read_failed")}</Text>
             <Button variant="outline" size="sm" onClick={() => void reload()}>{t("retry")}</Button>
           </div>
         )}
         {targets === null ? (
-          <p className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />{t("loading")}</p>
+          <Text as="p" tone="muted" className="flex items-center gap-2"><Spinner size="sm" />{t("loading")}</Text>
         ) : summaries.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t("nobody")}</p>
+          <Text as="p" tone="muted">{t("nobody")}</Text>
         ) : (
-          <ul className="divide-y divide-border rounded-md border border-border" data-testid="delegates-list">
+          <DividedList data-testid="delegates-list">
             {summaries.map((summary) => {
               const principal = principalFor(summary.principalId);
               const display = principal ? principalDisplay(principal) : { name: t("unknown_person"), detail: summary.principalId };
@@ -218,63 +221,60 @@ export function DelegatesSettings() {
                   <div className="flex min-w-0 flex-1 items-center gap-3">
                     <Avatar name={principal?.name} email={principal?.email ?? undefined} size="sm" className="shrink-0" />
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2 truncate text-sm font-medium">
-                        <span className="truncate">{display.name}</span>
-                        {principal?.type === "group" && (
-                          <span className="rounded bg-muted px-1 py-0.5 text-[0.6875rem] font-normal text-muted-foreground">{t("group")}</span>
-                        )}
+                      <div className="flex min-w-0 items-center gap-2">
+                        <Text weight="medium" truncate>{display.name}</Text>
+                        {principal?.type === "group" && <Badge variant="secondary">{t("group")}</Badge>}
                       </div>
-                      {display.detail && <div className="truncate text-xs text-muted-foreground">{display.detail}</div>}
-                      <div className="text-xs text-muted-foreground">{describeSummary(summary, t)}</div>
+                      {display.detail && <Text as="div" size="xs" tone="muted" truncate>{display.detail}</Text>}
+                      <Text as="div" size="xs" tone="muted">{describeSummary(summary, t)}</Text>
                     </div>
                   </div>
                   <div className="flex flex-wrap shrink-0 gap-2 ps-11 sm:ps-0">
                     <Button variant="outline" size="sm" onClick={() => setDialog({ mode: "change", summary })} disabled={busy || incomplete}>
                       {t("change")}
                     </Button>
-                    <Button variant="outline" size="sm" onClick={() => setConfirmRemove(summary)} disabled={busy || incomplete}>
-                      {busy && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
+                    <Button variant="outline" size="sm" onClick={() => setConfirmRemove(summary)} disabled={busy || incomplete} loading={busy}>
                       {t("remove")}
                     </Button>
                   </div>
                 </li>
               );
             })}
-          </ul>
+          </DividedList>
         )}
       </div>
 
       {items.length > 0 && (
         <div className="space-y-2">
-          <h4 className="text-sm font-medium">{t("shared_items")}</h4>
-          <ul className="divide-y divide-border rounded-md border border-border" data-testid="shared-items-list">
+          <h4 className="xs-heading" data-level="5">{t("shared_items")}</h4>
+          <DividedList data-testid="shared-items-list">
             {items.map((item) => {
               const { kind, accountId, id } = item.target;
               const Icon = kind === "mailbox" ? Folder : kind === "calendar" ? Calendar : kind === "addressBook" ? BookUser : FileText;
               const name = itemName(item);
               return (
                 <li key={`${kind}:${accountId}:${id}`} className="space-y-1.5 px-3 py-2.5" data-testid="shared-item-row">
-                  <div className="flex min-w-0 items-center gap-2 text-sm">
-                    <Icon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
-                    <span className="truncate font-medium" dir="auto" title={name}>{name}</span>
-                    <span className="shrink-0 text-xs text-muted-foreground">{t(`kind.${kind}`)}</span>
+                  <div className="flex min-w-0 items-center gap-2">
+                    <Icon className="xs-ic shrink-0" data-tone="muted" aria-hidden />
+                    <Text weight="medium" truncate dir="auto" title={name}>{name}</Text>
+                    <Text size="xs" tone="muted" className="shrink-0">{t(`kind.${kind}`)}</Text>
                   </div>
-                  <ul className="flex flex-wrap gap-1.5 ps-6">
+                  <ul className="xs-chips ps-6">
                     {item.grants.map(({ principalId, level }) => {
                       const person = nameOf(principalId);
                       const busy = stoppingKey === `${kind}:${accountId}:${id}:${principalId}`;
                       return (
-                        <li key={principalId} className="inline-flex max-w-full items-center gap-1 rounded-full border border-border py-0.5 ps-2.5 pe-0.5 text-xs" data-testid="shared-item-grant">
-                          <span className="truncate" dir="auto">{person}</span>
-                          <span className="shrink-0 text-muted-foreground">· {t(`level.${level ?? "none"}`)}</span>
-                          <IconButton
-                            label={t("stop_sharing", { item: name, name: person })}
-                            className="h-6 w-6 shrink-0 rounded-full text-muted-foreground"
-                            onClick={() => setConfirmStop({ item, principalId })}
+                        <li key={principalId} className="max-w-full" data-testid="shared-item-grant" aria-busy={busy || undefined}>
+                          <Chip
+                            size="sm"
+                            icon={busy ? <Spinner size="sm" /> : undefined}
+                            removeLabel={t("stop_sharing", { item: name, name: person })}
+                            onRemove={() => setConfirmStop({ item, principalId })}
                             disabled={busy}
                           >
-                            {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <X className="h-3.5 w-3.5" />}
-                          </IconButton>
+                            <span dir="auto">{person}</span>
+                            <Text tone="muted">· {t(`level.${level ?? "none"}`)}</Text>
+                          </Chip>
                         </li>
                       );
                     })}
@@ -282,7 +282,7 @@ export function DelegatesSettings() {
                 </li>
               );
             })}
-          </ul>
+          </DividedList>
         </div>
       )}
 

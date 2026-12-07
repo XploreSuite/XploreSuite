@@ -116,13 +116,14 @@ function RemoteContentSection() {
         label={t('trusted_senders.label')}
         description={remoteBlockedByOrg ? tLock('trusted_senders_note') : t('trusted_senders.description')}
       >
-        <button
+        <Button
+          variant="secondary"
+          size="sm"
           onClick={() => setShowTrustedModal(true)}
-          className="flex items-center gap-2 px-3 py-1.5 bg-muted hover:bg-accent rounded-md transition-colors"
+          trailingIcon={<ChevronRight className="xs-ic" data-tone="muted" data-flip-rtl="" />}
         >
-          <span className="text-sm text-foreground">{trustedCount()}</span>
-          <ChevronRight className="w-4 h-4 text-muted-foreground rtl:rotate-180" />
-        </button>
+          {trustedCount()}
+        </Button>
       </SettingItem>
 
       {!isSettingHidden('trustedSendersAddressBook') && (
@@ -211,11 +212,10 @@ function SenderPicturesSection() {
         <SettingItem nested label={tAdvanced('sender_favicons.refresh_label')} description={tAdvanced('sender_favicons.refresh_description')}>
           <Button
             variant="outline"
-            size="sm"
+            size="xs"
             onClick={() => { refreshFavicons(); toast.success(tAdvanced('sender_favicons.refresh_done')); }}
-            className="text-xs h-7"
+            leadingIcon={<RefreshCw />}
           >
-            <RefreshCw className="w-3.5 h-3.5 me-1" />
             {tAdvanced('sender_favicons.refresh_button')}
           </Button>
         </SettingItem>

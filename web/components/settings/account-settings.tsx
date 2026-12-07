@@ -11,9 +11,15 @@ import type { SharedAccount } from '@/lib/jmap/types';
 import { SettingsSection, SettingItem } from './settings-section';
 import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
+import { IconButton } from '@/components/ui/icon-button';
+import { Text } from '@/components/ui/text';
+import { Progress } from '@/components/ui/progress';
+import { StatusPill } from '@/components/ui/status-pill';
+import { ListRow } from '@/components/ui/list-row';
+import { DividedList } from '@/components/ui/divided-list';
 import { useRouter } from '@/i18n/navigation';
 import { getMaxAccounts, accountRowText, accountSharesAddress } from '@/lib/account-utils';
-import { formatFileSize, cn } from '@/lib/utils';
+import { formatFileSize } from '@/lib/utils';
 import { toUnicodeDomain, toUnicodeEmail } from '@/lib/idn';
 import { IS_LITE } from '@/lib/lite';
 import { liteSignInMethod } from '@/lib/auth/lite-tokens';
@@ -167,34 +173,34 @@ export function AccountSettings() {
 
         {/* Email Address */}
         <SettingItem label={t('email.label')}>
-          <span dir={email ? 'ltr' : undefined} className="text-sm text-foreground">{email ? toUnicodeEmail(email) : tCommon('unknown')}</span>
+          <Text dir={email ? 'ltr' : undefined}>{email ? toUnicodeEmail(email) : tCommon('unknown')}</Text>
         </SettingItem>
 
         {/* Username / Login (show when it differs from email) */}
         {username && username !== email && (
           <SettingItem label={t('username_label')}>
-            <span dir="ltr" className="text-sm text-foreground">{toUnicodeEmail(username)}</span>
+            <Text dir="ltr">{toUnicodeEmail(username)}</Text>
           </SettingItem>
         )}
 
         {/* Authentication Method */}
         <SettingItem label={t('auth_method_label')}>
           <div className="flex flex-col items-end gap-1 text-end">
-            <span className="text-sm text-foreground">
+            <Text>
               {authMode === 'oauth' && !signedInWithPassword
                 ? t('auth_method_oauth')
                 : authMode === 'token' ? t('auth_method_token') : t('auth_method_basic')}
-            </span>
+            </Text>
             {/* The server's own page for 2FA and app passwords (#1570). */}
             {accountManagementUrl && (
               <a
                 href={accountManagementUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-sm text-primary hover:underline"
+                className="xs-link inline-flex items-center gap-1"
               >
                 {accountManagementLabel || t('account_management_link')}
-                <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <ExternalLink className="xs-ic" data-size="xs" aria-hidden="true" />
               </a>
             )}
           </div>
@@ -202,9 +208,9 @@ export function AccountSettings() {
 
         {/* Server */}
         <SettingItem label={t('server.label')} advanced term="jmap">
-          <span className="text-sm text-foreground truncate max-w-xs">
+          <Text truncate className="max-w-xs">
             {serverUrl || tCommon('unknown')}
-          </span>
+          </Text>
         </SettingItem>
 
         {/* Storage */}
@@ -217,14 +223,11 @@ export function AccountSettings() {
             })}
           >
             <div className="flex flex-col items-end gap-1">
-              <span className="text-sm text-foreground">
+              <Text>
                 {t('storage.percentage', { percent: quotaPercentage })}
-              </span>
-              <div className="w-32 h-2 bg-muted rounded-full overflow-hidden">
-                <div
-                  className="h-full bg-primary rounded-full transition-all"
-                  style={{ width: `${quotaPercentage}%` }}
-                />
+              </Text>
+              <div className="w-32">
+                <Progress value={quotaPercentage} label={t('storage.label')} size="sm" />
               </div>
             </div>
           </SettingItem>
@@ -233,10 +236,7 @@ export function AccountSettings() {
         {/* Demo mode indicator */}
         {isDemoMode && (
           <SettingItem label={t('account_type_label')}>
-            <span className="inline-flex items-center gap-1.5 text-sm font-medium text-warning">
-              <span className="w-2 h-2 rounded-full bg-warning animate-pulse" />
-              {t('demo_account')}
-            </span>
+            <StatusPill tone="warn">{t('demo_account')}</StatusPill>
           </SettingItem>
         )}
 
@@ -254,6 +254,7 @@ export function AccountSettings() {
           description={accounts.length > 1 ? t('accounts.description') : undefined}
         >
           <div className="space-y-2">
+            <DividedList as="div" role="list">
             {accounts.map((a, index) => (
               <AccountRow
                 key={a.id}
@@ -287,6 +288,7 @@ export function AccountSettings() {
                 }}
               />
             ))}
+            </DividedList>
 
             {accounts.length < max && (
               <Button
@@ -313,37 +315,23 @@ export function AccountSettings() {
           into a scoped settings view (filters, vacation, calendars, contacts). */}
       {sharedAccounts.length > 0 && (
         <SettingsSection id="shared" title={t('shared_accounts.title')} description={t('shared_accounts.description')}>
-          <div className="space-y-2">
+          <DividedList as="div">
             {sharedAccounts.map((acc) => {
               const editable = firstScopedTab(acc.capabilities) !== null;
               return (
-                <button
+                <ListRow
                   key={acc.id}
-                  type="button"
-                  onClick={() => handleManageShared(acc)}
+                  dot={false}
                   disabled={!editable}
-                  className={cn(
-                    'flex items-center gap-3 w-full p-3 border border-border rounded-lg text-start transition-colors',
-                    editable ? 'hover:bg-muted/50 cursor-pointer' : 'opacity-60 cursor-not-allowed',
-                  )}
-                >
-                  <Avatar
-                    name={acc.name}
-                    size="sm"
-                    className="w-9 h-9 text-sm flex-shrink-0"
-                    disableFavicon
-                  />
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-medium truncate">{acc.name}</p>
-                    <p className="text-xs text-muted-foreground truncate">
-                      {t('shared_accounts.shared_label')}
-                    </p>
-                  </div>
-                  <ChevronRight className="w-4 h-4 text-muted-foreground flex-shrink-0" />
-                </button>
+                  onSelect={() => handleManageShared(acc)}
+                  leading={<Avatar name={acc.name} size="md" disableFavicon />}
+                  from={acc.name}
+                  meta={<ChevronRight className="xs-ic" data-tone="muted" data-size="sm" aria-hidden="true" />}
+                  snippet={t('shared_accounts.shared_label')}
+                />
               );
             })}
-          </div>
+          </DividedList>
         </SettingsSection>
       )}
     </div>
@@ -405,125 +393,90 @@ function AccountRow({
   labels,
 }: AccountRowProps) {
   return (
-    <div
+    <ListRow
+      layout="free"
+      rowRole="listitem"
+      data-selected={isActive ? '' : undefined}
+      checked={isDragOver}
       draggable={canReorder}
       onDragStart={(e) => onDragStart(e, index)}
       onDragOver={(e) => onDragOver(e, index)}
       onDrop={(e) => onDrop(e, index)}
       onDragEnd={onDragEnd}
-      className={cn(
-        'flex items-center gap-3 p-3 border rounded-lg transition-colors',
-        isDragOver
-          ? 'border-primary bg-primary/5'
-          : isActive
-            ? 'border-border bg-accent/30'
-            : 'border-border hover:bg-muted/50'
-      )}
     >
+      <div className="flex items-center gap-3">
       {canReorder && (
-        <div
-          className="cursor-grab active:cursor-grabbing text-muted-foreground/50 hover:text-muted-foreground flex-shrink-0"
-          title={labels.dragHandle}
-        >
-          <GripVertical className="w-4 h-4" />
-        </div>
+        <span className="cursor-grab active:cursor-grabbing flex-shrink-0" title={labels.dragHandle}>
+          <GripVertical className="xs-ic" data-tone="muted" data-size="sm" />
+        </span>
       )}
 
-      <div className="relative flex-shrink-0">
+      <div className="flex-shrink-0">
         <Avatar
           name={account.displayName || account.label}
           email={account.email || account.username}
-          size="sm"
-          className="w-9 h-9 text-sm"
+          size="md"
           disableFavicon
           fallbackColor={account.avatarColor}
         />
-        {isActive && (
-          <div className="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-primary flex items-center justify-center">
-            <Check className="w-2.5 h-2.5 text-primary-foreground" />
-          </div>
-        )}
       </div>
 
-      <button
-        type="button"
+      {/* A row action, not the row: the switch button holds the account's text. */}
+      <Button
+        variant="ghost"
+        row
         onClick={onSwitch}
         disabled={isActive}
-        className={cn(
-          'min-w-0 flex-1 text-start',
-          !isActive && 'cursor-pointer'
-        )}
+        className="min-w-0 flex-1"
         title={isActive ? labels.active : labels.switchTo}
       >
-        <div className="flex items-center gap-1.5">
-          <span className="text-sm font-medium wrap-anywhere" title={toUnicodeEmail(text.title)}>
-            {toUnicodeEmail(text.title)}
+        <span className="flex min-w-0 flex-col items-start text-start">
+          <span className="flex items-center gap-1.5">
+            <Text weight="medium" className="wrap-anywhere" title={toUnicodeEmail(text.title)}>
+              {toUnicodeEmail(text.title)}
+            </Text>
+            {isActive && <Check className="xs-ic" data-tone="primary" data-size="xs" aria-label={labels.active} />}
+            {account.isDefault && (
+              <Star className="xs-ic" data-tone="warn" data-size="xs" fill="currentColor" aria-label={labels.default} />
+            )}
           </span>
-          {account.isDefault && (
-            <Star className="w-3 h-3 text-warning flex-shrink-0 fill-warning" aria-label={labels.default} />
+          {text.subtitle && (
+            <Text as="span" size="xs" tone="muted" dir="ltr" className="wrap-anywhere rtl:text-right">
+              {toUnicodeEmail(text.subtitle)}
+            </Text>
           )}
-        </div>
-        {text.subtitle && (
-          <p dir="ltr" className="text-xs text-muted-foreground wrap-anywhere rtl:text-right">
-            {toUnicodeEmail(text.subtitle)}
-          </p>
-        )}
-        {showServer && (
-          <div className="flex items-center gap-1 mt-0.5" data-testid="account-server">
-            {account.hasError && <AlertCircle className="w-3 h-3 text-destructive" />}
-            <span className="text-xs text-muted-foreground truncate">
-              {hostnameOf(account.serverUrl)}
+          {showServer && (
+            <span className="flex items-center gap-1 mt-0.5" data-testid="account-server">
+              {account.hasError && <AlertCircle className="xs-ic" data-tone="bad" data-size="xs" />}
+              <Text size="xs" tone="muted" truncate>
+                {hostnameOf(account.serverUrl)}
+              </Text>
             </span>
-          </div>
-        )}
-      </button>
+          )}
+        </span>
+      </Button>
 
       <div className="flex items-center gap-0.5 flex-shrink-0">
         {!account.isDefault && (
-          <button
-            type="button"
-            onClick={onSetDefault}
-            className="p-1.5 rounded-md hover:bg-muted text-muted-foreground hover:text-warning transition-colors"
-            title={labels.setDefault}
-            aria-label={labels.setDefault}
-          >
-            <Star className="w-3.5 h-3.5" />
-          </button>
+          <IconButton label={labels.setDefault} tone="muted" onClick={onSetDefault}>
+            <Star aria-hidden="true" />
+          </IconButton>
         )}
         {canReorder && (<>
-        <button
-          type="button"
-          onClick={onMoveUp}
-          disabled={isFirst}
-          className="p-1.5 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors disabled:opacity-30 disabled:hover:bg-transparent disabled:cursor-not-allowed"
-          title={labels.moveUp}
-          aria-label={labels.moveUp}
-        >
-          <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          onClick={onMoveDown}
-          disabled={isLast}
-          className="p-1.5 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors disabled:opacity-30 disabled:hover:bg-transparent disabled:cursor-not-allowed"
-          title={labels.moveDown}
-          aria-label={labels.moveDown}
-        >
-          <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
-        </button>
+        <IconButton label={labels.moveUp} tone="muted" onClick={onMoveUp} disabled={isFirst}>
+          <ChevronUp aria-hidden="true" />
+        </IconButton>
+        <IconButton label={labels.moveDown} tone="muted" onClick={onMoveDown} disabled={isLast}>
+          <ChevronDown aria-hidden="true" />
+        </IconButton>
         </>)}
         {!isActive && (
-          <button
-            type="button"
-            onClick={onRemove}
-            className="p-1.5 rounded-md hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors"
-            title={labels.remove}
-            aria-label={labels.remove}
-          >
-            <X className="w-3.5 h-3.5" aria-hidden="true" />
-          </button>
+          <IconButton label={labels.remove} tone="danger" onClick={onRemove}>
+            <X aria-hidden="true" />
+          </IconButton>
         )}
       </div>
-    </div>
+      </div>
+    </ListRow>
   );
 }

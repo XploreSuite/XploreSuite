@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { SettingItem, ToggleSwitch } from './settings-section';
+import { Text } from '@/components/ui/text';
 import { useAccountStore } from '@/stores/account-store';
 import { useAuthStore } from '@/stores/auth-store';
 import { useSettingsStore } from '@/stores/settings-store';
@@ -108,7 +109,7 @@ export function AccountPushSwitches({ relayBaseUrl, disabled = false, onChanged 
                 onChange={(on) => void change(account, on)}
               />
             </SettingItem>
-            {failure && <p role="alert" className="-mt-2 pb-2 text-xs text-destructive">{failure}</p>}
+            {failure && <Text as="p" role="alert" size="xs" tone="bad" className="-mt-2 pb-2">{failure}</Text>}
           </div>
         );
       })}

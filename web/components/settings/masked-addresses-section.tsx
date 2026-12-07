@@ -10,6 +10,12 @@ import { currentStoreEpoch } from '@/lib/store-epoch';
 import { createMaskedEmailManager, maskedEmailErrorType, maskedEmailUnavailable, type MaskedAddress, type MaskedEmailManager } from '@/lib/stalwart/masked-email';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Field } from '@/components/ui/field';
+import { NativeSelect } from '@/components/ui/native-select';
+import { Text } from '@/components/ui/text';
+import { DividedList } from '@/components/ui/divided-list';
+import { Separator } from '@/components/ui/separator';
+import { AppSurface } from '@/components/ui/app-surface';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { useConfirmDialog } from '@/hooks/use-confirm-dialog';
 import { SettingsSection } from './settings-section';
@@ -51,28 +57,27 @@ function MaskedAddressRow({ address, expanded, busy, canUpdate, canDelete, onExp
   return (
     <li>
       <div className="flex flex-wrap items-center gap-2 px-3 py-2 md:grid md:grid-cols-[minmax(0,2fr)_minmax(0,1.5fr)_minmax(0,1.5fr)_auto_auto] md:gap-3">
-        <span className="min-w-0 flex-1 break-all text-sm font-medium md:truncate" title={address.email}>{address.email}</span>
-        <div className="order-last flex w-full flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground md:contents">
-          <span className="min-w-0 max-w-full truncate md:text-sm" title={address.description || undefined}>{address.description || t('no_description')}</span>
+        <Text weight="medium" className="min-w-0 flex-1 break-all md:truncate" title={address.email}>{address.email}</Text>
+        <Text as="div" size="xs" tone="muted" className="order-last flex w-full flex-wrap items-center gap-x-3 gap-y-1 md:contents">
+          <span className="min-w-0 max-w-full truncate" title={address.description || undefined}>{address.description || t('no_description')}</span>
           {/* Website metadata stays text, never an executable or loaded URL. */}
           <span className="min-w-0 max-w-full truncate" title={address.forDomain || undefined}>{address.forDomain || t('no_website')}</span>
-          <span className={address.enabled ? 'text-foreground' : 'text-muted-foreground'}>{t(address.enabled ? 'enabled' : 'disabled')}</span>
-        </div>
+          <Text tone={address.enabled ? 'default' : 'muted'}>{t(address.enabled ? 'enabled' : 'disabled')}</Text>
+        </Text>
         <div className="flex shrink-0 gap-1">
           <Button size="sm" variant="ghost" onClick={copy} aria-label={`${t('copy')} ${address.email}`}>{t('copy')}</Button>
           <Button size="sm" variant="outline" onClick={onExpand} disabled={busy} aria-expanded={expanded}
             aria-controls={`${labelId}-details`} aria-label={`${t(expanded ? 'close' : 'edit')} ${address.email}`}>{t(expanded ? 'close' : 'edit')}</Button>
         </div>
       </div>
-      {copyStatus && <p role="status" className="px-3 pb-2 text-xs text-muted-foreground">{t(copyStatus)}</p>}
-      {expanded && <div id={`${labelId}-details`} className="space-y-3 border-t border-border bg-muted/30 px-3 py-3">
+      {copyStatus && <Text as="p" role="status" size="xs" tone="muted" className="px-3 pb-2">{t(copyStatus)}</Text>}
+      {expanded && <AppSurface id={`${labelId}-details`} surface="surface2" edge="top" className="space-y-3 px-3 py-3">
         <form className="flex flex-wrap items-end gap-2" onSubmit={async e => {
           e.preventDefault(); if (canUpdate) await onUpdate(address.id, { description });
         }}>
-          <div className="min-w-0 flex-1">
-            <label htmlFor={labelId} className="mb-1 block text-xs text-muted-foreground">{t('description')}</label>
+          <Field label={t('description')} className="flex-1">
             <Input id={labelId} value={description} disabled={busy || !canUpdate} onChange={e => setDescription(e.target.value)} />
-          </div>
+          </Field>
           <Button type="submit" size="sm" disabled={busy || !canUpdate || description === (address.description ?? '')}>{t('save')}</Button>
         </form>
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -82,7 +87,7 @@ function MaskedAddressRow({ address, expanded, busy, canUpdate, canDelete, onExp
           <Button size="sm" variant="destructive" disabled={busy || !canDelete} onClick={() => { void onDelete(address); }}
             aria-label={`${t('delete')} ${address.email}`}>{t('delete')}</Button>
         </div>
-      </div>}
+      </AppSurface>}
     </li>
   );
 }
@@ -215,59 +220,56 @@ export function MaskedAddressesSection() {
   return <>
     <SettingsSection id="masked-addresses" title={t('title')} description={t('intro')}>
       <div className="space-y-4">
-        {current.status === 'loading' && <p role="status" className="text-sm text-muted-foreground">{t('loading')}</p>}
+        {current.status === 'loading' && <Text as="p" role="status" tone="muted">{t('loading')}</Text>}
         {current.status !== 'ready' && current.status !== 'loading' &&
-          <p role="status" className="text-sm text-muted-foreground">{t(current.status === 'error' ? 'load_failed' : current.status)}</p>}
+          <Text as="p" role="status" tone="muted">{t(current.status === 'error' ? 'load_failed' : current.status)}</Text>}
         {current.status === 'ready' && <>
-          <p className="text-xs text-muted-foreground">{t('count', { count: current.addresses.length })}</p>
-          {!current.addresses.length && <p className="text-sm text-muted-foreground">{t('empty')}</p>}
+          <Text as="p" size="xs" tone="muted">{t('count', { count: current.addresses.length })}</Text>
+          {!current.addresses.length && <Text as="p" tone="muted">{t('empty')}</Text>}
           {!!current.addresses.length && <div className="min-w-0">
-            <div aria-hidden="true" className="hidden grid-cols-[minmax(0,2fr)_minmax(0,1.5fr)_minmax(0,1.5fr)_auto_auto] gap-3 px-3 pb-1 text-xs text-muted-foreground md:grid">
+            <Text as="div" size="xs" tone="muted" aria-hidden="true" className="hidden grid-cols-[minmax(0,2fr)_minmax(0,1.5fr)_minmax(0,1.5fr)_auto_auto] gap-3 px-3 pb-1 md:grid">
               <span>{t('address')}</span><span>{t('description_column')}</span><span>{t('website_column')}</span><span>{t('state')}</span><span>{t('actions')}</span>
-            </div>
-            <ul className="divide-y divide-border rounded-md border border-border">
+            </Text>
+            <DividedList>
               {addressesOnPage.map(address => <MaskedAddressRow key={address.id} address={address} expanded={expandedId === address.id}
                 busy={busy} canUpdate={canUpdate} canDelete={canDelete && !deleteNeedsRefresh}
                 onExpand={() => setExpandedId(previous => previous === address.id ? null : address.id)}
                 onUpdate={(id, changes) => mutate('update', () => context.update(id, changes))} onDelete={destroy} />)}
-            </ul>
+            </DividedList>
             {pageCount > 1 && <nav aria-label={t('pagination')} className="mt-2 flex flex-wrap items-center justify-between gap-2">
               <Button size="sm" variant="outline" disabled={busy || visiblePage === 0} onClick={() => changePage(visiblePage - 1)}>{t('previous')}</Button>
-              <span className="text-xs text-muted-foreground">{t('page', { page: visiblePage + 1, pages: pageCount })}</span>
+              <Text size="xs" tone="muted">{t('page', { page: visiblePage + 1, pages: pageCount })}</Text>
               <Button size="sm" variant="outline" disabled={busy || visiblePage === pageCount - 1} onClick={() => changePage(visiblePage + 1)}>{t('next')}</Button>
             </nav>}
           </div>}
-          {!canUpdate && <p role="status" className="text-sm text-muted-foreground">{t('update_forbidden')}</p>}
-          {!canDelete && <p role="status" className="text-sm text-muted-foreground">{t('delete_forbidden')}</p>}
-          <form className="space-y-3 border-t border-border pt-4" onSubmit={e => {
+          {!canUpdate && <Text as="p" role="status" tone="muted">{t('update_forbidden')}</Text>}
+          {!canDelete && <Text as="p" role="status" tone="muted">{t('delete_forbidden')}</Text>}
+          <Separator />
+          <form className="space-y-3" onSubmit={e => {
             e.preventDefault();
             if (canCreate) void mutate('create', () => context.create({ description, forDomain: website,
               emailDomain: domains.includes(emailDomain) ? emailDomain : '' }));
           }}>
-            <h4 className="text-sm font-medium">{t('create')}</h4>
+            <h4 className="xs-heading" data-level="5">{t('create')}</h4>
             {/* One domain leaves nothing to choose; the server picks it. */}
-            {domains.length > 1 && <div>
-              <label htmlFor={`${labelId}-domain`} className="mb-1 block text-xs text-muted-foreground">{t('domain')}</label>
-              <select id={`${labelId}-domain`} value={domains.includes(emailDomain) ? emailDomain : ''} dir="auto"
-                onChange={e => setEmailDomain(e.target.value)} disabled={busy || !canCreate}
-                className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground hover:border-muted-foreground focus-visible:border-ring focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-50">
+            {domains.length > 1 && <Field label={t('domain')}>
+              <NativeSelect id={`${labelId}-domain`} value={domains.includes(emailDomain) ? emailDomain : ''} dir="auto"
+                onChange={e => setEmailDomain(e.target.value)} disabled={busy || !canCreate}>
                 <option value="">{t('domain_default')}</option>
                 {domains.map(domain => <option key={domain} value={domain}>{domain}</option>)}
-              </select>
-            </div>}
-            <div>
-              <label htmlFor={`${labelId}-website`} className="mb-1 block text-xs text-muted-foreground">{t('website')}</label>
+              </NativeSelect>
+            </Field>}
+            <Field label={t('website')}>
               <Input id={`${labelId}-website`} value={website} onChange={e => setWebsite(e.target.value)} disabled={busy || !canCreate} />
-            </div>
-            <div>
-              <label htmlFor={`${labelId}-description`} className="mb-1 block text-xs text-muted-foreground">{t('description')}</label>
+            </Field>
+            <Field label={t('description')}>
               <Input id={`${labelId}-description`} value={description} onChange={e => setDescription(e.target.value)} disabled={busy || !canCreate} />
-            </div>
+            </Field>
             <Button type="submit" size="sm" disabled={busy || !canCreate}>{t('create')}</Button>
-            {!canCreate && <p role="status" className="text-sm text-muted-foreground">{t('create_forbidden')}</p>}
+            {!canCreate && <Text as="p" role="status" tone="muted">{t('create_forbidden')}</Text>}
           </form>
         </>}
-        {notice && <p role="status" className="text-sm text-muted-foreground">{t(notice)}</p>}
+        {notice && <Text as="p" role="status" tone="muted">{t(notice)}</Text>}
         {current.status !== 'loading' && current.status !== 'unavailable' &&
           <Button size="sm" variant="outline" disabled={busy} onClick={() => { void refresh(); }}>{t('refresh')}</Button>}
       </div>

@@ -7,10 +7,12 @@ import { useSettingsStore } from '@/stores/settings-store';
 import { useConfig } from '@/hooks/use-config';
 import { SettingsSection, SettingItem, ToggleSwitch } from './settings-section';
 import { Button } from '@/components/ui/button';
+import { BarButton } from '@/components/ui/app-surface';
+import { Badge } from '@/components/ui/badge';
+import { Text } from '@/components/ui/text';
 import { usePolicyStore } from '@/stores/policy-store';
 import { useUpdateStore } from '@/stores/update-store';
 import { ExternalLink } from '@/components/icons';
-import { cn } from '@/lib/utils';
 import { getPathPrefix, withBasePath } from '@/lib/browser-navigation';
 import { clearCachedData } from '@/lib/clear-cached-data';
 import { SpamSiegeGame } from './spam-siege-game';
@@ -44,16 +46,9 @@ function VersionUpdateTag() {
     : status.latest ?? 'update';
 
   return (
-    <span
-      className={cn(
-        "ms-2 inline-flex items-center rounded-full px-1.5 py-0.5 text-[0.625rem] font-medium align-middle",
-        important
-          ? "bg-destructive/15 text-destructive"
-          : "bg-warning/15 text-warning",
-      )}
-    >
+    <Badge variant={important ? 'destructive' : 'warning'} className="ms-2 align-middle">
       {important ? label : `update: ${label}`}
-    </span>
+    </Badge>
   );
 }
 
@@ -87,42 +82,38 @@ export function AboutFooter() {
   };
 
   return (
-    <div data-testid="settings-about" className="px-3 py-2">
+    <div data-testid="settings-about" className="px-1 py-1">
       {showGame && <SpamSiegeGame onClose={() => setShowGame(false)} />}
       <div className="flex items-center gap-3">
         {/* Named by what it shows (app name and version), with the focus
             ring every other stop in the sidebar has. */}
-        <button
-          type="button"
-          onClick={handleLogoClick}
-          className="flex items-center gap-3 flex-1 min-w-0 text-start rounded-md focus-visible:outline-hidden group/about cursor-pointer"
-        >
+        <BarButton onClick={handleLogoClick}>
           <img
             src={logoLight}
             alt={branded ? appName : 'XploreSuite Mail'}
-            className="w-7 h-7 shrink-0 object-contain dark:hidden group-active/about:scale-95 transition-transform"
+            className="w-7 h-7 shrink-0 object-contain dark:hidden"
           />
           <img
             src={logoDark}
             alt={branded ? appName : 'XploreSuite Mail'}
-            className="w-7 h-7 shrink-0 object-contain hidden dark:block group-active/about:scale-95 transition-transform"
+            className="w-7 h-7 shrink-0 object-contain hidden dark:block"
           />
           <div className="min-w-0">
-            <p className="text-xs font-medium text-foreground truncate">{branded ? appName : t('about.title')}</p>
-            <p className="text-[0.6875rem] text-muted-foreground truncate">
-              v{XS_VERSION} <span className="text-muted-foreground">({GIT_COMMIT})</span>
+            <Text as="p" size="xs" weight="medium" tone="default" truncate>{branded ? appName : t('about.title')}</Text>
+            <Text as="p" size="xs" tone="muted" truncate>
+              v{XS_VERSION} <span>({GIT_COMMIT})</span>
               <ReleaseStageBadge className="ms-1.5 align-middle" />
               <VersionUpdateTag />
-            </p>
+            </Text>
           </div>
-        </button>
+        </BarButton>
         <a
           href={sourceCodeUrl || UPSTREAM_SOURCE_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="shrink-0 inline-flex items-center gap-1 text-[0.6875rem] text-muted-foreground hover:text-foreground transition-colors"
+          className="shrink-0 inline-flex items-center gap-1"
         >
-          {sourceCodeUrl ? t('about.source_code') : 'GitHub'} <ExternalLink className="w-3 h-3" />
+          <Text size="xs" tone="muted">{sourceCodeUrl ? t('about.source_code') : 'GitHub'}</Text> <ExternalLink className="xs-ic" data-size="xs" data-tone="muted" />
         </a>
       </div>
     </div>

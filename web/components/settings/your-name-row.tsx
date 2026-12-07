@@ -2,8 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Check, Loader2 } from '@/components/icons';
+import { Check } from '@/components/icons';
 import { Input } from '@/components/ui/input';
+import { Spinner } from '@/components/ui/spinner';
+import { Text } from '@/components/ui/text';
 import { SettingItem } from './settings-section';
 import { useAuthStore } from '@/stores/auth-store';
 import { saveIdentityChanges } from '@/stores/identity-store';
@@ -61,7 +63,7 @@ export function YourNameRow({ fallbackName }: { fallbackName?: string }) {
   if (!identity || !client) {
     return (
       <SettingItem label={t('label')} description={t('description')}>
-        <span className="text-sm text-foreground">{fallbackName || tCommon('unknown')}</span>
+        <Text size="md">{fallbackName || tCommon('unknown')}</Text>
       </SettingItem>
     );
   }
@@ -82,8 +84,8 @@ export function YourNameRow({ fallbackName }: { fallbackName?: string }) {
           className="w-48"
           readOnly={saving}
         />
-        <span className="w-4 h-4 flex items-center justify-center text-muted-foreground" aria-hidden="true">
-          {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : saved ? <Check className="w-4 h-4 text-success" /> : null}
+        <span className="w-4 h-4 flex items-center justify-center" aria-hidden="true">
+          {saving ? <Spinner size="sm" /> : saved ? <Check className="xs-ic" data-size="sm" data-tone="ok" /> : null}
         </span>
       </form>
     </SettingItem>

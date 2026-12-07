@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Text } from '@/components/ui/text';
 import { SettingsSection, SettingItem, Select } from './settings-section';
 import { IdentityManagerModal } from '@/components/identity/identity-manager-modal';
 import { SignatureDetailsSection } from './signature-details-section';
@@ -39,9 +41,9 @@ export function EmailAddressesSection() {
       <SettingsSection id="addresses" title={tAccount('sections.addresses')} description={tAddr('description')}>
         <SettingItem label={tAddr('label')}>
           <div className="flex items-center gap-2">
-            <span className="text-sm text-foreground">
+            <Text size="md">
               {tAddr('count', { count: identities.length })}
-            </span>
+            </Text>
             <Button onClick={() => setShowModal(true)} size="sm">
               {tAddr('manage')}
             </Button>
@@ -85,8 +87,9 @@ export function EmailAddressesSection() {
               ]}
             />
             {!isSupportedSubAddressDelimiter(subAddressDelimiter) && (
-              <input
+              <Input
                 type="text"
+                size="sm"
                 maxLength={1}
                 value={subAddressDelimiter}
                 onChange={(e) => {
@@ -97,7 +100,8 @@ export function EmailAddressesSection() {
                 }}
                 aria-label={tEmail('sub_address_delimiter.custom_input_label')}
                 placeholder={DEFAULT_CUSTOM_DELIMITER}
-                className="w-16 px-2 py-1 text-sm font-mono text-center bg-background border border-border rounded-md focus:outline-hidden"
+                dir="ltr"
+                className="w-16 text-center"
               />
             )}
           </div>

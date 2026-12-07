@@ -9,7 +9,9 @@ import { SettingsSection, SettingItem, ToggleSwitch, Select } from './settings-s
 import { playNotificationSound, NOTIFICATION_SOUNDS } from '@/lib/notification-sound';
 import type { NotificationSoundChoice } from '@/lib/notification-sound';
 import { Button } from '@/components/ui/button';
-import { Loader2, RefreshCw, Volume2, XCircle } from '@/components/icons';
+import { DividedList } from '@/components/ui/divided-list';
+import { Text } from '@/components/ui/text';
+import { RefreshCw, Volume2, XCircle } from '@/components/icons';
 import { usePolicyStore } from '@/stores/policy-store';
 import { useAuthStore } from '@/stores/auth-store';
 import { useAccountStore } from '@/stores/account-store';
@@ -488,7 +490,7 @@ export function NotificationSettings() {
       <SettingsSection id="push" title={t('push.title', { appName })} description={xsDirect.direct ? xsDirect.text.sectionDescription : t('push.description')} term="push">
         {perAccount ? (
           <>
-            {noRelay && <p className="text-xs text-muted-foreground">{tThirdParty('push_needs_relay')}</p>}
+            {noRelay && <Text as="p" size="xs" tone="muted">{tThirdParty('push_needs_relay')}</Text>}
             <AccountPushSwitches
               relayBaseUrl={activeRelayUrl}
               disabled={noRelay}
@@ -513,7 +515,7 @@ export function NotificationSettings() {
         )}
 
         {sharedMailboxesWithoutPush && (
-          <p className="text-xs text-muted-foreground">{t('push.shared_mailboxes_no_push')}</p>
+          <Text as="p" size="xs" tone="muted">{t('push.shared_mailboxes_no_push')}</Text>
         )}
 
         {xsDirect.direct ? (
@@ -526,7 +528,7 @@ export function NotificationSettings() {
           locked={pushRelayLocked}
         >
           {relayChoiceFixed ? (
-            <span className="text-sm text-muted-foreground">{noRelay ? tThirdParty('relay_none') : activeRelayLabel}</span>
+            <Text tone="muted">{noRelay ? tThirdParty('relay_none') : activeRelayLabel}</Text>
           ) : (
             <Select
               value={activeRelayUrl}
@@ -539,63 +541,65 @@ export function NotificationSettings() {
         )}
 
         {pushStatus.kind === 'error' && (
-          <p role="alert" className="flex items-start gap-1.5 text-xs text-destructive">
-            <XCircle className="w-3.5 h-3.5 mt-px shrink-0" />
+          <Text as="p" role="alert" size="xs" tone="bad" className="flex items-start gap-1.5">
+            <XCircle className="xs-ic mt-px shrink-0" data-size="xs" />
             {pushStatus.message}
-          </p>
+          </Text>
         )}
       </SettingsSection>
 
       {client && (
         <SettingsSection id="devices" advanced title={t('push.devices_title')} description={t('push.devices_desc')}>
           <div className="flex items-center justify-between gap-2">
-            <p className="text-xs text-muted-foreground">
+            <Text as="p" size="xs" tone="muted">
               {devices.kind === 'loading' && t('push.devices_loading')}
               {devices.kind === 'error' && t('push.devices_error')}
               {devices.kind === 'loaded' && devices.devices.length === 0 && t('push.devices_empty')}
-            </p>
+            </Text>
             <Button
               variant="ghost"
               size="sm"
               onClick={() => void refreshDevices()}
               disabled={devices.kind === 'loading'}
+              loading={devices.kind === 'loading'}
+              leadingIcon={<RefreshCw />}
             >
-              <RefreshCw className={`w-3.5 h-3.5 mr-1.5 ${devices.kind === 'loading' ? 'animate-spin [animation-direction:reverse]' : ''}`} />
               {t('push.devices_refresh')}
             </Button>
           </div>
 
           {devices.kind === 'loaded' && devices.devices.length > 0 && (
-            <ul className="divide-y divide-border rounded-md border border-border">
+            <DividedList>
               {devices.devices.map((device) => (
                 <li key={device.id} className="flex items-center justify-between gap-3 px-3 py-2.5">
                   <div className="min-w-0">
-                    <p className="text-sm font-medium truncate">
+                    <Text as="p" weight="medium" truncate>
                       {device.isThisDevice ? t('push.device_this') : t('push.device_other')}
-                      <span className="ml-1.5 font-mono text-xs font-normal text-muted-foreground">
+                      <Text mono size="xs" weight="regular" tone="muted" className="ms-1.5">
                         {device.deviceClientId.slice(0, 8)}
-                      </span>
-                    </p>
-                    <p className="text-xs text-muted-foreground">
+                      </Text>
+                    </Text>
+                    <Text as="p" size="xs" tone="muted">
                       {xsDirect.direct ? xsDirect.text.deviceRegistered : relayStatusLabel(device.relayStatus)}
                       {device.expires
                         ? ` · ${t('push.device_expires', { date: new Date(device.expires).toLocaleDateString() })}`
                         : ''}
-                    </p>
+                    </Text>
                   </div>
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="shrink-0 text-destructive hover:text-destructive"
+                    tone="danger"
+                    className="shrink-0"
                     onClick={() => void handleRevokeDevice(device)}
                     disabled={revokingId !== null}
+                    loading={revokingId === device.id}
                   >
-                    {revokingId === device.id && <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />}
                     {t('push.revoke')}
                   </Button>
                 </li>
               ))}
-            </ul>
+            </DividedList>
           )}
         </SettingsSection>
       )}

@@ -5,7 +5,16 @@ import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Avatar } from "@/components/ui/avatar";
-import { Info, Loader2, X } from "@/components/icons";
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
+import { DialogPanel } from "@/components/ui/dialog";
+import { DividedList } from "@/components/ui/divided-list";
+import { Input } from "@/components/ui/input";
+import { PickerRow } from "@/components/ui/picker-row";
+import { Radio, RadioGroup } from "@/components/ui/radio-group";
+import { Spinner } from "@/components/ui/spinner";
+import { Text } from "@/components/ui/text";
+import { Info } from "@/components/icons";
 import { OrgLockedNote } from "@/components/settings/org-locked-note";
 import { useFocusTrap } from "@/hooks/use-focus-trap";
 import type { IJMAPClient } from "@/lib/jmap/client-interface";
@@ -23,7 +32,6 @@ import {
   type MailScope,
 } from "@/lib/delegation/delegation";
 import { principalDisplay } from "./principal-display";
-import { cn } from "@/lib/utils";
 import { ModalWindow } from "@/components/ui/dialog-surface";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -170,125 +178,131 @@ export function DelegateDialog({
   };
 
   if (typeof document === "undefined") return null;
+  // Nothing closes the dialog while a change is being applied (Escape, the close X, an outside press).
+  const close = () => { if (!saving) onClose(); };
   return createPortal(
     <ModalWindow>
       <div
-        data-modal-backdrop="" className="fixed inset-0 max-sm:xs-below-bar z-[100000] flex items-stretch justify-center bg-scrim backdrop-blur-[1px] sm:items-center sm:p-4"
-        onMouseDown={(e) => { if (e.target === e.currentTarget && !saving) onClose(); }}
+        data-modal-backdrop="" className="xs-scrim fixed inset-0 max-sm:xs-below-bar z-[100000] flex items-stretch justify-center sm:items-center sm:p-4"
+        onMouseDown={(e) => { if (e.target === e.currentTarget) close(); }}
         // Keys typed here are the dialog's: the mail shortcuts behind it must not see them.
         onKeyDown={(e) => e.stopPropagation()}
         data-testid="delegate-dialog"
       >
-        <div
+        <DialogPanel
           ref={dialogRef}
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby={titleId}
-          className="relative flex h-full w-full flex-col bg-background shadow-xl sm:h-auto sm:max-h-[85vh] sm:max-w-lg sm:rounded-lg sm:border sm:border-border"
+          titleId={titleId}
+          title={changing && principal ? t("dialog_title_change", { name: principalDisplay(principal).name }) : t("dialog_title_add")}
+          closeLabel={tCommon("close")}
+          onClose={close}
+          size="full-on-phone"
+          scrolling
+          className="sm:max-w-lg sm:max-h-[85vh]"
+          footer={failures ? (
+            <>
+              <Button variant="outline" onClick={onClose} disabled={saving}>{tCommon("close")}</Button>
+              <Button onClick={retry} disabled={saving} loading={saving}>{t("retry")}</Button>
+            </>
+          ) : (
+            <>
+              <Button variant="outline" onClick={onClose} disabled={saving}>{tCommon("cancel")}</Button>
+              <Button onClick={submit} disabled={saving || !principal || nothingToDo} loading={saving}>
+                {changing ? t("apply_change") : t("apply_add")}
+              </Button>
+            </>
+          )}
         >
-          <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3 sm:px-6 sm:py-4">
-            <h2 id={titleId} className="truncate text-lg font-semibold">
-              {changing && principal ? t("dialog_title_change", { name: principalDisplay(principal).name }) : t("dialog_title_add")}
-            </h2>
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={saving}
-              className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-50"
-              aria-label={tCommon("close")}
-            >
-              <X className="h-5 w-5" />
-            </button>
-          </div>
-
           {failures ? (
-            <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4 sm:px-6" role="alert">
-              <p className="text-sm font-medium">{t("partial_title")}</p>
-              <ul className="divide-y divide-border rounded-md border border-border text-sm">
+            <div className="space-y-3" role="alert">
+              <Text as="p" weight="medium">{t("partial_title")}</Text>
+              <DividedList>
                 {failures.map((f) => (
                   <li key={`${f.change.kind}:${f.change.id}`} className="px-3 py-2">
-                    <span className="font-medium">{f.change.name}</span>
-                    <span className="text-muted-foreground"> · {t(`kind.${f.change.kind}`)}</span>
-                    {f.error && <div className="text-xs text-muted-foreground">{f.error}</div>}
+                    <Text weight="medium">{f.change.name}</Text>
+                    <Text tone="muted"> · {t(`kind.${f.change.kind}`)}</Text>
+                    {f.error && <Text as="div" size="xs" tone="muted">{f.error}</Text>}
                   </li>
                 ))}
-              </ul>
+              </DividedList>
             </div>
           ) : (
-            <div className="flex-1 space-y-5 overflow-y-auto px-4 py-4 sm:px-6">
-              <Field label={t("person")}>
+            <div className="space-y-5">
+              <Labelled label={t("person")}>
                 {principal ? (
-                  <div className="flex items-center gap-3 rounded-md border border-border px-3 py-2">
-                    <Avatar name={principal.name} email={principal.email ?? undefined} size="sm" className="shrink-0" />
-                    <PrincipalText principal={principal} />
-                    {!changing && (
-                      <Button variant="ghost" size="sm" onClick={() => { setPrincipal(null); setLookup({ state: "idle" }); }}>
-                        {t("change_person")}
-                      </Button>
-                    )}
-                  </div>
+                  <Card>
+                    <div className="flex items-center gap-3 px-3 py-2">
+                      <Avatar name={principal.name} email={principal.email ?? undefined} size="sm" className="shrink-0" />
+                      <PrincipalText principal={principal} />
+                      {!changing && (
+                        <Button variant="ghost" size="sm" onClick={() => { setPrincipal(null); setLookup({ state: "idle" }); }}>
+                          {t("change_person")}
+                        </Button>
+                      )}
+                    </div>
+                  </Card>
                 ) : (
                   <div className="space-y-2">
-                    <input
+                    <Input
                       type="text"
                       value={query}
                       onChange={(e) => { setQuery(e.target.value); setLookup({ state: "idle" }); }}
                       onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void lookUp(); } }}
                       placeholder={t("search_placeholder")}
                       aria-label={t("person")}
-                      className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-hidden"
                       ref={searchRef}
                     />
                     {directory === null ? (
-                      <p className="flex items-center gap-2 text-xs text-muted-foreground"><Loader2 className="h-3 w-3 animate-spin" />{t("loading")}</p>
+                      <Text as="p" size="xs" tone="muted" className="flex items-center gap-2"><Spinner size="sm" />{t("loading")}</Text>
                     ) : (
-                      <ul className="max-h-48 overflow-y-auto rounded-md border border-border" aria-label={t("person")} data-testid="delegate-candidates">
+                      <DividedList className="max-h-48 overflow-y-auto" aria-label={t("person")} data-testid="delegate-candidates">
                         {candidates.length === 0 && !canLookUp && (
-                          <li className="px-3 py-2 text-xs text-muted-foreground">{t("no_match")}</li>
+                          <li className="px-3 py-2"><Text size="xs" tone="muted">{t("no_match")}</Text></li>
                         )}
-                        {candidates.map((p) => (
-                          <li key={p.id}>
-                            <button
-                              type="button"
-                              onClick={() => setPrincipal(p)}
-                              className="flex w-full items-center gap-2 px-3 py-2 text-start hover:bg-muted focus:bg-muted focus:outline-none"
-                            >
-                              <Avatar name={p.name} email={p.email ?? undefined} size="sm" className="shrink-0" />
-                              <PrincipalText principal={p} />
-                              {existingIds.has(p.id) && <span className="shrink-0 text-[0.625rem] text-muted-foreground">{t("has_access")}</span>}
-                            </button>
-                          </li>
-                        ))}
+                        {candidates.map((p) => {
+                          const { name, detail } = principalDisplay(p);
+                          return (
+                            <li key={p.id}>
+                              <PickerRow
+                                role="button"
+                                onClick={() => setPrincipal(p)}
+                                icon={<Avatar name={p.name} email={p.email ?? undefined} size="sm" className="shrink-0" />}
+                                hint={[detail, existingIds.has(p.id) ? t("has_access") : null].filter(Boolean).join(" · ") || undefined}
+                              >
+                                {name}
+                                {p.type === "group" && <> <Badge variant="secondary">{t("group")}</Badge></>}
+                              </PickerRow>
+                            </li>
+                          );
+                        })}
                         {canLookUp && (
                           <li>
-                            <button
-                              type="button"
+                            <PickerRow
+                              role="button"
                               onClick={() => void lookUp()}
                               disabled={lookup.state === "busy"}
-                              className="flex w-full items-center gap-2 px-3 py-2 text-start text-sm hover:bg-muted focus:bg-muted focus:outline-none disabled:opacity-50"
+                              icon={lookup.state === "busy" ? <Spinner size="sm" /> : undefined}
                             >
-                              {lookup.state === "busy" && <Loader2 className="h-4 w-4 animate-spin" />}
                               {lookup.state === "busy" ? t("looking_up") : t("use_address", { address: typedAddress })}
-                            </button>
+                            </PickerRow>
                           </li>
                         )}
-                      </ul>
+                      </DividedList>
                     )}
-                    {lookup.state === "notFound" && <p className="text-xs text-destructive" role="status">{t("not_found", { address: lookup.address })}</p>}
-                    {lookup.state === "failed" && <p className="text-xs text-destructive" role="status">{t("lookup_failed")}</p>}
-                    {lookup.state === "self" && <p className="text-xs text-destructive" role="status">{t("is_you")}</p>}
+                    {lookup.state === "notFound" && <Text as="p" size="xs" tone="bad" role="status">{t("not_found", { address: lookup.address })}</Text>}
+                    {lookup.state === "failed" && <Text as="p" size="xs" tone="bad" role="status">{t("lookup_failed")}</Text>}
+                    {lookup.state === "self" && <Text as="p" size="xs" tone="bad" role="status">{t("is_you")}</Text>}
                     {(directoryOff || lookup.state === "directoryOff") && (
-                      <p className="text-xs text-muted-foreground" role="status" data-testid="delegate-directory-off">
+                      <Text as="p" size="xs" tone="muted" role="status" data-testid="delegate-directory-off">
                         {directoryOff ? `${t("known_only")} ` : ""}{t("directory_off_note")}
-                      </p>
+                      </Text>
                     )}
-                    {directory?.status === "error" && <p className="text-xs text-muted-foreground">{t("directory_failed")}</p>}
+                    {directory?.status === "error" && <Text as="p" size="xs" tone="muted">{t("directory_failed")}</Text>}
                   </div>
                 )}
-              </Field>
+              </Labelled>
 
               <fieldset className="space-y-3">
-                <legend className="mb-1 text-sm font-medium">{t("what")}</legend>
+                <legend className="xs-label">{t("what")}</legend>
                 {has("mailbox") && (
                   <Choice<MailScope>
                     label={t("mail")}
@@ -313,72 +327,46 @@ export function DelegateDialog({
                     options={[...keepOption<CollectionScope>(keep.addressBooks, t("keep")), ["default", t("address_books_default")], ["all", t("address_books_all")], ["none", t("none")]]}
                   />
                 )}
-                {!changing && scopeIsEmpty(scope) && <p className="text-xs text-destructive">{t("empty_scope")}</p>}
-                {changing && <p className="text-xs text-muted-foreground">{t("change_note")}</p>}
+                {!changing && scopeIsEmpty(scope) && <Text as="p" size="xs" tone="bad">{t("empty_scope")}</Text>}
+                {changing && <Text as="p" size="xs" tone="muted">{t("change_note")}</Text>}
               </fieldset>
 
-              <fieldset className="space-y-2" data-testid="delegate-rights">
-                <legend className="mb-1 text-sm font-medium">{t("rights")}</legend>
-                {[...(keep.level ? ["keep" as const] : []), ...levels].map((option) => (
-                  <label key={option} className="flex cursor-pointer items-start gap-2 text-sm">
-                    <input
-                      type="radio"
-                      name="delegate-level"
+              <div className="space-y-2" data-testid="delegate-rights">
+                <RadioGroup label={t("rights")} value={level} onValueChange={(next) => setLevel(next as LevelChoice)}>
+                  {[...(keep.level ? ["keep" as const] : []), ...levels].map((option) => (
+                    <Radio
+                      key={option}
                       value={option}
-                      checked={level === option}
-                      onChange={() => setLevel(option)}
-                      className="mt-1"
+                      label={t(`rights_${option}`)}
+                      description={t(option === "read" && seenSetsKeywords ? "rights_read_hint_flags" : `rights_${option}_hint`)}
                     />
-                    <span>
-                      <span className="block">{t(`rights_${option}`)}</span>
-                      <span className="block text-xs text-muted-foreground">
-                        {t(option === "read" && seenSetsKeywords ? "rights_read_hint_flags" : `rights_${option}_hint`)}
-                      </span>
-                    </span>
-                  </label>
-                ))}
+                  ))}
+                </RadioGroup>
                 {levelsRestricted && <OrgLockedNote />}
-              </fieldset>
+              </div>
 
-              {changing && nothingToDo && <p className="text-xs text-muted-foreground" role="status">{t("nothing_to_change")}</p>}
+              {changing && nothingToDo && <Text as="p" size="xs" tone="muted" role="status">{t("nothing_to_change")}</Text>}
 
-              <p className="flex gap-2 rounded-md bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
-                <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>{t("send_note")}</span>
-              </p>
+              <Card ground="sunken">
+                <Text as="p" size="xs" tone="muted" className="flex gap-2 px-3 py-2">
+                  <Info className="xs-ic mt-0.5 shrink-0" aria-hidden="true" />
+                  <span>{t("send_note")}</span>
+                </Text>
+              </Card>
             </div>
           )}
-
-          <div className="flex items-center justify-end gap-2 border-t border-border px-4 py-3 sm:px-6 sm:py-4">
-            {failures ? (
-              <>
-                <Button variant="outline" onClick={onClose} disabled={saving}>{tCommon("close")}</Button>
-                <Button onClick={retry} disabled={saving}>
-                  {saving && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
-                  {t("retry")}
-                </Button>
-              </>
-            ) : (
-              <>
-                <Button variant="outline" onClick={onClose} disabled={saving}>{tCommon("cancel")}</Button>
-                <Button onClick={submit} disabled={saving || !principal || nothingToDo}>
-                  {saving && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
-                  {changing ? t("apply_change") : t("apply_add")}
-                </Button>
-              </>
-            )}
-          </div>
-        </div>
+        </DialogPanel>
       </div>
     </ModalWindow>,
     document.body,
   );
 }
 
-function Field({ label, children }: { label: string; children: ReactNode }) {
+/** A label over a block that is not one control (the picked person, or the search and its list). */
+function Labelled({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="space-y-1.5">
-      <div className="text-sm font-medium">{label}</div>
+      <div className="xs-label">{label}</div>
       {children}
     </div>
   );
@@ -389,13 +377,11 @@ function PrincipalText({ principal }: { principal: Principal }) {
   const { name, detail } = principalDisplay(principal);
   return (
     <div className="min-w-0 flex-1">
-      <div className="flex items-center gap-2 truncate text-sm font-medium">
-        <span className="truncate">{name}</span>
-        {principal.type === "group" && (
-          <span className="rounded bg-muted px-1 py-0.5 text-[0.6875rem] font-normal text-muted-foreground">{t("group")}</span>
-        )}
+      <div className="flex min-w-0 items-center gap-2">
+        <Text weight="medium" truncate>{name}</Text>
+        {principal.type === "group" && <Badge variant="secondary">{t("group")}</Badge>}
       </div>
-      {detail && <div className="truncate text-xs text-muted-foreground">{detail}</div>}
+      {detail && <Text as="div" size="xs" tone="muted" truncate>{detail}</Text>}
     </div>
   );
 }
@@ -410,24 +396,9 @@ function Choice<T extends string>({ label, value, onChange, options }: {
   onChange: (value: T) => void;
   options: [T, string][];
 }) {
-  const name = useId();
   return (
-    <div role="radiogroup" aria-label={label} className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-3">
-      <span className="w-28 shrink-0 text-sm text-muted-foreground">{label}</span>
-      <div className="flex flex-wrap gap-1.5">
-        {options.map(([option, text]) => (
-          <label
-            key={option}
-            className={cn(
-              "cursor-pointer rounded-md border px-2.5 py-1 text-xs transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
-              value === option ? "border-primary bg-primary/10 text-foreground" : "border-border text-muted-foreground hover:bg-muted",
-            )}
-          >
-            <input type="radio" name={name} value={option} checked={value === option} onChange={() => onChange(option)} className="sr-only" />
-            {text}
-          </label>
-        ))}
-      </div>
-    </div>
+    <RadioGroup label={label} value={value} onValueChange={(next) => onChange(next as T)} orientation="horizontal" variant="card">
+      {options.map(([option, text]) => <Radio key={option} value={option} label={text} />)}
+    </RadioGroup>
   );
 }

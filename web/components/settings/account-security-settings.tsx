@@ -1,19 +1,30 @@
 'use client';
 
-import { useState, useEffect, useId } from 'react';
+import { useState, useEffect, useId, type ComponentType, type ReactNode, type SVGProps } from 'react';
 import { useTranslations } from 'next-intl';
 import QRCode from 'qrcode';
 import * as OTPAuth from 'otpauth';
-import { Shield, Key, Smartphone, Lock, Trash2, Plus, Eye, EyeOff, Copy, Check, Loader2, Terminal, ChevronDown, Unlock } from '@/components/icons';
+import { Shield, Key, Smartphone, Lock, Trash2, Plus, Copy, Check, Terminal, ChevronDown, ChevronUp, Unlock } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { PasswordInput } from '@/components/ui/password-input';
+import { Field } from '@/components/ui/field';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { NativeSelect } from '@/components/ui/native-select';
+import { CheckboxField } from '@/components/ui/checkbox';
+import { Text } from '@/components/ui/text';
+import { Code } from '@/components/ui/code';
+import { Card } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Spinner } from '@/components/ui/spinner';
+import { Separator } from '@/components/ui/separator';
 import { SettingsSection, SettingItem, ToggleSwitch, AdvancedOnly } from './settings-section';
 import { PasskeysAndSessionsSection } from './account-security-links';
 import { useAccountSecurityStore, isLegacyEncryptionType, type AppPasswordInfo, type ApiKeyInfo, type AppCredentialInput } from '@/stores/account-security-store';
 import { useAuthStore } from '@/stores/auth-store';
 import { useAccountStore } from '@/stores/account-store';
 import { toast } from '@/stores/toast-store';
-import { cn } from '@/lib/utils';
 import { sanitizeI18nHtml } from '@/lib/email-sanitization';
 import { isPasswordSession } from '@/lib/auth/password-session';
 import { useConfig } from '@/hooks/use-config';
@@ -25,23 +36,25 @@ import { useConfirmDialog } from '@/hooks/use-confirm-dialog';
 import { MailAppsSetup } from './mail-apps-setup';
 import { MaskedAddressesSection } from './masked-addresses-section';
 
-/** Ids that tie a visible label to its field: labelFor("key"). */
-function useLabelIds() {
-  const base = useId();
-  return (key: string) => `${base}-${key}`;
+/** A block's small heading inside a section: its icon, the heading at body size, anything after it. */
+function SubHeading({ icon: Icon, title, className, children }: { icon: ComponentType<SVGProps<SVGSVGElement>>; title: string; className?: string; children?: ReactNode }) {
+  return (
+    <div className={className ?? 'flex items-center gap-2'}>
+      <Icon className="xs-ic" data-tone="muted" aria-hidden="true" />
+      <h4 data-search-label={title} className="xs-heading" data-level="5">{title}</h4>
+      {children}
+    </div>
+  );
 }
 
 function PasswordChangeSection() {
   const t = useTranslations('settings.security');
-  const labelFor = useLabelIds();
   const tLogin = useTranslations('login');
   const { changePassword, isSaving, otpEnabled } = useAccountSecurityStore();
   const [currentPassword, setCurrentPassword] = useState('');
   const [otpCode, setOtpCode] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [showCurrent, setShowCurrent] = useState(false);
-  const [showNew, setShowNew] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -80,38 +93,21 @@ function PasswordChangeSection() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-2 mb-2">
-        <Key className="w-4 h-4 text-muted-foreground" />
-        <h4 data-search-label={t('password.title')} className="text-sm font-medium text-foreground">{t('password.title')}</h4>
-      </div>
+      <SubHeading icon={Key} title={t('password.title')} className="flex items-center gap-2 mb-2" />
       <form onSubmit={handleSubmit} className="space-y-3">
-        <div>
-          <label htmlFor={labelFor("current")} className="text-xs text-muted-foreground mb-1 block">{t('password.current')}</label>
-          <div className="relative">
-            <Input
-              id={labelFor("current")}
-              type={showCurrent ? 'text' : 'password'}
-              value={currentPassword}
-              onChange={(e) => setCurrentPassword(e.target.value)}
-              required
-              autoComplete="current-password"
-              className="pe-10"
-            />
-            <IconButton
-              label={showCurrent ? tLogin('hide_password') : tLogin('show_password')}
-              aria-pressed={showCurrent}
-              onClick={() => setShowCurrent(!showCurrent)}
-              className="absolute end-1 top-1/2 -translate-y-1/2 text-muted-foreground"
-            >
-              {showCurrent ? <EyeOff /> : <Eye />}
-            </IconButton>
-          </div>
-        </div>
+        <Field label={t('password.current')}>
+          <PasswordInput
+            value={currentPassword}
+            onChange={(e) => setCurrentPassword(e.target.value)}
+            required
+            autoComplete="current-password"
+            showLabel={tLogin('show_password')}
+            hideLabel={tLogin('hide_password')}
+          />
+        </Field>
         {otpEnabled && (
-          <div>
-            <label htmlFor={labelFor("verification_code")} className="text-xs text-muted-foreground mb-1 block">{t('totp.verification_code')}</label>
+          <Field label={t('totp.verification_code')}>
             <Input
-              id={labelFor("verification_code")}
               value={otpCode}
               onChange={(e) => setOtpCode(e.target.value)}
               required
@@ -119,35 +115,21 @@ function PasswordChangeSection() {
               autoComplete="one-time-code"
               maxLength={6}
             />
-          </div>
+          </Field>
         )}
-        <div>
-          <label htmlFor={labelFor("new")} className="text-xs text-muted-foreground mb-1 block">{t('password.new')}</label>
-          <div className="relative">
-            <Input
-              id={labelFor("new")}
-              type={showNew ? 'text' : 'password'}
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              required
-              minLength={8}
-              autoComplete="new-password"
-              className="pe-10"
-            />
-            <IconButton
-              label={showNew ? tLogin('hide_password') : tLogin('show_password')}
-              aria-pressed={showNew}
-              onClick={() => setShowNew(!showNew)}
-              className="absolute end-1 top-1/2 -translate-y-1/2 text-muted-foreground"
-            >
-              {showNew ? <EyeOff /> : <Eye />}
-            </IconButton>
-          </div>
-        </div>
-        <div>
-          <label htmlFor={labelFor("confirm")} className="text-xs text-muted-foreground mb-1 block">{t('password.confirm')}</label>
+        <Field label={t('password.new')}>
+          <PasswordInput
+            value={newPassword}
+            onChange={(e) => setNewPassword(e.target.value)}
+            required
+            minLength={8}
+            autoComplete="new-password"
+            showLabel={tLogin('show_password')}
+            hideLabel={tLogin('hide_password')}
+          />
+        </Field>
+        <Field label={t('password.confirm')}>
           <Input
-            id={labelFor("confirm")}
             type="password"
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
@@ -155,16 +137,16 @@ function PasswordChangeSection() {
             minLength={8}
             autoComplete="new-password"
           />
-        </div>
+        </Field>
         {error && (
-          <p className="text-xs text-destructive">{error}</p>
+          <Text as="p" size="xs" tone="bad">{error}</Text>
         )}
         <Button
           type="submit"
           size="sm"
+          loading={isSaving}
           disabled={isSaving || !currentPassword || !newPassword || !confirmPassword || (otpEnabled && !otpCode.trim())}
         >
-          {isSaving ? <Loader2 className="w-4 h-4 me-2 animate-spin" /> : null}
           {t('password.submit')}
         </Button>
       </form>
@@ -186,7 +168,6 @@ function generateTotp(accountLabel: string, issuer: string): { totp: OTPAuth.TOT
 
 function TotpSection() {
   const t = useTranslations('settings.security');
-  const labelFor = useLabelIds();
   const { otpEnabled, enableTotp, disableTotp, isSaving, isLoadingAuth } = useAccountSecurityStore();
   const { client } = useAuthStore();
   const { appName } = useConfig();
@@ -202,7 +183,8 @@ function TotpSection() {
   useEffect(() => {
     if (!setupUrl) { setQrDataUrl(null); return; }
     let cancelled = false;
-    QRCode.toDataURL(setupUrl, { width: 220, margin: 1 })
+    // A 4-module white quiet zone in the image itself, so it scans on any theme's ground.
+    QRCode.toDataURL(setupUrl, { width: 220, margin: 4 })
       .then((url) => { if (!cancelled) setQrDataUrl(url); })
       .catch(() => { /* ignore */ });
     return () => { cancelled = true; };
@@ -272,7 +254,7 @@ function TotpSection() {
   if (isLoadingAuth) {
     return (
       <SettingItem label={t('totp.label')} description={t('totp.description')}>
-        <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
+        <Spinner size="sm" />
       </SettingItem>
     );
   }
@@ -288,38 +270,35 @@ function TotpSection() {
       </SettingItem>
 
       {setupUrl && (
-        <div className="ms-4 p-3 bg-muted rounded-md space-y-3">
-          <p className="text-xs text-muted-foreground">{t('totp.setup_instructions')}</p>
+        <Card ground="sunken" className="ms-4 p-3 gap-3">
+          <Text as="p" size="xs" tone="muted">{t('totp.setup_instructions')}</Text>
           {qrDataUrl && (
             <div className="flex justify-center">
-              <img src={qrDataUrl} alt="TOTP QR code" className="rounded bg-white p-2" />
+              <img src={qrDataUrl} alt="TOTP QR code" />
             </div>
           )}
           <div className="flex items-center gap-2">
-            <code dir="ltr" className="text-xs bg-background px-2 py-1 rounded border border-border flex-1 truncate">{setupUrl}</code>
+            <Code dir="ltr" className="flex-1 truncate">{setupUrl}</Code>
           </div>
-          <div>
-            <label htmlFor={labelFor("current-1")} className="text-xs text-muted-foreground mb-1 block">{t('password.current')}</label>
-            <Input id={labelFor("current-1")} type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
-          </div>
-          <div>
-            <label htmlFor={labelFor("verification_code-1")} className="text-xs text-muted-foreground mb-1 block">{t('totp.verification_code')}</label>
-            <Input id={labelFor("verification_code-1")} value={otpCode} onChange={(e) => setOtpCode(e.target.value)} inputMode="numeric" maxLength={6} />
-          </div>
-          {setupError && <p className="text-xs text-destructive">{setupError}</p>}
+          <Field label={t('password.current')}>
+            <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
+          </Field>
+          <Field label={t('totp.verification_code')}>
+            <Input value={otpCode} onChange={(e) => setOtpCode(e.target.value)} inputMode="numeric" maxLength={6} />
+          </Field>
+          {setupError && <Text as="p" size="xs" tone="bad">{setupError}</Text>}
           <div className="flex gap-2">
-            <Button size="sm" onClick={confirmSetup} disabled={isSaving || !password || !otpCode}>
-              {isSaving ? <Loader2 className="w-4 h-4 me-1 animate-spin" /> : null}
+            <Button size="sm" onClick={confirmSetup} loading={isSaving} disabled={isSaving || !password || !otpCode}>
               {t('totp.confirm')}
             </Button>
             <Button size="sm" variant="ghost" onClick={cancelSetup}>{t('app_passwords.cancel')}</Button>
           </div>
-        </div>
+        </Card>
       )}
 
       {disableOpen && (
-        <div className="ms-4 p-3 bg-muted rounded-md space-y-2">
-          <p className="text-xs text-muted-foreground">{t('totp.disable_confirm_prompt')}</p>
+        <Card ground="sunken" className="ms-4 p-3 gap-2">
+          <Text as="p" size="xs" tone="muted">{t('totp.disable_confirm_prompt')}</Text>
           <Input
             type="password"
             value={password}
@@ -337,17 +316,16 @@ function TotpSection() {
             autoComplete="one-time-code"
             maxLength={6}
           />
-          {setupError && <p className="text-xs text-destructive">{setupError}</p>}
+          {setupError && <Text as="p" size="xs" tone="bad">{setupError}</Text>}
           <div className="flex gap-2">
-            <Button size="sm" variant="destructive" onClick={handleDisable} disabled={isSaving || !password || !otpCode.trim()}>
-              {isSaving ? <Loader2 className="w-4 h-4 me-1 animate-spin" /> : null}
+            <Button size="sm" variant="destructive" onClick={handleDisable} loading={isSaving} disabled={isSaving || !password || !otpCode.trim()}>
               {t('totp.disable')}
             </Button>
             <Button size="sm" variant="ghost" onClick={() => { setDisableOpen(false); setPassword(''); setSetupError(null); }}>
               {t('app_passwords.cancel')}
             </Button>
           </div>
-        </div>
+        </Card>
       )}
     </div>
   );
@@ -362,37 +340,35 @@ function parseIpList(raw: string): string[] {
 
 function CredentialRow({ entry, onRemove, isSaving, deleteLabel }: { entry: AppPasswordInfo | ApiKeyInfo; onRemove: (id: string) => void; isSaving: boolean; deleteLabel: string }) {
   return (
-    <div className="flex items-start justify-between py-2 px-3 bg-muted/50 rounded-md gap-2">
-      <div className="flex flex-col min-w-0 flex-1">
-        <span className="text-sm text-foreground truncate">{entry.description || entry.id}</span>
-        {entry.createdAt && (
-          <span className="text-xs text-muted-foreground">
-            {new Date(entry.createdAt).toLocaleDateString()}
-            {entry.expiresAt ? ` · expires ${new Date(entry.expiresAt).toLocaleDateString()}` : ''}
-          </span>
-        )}
-        {entry.allowedIps.length > 0 && (
-          <div className="flex flex-wrap gap-1 mt-1">
-            {entry.allowedIps.map((ip) => (
-              <span
-                key={ip}
-                className="text-[0.625rem] font-mono bg-background border border-border rounded px-1.5 py-0.5 text-muted-foreground"
-              >
-                {ip}
-              </span>
-            ))}
-          </div>
-        )}
+    <Card ground="sunken">
+      <div className="flex items-start justify-between py-2 px-3 gap-2">
+        <div className="flex flex-col min-w-0 flex-1">
+          <Text size="sm" truncate>{entry.description || entry.id}</Text>
+          {entry.createdAt && (
+            <Text size="xs" tone="muted">
+              {new Date(entry.createdAt).toLocaleDateString()}
+              {entry.expiresAt ? ` · expires ${new Date(entry.expiresAt).toLocaleDateString()}` : ''}
+            </Text>
+          )}
+          {entry.allowedIps.length > 0 && (
+            <div className="flex flex-wrap gap-1 mt-1">
+              {entry.allowedIps.map((ip) => (
+                <Code key={ip} dir="ltr">{ip}</Code>
+              ))}
+            </div>
+          )}
+        </div>
+        <IconButton
+          label={deleteLabel}
+          onClick={() => onRemove(entry.id)}
+          disabled={isSaving}
+          tone="danger"
+          className="shrink-0"
+        >
+          <Trash2 />
+        </IconButton>
       </div>
-      <IconButton
-        label={deleteLabel}
-        onClick={() => onRemove(entry.id)}
-        disabled={isSaving}
-        className="text-destructive hover:text-destructive shrink-0"
-      >
-        <Trash2 />
-      </IconButton>
-    </div>
+    </Card>
   );
 }
 
@@ -406,7 +382,6 @@ interface CredentialSectionProps {
 
 function CredentialSection({ icon: Icon, i18nNamespace, entries, onCreate, onRemove }: CredentialSectionProps) {
   const t = useTranslations('settings.security');
-  const labelFor = useLabelIds();
   const tCommon = useTranslations('common');
   const tWording = useTranslations('uxs_wording');
   const tk = (key: string) => t(`${i18nNamespace}.${key}`);
@@ -473,11 +448,8 @@ function CredentialSection({ icon: Icon, i18nNamespace, entries, onCreate, onRem
   if (isLoadingAuth) {
     return (
       <div className="space-y-2">
-        <div className="flex items-center gap-2 mb-2">
-          <Icon className="w-4 h-4 text-muted-foreground" />
-          <h4 data-search-label={tk('title')} className="text-sm font-medium text-foreground">{tk('title')}</h4>
-        </div>
-        <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
+        <SubHeading icon={Icon} title={tk('title')} className="flex items-center gap-2 mb-2" />
+        <Spinner size="sm" />
       </div>
     );
   }
@@ -485,25 +457,23 @@ function CredentialSection({ icon: Icon, i18nNamespace, entries, onCreate, onRem
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Icon className="w-4 h-4 text-muted-foreground" />
-          <h4 data-search-label={tk('title')} className="text-sm font-medium text-foreground">{tk('title')}</h4>
+        <SubHeading icon={Icon} title={tk('title')}>
           {i18nNamespace === 'app_passwords' && <TermInfo id="app_password" />}
-        </div>
+        </SubHeading>
         <Button variant="outline" size="sm" onClick={() => setShowAdd(!showAdd)}>
           <Plus className="w-3 h-3 me-1" />
           {tk('new')}
         </Button>
       </div>
-      <p className="text-xs text-muted-foreground">{tk('description')}</p>
+      <Text as="p" size="xs" tone="muted">{tk('description')}</Text>
 
       {createdSecret && (
-        <div className="p-3 bg-muted rounded-md space-y-2">
-          <p className="text-xs text-muted-foreground">{tk('copy_now_warning')}</p>
+        <Card ground="sunken" className="p-3 gap-2">
+          <Text as="p" size="xs" tone="muted">{tk('copy_now_warning')}</Text>
           <div className="flex items-center gap-2">
-            <code className="text-xs bg-background px-2 py-1 rounded border border-border flex-1 font-mono break-all">
+            <Code className="flex-1 break-all">
               {createdSecret}
-            </code>
+            </Code>
             <Button variant="outline" size="sm" onClick={handleCopySecret}>
               {copied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
             </Button>
@@ -511,58 +481,55 @@ function CredentialSection({ icon: Icon, i18nNamespace, entries, onCreate, onRem
           <Button variant="ghost" size="sm" onClick={() => setCreatedSecret(null)}>
             {t('app_passwords.done')}
           </Button>
-        </div>
+        </Card>
       )}
 
       {showAdd && (
-        <form onSubmit={handleAdd} className="p-3 bg-muted rounded-md space-y-2">
-          <div>
-            <label htmlFor={labelFor("field6")} className="text-xs text-muted-foreground mb-1 block">{tk('name_label')}</label>
-            <Input
-              id={labelFor("field6")}
-              value={newDescription}
-              onChange={(e) => setNewDescription(e.target.value)}
-              placeholder={tk('name_placeholder')}
-              required
-            />
-          </div>
-          <button
-            type="button"
-            aria-expanded={showMoreOptions}
-            onClick={() => setShowMoreOptions((open) => !open)}
-            className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
-          >
-            <ChevronDown className={cn('size-3.5 transition-transform', showMoreOptions && 'rotate-180')} aria-hidden="true" />
-            {tWording('more_options')}
-          </button>
-          {showMoreOptions && (<>
-          <div>
-            <label htmlFor={labelFor("expires_label")} className="text-xs text-muted-foreground mb-1 block">{t('app_passwords.expires_label')}</label>
-            <Input id={labelFor("expires_label")} type="date" value={expiresAt} onChange={(e) => setExpiresAt(e.target.value)} />
-          </div>
-          <div>
-            <label htmlFor={labelFor("allowed_ips_label")} className="text-xs text-muted-foreground mb-1 block">{t('app_passwords.allowed_ips_label')}</label>
-            <textarea
-              id={labelFor("allowed_ips_label")}
-              value={allowedIpsRaw}
-              onChange={(e) => setAllowedIpsRaw(e.target.value)}
-              placeholder={t('app_passwords.allowed_ips_placeholder')}
-              rows={2}
-              className="w-full text-xs font-mono px-3 py-2 rounded-md border border-border bg-background focus:outline-hidden"
-            />
-            <p className="text-[0.625rem] text-muted-foreground mt-1">{t('app_passwords.allowed_ips_hint')}</p>
-          </div>
-          </>)}
-          <div className="flex gap-2">
-            <Button type="submit" size="sm" disabled={isSaving || !newDescription.trim()}>
-              {isSaving ? <Loader2 className="w-4 h-4 me-1 animate-spin" /> : null}
-              {t('app_passwords.create')}
+        <Card ground="sunken" className="p-3">
+          <form onSubmit={handleAdd} className="space-y-2">
+            <Field label={tk('name_label')}>
+              <Input
+                value={newDescription}
+                onChange={(e) => setNewDescription(e.target.value)}
+                placeholder={tk('name_placeholder')}
+                required
+              />
+            </Field>
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              tone="muted"
+              aria-expanded={showMoreOptions}
+              onClick={() => setShowMoreOptions((open) => !open)}
+              leadingIcon={showMoreOptions ? <ChevronUp aria-hidden="true" /> : <ChevronDown aria-hidden="true" />}
+            >
+              {tWording('more_options')}
             </Button>
-            <Button type="button" variant="ghost" size="sm" onClick={() => setShowAdd(false)}>
-              {t('app_passwords.cancel')}
-            </Button>
-          </div>
-        </form>
+            {showMoreOptions && (<>
+            <Field label={t('app_passwords.expires_label')}>
+              <Input type="date" value={expiresAt} onChange={(e) => setExpiresAt(e.target.value)} />
+            </Field>
+            <Field label={t('app_passwords.allowed_ips_label')} hint={t('app_passwords.allowed_ips_hint')}>
+              <Textarea
+                value={allowedIpsRaw}
+                onChange={(e) => setAllowedIpsRaw(e.target.value)}
+                placeholder={t('app_passwords.allowed_ips_placeholder')}
+                rows={2}
+                dir="ltr"
+              />
+            </Field>
+            </>)}
+            <div className="flex gap-2">
+              <Button type="submit" size="sm" loading={isSaving} disabled={isSaving || !newDescription.trim()}>
+                {t('app_passwords.create')}
+              </Button>
+              <Button type="button" variant="ghost" size="sm" onClick={() => setShowAdd(false)}>
+                {t('app_passwords.cancel')}
+              </Button>
+            </div>
+          </form>
+        </Card>
       )}
 
       {entries.length > 0 ? (
@@ -572,7 +539,7 @@ function CredentialSection({ icon: Icon, i18nNamespace, entries, onCreate, onRem
           ))}
         </div>
       ) : (
-        <p className="text-xs text-muted-foreground italic">{tk('none')}</p>
+        <Text as="p" size="xs" tone="muted">{tk('none')}</Text>
       )}
       <ConfirmDialog {...confirmProps} />
     </div>
@@ -607,9 +574,9 @@ function ApiKeysSection() {
 
 function PublicKeysSection() {
   const t = useTranslations('settings.security');
-  const labelFor = useLabelIds();
   const tCommon = useTranslations('common');
   const tk = (key: string) => t(`public_keys.${key}`);
+  const publicKeyId = useId();
   const {
     publicKeys,
     createPublicKey,
@@ -716,11 +683,8 @@ function PublicKeysSection() {
   if (isLoadingAuth) {
     return (
       <div className="space-y-2">
-        <div className="flex items-center gap-2 mb-2">
-          <Lock className="w-4 h-4 text-muted-foreground" />
-          <h4 data-search-label={tk('title')} className="text-sm font-medium text-foreground">{tk('title')}</h4>
-        </div>
-        <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
+        <SubHeading icon={Lock} title={tk('title')} className="flex items-center gap-2 mb-2" />
+        <Spinner size="sm" />
       </div>
     );
   }
@@ -728,103 +692,89 @@ function PublicKeysSection() {
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Lock className="w-4 h-4 text-muted-foreground" />
-          <h4 data-search-label={t('encryption.section_title')} className="text-sm font-medium text-foreground">{t('encryption.section_title')}</h4>
+        <SubHeading icon={Lock} title={t('encryption.section_title')}>
           <TermInfo id="encryption_at_rest" />
-        </div>
+        </SubHeading>
         <Button variant="outline" size="sm" onClick={() => setShowAdd(!showAdd)}>
           <Plus className="w-3 h-3 me-1" />
           {tk('add')}
         </Button>
       </div>
-      <p className="text-xs text-muted-foreground">{t('encryption.description')}</p>
+      <Text as="p" size="xs" tone="muted">{t('encryption.description')}</Text>
 
       {showAdd && (
-        <form onSubmit={handleAdd} className="p-3 bg-muted rounded-md space-y-2">
-          <div>
-            <label htmlFor={labelFor("field9")} className="text-xs text-muted-foreground mb-1 block">{tk('name_label')}</label>
-            <Input
-              id={labelFor("field9")}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder={tk('name_placeholder')}
-              required
-            />
-          </div>
-          <div>
-            <div className="mb-1 flex items-center gap-1">
-              <label htmlFor={labelFor("field10")} className="text-xs text-muted-foreground block">{tk('key_label')}</label>
-              <TermInfo id="public_key" />
+        <Card ground="sunken" className="p-3">
+          <form onSubmit={handleAdd} className="space-y-2">
+            <Field label={tk('name_label')}>
+              <Input
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder={tk('name_placeholder')}
+                required
+              />
+            </Field>
+            <div>
+              {/* The term button sits beside the label, not in it (a label holds only its field). */}
+              <div className="mb-1 flex items-center gap-1">
+                <Label htmlFor={publicKeyId}>{tk('key_label')}</Label>
+                <TermInfo id="public_key" />
+              </div>
+              <Textarea
+                id={publicKeyId}
+                value={publicKey}
+                onChange={(e) => setPublicKey(e.target.value)}
+                placeholder={tk('key_placeholder')}
+                rows={3}
+                required
+                dir="ltr"
+              />
             </div>
-            <textarea
-              id={labelFor("field10")}
-              value={publicKey}
-              onChange={(e) => setPublicKey(e.target.value)}
-              placeholder={tk('key_placeholder')}
-              rows={3}
-              required
-              className="w-full text-xs font-mono px-3 py-2 rounded-md border border-border bg-background focus:outline-hidden"
-            />
-          </div>
-          <div className="flex gap-2">
-            <Button type="submit" size="sm" disabled={isSaving || !description.trim() || !publicKey.trim()}>
-              {isSaving ? <Loader2 className="w-4 h-4 me-1 animate-spin" /> : null}
-              {tk('add_submit')}
-            </Button>
-            <Button type="button" variant="ghost" size="sm" onClick={() => setShowAdd(false)}>
-              {t('app_passwords.cancel')}
-            </Button>
-          </div>
-        </form>
+            <div className="flex gap-2">
+              <Button type="submit" size="sm" loading={isSaving} disabled={isSaving || !description.trim() || !publicKey.trim()}>
+                {tk('add_submit')}
+              </Button>
+              <Button type="button" variant="ghost" size="sm" onClick={() => setShowAdd(false)}>
+                {t('app_passwords.cancel')}
+              </Button>
+            </div>
+          </form>
+        </Card>
       )}
 
       {selectedKeyForEncryption && (
-        <form onSubmit={handleEnableEncryptionSubmit} className="p-3 bg-muted border border-border rounded-md space-y-3">
-          <h5 className="text-xs font-semibold text-foreground">{t('encryption.configure_title')}</h5>
-          
+        <Card ground="sunken" className="p-3">
+          <form onSubmit={handleEnableEncryptionSubmit} className="space-y-3">
+          <h5 className="xs-heading" data-level="5">{t('encryption.configure_title')}</h5>
+
           {/* Only Stalwart 1.0.0 and 1.0.1 let the account pick a cipher; later
               versions take it from the key and refuse Aes128 / Aes256. */}
           {isLegacyEncryptionType(encryptionConfig.type) && (
-            <div>
-              <label htmlFor={labelFor("algorithm_label")} className="text-xs text-muted-foreground mb-1 block">{t('encryption.algorithm_label')}</label>
-              <select
-                id={labelFor("algorithm_label")}
+            <Field label={t('encryption.algorithm_label')}>
+              <NativeSelect
                 value={selectedAlgorithm}
                 onChange={(e) => setSelectedAlgorithm(e.target.value as 'Aes128' | 'Aes256')}
-                className="w-full text-xs px-3 py-1.5 rounded-md border border-border bg-background focus:outline-hidden"
               >
                 <option value="Aes256">AES-256</option>
                 <option value="Aes128">AES-128</option>
-              </select>
-            </div>
+              </NativeSelect>
+            </Field>
           )}
 
           <div className="space-y-2">
-            <label className="flex items-center gap-2 cursor-pointer text-xs text-foreground">
-              <input
-                type="checkbox"
-                checked={encryptOnAppend}
-                onChange={(e) => setEncryptOnAppend(e.target.checked)}
-                className="rounded border-border text-primary"
-              />
-              {t('encryption.encrypt_on_append')}
-            </label>
-
-            <label className="flex items-center gap-2 cursor-pointer text-xs text-foreground">
-              <input
-                type="checkbox"
-                checked={allowSpamTraining}
-                onChange={(e) => setAllowSpamTraining(e.target.checked)}
-                className="rounded border-border text-primary"
-              />
-              {t('encryption.allow_spam_training')}
-            </label>
+            <CheckboxField
+              checked={encryptOnAppend}
+              onCheckedChange={(checked) => setEncryptOnAppend(checked === true)}
+              label={t('encryption.encrypt_on_append')}
+            />
+            <CheckboxField
+              checked={allowSpamTraining}
+              onCheckedChange={(checked) => setAllowSpamTraining(checked === true)}
+              label={t('encryption.allow_spam_training')}
+            />
           </div>
 
           <div className="flex gap-2 pt-1">
-            <Button type="submit" size="sm" disabled={isSaving}>
-              {isSaving ? <Loader2 className="w-4 h-4 me-1 animate-spin" /> : null}
+            <Button type="submit" size="sm" loading={isSaving} disabled={isSaving}>
               {t('encryption.enable_button')}
             </Button>
             <Button
@@ -836,7 +786,8 @@ function PublicKeysSection() {
               {t('app_passwords.cancel')}
             </Button>
           </div>
-        </form>
+          </form>
+        </Card>
       )}
 
       {publicKeys.length > 0 ? (
@@ -846,28 +797,31 @@ function PublicKeysSection() {
               encryptionConfig.type !== 'Disabled' && encryptionConfig.publicKeyId === key.id;
 
             return (
-              <div key={key.id} className="flex items-start justify-between py-2 px-3 bg-muted/50 rounded-md gap-2">
+              <Card key={key.id} ground="sunken">
+              <div className="flex items-start justify-between py-2 px-3 gap-2">
                 <div className="flex flex-col min-w-0 flex-1">
                   <div className="flex items-center gap-2">
-                    <span className="text-sm font-medium text-foreground truncate">{key.description || key.id}</span>
+                    <Text size="sm" weight="medium" truncate>{key.description || key.id}</Text>
                     {isEncryptedWithThisKey && (
-                      <span className="text-[0.625rem] bg-success/10 text-success font-medium px-1.5 py-0.5 rounded border border-success/20">
+                      <Badge variant="success">
                         {encryptionConfig.type === 'Aes128'
                           ? 'AES-128'
                           : encryptionConfig.type === 'Aes256'
                             ? 'AES-256'
                             : t('encryption.in_use')}
-                      </span>
+                      </Badge>
                     )}
                   </div>
                   {key.createdAt && (
-                    <span className="text-xs text-muted-foreground">
+                    <Text size="xs" tone="muted">
                       {new Date(key.createdAt).toLocaleDateString()}
-                    </span>
+                    </Text>
                   )}
-                  <code className="text-[0.625rem] font-mono bg-background border border-border rounded px-1.5 py-0.5 text-muted-foreground truncate mt-1">
-                    {key.key}
-                  </code>
+                  <div className="mt-1 flex min-w-0">
+                    <Code dir="ltr" className="truncate min-w-0">
+                      {key.key}
+                    </Code>
+                  </div>
                 </div>
 
                 <div className="flex items-center gap-1 shrink-0">
@@ -875,30 +829,27 @@ function PublicKeysSection() {
                     label={isEncryptedWithThisKey ? t('encryption.disable_tooltip') : t('encryption.enable_tooltip')}
                     onClick={() => handleToggleEncryption(key.id)}
                     disabled={isSaving}
-                    className={cn(
-                      isEncryptedWithThisKey
-                        ? 'text-success hover:text-success'
-                        : 'text-muted-foreground hover:text-foreground'
-                    )}
+                    tone={isEncryptedWithThisKey ? undefined : 'muted'}
                   >
-                    {isEncryptedWithThisKey ? <Lock /> : <Unlock />}
+                    {isEncryptedWithThisKey ? <Lock className="xs-ic" data-tone="ok" /> : <Unlock />}
                   </IconButton>
 
                   <IconButton
                     label={tCommon('delete')}
                     onClick={() => handleRemove(key.id)}
                     disabled={isSaving || isEncryptedWithThisKey}
-                    className="text-destructive hover:text-destructive"
+                    tone="danger"
                   >
                     <Trash2 />
                   </IconButton>
                 </div>
               </div>
+              </Card>
             );
           })}
         </div>
       ) : (
-        <p className="text-xs text-muted-foreground italic">{tk('none')}</p>
+        <Text as="p" size="xs" tone="muted">{tk('none')}</Text>
       )}
       <ConfirmDialog {...confirmProps} />
     </div>
@@ -941,8 +892,8 @@ export function AccountSecuritySettings() {
     return (
       <SettingsSection title={t('title')} description={t('description')}>
         <div className="flex items-center gap-2 py-4">
-          <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
-          <span className="text-sm text-muted-foreground">{t('detecting')}</span>
+          <Spinner size="sm" />
+          <Text size="sm" tone="muted">{t('detecting')}</Text>
         </div>
       </SettingsSection>
     );
@@ -956,7 +907,7 @@ export function AccountSecuritySettings() {
     // INVALID_TAG.
     return (
       <SettingsSection id="devices" title={t('title')} description={t('description')}>
-        <div className="text-sm text-muted-foreground py-4" dangerouslySetInnerHTML={{ __html: sanitizeI18nHtml(t.raw('not_available')) }} />
+        <Text as="div" size="sm" tone="muted" className="py-4" dangerouslySetInnerHTML={{ __html: sanitizeI18nHtml(t.raw('not_available')) }} />
       </SettingsSection>
     );
   }
@@ -970,14 +921,12 @@ export function AccountSecuritySettings() {
         <SettingsSection id="signin" title={t('title')} description={t('description')}>
           <div className="space-y-6">
             <PasswordChangeSection />
-            <div className="border-t border-border" />
+            <Separator />
             <div>
-              <div className="flex items-center gap-2 mb-3">
-                <Shield className="w-4 h-4 text-muted-foreground" />
-                {/* Named like its row, "Two-step sign-in", not "Two-factor authentication" (settings-p2-18). */}
-                <h4 data-search-label={t('totp.label')} className="text-sm font-medium text-foreground">{t('totp.label')}</h4>
+              {/* Named like its row, "Two-step sign-in", not "Two-factor authentication" (settings-p2-18). */}
+              <SubHeading icon={Shield} title={t('totp.label')} className="flex items-center gap-2 mb-3">
                 <TermInfo id="two_factor" />
-              </div>
+              </SubHeading>
               <TotpSection />
             </div>
           </div>
@@ -992,10 +941,10 @@ export function AccountSecuritySettings() {
       >
         <div className="space-y-6">
           <MailAppsSetup />
-          <div className="border-t border-border" />
+          <Separator />
           <AppPasswordsSection />
           <AdvancedOnly>
-            <div className="border-t border-border" />
+            <Separator />
             <ApiKeysSection />
           </AdvancedOnly>
         </div>

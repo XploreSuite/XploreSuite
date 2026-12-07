@@ -5,6 +5,8 @@ import { useTranslations } from "next-intl";
 import { CurrentPinField, NewPinFields, newPinReady } from "@/components/app-lock/pin-fields";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
+import { NativeSelect } from "@/components/ui/native-select";
+import { Text } from "@/components/ui/text";
 import { useConfig } from "@/hooks/use-config";
 import {
   addPasskey,
@@ -120,18 +122,17 @@ export function AppLockSettings() {
       <SettingItem label={t("enable_label")} description={t("enable_desc")}>
         <ToggleSwitch checked={on} onChange={(next) => setPending(next ? "enable" : "disable")} testId="app-lock-switch" />
       </SettingItem>
-      <details className="text-xs text-muted-foreground">
-        <summary className="cursor-pointer select-none text-foreground">{tGeneral("app_lock_protects_toggle")}</summary>
-        <p className="mt-1" data-testid="app-lock-protects">{t("protects_desc")}</p>
+      <details>
+        <summary className="cursor-pointer select-none"><Text size="xs" tone="default">{tGeneral("app_lock_protects_toggle")}</Text></summary>
+        <Text as="p" size="xs" tone="muted" className="mt-1" data-testid="app-lock-protects">{t("protects_desc")}</Text>
       </details>
       <KeyProtectionNotes />
 
       {on && (
         <>
           <SettingItem label={t("timeout_label")} description={t("timeout_desc")}>
-            <select
+            <NativeSelect
               data-testid="app-lock-timeout"
-              className="h-9 rounded-md border border-input bg-background px-2 text-sm text-foreground"
               value={minutes}
               onChange={(event) => {
                 setAppLockTimeout(Number(event.target.value));
@@ -143,23 +144,23 @@ export function AppLockSettings() {
                   {choice >= 60 && choice % 60 === 0 ? tGeneral("app_lock_timeout_hours", { count: choice / 60 }) : t("timeout_option", { count: choice })}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </SettingItem>
 
           <SettingItem label={t("lock_now")} description={t("lock_now_desc")}>
-            <Button variant="outline" size="sm" className="text-xs h-7" onClick={lockEverywhere} data-testid="app-lock-now">{t("lock_now")}</Button>
+            <Button variant="outline" size="xs" onClick={lockEverywhere} data-testid="app-lock-now">{t("lock_now")}</Button>
           </SettingItem>
 
           <SettingItem label={t("pin_label")} description={t("pin_recovery")}>
-            <Button variant="outline" size="sm" className="text-xs h-7" onClick={() => setPending("change")}>{t("change_pin")}</Button>
+            <Button variant="outline" size="xs" onClick={() => setPending("change")}>{t("change_pin")}</Button>
           </SettingItem>
 
           {passkeysPossible() && (
             <SettingItem label={t("passkey_label")} description={t("passkey_desc")}>
               {passkey ? (
-                <Button variant="outline" size="sm" className="text-xs h-7" onClick={() => void removePasskey().then(refreshMethods)}>{t("passkey_remove")}</Button>
+                <Button variant="outline" size="xs" onClick={() => void removePasskey().then(refreshMethods)}>{t("passkey_remove")}</Button>
               ) : (
-                <Button variant="outline" size="sm" className="text-xs h-7" onClick={() => setPending("passkey")} data-testid="app-lock-add-passkey">{t("passkey_add")}</Button>
+                <Button variant="outline" size="xs" onClick={() => setPending("passkey")} data-testid="app-lock-add-passkey">{t("passkey_add")}</Button>
               )}
             </SettingItem>
           )}
@@ -187,7 +188,7 @@ export function AppLockSettings() {
         <div className="space-y-3">
           {asksCurrent && <CurrentPinField value={current} onChange={setCurrent} error={error} />}
           {asksNew && <NewPinFields pin={pin} repeat={repeat} onPin={setPin} onRepeat={setRepeat} />}
-          {!asksCurrent && error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+          {!asksCurrent && error && <Text as="p" role="alert" tone="bad">{error}</Text>}
         </div>
       </Dialog>
     </SettingsSection>
