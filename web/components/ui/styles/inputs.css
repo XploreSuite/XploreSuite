@@ -44,6 +44,7 @@
 .xs-input[readonly] { background: var(--xs-c-surface2); }
 .xs-input[data-size="sm"] { font-size: calc(var(--xs-fs) - 1px); padding: 0 8px; }
 .xs-input[data-size="lg"] { font-size: calc(var(--xs-fs) + 1px); padding: 0 12px; }
+.xs-input[data-mono] { font-family: var(--xs-font-mono); }
 /* Sizes sit in the components layer, so a screen that still sizes a field with a utility (w-24, h-8) keeps it. */
 @layer components {
   .xs-input { width: 100%; height: var(--xs-ui-input-h); }

@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
+import { Banner } from "@/components/ui/banner";
 import { Button } from "@/components/ui/button";
+import { Text } from "@/components/ui/text";
 import { useConfig } from "@/hooks/use-config";
 import { getPathPrefix } from "@/lib/browser-navigation";
 import { productName } from "@/lib/product-name";
@@ -79,9 +81,7 @@ export function ProtocolHandlerSettings({ supportsCalendar }: ProtocolHandlerSet
   return (
     <SettingsSection id="links" title={t("title")} description={t("description", { appName })}>
       {!supported && (
-        <div className="rounded-md border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground">
-          {t("unsupported")}
-        </div>
+        <Banner variant="neutral">{t("unsupported")}</Banner>
       )}
 
       <SettingItem label={t("mailto_label", { appName })} description={t("mailto_description", { appName })}>
@@ -105,7 +105,7 @@ export function ProtocolHandlerSettings({ supportsCalendar }: ProtocolHandlerSet
         />
       </SettingItem>
 
-      <p className="text-xs text-muted-foreground">{t("browser_note", { appName })}</p>
+      <Text as="p" size="xs" tone="muted">{t("browser_note", { appName })}</Text>
     </SettingsSection>
   );
 }

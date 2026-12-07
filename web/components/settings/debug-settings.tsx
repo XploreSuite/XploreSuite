@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { useSettingsStore, ALL_DEBUG_CATEGORIES } from '@/stores/settings-store';
 import { SettingsSection, SettingItem, ToggleSwitch } from './settings-section';
 import { usePolicyStore } from '@/stores/policy-store';
+import { Text } from '@/components/ui/text';
 
 /**
  * Debugging, on the Troubleshooting page: detailed logging where the admin
@@ -23,11 +24,12 @@ export function DebugSettings() {
       </SettingItem>
 
       {debugMode && (
-        <div className="ms-4 border-s-2 border-muted ps-4 space-y-1">
-          <p className="text-xs text-muted-foreground mb-2">{t('debug_categories.description')}</p>
+        <>
+          <Text as="p" size="xs" tone="muted">{t('debug_categories.description')}</Text>
           {ALL_DEBUG_CATEGORIES.map((cat) => (
             <SettingItem
               key={cat.id}
+              nested
               label={t(`debug_categories.${cat.labelKey}`)}
               description={t(`debug_categories.${cat.labelKey}_description`)}
             >
@@ -42,7 +44,7 @@ export function DebugSettings() {
               />
             </SettingItem>
           ))}
-        </div>
+        </>
       )}
     </SettingsSection>
   );

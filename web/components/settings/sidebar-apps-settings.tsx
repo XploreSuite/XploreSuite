@@ -1,11 +1,17 @@
 "use client";
 
 import { MoveButtons } from "@/components/ui/move-buttons";
-import { useState, useCallback, useRef } from "react";
+import { useState, useCallback, useRef, useId } from "react";
 import { useTranslations } from "next-intl";
 import { Plus, Pencil, Trash2, ExternalLink, PanelRight, GripVertical, Lock } from "@/components/icons";
 import { iconForName } from "@/components/icons";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Field } from "@/components/ui/field";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { Switch } from "@/components/ui/switch";
+import { Text } from "@/components/ui/text";
 import { IconButton } from "@/components/ui/icon-button";
 import { Input } from "@/components/ui/input";
 import { SettingsSection, SettingItem, ToggleSwitch } from "./settings-section";
@@ -14,7 +20,7 @@ import { useSettingsStore, type SidebarApp } from "@/stores/settings-store";
 import { useManagedSidebarApps } from "@/hooks/use-resolved-sidebar-apps";
 import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { cn, generateUUID } from "@/lib/utils";
+import { generateUUID } from "@/lib/utils";
 
 interface SidebarAppFormData {
   name: string;
@@ -75,113 +81,94 @@ function AppForm({
     onSave(formData);
   };
 
+  const iconLabelId = useId();
+  const openModeLabelId = useId();
   const SelectedIcon = formData.icon
     ? iconForName(formData.icon)
     : null;
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4 p-4 border border-border rounded-lg bg-secondary/30">
-      <div>
-        <label className="text-sm font-medium">{t("name_label")}</label>
-        <Input
-          aria-label={t("name_label")}
-          value={formData.name}
-          onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-          placeholder={t("name_placeholder")}
-          className="mt-1"
-        />
-        {errors.name && <p className="text-xs text-destructive mt-1">{errors.name}</p>}
-      </div>
-
-      <div>
-        <label className="text-sm font-medium">{t("url_label")}</label>
-        <Input
-          aria-label={t("url_label")}
-          value={formData.url}
-          onChange={(e) => setFormData({ ...formData, url: e.target.value })}
-          placeholder="https://example.com"
-          className="mt-1"
-        />
-        {errors.url && <p className="text-xs text-destructive mt-1">{errors.url}</p>}
-      </div>
-
-      <div>
-        <label className="text-sm font-medium block mb-1">{t("icon_label")}</label>
-        <div className="flex items-center gap-2 mb-2">
-          {SelectedIcon && (
-            <div className="w-8 h-8 rounded-md bg-muted flex items-center justify-center">
-              <SelectedIcon className="w-4 h-4" />
-            </div>
-          )}
-          <span className="text-sm text-muted-foreground">{formData.icon}</span>
-        </div>
-        <IconPicker value={formData.icon} onChange={(icon) => setFormData({ ...formData, icon })} />
-        {errors.icon && <p className="text-xs text-destructive mt-1">{errors.icon}</p>}
-      </div>
-
-      <div>
-        <label className="text-sm font-medium block mb-2">{t("open_mode_label")}</label>
-        <div className="flex gap-2">
-          <button
-            type="button"
-            onClick={() => setFormData({ ...formData, openMode: "tab" })}
-            className={cn(
-              "flex items-center gap-2 px-3 py-2 rounded-md text-sm border transition-colors",
-              formData.openMode === "tab"
-                ? "border-primary bg-primary/10 text-primary"
-                : "border-border hover:bg-muted"
-            )}
-          >
-            <ExternalLink className="w-4 h-4" />
-            {t("open_new_tab")}
-          </button>
-          <button
-            type="button"
-            onClick={() => setFormData({ ...formData, openMode: "inline" })}
-            className={cn(
-              "flex items-center gap-2 px-3 py-2 rounded-md text-sm border transition-colors",
-              formData.openMode === "inline"
-                ? "border-primary bg-primary/10 text-primary"
-                : "border-border hover:bg-muted"
-            )}
-          >
-            <PanelRight className="w-4 h-4" />
-            {t("open_inline")}
-          </button>
-        </div>
-      </div>
-
-      <div className="flex items-center justify-between">
-        <label className="text-sm font-medium">{t("show_on_mobile")}</label>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={formData.showOnMobile}
-          aria-label={t("show_on_mobile")}
-          onClick={() => setFormData({ ...formData, showOnMobile: !formData.showOnMobile })}
-          className={cn(
-            "relative inline-flex h-5 w-9 items-center rounded-full transition-colors",
-            formData.showOnMobile ? "bg-primary" : "bg-muted-foreground/30"
-          )}
-        >
-          <span
-            className={cn(
-              "inline-block h-3.5 w-3.5 rounded-full bg-background transition-transform",
-              formData.showOnMobile ? "translate-x-4.5" : "translate-x-0.5"
-            )}
+    <form onSubmit={handleSubmit}>
+      <Card ground="sunken" className="flex flex-col gap-4 p-4">
+        <Field label={t("name_label")} error={errors.name}>
+          <Input
+            value={formData.name}
+            onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+            placeholder={t("name_placeholder")}
           />
-        </button>
-      </div>
+        </Field>
 
-      <div className="flex gap-2 justify-end">
-        <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
-          {t("cancel")}
-        </Button>
-        <Button type="submit" size="sm">
-          {isEditing ? t("update") : t("add")}
-        </Button>
-      </div>
+        <Field label={t("url_label")} error={errors.url}>
+          <Input
+            dir="ltr"
+            value={formData.url}
+            onChange={(e) => setFormData({ ...formData, url: e.target.value })}
+            placeholder="https://example.com"
+          />
+        </Field>
+
+        <div className="flex flex-col gap-2" role="group" aria-labelledby={iconLabelId}>
+          <Text as="span" id={iconLabelId} weight="medium">{t("icon_label")}</Text>
+          <div className="flex items-center gap-2">
+            {SelectedIcon && <SelectedIcon className="xs-ic" data-tone="muted" aria-hidden="true" />}
+            <Text tone="muted">{formData.icon}</Text>
+          </div>
+          <IconPicker value={formData.icon} onChange={(icon) => setFormData({ ...formData, icon })} />
+          {errors.icon && <Text as="p" size="xs" tone="bad" role="alert">{errors.icon}</Text>}
+        </div>
+
+        <div className="flex flex-col gap-2">
+          <Text as="span" id={openModeLabelId} weight="medium">{t("open_mode_label")}</Text>
+          <SegmentedControl
+            aria-labelledby={openModeLabelId}
+            value={formData.openMode}
+            onValueChange={(openMode) => setFormData({ ...formData, openMode })}
+            options={[
+              { value: "tab", label: t("open_new_tab"), icon: <ExternalLink /> },
+              { value: "inline", label: t("open_inline"), icon: <PanelRight /> },
+            ]}
+          />
+        </div>
+
+        <Switch
+          label={t("show_on_mobile")}
+          checked={formData.showOnMobile}
+          onCheckedChange={(showOnMobile) => setFormData({ ...formData, showOnMobile })}
+        />
+
+        <div className="flex gap-2 justify-end">
+          <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
+            {t("cancel")}
+          </Button>
+          <Button type="submit" size="sm">
+            {isEditing ? t("update") : t("add")}
+          </Button>
+        </div>
+      </Card>
     </form>
+  );
+}
+
+/** An app's icon, name and address, the start of its row. */
+function AppRowText({ icon: AppIcon, name, url }: { icon: ReturnType<typeof iconForName>; name: string; url: string }) {
+  return (
+    <>
+      {AppIcon ? <AppIcon className="xs-ic flex-shrink-0" data-tone="muted" aria-hidden="true" /> : null}
+      <div className="flex-1 min-w-0 flex flex-col">
+        <Text weight="medium" truncate>{name}</Text>
+        <Text size="xs" tone="muted" truncate dir="ltr" className="rtl:text-right">{url}</Text>
+      </div>
+    </>
+  );
+}
+
+/** Where the app opens: in the page (info) or in a new tab (neutral). */
+function OpenModeBadge({ inline }: { inline: boolean }) {
+  const tApps = useTranslations("sidebar_apps");
+  return (
+    <Badge variant={inline ? "info" : "secondary"}>
+      {inline ? tApps("inline_badge") : tApps("tab_badge")}
+    </Badge>
   );
 }
 
@@ -203,27 +190,16 @@ function ManagedAppsSection() {
         {managedApps.map((app) => {
           const AppIcon = iconForName(app.icon);
           return (
-            <div key={app.id} className="flex items-center gap-3 p-3 border border-border rounded-lg bg-muted/30">
-              <div className="w-8 h-8 rounded-md bg-muted flex items-center justify-center flex-shrink-0">
-                {AppIcon ? <AppIcon className="w-4 h-4" /> : null}
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="text-sm font-medium truncate">{app.name}</div>
-                <div dir="ltr" className="text-xs text-muted-foreground truncate rtl:text-right">{app.url}</div>
-              </div>
-              <span className="text-[0.625rem] px-1.5 py-0.5 rounded-full flex-shrink-0 bg-muted text-muted-foreground inline-flex items-center gap-1">
-                <Lock className="w-2.5 h-2.5" />
+            <Card key={app.id} ground="sunken">
+              <div className="flex items-center gap-3 p-3">
+              <AppRowText icon={AppIcon} name={app.name} url={app.url} />
+              <Badge variant="secondary">
+                <Lock className="xs-ic" aria-hidden="true" />
                 {tApps("managed_badge")}
-              </span>
-              <span className={cn(
-                "text-[0.625rem] px-1.5 py-0.5 rounded-full flex-shrink-0",
-                app.openMode === "inline"
-                  ? "bg-info/10 text-info"
-                  : "bg-muted text-muted-foreground"
-              )}>
-                {app.openMode === "inline" ? tApps("inline_badge") : tApps("tab_badge")}
-              </span>
-            </div>
+              </Badge>
+              <OpenModeBadge inline={app.openMode === "inline"} />
+              </div>
+            </Card>
           );
         })}
       </div>
@@ -302,7 +278,7 @@ export function SidebarAppsSettings() {
       <SettingsSection id="sidebar-apps" title={t("title")} description={t("description")}>
         <div className="space-y-3">
           {sidebarApps.length === 0 && !showAddForm && (
-            <p className="text-sm text-muted-foreground py-4 text-center">{tApps("no_apps")}</p>
+            <Text as="p" tone="muted" className="py-4 text-center">{tApps("no_apps")}</Text>
           )}
 
           {sidebarApps.map((app, index) => {
@@ -319,50 +295,28 @@ export function SidebarAppsSettings() {
 
             const AppIcon = iconForName(app.icon);
             return (
-              <div
+              <Card
                 key={app.id}
                 draggable
+                selected={dragOverIndex === index}
                 onDragStart={(e) => handleDragStart(e, index)}
                 onDragOver={(e) => handleDragOver(e, index)}
                 onDrop={(e) => handleDrop(e, index)}
                 onDragEnd={handleDragEnd}
-                className={cn(
-                  "flex items-center gap-3 p-3 border rounded-lg transition-colors",
-                  dragOverIndex === index
-                    ? "border-primary bg-primary/5"
-                    : "border-border hover:bg-muted/50"
-                )}
               >
-                <div className="cursor-grab active:cursor-grabbing text-muted-foreground/50 hover:text-muted-foreground flex-shrink-0">
-                  <GripVertical className="w-4 h-4" />
-                </div>
-                <div className="w-8 h-8 rounded-md bg-muted flex items-center justify-center flex-shrink-0">
-                  {AppIcon ? <AppIcon className="w-4 h-4" /> : null}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="text-sm font-medium truncate">{app.name}</div>
-                  <div dir="ltr" className="text-xs text-muted-foreground truncate rtl:text-right">{app.url}</div>
-                </div>
-                <span className={cn(
-                  "text-[0.625rem] px-1.5 py-0.5 rounded-full flex-shrink-0",
-                  app.openMode === "inline"
-                    ? "bg-info/10 text-info"
-                    : "bg-muted text-muted-foreground"
-                )}>
-                  {app.openMode === "inline" ? tApps("inline_badge") : tApps("tab_badge")}
-                </span>
+                <div className="flex items-center gap-3 p-3">
+                <GripVertical className="xs-ic flex-shrink-0 cursor-grab active:cursor-grabbing" data-tone="muted" aria-hidden="true" />
+                <AppRowText icon={AppIcon} name={app.name} url={app.url} />
+                <OpenModeBadge inline={app.openMode === "inline"} />
                 <MoveButtons index={index} count={sidebarApps.length} name={app.name} onMove={moveApp} />
-                <IconButton label={tApps("edit_app")} onClick={() => setEditingApp(app.id)} className="text-muted-foreground">
+                <IconButton label={tApps("edit_app")} tone="muted" onClick={() => setEditingApp(app.id)}>
                   <Pencil />
                 </IconButton>
-                <IconButton
-                  label={tApps("delete")}
-                  onClick={() => handleDelete(app)}
-                  className="text-muted-foreground hover:text-destructive hover:bg-destructive/10"
-                >
+                <IconButton label={tApps("delete")} tone="danger" onClick={() => handleDelete(app)}>
                   <Trash2 />
                 </IconButton>
-              </div>
+                </div>
+              </Card>
             );
           })}
 
@@ -378,9 +332,9 @@ export function SidebarAppsSettings() {
               variant="outline"
               size="sm"
               onClick={() => setShowAddForm(true)}
+              leadingIcon={<Plus />}
               className="w-full"
             >
-              <Plus className="w-4 h-4 me-2" />
               {tApps("add_new")}
             </Button>
           )}

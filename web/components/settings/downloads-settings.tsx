@@ -5,7 +5,10 @@ import { useTranslations } from "next-intl";
 import { useSettingsStore } from "@/stores/settings-store";
 import { SettingsSection, SettingItem, Select, ToggleSwitch } from "./settings-section";
 import { RotateCcw } from "@/components/icons";
-import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/icon-button";
+import { Input } from "@/components/ui/input";
+import { Text } from "@/components/ui/text";
 import { useArchiveActionEnabled } from "@/lib/archive-gate";
 import {
   DEFAULT_ATTACHMENT_TEMPLATE,
@@ -69,43 +72,35 @@ function TemplateEditor({
 }: TemplateEditorProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   return (
-    <div data-search-label={label} className="space-y-3 py-3 border-b border-border last:border-0">
-      <div>
-        <label className="text-sm font-medium text-foreground">{label}</label>
-        <p className="text-xs text-muted-foreground mt-1">{description}</p>
-      </div>
+    <SettingItem wide label={label} description={description}>
       <div className="flex flex-col gap-2">
         <div className="flex items-stretch gap-2">
-          <input
+          <Input
             aria-label={label}
             ref={inputRef}
-            type="text"
+            mono
             value={value}
             placeholder={placeholder}
             onChange={(e) => onChange(e.target.value)}
             spellCheck={false}
-            className="flex-1 px-3 py-1.5 text-sm rounded-md bg-muted border border-border text-foreground font-mono focus:outline-hidden transition-colors duration-150"
+            className="flex-1"
           />
-          <button
-            type="button"
+          <IconButton
+            variant="secondary"
+            label={resetLabel}
             onClick={() => onChange(defaultValue)}
             disabled={value === defaultValue}
-            title={resetLabel}
-            className={cn(
-              "px-2 rounded-md border border-border text-foreground transition-colors duration-150",
-              value === defaultValue
-                ? "opacity-40 cursor-not-allowed"
-                : "hover:bg-muted cursor-pointer",
-            )}
           >
-            <RotateCcw className="w-4 h-4" />
-          </button>
+            <RotateCcw />
+          </IconButton>
         </div>
         <div className="flex flex-wrap gap-1.5">
           {tokens.map((t) => (
-            <button
+            <Button
               key={t.token}
               type="button"
+              variant="secondary"
+              size="xs"
               title={t.description}
               onClick={() => {
                 const input = inputRef.current;
@@ -115,18 +110,17 @@ function TemplateEditor({
                 }
                 insertTokenAtCursor(input, t.token, value, onChange);
               }}
-              className="px-2 py-0.5 text-xs font-mono rounded bg-muted hover:bg-accent border border-border text-foreground transition-colors duration-150 cursor-pointer"
             >
-              {`{${t.token}}`}
-            </button>
+              <Text mono>{`{${t.token}}`}</Text>
+            </Button>
           ))}
         </div>
-        <div className="text-xs text-muted-foreground">
-          <span className="opacity-70">{previewLabel} </span>
-          <span className="font-mono text-foreground/90 break-all">{preview}</span>
-        </div>
+        <Text as="p" size="xs" tone="muted">
+          {previewLabel}{" "}
+          <Text mono tone="default" className="break-all">{preview}</Text>
+        </Text>
       </div>
-    </div>
+    </SettingItem>
   );
 }
 

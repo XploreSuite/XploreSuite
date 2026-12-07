@@ -2,8 +2,9 @@
 
 import { useState, useCallback } from "react";
 import { useTranslations } from "next-intl";
-import { Upload, Download, Loader2 } from "@/components/icons";
+import { Upload, Download } from "@/components/icons";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { SettingsSection, SettingItem, ToggleSwitch } from "./settings-section";
 import { ContactImportDialog } from "@/components/contacts/contact-import-dialog";
 import { exportContacts, useContactExportBusy } from "@/components/contacts/contact-export";
@@ -48,13 +49,13 @@ export function ContactsSettings() {
 
   if (showImport) {
     return (
-      <div className="border border-border rounded-lg overflow-hidden" style={{ minHeight: 400 }}>
+      <Card className="overflow-hidden" style={{ minHeight: 400 }}>
         <ContactImportDialog
           existingContacts={contacts}
           onImport={handleImport}
           onClose={() => setShowImport(false)}
         />
-      </div>
+      </Card>
     );
   }
 
@@ -102,8 +103,7 @@ export function ContactsSettings() {
         description={tSettings("import_description")}
         term="vcard"
       >
-        <Button variant="outline" size="sm" onClick={() => setShowImport(true)}>
-          <Upload className="w-4 h-4 me-2" />
+        <Button variant="outline" size="sm" leadingIcon={<Upload />} onClick={() => setShowImport(true)}>
           {t("import.title")}
         </Button>
       </SettingItem>
@@ -117,11 +117,9 @@ export function ContactsSettings() {
           size="sm"
           onClick={handleExport}
           disabled={individuals.length === 0 || exporting}
-          aria-busy={exporting}
+          loading={exporting}
+          leadingIcon={<Download />}
         >
-          {exporting
-            ? <Loader2 className="w-4 h-4 me-2 animate-spin" />
-            : <Download className="w-4 h-4 me-2" />}
           {exporting ? t("export.exporting") : t("export.title")}
         </Button>
       </SettingItem>

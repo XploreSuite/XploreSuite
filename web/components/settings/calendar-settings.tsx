@@ -8,7 +8,8 @@ import { usePolicyStore } from '@/stores/policy-store';
 import { useAuthStore } from '@/stores/auth-store';
 import { toast } from '@/stores/toast-store';
 import { SettingsSection, SettingItem, Select, ToggleSwitch } from './settings-section';
-import { cn } from '@/lib/utils';
+import { Chip } from '@/components/ui/chip';
+import { Text } from '@/components/ui/text';
 import { formatDisplayHour } from '@/lib/calendar-display-range';
 import { FreeBusyShareSetting } from './free-busy-share-setting';
 import { EVENT_LENGTHS, type EventLength } from '@/lib/calendar-event-length';
@@ -209,7 +210,7 @@ export function CalendarSettings() {
               options={hourOptions(0, 23)}
               ariaLabel={t('visible_hours_start')}
             />
-            <span className="text-muted-foreground">–</span>
+            <Text as="span" tone="muted" aria-hidden="true">–</Text>
             <Select
               value={String(calendarDayEndHour)}
               onChange={(value) => updateSetting('calendarDayEndHour', parseInt(value, 10))}
@@ -233,27 +234,18 @@ export function CalendarSettings() {
       {calendarHideNonWorkingDays && (
         <SettingItem label={t('working_days')}>
           <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('working_days')}>
-            {weekOrder.map((day) => {
-              const selected = workingDays.includes(day);
-              return (
-                <button
-                  key={day}
-                  type="button"
-                  aria-pressed={selected}
-                  aria-label={tDays(DAY_KEYS[day])}
-                  title={tDays(DAY_KEYS[day])}
-                  onClick={() => toggleWorkingDay(day)}
-                  className={cn(
-                    'px-2.5 py-1.5 text-xs rounded-md transition-colors duration-150',
-                    selected
-                      ? 'bg-primary text-primary-foreground font-medium'
-                      : 'bg-muted hover:bg-accent text-foreground'
-                  )}
-                >
-                  {tDays(DAY_SHORT_KEYS[day])}
-                </button>
-              );
-            })}
+            {weekOrder.map((day) => (
+              <Chip
+                key={day}
+                size="sm"
+                selected={workingDays.includes(day)}
+                onSelectedChange={() => toggleWorkingDay(day)}
+                aria-label={tDays(DAY_KEYS[day])}
+                title={tDays(DAY_KEYS[day])}
+              >
+                {tDays(DAY_SHORT_KEYS[day])}
+              </Chip>
+            ))}
           </div>
         </SettingItem>
       )}

@@ -2,10 +2,14 @@
 
 import { useMemo } from "react";
 import { useTranslations } from "next-intl";
-import { Folder, FileText, FileCode, ImageIcon, FileAudio, File } from "@/components/icons";
 import { SettingsSection, SettingItem, ToggleSwitch, RadioGroup } from "./settings-section";
 import { useFilesSettings, type FilesSettings } from "@/components/files/files-settings";
 import { cn } from "@/lib/utils";
+import { Card } from "@/components/ui/card";
+import { FileItem } from "@/components/ui/file-list";
+import { ListBar } from "@/components/ui/list-bar";
+import { Text } from "@/components/ui/text";
+import { getFileIconByName, getFolderIcon } from "@/components/files/file-icons";
 import { withBasePath } from "@/lib/browser-navigation";
 import { useConfig } from "@/hooks/use-config";
 
@@ -30,26 +34,10 @@ const SAMPLE_FILES: SampleFile[] = [
   { name: ".config", isFolder: false, size: 340, modified: "2026-02-20", hidden: true },
 ];
 
+// The Files app's own icons and type colours (files/file-icons.tsx); "colored: false" draws them muted.
 function getPreviewIcon(file: SampleFile, colored: boolean, size: "sm" | "lg") {
-  const cls = size === "sm" ? "w-4 h-4 flex-shrink-0" : "w-8 h-8 flex-shrink-0";
-
-  if (file.isFolder) {
-    return <Folder className={cn(cls, colored ? "text-blue-500" : "text-muted-foreground")} />;
-  }
-
-  const ext = file.name.split(".").pop()?.toLowerCase();
-  switch (ext) {
-    case "jpg": case "png": case "gif":
-      return <ImageIcon className={cn(cls, colored ? "text-emerald-500" : "text-muted-foreground")} />;
-    case "mp3": case "wav":
-      return <FileAudio className={cn(cls, colored ? "text-purple-500" : "text-muted-foreground")} />;
-    case "pdf":
-      return <FileText className={cn(cls, colored ? "text-red-600" : "text-muted-foreground")} />;
-    case "md": case "json": case "js": case "ts":
-      return <FileCode className={cn(cls, colored ? "text-yellow-600" : "text-muted-foreground")} />;
-    default:
-      return <File className={cn(cls, "text-muted-foreground")} />;
-  }
+  const iconSize = size === "sm" ? "xs" : "lg";
+  return file.isFolder ? getFolderIcon(iconSize, colored) : getFileIconByName(file.name, iconSize, colored);
 }
 
 function formatSize(bytes: number): string {
@@ -92,34 +80,28 @@ function FilesSettingsPreview({ settings }: { settings: FilesSettings }) {
 
   const listView = (
     <div className="flex-1 min-w-0 overflow-hidden">
-      <div className="flex items-center gap-3 px-2 py-1 text-[0.625rem] font-medium text-muted-foreground border-b border-border bg-muted/50">
-        <span className="flex-1 min-w-0">{tFiles("name")}</span>
-        <span className="w-14 text-end">{tFiles("size")}</span>
-        <span className="w-16 text-end">{tFiles("modified")}</span>
-      </div>
+      <ListBar tone="head" className="flex items-center gap-3 px-2 py-1">
+        <Text size="xs" tone="muted" weight="medium" className="flex-1 min-w-0">{tFiles("name")}</Text>
+        <Text size="xs" tone="muted" weight="medium" className="w-14 text-end">{tFiles("size")}</Text>
+        <Text size="xs" tone="muted" weight="medium" className="w-16 text-end">{tFiles("modified")}</Text>
+      </ListBar>
       {sortedFiles.map((file) => (
-        <div
-          key={file.name}
-          className={cn(
-            "flex items-center gap-2 px-2 py-1.5 border-b border-border last:border-b-0 transition-colors hover:bg-muted/50",
-            file.hidden && "opacity-50"
-          )}
-        >
+        <FileItem key={file.name} kind="row" className={cn("flex items-center gap-2 px-2 py-1.5", file.hidden && "opacity-50")}>
           {settings.showThumbnails && file.thumbnailUrl ? (
-            <img src={withBasePath(file.thumbnailUrl)} alt="" className="w-4 h-4 rounded object-cover flex-shrink-0" />
+            <img src={withBasePath(file.thumbnailUrl)} alt="" className="xs-file-thumb w-4 h-4 object-cover flex-shrink-0" />
           ) : settings.showIcons ? (
             getPreviewIcon(file, settings.coloredIcons, "sm")
           ) : null}
-          <span className={cn("flex-1 min-w-0 truncate text-[0.6875rem]", file.isFolder && "font-medium")}>
+          <Text size="xs" weight={file.isFolder ? "medium" : undefined} truncate className="flex-1 min-w-0">
             {file.name}
-          </span>
-          <span className="w-14 text-end text-[0.625rem] text-muted-foreground tabular-nums">
+          </Text>
+          <Text size="xs" tone="muted" numeric className="w-14 text-end">
             {formatSize(file.size)}
-          </span>
-          <span className="w-16 text-end text-[0.625rem] text-muted-foreground tabular-nums">
+          </Text>
+          <Text size="xs" tone="muted" numeric className="w-16 text-end">
             {file.modified.slice(5)}
-          </span>
-        </div>
+          </Text>
+        </FileItem>
       ))}
     </div>
   );
@@ -128,35 +110,29 @@ function FilesSettingsPreview({ settings }: { settings: FilesSettings }) {
     <div className="flex-1 min-w-0 p-2">
       <div className="grid grid-cols-[repeat(auto-fill,minmax(4.5rem,1fr))] gap-1.5">
         {sortedFiles.map((file) => (
-          <div
-            key={file.name}
-            className={cn(
-              "flex flex-col items-center gap-1 p-2 rounded-md transition-colors hover:bg-muted/50",
-              file.hidden && "opacity-50"
-            )}
-          >
+          <FileItem key={file.name} kind="tile" className={cn("flex flex-col items-center gap-1 p-2", file.hidden && "opacity-50")}>
             {settings.showThumbnails && file.thumbnailUrl ? (
-              <img src={withBasePath(file.thumbnailUrl)} alt="" className="w-8 h-8 rounded object-cover flex-shrink-0" />
+              <img src={withBasePath(file.thumbnailUrl)} alt="" className="xs-file-thumb w-10 h-10 object-cover flex-shrink-0" />
             ) : settings.showIcons ? (
               getPreviewIcon(file, settings.coloredIcons, "lg")
             ) : (
-              <div className="w-8 h-8" />
+              <div className="w-10 h-10" />
             )}
-            <span className={cn("text-[0.5625rem] truncate w-full text-center", file.isFolder && "font-medium")}>
+            <Text size="xs" weight={file.isFolder ? "medium" : undefined} truncate className="w-full text-center">
               {file.name}
-            </span>
-          </div>
+            </Text>
+          </FileItem>
         ))}
       </div>
     </div>
   );
 
   return (
-    <div className="mt-4 rounded-lg border border-border overflow-hidden bg-background text-xs select-none">
+    <Card className="mt-2 overflow-hidden select-none">
       <div className="flex" style={{ minHeight: "10rem" }}>
         {settings.defaultViewMode === "grid" ? gridView : listView}
       </div>
-    </div>
+    </Card>
   );
 }
 
@@ -166,9 +142,12 @@ export function FilesSettingsComponent() {
 
   return (
     <div>
-      <div className="[@media(min-height:640px)]:sticky top-0 z-10 bg-background pb-4 -mx-4 px-4 -mt-4 pt-4 lg:-mx-6 lg:px-6 lg:-mt-6 lg:pt-6 border-b border-border mb-6">
-        <p className="text-sm font-medium text-foreground mb-1">{t("preview.label")}</p>
-        <FilesSettingsPreview settings={settings} />
+      {/* The preview stays in view while the options below scroll (on screens tall enough for both). */}
+      <div className="[@media(min-height:640px)]:sticky top-0 z-10 mb-6">
+        <Card className="p-4">
+          <Text as="p" weight="medium">{t("preview.label")}</Text>
+          <FilesSettingsPreview settings={settings} />
+        </Card>
       </div>
 
       <div className="space-y-8">
