@@ -1163,8 +1163,8 @@ export function MvExpandedConversationCard({
       ) : (
         <SkeletonGroup className={cn("pb-4 pt-1", compact ? "px-4" : "ps-[80px] pe-6")} data-mv-conversation-loading="">
           <Skeleton className="w-full" />
-          <Skeleton />
-          <Skeleton />
+          <Skeleton style={{ width: "83.3%" }} />
+          <Skeleton style={{ width: "66.7%" }} />
         </SkeletonGroup>
       )}
     </div>
@@ -5576,9 +5576,9 @@ export function EmailViewer({
         <div className={cn("flex items-start py-3", mvMobileViewer ? "gap-3 px-4" : "gap-4 px-6")} data-mv-conversation-pending="">
           <Skeleton shape="avatar" className="flex-shrink-0" />
           <SkeletonGroup className="flex-1 pt-1">
-            <Skeleton />
-            <Skeleton />
-            <Skeleton />
+            <Skeleton style={{ width: "33.3%" }} />
+            <Skeleton style={{ width: "66.7%" }} />
+            <Skeleton style={{ width: "50%" }} />
           </SkeletonGroup>
         </div>
       ) : (<>
@@ -6102,10 +6102,10 @@ export function EmailViewer({
                 style={{ minHeight: `${lastBodyHeightRef.current}px` }}
               >
                 <Skeleton className="w-full" />
-                <Skeleton />
-                <Skeleton />
+                <Skeleton style={{ width: "83.3%" }} />
+                <Skeleton style={{ width: "66.7%" }} />
                 <Skeleton className="w-full" />
-                <Skeleton />
+                <Skeleton style={{ width: "75%" }} />
               </SkeletonGroup>
             ) : effectiveEmailContent.isHtml ? (
               <iframe

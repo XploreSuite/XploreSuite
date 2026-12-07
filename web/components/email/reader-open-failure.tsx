@@ -54,7 +54,7 @@ export function ReaderOpenFailure({ offline, onRetry }: { offline: boolean; onRe
 
   return (
     <div role="status" data-reader-open-failure={offline ? "offline" : "failed"} className="m-auto flex max-w-sm flex-col items-center gap-4 p-8 text-center">
-      <CloudOff className="xs-ic" data-tone="muted" aria-hidden="true" />
+      <CloudOff className="xs-ic" data-size="xl" data-tone="muted" aria-hidden="true" />
       <Text as="p">{t(offline ? "reader_offline" : "reader_failed")}</Text>
       <Button variant="outline" size="sm" onClick={onRetry}>
         <RefreshCw className="xs-ic" data-size="sm" aria-hidden="true" />
