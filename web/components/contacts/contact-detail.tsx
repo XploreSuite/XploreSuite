@@ -3,10 +3,17 @@
 import { useEffect, useRef, useMemo } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { contactDateParts, formatContactDate } from "@/lib/contact-dates";
-import { Mail, Phone, Building, MapPin, StickyNote, Pencil, BookUser, Copy, Send, Globe, Cake, KeyRound, Users, Briefcase, Heart, Languages, Calendar, UserCircle, MoreVertical, Printer, X } from "@/components/icons";
+import { Mail, Phone, Building, MapPin, StickyNote, Pencil, BookUser, Copy, Send, Globe, Cake, KeyRound, Users, Briefcase, Heart, Languages, Calendar, UserCircle, MoreVertical, Printer, X, type AppIcon } from "@/components/icons";
 import { Avatar } from "@/components/ui/avatar";
 import { MailtoLink } from "@/components/ui/mailto-link";
 import { Button } from "@/components/ui/button";
+import { DividedList } from "@/components/ui/divided-list";
+import { IconButton } from "@/components/ui/icon-button";
+import { Text } from "@/components/ui/text";
+import { Tag } from "@/components/ui/status-pill";
+import { Badge, BadgeButton } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
+import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 import { formatAddressLines } from "@/lib/address-format";
 import type { ContactCard, AnniversaryDate } from "@/lib/jmap/types";
@@ -121,12 +128,12 @@ export function ContactDetail({ contact, onEdit, onDelete, onAddToGroup, onMerge
 
   if (!contact) {
     return (
-      <div className={cn("relative flex flex-col items-center justify-center h-full text-muted-foreground", className)}>
+      <Text as="div" tone="muted" className={cn("relative flex flex-col items-center justify-center h-full", className)}>
         {/* The window's controls lie over this end, and its empty top is something to drag by. */}
         <div aria-hidden="true" data-window-top-row="" className="absolute inset-x-0 top-0 h-14" />
         <BookUser className="w-16 h-16 mb-4 opacity-20" />
-        <p className="text-sm">{t("detail.no_contact_selected")}</p>
-      </div>
+        <Text as="p" size="sm">{t("detail.no_contact_selected")}</Text>
+      </Text>
     );
   }
 
@@ -165,18 +172,18 @@ export function ContactDetail({ contact, onEdit, onDelete, onAddToGroup, onMerge
 
   return (
     <div className={cn("flex flex-col h-full overflow-y-auto", className)}>
-      <div data-window-top-row="" className={cn("border-b border-border", isMobile ? "px-4 py-4" : "px-6 py-6")}>
+      <div data-window-top-row="" className={isMobile ? "px-4 py-4" : "px-6 py-6"}>
         <div className={cn("flex gap-4", isMobile ? "flex-col" : "flex-wrap items-start justify-between")}>
           <div className={cn("flex items-center gap-4 min-w-0 flex-1", !isMobile && "basis-60")}>
             <Avatar name={name} email={email} contactPhoto={photo} size={isMobile ? "md" : "lg"} />
             <div className="min-w-0 flex-1">
               {/* A long name takes two lines, then ends in "…" with the whole name on hover. */}
-              <h2 title={name || undefined} className={cn("font-semibold line-clamp-2 break-words", isMobile ? "text-lg" : "text-xl")}>{name || "-"}</h2>
+              <h2 title={name || undefined} className="xs-heading line-clamp-2 break-words" data-level={isMobile ? "3" : "2"}>{name || "-"}</h2>
               {hasNickname && (
-                <p className="text-sm text-muted-foreground truncate">&ldquo;{nicknames.map(n => n.name).join(", ")}&rdquo;</p>
+                <Text as="p" size="sm" tone="muted" truncate>&ldquo;{nicknames.map(n => n.name).join(", ")}&rdquo;</Text>
               )}
               {subtitleParts.length > 0 && (
-                <p className="text-sm text-muted-foreground truncate">{subtitleParts.join(" · ")}</p>
+                <Text as="p" size="sm" tone="muted" truncate>{subtitleParts.join(" · ")}</Text>
               )}
             </div>
           </div>
@@ -189,13 +196,12 @@ export function ContactDetail({ contact, onEdit, onDelete, onAddToGroup, onMerge
               </Button>
             )}
             {phone && (
-              <a
-                href={`tel:${phone}`}
-                className="inline-flex items-center justify-center gap-1.5 rounded-md font-medium h-8 px-2.5 text-sm border border-input bg-background hover:bg-accent hover:text-accent-foreground transition-colors touch-manipulation"
-              >
-                <Phone className="w-4 h-4" />
-                {t("context_menu.call")}
-              </a>
+              <Button asChild variant="outline" size="xs">
+                <a href={`tel:${phone}`} className="touch-manipulation">
+                  <Phone className="xs-ic" />
+                  {t("context_menu.call")}
+                </a>
+              </Button>
             )}
             {/* A phone's row has no room for this label: the ⋮ fell onto a line of its own. */}
             {readOnly ? null : isMobile ? (
@@ -243,25 +249,32 @@ export function ContactDetail({ contact, onEdit, onDelete, onAddToGroup, onMerge
           </div>
         </div>
       </div>
+      <Separator />
 
-      <div className={cn("divide-y divide-border/60", isMobile ? "px-4" : "px-6")}>
+      {/* Hairlines between the sections, no frame (DividedList bare). */}
+      <DividedList as="div" bare className={isMobile ? "px-4" : "px-6"}>
         {hasContactDetails && (
           <Section title={t("detail.section_contact")}>
             <div className="space-y-3">
               {emails.map((e, i) => (
                 <FieldRow key={`em${i}`} icon={Mail} label={e.label || formatContexts(e.contexts, contextLabel) || t("detail.email_default_label")}>
                   <div className="flex items-center gap-2 group">
-                    <MailtoLink to={e.address} className="text-sm text-primary hover:underline break-all">
-                      {e.address}
-                    </MailtoLink>
+                    <Text size="sm" className="break-all">
+                      <MailtoLink to={e.address} className="xs-link">
+                        {e.address}
+                      </MailtoLink>
+                    </Text>
                     <RowActions>
+                      {/* The library icon button's look on a link (styles/actions.css .xs-icon-btn). */}
                       <MailtoLink
                         to={e.address}
-                        className="p-1.5 rounded hover:bg-muted transition-colors touch-manipulation"
+                        className="xs-icon-btn touch-manipulation"
+                        data-size="sm"
+                        data-tone="muted"
                         title={t("detail.compose_email")}
                         aria-label={t("detail.compose_email")}
                       >
-                        <Send className="w-3.5 h-3.5 text-muted-foreground" />
+                        <Send className="xs-ic" aria-hidden="true" />
                       </MailtoLink>
                       <CopyButton value={e.address} label={t("detail.copy_email")} successMsg={t("detail.copied")} failMsg={t("detail.copy_failed")} />
                     </RowActions>
@@ -275,9 +288,11 @@ export function ContactDetail({ contact, onEdit, onDelete, onAddToGroup, onMerge
                 return (
                   <FieldRow key={`ph${i}`} icon={Phone} label={labelParts.length ? labelParts.join(" · ") : t("detail.phone_default_label")}>
                     <div className="flex items-center gap-2 group">
-                      <a href={`tel:${p.number}`} className="text-sm text-primary hover:underline">
-                        {p.number}
-                      </a>
+                      <Text size="sm">
+                        <a href={`tel:${p.number}`} className="xs-link">
+                          {p.number}
+                        </a>
+                      </Text>
                       <RowActions>
                         <CopyButton value={p.number} label={t("detail.copy_phone")} successMsg={t("detail.copied")} failMsg={t("detail.copy_failed")} />
                       </RowActions>
@@ -292,14 +307,14 @@ export function ContactDetail({ contact, onEdit, onDelete, onAddToGroup, onMerge
                 const lines = formatAddressLines(a, locale);
                 return (
                   <FieldRow key={`ad${i}`} icon={MapPin} label={formatContexts(a.contexts, contextLabel) || t("detail.address_default_label")}>
-                    <div className="text-sm space-y-0.5" data-testid="contact-address">
+                    <Text as="div" size="sm" className="space-y-0.5" data-testid="contact-address">
                       {lines.map((line, idx) => (
                         <div key={idx} data-address-line="">{line}</div>
                       ))}
                       {a.timeZone && (
-                        <div className="text-xs text-muted-foreground">{t("detail.timezone")}: {a.timeZone}</div>
+                        <Text as="div" size="xs" tone="muted">{t("detail.timezone")}: {a.timeZone}</Text>
                       )}
-                    </div>
+                    </Text>
                   </FieldRow>
                 );
               })}
@@ -312,11 +327,13 @@ export function ContactDetail({ contact, onEdit, onDelete, onAddToGroup, onMerge
                 >
                   <div className="flex items-center gap-2 group">
                     {typeof svc.uri === 'string' && svc.uri.startsWith("http") ? (
-                      <a href={svc.uri} target="_blank" rel="noopener noreferrer" onClick={gateLinkClick} onAuxClick={gateLinkClick} className="text-sm text-primary hover:underline break-all">
-                        {svc.user || svc.uri}
-                      </a>
+                      <Text size="sm" className="break-all">
+                        <a href={svc.uri} target="_blank" rel="noopener noreferrer" onClick={gateLinkClick} onAuxClick={gateLinkClick} className="xs-link">
+                          {svc.user || svc.uri}
+                        </a>
+                      </Text>
                     ) : (
-                      <span className="text-sm break-all">{svc.user || String(svc.uri ?? '')}</span>
+                      <Text size="sm" className="break-all">{svc.user || String(svc.uri ?? '')}</Text>
                     )}
                     <RowActions>
                       <CopyButton value={svc.user || svc.uri} label={t("detail.copy_url")} successMsg={t("detail.copied")} failMsg={t("detail.copy_failed")} />
@@ -333,12 +350,12 @@ export function ContactDetail({ contact, onEdit, onDelete, onAddToGroup, onMerge
             <div className="space-y-3">
               {orgs.map((o, i) => (
                 <FieldRow key={`org${i}`} icon={Building} label={t("detail.organization_label")}>
-                  <div className="text-sm">
+                  <Text as="div" size="sm">
                     {o.name}
                     {o.units && o.units.length > 0 && (
-                      <span className="text-muted-foreground"> · {o.units.map(u => u.name).join(", ")}</span>
+                      <Text tone="muted"> · {o.units.map(u => u.name).join(", ")}</Text>
                     )}
-                  </div>
+                  </Text>
                 </FieldRow>
               ))}
               {titles.map((tl, i) => (
@@ -347,7 +364,7 @@ export function ContactDetail({ contact, onEdit, onDelete, onAddToGroup, onMerge
                   icon={Briefcase}
                   label={tl.kind === "role" ? t("detail.role_label") : t("detail.title_label")}
                 >
-                  <div className="text-sm">{tl.name}</div>
+                  <Text as="div" size="sm">{tl.name}</Text>
                 </FieldRow>
               ))}
             </div>
@@ -362,28 +379,28 @@ export function ContactDetail({ contact, onEdit, onDelete, onAddToGroup, onMerge
                 const suffixKey = ann.kind === "birth" ? "detail.age_years" : "detail.years_since";
                 return (
                   <FieldRow key={`an${i}`} icon={Cake} label={t(`detail.anniversary_${ann.kind}`)}>
-                    <div className="text-sm">
+                    <Text as="div" size="sm">
                       {formatContactDate(ann.date, locale, dateLocale)}
                       {years !== null && (
-                        <span className="text-muted-foreground"> · {t(suffixKey, { count: years })}</span>
+                        <Text tone="muted"> · {t(suffixKey, { count: years })}</Text>
                       )}
-                    </div>
+                    </Text>
                   </FieldRow>
                 );
               })}
               {hasGender && (
                 <FieldRow icon={UserCircle} label={t("detail.gender")}>
-                  <div className="text-sm">
+                  <Text as="div" size="sm">
                     {contact.speakToAs?.grammaticalGender && (
                       <span>{t(`detail.gender_${contact.speakToAs.grammaticalGender}`, { defaultValue: contact.speakToAs.grammaticalGender })}</span>
                     )}
                     {contact.speakToAs?.pronouns && (() => {
                       const firstPronoun = Object.values(contact.speakToAs!.pronouns!)[0]?.pronouns;
                       return firstPronoun ? (
-                        <span className="text-muted-foreground">{contact.speakToAs!.grammaticalGender ? " · " : ""}{firstPronoun}</span>
+                        <Text tone="muted">{contact.speakToAs!.grammaticalGender ? " · " : ""}{firstPronoun}</Text>
                       ) : null;
                     })()}
-                  </div>
+                  </Text>
                 </FieldRow>
               )}
               {preferredLanguages.map((lang, i) => (
@@ -392,7 +409,7 @@ export function ContactDetail({ contact, onEdit, onDelete, onAddToGroup, onMerge
                   icon={Languages}
                   label={formatContexts(lang.contexts, contextLabel) || t("detail.language_label")}
                 >
-                  <div className="text-sm">{lang.language}</div>
+                  <Text as="div" size="sm">{lang.language}</Text>
                 </FieldRow>
               ))}
               {personalInfo.map((pi, i) => (
@@ -401,7 +418,7 @@ export function ContactDetail({ contact, onEdit, onDelete, onAddToGroup, onMerge
                   icon={Heart}
                   label={`${t(`detail.personal_${pi.kind}`)}${pi.level ? ` · ${pi.level}` : ""}`}
                 >
-                  <div className="text-sm">{pi.value}</div>
+                  <Text as="div" size="sm">{pi.value}</Text>
                 </FieldRow>
               ))}
             </div>
@@ -412,9 +429,7 @@ export function ContactDetail({ contact, onEdit, onDelete, onAddToGroup, onMerge
           <Section title={t("detail.categories")}>
             <div className="flex flex-wrap gap-1.5">
               {keywords.map((kw, i) => (
-                <span key={i} className="text-xs px-2 py-1 rounded-full bg-primary/10 text-primary">
-                  {kw}
-                </span>
+                <Tag key={i}>{kw}</Tag>
               ))}
             </div>
           </Section>
@@ -427,20 +442,20 @@ export function ContactDetail({ contact, onEdit, onDelete, onAddToGroup, onMerge
               {memberOf.map((group) => {
                 const groupName = getContactDisplayName(group);
                 return onOpenGroup ? (
-                  <button
+                  <BadgeButton
                     key={group.id}
-                    type="button"
+                    variant="secondary"
                     onClick={() => onOpenGroup(group.id)}
-                    className="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-full bg-muted text-foreground hover:bg-muted/70 transition-colors touch-manipulation"
+                    className="touch-manipulation"
                   >
-                    <Users className="w-3 h-3" />
+                    <Users className="xs-ic" data-size="xs" aria-hidden="true" />
                     {groupName}
-                  </button>
+                  </BadgeButton>
                 ) : (
-                  <span key={group.id} className="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-full bg-muted text-foreground">
-                    <Users className="w-3 h-3" />
+                  <Badge key={group.id} variant="secondary">
+                    <Users className="xs-ic" data-size="xs" aria-hidden="true" />
                     {groupName}
-                  </span>
+                  </Badge>
                 );
               })}
             </div>
@@ -462,31 +477,27 @@ export function ContactDetail({ contact, onEdit, onDelete, onAddToGroup, onMerge
                   <FieldRow key={`rel${i}`} icon={Users} label={relType || t("detail.related_default_label")}>
                     {unknown ? (
                       <div className="flex items-center gap-2 group">
-                        <span className="text-sm text-muted-foreground" title={uri}>{t("detail.related_unknown")}</span>
+                        <Text size="sm" tone="muted" title={uri}>{t("detail.related_unknown")}</Text>
                         {onRemoveRelated && !readOnly && (
                           <RowActions>
-                            <button
-                              type="button"
+                            <IconButton
+                              label={t("detail.related_remove")}
+                              tone="muted"
                               onClick={() => onRemoveRelated(uri)}
-                              className="p-1.5 rounded hover:bg-muted transition-colors touch-manipulation"
-                              title={t("detail.related_remove")}
-                              aria-label={t("detail.related_remove")}
+                              className="touch-manipulation"
                             >
-                              <X className="w-3.5 h-3.5 text-muted-foreground" />
-                            </button>
+                              <X className="xs-ic" aria-hidden="true" />
+                            </IconButton>
                           </RowActions>
                         )}
                       </div>
                     ) : related && relatedName && onOpenContact ? (
-                      <button
-                        type="button"
-                        onClick={() => onOpenContact(related.id)}
-                        className="text-sm text-primary hover:underline break-words text-start"
-                      >
-                        {relatedName}
-                      </button>
+                      <Button variant="link" onClick={() => onOpenContact(related.id)}>
+                        {/* The button keeps to one line; its label wraps (a long name in a narrow pane). */}
+                        <Text size="sm" className="whitespace-normal break-words text-start">{relatedName}</Text>
+                      </Button>
                     ) : (
-                      <div className={relatedName ? "text-sm break-words" : "text-sm break-all"}>{relatedName || uri}</div>
+                      <Text as="div" size="sm" className={relatedName ? "break-words" : "break-all"}>{relatedName || uri}</Text>
                     )}
                   </FieldRow>
                 );
@@ -504,18 +515,18 @@ export function ContactDetail({ contact, onEdit, onDelete, onAddToGroup, onMerge
               )}
 
               {!hasCryptoKeysSlotOffers &&cryptoKeys.map((key, i) => (
-                <div key={i} className="rounded-md border border-border/60 bg-muted/30 p-3 space-y-1">
-                  <div className="flex items-start gap-2 text-sm break-all">
-                    <KeyRound className="w-4 h-4 text-muted-foreground mt-0.5 flex-shrink-0" />
+                <Card key={i} ground="sunken" className="p-3 space-y-1">
+                  <Text as="div" size="sm" className="flex items-start gap-2 break-all">
+                    <KeyRound className="xs-ic mt-0.5 flex-shrink-0" data-size="sm" data-tone="muted" aria-hidden="true" />
                     {typeof key.uri === 'string' && key.uri.startsWith("http") ? (
-                      <a href={key.uri} target="_blank" rel="noopener noreferrer" onClick={gateLinkClick} onAuxClick={gateLinkClick} className="text-primary hover:underline">
+                      <a href={key.uri} target="_blank" rel="noopener noreferrer" onClick={gateLinkClick} onAuxClick={gateLinkClick} className="xs-link">
                         {key.uri}
                       </a>
                     ) : (
-                      <span className="text-muted-foreground">{typeof key.uri === 'string' ? `${key.uri.substring(0, 80)}${key.uri.length > 80 ? "…" : ""}` : String(key.uri ?? '')}</span>
+                      <Text tone="muted">{typeof key.uri === 'string' ? `${key.uri.substring(0, 80)}${key.uri.length > 80 ? "…" : ""}` : String(key.uri ?? '')}</Text>
                     )}
-                  </div>
-                </div>
+                  </Text>
+                </Card>
               ))}
             </div>
           </Section>
@@ -526,23 +537,29 @@ export function ContactDetail({ contact, onEdit, onDelete, onAddToGroup, onMerge
             <div className="space-y-3">
               {contact.calendarUri && (
                 <FieldRow icon={Calendar} label={t("detail.calendar_uri")}>
-                  <a href={contact.calendarUri} target="_blank" rel="noopener noreferrer" onClick={gateLinkClick} onAuxClick={gateLinkClick} className="text-sm text-primary hover:underline break-all">
-                    {contact.calendarUri}
-                  </a>
+                  <Text size="sm" className="break-all">
+                    <a href={contact.calendarUri} target="_blank" rel="noopener noreferrer" onClick={gateLinkClick} onAuxClick={gateLinkClick} className="xs-link">
+                      {contact.calendarUri}
+                    </a>
+                  </Text>
                 </FieldRow>
               )}
               {contact.schedulingUri && (
                 <FieldRow icon={Calendar} label={t("detail.scheduling_uri")}>
-                  <a href={contact.schedulingUri} target="_blank" rel="noopener noreferrer" onClick={gateLinkClick} onAuxClick={gateLinkClick} className="text-sm text-primary hover:underline break-all">
-                    {contact.schedulingUri}
-                  </a>
+                  <Text size="sm" className="break-all">
+                    <a href={contact.schedulingUri} target="_blank" rel="noopener noreferrer" onClick={gateLinkClick} onAuxClick={gateLinkClick} className="xs-link">
+                      {contact.schedulingUri}
+                    </a>
+                  </Text>
                 </FieldRow>
               )}
               {contact.freeBusyUri && (
                 <FieldRow icon={Calendar} label={t("detail.freebusy_uri")}>
-                  <a href={contact.freeBusyUri} target="_blank" rel="noopener noreferrer" onClick={gateLinkClick} onAuxClick={gateLinkClick} className="text-sm text-primary hover:underline break-all">
-                    {contact.freeBusyUri}
-                  </a>
+                  <Text size="sm" className="break-all">
+                    <a href={contact.freeBusyUri} target="_blank" rel="noopener noreferrer" onClick={gateLinkClick} onAuxClick={gateLinkClick} className="xs-link">
+                      {contact.freeBusyUri}
+                    </a>
+                  </Text>
                 </FieldRow>
               )}
             </div>
@@ -552,12 +569,12 @@ export function ContactDetail({ contact, onEdit, onDelete, onAddToGroup, onMerge
         {notes.length > 0 && (
           <Section title={t("detail.notes")}>
             <div className="flex items-start gap-3">
-              <StickyNote className="w-4 h-4 text-muted-foreground mt-1 flex-shrink-0" />
-              <div className="text-sm space-y-2 flex-1 min-w-0">
+              <StickyNote className="xs-ic mt-1 flex-shrink-0" data-size="sm" data-tone="muted" aria-hidden="true" />
+              <Text as="div" size="sm" className="space-y-2 flex-1 min-w-0">
                 {notes.map((n, i) => (
                   <p key={i} className="whitespace-pre-wrap">{n.note}</p>
                 ))}
-              </div>
+              </Text>
             </div>
           </Section>
         )}
@@ -569,12 +586,12 @@ export function ContactDetail({ contact, onEdit, onDelete, onAddToGroup, onMerge
         <ContactActivity contact={contact} />
 
         {(contact.created || contact.updated) && (
-          <div className="py-4 text-xs text-muted-foreground space-y-1">
+          <Text as="div" size="xs" tone="muted" className="py-4 space-y-1">
             {contact.created && <div>{t("detail.created")}: {formatContactDate(contact.created, locale, dateLocale)}</div>}
             {contact.updated && <div>{t("detail.updated")}: {formatContactDate(contact.updated, locale, dateLocale)}</div>}
-          </div>
+          </Text>
         )}
-      </div>
+      </DividedList>
     </div>
   );
 }
@@ -587,18 +604,18 @@ function formatContexts(contexts: Record<string, boolean> | undefined, label: (k
 export function Section({ title, children, className }: { title: string; children: React.ReactNode; className?: string }) {
   return (
     <section className={cn("py-6", className)}>
-      <h3 className="text-xs font-semibold text-muted-foreground mb-3">{title}</h3>
+      <Text as="h3" size="xs" weight="semibold" tone="muted" className="mb-3">{title}</Text>
       {children}
     </section>
   );
 }
 
-function FieldRow({ icon: Icon, label, children }: { icon: React.ComponentType<{ className?: string }>; label?: string; children: React.ReactNode }) {
+function FieldRow({ icon: Icon, label, children }: { icon: AppIcon; label?: string; children: React.ReactNode }) {
   return (
     <div className="flex items-start gap-3">
-      <Icon className="w-4 h-4 text-muted-foreground mt-1 flex-shrink-0" />
+      <Icon className="xs-ic mt-1 flex-shrink-0" data-size="sm" data-tone="muted" aria-hidden="true" />
       <div className="flex-1 min-w-0">
-        {label && <div className="text-xs text-muted-foreground mb-0.5">{label}</div>}
+        {label && <Text as="div" size="xs" tone="muted" className="mb-0.5">{label}</Text>}
         {children}
       </div>
     </div>
@@ -609,7 +626,7 @@ function RowActions({ children }: { children: React.ReactNode }) {
   // Shown on hover, while the keyboard is in the row and always on touch
   // screens, which have no hover (WCAG 2.1.1, 2.4.7).
   return (
-    <div data-row-actions className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100 transition-opacity">
+    <div data-row-actions className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100">
       {children}
     </div>
   );
@@ -617,7 +634,9 @@ function RowActions({ children }: { children: React.ReactNode }) {
 
 function CopyButton({ value, label, successMsg, failMsg, className }: { value: string; label: string; successMsg: string; failMsg: string; className?: string }) {
   return (
-    <button
+    <IconButton
+      label={label}
+      tone="muted"
       onClick={async () => {
         try {
           await navigator.clipboard.writeText(value);
@@ -626,11 +645,9 @@ function CopyButton({ value, label, successMsg, failMsg, className }: { value: s
           toast.error(failMsg);
         }
       }}
-      className={cn("p-1.5 rounded hover:bg-muted transition-colors touch-manipulation", className)}
-      title={label}
-      aria-label={label}
+      className={cn("touch-manipulation", className)}
     >
-      <Copy className="w-3.5 h-3.5 text-muted-foreground" />
-    </button>
+      <Copy className="xs-ic" aria-hidden="true" />
+    </IconButton>
   );
 }
