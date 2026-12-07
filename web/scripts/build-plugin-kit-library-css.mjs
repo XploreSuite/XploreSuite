@@ -29,6 +29,8 @@ export const KIT_SOURCES = [
   'components/ui/button.tsx',
   'components/ui/input.tsx',
   'components/ui/switch.tsx',
+  // FileIcon draws the Files app's type icons (getFileIconByName): .xs-ic and the .xs-ftype-* colours.
+  'components/files/file-icons.tsx',
 ];
 
 /** Where the rules come from, in cascade order. */
@@ -37,6 +39,7 @@ export const LIBRARY_CSS = [
   'components/ui/styles/actions.css',
   'components/ui/styles/inputs.css',
   'components/ui/styles/data.css',
+  'components/ui/styles/reader.css',
   'components/settings/settings.css',
 ];
 
