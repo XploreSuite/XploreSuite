@@ -223,6 +223,22 @@ describe('the warm editor', () => {
     expect(s.top).toBe(`calc(var(--xs-bar-h, 0px) + ${XS_OFFICE_HEADER_H})`);
     expect(s.height).toBe(`calc(100% - var(--xs-bar-h, 0px) - ${XS_OFFICE_HEADER_H})`);
   });
+
+  it('marks when the editor frame starts and when it is ready (xs-office:frame-start / frame-ready), once each', async () => {
+    discardEditor();
+    performance.clearMarks();
+    const nav = { connection: { effectiveType: '4g' }, deviceMemory: 8 } as unknown as Navigator;
+    prewarmEditor(options, nav);
+    expect(performance.getEntriesByName('xs-office:frame-start')).toHaveLength(1);
+    expect(performance.getEntriesByName('xs-office:frame-ready')).toHaveLength(0);
+    await started();
+    await flush();
+    expect(performance.getEntriesByName('xs-office:frame-ready')).toHaveLength(1);
+    const lease = await acquireEditor(options, callbacks());
+    lease.release();
+    expect(performance.getEntriesByName('xs-office:frame-start')).toHaveLength(1);
+    expect(performance.getEntriesByName('xs-office:frame-ready')).toHaveLength(1);
+  });
 });
 
 describe('canPrewarm', () => {

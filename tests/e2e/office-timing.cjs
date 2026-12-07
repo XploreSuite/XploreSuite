@@ -153,10 +153,25 @@ async function netCounter(cdp) {
   cdp.on('Network.requestWillBeSent', (e) => {
     c.requests += 1;
     if (c.log.length < 2000) {
-      const r = { at: Date.now(), url: e.request.url, type: e.type, bytes: null, ms: null };
+      const r = { at: Date.now(), url: e.request.url, method: e.request.method, type: e.type, bytes: null, ms: null, sentTs: e.timestamp, phases: null };
       c.log.push(r);
       byId.set(e.requestId, r);
     }
+  });
+  // Where a slow request's time went (Chrome's own timing, ms): stalled before it started, connecting,
+  // sending the body, waiting for the server's first byte.
+  cdp.on('Network.responseReceived', (e) => {
+    const r = byId.get(e.requestId);
+    const t = e.response.timing;
+    if (!r || !t) return;
+    const ms = (v) => Math.max(0, Math.round(v));
+    r.phases = {
+      stalled: ms((t.requestTime - r.sentTs) * 1000),
+      connect: t.connectStart >= 0 ? ms(t.connectEnd - t.connectStart) : 0,
+      send: ms(t.sendEnd - t.sendStart),
+      wait: ms(t.receiveHeadersEnd - t.sendEnd),
+      reused: !!e.response.connectionReused,
+    };
   });
   cdp.on('Network.loadingFinished', (e) => {
     c.bytes += e.encodedDataLength || 0;
@@ -181,7 +196,8 @@ async function waitFor(page, fn, arg, ms, what) {
 /** One create, measured. */
 async function createOnce(page, net, ext, mode) {
   const origin = await page.evaluate(() => {
-    performance.clearMarks();
+    // The create's own marks; the editor frame's (frame-start, frame-ready: the prewarm) stay.
+    for (const n of ['row', 'created', 'editor-ready', 'loaded', 'dirty']) performance.clearMarks(`xs-office:${n}`);
     window.__xsClick = undefined;
     window.__xsTyped = undefined;
     window.__xsSteps = {};
@@ -214,6 +230,18 @@ async function createOnce(page, net, ext, mode) {
         }
       });
       window.__xsLoafObs.observe({ type: 'long-animation-frame' });
+      // And the frames before it, from page load (the browser's buffer): what the click itself waited on.
+      window.__xsPreLoaf = [];
+      new PerformanceObserver((l, o) => {
+        for (const e of l.getEntries()) {
+          window.__xsPreLoaf.push({
+            start: e.startTime, duration: e.duration, blocking: e.blockingDuration,
+            scripts: [...(e.scripts || [])].sort((a, b) => b.duration - a.duration).slice(0, 3)
+              .map((x) => `${Math.round(x.duration)}ms ${x.invokerType}:${x.invoker || ''} ${x.sourceFunctionName || ''}@${(x.sourceURL || '').split('/').pop()}:${x.sourceCharPosition ?? ''}`),
+          });
+        }
+        o.disconnect();
+      }).observe({ type: 'long-animation-frame', buffered: true });
     } catch { /* no LoAF */ }
     document.addEventListener('pointerdown', () => { window.__xsClick ??= performance.now(); }, { capture: true, once: true });
     return performance.timeOrigin;
@@ -282,6 +310,18 @@ async function createOnce(page, net, ext, mode) {
         .sort((a, b) => b.duration - a.duration).slice(0, 4)
         .map((f) => ({ at: Math.round(f.start - click), ms: Math.round(f.duration), blocking: Math.round(f.blocking), scripts: f.scripts })),
       loadedEpoch: performance.timeOrigin + loadedAt, endEpoch: performance.timeOrigin + now,
+      // The prewarm, relative to the click: when the editor frame was added to the page (any time), when it
+      // started and was ready (the pool's marks, newer bundles), and the long frames from 4 s before the
+      // click until the row showed, which the click's own handling waited behind.
+      prewarm: {
+        frameAdded: (window.__xsFramesAdded || []).map((t) => Math.round(t - click)),
+        frameStart: performance.getEntriesByName('xs-office:frame-start').map((m) => Math.round(m.startTime - click)),
+        frameReady: performance.getEntriesByName('xs-office:frame-ready').map((m) => Math.round(m.startTime - click)),
+      },
+      preFrames: (window.__xsPreLoaf || [])
+        .filter((f) => f.start + f.duration > click - 4000 && f.start < click + (performance.getEntriesByName('xs-office:row').pop()?.startTime ?? now) - click)
+        .sort((a, b) => b.duration - a.duration).slice(0, 4)
+        .map((f) => ({ at: Math.round(f.start - click), ms: Math.round(f.duration), blocking: Math.round(f.blocking), scripts: f.scripts })),
     };
   });
   // The page was loaded again between the click and now (or the click never reached it): no number.
@@ -291,8 +331,13 @@ async function createOnce(page, net, ext, mode) {
   const clickEpoch = t.loadedEpoch - (t.loaded ?? 0);
   const lateRequests = net.log.filter((r) => r.at > t.loadedEpoch && r.at <= t.endEpoch)
     .map((r) => `+${Math.round(r.at - clickEpoch)}ms ${r.type || ''} ${r.url.replace(/^https?:\/\/[^/]+/, '').slice(0, 100)} ${r.bytes ?? '?'}B ${r.ms ?? '?'}ms`);
+  // requests from the click until the file was created (the jmap column): the template and the create
+  const createdEpoch = clickEpoch + (t.jmap ?? 0);
+  const createRequests = net.log.filter((r) => r.at >= clickEpoch - 50 && r.at <= createdEpoch)
+    .map((r) => `+${Math.round(r.at - clickEpoch)}ms ${r.method || ''} ${r.url.replace(/^https?:\/\/[^/]+/, '').slice(0, 80)} ${r.bytes ?? '?'}B ${r.ms ?? '?'}ms`
+      + (r.phases ? ` (stalled ${r.phases.stalled}, connect ${r.phases.connect}${r.phases.reused ? ' reused' : ''}, send ${r.phases.send}, server ${r.phases.wait})` : ''));
   delete t.loadedEpoch; delete t.endEpoch;
-  return { ext, mode, ...t, lateRequests, requests: net.requests - n0.requests, bytes: net.bytes - n0.bytes, ok: typeof t.editable === 'number' && t.editable < TARGET[mode] };
+  return { ext, mode, ...t, createRequests, lateRequests, requests: net.requests - n0.requests, bytes: net.bytes - n0.bytes, ok: typeof t.editable === 'number' && t.editable < TARGET[mode] };
 }
 
 /** The gap (px) between the end of the name's text in the header and its extension, as drawn. */
@@ -437,6 +482,15 @@ async function saveAndBack(page) {
     for (const ext of ['docx', 'xlsx', 'pptx']) {
       // docx: a US browser (paper check below); the others keep the default.
       const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, ...(ext === 'docx' ? { locale: 'en-US' } : {}) });
+      // When an editor frame joins the page (the prewarm included), from the first load on.
+      await ctx.addInitScript(() => {
+        window.__xsFramesAdded = [];
+        new MutationObserver((list) => {
+          for (const m of list) for (const n of m.addedNodes) {
+            if (n.nodeName === 'IFRAME' && n.getAttribute('data-testid') === 'xs-office-frame') window.__xsFramesAdded.push(performance.now());
+          }
+        }).observe(document, { childList: true, subtree: true });
+      });
       const page = await ctx.newPage();
       const errors = [];
       page.on('pageerror', (e) => errors.push(e.message));
@@ -499,6 +553,9 @@ async function saveAndBack(page) {
   for (const r of rows.filter((x) => !x.error)) {
     console.log(`  ${r.ext} ${r.mode}: loaded mark ${ms(r.loaded)} ms, ${Object.entries(r.steps || {}).map(([k, v]) => `${k} ${v} ms`).join(', ')}`);
     console.log(`  ${r.ext} ${r.mode}: key sent at ${ms(r.typed)} ms, reached the editor at ${r.key ? `${r.key.at} ms (queued ${r.key.queuedMs} ms, on ${r.key.target})` : 'never seen'}, long tasks ${r.busy} ms (longest ${r.longest} ms), ${r.lateRequests.length} requests`);
+    if (r.prewarm) console.log(`      prewarm (ms from the click): frame added ${JSON.stringify(r.prewarm.frameAdded)}, started ${JSON.stringify(r.prewarm.frameStart)}, ready ${JSON.stringify(r.prewarm.frameReady)}`);
+    for (const f of r.preFrames || []) console.log(`      frame before the row at ${f.at} ms: ${f.ms} ms (blocking ${f.blocking}) ${f.scripts.join(' | ')}`);
+    for (const q of r.createRequests.slice(0, 10)) console.log(`      create ${q}`);
     for (const q of r.lateRequests.slice(0, 15)) console.log(`      request ${q}`);
     for (const f of r.frames || []) console.log(`      long frame at ${f.at} ms: ${f.ms} ms (blocking ${f.blocking}) ${f.scripts.join(' | ')}`);
   }
