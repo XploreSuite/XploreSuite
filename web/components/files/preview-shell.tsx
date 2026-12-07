@@ -82,7 +82,7 @@ export function PreviewShell({ name, onClose, onDownload, actions, neighbours, c
   // opened when it closes. Escape is the listener below.
   const shellRef = useFocusTrap({ isActive: true, restoreFocus: true });
   // Its own close goes to the bar's start when the window's close is at its end.
-  const [bar, setBar] = useState<HTMLDivElement | null>(null);
+  const [bar, setBar] = useState<HTMLElement | null>(null);
   const closeFirst = useCloseBesideControls(bar);
   const close = (
     <IconButton label={t("close_preview")} onClick={onClose} className="shrink-0">
