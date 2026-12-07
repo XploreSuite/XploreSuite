@@ -11,7 +11,6 @@ import { describe, expect, it } from 'vitest';
 const UNDER_THE_BAR: Record<string, string> = {
   'components/account-archive-prompt.tsx::bg-scrim': 'scrim behind a centred dialog',
   'components/ui/dialog.tsx::items-center justify-center': 'scrim behind a centred dialog',
-  'components/settings/spam-siege-game.tsx::bg-scrim': 'scrim behind a centred dialog',
   'components/global-search/global-search-palette.tsx::bg-scrim': 'scrim; the palette sits at 12vh, clear of the bar',
   'components/pro/pro-interface-redirect.tsx::data-pro-takeover': "desktop only: the Pro interface's loading skeleton, replaced by the Pro shell",
   'components/plugins/plugin-consent-dialog.tsx::bg-scrim': 'scrim behind a centred dialog',

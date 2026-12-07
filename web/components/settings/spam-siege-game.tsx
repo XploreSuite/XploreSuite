@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState, type PointerEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
 import { useTranslations } from "next-intl";
 import {
   AlertTriangle,
@@ -12,11 +12,12 @@ import {
   ShieldAlert,
   ShieldCheck,
   ShieldFilled,
-  X,
 } from "@/components/icons";
 import { Button } from "@/components/ui/button";
-import { avatarInitials } from "@/components/ui/avatar";
-import { useFocusTrap } from "@/hooks/use-focus-trap";
+import { AvatarFace, avatarInitials } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import { Dialog } from "@/components/ui/dialog";
+import { Text } from "@/components/ui/text";
 import { cn } from "@/lib/utils";
 
 const ROUND_MS = 30_000;
@@ -168,7 +169,6 @@ export function SpamSiegeGame({ onClose }: { onClose: () => void }) {
   const t = useTranslations("settings.advanced.spam_siege");
   const tCommon = useTranslations("common");
   const tMailboxes = useTranslations("sidebar.mailboxes");
-  const titleId = useId();
 
   const [phase, setPhase] = useState<Phase>("idle");
   const [mails, setMails] = useState<Mail[]>([]);
@@ -201,13 +201,16 @@ export function SpamSiegeGame({ onClose }: { onClose: () => void }) {
   }, [onClose]);
   const close = useCallback(() => onCloseRef.current(), []);
 
-  const dialogRef = useFocusTrap({ isActive: true, onEscape: close, restoreFocus: true });
 
   useEffect(() => {
     if (phase === "idle") startRef.current?.focus();
     else if (phase === "over") againRef.current?.focus();
-    else dialogRef.current?.focus();
-  }, [phase, dialogRef]);
+    else {
+      // During a round the focus rests on the dialog itself (the library panel takes no tabIndex).
+      // During a round the focus rests on the play area (out of the Tab order), inside the dialog's trap.
+      fieldRef.current?.focus();
+    }
+  }, [phase]);
 
   useEffect(() => {
     const pending = timers.current;
@@ -462,62 +465,32 @@ export function SpamSiegeGame({ onClose }: { onClose: () => void }) {
     return () => cancelAnimationFrame(rafRef.current);
   }, [phase, spawn, arrive, finish]);
 
-  // Close only when the press both started and ended on the backdrop, so a
-  // drag that begins on a card and slips off the panel doesn't end the round.
-  const pressedBackdrop = useRef(false);
-
+  // The library dialog: focus trap, Escape, focus back to the opener, and an outside click that closes
+  // only when the press both started and ended on the backdrop (a card's press keeps the round open).
   return (
-    <div
-      className="fixed inset-0 bg-scrim backdrop-blur-[1px] flex items-center justify-center z-50 p-4 animate-in fade-in duration-150"
-      onPointerDown={(e) => {
-        pressedBackdrop.current = e.target === e.currentTarget;
-      }}
-      onClick={(e) => {
-        if (pressedBackdrop.current && e.target === e.currentTarget) close();
-      }}
-    >
-      <div
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        tabIndex={-1}
-        className={cn(
-          "bg-background border border-border rounded-lg shadow-xl outline-none",
-          "w-full max-w-md max-h-full flex flex-col overflow-hidden select-none",
-          "animate-in zoom-in-95 duration-200"
-        )}
+    <Dialog
+      isOpen
+      onClose={close}
+      title={
+        <span className="inline-flex items-center gap-3">
+          <Shield className="xs-ic" data-tone="muted" aria-hidden="true" />
+          {t("title")}
+        </span>
+      }
+      initialFocus={startRef}
+      className="max-w-md select-none"
+      bodyClassName="px-0 pb-0"
+      bodyRingRoom={false}
       >
-        <div className="flex items-center justify-between px-6 py-4 border-b border-border">
-          <div className="flex items-center gap-3">
-            <Shield className="w-5 h-5 text-muted-foreground" />
-            <h2 id={titleId} className="text-lg font-semibold text-foreground">
-              {t("title")}
-            </h2>
-          </div>
-          <button
-            type="button"
-            onClick={close}
-            className="p-1.5 rounded-md hover:bg-muted transition-colors duration-150 text-muted-foreground hover:text-foreground"
-            aria-label={tCommon("close")}
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        <div className="flex items-center gap-3 px-6 py-2.5 text-sm">
-          <span className="text-muted-foreground">
+        <Text as="div" className="flex items-center gap-3 px-6 py-2.5">
+          <Text tone="muted">
             {t("score")}{" "}
-            <span className="font-semibold text-foreground tabular-nums">{score}</span>
-          </span>
+            <Text weight="semibold" tone="default" numeric>{score}</Text>
+          </Text>
           {combo > 1 && (
-            <span
-              dir="ltr"
-              className="rounded-full bg-primary/10 px-1.5 py-0.5 text-xs font-medium text-primary tabular-nums"
-              title={t("combo")}
-            >
+            <Badge variant="info" dir="ltr" title={t("combo")}>
               ×{combo}
-            </span>
+            </Badge>
           )}
           <span
             className="ms-auto flex items-center gap-0.5"
@@ -526,27 +499,25 @@ export function SpamSiegeGame({ onClose }: { onClose: () => void }) {
           >
             {Array.from({ length: LIVES }, (_, i) =>
               i < lives ? (
-                <ShieldFilled key={i} className="w-4 h-4 text-primary" />
+                <ShieldFilled key={i} className="xs-ic" data-tone="primary" aria-hidden="true" />
               ) : (
-                <Shield key={i} className="w-4 h-4 text-muted-foreground/40" />
+                <Shield key={i} className="xs-ic" data-tone="muted" aria-hidden="true" />
               )
             )}
           </span>
-          <span className="w-9 text-end font-medium text-foreground tabular-nums">
+          <Text weight="medium" numeric className="w-9 text-end">
             {t("seconds", { seconds: secondsLeft })}
-          </span>
-        </div>
-        <div className="h-0.5 bg-muted">
-          <div
-            ref={progressRef}
-            className="h-full bg-primary origin-left rtl:origin-right"
-            style={{ transform: "scaleX(1)" }}
-          />
+          </Text>
+        </Text>
+        <div className="xs-game-timer">
+          <span ref={progressRef} style={{ transform: "scaleX(1)" }} />
         </div>
 
         <div
           ref={fieldRef}
-          className={cn("relative overflow-hidden bg-muted/30", phase === "playing" && "touch-none")}
+          tabIndex={-1}
+          aria-label={t("title")}
+          className={cn("xs-game-field", phase === "playing" && "touch-none")}
           style={{ height: "min(440px, calc(100dvh - 15rem))", minHeight: 220 }}
         >
           {mails.map((mail) => (
@@ -565,16 +536,12 @@ export function SpamSiegeGame({ onClose }: { onClose: () => void }) {
                 sender={mail.sender}
                 tone={mail.tone}
                 width={cardWidth}
+                live={!mail.fate}
+                fate={mail.fate}
                 onPointerDown={(e) => {
                   e.preventDefault();
                   hit(mail.id);
                 }}
-                className={cn(
-                  "cursor-pointer hover:bg-muted transition-colors",
-                  mail.fate === "caught" &&
-                    "pointer-events-none animate-out fade-out zoom-out-75 duration-300 fill-mode-forwards",
-                  mail.fate === "blocked" && "pointer-events-none animate-shake border-destructive"
-                )}
               />
             </div>
           ))}
@@ -583,11 +550,8 @@ export function SpamSiegeGame({ onClose }: { onClose: () => void }) {
             <span
               key={p.id}
               dir="ltr"
-              className={cn(
-                "pointer-events-none absolute -translate-x-1/2 text-sm font-semibold tabular-nums",
-                "animate-out fade-out slide-out-to-top-6 duration-700 fill-mode-forwards",
-                p.good ? "text-success" : "text-destructive"
-              )}
+              className="xs-game-pop"
+              data-good={p.good ? "" : undefined}
               style={{ left: p.x, top: p.y }}
             >
               {p.text}
@@ -595,8 +559,8 @@ export function SpamSiegeGame({ onClose }: { onClose: () => void }) {
           ))}
 
           {phase === "idle" && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-5 overflow-y-auto bg-background/95 px-6 py-6 text-center">
-              <p className="max-w-xs text-sm text-muted-foreground">{t("intro")}</p>
+            <div className="xs-game-veil flex flex-col items-center justify-center gap-5 overflow-y-auto px-6 py-6 text-center">
+              <Text as="p" tone="muted" className="max-w-xs">{t("intro")}</Text>
               <div className="flex flex-col gap-2">
                 {(["spam", "phishing", "legit"] as const).map((kind) => (
                   <div key={kind} className="flex items-center gap-3 text-start">
@@ -606,53 +570,45 @@ export function SpamSiegeGame({ onClose }: { onClose: () => void }) {
                       tone={LEGIT_TONES[0]}
                       width={Math.min(cardWidth, 150)}
                     />
-                    <span className="text-xs text-muted-foreground">
-                      <span className="block font-medium text-foreground">{t(`kinds.${kind}`)}</span>
+                    <Text size="xs" tone="muted">
+                      <Text weight="medium" tone="default" className="block">{t(`kinds.${kind}`)}</Text>
                       {kind === "legit" ? t("let_through") : t("click_to_block")}
-                    </span>
+                    </Text>
                   </div>
                 ))}
               </div>
               <div className="flex flex-col items-center gap-2">
-                <Button ref={startRef} size="sm" onClick={start}>
-                  <Play className="w-4 h-4 me-1.5" />
+                <Button ref={startRef} size="sm" leadingIcon={<Play />} onClick={start}>
                   {t("start")}
                 </Button>
                 {best > 0 && (
-                  <span className="text-xs text-muted-foreground tabular-nums">
+                  <Text size="xs" tone="muted" numeric>
                     {t("best", { score: best })}
-                  </span>
+                  </Text>
                 )}
               </div>
             </div>
           )}
 
           {phase === "over" && result && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-5 overflow-y-auto bg-background/95 px-6 py-6 text-center">
+            <div className="xs-game-veil flex flex-col items-center justify-center gap-5 overflow-y-auto px-6 py-6 text-center">
               <div className="flex flex-col items-center gap-3">
-                <div
-                  className={cn(
-                    "flex h-10 w-10 items-center justify-center rounded-full",
-                    result.held ? "bg-success/10 text-success" : "bg-destructive/10 text-destructive"
-                  )}
-                >
-                  {result.held ? <ShieldCheck className="w-5 h-5" /> : <ShieldAlert className="w-5 h-5" />}
+                <div className="xs-game-result" data-held={result.held ? "" : undefined}>
+                  {result.held ? <ShieldCheck className="xs-ic" aria-hidden="true" /> : <ShieldAlert className="xs-ic" aria-hidden="true" />}
                 </div>
-                <h3 className="text-lg font-semibold text-foreground">
+                <Text as="h3" size="lg" weight="semibold">
                   {result.held ? t("held") : t("overrun")}
-                </h3>
+                </Text>
               </div>
               <div className="flex flex-col items-center gap-1">
-                <span className="text-4xl font-semibold text-foreground tabular-nums">{result.score}</span>
+                <span className="xs-game-score">{result.score}</span>
                 {result.newBest ? (
-                  <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
-                    {t("new_best")}
-                  </span>
+                  <Badge variant="info">{t("new_best")}</Badge>
                 ) : best > 0 ? (
-                  <span className="text-xs text-muted-foreground tabular-nums">{t("best", { score: best })}</span>
+                  <Text size="xs" tone="muted" numeric>{t("best", { score: best })}</Text>
                 ) : null}
               </div>
-              <dl className="grid w-full max-w-xs grid-cols-3 divide-x divide-border rtl:divide-x-reverse rounded-md border border-border">
+              <dl className="xs-game-stats w-full max-w-xs">
                 {(
                   [
                     ["caught", result.caught],
@@ -661,8 +617,8 @@ export function SpamSiegeGame({ onClose }: { onClose: () => void }) {
                   ] as const
                 ).map(([key, value]) => (
                   <div key={key} className="flex flex-col-reverse gap-0.5 px-2 py-2">
-                    <dt className="text-xs text-muted-foreground">{t(`stats.${key}`)}</dt>
-                    <dd className="text-base font-semibold text-foreground tabular-nums">{value}</dd>
+                    <Text as="dt" size="xs" tone="muted">{t(`stats.${key}`)}</Text>
+                    <Text as="dd" weight="semibold" numeric>{value}</Text>
                   </div>
                 ))}
               </dl>
@@ -670,8 +626,7 @@ export function SpamSiegeGame({ onClose }: { onClose: () => void }) {
                 <Button size="sm" variant="outline" onClick={close}>
                   {tCommon("close")}
                 </Button>
-                <Button ref={againRef} size="sm" onClick={start}>
-                  <RotateCcw className="w-4 h-4 me-1.5" />
+                <Button ref={againRef} size="sm" leadingIcon={<RotateCcw />} onClick={start}>
                   {t("play_again")}
                 </Button>
               </div>
@@ -679,18 +634,12 @@ export function SpamSiegeGame({ onClose }: { onClose: () => void }) {
           )}
         </div>
 
-        <div
-          className={cn(
-            "flex items-center gap-2 px-6 h-11 border-t border-border text-sm transition-colors duration-200",
-            flash === "bad" ? "bg-destructive/10" : flash === "good" ? "bg-primary/10" : "bg-background"
-          )}
-        >
-          <Inbox className={cn("w-4 h-4", flash === "bad" ? "text-destructive" : "text-primary")} />
-          <span className="font-medium text-foreground">{tMailboxes("inbox")}</span>
-          <span className="ms-auto text-xs text-muted-foreground tabular-nums">{delivered}</span>
+        <div className="xs-game-inbox flex items-center gap-2 px-6 h-11" data-flash={flash ?? undefined}>
+          <Inbox className="xs-ic" aria-hidden="true" />
+          <Text weight="medium">{tMailboxes("inbox")}</Text>
+          <Text size="xs" tone="muted" numeric className="ms-auto">{delivered}</Text>
         </div>
-      </div>
-    </div>
+    </Dialog>
   );
 }
 
@@ -699,14 +648,17 @@ function MailCard({
   sender,
   tone,
   width,
-  className,
+  live,
+  fate,
   onPointerDown,
 }: {
   kind: Kind;
   sender: Sender;
   tone: string;
   width: number;
-  className?: string;
+  /** In play: the pointer can catch it. */
+  live?: boolean;
+  fate?: "caught" | "blocked" | null;
   onPointerDown?: (e: PointerEvent<HTMLDivElement>) => void;
 }) {
   // Sender names and addresses are Latin text, so the card reads left to
@@ -714,34 +666,23 @@ function MailCard({
   return (
     <div
       dir="ltr"
-      className={cn(
-        "flex items-center gap-2 rounded-md border bg-background px-2",
-        kind === "spam" ? "border-destructive/30" : kind === "phishing" ? "border-warning/40" : "border-border",
-        className
-      )}
+      className="xs-game-card"
+      data-kind={kind}
+      data-live={live ? "" : undefined}
+      data-fate={fate || undefined}
       style={{ width, height: CARD_HEIGHT }}
       onPointerDown={onPointerDown}
     >
       {kind === "legit" ? (
-        <span
-          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[0.625rem] font-semibold text-white"
-          style={{ backgroundColor: tone }}
-        >
-          {avatarInitials(sender.name, sender.address)}
-        </span>
+        <AvatarFace size="xs" tone="person" color={tone} initials={avatarInitials(sender.name, sender.address)} />
       ) : (
-        <span
-          className={cn(
-            "flex h-7 w-7 shrink-0 items-center justify-center rounded-full",
-            kind === "spam" ? "bg-destructive/10 text-destructive" : "bg-warning/15 text-warning"
-          )}
-        >
-          {kind === "spam" ? <Ban className="w-4 h-4" /> : <AlertTriangle className="w-4 h-4" />}
+        <span className="xs-game-mark" data-kind={kind}>
+          {kind === "spam" ? <Ban className="xs-ic" aria-hidden="true" /> : <AlertTriangle className="xs-ic" aria-hidden="true" />}
         </span>
       )}
-      <div className="min-w-0 flex-1 leading-tight">
-        <p className="truncate text-xs font-semibold text-foreground">{sender.name}</p>
-        <p className="truncate text-[0.6875rem] text-muted-foreground">{sender.address}</p>
+      <div className="min-w-0 flex-1">
+        <Text as="p" size="xs" weight="semibold" truncate>{sender.name}</Text>
+        <Text as="p" size="xs" tone="muted" truncate>{sender.address}</Text>
       </div>
     </div>
   );

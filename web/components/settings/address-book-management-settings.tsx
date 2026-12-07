@@ -8,7 +8,12 @@ import { useAuthStore } from "@/stores/auth-store";
 import { useManagedAccountStore } from "@/stores/managed-account-store";
 import { toast } from "@/stores/toast-store";
 import { SettingsSection } from "./settings-section";
-import { cn } from "@/lib/utils";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Field } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Text } from "@/components/ui/text";
 import { collectionDisplayName } from "@/lib/default-collection-name";
 import { IconButton } from "@/components/ui/icon-button";
 import type { AddressBook, AddressBookRights } from "@/lib/jmap/types";
@@ -38,42 +43,30 @@ function AddressBookEditRow({
   const isValid = name.trim().length > 0;
 
   return (
-    <div className="space-y-3 p-3 rounded-md border border-primary/30 bg-accent/30">
-      <div>
-        <label className="text-xs font-medium text-muted-foreground mb-1 block">
-          {t("name_label")}
-        </label>
-        <input
-          aria-label={t("name_label")}
-          type="text"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && isValid) onSave(name.trim());
-            if (e.key === "Escape") onCancel();
-          }}
-          className="w-full px-3 py-1.5 text-sm rounded-md border border-border bg-background text-foreground focus:outline-hidden"
-          autoFocus
-          disabled={isLoading}
-        />
+    <Card selected>
+      <div className="flex flex-col gap-3 p-3">
+        <Field label={t("name_label")}>
+          <Input
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && isValid) onSave(name.trim());
+              if (e.key === "Escape") onCancel();
+            }}
+            autoFocus
+            disabled={isLoading}
+          />
+        </Field>
+        <div className="flex items-center gap-2">
+          <Button size="sm" onClick={() => isValid && onSave(name.trim())} disabled={isLoading || !isValid}>
+            {tCal("save")}
+          </Button>
+          <Button size="sm" variant="secondary" onClick={onCancel} disabled={isLoading}>
+            {tCal("cancel")}
+          </Button>
+        </div>
       </div>
-      <div className="flex items-center gap-2 pt-1">
-        <button
-          onClick={() => isValid && onSave(name.trim())}
-          disabled={isLoading || !isValid}
-          className="px-3 py-1.5 text-xs font-medium bg-primary text-primary-foreground rounded-md hover:bg-primary/90 disabled:opacity-50"
-        >
-          {tCal("save")}
-        </button>
-        <button
-          onClick={onCancel}
-          disabled={isLoading}
-          className="px-3 py-1.5 text-xs bg-muted text-foreground rounded-md hover:bg-accent"
-        >
-          {tCal("cancel")}
-        </button>
-      </div>
-    </div>
+    </Card>
   );
 }
 
@@ -241,33 +234,21 @@ export function AddressBookManagementSettings() {
     const actions = bookActions(book);
 
     return (
-      <div
-        key={book.id}
-        onContextMenu={actions.length > 0 ? (e) => openContextMenu(e, book) : undefined}
-        className={cn(
-          "flex items-center gap-3 py-2.5 px-3 rounded-md border border-border bg-background group"
-        )}
-      >
-        <Book className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+      <Card key={book.id} onContextMenu={actions.length > 0 ? (e) => openContextMenu(e, book) : undefined}>
+      <div className="flex items-center gap-3 py-2.5 px-3 group">
+        <Book className="xs-ic flex-shrink-0" data-tone="muted" aria-hidden="true" />
         <div className="flex-1 min-w-0">
-          <span className="text-sm font-medium truncate block" title={bookName(book)} dir="auto">{bookName(book)}</span>
+          <Text as="span" weight="medium" truncate className="block" title={bookName(book)} dir="auto">{bookName(book)}</Text>
         </div>
-        {book.isDefault && (
-          <span className="flex-shrink-0 text-xs text-muted-foreground bg-muted px-2 py-0.5 rounded-full">
-            {t("default")}
-          </span>
-        )}
+        {book.isDefault && <Badge variant="secondary">{t("default")}</Badge>}
         {(() => {
           const shareCount = Object.keys(book.shareWith || {}).length;
           if (shareCount === 0 || book.isShared) return null;
           return (
-            <span
-              className="flex items-center gap-1 text-xs text-muted-foreground bg-muted px-2 py-0.5 rounded-full"
-              title={t("share")}
-            >
-              <Users className="w-3 h-3" />
+            <Badge variant="secondary" title={t("share")}>
+              <Users className="xs-ic" aria-hidden="true" />
               {shareCount}
-            </span>
+            </Badge>
           );
         })()}
         {/* Phone: four icons next to the name left it a few letters, so the
@@ -275,29 +256,28 @@ export function AddressBookManagementSettings() {
         {actions.length > 0 && (
           <IconButton
             label={tContacts("row_actions", { name: bookName(book) })}
-            className="sm:hidden flex-shrink-0 text-muted-foreground"
+            tone="muted"
+            className="sm:hidden flex-shrink-0"
             onClick={(e) => openContextMenuFrom(e.currentTarget, book, "end")}
           >
             <MoreVertical />
           </IconButton>
         )}
-        <div className="hidden sm:flex items-center gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100 transition-opacity">
+        <div className="hidden sm:flex items-center gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100">
           {actions.map((action) => (
             <IconButton
               key={action.id}
               label={action.label}
               onClick={action.run}
               disabled={action.disabled}
-              className={cn(
-                "text-muted-foreground",
-                action.destructive && "hover:text-destructive hover:bg-destructive/10",
-              )}
+              tone={action.destructive ? "danger" : "muted"}
             >
               <action.icon />
             </IconButton>
           ))}
         </div>
       </div>
+      </Card>
     );
   };
 
@@ -337,29 +317,24 @@ export function AddressBookManagementSettings() {
           .filter(([accountId]) => !managedAccountId || accountId === managedAccountId)
           .map(([accountId, group]) => (
           <div key={accountId} className="mt-4 space-y-2">
-            <h4 className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
-              <Share2 className="w-3 h-3" />
+            <Text as="h4" size="xs" tone="muted" weight="medium" className="flex items-center gap-1.5">
+              <Share2 className="xs-ic" aria-hidden="true" />
               {t("shared_prefix", { name: group.accountName })}
-            </h4>
+            </Text>
             {group.books.map(renderBook)}
           </div>
         ))}
 
         {addressBooks.length === 0 && (
-          <p className="text-sm text-muted-foreground py-2">{tSettings("no_address_books")}</p>
+          <Text as="p" tone="muted" className="py-2">{tSettings("no_address_books")}</Text>
         )}
 
         {/* Creating targets the user's own account, so hide it while scoped to a
             managed (shared) account. */}
         {!managedAccountId && client && (
-          <button
-            type="button"
-            onClick={() => setCreating(true)}
-            className="flex items-center gap-2 py-2.5 px-3 w-full rounded-md border border-dashed border-border text-sm text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-          >
-            <BookPlus className="w-4 h-4 flex-shrink-0" />
+          <Button variant="secondary" size="sm" leadingIcon={<BookPlus />} onClick={() => setCreating(true)} className="w-full">
             {t("create")}
-          </button>
+          </Button>
         )}
       </div>
     </SettingsSection>
@@ -383,40 +358,27 @@ export function AddressBookManagementSettings() {
               );
             }
             return (
-              <div
-                key={keyword}
-                className="flex items-center gap-3 py-2.5 px-3 rounded-md border border-border bg-background group"
-              >
-                <Tag className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+              <Card key={keyword}>
+              <div className="flex items-center gap-3 py-2.5 px-3 group">
+                <Tag className="xs-ic flex-shrink-0" data-tone="muted" aria-hidden="true" />
                 <div className="flex-1 min-w-0">
-                  <span className="text-sm font-medium truncate block">{keyword}</span>
+                  <Text as="span" weight="medium" truncate className="block">{keyword}</Text>
                 </div>
-                <span className="text-xs text-muted-foreground tabular-nums">{count}</span>
-                <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100 transition-opacity">
-                  <button
-                    type="button"
-                    onClick={() => setEditingKeyword(keyword)}
-                    className="p-1.5 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
-                    title={tContacts("rename_category")}
-                  >
-                    <Pencil className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void handleDeleteCategory(keyword)}
-                    disabled={isLoading}
-                    className="p-1.5 rounded-md hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors disabled:opacity-50"
-                    title={tContacts("delete_category")}
-                    aria-label={tContacts("delete_category")}
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
+                <Text size="xs" tone="muted" numeric>{count}</Text>
+                <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100">
+                  <IconButton label={tContacts("rename_category")} tone="muted" onClick={() => setEditingKeyword(keyword)}>
+                    <Pencil />
+                  </IconButton>
+                  <IconButton label={tContacts("delete_category")} tone="danger" onClick={() => void handleDeleteCategory(keyword)} disabled={isLoading}>
+                    <Trash2 />
+                  </IconButton>
                 </div>
               </div>
+              </Card>
             );
           })}
           {sortedKeywords.length === 0 && (
-            <p className="text-sm text-muted-foreground py-2">{tSettings("no_categories")}</p>
+            <Text as="p" tone="muted" className="py-2">{tSettings("no_categories")}</Text>
           )}
         </div>
       </SettingsSection>

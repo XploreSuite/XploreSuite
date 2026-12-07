@@ -5,27 +5,26 @@ import { useLocale, useTranslations } from 'next-intl';
 import { usePluginStore } from '@/stores/plugin-store';
 import { usePolicyStore } from '@/stores/policy-store';
 import { useConfig } from '@/hooks/use-config';
-import { SettingsSection, ToggleSwitch } from './settings-section';
-import { cn } from '@/lib/utils';
-import { AlertTriangle, Puzzle, Lock, Server, Upload, Trash2, Loader2 } from '@/components/icons';
+import { SettingsSection, SettingItem, Select, ToggleSwitch } from './settings-section';
+import { Puzzle, Lock, Server, Upload, Trash2 } from '@/components/icons';
 import { toast } from '@/stores/toast-store';
+import { Badge } from '@/components/ui/badge';
+import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { EmptyState } from '@/components/ui/empty-state';
+import { Input } from '@/components/ui/input';
+import { Separator } from '@/components/ui/separator';
+import { Text } from '@/components/ui/text';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { PluginPermissionList } from '@/components/plugins/plugin-permission-list';
-import type { InstalledPlugin, PluginStatus, SettingFieldSchema } from '@/lib/plugin-types';
+import type { InstalledPlugin, SettingFieldSchema } from '@/lib/plugin-types';
 import { effectiveSettings } from '@/lib/plugin-settings';
 import { PLUGIN_REFUSED_ERROR } from '@/lib/outgoing-hosts';
 import { lookup } from '@/lib/plugin-sandbox/plugin-i18n';
 import { forgetCredentials, listConnectedAccounts, type ConnectedAccount } from '@/lib/plugin-sandbox/connect-dialog';
 import { forwardApprovals, revokeForwardApproval } from '@/lib/plugin-sandbox/forward-approvals';
-
-const STATUS_COLORS: Record<PluginStatus, string> = {
-  installed: 'bg-muted text-muted-foreground',
-  enabled: 'bg-info-soft text-info',
-  running: 'bg-success-soft text-success',
-  disabled: 'bg-muted text-muted-foreground',
-  error: 'bg-destructive-soft text-destructive',
-};
 
 /** Errors the store records as codes, so they can be shown translated. */
 const ERROR_CODES = new Set(['user-plugins-off', 'approval-unavailable', 'approval-denied', 'approval-pending', 'auto-disabled']);
@@ -126,14 +125,14 @@ export function PluginsSettings() {
               variant="outline"
               size="sm"
               onClick={() => fileInput.current?.click()}
-              disabled={installing}
+              loading={installing}
+              leadingIcon={<Upload />}
             >
-              {installing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
               {t('install_button')}
             </Button>
-            <span className="text-xs text-muted-foreground">
+            <Text size="xs" tone="muted">
               {requireApproval ? t('install_hint_approval') : t('install_hint')}
-            </span>
+            </Text>
             <input
               ref={fileInput}
               type="file"
@@ -144,22 +143,17 @@ export function PluginsSettings() {
             />
           </div>
           {installError && (
-            <div role="alert" className="flex items-start gap-2 rounded-md bg-destructive/10 p-2 text-xs text-destructive">
-              <AlertTriangle className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" />
-              <span className="break-words">{installError}</span>
-            </div>
+            <Banner variant="danger" role="alert" textClassName="break-words">{installError}</Banner>
           )}
         </div>
       )}
 
       {plugins.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-12 text-center">
-          <Puzzle className="mb-3 h-12 w-12 text-muted-foreground/30" />
-          <p className="mb-1 text-sm text-muted-foreground">{t('empty_title')}</p>
-          <p className="text-xs text-muted-foreground">
-            {demoMode ? t('empty_demo') : uploadsAllowed ? t('empty_uploads') : t('empty_admin')}
-          </p>
-        </div>
+        <EmptyState
+          icon={Puzzle}
+          title={t('empty_title')}
+          description={demoMode ? t('empty_demo') : uploadsAllowed ? t('empty_uploads') : t('empty_admin')}
+        />
       ) : (
         <div className="space-y-2">
           {plugins.map(plugin => (
@@ -179,7 +173,7 @@ export function PluginsSettings() {
       )}
 
       {!initialized && plugins.length > 0 && (
-        <p className="text-xs text-muted-foreground">{t('syncing')}</p>
+        <Text as="p" size="xs" tone="muted">{t('syncing')}</Text>
       )}
 
       <ConfirmDialog
@@ -227,55 +221,32 @@ function PluginCard({ plugin, isExpanded, isForceEnabled, controlsDisabled, onTo
     : null;
 
   return (
-    <div
-      data-search-label={plugin.name}
-      className={cn(
-        'rounded-lg border transition-colors',
-        plugin.status === 'error' ? 'border-destructive/40' : 'border-border',
-      )}
-    >
+    <Card data-search-label={plugin.name}>
+      <Collapsible open={isExpanded} onOpenChange={onToggleExpand}>
       <div className="flex items-center gap-3 p-3">
-        <button
-          type="button"
-          className="min-w-0 flex-1 text-left"
-          onClick={onToggleExpand}
-          aria-expanded={isExpanded}
-        >
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span className="truncate text-sm font-medium text-foreground">{plugin.name}</span>
+        <CollapsibleTrigger className="min-w-0 flex-1 text-start">
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <Text weight="medium" truncate>{plugin.name}</Text>
             {/* The switch says on or off; only a problem gets a word of its own. */}
-            {plugin.status === 'error' && (
-              <span className={cn('rounded-full px-1.5 py-0.5 text-[0.625rem] font-medium', STATUS_COLORS.error)}>
-                {t('status_error')}
-              </span>
-            )}
+            {plugin.status === 'error' && <Badge variant="destructive">{t('status_error')}</Badge>}
             {isForceEnabled && (
-              <span className="flex items-center gap-0.5 rounded-full bg-warning-soft px-1.5 py-0.5 text-[0.625rem] font-medium text-warning">
-                <Lock className="h-2.5 w-2.5" /> {t('badge_forced')}
-              </span>
+              <Badge variant="warning">
+                <Lock className="xs-ic" aria-hidden="true" /> {t('badge_forced')}
+              </Badge>
             )}
-            <span className={cn(
-              'flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[0.625rem] font-medium',
-              isManaged
-                ? 'bg-info-soft text-info'
-                : 'bg-muted text-muted-foreground',
-            )}>
-              {isManaged && <Server className="h-2.5 w-2.5" />} {isManaged ? t('badge_managed') : t('badge_yours')}
-            </span>
-            {awaiting && (
-              <span className="rounded-full bg-warning-soft px-1.5 py-0.5 text-[0.625rem] font-medium text-warning">
-                {t('badge_awaiting')}
-              </span>
-            )}
-          </div>
+            <Badge variant={isManaged ? 'info' : 'secondary'}>
+              {isManaged && <Server className="xs-ic" aria-hidden="true" />} {isManaged ? t('badge_managed') : t('badge_yours')}
+            </Badge>
+            {awaiting && <Badge variant="warning">{t('badge_awaiting')}</Badge>}
+          </span>
           {plugin.description && (
-            <p data-testid="plugin-description" className="mt-0.5 line-clamp-2 text-xs text-foreground/80">{plugin.description}</p>
+            <Text as="span" size="xs" data-testid="plugin-description" className="mt-0.5 line-clamp-2 block">{plugin.description}</Text>
           )}
-          <div className="mt-0.5 flex items-center gap-2">
-            <span className="truncate text-xs text-muted-foreground">{plugin.author}</span>
-            <span className="text-xs text-muted-foreground">v{plugin.version}</span>
-          </div>
-        </button>
+          <span className="mt-0.5 flex items-center gap-2">
+            <Text size="xs" tone="muted" truncate>{plugin.author}</Text>
+            <Text size="xs" tone="muted">v{plugin.version}</Text>
+          </span>
+        </CollapsibleTrigger>
 
         <div className="flex flex-shrink-0 items-center gap-2">
           <ToggleSwitch
@@ -287,21 +258,17 @@ function PluginCard({ plugin, isExpanded, isForceEnabled, controlsDisabled, onTo
         </div>
       </div>
 
-      {isExpanded && (
-        <div className="space-y-3 border-t border-border p-3">
-          {isForceEnabled && <p className="text-xs text-warning">{t('forced_note')}</p>}
+      <CollapsibleContent>
+        <Separator />
+        <div className="flex flex-col gap-3 p-3">
+          {isForceEnabled && <Text as="p" size="xs" tone="warn">{t('forced_note')}</Text>}
 
-          {errorText && (
-            <div className="flex items-start gap-2 rounded bg-destructive/10 p-2 text-xs text-destructive">
-              <AlertTriangle className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" />
-              <span className="break-words">{errorText}</span>
-            </div>
-          )}
+          {errorText && <Banner variant="danger" textClassName="break-words">{errorText}</Banner>}
 
           <div>
-            <span className="block text-xs font-medium text-foreground">
+            <Text as="span" size="xs" weight="medium" className="block">
               {isManaged ? t('permissions_managed') : t('permissions')}
-            </span>
+            </Text>
             <div className="mt-1.5">
               <PluginPermissionList
                 permissions={plugin.permissions}
@@ -313,12 +280,11 @@ function PluginCard({ plugin, isExpanded, isForceEnabled, controlsDisabled, onTo
           </div>
 
           {plugin.settingsSchema && Object.keys(plugin.settingsSchema).length > 0 && (
-            <div className="space-y-2">
-              <span className="block text-xs font-medium text-foreground">{t('settings')}</span>
+            <div>
+              <Text as="span" size="xs" weight="medium" className="block">{t('settings')}</Text>
               {Object.entries(plugin.settingsSchema).map(([key, schema]) => (
                 <PluginSettingField
                   key={key}
-                  fieldKey={key}
                   schema={schema}
                   translate={(text) => (plugin.locales ? lookup(plugin.locales, locale, text) ?? text : text)}
                   value={effectiveSettings(plugin)[key]}
@@ -336,15 +302,15 @@ function PluginCard({ plugin, isExpanded, isForceEnabled, controlsDisabled, onTo
 
           {!isManaged && (
             <div className="flex justify-end">
-              <Button variant="ghost" size="sm" onClick={onRemove} className="text-destructive hover:text-destructive">
-                <Trash2 className="h-4 w-4" />
+              <Button variant="ghost" tone="danger" size="sm" onClick={onRemove} leadingIcon={<Trash2 />}>
                 {t('remove')}
               </Button>
             </div>
           )}
         </div>
-      )}
-    </div>
+      </CollapsibleContent>
+      </Collapsible>
+    </Card>
   );
 }
 
@@ -373,16 +339,16 @@ function ConnectedAccounts({ pluginId }: { pluginId: string }) {
 
   return (
     <div className="space-y-1.5">
-      <span className="text-xs font-medium text-foreground">{t('accounts_heading')}</span>
+      <Text size="xs" weight="medium">{t('accounts_heading')}</Text>
       {accounts.map((account) => {
         const host = new URL(account.origin).host;
         return (
-          <div key={account.credentialId} className="flex items-center justify-between gap-2 text-xs">
-            <span className="min-w-0 truncate text-muted-foreground">
+          <div key={account.credentialId} className="flex items-center justify-between gap-2">
+            <Text size="xs" tone="muted" truncate className="min-w-0">
               {account.connected
                 ? t('account_on', { label: account.username ? `${account.label} (${account.username})` : account.label, host })
                 : t('account_waiting', { label: account.label, host })}
-            </span>
+            </Text>
             <Button variant="ghost" size="sm" onClick={() => void disconnect(account)}>{t('disconnect')}</Button>
           </div>
         );
@@ -411,11 +377,11 @@ function ForwardApprovals({ pluginId }: { pluginId: string }) {
 
   return (
     <div className="space-y-1.5">
-      <span className="text-xs font-medium text-foreground">{t('forward_heading')}</span>
-      <p className="text-[0.625rem] text-muted-foreground">{t('forward_hint')}</p>
+      <Text size="xs" weight="medium">{t('forward_heading')}</Text>
+      <Text as="p" size="xs" tone="muted">{t('forward_hint')}</Text>
       {addresses.map((address) => (
-        <div key={address} className="flex items-center justify-between gap-2 text-xs">
-          <span className="min-w-0 truncate text-muted-foreground">{address}</span>
+        <div key={address} className="flex items-center justify-between gap-2">
+          <Text size="xs" tone="muted" truncate className="min-w-0">{address}</Text>
           <Button variant="ghost" size="sm" onClick={() => remove(address)} aria-label={t('forward_remove_label', { address })}>
             {t('forward_remove')}
           </Button>
@@ -428,7 +394,6 @@ function ForwardApprovals({ pluginId }: { pluginId: string }) {
 // ─── Auto-generated Setting Field ────────────────────────────
 
 interface PluginSettingFieldProps {
-  fieldKey: string;
   schema: SettingFieldSchema;
   /**
    * A label, description or option that names a key in the plugin's own
@@ -439,73 +404,47 @@ interface PluginSettingFieldProps {
   onChange: (value: unknown) => void;
 }
 
-function PluginSettingField({ fieldKey, schema: raw, value, onChange, translate = (text) => text }: PluginSettingFieldProps) {
-  const inputId = `plugin-setting-${fieldKey}`;
+/** A plugin's own setting, drawn as a settings row (SettingItem) with the library control for its type. */
+function PluginSettingField({ schema: raw, value, onChange, translate = (text) => text }: PluginSettingFieldProps) {
   const schema = { ...raw, label: translate(raw.label), ...(raw.description ? { description: translate(raw.description) } : {}) };
   switch (schema.type) {
     case 'boolean':
       return (
-        <div data-search-label={schema.label} className="flex items-center justify-between gap-3">
-          <div className="flex-1 min-w-0">
-            <span className="block text-xs text-foreground">{schema.label}</span>
-            {schema.description && <p className="text-[0.625rem] text-muted-foreground">{schema.description}</p>}
-          </div>
-          <ToggleSwitch checked={value as boolean} onChange={(v) => onChange(v)} ariaLabel={schema.label} />
-        </div>
+        <SettingItem label={schema.label} description={schema.description}>
+          <ToggleSwitch checked={value as boolean} onChange={(v) => onChange(v)} />
+        </SettingItem>
       );
 
     case 'select':
       return (
-        <div data-search-label={schema.label} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-          <div className="flex-1 min-w-40">
-            <label htmlFor={inputId} className="block text-xs text-foreground">{schema.label}</label>
-            {schema.description && <p className="text-[0.625rem] text-muted-foreground">{schema.description}</p>}
-          </div>
-          <select
-            id={inputId}
+        <SettingItem label={schema.label} description={schema.description}>
+          <Select
             value={String(value)}
-            onChange={(e) => onChange(e.target.value)}
-            className="max-w-full rounded border border-border bg-background px-2 py-1 text-xs text-foreground"
-          >
-            {(Array.isArray(schema.options) ? schema.options : []).map(opt => (
-              <option key={opt} value={opt}>{translate(opt)}</option>
-            ))}
-          </select>
-        </div>
+            onChange={(v) => onChange(v)}
+            options={(Array.isArray(schema.options) ? schema.options : []).map((opt) => ({ value: opt, label: translate(opt) }))}
+          />
+        </SettingItem>
       );
 
     case 'string':
       return (
-        <div data-search-label={schema.label}>
-          <label htmlFor={inputId} className="block text-xs text-foreground">{schema.label}</label>
-          {schema.description && <p className="text-[0.625rem] text-muted-foreground">{schema.description}</p>}
-          <input
-            id={inputId}
-            type="text"
-            value={String(value ?? '')}
-            onChange={(e) => onChange(e.target.value)}
-            className="mt-1 w-full rounded border border-border bg-background px-2 py-1 text-xs text-foreground"
-          />
-        </div>
+        <SettingItem wide label={schema.label} description={schema.description}>
+          <Input type="text" value={String(value ?? '')} onChange={(e) => onChange(e.target.value)} />
+        </SettingItem>
       );
 
     case 'number':
       return (
-        <div data-search-label={schema.label} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-          <div className="flex-1 min-w-40">
-            <label htmlFor={inputId} className="block text-xs text-foreground">{schema.label}</label>
-            {schema.description && <p className="text-[0.625rem] text-muted-foreground">{schema.description}</p>}
-          </div>
-          <input
-            id={inputId}
+        <SettingItem label={schema.label} description={schema.description}>
+          <Input
             type="number"
             value={Number(value ?? schema.default ?? 0)}
             min={schema.min}
             max={schema.max}
             onChange={(e) => onChange(Number(e.target.value))}
-            className="w-20 rounded border border-border bg-background px-2 py-1 text-xs text-foreground"
+            className="w-20"
           />
-        </div>
+        </SettingItem>
       );
 
     default:

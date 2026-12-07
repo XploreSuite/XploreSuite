@@ -4,7 +4,17 @@ import { useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Avatar } from "@/components/ui/avatar";
-import { Loader2, UserPlus, Trash2, ChevronDown, Share2 } from "@/components/icons";
+import { UserPlus, Trash2, Share2 } from "@/components/icons";
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
+import { DividedList } from "@/components/ui/divided-list";
+import { IconButton } from "@/components/ui/icon-button";
+import { Input } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/native-select";
+import { OptionList } from "@/components/ui/option-list";
+import { PickerRow } from "@/components/ui/picker-row";
+import { Spinner } from "@/components/ui/spinner";
+import { Text } from "@/components/ui/text";
 import { Dialog } from "@/components/ui/dialog";
 import type { IJMAPClient } from "@/lib/jmap/client-interface";
 import type { Principal, PrincipalDirectoryStatus } from "@/lib/jmap/types";
@@ -149,22 +159,22 @@ export function ShareCollectionDialog({
       isOpen
       onClose={onClose}
       title={t("title", { name: collectionName })}
-      icon={<Share2 className="w-5 h-5 text-primary shrink-0 mt-1" />}
+      icon={<Share2 className="xs-ic" data-tone="primary" aria-hidden="true" />}
       size="lg"
       footer={<Button onClick={onClose}>{tCommon("close")}</Button>}
     >
         <div className="pt-4 space-y-4">
-          <p className="text-sm text-muted-foreground">{t("description")}</p>
+          <Text as="p" tone="muted">{t("description")}</Text>
           {!writeAllowed && <OrgLockedNote />}
 
           {sharedEntries.length === 0 && !showAdd && (
-            <div className="text-sm text-muted-foreground italic py-4 text-center">
+            <Text as="p" tone="muted" className="py-4 text-center">
               {t("no_shares")}
-            </div>
+            </Text>
           )}
 
           {sharedEntries.length > 0 && (
-            <ul className="divide-y divide-border rounded-md border border-border overflow-hidden">
+            <DividedList>
               {sharedEntries.map(([principalId, rights]) => {
                 const principal = allPrincipalsById.get(principalId);
                 // Stalwart 1.0 with directory queries off hides every principal
@@ -180,25 +190,24 @@ export function ShareCollectionDialog({
                       className="shrink-0"
                     />
                     <div className="flex-1 min-w-0">
-                      <div className="text-sm font-medium truncate">
+                      <Text as="div" weight="medium" truncate>
                         {principal?.name || principal?.email || (unresolved ? t("unknown_user") : principalId)}
-                      </div>
+                      </Text>
                       {unresolved && (
-                        <div className="text-xs text-muted-foreground truncate">{principalId}</div>
+                        <Text as="div" size="xs" tone="muted" truncate>{principalId}</Text>
                       )}
                       {principal?.description && (
-                        <div className="text-xs text-muted-foreground truncate">
+                        <Text as="div" size="xs" tone="muted" truncate>
                           {principal.description}
-                        </div>
+                        </Text>
                       )}
                     </div>
-                    <div className="relative">
-                      <select
+                    <NativeSelect
+                        size="sm"
                         aria-label={t("access_for", { name: principal?.name || principal?.email || principalId })}
                         value={preset}
                         onChange={(e) => handleSetRights(principalId, e.target.value as RolePreset)}
                         disabled={savingId === principalId}
-                        className="appearance-none rounded-md border border-input bg-background ps-3 pe-8 py-1.5 text-xs focus:outline-hidden disabled:opacity-50"
                       >
                         {presetOptions.map((p) => (
                           <option key={p} value={p}>{t(`preset.${p}`)}</option>
@@ -207,46 +216,41 @@ export function ShareCollectionDialog({
                         {!presetOptions.includes(preset) && (
                           <option value={preset} disabled>{t(`preset.${preset}`)}</option>
                         )}
-                      </select>
-                      <ChevronDown className="w-3 h-3 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" />
-                    </div>
-                    <button
+                    </NativeSelect>
+                    <IconButton
+                      label={t("remove")}
+                      tone="danger"
                       onClick={() => handleRemove(principalId)}
-                      disabled={savingId === principalId}
-                      className="p-1.5 rounded-md hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors disabled:opacity-50"
-                      aria-label={t("remove")}
-                      title={t("remove")}
+                      loading={savingId === principalId}
                     >
-                      {savingId === principalId
-                        ? <Loader2 className="w-4 h-4 animate-spin" />
-                        : <Trash2 className="w-4 h-4" />}
-                    </button>
+                      <Trash2 />
+                    </IconButton>
                   </li>
                 );
               })}
-            </ul>
+            </DividedList>
           )}
 
           {!showAdd && (
             <Button
               variant="outline"
               onClick={() => setShowAdd(true)}
+              leadingIcon={<UserPlus />}
               className="w-full"
             >
-              <UserPlus className="w-4 h-4 me-2" />
               {t("add_person")}
             </Button>
           )}
 
           {showAdd && (
-            <div className="space-y-2 border border-border rounded-md p-3">
-              <input
+            <Card>
+            <div className="flex flex-col gap-2 p-3">
+              <Input
                 aria-label={t("search_placeholder")}
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder={t("search_placeholder")}
-                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-hidden"
                 autoFocus
               />
               {/* The list below is partial or empty for a reason the user
@@ -255,55 +259,45 @@ export function ShareCollectionDialog({
                   an administrator can do: a 0.16 role without the permission
                   gets another refusal, and a list of everyone after it. */}
               {!loadingPrincipals && directoryStatus !== "ok" && (
-                <p className="text-xs text-muted-foreground" role="status">
+                <Text as="p" size="xs" tone="muted" role="status">
                   {directoryStatus === "error"
                     ? t("directory_failed")
                     : directoryQueriesOff ? t("directory_restricted") : t("directory_not_browsable")}
-                </p>
+                </Text>
               )}
-              <div className="max-h-48 overflow-y-auto -mx-1">
+              <div className="max-h-48 overflow-y-auto">
                 {loadingPrincipals && (
-                  <div className="flex items-center justify-center py-4 text-muted-foreground">
-                    <Loader2 className="w-4 h-4 animate-spin me-2" />
-                    {t("loading_principals")}
+                  <div className="flex items-center justify-center gap-2 py-4">
+                    <Spinner size="sm" />
+                    <Text tone="muted">{t("loading_principals")}</Text>
                   </div>
                 )}
                 {!loadingPrincipals && filteredPrincipals.length === 0 && (search.trim() || directoryStatus === "ok") && (
-                  <div className="text-xs text-muted-foreground text-center py-3">
+                  <Text as="p" size="xs" tone="muted" className="text-center py-3">
                     {search.trim() ? t("no_match") : t("no_principals")}
-                  </div>
+                  </Text>
                 )}
-                {!loadingPrincipals && filteredPrincipals.map((p) => (
-                  <button
-                    key={p.id}
-                    onClick={() => handleAdd(p)}
-                    disabled={savingId === p.id}
-                    className="w-full text-start px-3 py-2 rounded-md hover:bg-muted disabled:opacity-50 transition-colors"
-                  >
-                    <div className="flex items-center gap-2">
-                      <Avatar
-                        name={p.name}
-                        email={p.email ?? undefined}
-                        size="sm"
-                        className="shrink-0"
-                      />
-                      <div className="flex-1 min-w-0">
-                        <div className="text-sm font-medium truncate flex items-center gap-2">
-                          {p.name}
-                          {p.type === "group" && (
-                            <span className="text-[0.6875rem] font-normal text-muted-foreground bg-muted rounded px-1 py-0.5">
-                              {t("group")}
-                            </span>
-                          )}
-                        </div>
-                        {p.email && p.email !== p.name && (
-                          <div dir="ltr" className="text-xs text-muted-foreground truncate rtl:text-right">{p.email}</div>
-                        )}
-                      </div>
-                      {savingId === p.id && <Loader2 className="w-4 h-4 animate-spin" />}
-                    </div>
-                  </button>
-                ))}
+                {!loadingPrincipals && filteredPrincipals.length > 0 && (
+                  <OptionList label={t("add_person")}>
+                    {filteredPrincipals.map((p) => (
+                      <PickerRow
+                        key={p.id}
+                        role="option"
+                        onClick={() => handleAdd(p)}
+                        disabled={savingId === p.id}
+                        aria-busy={savingId === p.id || undefined}
+                        icon={<Avatar name={p.name} email={p.email ?? undefined} size="sm" />}
+                        hint={p.email && p.email !== p.name ? <span dir="ltr">{p.email}</span> : undefined}
+                      >
+                        <span className="inline-flex items-center gap-2">
+                          <span>{p.name}</span>
+                          {p.type === "group" && <Badge variant="secondary">{t("group")}</Badge>}
+                          {savingId === p.id && <Spinner size="sm" />}
+                        </span>
+                      </PickerRow>
+                    ))}
+                  </OptionList>
+                )}
               </div>
               <div className="flex justify-end pt-1">
                 <Button variant="ghost" size="sm" onClick={() => { setShowAdd(false); setSearch(""); }}>
@@ -311,6 +305,7 @@ export function ShareCollectionDialog({
                 </Button>
               </div>
             </div>
+            </Card>
           )}
         </div>
 

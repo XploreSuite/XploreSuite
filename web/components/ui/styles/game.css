@@ -1,0 +1,83 @@
+/* SPDX-License-Identifier: AGPL-3.0-only
+ * XploreSuite component library: the parts of a small in-app game (Spam Siege, settings > About), drawn
+ * from the theme's tokens like every other screen. See base.css for the conventions.
+ *
+ *   <div class="xs-game-timer"><span style="transform: scaleX(n)"></span></div>   the round's time left
+ *   <div class="xs-game-field">                                  the play area (sunken ground)
+ *   <div class="xs-game-card" data-kind="spam|phishing|legit" [data-live] [data-fate="caught|blocked"]>
+ *     <span class="xs-game-mark" data-kind="spam|phishing">      the sender mark of a bad mail
+ *   <span class="xs-game-pop" [data-good]>                       "+10" / "-1" rising from a card
+ *   <div class="xs-game-veil">                                   the start and result screens over the field
+ *   <div class="xs-game-result" [data-held]>                     the result's round icon
+ *   <span class="xs-game-score">                                 the final score, large
+ *   <dl class="xs-game-stats">                                   caught / delivered / mistakes
+ *   <div class="xs-game-inbox" [data-flash="good|bad"]>          the inbox strip at the bottom
+ *
+ * Screens own the layout (sizes, gaps, padding, where a card falls); this sheet sets colours, edges,
+ * corners and motion. Flashes stay at three a second or fewer (the screen's mayFlash, WCAG 2.3.1). */
+
+.xs-game-timer { height: 2px; background: var(--xs-c-surface2); overflow: hidden; }
+.xs-game-timer > span { display: block; height: 100%; background: var(--xs-c-primary); transform-origin: left; }
+.xs-game-timer:dir(rtl) > span { transform-origin: right; }
+
+.xs-game-field { position: relative; overflow: hidden; background: var(--xs-c-surface2); }
+/* holds the focus during a round (tabindex -1, out of the Tab order): no ring of its own */
+.xs-game-field:focus { outline: none; }
+
+.xs-game-card {
+  display: flex; align-items: center; gap: 8px; padding-inline: 8px;
+  border: 1px solid var(--xs-c-border); border-radius: var(--xs-r-control);
+  background: var(--xs-c-surface); color: var(--xs-c-text);
+}
+.xs-game-card[data-kind="spam"] { border-color: color-mix(in srgb, var(--xs-c-bad-fg) 30%, transparent); }
+.xs-game-card[data-kind="phishing"] { border-color: color-mix(in srgb, var(--xs-c-warn-fg) 40%, transparent); }
+.xs-game-card[data-live] { cursor: pointer; transition: background-color var(--xs-dur-fast) var(--xs-ease-standard); }
+.xs-game-card[data-live]:hover { background: var(--xs-c-hover); }
+.xs-game-card[data-fate] { pointer-events: none; }
+.xs-game-card[data-fate="caught"] { animation: xs-game-caught var(--xs-dur-slow) var(--xs-ease-exit) forwards; }
+.xs-game-card[data-fate="blocked"] { border-color: var(--xs-c-bad-fg); animation: xs-game-shake var(--xs-dur-slow) var(--xs-ease-standard); }
+
+.xs-game-mark { display: grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 50%; }
+.xs-game-mark[data-kind="spam"] { background: var(--xs-c-bad-bg); color: var(--xs-c-bad-fg); }
+.xs-game-mark[data-kind="phishing"] { background: var(--xs-c-warn-bg); color: var(--xs-c-warn-fg); }
+
+.xs-game-pop {
+  position: absolute; pointer-events: none; translate: -50% 0;
+  font-size: calc(var(--xs-fs) - 1px); font-weight: 600; font-variant-numeric: tabular-nums;
+  color: var(--xs-c-bad-fg);
+  animation: xs-game-pop var(--xs-dur-slow) var(--xs-ease-exit) forwards;
+}
+.xs-game-pop[data-good] { color: var(--xs-c-ok-fg); }
+
+.xs-game-veil { position: absolute; inset: 0; background: color-mix(in srgb, var(--xs-c-surface) 95%, transparent); }
+
+.xs-game-result { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--xs-c-bad-bg); color: var(--xs-c-bad-fg); }
+.xs-game-result[data-held] { background: var(--xs-c-ok-bg); color: var(--xs-c-ok-fg); }
+
+.xs-game-score { font-size: calc(var(--xs-fs) * 2.6); font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; color: var(--xs-c-text); }
+
+.xs-game-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; border: 1px solid var(--xs-c-border); border-radius: var(--xs-r-control); }
+.xs-game-stats > div + div { border-inline-start: 1px solid var(--xs-c-border); }
+.xs-game-stats dd { margin: 0; }
+
+.xs-game-inbox {
+  border-block-start: 1px solid var(--xs-c-border); background: var(--xs-c-surface); color: var(--xs-c-text);
+  transition: background-color var(--xs-dur-base) var(--xs-ease-standard);
+}
+.xs-game-inbox > .xs-ic { color: var(--xs-c-primary); }
+.xs-game-inbox[data-flash="good"] { background: color-mix(in srgb, var(--xs-c-primary) 10%, var(--xs-c-surface)); }
+.xs-game-inbox[data-flash="bad"] { background: var(--xs-c-bad-bg); }
+.xs-game-inbox[data-flash="bad"] > .xs-ic { color: var(--xs-c-bad-fg); }
+
+@keyframes xs-game-caught { to { opacity: 0; transform: scale(.75); } }
+@keyframes xs-game-shake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-4px); }
+  40%, 80% { transform: translateX(4px); }
+}
+@keyframes xs-game-pop { to { opacity: 0; transform: translateY(-24px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .xs-game-card[data-fate="caught"], .xs-game-pop { animation: xs-fade-out var(--xs-dur-fast) linear forwards; }
+  .xs-game-card[data-fate="blocked"] { animation: none; }
+}

@@ -1,4 +1,5 @@
 import { render, screen, fireEvent } from '@testing-library/react';
+import { useState } from 'react';
 import { act } from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { SpamSiegeGame, mayFlash, FLASH_MIN_GAP_MS } from '../spam-siege-game';
@@ -136,13 +137,62 @@ describe('SpamSiegeGame', () => {
     const onClose = startWith(0.9);
     const backdrop = screen.getByRole('dialog').parentElement!;
 
+    // A card's press cancels its pointerdown, so the browser sends no mousedown for it.
     fireEvent.pointerDown(card('spam')!);
     fireEvent.click(backdrop);
     expect(onClose).not.toHaveBeenCalled();
 
-    fireEvent.pointerDown(backdrop);
+    fireEvent.mouseDown(backdrop);
     fireEvent.click(backdrop);
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+});
+
+// The game is the library Dialog: one focus trap, Escape, and the focus back on the button that opened it.
+describe('SpamSiegeGame keyboard path', () => {
+  beforeEach(() => {
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation(() => 1);
+    vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => {});
+    vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  function Opener() {
+    const [open, setOpen] = useState(false);
+    return (
+      <>
+        <button type="button" onClick={() => setOpen(true)}>play</button>
+        {open && <SpamSiegeGame onClose={() => setOpen(false)} />}
+      </>
+    );
+  }
+
+  it('starts on Start, keeps Tab inside, and Escape closes back to the opener', () => {
+    render(<Opener />);
+    const opener = screen.getByText('play');
+    opener.focus();
+    fireEvent.click(opener);
+
+    const dialog = screen.getByRole('dialog');
+    const start = screen.getByRole('button', { name: 'start' });
+    expect(document.activeElement).toBe(start);
+
+    // The close X is the last stop: Tab from it wraps to the first, Shift+Tab from the first to it.
+    const close = screen.getByRole('button', { name: 'close' });
+    close.focus();
+    fireEvent.keyDown(close, { key: 'Tab' });
+    expect(dialog.contains(document.activeElement)).toBe(true);
+    expect(document.activeElement).not.toBe(close);
+    fireEvent.keyDown(document.activeElement!, { key: 'Tab', shiftKey: true });
+    expect(document.activeElement).toBe(close);
+
+    fireEvent.keyDown(dialog, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(document.activeElement).toBe(opener);
   });
 });
 
