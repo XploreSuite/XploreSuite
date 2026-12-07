@@ -8,7 +8,7 @@ import { readFileSync } from 'fs';
 import path from 'path';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { DialogPanel } from '../dialog';
+import { Dialog, DialogPanel } from '../dialog';
 
 const read = (file: string) => readFileSync(path.join(process.cwd(), file), 'utf8').replace(/\r\n/g, '\n').replace(/\/\*[\s\S]*?\*\//g, '');
 const rule = (css: string, selector: string) => {
@@ -17,9 +17,9 @@ const rule = (css: string, selector: string) => {
   return css.slice(css.indexOf('{', at) + 1, css.indexOf('}', at)).replace(/\s+/g, ' ').trim();
 };
 
-const body = (bodyClassName?: string) => {
+const body = (props: { bodyClassName?: string; bodyRingRoom?: boolean } = {}) => {
   const { unmount } = render(
-    <DialogPanel title="Attach from files" bodyClassName={bodyClassName} testId="panel">
+    <DialogPanel title="Attach from files" testId="panel" {...props}>
       <input aria-label="search" />
     </DialogPanel>,
   );
@@ -30,14 +30,33 @@ const body = (bodyClassName?: string) => {
 };
 
 describe('dialog body: room for the focus outline of a control at its top', () => {
-  it('keeps it unless the caller spaces the body top itself', () => {
+  it('keeps it by default, whatever the body classes, and drops it only when the caller says bodyRingRoom={false}', () => {
     expect(body()).toBe(true);
-    expect(body('flex-1 flex flex-col gap-2')).toBe(true);
-    expect(body('px-2')).toBe(true);
-    expect(body('px-0 pb-0 max-h-96 min-h-0')).toBe(true);
-    for (const own of ['p-0 flex-1', 'pt-4', 'px-0 pb-0 mt-3 border-t', 'py-2', 'sm:pt-2', '-mt-1', 'my-2']) {
-      expect(body(own), own).toBe(false);
+    expect(body({ bodyClassName: 'flex-1 flex flex-col gap-2' })).toBe(true);
+    expect(body({ bodyClassName: 'pt-4' })).toBe(true);
+    expect(body({ bodyRingRoom: true })).toBe(true);
+    expect(body({ bodyRingRoom: false })).toBe(false);
+    expect(body({ bodyClassName: 'p-0', bodyRingRoom: false })).toBe(false);
+  });
+
+  it('is passed through Dialog, and each caller that opts out says why', () => {
+    for (const file of [
+      'components/contacts/directory-picker-dialog.tsx',
+      'components/layout/sidebar-apps-modal.tsx',
+      'components/templates/template-picker.tsx',
+      'components/trusted-senders-modal.tsx',
+    ]) {
+      const src = readFileSync(path.join(process.cwd(), file), 'utf8');
+      const at = src.indexOf('bodyRingRoom={false}');
+      expect(at, file).toBeGreaterThan(-1);
+      const before = src.slice(0, at).trimEnd().split('\n').pop()!.trim();
+      expect(before.startsWith('//'), `${file}: a one-line reason above bodyRingRoom={false}`).toBe(true);
     }
+    const { unmount } = render(<Dialog isOpen onClose={() => {}} title="Pick" bodyRingRoom={false}><input aria-label="q" /></Dialog>);
+    expect(document.querySelector('.xs-dialog-body')).not.toHaveAttribute('data-ring-room');
+    unmount();
+    render(<Dialog isOpen onClose={() => {}} title="Pick"><input aria-label="q" /></Dialog>);
+    expect(document.querySelector('.xs-dialog-body')).toHaveAttribute('data-ring-room');
   });
 
   it('is the outline width plus its offset inside the top, given back above, and none extra on a scrolling body', () => {

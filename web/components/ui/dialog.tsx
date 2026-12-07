@@ -42,6 +42,12 @@ export interface DialogProps {
   className?: string;
   /** Extra classes for the body. */
   bodyClassName?: string;
+  /**
+   * Room inside the body's top edge for the focus outline of a control there (default true): the body
+   * scrolls and clips, and the outline is drawn outside the control. Pass false only when the body's
+   * own top spacing already gives that room (say why at the call).
+   */
+  bodyRingRoom?: boolean;
   /** Test hook on the panel. */
   testId?: string;
   /** Kept for its callers: every dialog is drawn over the page. */
@@ -82,6 +88,7 @@ export function Dialog({
   onSubmit,
   className,
   bodyClassName,
+  bodyRingRoom,
   testId,
 }: DialogProps) {
   const tCommon = useTranslations("common");
@@ -121,6 +128,7 @@ export function Dialog({
       onSubmit={onSubmit}
       className={className}
       bodyClassName={bodyClassName}
+      bodyRingRoom={bodyRingRoom}
       testId={testId}
     >
       {children}
@@ -157,8 +165,6 @@ const SIZES: Record<DialogSize, string> = {
   "full-on-phone": "max-w-2xl max-sm:max-w-none max-sm:h-full max-sm:max-h-none max-sm:rounded-none max-sm:border-0",
 };
 const PAD = "px-(--xs-pad-lg)";
-/** A bodyClassName that sets the body's top padding or margin itself (p-0, pt-4, mt-3, my-2 ...). */
-const TOP_SPACING = /(^|\s)([\w-]+:)*-?(p|pt|py|m|mt|my)-/;
 
 export interface DialogPanelProps {
   title: ReactNode;
@@ -175,6 +181,8 @@ export interface DialogPanelProps {
   onSubmit?: (e: FormEvent<HTMLFormElement>) => void;
   className?: string;
   bodyClassName?: string;
+  /** Room inside the body's top edge for a top control's focus outline (default true; see DialogProps). */
+  bodyRingRoom?: boolean;
   testId?: string;
   /** Ids the title and description get (Dialog ties aria-labelledby / -describedby to them). */
   titleId?: string;
@@ -247,6 +255,7 @@ export const DialogPanel = forwardRef<HTMLDivElement, DialogPanelProps>(function
     onSubmit,
     className,
     bodyClassName,
+  bodyRingRoom = true,
     testId,
     titleId: titleIdProp,
     descriptionId: descriptionIdProp,
@@ -276,8 +285,7 @@ export const DialogPanel = forwardRef<HTMLDivElement, DialogPanelProps>(function
 
   const footerRow = footer && <div className={cn("xs-dialog-foot", PAD, "pb-(--xs-pad-lg)")}>{footer}</div>;
   // The body clips (it scrolls), so a control at its top edge would lose the top of its focus outline:
-  // it keeps room for the outline (overlays.css [data-ring-room]) unless the caller spaces its top itself.
-  const ringRoom = !TOP_SPACING.test(bodyClassName ?? "");
+  // it keeps room for the outline (overlays.css [data-ring-room]) unless the caller says its own top spacing does.
 
   // With an icon the title, text and body sit in one column beside it (a
   // destructive confirm). Without one, the title stays put while a long
@@ -298,7 +306,7 @@ export const DialogPanel = forwardRef<HTMLDivElement, DialogPanelProps>(function
   ) : (
     <>
       <div className={cn("xs-dialog-head", PAD, "pt-(--xs-pad-lg)")}>{heading}</div>
-      <div ref={bodyRef} {...scrollStop} data-ring-room={ringRoom ? "" : undefined} className={cn("xs-dialog-body", PAD, "pb-(--xs-pad-lg)", size === "full-on-phone" && "max-sm:flex-1", bodyClassName)}>{children}</div>
+      <div ref={bodyRef} {...scrollStop} data-ring-room={bodyRingRoom ? "" : undefined} className={cn("xs-dialog-body", PAD, "pb-(--xs-pad-lg)", size === "full-on-phone" && "max-sm:flex-1", bodyClassName)}>{children}</div>
       {footerRow}
     </>
   );

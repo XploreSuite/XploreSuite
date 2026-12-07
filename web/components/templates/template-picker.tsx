@@ -232,6 +232,8 @@ export function TemplatePicker({ isOpen, onClose, onSelect, accountId }: Templat
         title={t('picker_title')}
         className="max-h-[70vh]"
         bodyClassName="px-0 pb-0 mt-3 border-t"
+        // The search sits in its own py-2 row, clear of the body's edge.
+        bodyRingRoom={false}
         footer={
           <Button variant="outline" size="sm" className="me-auto mt-3" onClick={() => setShowManager(true)}>
             <Settings className="xs-ic" aria-hidden />

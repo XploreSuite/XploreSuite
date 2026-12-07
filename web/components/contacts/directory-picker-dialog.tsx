@@ -115,6 +115,8 @@ export function DirectoryPickerDialog({ client, onClose, onAdd }: DirectoryPicke
       // The list fills the dialog: the browser scrolls its rows, the body does not pad.
       className="h-[80vh] max-h-[640px]"
       bodyClassName="p-0 flex-1 min-h-0 flex flex-col overflow-hidden"
+      // Edge to edge on purpose: the tabs draw their outline inside, the search sits in a padded toolbar.
+      bodyRingRoom={false}
       footer={
         <>
           <Text size="xs" tone="muted" numeric className="me-auto">

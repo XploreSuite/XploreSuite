@@ -285,6 +285,8 @@ export function SidebarAppsModal({ isOpen, onClose }: SidebarAppsModalProps) {
         dirty={editing}
         className="max-h-[90vh]"
         bodyClassName="pt-4"
+        // Its pt-4 already clears the focus outline of the first control.
+        bodyRingRoom={false}
       >
           <ManagedAppsList />
 

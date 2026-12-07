@@ -213,6 +213,8 @@ export function TrustedSendersModal({ isOpen, onClose, readOnly = false }: Trust
       dirty={isAdding && newEmail.trim() !== ""}
       className="max-h-[60vh]"
       bodyClassName="px-0 pb-0 mt-4 border-y"
+      // The search row (py-3) and the sender rows (py-3) pad their own controls clear of the edge.
+      bodyRingRoom={false}
       footer={readOnly
         ? <div className="w-full pt-4"><OrgLockedNote /><Text as="p" size="xs" tone="muted" className="mt-1">{tLock("trusted_senders_note")}</Text></div>
         : !isLoading && (!isEmpty || isAdding) ? <div className="w-full pt-4">{addRow}</div> : undefined}
