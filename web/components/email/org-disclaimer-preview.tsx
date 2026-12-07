@@ -46,7 +46,7 @@ export function OrgDisclaimerPreview({ sending, accountId, plainText, body = "" 
     >
       <Text as="p" weight="semibold" className="mb-1">{t("disclaimer_added_on_send")}</Text>
       {html ? (
-        <div className="xs-prose max-w-none min-w-0" dangerouslySetInnerHTML={{ __html: html }} />
+        <div className="xs-prose min-w-0" dangerouslySetInnerHTML={{ __html: html }} />
       ) : (
         <div className="whitespace-pre-wrap min-w-0">{getPlainTextSignature({ textSignature: disclaimer.text, htmlSignature: disclaimer.html })}</div>
       )}

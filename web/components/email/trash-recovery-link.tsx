@@ -60,7 +60,7 @@ export function TrashRecoveryLink({ mailbox, notice }: { mailbox: Mailbox | unde
         variant="link"
         size="sm"
         onClick={() => router.push(buildSettingsPath(RECOVERY_SETTINGS_TAB))}
-        className="ms-auto min-h-11 shrink-0 sm:min-h-0"
+        className="ms-auto shrink-0"
         leadingIcon={<RotateCcw className="xs-ic" data-size="xs" aria-hidden="true" />}
       >
         {t("trash_link")}

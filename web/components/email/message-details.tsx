@@ -134,7 +134,7 @@ export function MessageRecipientsLine({
         onClick={onToggle}
         aria-expanded={expanded}
         data-message-details-toggle=""
-        className="ms-1 gap-0.5 whitespace-nowrap"
+        className="ms-1 whitespace-nowrap"
         leadingIcon={expanded ? <ChevronUp className="xs-ic" data-size="xs" /> : <ChevronDown className="xs-ic" data-size="xs" />}
       >
         <Text size="xs">{expanded ? t('hide_details') : t('show_details')}</Text>

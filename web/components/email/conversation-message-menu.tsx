@@ -67,7 +67,7 @@ export function ConversationMessageMenu({ email, blobSource, onPrint, className,
         aria-haspopup="menu"
         aria-expanded={menu.contextMenu.isOpen}
         data-conversation-message-menu=""
-        className={cn("w-10 h-10", className)}
+        className={className}
       >
         <MoreVertical className={cn("xs-ic", iconClassName)} data-tone="muted" data-size="lg" />
       </IconButton>

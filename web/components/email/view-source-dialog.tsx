@@ -112,7 +112,6 @@ export function ViewSourceDialog({ isOpen, onClose, blobId, client, accountId, o
             block
             dir="ltr"
             data-testid="email-source"
-            className="mt-4"
           >
             {truncated ? text.slice(0, SOURCE_DISPLAY_LIMIT) : text}
           </Code>

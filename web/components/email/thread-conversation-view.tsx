@@ -576,7 +576,7 @@ function EmailCard({
                   e.stopPropagation();
                   onEditDraft();
                 }}
-                className="flex-auto px-2 whitespace-nowrap"
+                className="flex-auto whitespace-nowrap"
                 leadingIcon={<Pencil className="xs-ic" aria-hidden="true" />}
               >
                 {t("email_viewer.edit_draft")}
@@ -590,7 +590,7 @@ function EmailCard({
                   e.stopPropagation();
                   onDiscardDraft();
                 }}
-                className="flex-auto px-2 whitespace-nowrap"
+                className="flex-auto whitespace-nowrap"
                 leadingIcon={<Trash2 className="xs-ic" aria-hidden="true" />}
               >
                 {t("email_composer.discard")}
@@ -604,7 +604,7 @@ function EmailCard({
                   e.stopPropagation();
                   onReply();
                 }}
-                className="flex-auto px-2 whitespace-nowrap"
+                className="flex-auto whitespace-nowrap"
                 leadingIcon={<Reply className="xs-ic" aria-hidden="true" />}
               >
                 {t("email_viewer.reply")}
@@ -618,7 +618,7 @@ function EmailCard({
                   e.stopPropagation();
                   onReplyAll();
                 }}
-                className="flex-auto px-2 whitespace-nowrap"
+                className="flex-auto whitespace-nowrap"
                 leadingIcon={<ReplyAll className="xs-ic" aria-hidden="true" />}
               >
                 {t("email_viewer.reply_all")}
@@ -632,7 +632,7 @@ function EmailCard({
                   e.stopPropagation();
                   onForward();
                 }}
-                className="flex-auto px-2 whitespace-nowrap"
+                className="flex-auto whitespace-nowrap"
                 leadingIcon={<Forward className="xs-ic" aria-hidden="true" />}
               >
                 {t("email_viewer.forward")}

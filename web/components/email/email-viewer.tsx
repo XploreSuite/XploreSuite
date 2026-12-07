@@ -642,7 +642,7 @@ export function ContactSidebarPanel({
               variant="outline"
               size="sm"
               onClick={() => handleCopy(primaryEmail)}
-              className="flex-1 min-w-0 gap-2"
+              className="flex-1 min-w-0"
               title={t('contact_sidebar.action_copy_title')}
             >
               <Copy className="w-4 h-4 shrink-0" />
@@ -653,7 +653,7 @@ export function ContactSidebarPanel({
                 variant="outline"
                 size="sm"
                 onClick={onEditContact}
-                className="flex-1 min-w-0 gap-2"
+                className="flex-1 min-w-0"
                 title={t('contact_sidebar.action_edit_title')}
               >
                 <Pencil className="w-4 h-4 shrink-0" />
@@ -1163,8 +1163,8 @@ export function MvExpandedConversationCard({
       ) : (
         <SkeletonGroup className={cn("pb-4 pt-1", compact ? "px-4" : "ps-[80px] pe-6")} data-mv-conversation-loading="">
           <Skeleton className="w-full" />
-          <Skeleton className="w-5/6" />
-          <Skeleton className="w-4/6" />
+          <Skeleton />
+          <Skeleton />
         </SkeletonGroup>
       )}
     </div>
@@ -1216,7 +1216,7 @@ export function MvConversationRun({ emails, onOpen, timeFormat, collapseLongRun,
           aria-label={tPane('show_older', { count: middle.length })}
           title={tPane('show_older', { count: middle.length })}
           data-mv-conversation-more=""
-          className="absolute start-6 top-1/2 -translate-y-1/2"
+          className="start-6 top-1/2 -translate-y-1/2"
         >
           {middle.length}
         </Button>
@@ -4596,7 +4596,7 @@ export function EmailViewer({
               alt={XS_PRODUCT}
               className="h-12 mx-auto mb-6"
             />
-            <ReaderSubject className="mb-3">{tDemoWelcome('title')}</ReaderSubject>
+            <ReaderSubject>{tDemoWelcome('title')}</ReaderSubject>
             <Text as="p" size="sm" tone="muted" className="block mb-6 leading-relaxed">{tDemoWelcome('description')}</Text>
             <div className="flex flex-col gap-3 items-center">
               <Text as="div" size="sm" tone="muted" className="grid grid-cols-2 gap-3 text-start w-full">
@@ -4862,7 +4862,7 @@ export function EmailViewer({
           onClick={() => onReplyAll?.()}
           data-overflow-item
           data-overflow-priority="2"
-          className="hidden sm:flex sm:flex-row sm:h-8 sm:gap-1.5 sm:py-0 sm:px-3"
+          className="hidden sm:flex sm:flex-row sm:h-8 sm:gap-1.5 sm:py-0"
           title={withShortcut(t('reply_all'), 'reply_all')}
         >
           <ReplyAll className="w-4 h-4" />
@@ -4923,7 +4923,7 @@ export function EmailViewer({
             data-overflow-priority="4"
             data-overflow-action="spam"
             data-testid="reader-not-spam"
-            className={cn("flex-col items-center gap-0.5 h-auto py-1.5 px-2 sm:flex-row sm:h-8 sm:gap-1.5 sm:py-0", mvViewer && "order-1")}
+            className={cn("flex-col items-center h-auto sm:flex-row sm:h-8 sm:gap-1.5 sm:py-0", mvViewer && "order-1")}
             title={t('spam.not_spam_title')}
           >
             <ShieldCheck className="xs-ic" data-size="sm" data-tone={mvViewer ? undefined : "ok"} />
@@ -4939,7 +4939,7 @@ export function EmailViewer({
             data-overflow-priority="4"
             data-overflow-action=""
             data-testid="reader-restore"
-            className={cn("flex-col items-center gap-0.5 h-auto py-1.5 px-2 sm:flex-row sm:h-8 sm:gap-1.5 sm:py-0", mvViewer && "order-1")}
+            className={cn("flex-col items-center h-auto sm:flex-row sm:h-8 sm:gap-1.5 sm:py-0", mvViewer && "order-1")}
             title={tActions('restore')}
             aria-label={tActions('restore')}
           >
@@ -4955,7 +4955,7 @@ export function EmailViewer({
             data-overflow-item
             data-overflow-priority="4"
             data-testid="reader-move-to-inbox"
-            className={cn("flex-col items-center gap-0.5 h-auto py-1.5 px-2 sm:flex-row sm:h-8 sm:gap-1.5 sm:py-0", mvViewer && "order-1")}
+            className={cn("flex-col items-center h-auto sm:flex-row sm:h-8 sm:gap-1.5 sm:py-0", mvViewer && "order-1")}
             title={withShortcut(tP3('move_to_inbox'), 'archive')}
           >
             <Inbox className="w-4 h-4" />
@@ -4969,7 +4969,7 @@ export function EmailViewer({
             onClick={onArchive}
             data-overflow-item
             data-overflow-priority="4"
-            className={cn("flex-col items-center gap-0.5 h-auto py-1.5 px-2 sm:flex-row sm:h-8 sm:gap-1.5 sm:py-0", mvViewer && "order-1")}
+            className={cn("flex-col items-center h-auto sm:flex-row sm:h-8 sm:gap-1.5 sm:py-0", mvViewer && "order-1")}
             title={withShortcut(t('archive'), 'archive')}
           >
             <Archive className="w-4 h-4" />
@@ -4981,7 +4981,7 @@ export function EmailViewer({
           variant="ghost"
           size="sm"
           onClick={onDelete}
-          className={cn("flex-col items-center gap-0.5 h-auto py-1.5 px-2 sm:flex-row sm:h-8 sm:gap-1.5 sm:py-0", mvViewer && "order-3")}
+          className={cn("flex-col items-center h-auto sm:flex-row sm:h-8 sm:gap-1.5 sm:py-0", mvViewer && "order-3")}
           title={deleteIsPermanent ? tActions('delete_forever') : withShortcut(t('delete'), 'delete')}
           data-testid="reader-delete"
         >
@@ -4999,7 +4999,7 @@ export function EmailViewer({
                 if (moveMenuOpen) closeMoveMenu();
                 else { setMoreMenuOpen(false); moveMenu.openContextMenuFrom(e.currentTarget, null, 'end'); }
               }}
-              className="flex-col items-center gap-0.5 h-auto py-1.5 px-2 sm:flex-row sm:h-8 sm:gap-1.5 sm:py-0"
+              className="flex-col items-center h-auto sm:flex-row sm:h-8 sm:gap-1.5 sm:py-0"
               title={t('move_to')}
               aria-label={t('move_to')}
               aria-haspopup="menu"
@@ -5032,7 +5032,7 @@ export function EmailViewer({
               variant="ghost"
               size="sm"
               disabled
-              className="flex-col items-center gap-0.5 h-auto py-1.5 px-2 sm:flex-row sm:h-8 sm:gap-1.5 sm:py-0"
+              className="flex-col items-center h-auto sm:flex-row sm:h-8 sm:gap-1.5 sm:py-0"
               title={moveUnavailableHint}
               aria-label={`${t('move_to')}. ${moveUnavailableHint}`}
               data-testid="reader-move-unavailable"
@@ -5054,7 +5054,7 @@ export function EmailViewer({
               if (tagMenuOpen) closeTagMenu();
               else { setMoreMenuOpen(false); tagMenu.openContextMenuFrom(e.currentTarget, null, 'end'); }
             }}
-            className="h-8 gap-1.5 px-2"
+            className="h-8 gap-1.5"
             title={t('set_tag')}
             aria-label={t('set_tag')}
             aria-haspopup="menu"
@@ -5084,7 +5084,7 @@ export function EmailViewer({
             data-overflow-item
             data-overflow-priority="7"
             className={cn(
-              "flex-col items-center gap-0.5 h-auto py-1.5 px-2 sm:flex-row sm:h-8 sm:gap-1.5 sm:py-0",
+              "flex-col items-center h-auto sm:flex-row sm:h-8 sm:gap-1.5 sm:py-0",
               mvViewer && "order-2",
             )}
             title={isInJunkFolder ? t('spam.not_spam_title') : t('spam.button_title')}
@@ -5111,7 +5111,7 @@ export function EmailViewer({
           onClick={() => onMarkAsRead?.(email.id, isUnread)}
           data-overflow-item
           data-overflow-priority="8"
-          className={cn("flex-col items-center gap-0.5 h-auto py-1.5 px-2 sm:flex-row sm:h-8 sm:gap-1.5 sm:py-0", mvViewer && "order-5")}
+          className={cn("flex-col items-center h-auto sm:flex-row sm:h-8 sm:gap-1.5 sm:py-0", mvViewer && "order-5")}
           title={isUnread ? t('mark_read') : t('mark_unread')}
         >
           {isUnread ? <MailOpen className="w-4 h-4" /> : <Mail className="w-4 h-4" />}
@@ -5198,7 +5198,7 @@ export function EmailViewer({
             ref={moreButtonRef}
             variant="ghost"
             size="sm"
-            className="flex-col items-center gap-0.5 h-auto py-1.5 px-2 sm:flex-row sm:h-8 sm:w-8 sm:gap-0 sm:py-0 sm:px-0"
+            className="flex-col items-center h-auto sm:flex-row sm:h-8 sm:w-8 sm:py-0"
             title={t('more_actions')}
             aria-label={t('more_actions')}
             aria-haspopup="menu"
@@ -5576,9 +5576,9 @@ export function EmailViewer({
         <div className={cn("flex items-start py-3", mvMobileViewer ? "gap-3 px-4" : "gap-4 px-6")} data-mv-conversation-pending="">
           <Skeleton shape="avatar" className="flex-shrink-0" />
           <SkeletonGroup className="flex-1 pt-1">
-            <Skeleton className="w-1/3" />
-            <Skeleton className="w-2/3" />
-            <Skeleton className="w-1/2" />
+            <Skeleton />
+            <Skeleton />
+            <Skeleton />
           </SkeletonGroup>
         </div>
       ) : (<>
@@ -6102,10 +6102,10 @@ export function EmailViewer({
                 style={{ minHeight: `${lastBodyHeightRef.current}px` }}
               >
                 <Skeleton className="w-full" />
-                <Skeleton className="w-5/6" />
-                <Skeleton className="w-4/6" />
+                <Skeleton />
+                <Skeleton />
                 <Skeleton className="w-full" />
-                <Skeleton className="w-3/4" />
+                <Skeleton />
               </SkeletonGroup>
             ) : effectiveEmailContent.isHtml ? (
               <iframe
@@ -6185,13 +6185,13 @@ export function EmailViewer({
               className={cn("pb-6 pt-2", isMobile ? "grid grid-cols-3 gap-2 px-4" : "flex flex-wrap items-center gap-3 px-6 lg:ps-[80px] pt-6")}
               data-mv-reply-row=""
             >
-              <Button variant="secondary" size="sm" className={isMobile ? "min-w-0 px-2" : "px-5"} onClick={() => onReply?.()} leadingIcon={<Reply className="xs-ic" />}>
+              <Button variant="secondary" size="sm" className={isMobile ? "min-w-0" : undefined} onClick={() => onReply?.()} leadingIcon={<Reply className="xs-ic" />}>
                 {t('reply')}
               </Button>
-              <Button variant="secondary" size="sm" className={isMobile ? "min-w-0 px-2" : "px-5"} onClick={() => onReplyAll?.()} leadingIcon={<ReplyAll className="xs-ic" />}>
+              <Button variant="secondary" size="sm" className={isMobile ? "min-w-0" : undefined} onClick={() => onReplyAll?.()} leadingIcon={<ReplyAll className="xs-ic" />}>
                 {t('reply_all')}
               </Button>
-              <Button variant="secondary" size="sm" className={isMobile ? "min-w-0 px-2" : "px-5"} onClick={() => onForward?.()} leadingIcon={<Forward className="xs-ic" />}>
+              <Button variant="secondary" size="sm" className={isMobile ? "min-w-0" : undefined} onClick={() => onForward?.()} leadingIcon={<Forward className="xs-ic" />}>
                 {t('forward')}
               </Button>
             </div>
