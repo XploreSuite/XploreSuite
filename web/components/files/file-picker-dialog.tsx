@@ -2,12 +2,18 @@
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { AlertCircle, Check, ChevronRight, Folder, Loader2, Search, Users, X } from "@/components/icons";
+import { AlertCircle, Folder, Users } from "@/components/icons";
+import { Breadcrumb, type BreadcrumbItem } from "@/components/ui/breadcrumb";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { DialogPanel } from "@/components/ui/dialog";
+import { EmptyState } from "@/components/ui/empty-state";
+import { PickerRow } from "@/components/ui/picker-row";
+import { SearchField } from "@/components/ui/search-field";
+import { Spinner } from "@/components/ui/spinner";
+import { Text } from "@/components/ui/text";
 import { useFocusTrap } from "@/hooks/use-focus-trap";
 import { debug } from "@/lib/debug";
-import { cn, formatFileSize } from "@/lib/utils";
+import { formatFileSize } from "@/lib/utils";
 import { getFileIconByName } from "@/components/files/file-icons";
 import { getFilesSettings } from "@/components/files/files-settings";
 import type { IJMAPClient } from "@/lib/jmap/client-interface";
@@ -135,50 +141,25 @@ export function FilePickerDialog({ client, onClose, onPick }: FilePickerDialogPr
   };
 
   const folderRow = (key: string, name: string, icon: ReactNode, onOpen: () => void, detail?: string) => (
-    <button
-      key={key}
-      type="button"
-      onClick={onOpen}
-      className="w-full flex items-center gap-3 px-3 py-2 rounded-md text-start text-sm hover:bg-muted transition-colors"
-    >
-      {icon}
-      <span className="flex-1 min-w-0">
-        <span className="block truncate">{name}</span>
-        {detail && <span className="block truncate text-xs text-muted-foreground">{detail}</span>}
-      </span>
-      <ChevronRight className="w-4 h-4 shrink-0 text-muted-foreground" />
-    </button>
+    <PickerRow key={key} role="button" icon={icon} hint={detail} chevron onClick={onOpen}>
+      {name}
+    </PickerRow>
   );
 
   const fileRow = (node: FileNode, detail?: string) => {
     const checked = selected.has(node.id);
     return (
-      <button
+      <PickerRow
         key={node.id}
-        type="button"
         role="checkbox"
         aria-checked={checked}
+        mark={checked ? "check" : null}
+        icon={getFileIconByName(node.name, "sm")}
+        hint={<>{detail && <><span>{detail}</span>{" · "}</>}<bdi dir="ltr" className="tabular-nums">{formatFileSize(node.size)}</bdi></>}
         onClick={() => toggle(node)}
-        className={cn(
-          "w-full flex items-center gap-3 px-3 py-2 rounded-md text-start text-sm transition-colors",
-          checked ? "bg-selection" : "hover:bg-muted",
-        )}
       >
-        <span
-          className={cn(
-            "w-4 h-4 rounded border flex items-center justify-center shrink-0",
-            checked ? "bg-primary border-primary text-primary-foreground" : "border-border",
-          )}
-        >
-          {checked && <Check className="w-3 h-3" />}
-        </span>
-        {getFileIconByName(node.name, "sm")}
-        <span className="flex-1 min-w-0">
-          <span className="block truncate">{node.name}</span>
-          {detail && <span className="block truncate text-xs text-muted-foreground">{detail}</span>}
-        </span>
-        <bdi dir="ltr" className="shrink-0 text-xs text-muted-foreground tabular-nums">{formatFileSize(node.size)}</bdi>
-      </button>
+        {node.name}
+      </PickerRow>
     );
   };
 
@@ -188,23 +169,24 @@ export function FilePickerDialog({ client, onClose, onPick }: FilePickerDialogPr
   let body: ReactNode;
   if (failed) {
     body = (
-      <div className="flex flex-col items-center gap-3 py-10 text-sm text-muted-foreground">
-        <AlertCircle className="w-6 h-6" />
-        <p>{tComposer("files_picker.load_failed")}</p>
-        <Button variant="outline" size="sm" onClick={retry}>{t("retry")}</Button>
-      </div>
+      <EmptyState
+        icon={AlertCircle}
+        title={tComposer("files_picker.load_failed")}
+        compact
+        actions={<Button variant="outline" size="sm" onClick={retry}>{t("retry")}</Button>}
+      />
     );
   } else if (!nodes) {
     body = (
-      <div className="flex justify-center py-10 text-muted-foreground">
-        <Loader2 className="w-5 h-5 animate-spin" />
+      <div className="flex justify-center py-10">
+        <Spinner tone="muted" label={t("loading")} />
       </div>
     );
   } else if (entries.length === 0 && !(here === null && !needle && sharedRoots.length > 0)) {
     body = (
-      <p className="py-10 text-center text-sm text-muted-foreground">
+      <Text as="p" size="sm" tone="muted" className="py-10 text-center">
         {needle ? t("no_results") : here === null ? t("empty_state_title") : tComposer("files_picker.empty_folder")}
-      </p>
+      </Text>
     );
   } else {
     body = (
@@ -212,7 +194,7 @@ export function FilePickerDialog({ client, onClose, onPick }: FilePickerDialogPr
         {here === null && !needle && sharedRoots.length > 0 && folderRow(
           SHARED_WITH_ME,
           t("shared_with_me"),
-          <Users className="w-5 h-5 shrink-0 text-primary" />,
+          <Users className="xs-ic" data-tone="primary" />,
           () => openFolder(SHARED_WITH_ME, t("shared_with_me")),
         )}
         {entries.map((node) =>
@@ -220,7 +202,7 @@ export function FilePickerDialog({ client, onClose, onPick }: FilePickerDialogPr
             ? folderRow(
                 node.id,
                 node.name,
-                <Folder className="w-5 h-5 shrink-0 text-primary" />,
+                <Folder className="xs-ic" data-tone="primary" />,
                 () => openFolder(node.id, node.name),
                 sharedBy(node),
               )
@@ -230,86 +212,44 @@ export function FilePickerDialog({ client, onClose, onPick }: FilePickerDialogPr
     );
   }
 
+  const crumbs: BreadcrumbItem[] = [
+    { id: "#root", label: t("my_files"), onSelect: () => setTrail([]) },
+    ...trail.map((crumb, i) => ({ id: crumb.id, label: crumb.name, onSelect: () => setTrail(trail.slice(0, i + 1)) })),
+  ];
+
   return (
     <ModalWindow>
-      <div data-modal-backdrop="" className="fixed inset-0 bg-scrim flex items-center justify-center z-50 p-4 animate-in fade-in duration-150">
-        <div
+      <div data-modal-backdrop="" className="xs-scrim fixed inset-0 flex items-center justify-center z-50 p-4">
+        <DialogPanel
           ref={modalRef}
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="file-picker-title"
-          className="bg-background border border-border rounded-lg shadow-xl w-full max-w-lg max-h-[80vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200"
-          data-testid="file-picker-dialog"
+          title={tComposer("attach_from_files")}
+          closeLabel={tCommon("close")}
+          onClose={onClose}
+          testId="file-picker-dialog"
+          className="max-w-lg max-h-[80vh]"
+          bodyClassName="flex-1 flex flex-col gap-2"
+          footer={
+            <>
+              <Button variant="outline" onClick={onClose}>{t("cancel")}</Button>
+              <Button
+                onClick={() => onPick([...selected.values()])}
+                disabled={selected.size === 0}
+                data-testid="file-picker-attach"
+              >
+                {tComposer("files_picker.attach", { count: selected.size })}
+              </Button>
+            </>
+          }
         >
-          <div className="flex items-center justify-between px-4 py-3 border-b border-border">
-            <h2 id="file-picker-title" className="text-sm font-semibold text-foreground">
-              {tComposer("attach_from_files")}
-            </h2>
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label={tCommon("close")}
-              className="p-1.5 rounded-md hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-
-          <div className="px-4 py-2 border-b border-border space-y-2">
-            <div className="relative">
-              <Search className="absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-              <Input
-                aria-label={t("search_placeholder")}
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder={t("search_placeholder")}
-                className="ps-9 h-9"
-              />
-            </div>
-            {!needle && (
-              <nav className="flex items-center gap-1 text-sm min-w-0 overflow-x-auto" aria-label={t("path")}>
-                <button
-                  type="button"
-                  onClick={() => setTrail([])}
-                  className={cn(
-                    "shrink-0 px-1.5 py-0.5 rounded hover:bg-muted",
-                    trail.length === 0 ? "font-medium text-foreground" : "text-muted-foreground",
-                  )}
-                >
-                  {t("my_files")}
-                </button>
-                {trail.map((crumb, i) => (
-                  <span key={crumb.id} className="flex items-center gap-1 min-w-0">
-                    <ChevronRight className="w-3.5 h-3.5 shrink-0 text-muted-foreground" />
-                    <button
-                      type="button"
-                      onClick={() => setTrail(trail.slice(0, i + 1))}
-                      className={cn(
-                        "truncate max-w-[10rem] px-1.5 py-0.5 rounded hover:bg-muted",
-                        i === trail.length - 1 ? "font-medium text-foreground" : "text-muted-foreground",
-                      )}
-                    >
-                      {crumb.name}
-                    </button>
-                  </span>
-                ))}
-              </nav>
-            )}
-          </div>
-
-          <div className="flex-1 min-h-[12rem] overflow-y-auto p-2">{body}</div>
-
-          <div className="flex items-center justify-end gap-2 px-4 py-3 border-t border-border">
-            <Button variant="outline" onClick={onClose}>{t("cancel")}</Button>
-            <Button
-              onClick={() => onPick([...selected.values()])}
-              disabled={selected.size === 0}
-              data-testid="file-picker-attach"
-            >
-              {tComposer("files_picker.attach", { count: selected.size })}
-            </Button>
-          </div>
-        </div>
+          <SearchField
+            aria-label={t("search_placeholder")}
+            value={query}
+            onValueChange={setQuery}
+            placeholder={t("search_placeholder")}
+          />
+          {!needle && <Breadcrumb items={crumbs} aria-label={t("path")} />}
+          <div className="flex-1 min-h-[12rem] overflow-y-auto">{body}</div>
+        </DialogPanel>
       </div>
     </ModalWindow>
   );

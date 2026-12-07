@@ -99,6 +99,17 @@ describe('FilePickerDialog', () => {
     expect(screen.queryByText('invoice.pdf')).toBeNull();
   });
 
+  it('says it is loading, then shows the path with My files as the current level', async () => {
+    renderPicker();
+    expect(screen.getByRole('status', { name: 'loading' })).toBeInTheDocument();
+    await screen.findByText('invoice.pdf');
+    const path = screen.getByRole('navigation', { name: 'path' });
+    expect(path.querySelector('[aria-current="page"]')).toHaveTextContent('my_files');
+    fireEvent.click(screen.getByText('Documents'));
+    expect(screen.getByRole('button', { name: 'my_files' })).toBeInTheDocument();
+    expect(path.querySelector('[aria-current="page"]')).toHaveTextContent('Documents');
+  });
+
   it('offers a retry when the listing fails', async () => {
     let calls = 0;
     renderPicker(async () => {
