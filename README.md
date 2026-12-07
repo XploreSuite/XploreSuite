@@ -72,8 +72,11 @@ enterprise-licensed code was removed before it was brought in; the details are i
 
 ## Status
 
-- Pre-release. There are no release downloads, install packages or container images yet; the only
-  way to run XploreSuite today is to build it from source.
+- Alpha (0.1.0-alpha.1). Stored data formats may still change; don't use it for mail you can't
+  afford to lose.
+- There is a ready-built binary for Linux x86_64 with glibc 2.39 or newer (Ubuntu 24.04 or newer);
+  see [Install the binary](#install-the-binary). On other systems, build it from source. There are
+  no install packages or container images yet.
 - The container files in [deploy/](deploy) are a reviewed draft that has not been run yet; see
   [docs/deployment.md](docs/deployment.md) for what has and has not been tested.
 - Not production-ready.
@@ -103,6 +106,17 @@ light and dark, with Calm Indigo as the default. They are all defined in
   into a single `xploresuite` binary. Nothing else has to be installed or registered by hand.
 - **Free software.** XploreSuite is licensed under the GNU Affero General Public License v3.0
   only. If you run a modified version for others, you must offer them its source.
+
+## Install the binary
+
+For Linux x86_64 with glibc 2.39 or newer (Ubuntu 24.04 or newer). Debian 12, Ubuntu 22.04 and
+RHEL 9 are not supported by this binary; build from source there.
+
+1. Download `xploresuite-0.1.0-alpha.1-linux-x86_64.tar.gz` and `SHA256SUMS` from the release.
+2. Check the download: `sha256sum -c --ignore-missing SHA256SUMS` must print `OK`.
+3. Unpack it: `tar -xzf xploresuite-0.1.0-alpha.1-linux-x86_64.tar.gz`
+4. Check that it runs: `./xploresuite-0.1.0-alpha.1-linux-x86_64/xploresuite --version`
+5. Start it as described in [First start](#first-start).
 
 ## Requirements
 
