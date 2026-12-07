@@ -35,6 +35,20 @@ came from, what goes wrong, and the planned fix.
   of clearing it, so Try again or a sign-in decides. Test: rotate with the seal held, reload, expect the notice and
   no sign-in page.
 
+## Lite: does 6d34f4fe help trigger the sign-in bounce?
+
+- From: the RC2/RC3 sign-in probes, 7 December 2026.
+- Observation: on the same probe flow (fresh context, sign-in, then a full navigation to Files held 15 s, system busy
+  loops), RC2, which lacks 6d34f4fe (the seal limit and the reader's abandoned-record handling), showed 0 bounces in
+  11 loaded contexts at a 1-minute load of 7-16 and up to 44 s heartbeat lateness. Run 14, which has 6d34f4fe but not
+  the sign-in storage fix (e805ff3c), bounced in 4 of 9 loaded contexts before and in 1 of 5 on 7 December at
+  4 busy loops (heartbeat 5.2 s late, then "Could not store the session"). RC3 (6d34f4fe plus e805ff3c) showed 0 of 10
+  under the same conditions, with heartbeats up to 5.9 s late.
+- Open question: does 6d34f4fe make the bounce more likely, e.g. its 20 s seal limit or the page load's handling of a
+  record another tab is still sealing, or did the server's background load differ between those runs?
+- Check: run 14 with 6d34f4fe reverted (and nothing else changed), probed at 4 busy loops with the same 10 contexts,
+  odd ones loaded, next to run 14 as it is.
+
 ## Sign-in page: the form shows, hides and shows again on a slow device
 
 - From: the RC3 reload-after-sign-in gate, 7 December 2026 (a harness race it exposed; the harness is fixed).
