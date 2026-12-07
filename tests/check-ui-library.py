@@ -122,6 +122,21 @@ Rules
                    (.xs-kbd, or any library component): it never hides.
                Fix: put that show/hide on a plain (non-library) wrapper, or use a variant
                display.css restates. Reported per element with the losing variant.
+  layout-clash (e) a library element (as for display-clash) carrying a Tailwind layout utility (any
+               variants) for a property its own library class already sets in UNLAYERED CSS. The
+               library stylesheets are unlayered and Tailwind's utilities are in @layer utilities,
+               so the library declaration wins whatever the specificity and the utility does
+               nothing (5ac8a8df: mx-auto under the grid button's margin; bcecca1d: px-6 under
+               .xs-divided's padding: 0). Properties: padding, margin, width, height, their min-
+               and max-, gap, inset/top/right/bottom/left, border width and style (never colour),
+               position and z-index (a2e9f8f1: "absolute" under .xs-btn's position: relative).
+               The class -> property map is read from web/components/ui/styles/*.css: only rules
+               whose selector is the class alone (or with :not(...)), at the top level of the file;
+               rules under @media/@supports/@container/@layer, nested rules, rules keyed on an
+               attribute, a state or a pseudo-element, and contextual selectors (.a > .b) do not
+               count, since the element may never meet them. Utilities marked important (!) win
+               and do not count; space-x/y and divide-* style the children and do not count.
+               Fix: move the utility to a plain wrapper, or use a library prop for it.
   upstream-ui-import (c) an import of a second implementation of a control the library already
                has (UPSTREAM_UI below). Chosen after reading every candidate: most upstream admin
                widgets (ConfirmDialog, CopyButton, SearchInput, BufferedInputs, BooleanWidget,
@@ -154,7 +169,7 @@ STRICT_FILE = os.path.join("tests", "ui-library-strict.txt")
 SCAN_ROOTS = ("web", "office/www")
 NO_ALLOW = ("web/admin/",)
 LIBRARY = "web/components/ui/"
-RULES = ("raw-element", "own-look", "upstream-ui-import", "display-clash")
+RULES = ("raw-element", "own-look", "upstream-ui-import", "display-clash", "layout-clash")
 
 SKIP_DIRS = {"node_modules", ".next", "out", "public", "vendor", "repos", "examples", "coverage", "__tests__",
              "__mocks__", "e2e", "test", "tests", "pkg", "dist"}
@@ -867,8 +882,28 @@ def component_root_class(name):
 
 def class_value_tokens(attrs_full):
     """Every class token a className / class attribute can carry: a plain string, or each string literal
-    inside its {expression} (cn(...), conditionals; template-literal text outside ${...})."""
-    m = RE_CLASS_ATTR.search(attrs_full)
+    inside its {expression} (cn(...), conditionals; template-literal text outside ${...}). Only the tag's
+    own attribute counts: a className inside a {...} prop value (JSX passed as label={<span className=...>})
+    belongs to that nested element, not to this one."""
+    m = None
+    depth, k = 0, 0
+    while k < len(attrs_full):
+        ch = attrs_full[k]
+        if ch in "\"'`" and depth > 0:
+            lit = RE_STR_LIT.match(attrs_full, k)
+            if lit:
+                k = lit.end()
+                continue
+        if ch == "{":
+            depth += 1
+        elif ch == "}":
+            depth = max(0, depth - 1)
+        elif depth == 0:
+            hit = RE_CLASS_ATTR.match(attrs_full, k)
+            if hit and (k == 0 or not (attrs_full[k - 1].isalnum() or attrs_full[k - 1] in "_-")):
+                m = hit
+                break
+        k += 1
     if not m:
         return None
     i = m.end()
@@ -948,6 +983,311 @@ def display_clash(tokens, library_component):
     return sorted(set(losing))
 
 
+# --- layout-clash (e) ----------------------------------------------------------------------------
+# The library stylesheets are unlayered; Tailwind's utilities live in @layer utilities. An unlayered
+# declaration beats a layered one whatever the specificity, so a utility for a property the element's
+# own library class already sets has no effect (5ac8a8df: mx-auto under the grid button's margin;
+# bcecca1d: px-6 under .xs-divided's padding: 0).
+LAYOUT_SIDES = ("t", "b", "s", "e")
+_LIB_LAYOUT = None
+
+
+def _sides(prefix, which):
+    return {f"{prefix}-{s}" for s in which}
+
+
+def css_layout_keys(prop, value):
+    """The layout keys one library declaration sets ('padding-t', 'width', 'border-w-s' ...), or set()."""
+    prop = prop.strip().lower()
+    value = value.strip().lower()
+    all4 = LAYOUT_SIDES
+    side = {"top": "t", "bottom": "b", "left": "s", "right": "e", "inline-start": "s", "inline-end": "e",
+            "block-start": "t", "block-end": "b"}
+    for box in ("padding", "margin"):
+        if prop == box:
+            return _sides(box, all4)
+        if prop == f"{box}-inline":
+            return _sides(box, "se")
+        if prop == f"{box}-block":
+            return _sides(box, "tb")
+        if prop.startswith(box + "-") and prop[len(box) + 1:] in side:
+            return {f"{box}-{side[prop[len(box) + 1:]]}"}
+    if prop in ("width", "inline-size"):
+        return {"width"}
+    if prop in ("height", "block-size"):
+        return {"height"}
+    if prop in ("min-width", "min-inline-size"):
+        return {"min-width"}
+    if prop in ("max-width", "max-inline-size"):
+        return {"max-width"}
+    if prop in ("min-height", "min-block-size"):
+        return {"min-height"}
+    if prop in ("max-height", "max-block-size"):
+        return {"max-height"}
+    if prop == "position":
+        return {"position"}
+    if prop == "z-index":
+        return {"z-index"}
+    if prop == "gap" or prop == "grid-gap":
+        return {"gap-row", "gap-col"}
+    if prop in ("row-gap", "grid-row-gap"):
+        return {"gap-row"}
+    if prop in ("column-gap", "grid-column-gap"):
+        return {"gap-col"}
+    if prop == "inset":
+        return {"inset-t", "inset-b", "inset-s", "inset-e"}
+    if prop == "inset-inline":
+        return {"inset-s", "inset-e"}
+    if prop == "inset-block":
+        return {"inset-t", "inset-b"}
+    if prop in ("top", "bottom", "left", "right", "inset-inline-start", "inset-inline-end",
+                "inset-block-start", "inset-block-end"):
+        return {"inset-" + side[prop[6:] if prop.startswith("inset-") else prop]}
+    # borders: the width and style, never the colour (border-color / border-*-color set no layout)
+    m = re.match(r"^border(?:-(top|bottom|left|right|inline|block|inline-start|inline-end|block-start|block-end))?(?:-(width|style))?$", prop)
+    if m:
+        where, part = m.group(1), m.group(2)
+        sides = all4 if where is None else ("se" if where == "inline" else "tb" if where == "block" else side[where])
+        parts = ("w", "s") if part is None else ("w",) if part == "width" else ("s",)
+        return {f"border-{p}-{s}" for p in parts for s in sides}
+    return set()
+
+
+def _norm_len(v):
+    v = (v or "").strip().lower().replace("!important", "").strip()
+    return "0" if re.match(r"^-?0(?:\.0+)?(?:px|rem|em|%)?$", v) else v
+
+
+def side_values(prop, value):
+    """{side letter or '': normalised value} for one declaration (padding: 0 12px -> t/b 0, s/e 12px)."""
+    prop, value = prop.strip().lower(), value.strip().lower()
+    parts = [x for x in split_top(value, " ") if x]
+    if prop in ("padding", "margin", "inset") and 1 <= len(parts) <= 4:
+        t, r, b, l = (parts * 4)[:4] if len(parts) == 1 else (parts + parts)[:4] if len(parts) == 2 else (
+            [parts[0], parts[1], parts[2], parts[1]] if len(parts) == 3 else parts)
+        return {"t": _norm_len(t), "e": _norm_len(r), "b": _norm_len(b), "s": _norm_len(l)}
+    if prop.endswith(("-inline", "-block")) and 1 <= len(parts) <= 2:
+        a, b2 = (parts + parts)[:2]
+        return {"s": _norm_len(a), "e": _norm_len(b2)} if prop.endswith("-inline") else {"t": _norm_len(a), "b": _norm_len(b2)}
+    if prop.startswith("border"):
+        return {}
+    return {"": _norm_len(value)}
+
+
+UTIL_VALUES = {"0": "0", "auto": "auto", "full": "100%", "none": "none", "px": "1px", "fit": "fit-content",
+               "min": "min-content", "max": "max-content"}
+
+
+def utility_value(token):
+    """The CSS value a simple layout utility sets (p-0 -> '0', w-full -> '100%'), else None."""
+    base = split_top(token)[-1]
+    if base in POSITION_WORDS:
+        return base
+    m = re.match(r"^z-(\d+)$", base)
+    if m:
+        return m.group(1)
+    if base.startswith("-"):
+        return None
+    m = re.match(r"^[\w-]+?-(0|auto|full|none|px|fit|min|max)$", base)
+    if m:
+        return UTIL_VALUES[m.group(1)]
+    # the spacing scale (0.25rem steps, 4px at the 16px root) and arbitrary lengths: gap-1.5 -> 6px
+    m = re.match(r"^(?:[pm][xytbserl]?|gap(?:-[xy])?|w|h|size|min-[wh]|max-[wh]|inset(?:-[xy])?|top|bottom|left|right|start|end)-(\d+(?:\.\d+)?)$", base)
+    if m:
+        return _norm_len(f"{float(m.group(1)) * 4:g}px")
+    m = re.match(r"^[\w-]+?-\[(-?\d+(?:\.\d+)?(?:px|rem|%)?)\]$", base)
+    if m:
+        v = m.group(1)
+        return _norm_len(f"{float(v[:-3]) * 16:g}px" if v.endswith("rem") else v)
+    return None
+
+
+def library_layout_classes():
+    """xs- class -> {layout key: 'property'} from the library's UNLAYERED rules whose selector is the class
+    alone (or with :not(...) only), outside any at-rule: rules under @media / @supports / @container /
+    @layer, nested rules, rules keyed on a data-/aria- attribute, a state or a pseudo-element, and
+    contextual selectors (.a > .b) do not count, since the element may never meet them."""
+    global _LIB_LAYOUT
+    if _LIB_LAYOUT is not None:
+        return _LIB_LAYOUT
+    _LIB_LAYOUT = {}
+    styles = os.path.join(ROOT, LIBRARY, "styles")
+    for name in sorted(os.listdir(styles)) if os.path.isdir(styles) else []:
+        if not name.endswith(".css") or name == "display.css":
+            continue
+        css = re.sub(r"/\*.*?\*/", " ", open(os.path.join(styles, name), encoding="utf-8").read(), flags=re.S)
+        stack, nested, start, i = [], [], 0, 0
+        while i < len(css):
+            ch = css[i]
+            if ch in "\"'":
+                j = css.find(ch, i + 1)
+                i = (j if j >= 0 else len(css)) + 1
+                continue
+            if ch == "{":
+                if nested:
+                    nested[-1] = True
+                stack.append(css[start:i].strip())
+                nested.append(False)
+                start = i + 1
+            elif ch == "}":
+                head = stack.pop() if stack else ""
+                had_child = nested.pop() if nested else False
+                body = css[start:i]
+                if stack == [] and head and not head.startswith("@") and not had_child:
+                    for sel in head.split(","):
+                        c = re.match(r"^\.(xs-[\w-]+)((?::not\([^()]*\))*)$", sel.strip())
+                        if not c:
+                            continue
+                        for decl in body.split(";"):
+                            if ":" not in decl:
+                                continue
+                            prop, value = decl.split(":", 1)
+                            if prop.strip().startswith("--"):
+                                continue
+                            vals = side_values(prop, value)
+                            for k in css_layout_keys(prop, value):
+                                # a later rule for the same class and key wins in the cascade
+                                _LIB_LAYOUT.setdefault(c.group(1), {})[k] = (prop.strip(), vals.get(k[-1:] if k[-2:-1] == "-" else "", vals.get("", None)))
+                start = i + 1
+            elif ch == ";" and not stack:
+                start = i + 1  # an @import / @charset line at the top level
+            i += 1
+    return _LIB_LAYOUT
+
+
+def split_top(token, sep=":"):
+    """Split a class token on `sep` outside [...] and (...) (arbitrary variants and values)."""
+    out, depth, cur = [], 0, ""
+    for ch in token:
+        if ch in "[(":
+            depth += 1
+        elif ch in "])":
+            depth -= 1
+        if ch == sep and depth == 0:
+            out.append(cur)
+            cur = ""
+        else:
+            cur += ch
+    out.append(cur)
+    return out
+
+
+BORDER_STYLES = {"solid", "dashed", "dotted", "double", "hidden", "none"}
+# position utilities are bare words; .xs-btn's own position: relative beat "absolute" on the calendar
+# sidebar's row menu button (a2e9f8f1), so position and z-index count as layout too
+POSITION_WORDS = {"static", "relative", "absolute", "fixed", "sticky"}
+
+
+def utility_layout_keys(token):
+    """The layout keys a Tailwind utility sets (any variants), or set(). Important utilities (!) win over
+    unlayered CSS and are not counted; space-x/y and divide-* style the children, not the element."""
+    if token.startswith("!") or token.endswith("!"):
+        return set()
+    base = split_top(token)[-1]
+    if base.startswith("!") or base.endswith("!"):
+        return set()
+    if base in POSITION_WORDS:
+        return {"position"}
+    base = base.lstrip("-")
+    if re.match(r"^z-(?:\d+|auto|\[[^\]]+\])$", base):
+        return {"z-index"}
+    m = re.match(r"^([pm])([xytbserl]?)-(.+)$", base)
+    if m:
+        box = "padding" if m.group(1) == "p" else "margin"
+        s = m.group(2)
+        which = {"": "tbse", "x": "se", "y": "tb", "t": "t", "b": "b", "s": "s", "l": "s", "e": "e", "r": "e"}[s]
+        return _sides(box, which)
+    m = re.match(r"^(min-w|max-w|min-h|max-h|w|h|size)-(.+)$", base)
+    if m:
+        return {"min-w": {"min-width"}, "max-w": {"max-width"}, "min-h": {"min-height"}, "max-h": {"max-height"},
+                "w": {"width"}, "h": {"height"}, "size": {"width", "height"}}[m.group(1)]
+    m = re.match(r"^gap(?:-([xy]))?-(.+)$", base)
+    if m:
+        return {None: {"gap-row", "gap-col"}, "x": {"gap-col"}, "y": {"gap-row"}}[m.group(1)]
+    m = re.match(r"^inset(?:-([xy]))?-(.+)$", base)
+    if m and not re.match(r"^(shadow|ring)", m.group(2)):
+        return {None: _sides("inset", "tbse"), "x": _sides("inset", "se"), "y": _sides("inset", "tb")}[m.group(1)]
+    m = re.match(r"^(top|bottom|left|right|start|end)-(.+)$", base)
+    if m:
+        return {"inset-" + {"top": "t", "bottom": "b", "left": "s", "start": "s", "right": "e", "end": "e"}[m.group(1)]}
+    m = re.match(r"^border(?:-([xytbserl]))?(?:-(.+))?$", base)
+    if m:
+        which = {None: "tbse", "x": "se", "y": "tb", "t": "t", "b": "b", "s": "s", "l": "s", "e": "e", "r": "e"}[m.group(1)]
+        val = m.group(2)
+        if val is None or re.match(r"^\d+$", val) or re.match(r"^\[(?:\d|thin|medium|thick)[^\]]*\]$", val):
+            return _sides("border-w", which)
+        if val in BORDER_STYLES and m.group(1) is None:
+            return _sides("border-s", which)
+    return set()
+
+
+def layout_clash(tokens, library_component):
+    """[(utility, library class, property)] for one library element: each utility whose property the
+    element's own unlayered library CSS sets."""
+    lib = library_layout_classes()
+    roots = component_classname_classes(library_component) if library_component else []
+    classes = [t for t in tokens if t.startswith("xs-")] + roots
+    hits = []
+    for t in tokens:
+        keys = utility_layout_keys(t)
+        if not keys:
+            continue
+        want = utility_value(t)
+        for c in classes:
+            props = lib.get(c, {})
+            met = [k for k in keys if k in props]
+            if not met:
+                continue
+            # the utility only restates what the library sets (min-w-0 on .xs-row-from): harmless
+            if want is not None and all(props[k][1] == want for k in met):
+                break
+            hits.append((t, c, ", ".join(sorted({props[k][0] for k in met}))))
+            break
+    return hits
+
+
+_CLASSNAME_TARGET = None
+
+
+def component_classname_classes(name, seen=None):
+    """The xs- classes of the element a library component puts its `className` prop on (the tag around
+    `cn(..., className)` or `className={className}`); through another library component it follows that
+    one. [] when the component's source does not show where className goes (it is then not judged)."""
+    global _CLASSNAME_TARGET
+    if _CLASSNAME_TARGET is None:
+        _CLASSNAME_TARGET = {}
+        lib = os.path.join(ROOT, LIBRARY)
+        for fname in sorted(os.listdir(lib)) if os.path.isdir(lib) else []:
+            if not fname.endswith(".tsx"):
+                continue
+            src = re.sub(r"//[^\n]*", "", open(os.path.join(lib, fname), encoding="utf-8").read())
+            starts = [(m.start(), m.group(1)) for m in re.finditer(r"(?:^|\n)(?:export\s+)?(?:function\s+|const\s+)([A-Z]\w*)\b", src)]
+            for idx, (st, comp) in enumerate(starts):
+                body = src[st:starts[idx + 1][0] if idx + 1 < len(starts) else len(src)]
+                sites = []
+                for fw in re.finditer(r"className=\{\s*(?:cn\(([^{}]*?\bclassName\b[^{}]*?)\)|className)\s*\}", body):
+                    tag = None
+                    for t in re.finditer(r"<([A-Za-z][\w.]*)", body[:fw.start()]):
+                        tag = t.group(1)
+                    sites.append((tag, re.findall(r"[\"'`\s](xs-[a-z][\w-]*)", " " + (fw.group(1) or ""))))
+                for obj in re.finditer(r"className:\s*cn\(([^{}]*?\bclassName\b[^{}]*?)\)", body):
+                    # a props object spread onto the root (Button's `common`)
+                    sites.append((None, re.findall(r"[\"'`\s](xs-[a-z][\w-]*)", " " + obj.group(1))))
+                if sites and comp not in _CLASSNAME_TARGET:
+                    _CLASSNAME_TARGET[comp] = sites
+    seen = seen or set()
+    if name in seen or name not in _CLASSNAME_TARGET:
+        return []
+    seen.add(name)
+    out = []
+    # every place the component may put className (IconButton: a Button, or its own .xs-icon-btn)
+    for tag, classes in _CLASSNAME_TARGET[name]:
+        out += classes
+        if tag and tag[:1].isupper() and tag.split(".")[0] in _CLASSNAME_TARGET:
+            out += component_classname_classes(tag.split(".")[0], seen)
+    return list(dict.fromkeys(out))
+
+
 def library_component_names(code, path):
     names = set()
     for m in RE_IMPORT_STMT.finditer(code):
@@ -1024,6 +1364,11 @@ def scan_ts(path, text):
                 out.append((lines.line(m.start()), "display-clash", "display",
                             f"<{tag}> {' '.join(losing)} loses to display.css / the library's display; "
                             "move it to a plain wrapper or use a variant display.css restates"))
+            # (e) layout-clash: a layout utility under the element's own unlayered library CSS
+            for util, cls, props in layout_clash(toks, component):
+                out.append((lines.line(m.start()), "layout-clash", "layout",
+                            f"<{tag}> {util} loses to .{cls} {{ {props} }} (unlayered library CSS); "
+                            "move the utility to a plain wrapper or use a library prop"))
 
     # (a) third-party primitives and (c) upstream implementations
     for m in RE_IMPORT.finditer(code):
@@ -1326,13 +1671,13 @@ def main(argv, files=None, allow_lines=None, strict_lines=None):
         by[o["area"]][o["rule"]] += 1
     print()
     print(f"ui-library: summary per area (target: 0 everywhere; strict: {', '.join(strict) or 'none'})")
-    print(f"  {'area':<12} {'raw-element':>12} {'own-look':>10} {'upstream-ui':>12} {'display-clash':>14} {'total':>7}")
+    print(f"  {'area':<12} {'raw-element':>12} {'own-look':>10} {'upstream-ui':>12} {'display-clash':>14} {'layout-clash':>13} {'total':>7}")
     for a in AREA_IDS:
         t = sum(by[a].values())
-        print(f"  {a:<12} {by[a]['raw-element']:>12} {by[a]['own-look']:>10} {by[a]['upstream-ui-import']:>12} {by[a]['display-clash']:>14} {t:>7}"
+        print(f"  {a:<12} {by[a]['raw-element']:>12} {by[a]['own-look']:>10} {by[a]['upstream-ui-import']:>12} {by[a]['display-clash']:>14} {by[a]['layout-clash']:>13} {t:>7}"
               + ("  STRICT" if a in strict else ""))
     tot = {r: sum(by[a][r] for a in AREA_IDS) for r in RULES}
-    print(f"  {'total':<12} {tot['raw-element']:>12} {tot['own-look']:>10} {tot['upstream-ui-import']:>12} {tot['display-clash']:>14} {len(offenders):>7}")
+    print(f"  {'total':<12} {tot['raw-element']:>12} {tot['own-look']:>10} {tot['upstream-ui-import']:>12} {tot['display-clash']:>14} {tot['layout-clash']:>13} {len(offenders):>7}")
     print(f"ui-library: {len(offenders)} offenders, {allowed} allowlisted, {len(strict_hits)} in strict areas")
 
     if json_path:

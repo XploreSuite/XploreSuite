@@ -105,7 +105,8 @@ class OwnLook(unittest.TestCase):
                 'text-nowrap leading-tight tracking-wide opacity-50 cursor-pointer border border-t-2 border-dashed '
                 'divide-y uppercase italic underline sr-only hover:opacity-100 md:flex-row xs-row stroke-2 fill-current '
                 'bg-cover bg-center bg-no-repeat text-inherit bg-transparent border-transparent" />\n')
-        self.assertEqual(scan("web/a.tsx", code), [])
+        # own-look allows every one of them (layout-clash judges xs-row's own padding/gap separately)
+        self.assertEqual([h for h in scan("web/a.tsx", code) if h[0] != "layout-clash"], [])
 
     def test_variants_and_arbitrary_values(self):
         detail = scan("web/a.tsx", '<p className="md:hover:bg-accent/50 data-[state=open]:text-[#1a73e8] text-[13px] [&>svg]:rounded-sm" />\n')[0][1]
@@ -272,7 +273,7 @@ class Modes(unittest.TestCase):
         rc, out = run_main(["--summary"], self.FILES)
         self.assertEqual(rc, 0)
         self.assertNotIn("a.tsx:1:", out)
-        self.assertRegex(out, r"mail\s+1\s+1\s+0\s+0\s+2")
+        self.assertRegex(out, r"mail\s+1\s+1\s+0\s+0\s+0\s+2")
 
     def test_json_report(self):
         path = os.path.join(ui.ROOT, "build", "test-ui-library", "report.json")
@@ -347,4 +348,99 @@ class DisplayClash(unittest.TestCase):
         rc, out = run_main([], files, strict=["calendar"])
         self.assertEqual(rc, 1)
         self.assertIn("display-clash", out)
+        self.assertIn("[STRICT]", out)
+
+
+class LayoutClash(unittest.TestCase):
+    """(e) a layout utility on a library element whose own unlayered library CSS sets that property."""
+
+    HEAD = ('import { DividedList } from "@/components/ui/divided-list";\n'
+            'import { Button } from "@/components/ui/button";\n'
+            'import { IconButton } from "@/components/ui/icon-button";\n'
+            'import { Avatar } from "@/components/ui/avatar";\n')
+
+    def clash(self, jsx, path="web/components/contacts/a.tsx", head=None):
+        return [d for r, d in scan(path, (self.HEAD if head is None else head) + "const A = () => " + jsx + ";\n")
+                if r == "layout-clash"]
+
+    def test_map_is_read_from_the_library_css(self):
+        lib = ui.library_layout_classes()
+        self.assertIn("padding-s", lib["xs-divided"])
+        self.assertIn("gap-col", lib["xs-btn"])
+        # rules in @layer components (.xs-avatar sizes) are layered: utilities beat them, not counted
+        self.assertNotIn("width", lib.get("xs-avatar", {}))
+
+    def test_padding_under_a_library_padding_reset(self):
+        hits = self.clash('<DividedList as="div" bare className="px-6">x</DividedList>')
+        self.assertEqual(len(hits), 1)
+        self.assertIn("px-6 loses to .xs-divided { padding }", hits[0])
+        self.assertIn("wrapper", hits[0])
+
+    def test_any_variant_counts_and_both_sides_are_named(self):
+        hits = self.clash('<Button className="sm:gap-3 md:px-4">x</Button>')
+        self.assertEqual(sorted(h.split()[1] for h in hits), ["md:px-4", "sm:gap-3"])
+        self.assertTrue(all(".xs-btn" in h for h in hits))
+
+    def test_classname_of_jsx_in_a_prop_is_not_the_tags_own(self):
+        # task-modal.tsx: <Field label={<span className="... gap-1.5">}> — the span's gap, not Field's
+        head = 'import { Field } from "@/components/ui/field";\n'
+        self.assertEqual(self.clash('<Field label={<span className="inline-flex items-center gap-1.5">P</span>}>x</Field>', head=head), [])
+        # the tag's own className after such a prop still counts
+        self.assertTrue(self.clash('<Field label={<span className="gap-1.5">P</span>} className="gap-3">x</Field>', head=head))
+
+    def test_position_under_the_buttons_own_position(self):
+        # a2e9f8f1: the calendar row menu's "absolute" lost to .xs-btn { position: relative }
+        hits = self.clash('<IconButton label="More" className="absolute end-1 top-1/2">x</IconButton>')
+        self.assertTrue(any(h.split()[1] == "absolute" and "{ position }" in h for h in hits), hits)
+        # restating the library's own value is harmless
+        self.assertEqual([h for h in self.clash('<Button className="relative">x</Button>') if "position" in h], [])
+
+    def test_z_index_counts_only_where_the_library_sets_it(self):
+        lib = ui.library_layout_classes()
+        with_z = sorted(c for c, props in lib.items() if "z-index" in props)
+        if with_z:
+            c = with_z[0]
+            want = lib[c]["z-index"][1]
+            z = "z-30" if want != "30" else "z-40"
+            self.assertTrue(self.clash(f'<div className="{c} {z}">x</div>'))
+        self.assertEqual(self.clash('<div className="xs-divided z-30">x</div>'), [])
+
+    def test_xs_class_on_a_plain_element(self):
+        self.assertEqual(len(self.clash('<div className="xs-divided mx-2">x</div>')), 1)
+
+    def test_component_resolved_where_it_puts_className(self):
+        # IconButton may render .xs-icon-btn (width/height set) or a Button; Avatar forwards to AvatarFace,
+        # whose sizes are layered (no clash)
+        self.assertEqual(len(self.clash('<IconButton label="x" className="w-7">x</IconButton>')), 1)
+        self.assertEqual(self.clash('<Avatar name="A" className="w-12 h-12" />'), [])
+
+    def test_harmless_and_unrelated_utilities_pass(self):
+        self.assertEqual(self.clash('<DividedList className="m-0 border-border space-y-2">x</DividedList>'), [])
+        self.assertEqual(self.clash('<Button className="!px-2 gap-1.5">x</Button>'), [])  # important; restates 6px
+        self.assertEqual(self.clash('<div className="px-6"><DividedList bare>x</DividedList></div>'), [])
+
+    def test_the_library_itself_is_not_scanned(self):
+        self.assertEqual(self.clash('<div className="xs-divided px-2">x</div>', path="web/components/ui/a.tsx"), [])
+
+    def fixture_lines(self, name, path):
+        with open(os.path.join(HERE, "fixtures", "layout-clash", name), encoding="utf-8") as f:
+            text = f.read()
+        return sorted({line for line, rule, _, _ in ui.scan_text(path, text) if rule == "layout-clash"})
+
+    def test_self_test_contact_detail_before_bcecca1d(self):
+        # the sections ran to the pane edge in K1's after shots (7 Dec): px-4/px-6 on the bare DividedList
+        self.assertEqual(self.fixture_lines("contact-detail.before-bcecca1d.tsx", "web/components/contacts/contact-detail.tsx"), [255])
+
+    def test_self_test_display_hours_controls_before_5ac8a8df(self):
+        # the hidden-events pill was not centred: mx-auto under the grid button's margin
+        self.assertEqual(self.fixture_lines("display-hours-controls.before-5ac8a8df.tsx", "web/components/calendar/display-hours-controls.tsx"), [26])
+
+    def test_negative_fixture(self):
+        self.assertEqual(self.fixture_lines("negative.tsx", "web/components/contacts/negative.tsx"), [])
+
+    def test_counts_toward_a_strict_area(self):
+        files = {"web/components/contacts/a.tsx": self.HEAD + 'const A = () => <DividedList className="px-6">x</DividedList>;\n'}
+        rc, out = run_main([], files, strict=["contacts"])
+        self.assertEqual(rc, 1)
+        self.assertIn("layout-clash", out)
         self.assertIn("[STRICT]", out)
